@@ -1,6 +1,8 @@
 # NEXI Admin operator usage guide
 
-**Maintained functional reference, reconciled 2026-11-21.** Current owners: \`Admin/src/admin/config/navigation.ts\`, \`Admin/src/routes/\`, \`Admin/src/admin/data/nexi-api-provider.ts\`, and matching NestJS auth/DTO/service. Eight owner-approved logical workspaces; old route counts are dated observations, not a permanent route contract or real-browser proof. Current Binary research controls/simulation already exist in source. [Maintained system architecture](../../docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md) and [original owner diagram](<NEXI Admin — Unified Navigation and Binary Control Architecture-2026-10-21-144002.png>) distinguish design from operational acceptance.
+**Maintained functional reference — reconciled 2026-11-28.** Source owners: Admin navigation, active route files, Admin provider and NestJS controllers/services. Eight workspaces and 21 business destinations; root/index are routing infrastructure. [Current Admin control map](NEXI_ADMIN_CONTROL_ARCHITECTURE.png) · [System architecture](../../docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md) · [Product operating model](../../docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md).
+
+NEXI is a single-environment research and educational reconstruction of DEXI. Client, customer, user, deposit, withdrawal and trading are product-model terms; production-style describes engineering and presentation quality, not a commercial customer platform. The same Backend, Public, Admin, SQLite and Ledger architecture supports the research workflows. Do not introduce a second deployment environment, database, Ledger engine, Admin application or settlement engine.
 
 ## Before acting
 
@@ -20,11 +22,11 @@ The UI role table is in `Admin/src/admin/config/roles.ts`; navigation visibility
 | Read-only Operator | All permissions ending in `.view`; no mutations. |
 | Support Agent | `users.view`, `sessions.view/revoke`, read-only wallet/Ledger/deposit/withdrawal context, `support.view/reply`, `messages.view/send`, `notifications.view`, `operator_alerts.view`, `audit.view`. |
 | KYC Reviewer | `users.view`, `kyc.view/decide`, `sessions.view`, `operator_alerts.view`, `audit.view`. |
-| Finance Operator | `users.view`, `wallets.view`, `ledger.view/adjust/freeze`, `deposits.view/confirm`, `withdrawals.view/approve`, reconciliation view/resolve, settlement/exposure view, operator alerts, approvals view and audit view. |
+| Finance Operator | `users.view`, `wallets.view`, `ledger.view/adjust/freeze`, `deposits.view/confirm`, `withdrawals.view/approve`, settlement/exposure read permissions, operator alerts and audit permissions. Legacy reconciliation/approval permissions do not expose retired pages. |
 | Market Operator | Asset/network/feed view/edit; Spot view/edit/pause/cancel; Binary view/edit/settle; settlement/exposure view, operator alerts and audit view. |
-| Content Manager | Frontend/navigation/localization view/edit; feature flags view only; announcements and Learn view/publish; notifications view/send; operator alerts and audit view. |
+| Content Manager | Frontend/navigation configuration; feature flags follow server effective permissions (local role discrepancy remains open); announcements and Learn view/publish; notifications view/send; operator alerts and audit view. |
 | Security Auditor | All permissions ending in `.view`; no mutations. |
-| Sandbox Operator | Overview, Sandbox, Spot, Binary, wallet, Ledger and audit view; `sandbox.force` only for guarded Sandbox actions. |
+| Sandbox Operator | Overview, Spot, Binary, wallet, Ledger and audit permissions; no standalone Sandbox route; `sandbox.force` only for guarded Sandbox actions. |
 | Super Admin | All configured UI permissions. Backend authorization, confirmation, reason and audit still apply. |
 
 This matrix reflects `Admin/src/admin/config/roles.ts`. Route visibility is separately filtered by `navigation.ts`; for example Public App Settings requires `frontend.view` or the configured navigation/flags view alternative. A role label or visible route does not grant an API mutation. NestJS authorization remains authoritative.
@@ -33,7 +35,7 @@ This matrix reflects `Admin/src/admin/config/roles.ts`. Route visibility is sepa
 
 ### Overview — Dashboard (`/overview`)
 
-Use the dashboard to review operational summaries and follow links to the owning workspaces. A summary is not a substitute for reading the underlying customer, transaction, Ledger, or audit record.
+Use the dashboard to review operational summaries, monthly deposit and withdrawal totals and links to the owning workspaces. No right sidebar or standalone diagnostic feed. A summary is not a substitute for reading the underlying customer, transaction, Ledger, or audit record.
 
 ### Clients — Clients (`/users`), KYC Reviews (`/kyc`)
 
@@ -47,12 +49,18 @@ Use the dashboard to review operational summaries and follow links to the owning
 
 **VIP and referrals (Clients → Customer Detail):** `users.view` permits reading the customer summary (qualified external-deposit progress/base asset, next enabled tier, benefit metadata, override audit details, referral identity/count, and first-deposit reward decision). `users.entitlements` permits opening the VIP/referral policy editor, saving the base asset, enabled tier threshold/name/benefit metadata and first-deposit reward policy, and assigning/clearing a manual VIP override. Each mutation requires an audit reason; customer override changes also use the consequential confirmation dialog. Saves perform a provider readback; the UI reports success only when the returned policy/profile matches. Clearing an override retains the current tier and resumes future promotion without demotion. Tier benefit JSON is descriptive metadata only: no VIP deposit cap or VIP-specific withdrawal limit is enforced by the deposit/withdrawal owners. Withdrawal bounds currently come from configured asset/network settings. Maximum qualification thresholds select the highest enabled tier and never cap deposits. Reward fields must be explicitly configured; valid credited external deposits qualify cumulatively, and the first valid external deposit creates the single referral reward decision. The invalid-deposit recovery endpoint requires `ledger.adjust`, an audit reason and canonical Ledger correction; it is not exposed as a control in this customer panel. Source presence does not establish deployment, migration, or browser acceptance.
 
+**Account Binary Mode (Clients → Client Detail):** Normal / Forced Win / Forced Loss sets the default for future simulated positions. Keep it in the client inspector with existing account information, VIP/referral and Security & Sessions. Do not revise completed positions.
+
 ### Trading — Binary · Ongoing, History & Settlements, Spot & Margin (`/binary`, `/settlements`, `/spot`)
 
-- **Binary · Ongoing:** Inspect open positions and their authoritative state. Use global settings for shared duration/payout/stake policy and pair controls for availability. Research defaults/position overrides, where eligible, are separate restricted controls and do not change live quotes.
+- **Binary · Ongoing:** Inspect the selected position and accepted terms. Position Outcome Mode is the individual open-position control; account default and position override are separate. The history view does not edit completed results.
 - **History & Settlements:** Review settled records and their settlement references. A displayed status is not permission to alter a completed settlement.
 - **Spot & Margin:** Inspect pairs, orders, maintenance and applicable limits. Cancel or maintain only through the available authorized provider action; risk and balance enforcement remain backend responsibilities.
-- **Sandbox:** Contextual and guarded. It is for explicitly permitted isolated scenarios, not production customer trades or a way to write balances.
+- **Binary Settings:** One global policy editor and pair availability controls. Desired duration rates: 30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%. Preserve configured stake bounds and duration availability.
+
+Account Binary Mode lives in Clients → Client Detail and sets the default for future simulated positions (Normal, Forced Win, Forced Loss). Position Outcome Mode lives in Trading → Binary Ongoing → position inspector and controls an individual open simulated position before settlement (inherit/default, Normal, Forced Win, Forced Loss, according to the supported control contract). Both are integrated controls, not a standalone Sandbox destination. Trading → Binary Settings owns global duration/payout/stake/availability policy and pair-specific availability. Requested target payouts are 40%, 55%, 65%, 75%, 85% for 30, 60, 180, 280, 420 seconds; preserve existing stake bounds and availability unless explicitly changed. Simulated research positions use the existing atomic settlement and canonical BINARY Ledger machinery for modeled reserve, payout, WIN/LOSS, Wallet, Activity, Public history and Admin settlement history. Keep simulated outcome and chart provenance distinguishable from reference market data. Preserve actor/reason, original key, audit, configuration/control version, expiry and terminal-state protection.
+
+Implementation status: the current dropdowns are labeled Normal / Win / Lose (position mode also has Default), under Binary Trading Control; the approved terminology above describes their responsibilities. The current source still requires per-account research eligibility; the prior live inspection found no NEXI_SANDBOX_ACCOUNT_IDS setting. The approved model calls for removing redundant enrollment friction for synthetic research activity in this single environment. Eligibility reconciliation and the global payout batch-limit defect remain pending the coordinated functional correction; this documentation and route cleanup does not enable or verify either.
 
 ### Wallet & Finance — Deposit Wallet Settings, Deposits, Withdrawals, Ledger (`/networks`, `/deposits`, `/withdrawals`, `/ledger`)
 
@@ -60,7 +68,7 @@ Use the dashboard to review operational summaries and follow links to the owning
 
 **Deposits:** Review the external deposit or customer claim and evidence. For a selected manual claim with a recorded attachment, the Admin detail panel can display a private image preview through the authorized proof endpoint. A missing attachment is reported separately; a preview load failure does not establish that evidence is absent. Native/non-manual deposits and claims without an attachment do not show this preview. Previewing is evidence review only: it does not observe blockchain confirmations or credit funds. Keep confirmation and credit as separate statuses where the workflow exposes them. Accept/credit only after review. The canonical NestJS financial path posts the Ledger credit and records activity/audit/outbox. If the result is uncertain, inspect the claim and Ledger before retrying with the original idempotency key. Rejected claims are not credited. A credited status alone does not prove funds were later withdrawn or that a different customer is online.
 
-**Withdrawals:** Review customer, asset/network/address, requested amount and risk state. Approve/reject through the authorized review flow; processing/settlement status is not established by approval alone. Do not mark a withdrawal complete without the canonical state transition and evidence.
+**Withdrawals:** Review account, asset/network/address, amount and state. Approve/reject through the supported review flow. Unsupported Mark processing/Mark completed actions are correction candidates; do not invent a provider or terminal transition. Approval is not proof of an external transfer.
 
 **Ledger:** Use it to confirm postings, account scope, asset, reference, amount, idempotency/correlation and resulting account values. Do not edit ledger rows manually.
 
@@ -83,11 +91,15 @@ Use Assets to inspect supported asset metadata and visibility. Use Price Data So
 
 ### Administration & Settings — Public App Settings, Admin Accounts, Maintenance (`/frontend-control`, `/admins`, `/maintenance`)
 
-**Public App Settings:** Use its sections for routes/navigation, markets/quotes, content/notices, Contact Us, and advanced controls. Retained compatibility routes may still exist in the route tree; the consolidated destination is the operator entry point. Preserve permission checks, validation, audit and backend readback.
+**Public App Settings:** Use its sections for routes/navigation, markets/quotes, content/notices, Contact Us, and advanced controls. Navigation and feature flags are embedded components, not separate registered pages. The consolidated destination is the operator entry point. Preserve permission checks, validation, audit and backend readback.
 
 **Admin Accounts:** Inspect Admin identity and role assignment according to current permissions. Do not broaden access to solve a missing feature.
 
 **Maintenance:** Review scope and schedule before enabling or cancelling a maintenance window. Verify the saved scope and audit record. A maintenance flag is not evidence that a backend service is healthy.
+
+## Retired pages and preserved functions
+
+Retired standalone Admin destinations: /approvals, /audit, /exposure, /feature-flags, /health, /localization, /navigation, /reconciliation, /roles, /sandbox, /sessions, /support, /wallets. Keep applicable Backend enforcement, audit, monitoring, provider contracts and integrated controls. Navigation and feature flags are ordinary components in Public App Settings; sessions and account balances remain in Clients; support correspondence remains in Messages and Contact Us in Public App Settings. Do not restore retired pages to satisfy a route inventory.
 
 ## Route → provider → NestJS source authority
 
@@ -147,7 +159,7 @@ Source inspection and this guide are not tests, deployed evidence, or browser ac
 
 ## Source reconciliation note — role and financial action boundaries
 
-**CONFIRMED source discrepancy (2026-11-19):** The table above reproduces local Admin/src/admin/config/roles.ts, where the Content Manager role omits flags.edit. Backend/src/admin/admin-rbac.ts currently grants flags.edit to Content Manager, and Admin sessions use the server-provided effectivePermissions to drive live authorization UI. The backend AdminPermissionGuard remains the enforcement boundary. Therefore “feature flags view only” is not an accurate statement of the current backend grant. This documentation records the discrepancy; it does not infer that a caller can bypass the backend guard or resolve whether the local role is demo-only. The owner must reconcile the role policy. Until then, operators must follow the permission actually assigned to their authenticated server session and applicable owner policy.
+**CONFIRMED source discrepancy (2026-11-19):** The local Admin/src/admin/config/roles.ts omits flags.edit for Content Manager. Backend/src/admin/admin-rbac.ts currently grants flags.edit to Content Manager, and Admin sessions use the server-provided effectivePermissions to drive live authorization UI. The backend AdminPermissionGuard remains the enforcement boundary. The local role matrix does not decide the effective Backend grant. This documentation records the discrepancy; it does not infer that a caller can bypass the backend guard or resolve whether the local role is demo-only. The owner must reconcile the role policy. Until then, operators must follow the permission actually assigned to their authenticated server session and applicable owner policy.
 
 **CONFIRMED source distinction:** A permissioned ledger adjustment is a direct, reasoned and audited financial operation. It does not automatically enter the separate Governance approval queue. Governance requests use their own command/decision permissions and reject requester self-approval. The API route and permission attached to the selected action determine which process applies; do not promise a second reviewer for a direct adjustment or use a direct correction to simulate a governance workflow.
 

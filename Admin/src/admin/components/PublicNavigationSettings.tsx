@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -14,13 +13,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ArrowUp, ArrowDown, Eye, EyeOff, RotateCcw } from "lucide-react";
 import type { NavItem, NavAudience, NavSurface } from "@/admin/types";
 
-export const Route = createFileRoute("/navigation")({ component: Page });
-
 const AUDIENCES: NavAudience[] = ["public", "authenticated", "vip", "internal"];
-
-function Page() {
-  return <PublicNavigationSettings />;
-}
 
 export function PublicNavigationSettings({ embedded = false }: { embedded?: boolean }) {
   return (

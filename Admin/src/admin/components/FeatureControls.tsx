@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -24,13 +23,7 @@ import { ROLE_LIST } from "@/admin/config/roles";
 import type { Environment, FeatureFlag, RoleId } from "@/admin/types";
 import { Flag } from "lucide-react";
 
-export const Route = createFileRoute("/feature-flags")({ component: Page });
-
 const ENV_OPTIONS: Environment[] = ["DEVELOPMENT", "SANDBOX", "PRODUCTION"];
-
-function Page() {
-  return <FeatureControls />;
-}
 
 export function FeatureControls({ embedded = false }: { embedded?: boolean }) {
   return (

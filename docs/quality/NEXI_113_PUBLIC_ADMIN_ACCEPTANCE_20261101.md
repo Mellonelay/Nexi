@@ -161,13 +161,13 @@
 
 | ID | Owner criterion (verbatim) | Source navigation candidates | Current-release proof |
 | --- | --- | --- | --- |
-| [ ] **NEXI-14-01** | Every important action has meaningful loading, success, empty and failure feedback | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/support.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
-| [ ] **NEXI-14-02** | Disabled controls explain their reason or offer a valid recovery path | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/support.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
-| [ ] **NEXI-14-03** | Dialogs preserve customer input and avoid trapping the customer | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/support.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
-| [ ] **NEXI-14-04** | Mobile layouts, bottom navigation, safe areas and short-height screens remain usable | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/support.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
-| [ ] **NEXI-14-05** | Accessibility, labels, focus, keyboard and touch targets work | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/support.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
-| [ ] **NEXI-14-06** | Network interruptions, refresh and session recovery avoid duplicated actions | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/support.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
-| [ ] **NEXI-14-07** | No unnecessary authentication, account-creation or technical debugging instructions appear in customer UI | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/support.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
+| [ ] **NEXI-14-01** | Every important action has meaningful loading, success, empty and failure feedback | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/frontend-control.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
+| [ ] **NEXI-14-02** | Disabled controls explain their reason or offer a valid recovery path | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/frontend-control.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
+| [ ] **NEXI-14-03** | Dialogs preserve customer input and avoid trapping the customer | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/frontend-control.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
+| [ ] **NEXI-14-04** | Mobile layouts, bottom navigation, safe areas and short-height screens remain usable | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/frontend-control.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
+| [ ] **NEXI-14-05** | Accessibility, labels, focus, keyboard and touch targets work | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/frontend-control.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
+| [ ] **NEXI-14-06** | Network interruptions, refresh and session recovery avoid duplicated actions | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/frontend-control.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
+| [ ] **NEXI-14-07** | No unnecessary authentication, account-creation or technical debugging instructions appear in customer UI | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/frontend-control.tsx` | **PENDING** — source semantics, deployed/browser evidence scoped separately |
 ### End-to-end financial and release proof (P0)
 
 | ID | Owner criterion (verbatim) | Source navigation candidates | Current-release proof |

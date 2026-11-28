@@ -1,7 +1,6 @@
 # Routes
 
-TanStack Start uses **file-based routing**. Every `.tsx` file in this directory
-defines a route. Do **not** create `src/pages/`, `src/routes/_app/index.tsx`, or
+TanStack Start uses **file-based routing**. Route files in this directory define routes; the existing dash-prefixed helper is excluded by TanStack. Only the 21 approved business routes plus root/index belong here. Shared settings components live under src/admin/components. See the operator guide for the retired route list. Do **not** create `src/pages/`, `src/routes/_app/index.tsx`, or
 `app/layout.tsx` — those are Next.js / Remix conventions. The only root layout
 is `src/routes/__root.tsx`.
 

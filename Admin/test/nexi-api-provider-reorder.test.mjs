@@ -373,7 +373,7 @@ test("rejects duplicate, missing, and stale banner IDs", () => {
   assert.equal(reorderByIds(banners, ["first", "missing"]), null);
 });
 
-test("Admin navigation presents eight workspaces and hides the guarded sandbox link", async () => {
+test("Admin navigation presents eight workspaces without a standalone sandbox route", async () => {
   assert.deepEqual(
     NAV_GROUPS.map((group) => group.label),
     [
@@ -393,10 +393,12 @@ test("Admin navigation presents eight workspaces and hides the guarded sandbox l
   );
   assert.equal(findRoute("/sandbox"), undefined);
 
-  const sandbox = await readFile(new URL("../src/routes/sandbox.tsx", import.meta.url), "utf8");
-  assert.match(sandbox, /createFileRoute\("\/sandbox"\)/);
-  assert.match(sandbox, /RouteGuard permission="sandbox\.view"/);
-  assert.doesNotMatch(sandbox, /title="Binary Trading Control"/);
+  const routeTree = await readFile(new URL("../src/routeTree.gen.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(routeTree, /routes\/sandbox['"]/);
+  const users = await readFile(new URL("../src/routes/users.tsx", import.meta.url), "utf8");
+  const binary = await readFile(new URL("../src/routes/binary.tsx", import.meta.url), "utf8");
+  assert.match(users, /setBinaryResearchDefault/);
+  assert.match(binary, /researchControlVersion/);
 });
 
 test("settling Binary positions are not exposed as open research-control targets", () => {

@@ -20,11 +20,11 @@ test("public-route reorder buttons have descriptive accessible names", async () 
   assert.match(buttonSource("route-down-${r.id}"), /aria-label=\{`Move \$\{r\.label\} down`\}/);
 });
 
-test("Public App Settings combines existing guarded controls without removing compatibility routes", async () => {
+test("Public App Settings combines existing guarded controls without standalone compatibility routes", async () => {
   const [settings, navigation, flags, shell] = await Promise.all([
     readFile(new URL("../src/routes/frontend-control.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/routes/navigation.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/routes/feature-flags.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/admin/components/PublicNavigationSettings.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/admin/components/FeatureControls.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/admin/components/shell/AdminShell.tsx", import.meta.url), "utf8"),
   ]);
   for (const label of [
@@ -38,9 +38,9 @@ test("Public App Settings combines existing guarded controls without removing co
   }
   assert.match(settings, /<PublicNavigationSettings embedded \/>/);
   assert.match(settings, /<FeatureControls embedded \/>/);
-  assert.ok(navigation.includes('createFileRoute("/navigation")'));
+  assert.doesNotMatch(navigation, /createFileRoute/);
   assert.ok(navigation.includes('permission="navigation.view"'));
-  assert.ok(flags.includes('createFileRoute("/feature-flags")'));
+  assert.doesNotMatch(flags, /createFileRoute/);
   assert.ok(flags.includes('permission="flags.view"'));
   assert.ok(shell.includes("item.anyPermissions?.some(can)"));
 });

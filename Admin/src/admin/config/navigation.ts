@@ -28,37 +28,24 @@ export type RoutePath =
   | "/overview"
   | "/users"
   | "/kyc"
-  | "/sessions"
   | "/frontend-control"
-  | "/navigation"
-  | "/localization"
-  | "/feature-flags"
   | "/assets"
   | "/networks"
   | "/market-feeds"
   | "/spot"
   | "/binary"
   | "/settlements"
-  | "/exposure"
-  | "/wallets"
   | "/ledger"
   | "/deposits"
   | "/withdrawals"
-  | "/reconciliation"
   | "/mining"
   | "/loans"
-  | "/support"
   | "/messages"
   | "/announcements"
   | "/learn"
   | "/notifications"
   | "/admins"
-  | "/roles"
-  | "/approvals"
-  | "/audit"
-  | "/health"
-  | "/maintenance"
-  | "/sandbox";
+  | "/maintenance";
 
 export interface NavItem {
   to: RoutePath;
@@ -66,7 +53,6 @@ export interface NavItem {
   icon: LucideIcon;
   permission: Permission;
   anyPermissions?: Permission[];
-  sandboxOnly?: boolean;
 }
 
 export interface NavGroup {

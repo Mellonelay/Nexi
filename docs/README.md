@@ -13,7 +13,7 @@ This page is the **only maintained documentation index**. It does not supersede 
 | API contract and consumers | [OpenAPI](contracts/openapi.json) and [operation-to-source map](contracts/NEXI_API_OPERATION_MAP.md) |
 | Current market architecture decision | [Market-data ADR](architecture/ADR-2026-11-18-NEXI-MARKET-DATA-RESOURCE-ARCHITECTURE.md) (implemented/conditional parts distinguished) |
 | Public mobile-first design | [frontend/DESIGN.md](../frontend/DESIGN.md) |
-| Admin operator behavior | [Admin operator guide](../Admin/docs/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md) and the original owner PNG there |
+| Admin operator behavior | [Admin operator guide](../Admin/docs/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md) and [maintained control map](../Admin/docs/NEXI_ADMIN_CONTROL_ARCHITECTURE.png) |
 | Original, immutable 113 acceptance requirement wording | [113 criteria](quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md); [tracker with architecture and proof locators](quality/NEXI_113_ACCEPTANCE_TRACKER_20261101.csv) |
 | Future real mobile DApp-browser acceptance procedure | [Mobile Web3 acceptance](quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md) |
 | Last historical component/global test evidence | [Component correctness report](quality/NEXI_COMPONENT_INTEGRATION_PRODUCT_CORRECTNESS_REVIEW_20261119.md); live failure artifacts under the VM's validation cache |

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile, readdir } from "node:fs/promises";
 
 import { getVisibleNavGroups } from "../src/admin/config/navigation.ts";
 
@@ -38,9 +39,12 @@ test("visible workspaces hide unauthorized groups and use an allowed landing rou
   );
 });
 
-test("normal Admin navigation excludes development-only and redundant destinations", () => {
+test("normal Admin navigation and generated route tree exclude retired destinations", async () => {
   const groups = getVisibleNavGroups(() => true);
   const visible = new Set(groups.flatMap(({ items }) => items.map(({ to }) => to)));
+  const files = await readdir(new URL("../src/routes/", import.meta.url));
+  const routeTree = await readFile(new URL("../src/routeTree.gen.ts", import.meta.url), "utf8");
+  assert.equal(visible.size, 21);
   for (const path of [
     "/exposure",
     "/localization",
@@ -52,9 +56,22 @@ test("normal Admin navigation excludes development-only and redundant destinatio
     "/sessions",
     "/navigation",
     "/feature-flags",
+    "/support",
+    "/reconciliation",
+    "/sandbox",
   ]) {
     assert.equal(visible.has(path), false, `${path} must not appear in normal navigation`);
+    assert.equal(files.includes(path.slice(1) + ".tsx"), false, path + " route file must be retired");
+    assert.ok(
+      !routeTree.includes("'" + path + "'") && !routeTree.includes(JSON.stringify(path)),
+      path + " must not be registered",
+    );
   }
+  const businessRoutes = files
+    .filter((name) => name.endsWith(".tsx") && !name.startsWith("-") && !["__root.tsx", "index.tsx"].includes(name))
+    .map((name) => "/" + name.slice(0, -4))
+    .sort();
+  assert.deepEqual(businessRoutes, [...visible].sort());
   for (const path of [
     "/binary",
     "/users",

@@ -8,7 +8,10 @@ Last reconciled: 2026-11-21 (workflow guidance and graph-freshness wording). Thi
 3. Actual source, Git, environment and executed evidence.
 4. Dated receipts and research as historical evidence; official framework documentation for external semantics.
 
-**Retired:** mandatory Normal Chat/Work Kernel routing, older source-first/no-tests-before-source-closure prohibition, Cloudflare Worker/D1 as active financial runtime, and fixed historical graph versions/paths. Do not resurrect old instructions from Git history, tasks/evidence or archived handovers. Testing appropriate to an approved task is allowed; production builds, service changes, financial/data writes, migrations and deployment require their own authorization.
+**Retired:** mandatory Normal Chat/Work Kernel routing, older source-first/no-tests-before-source-closure prohibition, Cloudflare Worker/D1 as active financial runtime, and fixed historical graph versions/paths. Do not resurrect old instructions from Git history, tasks/evidence or archived handovers. Testing appropriate to an approved task is allowed. For the current coordinated functional correction, finish the agreed cross-surface source changes before consolidated application tests, builds and release. Focused source/route-generation checks are permitted during cleanup. Production builds, service changes, financial/data writes, migrations and deployment require their own authorization.
+
+## Product identity
+NEXI is a single-environment research and educational reconstruction of DEXI. Client, customer, user, deposit, withdrawal and trading are product-model terms; production-style describes engineering and presentation quality, not a commercial customer platform. The same Backend, Public, Admin, SQLite and Ledger architecture supports the research workflows. Do not introduce a second deployment environment, database, Ledger engine, Admin application or settlement engine. Preserve the simplified Admin route set and integrated Options controls specified in Admin/AGENTS.md and the operator guide.
 
 ## Three surfaces and owners
 - Canonical checkout: /home/mellonelay1999/workspaces/Nexi, one coordinated Git/source writer. Preserve unrelated tracked and untracked changes.
@@ -21,7 +24,7 @@ Last reconciled: 2026-11-21 (workflow guidance and graph-freshness wording). Thi
 ## Method
 Use SentinelX for authorized VM work. Read current Git state and only the relevant source and prior immutable receipt. Trace producer -> NestJS policy -> SQLite transaction/ledger/outbox -> Public/Admin readback for consequential changes. Use Graphify for revision-matched topology, Fallow/CodeScene for bounded static quality, and version-matched framework sources when needed. A scanner result is not proof of runtime behavior. One financial/Git/build writer; parallelize independent read-only investigation only.
 
-Do not weaken an accepted security, ownership, idempotency, settlement or audit invariant to satisfy outdated tests. Preserve open orders, financial balances, wallet sessions and other owner state. Never synthesize financial success or prices.
+Do not weaken an accepted security, ownership, idempotency, settlement or audit invariant to satisfy outdated tests. Preserve open orders, financial balances, wallet sessions and other owner state. Do not fabricate verification, external transfer success or reference market prices. Explicitly modeled research outcomes use the approved simulation provenance and canonical accounting path.
 
 Proof classes are separate: SOURCE_IMPLEMENTED, FOCUSED_TESTED, BROAD_TESTED, INTEGRATED, BUILT, DEPLOYED, RUNTIME_VERIFIED, BROWSER_VERIFIED, OWNER_ACCEPTED. Report the actual revision, test scope and deployment identity before upgrading status. Reuse previous PASS only if its causal source and environment remain equivalent.
 
@@ -30,7 +33,7 @@ Proof classes are separate: SOURCE_IMPLEMENTED, FOCUSED_TESTED, BROAD_TESTED, IN
 - docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md: maintained cross-surface architecture.
 - docs/security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md: financial invariants.
 - frontend/DESIGN.md: Public visual contract.
-- Admin/docs/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md and original PNG: Admin operator and approved design reference.
+- Admin/docs/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md and Admin/docs/NEXI_ADMIN_CONTROL_ARCHITECTURE.png: Admin operator and approved control map.
 - docs/quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md: original 113 criteria; docs/quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md: execution procedure.
 - NEXI_CURRENT_STATE.md: **one** bounded current execution/proof checkpoint; tasks/todo.md: **one** current work queue. Detailed dated execution receipts stay in tasks/evidence, not in active instructions.
 

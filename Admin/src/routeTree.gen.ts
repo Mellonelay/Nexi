@@ -12,37 +12,24 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminsRouteImport } from './routes/admins'
 import { Route as AnnouncementsRouteImport } from './routes/announcements'
-import { Route as ApprovalsRouteImport } from './routes/approvals'
 import { Route as AssetsRouteImport } from './routes/assets'
-import { Route as AuditRouteImport } from './routes/audit'
 import { Route as BinaryRouteImport } from './routes/binary'
 import { Route as DepositsRouteImport } from './routes/deposits'
-import { Route as ExposureRouteImport } from './routes/exposure'
-import { Route as FeatureFlagsRouteImport } from './routes/feature-flags'
 import { Route as FrontendControlRouteImport } from './routes/frontend-control'
-import { Route as HealthRouteImport } from './routes/health'
 import { Route as KycRouteImport } from './routes/kyc'
 import { Route as LearnRouteImport } from './routes/learn'
 import { Route as LedgerRouteImport } from './routes/ledger'
 import { Route as LoansRouteImport } from './routes/loans'
-import { Route as LocalizationRouteImport } from './routes/localization'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as MarketFeedsRouteImport } from './routes/market-feeds'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as MiningRouteImport } from './routes/mining'
-import { Route as NavigationRouteImport } from './routes/navigation'
 import { Route as NetworksRouteImport } from './routes/networks'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OverviewRouteImport } from './routes/overview'
-import { Route as ReconciliationRouteImport } from './routes/reconciliation'
-import { Route as RolesRouteImport } from './routes/roles'
-import { Route as SandboxRouteImport } from './routes/sandbox'
-import { Route as SessionsRouteImport } from './routes/sessions'
 import { Route as SettlementsRouteImport } from './routes/settlements'
 import { Route as SpotRouteImport } from './routes/spot'
-import { Route as SupportRouteImport } from './routes/support'
 import { Route as UsersRouteImport } from './routes/users'
-import { Route as WalletsRouteImport } from './routes/wallets'
 import { Route as WithdrawalsRouteImport } from './routes/withdrawals'
 
 const IndexRoute = IndexRouteImport.update({
@@ -60,19 +47,9 @@ const AnnouncementsRoute = AnnouncementsRouteImport.update({
   path: '/announcements',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApprovalsRoute = ApprovalsRouteImport.update({
-  id: '/approvals',
-  path: '/approvals',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AssetsRoute = AssetsRouteImport.update({
   id: '/assets',
   path: '/assets',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuditRoute = AuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BinaryRoute = BinaryRouteImport.update({
@@ -85,24 +62,9 @@ const DepositsRoute = DepositsRouteImport.update({
   path: '/deposits',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ExposureRoute = ExposureRouteImport.update({
-  id: '/exposure',
-  path: '/exposure',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FeatureFlagsRoute = FeatureFlagsRouteImport.update({
-  id: '/feature-flags',
-  path: '/feature-flags',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const FrontendControlRoute = FrontendControlRouteImport.update({
   id: '/frontend-control',
   path: '/frontend-control',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HealthRoute = HealthRouteImport.update({
-  id: '/health',
-  path: '/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KycRoute = KycRouteImport.update({
@@ -125,11 +87,6 @@ const LoansRoute = LoansRouteImport.update({
   path: '/loans',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LocalizationRoute = LocalizationRouteImport.update({
-  id: '/localization',
-  path: '/localization',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MaintenanceRoute = MaintenanceRouteImport.update({
   id: '/maintenance',
   path: '/maintenance',
@@ -150,11 +107,6 @@ const MiningRoute = MiningRouteImport.update({
   path: '/mining',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NavigationRoute = NavigationRouteImport.update({
-  id: '/navigation',
-  path: '/navigation',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const NetworksRoute = NetworksRouteImport.update({
   id: '/networks',
   path: '/networks',
@@ -170,26 +122,6 @@ const OverviewRoute = OverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReconciliationRoute = ReconciliationRouteImport.update({
-  id: '/reconciliation',
-  path: '/reconciliation',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RolesRoute = RolesRouteImport.update({
-  id: '/roles',
-  path: '/roles',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SandboxRoute = SandboxRouteImport.update({
-  id: '/sandbox',
-  path: '/sandbox',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SessionsRoute = SessionsRouteImport.update({
-  id: '/sessions',
-  path: '/sessions',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SettlementsRoute = SettlementsRouteImport.update({
   id: '/settlements',
   path: '/settlements',
@@ -200,19 +132,9 @@ const SpotRoute = SpotRouteImport.update({
   path: '/spot',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SupportRoute = SupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const UsersRoute = UsersRouteImport.update({
   id: '/users',
   path: '/users',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WalletsRoute = WalletsRouteImport.update({
-  id: '/wallets',
-  path: '/wallets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WithdrawalsRoute = WithdrawalsRouteImport.update({
@@ -225,74 +147,48 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admins': typeof AdminsRoute
   '/announcements': typeof AnnouncementsRoute
-  '/approvals': typeof ApprovalsRoute
   '/assets': typeof AssetsRoute
-  '/audit': typeof AuditRoute
   '/binary': typeof BinaryRoute
   '/deposits': typeof DepositsRoute
-  '/exposure': typeof ExposureRoute
-  '/feature-flags': typeof FeatureFlagsRoute
   '/frontend-control': typeof FrontendControlRoute
-  '/health': typeof HealthRoute
   '/kyc': typeof KycRoute
   '/learn': typeof LearnRoute
   '/ledger': typeof LedgerRoute
   '/loans': typeof LoansRoute
-  '/localization': typeof LocalizationRoute
   '/maintenance': typeof MaintenanceRoute
   '/market-feeds': typeof MarketFeedsRoute
   '/messages': typeof MessagesRoute
   '/mining': typeof MiningRoute
-  '/navigation': typeof NavigationRoute
   '/networks': typeof NetworksRoute
   '/notifications': typeof NotificationsRoute
   '/overview': typeof OverviewRoute
-  '/reconciliation': typeof ReconciliationRoute
-  '/roles': typeof RolesRoute
-  '/sandbox': typeof SandboxRoute
-  '/sessions': typeof SessionsRoute
   '/settlements': typeof SettlementsRoute
   '/spot': typeof SpotRoute
-  '/support': typeof SupportRoute
   '/users': typeof UsersRoute
-  '/wallets': typeof WalletsRoute
   '/withdrawals': typeof WithdrawalsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admins': typeof AdminsRoute
   '/announcements': typeof AnnouncementsRoute
-  '/approvals': typeof ApprovalsRoute
   '/assets': typeof AssetsRoute
-  '/audit': typeof AuditRoute
   '/binary': typeof BinaryRoute
   '/deposits': typeof DepositsRoute
-  '/exposure': typeof ExposureRoute
-  '/feature-flags': typeof FeatureFlagsRoute
   '/frontend-control': typeof FrontendControlRoute
-  '/health': typeof HealthRoute
   '/kyc': typeof KycRoute
   '/learn': typeof LearnRoute
   '/ledger': typeof LedgerRoute
   '/loans': typeof LoansRoute
-  '/localization': typeof LocalizationRoute
   '/maintenance': typeof MaintenanceRoute
   '/market-feeds': typeof MarketFeedsRoute
   '/messages': typeof MessagesRoute
   '/mining': typeof MiningRoute
-  '/navigation': typeof NavigationRoute
   '/networks': typeof NetworksRoute
   '/notifications': typeof NotificationsRoute
   '/overview': typeof OverviewRoute
-  '/reconciliation': typeof ReconciliationRoute
-  '/roles': typeof RolesRoute
-  '/sandbox': typeof SandboxRoute
-  '/sessions': typeof SessionsRoute
   '/settlements': typeof SettlementsRoute
   '/spot': typeof SpotRoute
-  '/support': typeof SupportRoute
   '/users': typeof UsersRoute
-  '/wallets': typeof WalletsRoute
   '/withdrawals': typeof WithdrawalsRoute
 }
 export interface FileRoutesById {
@@ -300,37 +196,24 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admins': typeof AdminsRoute
   '/announcements': typeof AnnouncementsRoute
-  '/approvals': typeof ApprovalsRoute
   '/assets': typeof AssetsRoute
-  '/audit': typeof AuditRoute
   '/binary': typeof BinaryRoute
   '/deposits': typeof DepositsRoute
-  '/exposure': typeof ExposureRoute
-  '/feature-flags': typeof FeatureFlagsRoute
   '/frontend-control': typeof FrontendControlRoute
-  '/health': typeof HealthRoute
   '/kyc': typeof KycRoute
   '/learn': typeof LearnRoute
   '/ledger': typeof LedgerRoute
   '/loans': typeof LoansRoute
-  '/localization': typeof LocalizationRoute
   '/maintenance': typeof MaintenanceRoute
   '/market-feeds': typeof MarketFeedsRoute
   '/messages': typeof MessagesRoute
   '/mining': typeof MiningRoute
-  '/navigation': typeof NavigationRoute
   '/networks': typeof NetworksRoute
   '/notifications': typeof NotificationsRoute
   '/overview': typeof OverviewRoute
-  '/reconciliation': typeof ReconciliationRoute
-  '/roles': typeof RolesRoute
-  '/sandbox': typeof SandboxRoute
-  '/sessions': typeof SessionsRoute
   '/settlements': typeof SettlementsRoute
   '/spot': typeof SpotRoute
-  '/support': typeof SupportRoute
   '/users': typeof UsersRoute
-  '/wallets': typeof WalletsRoute
   '/withdrawals': typeof WithdrawalsRoute
 }
 export interface FileRouteTypes {
@@ -339,111 +222,72 @@ export interface FileRouteTypes {
     | '/'
     | '/admins'
     | '/announcements'
-    | '/approvals'
     | '/assets'
-    | '/audit'
     | '/binary'
     | '/deposits'
-    | '/exposure'
-    | '/feature-flags'
     | '/frontend-control'
-    | '/health'
     | '/kyc'
     | '/learn'
     | '/ledger'
     | '/loans'
-    | '/localization'
     | '/maintenance'
     | '/market-feeds'
     | '/messages'
     | '/mining'
-    | '/navigation'
     | '/networks'
     | '/notifications'
     | '/overview'
-    | '/reconciliation'
-    | '/roles'
-    | '/sandbox'
-    | '/sessions'
     | '/settlements'
     | '/spot'
-    | '/support'
     | '/users'
-    | '/wallets'
     | '/withdrawals'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admins'
     | '/announcements'
-    | '/approvals'
     | '/assets'
-    | '/audit'
     | '/binary'
     | '/deposits'
-    | '/exposure'
-    | '/feature-flags'
     | '/frontend-control'
-    | '/health'
     | '/kyc'
     | '/learn'
     | '/ledger'
     | '/loans'
-    | '/localization'
     | '/maintenance'
     | '/market-feeds'
     | '/messages'
     | '/mining'
-    | '/navigation'
     | '/networks'
     | '/notifications'
     | '/overview'
-    | '/reconciliation'
-    | '/roles'
-    | '/sandbox'
-    | '/sessions'
     | '/settlements'
     | '/spot'
-    | '/support'
     | '/users'
-    | '/wallets'
     | '/withdrawals'
   id:
     | '__root__'
     | '/'
     | '/admins'
     | '/announcements'
-    | '/approvals'
     | '/assets'
-    | '/audit'
     | '/binary'
     | '/deposits'
-    | '/exposure'
-    | '/feature-flags'
     | '/frontend-control'
-    | '/health'
     | '/kyc'
     | '/learn'
     | '/ledger'
     | '/loans'
-    | '/localization'
     | '/maintenance'
     | '/market-feeds'
     | '/messages'
     | '/mining'
-    | '/navigation'
     | '/networks'
     | '/notifications'
     | '/overview'
-    | '/reconciliation'
-    | '/roles'
-    | '/sandbox'
-    | '/sessions'
     | '/settlements'
     | '/spot'
-    | '/support'
     | '/users'
-    | '/wallets'
     | '/withdrawals'
   fileRoutesById: FileRoutesById
 }
@@ -451,37 +295,24 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminsRoute: typeof AdminsRoute
   AnnouncementsRoute: typeof AnnouncementsRoute
-  ApprovalsRoute: typeof ApprovalsRoute
   AssetsRoute: typeof AssetsRoute
-  AuditRoute: typeof AuditRoute
   BinaryRoute: typeof BinaryRoute
   DepositsRoute: typeof DepositsRoute
-  ExposureRoute: typeof ExposureRoute
-  FeatureFlagsRoute: typeof FeatureFlagsRoute
   FrontendControlRoute: typeof FrontendControlRoute
-  HealthRoute: typeof HealthRoute
   KycRoute: typeof KycRoute
   LearnRoute: typeof LearnRoute
   LedgerRoute: typeof LedgerRoute
   LoansRoute: typeof LoansRoute
-  LocalizationRoute: typeof LocalizationRoute
   MaintenanceRoute: typeof MaintenanceRoute
   MarketFeedsRoute: typeof MarketFeedsRoute
   MessagesRoute: typeof MessagesRoute
   MiningRoute: typeof MiningRoute
-  NavigationRoute: typeof NavigationRoute
   NetworksRoute: typeof NetworksRoute
   NotificationsRoute: typeof NotificationsRoute
   OverviewRoute: typeof OverviewRoute
-  ReconciliationRoute: typeof ReconciliationRoute
-  RolesRoute: typeof RolesRoute
-  SandboxRoute: typeof SandboxRoute
-  SessionsRoute: typeof SessionsRoute
   SettlementsRoute: typeof SettlementsRoute
   SpotRoute: typeof SpotRoute
-  SupportRoute: typeof SupportRoute
   UsersRoute: typeof UsersRoute
-  WalletsRoute: typeof WalletsRoute
   WithdrawalsRoute: typeof WithdrawalsRoute
 }
 
@@ -508,25 +339,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AnnouncementsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/approvals': {
-      id: '/approvals'
-      path: '/approvals'
-      fullPath: '/approvals'
-      preLoaderRoute: typeof ApprovalsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/assets': {
       id: '/assets'
       path: '/assets'
       fullPath: '/assets'
       preLoaderRoute: typeof AssetsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/audit': {
-      id: '/audit'
-      path: '/audit'
-      fullPath: '/audit'
-      preLoaderRoute: typeof AuditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/binary': {
@@ -543,32 +360,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DepositsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/exposure': {
-      id: '/exposure'
-      path: '/exposure'
-      fullPath: '/exposure'
-      preLoaderRoute: typeof ExposureRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/feature-flags': {
-      id: '/feature-flags'
-      path: '/feature-flags'
-      fullPath: '/feature-flags'
-      preLoaderRoute: typeof FeatureFlagsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/frontend-control': {
       id: '/frontend-control'
       path: '/frontend-control'
       fullPath: '/frontend-control'
       preLoaderRoute: typeof FrontendControlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/health': {
-      id: '/health'
-      path: '/health'
-      fullPath: '/health'
-      preLoaderRoute: typeof HealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kyc': {
@@ -599,13 +395,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoansRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/localization': {
-      id: '/localization'
-      path: '/localization'
-      fullPath: '/localization'
-      preLoaderRoute: typeof LocalizationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/maintenance': {
       id: '/maintenance'
       path: '/maintenance'
@@ -634,13 +423,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MiningRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/navigation': {
-      id: '/navigation'
-      path: '/navigation'
-      fullPath: '/navigation'
-      preLoaderRoute: typeof NavigationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/networks': {
       id: '/networks'
       path: '/networks'
@@ -662,34 +444,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OverviewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/reconciliation': {
-      id: '/reconciliation'
-      path: '/reconciliation'
-      fullPath: '/reconciliation'
-      preLoaderRoute: typeof ReconciliationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/roles': {
-      id: '/roles'
-      path: '/roles'
-      fullPath: '/roles'
-      preLoaderRoute: typeof RolesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sandbox': {
-      id: '/sandbox'
-      path: '/sandbox'
-      fullPath: '/sandbox'
-      preLoaderRoute: typeof SandboxRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sessions': {
-      id: '/sessions'
-      path: '/sessions'
-      fullPath: '/sessions'
-      preLoaderRoute: typeof SessionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/settlements': {
       id: '/settlements'
       path: '/settlements'
@@ -704,25 +458,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpotRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/support': {
-      id: '/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof SupportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/users': {
       id: '/users'
       path: '/users'
       fullPath: '/users'
       preLoaderRoute: typeof UsersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/wallets': {
-      id: '/wallets'
-      path: '/wallets'
-      fullPath: '/wallets'
-      preLoaderRoute: typeof WalletsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/withdrawals': {
@@ -739,49 +479,26 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminsRoute: AdminsRoute,
   AnnouncementsRoute: AnnouncementsRoute,
-  ApprovalsRoute: ApprovalsRoute,
   AssetsRoute: AssetsRoute,
-  AuditRoute: AuditRoute,
   BinaryRoute: BinaryRoute,
   DepositsRoute: DepositsRoute,
-  ExposureRoute: ExposureRoute,
-  FeatureFlagsRoute: FeatureFlagsRoute,
   FrontendControlRoute: FrontendControlRoute,
-  HealthRoute: HealthRoute,
   KycRoute: KycRoute,
   LearnRoute: LearnRoute,
   LedgerRoute: LedgerRoute,
   LoansRoute: LoansRoute,
-  LocalizationRoute: LocalizationRoute,
   MaintenanceRoute: MaintenanceRoute,
   MarketFeedsRoute: MarketFeedsRoute,
   MessagesRoute: MessagesRoute,
   MiningRoute: MiningRoute,
-  NavigationRoute: NavigationRoute,
   NetworksRoute: NetworksRoute,
   NotificationsRoute: NotificationsRoute,
   OverviewRoute: OverviewRoute,
-  ReconciliationRoute: ReconciliationRoute,
-  RolesRoute: RolesRoute,
-  SandboxRoute: SandboxRoute,
-  SessionsRoute: SessionsRoute,
   SettlementsRoute: SettlementsRoute,
   SpotRoute: SpotRoute,
-  SupportRoute: SupportRoute,
   UsersRoute: UsersRoute,
-  WalletsRoute: WalletsRoute,
   WithdrawalsRoute: WithdrawalsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -25,8 +25,8 @@ import type {
 } from "@/admin/types";
 import { ArrowUp, ArrowDown, Megaphone, Wrench, ListFilter, LifeBuoy } from "lucide-react";
 import { toast } from "sonner";
-import { PublicNavigationSettings } from "./navigation";
-import { FeatureControls } from "./feature-flags";
+import { PublicNavigationSettings } from "@/admin/components/PublicNavigationSettings";
+import { FeatureControls } from "@/admin/components/FeatureControls";
 
 export const Route = createFileRoute("/frontend-control")({ component: Page });
 
