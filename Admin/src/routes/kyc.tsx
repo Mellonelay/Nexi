@@ -40,9 +40,9 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const kycQ = useAdminQuery((p) => p.listKyc());
-  const usersQ = useAdminQuery((p) => p.listUsers());
-  const adminsQ = useAdminQuery((p) => p.listAdmins());
+  const kycQ = useAdminQuery("listKyc", (p, signal) => p.listKyc(signal));
+  const usersQ = useAdminQuery("listUsers", (p, signal) => p.listUsers(signal));
+  const adminsQ = useAdminQuery("listAdmins", (p, signal) => p.listAdmins(signal));
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [assignFor, setAssignFor] = useState<KycReview | null>(null);

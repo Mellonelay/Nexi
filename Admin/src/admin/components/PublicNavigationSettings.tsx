@@ -24,7 +24,7 @@ export function PublicNavigationSettings({ embedded = false }: { embedded?: bool
 }
 
 function Inner({ embedded }: { embedded: boolean }) {
-  const navQ = useAdminQuery((p) => p.listNavItems());
+  const navQ = useAdminQuery("listNavItems", (p) => p.listNavItems());
 
   if (navQ.loading)
     return (

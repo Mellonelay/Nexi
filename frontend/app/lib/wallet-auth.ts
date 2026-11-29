@@ -3,6 +3,7 @@ import {
   clearAuthSession,
   getAccessToken,
   getAccessTokenPrincipalId,
+  getSessionGeneration,
   setAuthSession,
   setSessionUser,
   type AuthSessionPayload,
@@ -64,7 +65,7 @@ export function clearReferralCode() {
 }
 
 export function setWalletSession(payload: AuthSessionPayload) {
-  setAuthSession(payload);
+  setAuthSession(payload, 'login');
 }
 
 export function clearWalletSession() {
@@ -85,12 +86,16 @@ export async function verifyWalletChallenge(message: string, signature: string, 
   return response.data;
 }
 
-export async function loadCurrentUser() {
-  const response = await api.get<WalletProfile>('/auth/me');
+export async function loadCurrentUser(signal?: AbortSignal) {
+  const generation = getSessionGeneration();
+  const principal = sessionPrincipalId();
+  const response = await api.get<WalletProfile>('/auth/me', { signal });
+  if (signal?.aborted || generation !== getSessionGeneration() || principal !== sessionPrincipalId()) throw new Error('Session changed before profile read completed');
   setSessionUser(response.data);
   return response.data;
 }
 
 export async function logoutWallet() {
-  try { await api.post('/auth/logout'); } finally { clearWalletSession(); }
+  const generation = getSessionGeneration();
+  try { await api.post('/auth/logout'); } finally { if (generation === getSessionGeneration()) clearWalletSession(); }
 }

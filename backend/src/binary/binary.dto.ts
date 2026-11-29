@@ -1,5 +1,5 @@
 import { IsEnum, IsInt, IsString, Length, Matches, Min } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { BinarySide } from '../prisma/d1-client';
 
 const DECIMAL = /^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/;
@@ -16,10 +16,12 @@ export class OpenBinaryPositionDto {
   @Matches(DECIMAL)
   stake!: string;
 
+  @ApiProperty({ type: "integer", minimum: 1 })
   @IsInt()
   @Min(1)
   durationSeconds!: number;
 
+  @ApiProperty({ type: "integer", minimum: 1, description: "The exact configuration version reviewed before submission." })
   @IsInt()
   @Min(1)
   configurationVersion!: number;
@@ -36,6 +38,7 @@ export class SettleBinaryPositionDto {
 }
 
 
+@ApiSchema({ name: "BinaryPositionResponse" })
 export class BinaryPositionResponseDto {
   @ApiProperty({ type: String }) id!: string;
   @ApiProperty({ type: String, description: "Original economic request key, used to reconcile uncertain acknowledgements." }) idempotencyKey!: string;
@@ -77,6 +80,7 @@ export class BinaryPositionResponseDto {
   @ApiPropertyOptional({ type: "object", additionalProperties: true, description: "Persisted simulation provenance and chart data, present only for simulated research outcomes." }) sandboxSimulation?: Record<string, unknown>;
 }
 
+@ApiSchema({ name: "BinarySettlementResponse" })
 export class BinarySettlementResponseDto {
   @ApiProperty({ type: () => BinaryPositionResponseDto }) position!: BinaryPositionResponseDto;
   @ApiProperty({ type: Boolean }) replayed!: boolean;

@@ -6,6 +6,8 @@ import { D1WorkerBridgeService } from "../d1/d1-worker-bridge.service";
 import { LocalSqliteBridgeService } from "../d1/local-sqlite-bridge.service";
 import { LocalDurableJobStore } from "../jobs/local-durable-job.store";
 
+const QUEUE_BRIDGE_REQUEST_TIMEOUT_MS = 8_000;
+
 export type QueueIngressReceipt = {
   messageId: string;
   replayed: boolean;
@@ -100,11 +102,22 @@ export class EventOutboxService {
           // A crash between record() and marking published replays the same key.
           await journal.record("domain-events", row.id, event, Date.now());
         } else {
-          const response = await fetch(`http://${host}/domain-events`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(event),
-          });
+          const controller = new AbortController();
+          const timeout = setTimeout(
+            () => controller.abort(new Error("QUEUE_HTTP_TIMEOUT")),
+            QUEUE_BRIDGE_REQUEST_TIMEOUT_MS,
+          );
+          let response: Response;
+          try {
+            response = await fetch(`http://${host}/domain-events`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(event),
+              signal: controller.signal,
+            });
+          } finally {
+            clearTimeout(timeout);
+          }
           if (!response.ok) throw new Error(`QUEUE_HTTP_${response.status}`);
         }
         if (await this.d1.markEventOutboxPublished(row.id, row.leaseToken)) {

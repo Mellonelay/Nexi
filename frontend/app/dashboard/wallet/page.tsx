@@ -1,11 +1,16 @@
 'use client';
 
+import { getSessionGeneration } from '../../lib/auth-session';
 import { standardBinaryBalance } from './balance-partitions.mjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock3, History, RefreshCw, WalletCards } from 'lucide-react';
 import api from '../../lib/api';
+import { authorizationFailure, authorizationFailureMessage } from '../../lib/query-error-state';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
+import { invalidateWalletAuthority, walletOverviewQueryOptions, walletQueryKeys } from '../../lib/wallet-queries';
+import { walletConversionPairsQueryOptions, walletDepositDestinationsQueryOptions } from '../../lib/wallet-reference-queries';
 import { useMarketData } from '../../hooks/useMarketData';
 import { authoritativeValue } from '../../lib/product-states';
 import { ASSET_REGISTRY, findAsset, type AssetCategory } from '../../lib/asset-registry';
@@ -24,7 +29,7 @@ type Tab = 'Overview' | 'Funding' | 'Spot' | 'Margin' | 'Binary' | 'Finance';
 type Action = 'Deposit' | 'Withdraw' | 'Transfer' | 'Convert';
 type Category = 'All' | AssetCategory;
 type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; syntheticAvailable?: string | null; syntheticLocked?: string | null; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
-type Activity = { id: string; type: unknown; asset: unknown; amount: unknown; status: unknown; createdAt: unknown; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string };
+type Activity = { id: string; ledgerId?: string; type: unknown; asset: unknown; amount: unknown; status: unknown; createdAt: unknown; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string };
 
 const tabs: Tab[] = ['Overview', 'Funding', 'Spot', 'Margin', 'Binary', 'Finance'];
 const assetCategories: Category[] = ['All', 'Crypto', 'Stocks', 'Metals', 'Forex'];
@@ -250,6 +255,9 @@ function readActivities(payload: unknown): Activity[] {
     const item = record(value);
     const id = item.activityId ?? item.id;
     if (!isActivityIdentifier(id)) return [];
+    const ledgerId = isActivityIdentifier(item.ledgerPostingId) ? item.ledgerPostingId
+      : isActivityIdentifier(item.ledgerCorrelationId) ? item.ledgerCorrelationId : undefined;
+    if (!ledgerId && !isActivityIdentifier(item.type)) throw new Error('Wallet activity row lacks ledger identity or activity type.');
     let details: Record<string, unknown> = {};
     if (typeof item.details === 'string') {
       try { details = record(JSON.parse(item.details)); } catch { details = {}; }
@@ -267,7 +275,7 @@ function readActivities(payload: unknown): Activity[] {
       ? details.simulationMode
       : undefined;
     return [{
-      id, type: item.type, asset: item.asset, amount: item.amount, status: item.status, createdAt: item.createdAt,
+      id, ...(ledgerId ? { ledgerId } : {}), type: item.type, asset: item.asset, amount: item.amount, status: item.status, createdAt: item.createdAt,
       ...(fundingProvenance ? { fundingProvenance, syntheticStake: typeof details.syntheticStake === 'string' ? details.syntheticStake : undefined } : {}),
       ...(simulatedOutcome ? { simulatedOutcome: true, ...(simulationMode ? { simulationMode } : {}) } : {}),
     }];
@@ -276,24 +284,11 @@ function readActivities(payload: unknown): Activity[] {
   return activities;
 }
 
-type ReadState = 'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR';
-type AuthorityResult<T> = { state: 'LIVE'; data: T } | { state: 'ERROR'; data: null };
+type ReadState = 'LOADING' | 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'ERROR';
 
-async function readAuthority<T>(endpoint: string, parse: (data: unknown) => T): Promise<AuthorityResult<T>> {
-  try {
-    const response = await api.get(endpoint);
-    return { state: 'LIVE', data: parse(response.data) };
-  } catch {
-    return { state: 'ERROR', data: null };
-  }
-}
-
-function loadWalletData(walletEndpoint: string, activityEndpoint: string) {
-  // Each reader owns its failure: activity cannot revoke successful balances.
-  return Promise.all([
-    readAuthority(walletEndpoint, (data) => data),
-    readAuthority(activityEndpoint, readActivities),
-  ]);
+async function readAuthority<T>(endpoint: string, parse: (data: unknown) => T, signal: AbortSignal): Promise<T> {
+  const response = await api.get(endpoint, { signal });
+  return parse(response.data);
 }
 
 function assetMeta(name: string) { return findAsset(name) ?? ASSET_REGISTRY.find((asset) => asset.symbol.toLowerCase() === name.toLowerCase()); }
@@ -338,12 +333,13 @@ function activityTimestamp(value: unknown): string | null {
   return date.toISOString();
 }
 
-function WalletActivityHistory({ state, activities }: { state: ReadState; activities: Activity[] }) {
+function WalletActivityHistory({ state, activities, error }: { state: ReadState; activities: Activity[]; error: string }) {
   return (
     <div id="wallet-activity">
       <Panel className="p-3 sm:p-4">
         <PanelHeading title="Recent activity" action={<History size={18} className="text-[#8C8299]" />} />
-        {state !== 'LIVE' ? (
+        {(state === 'LIVE' || state === 'STALE') && error && <p role="status" className="mb-2 text-xs text-amber-200">{error}</p>}
+        {state !== 'LIVE' && state !== 'STALE' ? (
           <DataStatePanel state={state} title="Activity unavailable" message="Activity could not be loaded. Refresh to try again." />
         ) : activities.length === 0 ? (
           <DataStatePanel state="EMPTY" title="No wallet activity yet" message="Your wallet activity will appear here." />
@@ -390,11 +386,13 @@ function WalletActivityHistory({ state, activities }: { state: ReadState; activi
 }
 
 function useWalletSession() {
+  const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   useEffect(() => {
     const sync = () => {
       setUserId(sessionPrincipalId());
+      setSessionGeneration(getSessionGeneration());
       setSessionChecked(true);
     };
     sync();
@@ -402,72 +400,77 @@ function useWalletSession() {
     return () => window.removeEventListener('nexi:wallet-session', sync);
   }, []);
 
-  return { userId, sessionChecked };
+  return { userId, sessionChecked, sessionGeneration };
 }
 
 function useWalletAuthority() {
-  const [state, setState] = useState<ReadState>('LOADING');
-  const [payload, setPayload] = useState<unknown>(null);
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [activityState, setActivityState] = useState<ReadState>('LOADING');
-  const [error, setError] = useState('');
-  const loadSequence = useRef(0);
+  const { userId, sessionChecked, sessionGeneration } = useWalletSession();
+  const queryClient = useQueryClient();
+  const enabled = sessionChecked && Boolean(userId);
+  const wallet = useQuery(walletOverviewQueryOptions(userId, enabled));
+  const activity = useQuery({
+    queryKey: walletQueryKeys.activity(userId),
+    queryFn: ({ signal }) => {
+      if (sessionGeneration !== getSessionGeneration() || sessionPrincipalId() !== userId) throw new Error('Session changed before activity read');
+      return readAuthority('/wallet/activity', readActivities, signal);
+    },
+    retry: false,
+    enabled,
+    staleTime: 15_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+  });
 
-  const reset = useCallback((next: string | null) => {
-    ++loadSequence.current; // Invalidate in-flight reads when the wallet principal changes.
-    setPayload(null);
-    setActivities([]);
-    setState(next ? 'LOADING' : 'UNAVAILABLE');
-    setActivityState(next ? 'LOADING' : 'UNAVAILABLE');
-    setError(next ? '' : 'Connect and verify a wallet to load private wallet data.');
-  }, []);
-  const { userId, sessionChecked } = useWalletSession();
-  const previousUserId = useRef<string | null | undefined>(undefined);
+  const loadWallet = useCallback(() => {
+    if (!userId) return;
+    void invalidateWalletAuthority(queryClient, userId);
+  }, [queryClient, userId]);
+  const walletDenied = authorizationFailure(wallet.error);
+  const activityDenied = authorizationFailure(activity.error);
+  const sessionChanged = sessionGeneration !== getSessionGeneration();
+  const state: ReadState = !sessionChecked || sessionChanged
+    ? 'LOADING'
+    : !userId
+      ? 'UNAVAILABLE'
+      : walletDenied ? 'ERROR' : wallet.data !== undefined
+        ? wallet.isError || wallet.isFetching || wallet.isStale ? 'STALE' : 'LIVE'
+        : wallet.isPending
+          ? 'LOADING'
+          : 'ERROR';
+  const activityState: ReadState = !sessionChecked || sessionChanged
+    ? 'LOADING'
+    : !userId
+      ? 'UNAVAILABLE'
+      : activityDenied ? 'ERROR' : activity.data !== undefined
+        ? activity.isError || activity.isFetching || activity.isStale ? 'STALE' : 'LIVE'
+        : activity.isPending
+          ? 'LOADING'
+          : 'ERROR';
 
-  useEffect(() => {
-    if (!sessionChecked || previousUserId.current === userId) return;
-    previousUserId.current = userId;
-    reset(userId);
-  }, [reset, sessionChecked, userId]);
-
-  const loadWallet = useCallback(async () => {
-    if (!sessionChecked || !userId) return;
-    const currentLoad = ++loadSequence.current;
-    setState('LOADING'); setActivityState('LOADING');
-    const [walletResult, activityResult] = await loadWalletData('/wallet/overview', '/wallet/activity');
-    if (currentLoad !== loadSequence.current || sessionPrincipalId() !== userId) return;
-    setPayload(walletResult.data);
-    setState(walletResult.state);
-    setError(walletResult.state === 'ERROR' ? 'Wallet data could not be loaded. Refresh to try again.' : '');
-    setActivities(activityResult.data ?? []);
-    setActivityState(activityResult.state);
-  }, [sessionChecked, userId]);
-  useEffect(() => {
-    void loadWallet();
-    const onFocus = () => { if (document.visibilityState === 'visible') void loadWallet(); };
-    const onVisible = () => { if (document.visibilityState === 'visible') void loadWallet(); };
-    const onWalletAuthorityChanged = () => { void loadWallet(); };
-    const refreshWhenOnline = () => { if (document.visibilityState === 'visible') void loadWallet(); };
-    const timer = window.setInterval(refreshWhenOnline, 15_000);
-    window.addEventListener('nexi:wallet-authority-changed', onWalletAuthorityChanged);
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('online', refreshWhenOnline);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('online', refreshWhenOnline);
-      window.removeEventListener('nexi:wallet-authority-changed', onWalletAuthorityChanged);
-      document.removeEventListener('visibilitychange', onVisible);
-      ++loadSequence.current;
-    };
-  }, [loadWallet]);
-
-  return { userId, sessionChecked, state, payload, activities, activityState, error, loadWallet };
+  return {
+    userId,
+    sessionChecked,
+    state,
+    payload: sessionChanged || walletDenied ? null : wallet.data ?? null,
+    activities: sessionChanged || activityDenied ? [] : activity.data ?? [],
+    activityState,
+    activityError: authorizationFailureMessage(activity.error, 'Activity') ?? (activity.data !== undefined && activityState === 'STALE'
+      ? activity.isFetching ? 'Activity is refreshing; showing the last available history.' : 'Activity data is stale; showing the last available history.'
+      : ''),
+    error: !userId
+      ? 'Connect and verify a wallet to load private wallet data.'
+      : walletDenied ? authorizationFailureMessage(wallet.error, 'Wallet') ?? 'Wallet access denied.'
+      : state === 'STALE'
+        ? 'Wallet data is stale; showing the last available account snapshot. Actions are paused until it refreshes.'
+        : state === 'ERROR'
+          ? 'Wallet data could not be loaded. Refresh to try again.'
+          : '',
+    loadWallet,
+  };
 }
 
 function performanceValue(state: ReadState, value: unknown, percent: unknown) {
-  if (state !== 'LIVE') return 'UNAVAILABLE';
+  if (state !== 'LIVE' && state !== 'STALE') return 'UNAVAILABLE';
   const suffix = percent !== undefined ? ` · ${text(percent)}` : '';
   return `${text(value)}${suffix}`;
 }
@@ -489,10 +492,10 @@ function WalletPerformance({ root, state }: { root: Record<string, unknown>; sta
     </dl>
   );
 }
-function WalletSummary({ root, state, valuation, authenticated, action, onSelect }: { root: Record<string, unknown>; state: ReadState; valuation: PortfolioValuation; authenticated: boolean; action: Action | null; onSelect: (action: Action) => void }) {
-  const total = state === 'LIVE' ? valuation.total : 'UNAVAILABLE';
-  const available = state === 'LIVE' ? valuation.available : 'UNAVAILABLE';
-  const locked = state === 'LIVE' ? valuation.locked : 'UNAVAILABLE';
+function WalletSummary({ root, state, valuation, authenticated, action, onSelect, freshnessNotice }: { root: Record<string, unknown>; state: ReadState; valuation: PortfolioValuation; authenticated: boolean; action: Action | null; onSelect: (action: Action) => void; freshnessNotice: string }) {
+  const total = state === 'LIVE' || state === 'STALE' ? valuation.total : 'UNAVAILABLE';
+  const available = state === 'LIVE' || state === 'STALE' ? valuation.available : 'UNAVAILABLE';
+  const locked = state === 'LIVE' || state === 'STALE' ? valuation.locked : 'UNAVAILABLE';
   const actionsEnabled = authenticated && state === 'LIVE';
   return (
     <section aria-label="Wallet balance and actions">
@@ -504,6 +507,7 @@ function WalletSummary({ root, state, valuation, authenticated, action, onSelect
           {valuation.state !== 'LIVE' && <StatusBadge state={valuation.state} />}
         </div>
         <p className="mt-1 text-xs leading-5 text-[#8C8299]">Estimated value · USDT.</p>
+        {freshnessNotice && <p role="status" className="mt-2 rounded-lg border border-amber-300/25 bg-amber-300/5 px-3 py-2 text-xs leading-5 text-amber-100">{freshnessNotice}</p>}
         {valuation.unpriced > 0 && <p className="text-xs leading-5 text-[#8C8299]">Excludes {valuation.unpriced} asset{valuation.unpriced === 1 ? '' : 's'} without a current price.</p>}
         <div className="mt-2 min-w-0" aria-label="Estimated wallet portfolio value in USDT">
           <p className="text-xs font-medium text-[#C3BBD0]">Total</p>
@@ -649,7 +653,8 @@ function WalletAssets({ tab, category, onCategoryChange, state, userId, error, v
       {tab === 'Funding' && depositCatalogUnavailable && (
         <p role="status" className="mt-2 text-xs text-amber-200">Deposit options are unavailable right now.</p>
       )}
-      {state !== 'LIVE' ? (
+      {(state === 'LIVE' || state === 'STALE') && error && <p role="status" className="mt-2 text-xs text-amber-200">{error}</p>}
+      {state !== 'LIVE' && state !== 'STALE' ? (
         <DataStatePanel state={state} title={userId ? 'Wallet data unavailable' : 'Wallet is locked'} message={error || 'No authenticated wallet session is available.'} />
       ) : visibleAssets.length === 0 ? (
         <DataStatePanel state="UNAVAILABLE" title="No asset data for this filter" message="No matching wallet assets are available right now." />
@@ -669,14 +674,15 @@ export default function WalletPage() {
   const [tab, setTab] = useState<Tab>('Overview');
   const [category, setCategory] = useState<Category>('All');
   const [assetSearch, setAssetSearch] = useState('');
-  const { userId, sessionChecked, state, payload, activities, activityState, error, loadWallet } = useWalletAuthority();
+  const { userId, sessionChecked, state, payload, activities, activityState, activityError, error, loadWallet } = useWalletAuthority();
   const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketError } = useMarketData();
   const [action, setAction] = useState<Action | null>(null);
   const [currency, setCurrency] = useState('');
   const [optionsReturn, setOptionsReturn] = useState<string | null>(null);
   const fundingActionOpened = useRef(false);
-  const [depositDestinations, setDepositDestinations] = useState<DepositDestination[]>([]);
-  const [depositCatalogError, setDepositCatalogError] = useState(false);
+  const depositDestinationsQuery = useQuery(walletDepositDestinationsQueryOptions(userId, tab === 'Funding' && sessionChecked && Boolean(userId)));
+  const depositDestinations: DepositDestination[] = depositDestinationsQuery.isError || depositDestinationsQuery.isFetching ? [] : depositDestinationsQuery.data ?? [];
+  const depositCatalogError = tab === 'Funding' && Boolean(userId) && depositDestinationsQuery.isError;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -733,58 +739,20 @@ export default function WalletPage() {
   const authenticated = Boolean(userId);
   const currencies = useMemo(() => walletScopedAssets.map((asset) => ({ symbol: asset.name })), [walletScopedAssets]);
   const transferCurrencies = useMemo(() => Array.isArray(root.currencies) ? root.currencies.map((symbol) => ({ symbol: String(symbol).toUpperCase() })) : currencies, [root.currencies, currencies]);
-  const [conversionPairs, setConversionPairs] = useState<Array<{ from: string; to: string }>>([]);
-  const [conversionPairState, setConversionPairState] = useState<'IDLE' | 'LOADING' | 'READY' | 'ERROR'>('IDLE');
   const [conversionRefreshKey, setConversionRefreshKey] = useState(0);
-
-  useEffect(() => {
-    if (tab !== 'Funding' || !userId) {
-      setDepositDestinations([]);
-      setDepositCatalogError(false);
-      return;
-    }
-    let cancelled = false;
-    setDepositDestinations([]);
-    setDepositCatalogError(false);
-    api.get<DepositDestination[]>('/financial/deposit-destinations').then((response) => {
-      if (cancelled || sessionPrincipalId() !== userId) return;
-      setDepositDestinations(Array.isArray(response.data) ? response.data : []);
-    }).catch(() => {
-      if (cancelled || sessionPrincipalId() !== userId) return;
-      setDepositDestinations([]);
-      setDepositCatalogError(true);
-    });
-    return () => { cancelled = true; };
-  }, [tab, userId]);
-
-  useEffect(() => {
-    if (action !== 'Convert' || !authenticated || !userId) {
-      setConversionPairs([]);
-      setConversionPairState('IDLE');
-      return;
-    }
-    let cancelled = false;
-    setConversionPairs([]);
-    setConversionPairState('LOADING');
-    api.get('/financial/conversion/pairs', { timeout: 15_000 }).then((response) => {
-      if (cancelled || sessionPrincipalId() !== userId) return;
-      const payload = response.data as { pairs?: unknown } | null;
-      const pairs = Array.isArray(payload?.pairs) ? payload.pairs.flatMap((value) => {
-        if (!value || typeof value !== 'object') return [];
-        const row = value as { from?: unknown; to?: unknown };
-        const from = typeof row.from === 'string' ? row.from.trim().toUpperCase() : '';
-        const to = typeof row.to === 'string' ? row.to.trim().toUpperCase() : '';
-        return from && to && from !== to ? [{ from, to }] : [];
-      }) : [];
-      setConversionPairs(pairs);
-      setConversionPairState('READY');
-    }).catch(() => {
-      if (cancelled || sessionPrincipalId() !== userId) return;
-      setConversionPairs([]);
-      setConversionPairState('ERROR');
-    });
-    return () => { cancelled = true; };
-  }, [action, authenticated, userId, conversionRefreshKey]);
+  const conversionPairsQuery = useQuery(walletConversionPairsQueryOptions(
+    userId,
+    conversionRefreshKey,
+    action === 'Convert' && authenticated && Boolean(userId),
+  ));
+  const conversionPairState: 'IDLE' | 'LOADING' | 'READY' | 'ERROR' = action !== 'Convert' || !authenticated || !userId
+    ? 'IDLE'
+    : conversionPairsQuery.isError
+      ? 'ERROR'
+      : conversionPairsQuery.isFetching || conversionPairsQuery.isPending
+        ? 'LOADING'
+        : conversionPairsQuery.data !== undefined ? 'READY' : 'LOADING';
+  const conversionPairs = conversionPairState === 'READY' ? conversionPairsQuery.data ?? [] : [];
 
   const selectAction = (next: Action) => {
     setAction(next);
@@ -802,17 +770,17 @@ export default function WalletPage() {
       <div className="flex shrink-0 items-center gap-2">{optionsReturn && <Link href={optionsReturn} className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#CFC4FF]">Return to Options</Link>}<SecondaryButton onClick={() => void loadWallet()}><RefreshCw size={15} className="sm:mr-2" /><span className="sr-only sm:not-sr-only">Refresh</span></SecondaryButton></div>
     </header>
     <WalletDashboardLayout>
-      <WalletSummary root={root} state={state} valuation={valuation} authenticated={authenticated} action={action} onSelect={selectAction} />
+      <WalletSummary root={root} state={state} valuation={valuation} authenticated={authenticated} action={action} onSelect={selectAction} freshnessNotice={state === 'STALE' ? error : ''} />
       <WalletAccountTabs tab={tab} onTabChange={setTab} />
       <section className="min-w-0"><div className="min-w-0 space-y-3">
         <WalletAccountPanel tab={tab} />
         <WalletAssets tab={tab} category={category} onCategoryChange={setCategory} state={state} userId={userId} error={error} visibleAssets={visibleAssets} marketCatalogUnavailable={marketError} depositCatalogUnavailable={depositCatalogError} search={assetSearch} onSearchChange={setAssetSearch} />
-        <WalletActivityHistory state={activityState} activities={activities} />
+        <WalletActivityHistory state={activityState} activities={activities} error={activityError} />
       </div></section>
       <DepositModal isOpen={action === 'Deposit'} onClose={() => setAction(null)} currencies={currencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
       <WithdrawModal isOpen={action === 'Withdraw'} onClose={() => setAction(null)} currencies={currencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
       <TransferModal isOpen={action === 'Transfer'} onClose={() => setAction(null)} currencies={transferCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} binaryStandardAvailableByAsset={binaryStandardAvailableByAsset} initialDestinationScope={optionsReturn ? 'BINARY' : undefined} onCompleted={loadWallet} />
-      <ConvertModal isOpen={action === 'Convert'} onClose={() => setAction(null)} eligiblePairs={conversionPairs} fundingBalances={fundingBalances} walletReadState={state} eligibilityStatus={conversionPairState} onRetryEligibility={() => setConversionRefreshKey((current) => current + 1)} selectedCurrency={currency} onCompleted={loadWallet} />
+      <ConvertModal isOpen={action === 'Convert'} onClose={() => setAction(null)} eligiblePairs={conversionPairs} fundingBalances={fundingBalances} walletReadState={state === 'STALE' ? 'ERROR' : state} eligibilityStatus={conversionPairState} onRetryEligibility={() => setConversionRefreshKey((current) => current + 1)} selectedCurrency={currency} onCompleted={loadWallet} />
     </WalletDashboardLayout>
   </PageShell>;
 }

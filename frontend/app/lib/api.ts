@@ -3,6 +3,7 @@ import {
   clearAuthSession,
   getAccessToken,
   getAccessTokenPrincipalId,
+  getSessionGeneration,
   setAuthSession,
   type AuthSessionPayload,
 } from './auth-session';
@@ -35,21 +36,25 @@ const refreshClient = axios.create({
 type RetriableRequestConfig = InternalAxiosRequestConfig & {
   _nexiAuthRetry?: boolean;
   _nexiPrincipalId?: string | null;
+  _nexiSessionGeneration?: number;
 };
 
 let refreshPromise: Promise<boolean> | null = null;
+let refreshGeneration = -1;
 
 async function recoverPublicSession(rejectedAuthorization?: string) {
   const token = getAccessToken();
   const principal = getAccessTokenPrincipalId();
+  const generation = getSessionGeneration();
   // A late 401 may belong to the token another request already renewed.
   if (token && `Bearer ${token}` !== rejectedAuthorization) return true;
-  if (!refreshPromise) {
+  if (!refreshPromise || refreshGeneration !== generation) {
+    refreshGeneration = generation;
     refreshPromise = refreshClient.post<AuthSessionPayload>('/auth/refresh')
       .then((response) => {
         // An earlier refresh must never install credentials after account switch or logout.
-        if (getAccessTokenPrincipalId() !== principal || getAccessToken() !== token) return false;
-        setAuthSession(response.data);
+        if (getSessionGeneration() !== generation || getAccessTokenPrincipalId() !== principal || getAccessToken() !== token) return false;
+        setAuthSession(response.data, 'refresh');
         return true;
       })
       .catch((error: unknown) => {
@@ -57,10 +62,10 @@ async function recoverPublicSession(rejectedAuthorization?: string) {
         // Only a definitive server-side refresh rejection invalidates the stored token.
         const status = axios.isAxiosError(error) ? error.response?.status : undefined;
         if ((status === 400 || status === 401 || status === 403)
-            && getAccessTokenPrincipalId() === principal && getAccessToken() === token) clearAuthSession();
+            && getSessionGeneration() === generation && getAccessTokenPrincipalId() === principal && getAccessToken() === token) clearAuthSession();
         return false;
       })
-      .finally(() => { refreshPromise = null; });
+      .finally(() => { if (refreshGeneration === generation) refreshPromise = null; });
   }
   return refreshPromise;
 }
@@ -72,29 +77,35 @@ api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
     const token = getAccessToken();
     (config as RetriableRequestConfig)._nexiPrincipalId = getAccessTokenPrincipalId();
+    (config as RetriableRequestConfig)._nexiSessionGeneration = getSessionGeneration();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
       config.headers['Cache-Control'] = 'no-cache';
     }
   }
   return config;
-});
+}, undefined, { synchronous: true });
 
 api.interceptors.response.use((response) => {
   const config = response.config as RetriableRequestConfig;
-  if (config._nexiPrincipalId && config._nexiPrincipalId !== getAccessTokenPrincipalId()) {
+  if (config._nexiSessionGeneration !== undefined && config._nexiSessionGeneration !== getSessionGeneration() ||
+      config._nexiPrincipalId && config._nexiPrincipalId !== getAccessTokenPrincipalId()) {
     return Promise.reject(new axios.CanceledError('The session principal changed before the response arrived.'));
   }
   return response;
 }, async (error: unknown) => {
   if (!axios.isAxiosError(error)) return Promise.reject(error);
   const config = error.config as RetriableRequestConfig | undefined;
+  if (config?._nexiSessionGeneration !== undefined && config._nexiSessionGeneration !== getSessionGeneration()) {
+    return Promise.reject(new axios.CanceledError('The session changed before the request failed.'));
+  }
   const requestPath = config?.url ?? '';
   const isPublicAuthEndpoint = /^\/auth\/(login|signup|refresh|wallet(?:\/|$))/.test(requestPath);
   if (
     error.response?.status !== 401
     || !config
     || config._nexiAuthRetry
+    || config._nexiSessionGeneration !== getSessionGeneration()
     || isPublicAuthEndpoint
     || (config._nexiPrincipalId && config._nexiPrincipalId !== getAccessTokenPrincipalId())
   ) {
@@ -103,7 +114,7 @@ api.interceptors.response.use((response) => {
 
   const recovered = await recoverPublicSession(config.headers.get('Authorization')?.toString());
   const token = getAccessToken();
-  if (!recovered || !token || config._nexiPrincipalId !== getAccessTokenPrincipalId()) return Promise.reject(error);
+  if (!recovered || !token || config._nexiSessionGeneration !== getSessionGeneration() || config._nexiPrincipalId !== getAccessTokenPrincipalId()) return Promise.reject(error);
   config._nexiAuthRetry = true;
   config.headers.Authorization = `Bearer ${token}`;
   return api(config);

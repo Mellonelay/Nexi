@@ -1,6 +1,9 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminDataProvider } from "./provider";
 import { NexiAdminApiProvider } from "./nexi-api-provider";
+import { useAdminSession } from "../session/session";
+import { adminQueryScope, settleScopedQuery, isAdminAuthorizationError } from "./query-keys";
 
 export function createConfiguredAdminProvider(): AdminDataProvider {
   return new NexiAdminApiProvider({
@@ -30,6 +33,36 @@ export function AdminDataProviderScope({
   children: ReactNode;
   provider?: AdminDataProvider;
 }) {
+  const queryClient = useQueryClient();
+  const session = useAdminSession();
+  const permissionScope = useMemo(
+    () => JSON.stringify(adminQueryScope(session)),
+    [session.actorId, session.effectivePermissions, session.environment, session.identityStatus, session.roleId],
+  );
+
+  useEffect(() => {
+    const invalidateLegacyAdminReads = () => {
+      // Route-owned Query readers perform their own scoped invalidation. Keep
+      // this bridge only for consumers still using the shared legacy adapter.
+      void queryClient.invalidateQueries({ queryKey: ["admin", "data"] });
+    };
+    return provider.subscribe(invalidateLegacyAdminReads);
+  }, [permissionScope, provider, queryClient]);
+
+  useEffect(() => () => {
+    const scope = JSON.parse(permissionScope) as unknown[];
+    const scopedQueries = queryClient.getQueryCache().getAll().filter(({ queryKey }) =>
+      queryKey[0] === "admin" && (
+        queryKey[2] === permissionScope ||
+        (queryKey.length >= 6 && queryKey.slice(-4).every((part, index) => part === scope[index]))
+      ),
+    );
+    for (const query of scopedQueries) {
+      void queryClient.cancelQueries({ queryKey: query.queryKey, exact: true });
+      queryClient.removeQueries({ queryKey: query.queryKey, exact: true });
+    }
+  }, [permissionScope, provider, queryClient]);
+
   return <AdminDataContext.Provider value={provider}>{children}</AdminDataContext.Provider>;
 }
 
@@ -37,18 +70,13 @@ export function useAdminData(): AdminDataProvider {
   return useContext(AdminDataContext);
 }
 
-/** Force re-render when the provider notifies (any mutation). */
-export function useProviderRevision(): number {
-  const provider = useAdminData();
-  const [revision, setRevision] = useState(0);
-  useEffect(() => provider.subscribe(() => setRevision((value) => value + 1)), [provider]);
-  return revision;
-}
-
-/** Simple async loader hook with loading/error state, revalidates on provider updates. */
-import { useCallback } from "react";
+/**
+ * Shared TanStack Query adapter for Admin server reads. Provider mutations
+ * invalidate this scoped namespace once at the provider boundary.
+ */
 export function useAdminQuery<T>(
-  fetcher: (p: AdminDataProvider) => Promise<T>,
+  resource: string,
+  fetcher: (provider: AdminDataProvider, signal: AbortSignal) => Promise<T>,
   deps: unknown[] = [],
 ): {
   data: T | undefined;
@@ -57,34 +85,23 @@ export function useAdminQuery<T>(
   refresh: () => void;
 } {
   const provider = useAdminData();
-  const rev = useProviderRevision();
-  const [data, setData] = useState<T | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | undefined>(undefined);
-  const [tick, setTick] = useState(0);
-  const refresh = useCallback(() => setTick((t) => t + 1), []);
+  const session = useAdminSession();
+  const permissionScope = JSON.stringify(adminQueryScope(session));
+  const queryKey = ["admin", "data", permissionScope, resource, ...deps] as const;
+  const query = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => settleScopedQuery(fetcher(provider, signal), signal),
+    enabled: session.identityStatus === "ready" || session.identityStatus === "local",
+    staleTime: 15_000,
+    retry: false,
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetcher(provider)
-      .then((d) => {
-        if (!cancelled) {
-          setData(d);
-          setError(undefined);
-        }
-      })
-      .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e : new Error(String(e)));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [provider, rev, tick, ...deps]);
-
-  return { data, loading, error, refresh };
+  return {
+    data: session.identityStatus === "ready" || session.identityStatus === "local"
+      ? (isAdminAuthorizationError(query.error) ? undefined : query.data)
+      : undefined,
+    loading: query.isPending,
+    error: query.error ?? undefined,
+    refresh: () => { void query.refetch(); },
+  };
 }

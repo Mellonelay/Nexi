@@ -35,8 +35,8 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery((p) => p.listFeeds());
-  const runtimeQ = useAdminQuery((p) => p.getMarketRuntime?.() ?? Promise.resolve([]));
+  const q = useAdminQuery("listFeeds", (p) => p.listFeeds());
+  const runtimeQ = useAdminQuery("getMarketRuntime", (p) => p.getMarketRuntime?.() ?? Promise.resolve([]));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
 

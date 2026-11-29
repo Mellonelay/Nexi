@@ -43,7 +43,7 @@ function Page() {
 }
 
 function Inner() {
-  const q = useAdminQuery((p) => p.listLedger());
+  const q = useAdminQuery("listLedger", (p, signal) => p.listLedger(signal));
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const entries = useMemo(() => q.data ?? [], [q.data]);

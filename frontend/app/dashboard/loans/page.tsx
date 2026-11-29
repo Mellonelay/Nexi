@@ -1,6 +1,9 @@
 'use client';
 
-import { FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getSessionGeneration } from '../../lib/auth-session';
+import { authorizationFailure } from '../../lib/query-error-state';
+import { FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import LocalDateTime, { useLocalDateTime } from '../../components/LocalDateTime';
 import {
   AlertTriangle,
@@ -22,6 +25,7 @@ import {
   normalizeLoanState,
 } from '../../lib/product-states';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
+import { invalidateLoanHistory, loanPlansQueryOptions, loanRecordsQueryOptions, loanReadState, loanQueryKeys } from '../../lib/loans-queries';
 import {
   DataStatePanel,
   Field,
@@ -35,7 +39,7 @@ import {
   StatusBadge,
 } from '../../components/PagePrimitives';
 
-type LoadState = 'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR';
+type LoadState = 'LOADING' | 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'ERROR';
 
 type LoanRecord = {
   id?: unknown;
@@ -93,15 +97,14 @@ const loanStatusCopy = (state: LoanState | 'UNAVAILABLE') => {
 };
 
 export default function LoansPage() {
-  const [loans, setLoans] = useState<LoanRecord[]>([]);
-  const [plans, setPlans] = useState<LoanPlan[]>([]);
+  const queryClient = useQueryClient();
   const [selectedPlanId, setSelectedPlanId] = useState('');
-  const [plansState, setPlansState] = useState<LoadState>('LOADING');
-  const [state, setState] = useState<LoadState>('LOADING');
+
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const previousUserId = useRef<string | null | undefined>(undefined);
-  const loanReadRevision = useRef(0);
+  const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
+  const previousGeneration = useRef(-1);
   const [amount, setAmount] = useState('');
   const [duration, setDuration] = useState('');
   const [collateral, setCollateral] = useState('');
@@ -119,9 +122,18 @@ export default function LoansPage() {
   useEffect(() => {
     const sync = () => {
       const next = sessionPrincipalId();
-      if (previousUserId.current !== next) {
-        ++loanReadRevision.current;
-        setLoans([]);
+      const generation = getSessionGeneration();
+      if (previousUserId.current !== next || previousGeneration.current !== generation) {
+        previousGeneration.current = generation;
+        setSessionGeneration(generation);
+        const priorPrincipal = previousUserId.current;
+        if (priorPrincipal) {
+          const priorScope = loanQueryKeys.account(priorPrincipal);
+          void queryClient.cancelQueries({ queryKey: priorScope });
+          queryClient.removeQueries({ queryKey: priorScope });
+        }
+        setSubmitting(false);
+        setRepaying(false);
         setSelectedPlanId('');
         setAmount('');
         setDuration('');
@@ -136,7 +148,6 @@ export default function LoansPage() {
         const repayment = next ? readPendingEconomicIntent('loan-repayment', next) : null;
         pendingRepayment.current = repayment?.intent ?? null;
         setUnknownRepaymentKey(repayment?.intent.key ?? null);
-        setState(next ? 'LOADING' : 'UNAVAILABLE');
         previousUserId.current = next;
       }
       setUserId(next);
@@ -145,47 +156,19 @@ export default function LoansPage() {
     sync();
     window.addEventListener('nexi:wallet-session', sync);
     return () => window.removeEventListener('nexi:wallet-session', sync);
-  }, []);
+  }, [queryClient]);
 
-  const load = useCallback(async () => {
-    if (!sessionChecked || sessionPrincipalId() !== userId) return;
-    const revision = ++loanReadRevision.current;
-    const isCurrent = () => revision === loanReadRevision.current && sessionPrincipalId() === userId;
-    setPlansState('LOADING');
-    try {
-      const planResult = await api.get('/loans/plans');
-      if (!isCurrent()) return;
-      if (!Array.isArray(planResult.data)) throw new Error('Invalid loan plan response');
-      setPlans(planResult.data);
-      setPlansState('LIVE');
-    } catch {
-      if (!isCurrent()) return;
-      setPlans([]);
-      setPlansState('ERROR');
-    }
-    if (!isCurrent()) return;
-    if (!userId || !backendConfigured) {
-      setLoans([]);
-      setState('UNAVAILABLE');
-      return;
-    }
-    setState('LOADING');
-    try {
-      const result = await api.get(`/loans/my/${userId}`);
-      if (!isCurrent()) return;
-      if (!Array.isArray(result.data)) throw new Error('Invalid loan history response');
-      setLoans(result.data);
-      setState('LIVE');
-    } catch {
-      if (!isCurrent()) return;
-      setLoans([]);
-      setState('ERROR');
-    }
-  }, [backendConfigured, sessionChecked, userId]);
+  const plansQuery = useQuery(loanPlansQueryOptions());
+  const loansQuery = useQuery(loanRecordsQueryOptions(userId, sessionChecked && backendConfigured && Boolean(userId)));
+  const plans = plansQuery.data ?? [];
+  const loansDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(loansQuery.error));
+  const loans = loansDenied ? [] : loansQuery.data ?? [];
+  const plansState = loanReadState(plansQuery.data, plansQuery.isPending, plansQuery.isError, plansQuery.isFetching, plansQuery.isStale);
+  const state: LoadState = !sessionChecked ? 'LOADING' : !backendConfigured || !userId ? 'UNAVAILABLE' : loansDenied ? 'ERROR' : loanReadState(loansQuery.data, loansQuery.isPending, loansQuery.isError, loansQuery.isFetching, loansQuery.isStale);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const load = async () => {
+    await Promise.all([plansQuery.refetch(), ...(backendConfigured && userId ? [loansQuery.refetch()] : [])]);
+  };
   const activeLoans = useMemo(
     () => loans.filter((loan) => ['ACTIVE', 'OVERDUE'].includes(normalizeLoanState(loan.status))),
     [loans],
@@ -210,6 +193,8 @@ export default function LoansPage() {
   const interestPreview = principal !== null && selectedRate !== null ? principal * selectedRate : null;
   const totalPreview = principal !== null && interestPreview !== null ? principal + interestPreview : null;
   const recheckLoanApplication = async (key: string) => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     const principal = sessionPrincipalId();
     if (!principal || principal !== userId || pendingApplication.current?.key !== key) {
       setMessage('Verify the original loan applicant wallet session.');
@@ -219,6 +204,7 @@ export default function LoansPage() {
       const response = await api.get<LoanRecord | null>('/loans/applications/by-intent', {
         params: { idempotencyKey: key },
       });
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== principal || pendingApplication.current?.key !== key) return;
       if (!response.data || typeof response.data.id !== 'string') {
         setMessage('The original loan application is not yet confirmed. Do not resubmit it.');
@@ -231,14 +217,18 @@ export default function LoansPage() {
       pendingApplication.current = null;
       setUnknownApplicationKey(null);
       setMessage('Your loan application is confirmed.');
-      await load();
+      await invalidateLoanHistory(queryClient, principal);
+      if (operationGeneration !== getSessionGeneration()) return;
     } catch {
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() === principal && pendingApplication.current?.key === key)
         setMessage('We couldn’t confirm your loan application status. Check its status before applying again.');
     }
   };
 
   const reviewApplication = async (event: FormEvent) => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     event.preventDefault();
     if (unknownApplicationKey || submitting) {
       setMessage('An original loan application is unresolved. Recheck it before submitting another.');
@@ -288,20 +278,24 @@ export default function LoansPage() {
         collateralImg: collateralImg.trim(),
         idempotencyKey,
       });
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== userId) return;
       if (typeof response.data?.id !== 'string' || !response.data.id || String(response.data.userId) !== userId) {
         setMessage('We couldn’t confirm your application details. Check Loan History before applying again.');
         return;
       }
       await recheckLoanApplication(idempotencyKey);
+      if (operationGeneration !== getSessionGeneration()) return;
       if (pendingApplication.current?.key === idempotencyKey) return;
+      await invalidateLoanHistory(queryClient, userId);
+      if (operationGeneration !== getSessionGeneration()) return;
       setAmount('');
       setDuration('');
       setCollateral('');
       setCollateralImg('');
       setMessage('Application submitted for review.');
-      await load();
     } catch (error) {
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== userId) return;
       const status = (error as { response?: { status?: number; data?: { message?: unknown } } })?.response?.status;
       if ([400, 401, 403, 404, 422].includes(status ?? -1) && pendingApplication.current) {
@@ -317,10 +311,15 @@ export default function LoansPage() {
         setMessage('We couldn’t confirm your application status. Check Loan History before applying again.');
       }
     } finally {
+      if (operationGeneration === getSessionGeneration()) {
       setSubmitting(false);
-    }
+
+      }
+}
   };
   const recheckLoanRepayment = async (key: string) => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     const principal = sessionPrincipalId();
     const saved = principal ? readPendingEconomicIntent('loan-repayment', principal) : null;
     const loanId = saved?.context.loanId;
@@ -336,6 +335,7 @@ export default function LoansPage() {
       }> }>('/wallet/activity', {
         params: { type: 'LOAN_REPAYMENT', status: 'COMPLETED', referenceId: loanId, correlationId: key, limit: 1 },
       });
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== principal || pendingRepayment.current?.key !== key) return;
       if (!Array.isArray(response.data?.activities) || !response.data.activities.some((row) =>
         row.type === 'LOAN_REPAYMENT' && row.status === 'COMPLETED'
@@ -357,14 +357,18 @@ export default function LoansPage() {
       setRepaymentAmount('');
       setRepaymentLoanId(null);
       setMessage('Your loan repayment is confirmed.');
-      await load();
+      await invalidateLoanHistory(queryClient, principal);
+      if (operationGeneration !== getSessionGeneration()) return;
     } catch {
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() === principal && pendingRepayment.current?.key === key)
         setMessage('We couldn’t confirm your repayment status. Check Loan History before paying again.');
     }
   };
 
   const repayLoan = async () => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     if (!userId || sessionPrincipalId() !== userId || !repaymentLoanId || !decimalAmountWithinBalance(repaymentAmount.trim(), repaymentAmount.trim()) || unknownRepaymentKey || repaying) return;
     setRepaying(true);
     setMessage(null);
@@ -386,13 +390,16 @@ export default function LoansPage() {
         amount: repaymentAmount.trim(),
         idempotencyKey: intentKey,
       });
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== userId) return;
       if (String(response.data?.id ?? '') !== repaymentLoanId || String(response.data?.userId ?? '') !== userId) {
         setMessage('The repayment response is incomplete. Recheck the original payment.');
         return;
       }
       await recheckLoanRepayment(intentKey);
+      if (operationGeneration !== getSessionGeneration()) return;
     } catch (error) {
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== userId) return;
       const status = (error as { response?: { status?: number } } | null)?.response?.status;
       if ([400, 401, 403, 404, 422].includes(status ?? -1) && pendingRepayment.current) {
@@ -406,8 +413,11 @@ export default function LoansPage() {
         setMessage('Repayment request was rejected. Review amount and loan status.');
       } else setMessage('Repayment status is not confirmed. Recheck the original payment before retrying.');
     } finally {
+      if (operationGeneration === getSessionGeneration()) {
       setRepaying(false);
-    }
+
+      }
+}
   };
   return (
     <PageShell>
@@ -423,8 +433,8 @@ export default function LoansPage() {
       <main className="mx-auto min-w-0 max-w-7xl space-y-3 sm:space-y-4">
         <section className="grid min-w-0 grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:gap-3 lg:grid-cols-4" aria-label="Loan summary">
           <Metric label="Eligibility" value="Not assessed" hint="Applications are reviewed before approval" />
-          <Metric label="Products" value={plansState === 'LIVE' ? authoritativeValue(plans.length) : '—'} hint="Available products" />
-          <Metric label="Active loans" value={state === 'LIVE' ? authoritativeValue(activeLoans.length) : '—'} hint="Includes overdue records" />
+          <Metric label="Products" value={['LIVE', 'STALE'].includes(plansState) ? authoritativeValue(plans.length) : '—'} hint="Available products" />
+          <Metric label="Active loans" value={['LIVE', 'STALE'].includes(state) ? authoritativeValue(activeLoans.length) : '—'} hint="Includes overdue records" />
           <Metric label="Next repayment" value={nextDue} hint="Available due date" />
         </section>
 
@@ -454,6 +464,7 @@ export default function LoansPage() {
               message={message}
               submitting={submitting}
               blocked={Boolean(unknownApplicationKey)}
+              readState={plansState}
               userId={userId}
               onSubmit={reviewApplication}
             />
@@ -466,7 +477,8 @@ export default function LoansPage() {
               onRepaymentAmountChange={setRepaymentAmount}
               onRepay={repayLoan}
               repaying={repaying}
-              blocked={Boolean(unknownRepaymentKey)}
+              blocked={Boolean(unknownRepaymentKey) || state !== 'LIVE'}
+              readState={state}
             />
           </aside>
         </div>
@@ -485,8 +497,9 @@ function LoanProductsPanel({ plans, plansState }: { plans: LoanPlan[]; plansStat
       />
       {plansState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading loan products" />}
       {plansState === 'ERROR' && <DataStatePanel state="ERROR" title="Loan plans are unavailable" message="Loan products could not be loaded." />}
-      {plansState === 'LIVE' && plans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No active loan products" message="No active loan products are available." />}
-      {plansState === 'LIVE' && plans.length > 0 && (
+      {plansState === 'STALE' && <p role="status" className="mb-3 text-xs text-amber-200">Showing the last available loan products; refresh is needed to confirm current terms.</p>}
+      {(plansState === 'LIVE' || plansState === 'STALE') && plans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No active loan products" message="No active loan products are available." />}
+      {(plansState === 'LIVE' || plansState === 'STALE') && plans.length > 0 && (
         <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))" }}>
           {plans.map((plan) => (
             <article key={String(plan.id)} className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4">
@@ -518,8 +531,9 @@ function LoanHistoryPanel({ state, loans, backendConfigured }: { state: LoadStat
         />
       )}
       {state === 'ERROR' && <DataStatePanel state="ERROR" title="Loan history unavailable" />}
-      {state === 'LIVE' && loans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No loan history yet" message="Loan activity will appear here when available." />}
-      {state === 'LIVE' && loans.length > 0 && <div className="space-y-3">{loans.map((loan) => <LoanRecordCard key={loanKey(loan)} loan={loan} />)}</div>}
+      {state === 'STALE' && <p role="status" className="mb-3 text-xs text-amber-200">Showing the last confirmed loan history; refresh is needed to confirm current records.</p>}
+      {(state === 'LIVE' || state === 'STALE') && loans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No loan history yet" message="Loan activity will appear here when available." />}
+      {(state === 'LIVE' || state === 'STALE') && loans.length > 0 && <div className="space-y-3">{loans.map((loan) => <LoanRecordCard key={loanKey(loan)} loan={loan} />)}</div>}
     </Panel>
   );
 }
@@ -543,6 +557,7 @@ function LoanApplicationPanel({
   message,
   submitting,
   blocked,
+  readState,
   userId,
   onSubmit,
 }: {
@@ -564,6 +579,7 @@ function LoanApplicationPanel({
   message: string | null;
   submitting: boolean;
   blocked: boolean;
+  readState: LoadState;
   userId: string | null;
   onSubmit: (event: FormEvent) => Promise<void>;
 }) {
@@ -571,7 +587,7 @@ function LoanApplicationPanel({
   const withinLimits = Boolean(selectedPlan && decimalLessThanOrEqual(selectedPlan.minAmount, amount.trim())
     && decimalAmountWithinBalance(amount.trim(), selectedPlan.maxAmount));
   const matchesDuration = selectedPlan !== undefined && durationDays !== null && durationDays === Number(selectedPlan.durationDays);
-  const canApply = Boolean(userId && selectedPlan && withinLimits && matchesDuration && collateral.trim() && collateralImg.trim());
+  const canApply = Boolean(readState === 'LIVE' && userId && selectedPlan && withinLimits && matchesDuration && collateral.trim() && collateralImg.trim());
   const selectPlan = (planId: string) => {
     onSelectedPlanIdChange(planId);
     const plan = plans.find((item) => String(item.id) === planId);
@@ -628,7 +644,7 @@ function LoanApplicationPanel({
         {selectedPlan && !matchesDuration && <p role="status" className="text-xs text-amber-200">Use the selected plan’s {authoritativeValue(selectedPlan.durationDays)}-day term.</p>}
         <p className="text-xs text-[#8C8299]">Provide collateral details and a document link or reference. Applications are reviewed before funds are disbursed.</p>
         <PrimaryButton type="submit" disabled={submitting || blocked || !canApply}>
-          {blocked ? 'Recheck original application' : submitting ? 'Submitting…' : plans.length === 0 ? 'No active products' : 'Submit application'}
+          {blocked ? 'Recheck original application' : readState !== 'LIVE' ? 'Refresh loan products' : submitting ? 'Submitting…' : plans.length === 0 ? 'No active products' : 'Submit application'}
         </PrimaryButton>
       </form>
     </Panel>
@@ -644,6 +660,7 @@ function LoanRepaymentCenter({
   onRepay,
   repaying,
   blocked,
+  readState,
 }: {
   activeLoans: LoanRecord[];
   repaymentLoanId: string | null;
@@ -653,6 +670,7 @@ function LoanRepaymentCenter({
   onRepay: () => Promise<void>;
   repaying: boolean;
   blocked: boolean;
+  readState: LoadState;
 }) {
   return (
     <Panel>
@@ -667,7 +685,7 @@ function LoanRepaymentCenter({
               <dl className="mt-3 space-y-2 text-sm"><ReviewRow label="Total repayment" value={authoritativeValue(loan.totalRepaymentDecimal ?? loan.totalRepayment)} /><ReviewRow label="Due date" value={<LocalDateTime value={typeof loan.dueDate === 'string' ? loan.dueDate : null} dateStyle="medium" />} /></dl>
               <div className="mt-3 flex flex-col gap-2 min-[430px]:flex-row">
                 <input aria-label="Repayment amount" className={`${inputClass} min-w-0`} value={repaymentLoanId === String(loan.id) ? repaymentAmount : ''} onChange={(event) => { onRepaymentLoanIdChange(String(loan.id)); onRepaymentAmountChange(event.target.value); }} inputMode="decimal" placeholder="Payment amount" />
-                <SecondaryButton onClick={() => void onRepay()} disabled={repaying || blocked || repaymentLoanId !== String(loan.id) || !decimalAmountWithinBalance(repaymentAmount.trim(), repaymentAmount.trim())}>{blocked ? 'Recheck prior repayment' : repaying && repaymentLoanId === String(loan.id) ? 'Paying…' : 'Repay'}</SecondaryButton>
+                <SecondaryButton onClick={() => void onRepay()} disabled={repaying || blocked || repaymentLoanId !== String(loan.id) || !decimalAmountWithinBalance(repaymentAmount.trim(), repaymentAmount.trim())}>{readState !== 'LIVE' ? 'Refresh loan history' : blocked ? 'Recheck prior repayment' : repaying && repaymentLoanId === String(loan.id) ? 'Paying…' : 'Repay'}</SecondaryButton>
               </div>
             </div>
           ))}

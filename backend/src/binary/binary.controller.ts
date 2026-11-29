@@ -1,3 +1,4 @@
+import { publicBinaryConfigurationSchema } from "./binary-configuration.schemas";
 import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiExtraModels, ApiOkResponse, ApiTags, getSchemaPath } from "@nestjs/swagger";
 import type { AuthenticatedRequest } from "../auth/auth.types";
@@ -14,37 +15,7 @@ export class BinaryController {
   constructor(private readonly binaryService: BinaryService) {}
 
   @Get("config")
-  @ApiOkResponse({
-    description: "Available Binary durations and their persisted configuration values.",
-    schema: {
-      type: "object",
-      required: ["durations", "configurations"],
-      properties: {
-        durations: { type: "array", items: { type: "integer" } },
-        configurations: {
-          type: "array",
-          items: {
-            type: "object",
-            required: ["id", "pair", "durationSeconds", "payoutRate", "lossRate", "minStake", "maxStake", "settlementDelaySeconds", "version", "enabled", "createdAt", "updatedAt"],
-            properties: {
-              id: { type: "string" },
-              pair: { type: "string" },
-              durationSeconds: { type: "integer" },
-              payoutRate: { type: "string" },
-              lossRate: { type: "string" },
-              minStake: { type: "string" },
-              maxStake: { type: "string" },
-              settlementDelaySeconds: { type: "integer" },
-              version: { type: "integer" },
-              enabled: { type: "integer", enum: [0, 1] },
-              createdAt: { type: "string", format: "date-time" },
-              updatedAt: { type: "string", format: "date-time" },
-            },
-          },
-        },
-      },
-    },
-  })
+  @ApiOkResponse({ description: "Available Binary durations and their persisted configuration values.", schema: publicBinaryConfigurationSchema })
   getConfig() {
     return this.binaryService.getConfig();
   }
@@ -53,13 +24,13 @@ export class BinaryController {
   @Post("position")
   @ApiCreatedResponse({ description: "Position accepted using the reviewed configuration version.", schema: { $ref: getSchemaPath(BinaryPositionResponseDto) } })
   @ApiConflictResponse({
-    description: "The reviewed Binary configuration version is stale. Fetch and review current terms before submitting again.",
+    description: "A stale reviewed configuration requires fetching and reviewing current terms. Other guarded conflicts may be unresolved; reconcile the original idempotency key before another submission.",
     schema: {
       type: "object",
       required: ["statusCode", "code", "message"],
       properties: {
         statusCode: { type: "integer", enum: [409] },
-        code: { type: "string", enum: ["BINARY_CONFIGURATION_STALE"] },
+        code: { type: "string", enum: ["BINARY_CONFIGURATION_STALE", "BINARY_OPEN_CONFLICT"] },
         message: { type: "string" },
       },
     },

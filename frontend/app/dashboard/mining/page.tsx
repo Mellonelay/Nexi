@@ -1,45 +1,34 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { getSessionGeneration } from '../../lib/auth-session';
+import { authorizationFailure } from '../../lib/query-error-state';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { History, RefreshCw } from 'lucide-react';
 import api from '../../lib/api';
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../lib/pending-economic-intent';
 import { actionCanSubmit, authoritativeValue, EARN_STATES, normalizeProductState, resolveEndpointTemplate } from '../../lib/product-states';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
+import { invalidateMiningAccountReads, invalidateMiningPageReads, miningPlansQueryOptions, miningPositionsQueryOptions, miningRewardsQueryOptions, miningSummaryQueryOptions, miningQueryKeys, miningReadState, miningPositionActionsEnabled } from '../../lib/mining-queries';
 import { decimalAmountWithinBalance, decimalLessThanOrEqual, formatDecimalRatePercent } from '../../lib/trading-states';
 import { DataStatePanel, Field, inputClass, Metric, PageHeader, PageShell, Panel, PanelHeading, PrimaryButton, SecondaryButton, StatusBadge } from '../../components/PagePrimitives';
 
 type RecordValue = Record<string, unknown>;
 type FlowStage = 'IDLE' | 'REVIEW' | 'SUBMITTING' | 'PENDING_CONFIRMATION' | 'ERROR';
-
-function normalizePlan(plan: RecordValue): RecordValue {
-  return {
-    ...plan,
-    isActive: plan.isActive === true || plan.isActive === 1,
-    minDeposit: plan.minDepositDecimal ?? plan.minDeposit,
-    maxDeposit: plan.maxDepositDecimal ?? plan.maxDeposit,
-  };
-}
-
+type ReadState = 'LOADING' | 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'ERROR';
 
 export default function MiningPage() {
-  const [plans, setPlans] = useState<RecordValue[]>([]);
-  const [positions, setPositions] = useState<RecordValue[]>([]);
-  const [summary, setSummary] = useState<RecordValue | null>(null);
-  const [rewards, setRewards] = useState<RecordValue[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<RecordValue | null>(null);
   const [amount, setAmount] = useState('');
-  const [catalogState, setCatalogState] = useState<'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR'>('LOADING');
-  const [positionState, setPositionState] = useState<'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR'>('LOADING');
-  const [summaryState, setSummaryState] = useState<'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR'>('LOADING');
-  const [rewardState, setRewardState] = useState<'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR'>('LOADING');
   const [stage, setStage] = useState<FlowStage>('IDLE');
   const [message, setMessage] = useState('');
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const previousUserId = useRef<string | null | undefined>(undefined);
-  const loadRevision = useRef(0);
+  const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
+  const previousGeneration = useRef(-1);
+  const queryClient = useQueryClient();
   const pendingSubscription = useRef<PendingIntentKey | null>(null);
   const [unknownSubscriptionKey, setUnknownSubscriptionKey] = useState<string | null>(null);
   const plansEndpoint = process.env.NEXT_PUBLIC_MINING_PLANS_ENDPOINT || '/mining/plans';
@@ -47,24 +36,42 @@ export default function MiningPage() {
     ? resolveEndpointTemplate(process.env.NEXT_PUBLIC_MINING_POSITIONS_ENDPOINT || '/mining/my/{userId}', { userId })
     : null;
   const subscribeEndpoint = process.env.NEXT_PUBLIC_MINING_SUBSCRIBE_ENDPOINT || '/mining/subscribe';
+  const accountEnabled = sessionChecked && Boolean(userId);
+  const plansQuery = useQuery(miningPlansQueryOptions(plansEndpoint));
+  const positionsQuery = useQuery(miningPositionsQueryOptions(userId, positionsEndpoint, accountEnabled));
+  const summaryQuery = useQuery(miningSummaryQueryOptions(userId, accountEnabled));
+  const rewardsQuery = useQuery(miningRewardsQueryOptions(userId, accountEnabled));
+  const plans = plansQuery.data ?? [];
+  const positionsDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(positionsQuery.error));
+  const positions = positionsDenied ? [] : positionsQuery.data ?? [];
+  const summaryDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(summaryQuery.error));
+  const summary = summaryDenied ? null : summaryQuery.data ?? null;
+  const rewardsDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(rewardsQuery.error));
+  const rewards = rewardsDenied ? [] : rewardsQuery.data ?? [];
+  const catalogState: ReadState = miningReadState(plansQuery.data, plansQuery.isPending, plansQuery.isError);
+  const positionState: ReadState = !sessionChecked ? 'LOADING' : !userId ? 'UNAVAILABLE' : positionsDenied ? 'ERROR' : miningReadState(positionsQuery.data, positionsQuery.isPending, positionsQuery.isError);
+  const summaryState: ReadState = !sessionChecked ? 'LOADING' : !userId ? 'UNAVAILABLE' : summaryDenied ? 'ERROR' : miningReadState(summaryQuery.data, summaryQuery.isPending, summaryQuery.isError);
+  const rewardState: ReadState = !sessionChecked ? 'LOADING' : !userId ? 'UNAVAILABLE' : rewardsDenied ? 'ERROR' : miningReadState(rewardsQuery.data, rewardsQuery.isPending, rewardsQuery.isError);
   const subscriptionAmountValid = Boolean(selectedPlan && decimalLessThanOrEqual(selectedPlan.minDeposit, amount.trim())
     && decimalAmountWithinBalance(amount.trim(), selectedPlan.maxDeposit));
 
   useEffect(() => {
     const sync = () => {
       const next = sessionPrincipalId();
-      if (previousUserId.current !== next) {
-        ++loadRevision.current; // Invalidate old principal-scoped reads before clearing their state.
-        setPositions([]);
-        setSummary(null);
-        setRewards([]);
+      const generation = getSessionGeneration();
+      if (previousUserId.current !== next || previousGeneration.current !== generation) {
+        previousGeneration.current = generation;
+        setSessionGeneration(generation);
+        const priorPrincipal = previousUserId.current;
+        if (priorPrincipal) {
+          const oldScope = miningQueryKeys.account(priorPrincipal);
+          void queryClient.cancelQueries({ queryKey: oldScope });
+          queryClient.removeQueries({ queryKey: oldScope });
+        }
         setSelectedPlan(null);
         setAmount('');
         setMessage('');
         setStage('IDLE');
-        setPositionState(next ? 'LOADING' : 'UNAVAILABLE');
-        setSummaryState(next ? 'LOADING' : 'UNAVAILABLE');
-        setRewardState(next ? 'LOADING' : 'UNAVAILABLE');
         const stored = next ? readPendingEconomicIntent('mining-subscribe', next) : null;
         pendingSubscription.current = stored?.intent ?? null;
         setUnknownSubscriptionKey(stored?.intent.key ?? null);
@@ -76,92 +83,18 @@ export default function MiningPage() {
     sync();
     window.addEventListener('nexi:wallet-session', sync);
     return () => window.removeEventListener('nexi:wallet-session', sync);
-  }, []);
-
-  const load = useCallback(async (options: { preserveFlow?: boolean } = {}) => {
-    if (!sessionChecked || sessionPrincipalId() !== userId) return;
-    const revision = ++loadRevision.current;
-    const isCurrent = () => loadRevision.current === revision && sessionPrincipalId() === userId;
-    if (!options.preserveFlow) {
-      setSelectedPlan(null);
-      setStage('IDLE');
-      setMessage('');
-    }
-
-    const catalogLoad = (async () => {
-      if (!plansEndpoint) {
-        setPlans([]);
-        setCatalogState('UNAVAILABLE');
-      } else {
-        setCatalogState('LOADING');
-        try {
-          const result = await api.get(plansEndpoint);
-          if (!isCurrent()) return;
-          if (!Array.isArray(result.data)) throw new Error('Mining plan catalog returned an invalid shape');
-          setPlans(result.data.map(normalizePlan));
-          setCatalogState('LIVE');
-        } catch {
-          if (!isCurrent()) return;
-          setPlans([]);
-          setCatalogState('ERROR');
-        }
-      }
-    })();
-    const positionsLoad = (async () => {
-      if (sessionPrincipalId() !== userId) return;
-      if (!userId || !positionsEndpoint) {
-        setPositions([]);
-        setSummary(null);
-        setRewards([]);
-        setPositionState('UNAVAILABLE');
-        setSummaryState('UNAVAILABLE');
-        setRewardState('UNAVAILABLE');
-        return;
-      }
-      setPositionState('LOADING');
-      setSummaryState('LOADING');
-      setRewardState('LOADING');
-      const [positionsResult, summaryResult, rewardsResult] = await Promise.allSettled([
-        api.get(positionsEndpoint),
-        api.get('/mining/summary'),
-        api.get(`/mining/rewards/${userId}`),
-      ]);
-      if (!isCurrent()) return;
-      if (positionsResult.status === 'fulfilled' && Array.isArray(positionsResult.value.data)) {
-        setPositions(positionsResult.value.data);
-        setPositionState('LIVE');
-      } else {
-        setPositions([]);
-        setPositionState('ERROR');
-      }
-      if (summaryResult.status === 'fulfilled' && summaryResult.value.data
-        && typeof summaryResult.value.data === 'object' && !Array.isArray(summaryResult.value.data)) {
-        setSummary(summaryResult.value.data);
-        setSummaryState('LIVE');
-      } else {
-        setSummary(null);
-        setSummaryState('ERROR');
-      }
-      if (rewardsResult.status === 'fulfilled' && Array.isArray(rewardsResult.value.data)) {
-        setRewards(rewardsResult.value.data);
-        setRewardState('LIVE');
-      } else {
-        setRewards([]);
-        setRewardState('ERROR');
-      }
-    })();
-    await Promise.all([catalogLoad, positionsLoad]);
-  }, [plansEndpoint, positionsEndpoint, sessionChecked, userId]);
-
-  useEffect(() => { void load(); }, [load]);
+  }, [queryClient]);
 
   const recheckUnknownSubscription = async (key: string) => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     if (!userId || sessionPrincipalId() !== userId || pendingSubscription.current?.key !== key) return;
     try {
       const response = await api.get<{ activities: Array<{
         type?: string; status?: string; idempotencyKey?: string; referenceId?: string; ledgerCorrelationId?: string;
         ledgerPostingId?: string; relatedLedgerPostings?: Array<{ id?: string; kind?: string; referenceId?: string; correlationId?: string }>;
       }> }>('/wallet/activity', { params: { limit: 1, type: 'MINING_SUBSCRIPTION', status: 'COMPLETED', correlationId: key } });
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== userId || pendingSubscription.current?.key !== key) return;
       const confirmed = Array.isArray(response.data?.activities) && response.data.activities.some((row) =>
         row?.type === 'MINING_SUBSCRIPTION' && row.status === 'COMPLETED' && row.idempotencyKey === key && row.ledgerCorrelationId === key
@@ -181,14 +114,18 @@ export default function MiningPage() {
       setUnknownSubscriptionKey(null);
       setStage('IDLE');
       setMessage('Your subscription is confirmed. See My subscriptions for its status and rewards.');
-      await load({ preserveFlow: true });
+      await invalidateMiningAccountReads(queryClient, userId);
+      if (operationGeneration !== getSessionGeneration()) return;
     } catch {
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() === userId && pendingSubscription.current?.key === key)
         setMessage('Subscription activity could not be checked. The original submission remains unresolved.');
     }
   };
 
   const submit = async () => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     if (unknownSubscriptionKey) return;
     if (!userId || sessionPrincipalId() !== userId || !selectedPlan || selectedPlan.isActive !== true || !subscribeEndpoint) return;
     if (!actionCanSubmit({ authenticated: true, valid: subscriptionAmountValid, backendAvailable: catalogState === 'LIVE' })) {
@@ -213,6 +150,7 @@ export default function MiningPage() {
         amount: amount.trim(),
         idempotencyKey: pendingSubscription.current.key,
       });
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== userId) return;
       const submittedKey = pendingSubscription.current?.key;
       if (!submittedKey) return;
@@ -223,7 +161,9 @@ export default function MiningPage() {
         setMessage('We couldn’t confirm your subscription status. Check My subscriptions before trying again.');
       }
       await recheckUnknownSubscription(submittedKey);
+      if (operationGeneration !== getSessionGeneration()) return;
     } catch (error) {
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== userId) return;
       const response = (error as { response?: { status?: number; data?: { code?: string } } } | null)?.response;
       if (response?.status === 409 && response.data?.code === 'MINING_PLAN_TERMS_CHANGED') {
@@ -234,7 +174,7 @@ export default function MiningPage() {
           setSelectedPlan(null);
           setStage('IDLE');
           setMessage('Plan terms changed before any funds were reserved. Review the latest plan terms and submit again.');
-          void load({ preserveFlow: true });
+          void queryClient.invalidateQueries({ queryKey: miningQueryKeys.plans(plansEndpoint), exact: true });
           return;
         }
       }
@@ -252,10 +192,10 @@ export default function MiningPage() {
 
   const onSubmit = (event: FormEvent) => { event.preventDefault(); if (unknownSubscriptionKey) return; if (stage === 'REVIEW') void submit(); else setStage('REVIEW'); };
 
-  return <PageShell><PageHeader title="Mining" description="Review available plans and track your subscriptions." action={<SecondaryButton onClick={() => void load()}><RefreshCw size={16} className="mr-2 inline" />Refresh</SecondaryButton>} />{unknownSubscriptionKey && <div role="alert" className="mx-auto mb-4 max-w-7xl rounded-xl border border-amber-300/30 bg-amber-300/5 p-4 text-sm text-amber-100">Your previous subscription is still being confirmed. Check its status before starting another. <button type="button" onClick={() => void recheckUnknownSubscription(unknownSubscriptionKey)} className="ml-2 min-h-11 rounded-lg border border-amber-300/40 px-3 font-semibold">Recheck subscription activity</button></div>}<section className="mx-auto mb-3 grid min-w-0 max-w-7xl grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:mb-4 sm:gap-3 lg:grid-cols-4"><Metric label="Locked principal" value={authoritativeValue(summary?.lockedPrincipal)} hint={summaryState === 'ERROR' ? 'Summary unavailable' : 'Active subscriptions'} /><Metric label="Subscriptions" value={authoritativeValue(summary?.totalSubscriptions)} hint={summaryState === 'ERROR' ? 'Summary unavailable' : 'All lifecycle records'} /><Metric label="Rewards" value={authoritativeValue(summary?.postedRewards ?? summary?.accruedRewards)} hint={summaryState === 'ERROR' ? 'Summary unavailable' : 'Posted reward accruals'} /><Metric label="Active products" value={catalogState === 'LIVE' ? authoritativeValue(plans.length) : '—'} hint="Available products" /></section><main className="mx-auto grid min-w-0 max-w-7xl gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] lg:gap-5"><div className="space-y-5"><Panel><PanelHeading title="Available plans" description="Review each plan’s term, yield and limits." />{catalogState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading plans" />}{catalogState === 'ERROR' && <DataStatePanel state="ERROR" title="Mining catalog unavailable" />}{catalogState === 'LIVE' && plans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No plans are available right now." />}{catalogState === 'LIVE' && plans.length > 0 && <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 17rem), 1fr))" }}>{plans.map((plan) => { const state = plan.isActive === true ? 'AVAILABLE' : 'UNAVAILABLE'; return <article key={String(plan.id)} className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4"><div className="flex items-center justify-between gap-3"><h3 className="min-w-0 break-words font-semibold leading-5">{authoritativeValue(plan.name)}</h3><StatusBadge state={state} /></div><dl className="mt-3 space-y-2 text-sm leading-5 sm:mt-4 sm:space-y-2.5 sm:text-base sm:leading-6"><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Asset</dt><dd className="min-w-0 break-words text-right">{authoritativeValue(plan.currency)}</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Term</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{authoritativeValue(plan.lockupPeriod)} days</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Daily yield</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{formatDecimalRatePercent(plan.dailyYieldDecimal ?? plan.dailyYield, '% / day')}</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Limits</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{authoritativeValue(plan.minDeposit)} – {authoritativeValue(plan.maxDeposit)}</dd></div></dl><div className="mt-4 flex justify-start"><PrimaryButton size="compact" className="min-h-11 w-full px-4 text-base sm:w-auto" onClick={() => { setSelectedPlan(plan); setStage('IDLE'); setAmount(''); setMessage(''); }} disabled={!userId || state !== 'AVAILABLE'}>Choose plan</PrimaryButton></div></article>; })}</div>}</Panel><Panel><PanelHeading title="Reward history" description="Recent rewards from your subscriptions." />{rewardState === 'ERROR' ? <DataStatePanel state="ERROR" title="Reward history unavailable" /> : rewardState === 'LOADING' ? <DataStatePanel state="LOADING" title="Loading reward history" /> : rewardState === 'UNAVAILABLE' ? <DataStatePanel state="UNAVAILABLE" title="Verify your wallet to load rewards" /> : rewards.length === 0 ? <DataStatePanel state="UNAVAILABLE" title="No rewards yet" /> : <div className="space-y-2">{rewards.slice(0, 8).map((reward) => <div key={String(reward.id)} className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm"><span className="min-w-0 break-words">{authoritativeValue(reward.rewardedAt)}</span><span className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums text-[#98FCE4]">+{authoritativeValue(reward.amount)} {authoritativeValue(reward.currency)}</span></div>)}</div>}</Panel><Panel><PanelHeading title="My subscriptions" action={<History size={18} className="text-[#8C8299]" />} />{positionState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading positions" />}{positionState === 'ERROR' && <DataStatePanel state="ERROR" title="Position history unavailable" />}{positionState === 'LIVE' && positions.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No subscriptions yet" />}{positionState === 'LIVE' && positions.length > 0 && <div className="space-y-3">{positions.map((position) => <MiningPosition key={String(position.id)} position={position} onChanged={() => void load()} />)}</div>}</Panel></div><aside>{selectedPlan ? <Panel><PanelHeading title={`Review ${authoritativeValue(selectedPlan.name)}`} description="Review your amount before confirming." /><form onSubmit={onSubmit} className="space-y-4"><Field label="Subscription amount"><input className={inputClass} value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="Enter amount" aria-label="Subscription amount" /></Field>{message && <div className={`rounded-xl border p-4 text-sm ${stage === 'ERROR' ? 'border-[#FF5C7C]/30 bg-[#561626]/50 text-[#FFD9E0]' : 'border-[#48C0CC]/30 bg-[#12373E]/40 text-[#C8FCFF]'}`} role={stage === 'ERROR' ? 'alert' : 'status'}>{message}</div>}{unknownSubscriptionKey && <div role="alert" className="rounded-lg border border-amber-300/30 p-3 text-xs text-amber-100">Subscription outcome unresolved. <button type="button" onClick={() => void recheckUnknownSubscription(unknownSubscriptionKey)} className="ml-2 min-h-11 underline">Recheck subscription</button></div>}<PrimaryButton type="submit" disabled={Boolean(unknownSubscriptionKey) || stage === 'SUBMITTING' || stage === 'PENDING_CONFIRMATION' || !userId || !subscriptionAmountValid}>{stage === 'REVIEW' ? 'Confirm subscription' : stage === 'SUBMITTING' ? 'Submitting…' : stage === 'PENDING_CONFIRMATION' ? 'Request sent' : 'Review subscription'}</PrimaryButton></form></Panel> : <DataStatePanel state="AVAILABLE" title="Select a product to review" message="Choose a product to see its terms." />}</aside></main></PageShell>;
+  return <PageShell><PageHeader title="Mining" description="Review available plans and track your subscriptions." action={<SecondaryButton onClick={() => void invalidateMiningPageReads(queryClient, plansEndpoint, userId)}><RefreshCw size={16} className="mr-2 inline" />Refresh</SecondaryButton>} />{unknownSubscriptionKey && <div role="alert" className="mx-auto mb-4 max-w-7xl rounded-xl border border-amber-300/30 bg-amber-300/5 p-4 text-sm text-amber-100">Your previous subscription is still being confirmed. Check its status before starting another. <button type="button" onClick={() => void recheckUnknownSubscription(unknownSubscriptionKey)} className="ml-2 min-h-11 rounded-lg border border-amber-300/40 px-3 font-semibold">Recheck subscription activity</button></div>}<section className="mx-auto mb-3 grid min-w-0 max-w-7xl grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:mb-4 sm:gap-3 lg:grid-cols-4"><Metric label="Locked principal" value={authoritativeValue(summary?.lockedPrincipal)} hint={summaryState === 'ERROR' ? 'Summary unavailable' : summaryState === 'STALE' ? 'Last available summary' : 'Active subscriptions'} /><Metric label="Subscriptions" value={authoritativeValue(summary?.totalSubscriptions)} hint={summaryState === 'ERROR' ? 'Summary unavailable' : summaryState === 'STALE' ? 'Last available summary' : 'All lifecycle records'} /><Metric label="Rewards" value={authoritativeValue(summary?.postedRewards ?? summary?.accruedRewards)} hint={summaryState === 'ERROR' ? 'Summary unavailable' : summaryState === 'STALE' ? 'Last available summary' : 'Posted reward accruals'} /><Metric label="Active products" value={catalogState === 'LIVE' ? authoritativeValue(plans.length) : '—'} hint="Available products" /></section><main className="mx-auto grid min-w-0 max-w-7xl gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] lg:gap-5"><div className="space-y-5"><Panel><PanelHeading title="Available plans" description="Review each plan’s term, yield and limits." />{catalogState === 'STALE' && <p role="status" className="mb-3 text-xs text-amber-200">Plan terms could not be refreshed. Showing the last available catalog; review current terms before subscribing.</p>}{catalogState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading plans" />}{catalogState === 'ERROR' && <DataStatePanel state="ERROR" title="Mining catalog unavailable" />}{(catalogState === 'LIVE' || catalogState === 'STALE') && plans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No plans are available right now." />}{(catalogState === 'LIVE' || catalogState === 'STALE') && plans.length > 0 && <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 17rem), 1fr))" }}>{plans.map((plan) => { const state = plan.isActive === true ? 'AVAILABLE' : 'UNAVAILABLE'; return <article key={String(plan.id)} className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4"><div className="flex items-center justify-between gap-3"><h3 className="min-w-0 break-words font-semibold leading-5">{authoritativeValue(plan.name)}</h3><StatusBadge state={state} /></div><dl className="mt-3 space-y-2 text-sm leading-5 sm:mt-4 sm:space-y-2.5 sm:text-base sm:leading-6"><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Asset</dt><dd className="min-w-0 break-words text-right">{authoritativeValue(plan.currency)}</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Term</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{authoritativeValue(plan.lockupPeriod)} days</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Daily yield</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{formatDecimalRatePercent(plan.dailyYieldDecimal ?? plan.dailyYield, '% / day')}</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Limits</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{authoritativeValue(plan.minDeposit)} – {authoritativeValue(plan.maxDeposit)}</dd></div></dl><div className="mt-4 flex justify-start"><PrimaryButton size="compact" className="min-h-11 w-full px-4 text-base sm:w-auto" onClick={() => { setSelectedPlan(plan); setStage('IDLE'); setAmount(''); setMessage(''); }} disabled={!userId || catalogState !== 'LIVE' || state !== 'AVAILABLE'}>Choose plan</PrimaryButton></div></article>; })}</div>}</Panel><Panel><PanelHeading title="Reward history" description="Recent rewards from your subscriptions." />{rewardState === 'STALE' && <p role="status" className="mb-2 text-xs text-amber-200">Reward history is stale; showing the last available records.</p>}{rewardState === 'ERROR' ? <DataStatePanel state="ERROR" title="Reward history unavailable" /> : rewardState === 'LOADING' ? <DataStatePanel state="LOADING" title="Loading reward history" /> : rewardState === 'UNAVAILABLE' ? <DataStatePanel state="UNAVAILABLE" title="Verify your wallet to load rewards" /> : rewards.length === 0 ? <DataStatePanel state="UNAVAILABLE" title="No rewards yet" /> : <div className="space-y-2">{rewards.slice(0, 8).map((reward) => <div key={String(reward.id)} className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm"><span className="min-w-0 break-words">{authoritativeValue(reward.rewardedAt)}</span><span className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums text-[#98FCE4]">+{authoritativeValue(reward.amount)} {authoritativeValue(reward.currency)}</span></div>)}</div>}</Panel><Panel><PanelHeading title="My subscriptions" action={<History size={18} className="text-[#8C8299]" />} />{positionState === 'STALE' && <p role="status" className="mb-3 text-xs text-amber-200">Subscription data could not be refreshed. Actions are paused until the current position state is available.</p>}{positionState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading positions" />}{positionState === 'ERROR' && <DataStatePanel state="ERROR" title="Position history unavailable" />}{(positionState === 'LIVE' || positionState === 'STALE') && positions.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No subscriptions yet" />}{(positionState === 'LIVE' || positionState === 'STALE') && positions.length > 0 && <div className="space-y-3">{positions.map((position) => <MiningPosition key={String(position.id) + ":" + sessionGeneration} sessionGeneration={sessionGeneration} position={position} actionsEnabled={miningPositionActionsEnabled(positionState)} onChanged={() => void invalidateMiningAccountReads(queryClient, userId)} />)}</div>}</Panel></div><aside>{selectedPlan ? <Panel><PanelHeading title={`Review ${authoritativeValue(selectedPlan.name)}`} description="Review your amount before confirming." /><form onSubmit={onSubmit} className="space-y-4"><Field label="Subscription amount"><input className={inputClass} value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="Enter amount" aria-label="Subscription amount" /></Field>{message && <div className={`rounded-xl border p-4 text-sm ${stage === 'ERROR' ? 'border-[#FF5C7C]/30 bg-[#561626]/50 text-[#FFD9E0]' : 'border-[#48C0CC]/30 bg-[#12373E]/40 text-[#C8FCFF]'}`} role={stage === 'ERROR' ? 'alert' : 'status'}>{message}</div>}{unknownSubscriptionKey && <div role="alert" className="rounded-lg border border-amber-300/30 p-3 text-xs text-amber-100">Subscription outcome unresolved. <button type="button" onClick={() => void recheckUnknownSubscription(unknownSubscriptionKey)} className="ml-2 min-h-11 underline">Recheck subscription</button></div>}<PrimaryButton type="submit" disabled={Boolean(unknownSubscriptionKey) || stage === 'SUBMITTING' || stage === 'PENDING_CONFIRMATION' || !userId || !subscriptionAmountValid}>{stage === 'REVIEW' ? 'Confirm subscription' : stage === 'SUBMITTING' ? 'Submitting…' : stage === 'PENDING_CONFIRMATION' ? 'Request sent' : 'Review subscription'}</PrimaryButton></form></Panel> : <DataStatePanel state="AVAILABLE" title="Select a product to review" message="Choose a product to see its terms." />}</aside></main></PageShell>;
 }
 
-function MiningPosition({ position, onChanged }: { position: RecordValue; onChanged: () => void }) {
+function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration }: { position: RecordValue; actionsEnabled: boolean; onChanged: () => void; sessionGeneration: number }) {
   const subscriptionId = String(position.id);
   const kind = `mining-action:${subscriptionId}`;
   const active = position.status === 'ACTIVE';
@@ -280,6 +220,8 @@ function MiningPosition({ position, onChanged }: { position: RecordValue; onChan
   }, [kind, subscriptionId]);
 
   const recheck = async (key: string, operation: 'redeem' | 'cancel' | null) => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     const principal = sessionPrincipalId();
     if (!principal || !operation || original.current?.key !== key) {
       setError('Verify the original wallet session and mining action before checking it.');
@@ -294,6 +236,7 @@ function MiningPosition({ position, onChanged }: { position: RecordValue; onChan
       }> }>('/wallet/activity', {
         params: { limit: 1, type: 'MINING_REDEMPTION', status: 'COMPLETED', correlationId, referenceId: subscriptionId },
       });
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== principal || original.current?.key !== key) return;
       const expected = operation === 'redeem' ? 'COMPLETED' : 'CANCELLED';
       const confirmed = Array.isArray(result.data?.activities) && result.data.activities.some((item) => {
@@ -319,12 +262,15 @@ function MiningPosition({ position, onChanged }: { position: RecordValue; onChan
       setError('');
       onChanged();
     } catch {
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() === principal && original.current?.key === key)
         setError('We couldn’t confirm your Mining action. Check Mining History before trying again.');
     }
   };
 
   const act = async (operation: 'redeem' | 'cancel') => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     const principal = sessionPrincipalId();
     if (!principal || busy || unknown) return;
     const intent = getIntentKey(null, JSON.stringify([principal, subscriptionId, operation]), 'mining:action');
@@ -343,11 +289,14 @@ function MiningPosition({ position, onChanged }: { position: RecordValue; onChan
     setError('');
     try {
       const response = await api.post<RecordValue>(`/mining/${operation}`, { subscriptionId, idempotencyKey: intent.key });
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== principal) return;
       if (String(response.data?.status) !== (operation === 'redeem' ? 'COMPLETED' : 'CANCELLED'))
         setError('Your Mining action has a different status than expected. Check Mining History.');
       await recheck(intent.key, operation);
+      if (operationGeneration !== getSessionGeneration()) return;
     } catch (cause) {
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== principal) return;
       const status = (cause as { response?: { status?: number } } | null)?.response?.status;
       // A rejected replay can follow an earlier committed reserve/release.
@@ -356,8 +305,11 @@ function MiningPosition({ position, onChanged }: { position: RecordValue; onChan
         ? `We couldn’t confirm your Mining action. Check Mining History before trying again.`
         : 'We couldn’t confirm your Mining action. Check Mining History before trying again.');
     } finally {
+      if (operationGeneration === getSessionGeneration()) {
       setBusy(null);
-    }
+
+      }
+}
   };
 
   return <div className="min-w-0 rounded-xl border border-[#2B2037] bg-[#171022] p-4">
@@ -377,8 +329,8 @@ function MiningPosition({ position, onChanged }: { position: RecordValue; onChan
         className="mt-2 block min-h-11 rounded-lg border border-amber-300/40 px-3 font-semibold">Check action status</button>
     </div>}
     {active && <div className="mt-3 flex flex-wrap gap-2">
-      <SecondaryButton onClick={() => void act('redeem')} disabled={busy !== null || Boolean(unknown)}>{busy === 'redeem' ? 'Redeeming…' : 'Redeem'}</SecondaryButton>
-      <SecondaryButton onClick={() => void act('cancel')} disabled={busy !== null || Boolean(unknown)}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel'}</SecondaryButton>
+      <SecondaryButton onClick={() => void act('redeem')} disabled={!actionsEnabled || busy !== null || Boolean(unknown)}>{busy === 'redeem' ? 'Redeeming…' : 'Redeem'}</SecondaryButton>
+      <SecondaryButton onClick={() => void act('cancel')} disabled={!actionsEnabled || busy !== null || Boolean(unknown)}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel'}</SecondaryButton>
     </div>}
   </div>;
 }

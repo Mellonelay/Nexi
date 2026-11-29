@@ -124,7 +124,7 @@ test('a delayed 401 from another principal is not replayed under the current wal
   await started.promise;
   session.setAuthSession({ access_token: token('user-b'), user: { id: 'user-b' } });
   rejectRequest();
-  await assert.rejects(request, { status: 401 });
+  await assert.rejects(request, { code: "ERR_CANCELED" });
   assert.equal(protectedAttempts, 1);
   assert.equal(refreshes, 0);
 });
@@ -173,4 +173,20 @@ test('a renewed token rejected again stops after one retry', async () => {
   await assert.rejects(api.get('/wallet/me'), { status: 401 });
   assert.equal(protectedAttempts, 2);
   assert.equal(refreshes, 1);
+});
+
+test('same-principal relogin cancels a delayed protected response', async () => {
+  let finish;
+  const started = Promise.withResolvers();
+  const { api, session } = client((config) => {
+    started.resolve();
+    return new Promise((resolve) => { finish = () => resolve(response(config, { stale: true })); });
+  });
+  const token = 'header.' + Buffer.from(JSON.stringify({ sub: 'user-a' })).toString('base64url') + '.signature';
+  session.setAuthSession({ access_token: token, user: { id: 'user-a' } });
+  const request = api.get('/wallet/me');
+  await started.promise;
+  session.setAuthSession({ access_token: token, user: { id: 'user-a' } });
+  finish();
+  await assert.rejects(request, { code: 'ERR_CANCELED' });
 });

@@ -1,3 +1,4 @@
+import { binaryConfigurationListSchema, binaryGlobalConfigurationSchema, binaryGlobalConfigurationUpdateSchema, binaryConfigurationUpdateSchema } from "../binary/binary-configuration.schemas";
 import {
   BadRequestException,
   Body,
@@ -29,6 +30,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiProduces,
   ApiResponse,
   ApiTags,
@@ -1426,12 +1428,14 @@ export class AdminController {
   }
 
   @Get("binary/global-config")
+  @ApiOkResponse({ description: "Current global policy or unpersisted blank draft.", schema: binaryGlobalConfigurationSchema })
   @RequireAdminPermission("binary.view")
   getBinaryGlobalConfiguration() {
     return this.adminService.getBinaryGlobalConfiguration();
   }
 
   @Post("binary/global-config")
+  @ApiCreatedResponse({ description: "Saved global policy or original replay receipt.", schema: binaryGlobalConfigurationUpdateSchema })
   @ApiConflictResponse({
     description: "The reviewed global Binary configuration version is stale.",
     schema: {
@@ -1456,12 +1460,15 @@ export class AdminController {
   }
 
   @Get("binary/config")
+  @ApiOkResponse({ description: "Latest configuration rows, optionally filtered by pair.", schema: binaryConfigurationListSchema })
+  @ApiQuery({ name: "pair", required: false, type: String })
   @RequireAdminPermission("binary.view")
   getBinaryConfiguration(@Query("pair") pair?: string) {
     return this.adminService.getBinaryConfigurations(pair);
   }
 
   @Post("binary/config")
+  @ApiCreatedResponse({ description: "Saved configuration row or original replay receipt.", schema: binaryConfigurationUpdateSchema })
   @RequireAdminPermission("binary.edit")
   updateBinaryConfiguration(
     @Body() body: UpdateBinaryConfigurationDto,

@@ -1,6 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { authorizationFailure } from '../../lib/query-error-state';
+import type { BinaryControllerGetConfigResponse } from '../../../../shared/contracts/generated';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Clock3, Wallet } from 'lucide-react';
 import { io } from 'socket.io-client';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -12,8 +15,10 @@ import SymbolSelector from '../../components/SymbolSelector';
 import TimeframeSelector from '../../components/TimeframeSelector';
 import { useMarketData } from '../../hooks/useMarketData';
 import { useActivePair } from '../../state/ActivePairProvider';
-import { getAccessToken } from '../../lib/auth-session';
+import { getAccessToken, getSessionGeneration } from '../../lib/auth-session';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
+import { walletOverviewQueryOptions } from '../../lib/wallet-queries';
+import { binaryPositionQueryKeys, binaryPositionQueryOptions, updateBinaryPositionSnapshot, type BinaryPositionSnapshot } from '../../lib/binary-position-queries';
 import { normalizePair } from '../../state/active-instrument';
 import { findAsset } from '../../lib/asset-registry';
 import { finiteMarketNumber } from '../../lib/market-data';
@@ -167,7 +172,7 @@ function reconcileActivePositions(snapshot: BinaryPosition[], previous: BinaryPo
 
 type OptionWalletBalance =
   | { state: 'UNAUTHENTICATED' | 'LOADING' | 'UNSUPPORTED' | 'MISSING_ACCOUNT' | 'ERROR' }
-  | { state: 'ZERO' | 'POSITIVE'; available: string; syntheticAvailable?: string };
+  | { state: 'ZERO' | 'POSITIVE'; available: string; syntheticAvailable?: string; stale?: boolean };
 
 function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'UNAUTHENTICATED') return 'Sign in to trade';
@@ -179,11 +184,18 @@ function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
     const aggregate = balance.state === 'ZERO'
       ? balance.available + ' USDT total available'
       : balance.available + ' USDT total available';
+    const freshness = balance.stale ? ' · STALE (last retrieved)' : '';
     return balance.syntheticAvailable === undefined
-      ? aggregate
-      : aggregate + ' · ' + balance.syntheticAvailable + ' USDT synthetic research';
+      ? aggregate + freshness
+      : aggregate + freshness + ' · ' + balance.syntheticAvailable + ' USDT synthetic research';
   }
   return 'Balance unavailable';
+}
+
+function walletErrorStatus(error: unknown): number | undefined {
+  if (!error || typeof error !== 'object' || !('response' in error)) return undefined;
+  const status = (error as { response?: { status?: unknown } }).response?.status;
+  return typeof status === 'number' ? status : undefined;
 }
 
 function readOptionWalletBalance(payload: unknown): OptionWalletBalance {
@@ -249,6 +261,8 @@ export default function BinaryPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const previousUserId = useRef<string | null | undefined>(undefined);
+  const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
+  const previousGeneration = useRef(-1);
   const [tab, setTab] = useState<BinaryTab>('TRADE');
   const [state, setState] = useState<BinaryPositionState>('DRAFT');
   const [confirmationOpen, setConfirmationOpen] = useState(false);
@@ -259,17 +273,54 @@ export default function BinaryPage() {
   const [selectedChartTradeId, setSelectedChartTradeId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [unknownBinaryIntentKey, setUnknownBinaryIntentKey] = useState<string | null>(null);
-  const [optionWalletBalanceResult, setOptionWalletBalanceResult] = useState<{ userId: string; balance: OptionWalletBalance } | null>(null);
-  const optionWalletBalance: OptionWalletBalance = !userId
-    ? { state: sessionChecked ? 'UNAUTHENTICATED' : 'LOADING' }
-    : !apiBaseUrl
-      ? { state: 'UNSUPPORTED' }
-      : optionWalletBalanceResult?.userId === userId
-        ? optionWalletBalanceResult.balance
-        : { state: 'LOADING' };
+  const walletOverviewQuery = useQuery(walletOverviewQueryOptions(
+    userId,
+    sessionChecked && Boolean(apiBaseUrl),
+  ));
+  const walletBalanceIsStale = walletOverviewQuery.isStale || walletOverviewQuery.isFetching || walletOverviewQuery.isError;
+  const optionWalletBalance: OptionWalletBalance = !sessionChecked || sessionGeneration !== getSessionGeneration()
+    ? { state: 'LOADING' }
+    : !userId
+      ? { state: 'UNAUTHENTICATED' }
+      : !apiBaseUrl
+        ? { state: 'UNSUPPORTED' }
+        : walletOverviewQuery.isError && walletErrorStatus(walletOverviewQuery.error) === 401
+          ? { state: 'UNAUTHENTICATED' }
+          : walletErrorStatus(walletOverviewQuery.error) === 403
+            ? { state: 'ERROR' }
+            : walletOverviewQuery.data !== undefined
+            ? (() => {
+              const balance = readOptionWalletBalance(walletOverviewQuery.data);
+              return balance.state === 'ZERO' || balance.state === 'POSITIVE'
+                ? { ...balance, stale: walletBalanceIsStale }
+                : balance;
+            })()
+            : walletOverviewQuery.isError
+              ? { state: 'ERROR' }
+              : { state: 'LOADING' };
   const [now, setNow] = useState(Date.now);
-  const [binaryConfigurations, setBinaryConfigurations] = useState<BinaryConfiguration[]>([]);
-  const [binaryDurations, setBinaryDurations] = useState<number[]>([]);
+  const binaryConfigurationQuery = useQuery({
+    queryKey: ['public', 'binary', 'configuration', userId ?? 'anonymous', sessionGeneration],
+    queryFn: async ({ signal }) => {
+      if (sessionGeneration !== getSessionGeneration()) throw new Error('Session changed before configuration read');
+      const response = await api.get<BinaryControllerGetConfigResponse>('/binary/config', { signal });
+      const configurations = Array.isArray(response.data?.configurations)
+        ? response.data.configurations.map((row): BinaryConfiguration => ({ ...row, enabled: row.enabled === true || row.enabled === 1 }))
+        : [];
+      const durations = Array.isArray(response.data?.durations)
+        ? response.data.durations.map(Number).filter((value: number) => Number.isInteger(value) && value > 0)
+        : [];
+      return { configurations, durations };
+    },
+    enabled: Boolean(apiBaseUrl),
+    staleTime: 10_000,
+    retry: false,
+  });
+  const binaryConfigurations = binaryConfigurationQuery.data?.configurations ?? [];
+  const binaryDurations = binaryConfigurationQuery.data?.durations ?? [];
+  const refreshBinaryConfiguration = useCallback(() => {
+    void binaryConfigurationQuery.refetch();
+  }, [binaryConfigurationQuery.refetch]);
   const [reviewedTerms, setReviewedTerms] = useState<ReviewedBinaryTerms | null>(null);
   const submissionLock = useRef(false);
   const pendingBinaryIntent = useRef<PendingIntentKey | null>(null);
@@ -281,10 +332,23 @@ export default function BinaryPage() {
   };
   const terminalPositionIds = useRef<Set<string>>(new Set());
   const positionSnapshotRequest = useRef(0);
-  const walletBalanceRefreshRef = useRef<() => void>(() => undefined);
-  const binaryConfigurationRefreshRef = useRef<() => void>(() => undefined);
   const positionSocketRevision = useRef(0);
   const latestPositionEventRevision = useRef<Map<string, number>>(new Map());
+  const queryClient = useQueryClient();
+  const positionQueriesEnabled = sessionChecked && Boolean(userId && apiBaseUrl);
+  const currentPositionsQuery = useQuery(binaryPositionQueryOptions(
+    userId,
+    'current',
+    positionQueriesEnabled,
+    () => positionSocketRevision.current,
+  ));
+  const historyPositionsQuery = useQuery(binaryPositionQueryOptions(
+    userId,
+    'history',
+    positionQueriesEnabled,
+    () => positionSocketRevision.current,
+  ));
+  const positionsDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(currentPositionsQuery.error) || authorizationFailure(historyPositionsQuery.error));
   const chartPairRef = useRef(normalizedPair);
   const { marketPairs, metal, shares, forex } = useMarketData();
 
@@ -315,7 +379,16 @@ export default function BinaryPage() {
   useEffect(() => {
     const sync = () => {
       const next = sessionPrincipalId();
-      if (previousUserId.current !== next) {
+      const generation = getSessionGeneration();
+      if (previousUserId.current !== next || previousGeneration.current !== generation) {
+        previousGeneration.current = generation;
+        setSessionGeneration(generation);
+        const previousPrincipal = previousUserId.current;
+        if (previousPrincipal) {
+          void queryClient.cancelQueries({ queryKey: ['binary', 'positions', previousPrincipal] });
+          queryClient.removeQueries({ queryKey: ['binary', 'positions', previousPrincipal] });
+        }
+        submissionLock.current = false;
         positionSnapshotRequest.current += 1;
         positionSocketRevision.current = 0;
         latestPositionEventRevision.current.clear();
@@ -324,7 +397,6 @@ export default function BinaryPage() {
         setHistory([]);
         setSelectedResult(null);
         setSelectedChartTradeId(null);
-        setOptionWalletBalanceResult(null);
         setConfirmationOpen(false);
         setReviewedTerms(null);
         setFundingOpen(false);
@@ -349,45 +421,12 @@ export default function BinaryPage() {
       disposed = true;
       window.removeEventListener('nexi:wallet-session', sync);
     };
-  }, []);
-
-  useEffect(() => {
-    if (!userId || !apiBaseUrl) return;
-    let cancelled = false;
-    let requestId = 0;
-    const refresh = () => {
-      const currentRequest = ++requestId;
-      api.get('/wallet/overview').then((response) => {
-        if (cancelled || currentRequest !== requestId || sessionPrincipalId() !== userId) return;
-        setOptionWalletBalanceResult({ userId, balance: readOptionWalletBalance(response.data) });
-      }).catch((error: unknown) => {
-        if (cancelled || currentRequest !== requestId || sessionPrincipalId() !== userId) return;
-        const status = error && typeof error === 'object' && 'response' in error
-          ? (error as { response?: { status?: number } }).response?.status
-          : undefined;
-        setOptionWalletBalanceResult({
-          userId,
-          balance: { state: status === 401 ? 'UNAUTHENTICATED' : 'ERROR' },
-        });
-      });
-    };
-    walletBalanceRefreshRef.current = refresh;
-    const onVisible = () => { if (document.visibilityState === 'visible') { refresh(); binaryConfigurationRefreshRef.current(); } };
-    refresh();
-    window.addEventListener('focus', onVisible);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      cancelled = true;
-      walletBalanceRefreshRef.current = () => undefined;
-      window.removeEventListener('focus', onVisible);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [userId]);
+  }, [queryClient]);
 
   useEffect(() => {
     if (!userId || !apiBaseUrl) return;
     const token = getAccessToken();
-    if (!token) return;
+    if (!token || sessionGeneration !== getSessionGeneration()) return;
     let disposed = false;
     const socket = io(apiBaseUrl, {
       auth: (callback) => callback({ token: getAccessToken() }),
@@ -396,18 +435,19 @@ export default function BinaryPage() {
       reconnectionAttempts: 8,
       reconnectionDelayMax: 8_000,
     });
-    const handleReconnect = () => {
-      walletBalanceRefreshRef.current();
-      binaryConfigurationRefreshRef.current();
+    const handleReconnect = (refreshQueries = true) => {
+      if (refreshQueries) {
+          refreshBinaryConfiguration();
+      }
       const snapshotRequest = ++positionSnapshotRequest.current;
       const startedAtEventRevision = positionSocketRevision.current;
       // Resnapshot even on first socket connect: REST may have completed
       // before the authenticated socket joined the user's event room.
       Promise.allSettled([
-        api.get('/binary/positions/current'),
-        api.get('/binary/positions/history'),
+        currentPositionsQuery.refetch().then((result) => ({ data: authorizationFailure(result.error) ? undefined : result.data?.rows })),
+        historyPositionsQuery.refetch().then((result) => ({ data: authorizationFailure(result.error) ? undefined : result.data?.rows })),
       ]).then(([currentResult, historyResult]) => {
-        if (disposed || sessionPrincipalId() !== userId || snapshotRequest !== positionSnapshotRequest.current) return;
+        if (disposed || sessionGeneration !== getSessionGeneration() || sessionPrincipalId() !== userId || snapshotRequest !== positionSnapshotRequest.current) return;
         if (historyResult.status === 'fulfilled' && Array.isArray(historyResult.value.data)) {
           const settled = historyResult.value.data.map(normalizePosition).filter((item): item is BinaryPosition => Boolean(item));
           settled.filter((item) => FINAL_BINARY_STATES.has(item.status)).forEach((item) => terminalPositionIds.current.add(item.id));
@@ -445,13 +485,20 @@ export default function BinaryPage() {
       });
     };
     const handlePositionUpdate = (raw: unknown) => {
-      if (disposed || sessionPrincipalId() !== userId) return;
+      if (disposed || sessionGeneration !== getSessionGeneration() || sessionPrincipalId() !== userId) return;
       const payload = raw as { event: string; position: unknown };
       const position = normalizePosition(payload.position);
       if (!position) return;
       // An older opened event cannot overturn an already observed terminal result.
       if (!FINAL_BINARY_STATES.has(position.status) && terminalPositionIds.current.has(position.id)) return;
       latestPositionEventRevision.current.set(position.id, ++positionSocketRevision.current);
+      const isTerminalPosition = FINAL_BINARY_STATES.has(position.status);
+      queryClient.setQueryData<BinaryPositionSnapshot>(binaryPositionQueryKeys.current(userId), (snapshot) =>
+        updateBinaryPositionSnapshot(snapshot, payload.position, 'current', isTerminalPosition, positionSocketRevision.current),
+      );
+      queryClient.setQueryData<BinaryPositionSnapshot>(binaryPositionQueryKeys.history(userId), (snapshot) =>
+        updateBinaryPositionSnapshot(snapshot, payload.position, 'history', isTerminalPosition, positionSocketRevision.current),
+      );
       const receivedIntentKey = payload.position && typeof payload.position === 'object'
         ? (payload.position as Record<string, unknown>).idempotencyKey : null;
       if (pendingBinaryIntent.current && receivedIntentKey === pendingBinaryIntent.current.key) {
@@ -465,7 +512,6 @@ export default function BinaryPage() {
           setFeedback('Your position is confirmed. Check its status before placing another order.');
         }
       }
-      walletBalanceRefreshRef.current();
       window.dispatchEvent(new Event('nexi:wallet-authority-changed'));
       const isTrackedPosition = trackedPositionIdRef.current === position.id;
       if (FINAL_BINARY_STATES.has(position.status)) {
@@ -486,11 +532,11 @@ export default function BinaryPage() {
       }
     };
     const handleConnectionLoss = () => {
-      if (disposed || sessionPrincipalId() !== userId) return;
+      if (disposed || sessionGeneration !== getSessionGeneration() || sessionPrincipalId() !== userId) return;
       setState((current) => INTERRUPTIBLE_BINARY_STATES.has(current) ? 'CONNECTION_LOST' : current);
     };
     const handleVisible = () => {
-      if (!disposed && document.visibilityState === 'visible') handleReconnect();
+      if (!disposed && document.visibilityState === 'visible') handleReconnect(false);
     };
     socket.on('connect', handleReconnect);
     socket.on('binary_position_update', handlePositionUpdate);
@@ -508,69 +554,36 @@ export default function BinaryPage() {
       socket.off('connect_error', handleConnectionLoss);
       socket.disconnect();
     };
-  }, [userId]);
+  }, [userId, sessionGeneration, refreshBinaryConfiguration, currentPositionsQuery.refetch, historyPositionsQuery.refetch, queryClient]);
 
   useEffect(() => {
-    let cancelled = false;
-    let requestId = 0;
-    const refresh = () => {
-      const currentRequest = ++requestId;
-      api.get('/binary/config').then((response) => {
-        if (cancelled || currentRequest !== requestId || sessionPrincipalId() !== userId) return;
-        const configurations = Array.isArray(response.data?.configurations) ? response.data.configurations : [];
-        const durations = Array.isArray(response.data?.durations)
-          ? response.data.durations.map(Number).filter((value: number) => Number.isInteger(value) && value > 0)
-          : [];
-        setBinaryConfigurations(configurations);
-        setBinaryDurations(durations);
-      }).catch(() => {
-        if (!cancelled && currentRequest === requestId) {
-          setBinaryConfigurations([]);
-          setBinaryDurations([]);
-        }
-      });
-    };
-    binaryConfigurationRefreshRef.current = refresh;
-    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
-    refresh();
-    window.addEventListener('focus', onVisible);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      cancelled = true;
-      binaryConfigurationRefreshRef.current = () => undefined;
-      window.removeEventListener('focus', onVisible);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [userId]);
+    if (authorizationFailure(currentPositionsQuery.error)) { setActivePositions([]); setSelectedResult(null); setSelectedChartTradeId(null); return; }
+    const snapshot = currentPositionsQuery.data;
+    if (!userId || !snapshot || sessionPrincipalId() !== userId) return;
+    const positions = snapshot.rows.map(normalizePosition).filter((item): item is BinaryPosition => Boolean(item));
+    setActivePositions((previous) => reconcileActivePositions(
+      positions,
+      previous,
+      terminalPositionIds.current,
+      latestPositionEventRevision.current,
+      snapshot.startedAtSocketRevision,
+    ));
+  }, [currentPositionsQuery.data, currentPositionsQuery.error, userId, sessionGeneration]);
 
   useEffect(() => {
-    setSelectedResult(null);
-    setSelectedChartTradeId(null);
-    if (!userId) {
-      setActivePositions([]);
-      setHistory([]);
-      return;
-    }
-    let cancelled = false;
-    const snapshotRequest = ++positionSnapshotRequest.current;
-    const startedAtEventRevision = positionSocketRevision.current;
-    Promise.allSettled([
-      api.get('/binary/positions/current'),
-      api.get('/binary/positions/history'),
-    ]).then(([currentResult, historyResult]) => {
-      if (cancelled || sessionPrincipalId() !== userId || snapshotRequest !== positionSnapshotRequest.current) return;
-      if (historyResult.status === 'fulfilled' && Array.isArray(historyResult.value.data)) {
-        const settled = historyResult.value.data.map(normalizePosition).filter((item): item is BinaryPosition => Boolean(item));
-        settled.filter((item) => FINAL_BINARY_STATES.has(item.status)).forEach((item) => terminalPositionIds.current.add(item.id));
-        setHistory((previous) => reconcileTerminalPositions(settled, previous, terminalPositionIds.current, latestPositionEventRevision.current, startedAtEventRevision));
-      }
-      if (currentResult.status === 'fulfilled' && Array.isArray(currentResult.value.data)) {
-        const snapshot = currentResult.value.data.map(normalizePosition).filter((item): item is BinaryPosition => Boolean(item));
-        setActivePositions((previous) => reconcileActivePositions(snapshot, previous, terminalPositionIds.current, latestPositionEventRevision.current, startedAtEventRevision));
-      }
-    });
-    return () => { cancelled = true; };
-  }, [userId]);
+    if (authorizationFailure(historyPositionsQuery.error)) { setHistory([]); setSelectedResult(null); setSelectedChartTradeId(null); return; }
+    const snapshot = historyPositionsQuery.data;
+    if (!userId || !snapshot || sessionPrincipalId() !== userId) return;
+    const positions = snapshot.rows.map(normalizePosition).filter((item): item is BinaryPosition => Boolean(item));
+    positions.filter((item) => FINAL_BINARY_STATES.has(item.status)).forEach((item) => terminalPositionIds.current.add(item.id));
+    setHistory((previous) => reconcileTerminalPositions(
+      positions,
+      previous,
+      terminalPositionIds.current,
+      latestPositionEventRevision.current,
+      snapshot.startedAtSocketRevision,
+    ));
+  }, [historyPositionsQuery.data, historyPositionsQuery.error, userId, sessionGeneration]);
 
   useEffect(() => {
     if (activePositions.length === 0) return;
@@ -582,7 +595,7 @@ export default function BinaryPage() {
   const market = allMarkets.find((item) => normalizePair(item.symbol) === normalizedPair);
   const currentPrice = market?.dataState === 'LIVE' ? market.price : null;
   const marketChange = market?.dataState === 'LIVE' ? market.change : null;
-  const sandboxChartPosition = selectBinarySandboxPosition(
+  const sandboxChartPosition = positionsDenied ? null : selectBinarySandboxPosition(
     activePositions,
     history,
     selectedChartTradeId,
@@ -661,12 +674,18 @@ export default function BinaryPage() {
       : ['SETTLING', 'SETTLEMENT_DELAYED'].includes(state) || expiredOpenPosition
         ? 'border-[#48C0CC]/20 bg-[#48C0CC]/5 text-[#48C0CC]'
         : 'border-violet-300/20 bg-violet-400/5 text-[#CFC4FF]';
-  const availabilityCopy = !submissionConfigured
+  const availabilityCopy = binaryConfigurationQuery.isError && !binaryConfigurationQuery.data
+    ? 'Current Options terms could not be loaded. Trading review is unavailable until the terms are retrieved.'
+    : binaryConfigurationQuery.isError
+      ? 'Options terms could not be refreshed. The last retrieved version is shown and the server will check it before accepting a position.'
+    : !submissionConfigured
     ? 'Options are unavailable right now.'
     : !sessionChecked
       ? 'Checking trading session…'
       : !userId
         ? 'Sign in to trade using the wallet control above.'
+      : (optionWalletBalance.state === 'ZERO' || optionWalletBalance.state === 'POSITIVE') && optionWalletBalance.stale
+        ? 'The Options balance shown is stale. Its last retrieved value remains visible while the wallet refreshes; the server checks the current balance when you submit.'
       : optionWalletBalance.state === 'MISSING_ACCOUNT'
         ? 'Options account is not open yet. Use Wallet → Transfer to open or fund Options before trading.'
         : optionWalletBalance.state === 'UNSUPPORTED'
@@ -687,6 +706,10 @@ export default function BinaryPage() {
 
   const openReview = (nextDirection: Direction) => {
     setDirection(nextDirection);
+    if (binaryConfigurationQuery.isError && !binaryConfigurationQuery.data) {
+      setFeedback('Current Options terms could not be loaded. Please wait for a successful refresh before reviewing.');
+      return;
+    }
     setFeedback(null);
     if (fundingRequired) {
       setFundingOpen(true);
@@ -711,13 +734,16 @@ export default function BinaryPage() {
   };
 
   const reconcileUnknownSubmission = async (key: string) => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     if (!userId) return;
     const snapshotRequest = ++positionSnapshotRequest.current;
     const startedAtEventRevision = positionSocketRevision.current;
     const [currentResult, historyResult] = await Promise.allSettled([
-      api.get('/binary/positions/current'),
-      api.get('/binary/positions/history'),
+      currentPositionsQuery.refetch().then((result) => ({ data: authorizationFailure(result.error) ? undefined : result.data?.rows })),
+      historyPositionsQuery.refetch().then((result) => ({ data: authorizationFailure(result.error) ? undefined : result.data?.rows })),
     ]);
+      if (operationGeneration !== getSessionGeneration()) return;
     if (sessionPrincipalId() !== userId || pendingBinaryIntent.current?.key !== key || snapshotRequest !== positionSnapshotRequest.current) return;
     let recovered: BinaryPosition | null = null;
     if (historyResult.status === 'fulfilled' && Array.isArray(historyResult.value.data)) {
@@ -757,7 +783,6 @@ export default function BinaryPage() {
       } else if (!alreadySettled) {
         setState(recovered.status);
       }
-      walletBalanceRefreshRef.current();
       window.dispatchEvent(new Event('nexi:wallet-authority-changed'));
       setFeedback('The submitted position was found in your account records.');
     }
@@ -768,15 +793,17 @@ export default function BinaryPage() {
     if (userId && key && sessionPrincipalId() === userId) void reconcileUnknownSubmission(key);
     // A restored immutable intent is read from the owned current/history models.
     // An unmatched read is inconclusive and never permits a new order.
-  }, [userId]);
+  }, [userId, sessionGeneration]);
 
   const submitPosition = async () => {
+    const operationGeneration = sessionGeneration;
+    if (operationGeneration !== getSessionGeneration()) return;
     const terms = reviewedTerms;
     if (submissionLock.current || !terms || !userId || unknownBinaryIntentKey) return;
     const currentVersion = Number(selectedConfiguration?.version);
     if (!Number.isInteger(currentVersion) || currentVersion !== terms.configurationVersion) {
+      refreshBinaryConfiguration();
       setReviewedTerms(null); setConfirmationOpen(false); setState('DRAFT');
-      binaryConfigurationRefreshRef.current();
       setFeedback('Options terms changed. Review the updated payout and return before submitting again.');
       return;
     }
@@ -807,6 +834,7 @@ export default function BinaryPage() {
         configurationVersion: terms.configurationVersion,
         idempotencyKey: pendingBinaryIntent.current.key,
       });
+      if (operationGeneration !== getSessionGeneration()) return;
       const position = normalizePosition(response.data);
       if (sessionPrincipalId() !== userId) return;
       if (!position || !response.data || (response.data as { idempotencyKey?: unknown }).idempotencyKey !== submittedKey) {
@@ -816,8 +844,14 @@ export default function BinaryPage() {
         if (submittedKey) void reconcileUnknownSubmission(submittedKey);
         return;
       }
-      walletBalanceRefreshRef.current();
       window.dispatchEvent(new Event('nexi:wallet-authority-changed'));
+      const isTerminalPosition = FINAL_BINARY_STATES.has(position.status);
+      queryClient.setQueryData<BinaryPositionSnapshot>(binaryPositionQueryKeys.current(userId), (snapshot) =>
+        updateBinaryPositionSnapshot(snapshot, response.data, 'current', isTerminalPosition, positionSocketRevision.current),
+      );
+      queryClient.setQueryData<BinaryPositionSnapshot>(binaryPositionQueryKeys.history(userId), (snapshot) =>
+        updateBinaryPositionSnapshot(snapshot, response.data, 'history', isTerminalPosition, positionSocketRevision.current),
+      );
       const alreadySettled = terminalPositionIds.current.has(position.id);
       if (!alreadySettled && !FINAL_BINARY_STATES.has(position.status)) setTrackedPositionId(position.id);
       if (!clearPendingEconomicIntent('binary-position', userId, submittedKey!)) {
@@ -848,6 +882,7 @@ export default function BinaryPage() {
         ? 'Position confirmed. Review the final outcome in History.'
         : 'Position request accepted.');
     } catch (error) {
+      if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== userId) return;
       const failure = error as { response?: { status?: number; data?: { code?: unknown } } } | null;
       const status = failure?.response?.status;
@@ -868,7 +903,7 @@ export default function BinaryPage() {
         setUnknownBinaryIntentKey(null);
         setState('DRAFT');
         if (status === 409) {
-          binaryConfigurationRefreshRef.current();
+          refreshBinaryConfiguration();
           setReviewedTerms(null);
           setFeedback('Options terms changed. Review the updated payout and return before submitting again.');
         } else {
@@ -889,8 +924,11 @@ export default function BinaryPage() {
         if (key) void reconcileUnknownSubmission(key);
       }
     } finally {
+      if (operationGeneration === getSessionGeneration()) {
       submissionLock.current = false;
-    }
+
+      }
+}
   };
 
   return (
@@ -952,15 +990,15 @@ export default function BinaryPage() {
           <div className="grid grid-cols-3 border-b border-white/5" role="tablist">
             {([['TRADE', 'Trade'], ['ACTIVE', 'Active trades'], ['HISTORY', 'History']] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={`nexi-interactive min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm ${tab === value ? 'border-b-2 border-[#8B5CF6] text-white' : 'text-[#8C8299]'}`}>{label}</button>)}
           </div>
-          {tab === 'ACTIVE' && <PositionList positions={activePositions} now={now} empty="No active options positions are available." onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />}
-          {tab === 'HISTORY' && <PositionList positions={history} now={now} empty="Position history is unavailable." onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />}
+          {tab === 'ACTIVE' && <PositionList positions={positionsDenied ? [] : activePositions} now={now} empty={positionsDenied ? "Position access unavailable." : "No active options positions are available."} onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />}
+          {tab === 'HISTORY' && <PositionList positions={positionsDenied ? [] : history} now={now} empty="Position history is unavailable." onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />}
         </section>
       </div>
 
       {fundingOpen && <ModalSurface open onClose={() => setFundingOpen(false)} title="Open or fund Options">
         <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-violet-300/15 bg-[#100A18] p-5">
           <h2 className="text-xl font-semibold">Open or fund Options</h2>
-          <p className="mt-2 text-sm text-[#C3BBD0]">{optionWalletBalance.state === 'MISSING_ACCOUNT' ? 'Your Options account is not open yet.' : `Your stake is ${amount} USDT, but only ${optionWalletBalance.state === 'ZERO' || optionWalletBalance.state === 'POSITIVE' ? optionWalletBalance.available : '0'} USDT is available in Options.`}</p>
+          <p className="mt-2 text-sm text-[#C3BBD0]">{optionWalletBalance.state === 'MISSING_ACCOUNT' ? 'Your Options account is not open yet.' : `Your stake is ${amount} USDT, but only ${optionWalletBalance.state === 'ZERO' || optionWalletBalance.state === 'POSITIVE' ? optionWalletBalance.available : '0'} USDT is available in Options${(optionWalletBalance.state === 'ZERO' || optionWalletBalance.state === 'POSITIVE') && optionWalletBalance.stale ? ' (last retrieved; stale)' : ''}.`}</p>
           <p className="mt-2 text-sm text-[#8C8299]">Transfer funds from Funding or deposit into your NEXI Wallet. No trade has been submitted.</p>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <button type="button" onClick={() => setFundingOpen(false)} className="min-h-12 rounded-xl border border-violet-300/15">Not now</button>
@@ -989,7 +1027,7 @@ export default function BinaryPage() {
         </div>
       </ModalSurface>}
 
-      {selectedResult && <ResultDialog position={selectedResult} now={now} onClose={() => setSelectedResult(null)} />}
+      {!positionsDenied && selectedResult && <ResultDialog position={selectedResult} now={now} onClose={() => setSelectedResult(null)} />}
     </main>
   );
 }

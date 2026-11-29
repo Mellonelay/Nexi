@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Wallet } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -20,6 +21,7 @@ import { readPendingEconomicIntent, persistPendingEconomicIntent, clearPendingEc
 import { hasAuthSession } from '../../lib/auth-session';
 import { productStateLabel } from '../../lib/product-states';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
+import { walletOverviewQueryOptions } from '../../lib/wallet-queries';
 import LocalDateTime from '../../components/LocalDateTime';
 import {
   closeMarginPosition,
@@ -60,7 +62,7 @@ function SpotRealtimeTradingChart({ symbol, interval, marketStatus }: { symbol: 
 
 type MobileMarketPanel = 'CHART' | 'BOOK' | 'TRADES';
 type SpotSurface = 'SPOT' | 'MARGIN';
-type WalletReadState = 'UNAUTHENTICATED' | 'LOADING' | 'LIVE' | 'ERROR';
+type WalletReadState = 'UNAUTHENTICATED' | 'LOADING' | 'LIVE' | 'STALE' | 'ERROR';
 type ScopedBalance = { available: string; locked: string; total: string };
 type WalletOverviewRead = { state: WalletReadState; scopes: Record<string, Record<string, ScopedBalance>> };
 
@@ -91,6 +93,9 @@ function walletAmountLabel(state: WalletReadState, balance: ScopedBalance | unde
   if (state === 'UNAUTHENTICATED') return 'Verify wallet';
   if (state === 'LOADING') return 'Loading…';
   if (state === 'ERROR') return 'Balance unavailable';
+  if (state === 'STALE') return balance
+    ? `Balance may be out of date · ${balance[kind]} ${asset}`
+    : `Balance may be out of date · ${asset}`;
   return balance ? `${balance[kind]} ${asset}` : `Account balance unavailable · ${asset}`;
 }
 
@@ -1354,7 +1359,15 @@ function SpotPageBody({
   const marketChange = market?.dataState === 'LIVE' ? market.change : null;
 
   const [userId, setUserId] = useState<string | null>(null);
-  const [walletOverview, setWalletOverview] = useState<WalletOverviewRead>({ state: 'UNAUTHENTICATED', scopes: {} });
+  const walletOverviewQuery = useQuery(walletOverviewQueryOptions(userId));
+  const walletOverview = useMemo<WalletOverviewRead>(() => {
+    if (!userId) return { state: 'UNAUTHENTICATED', scopes: {} };
+    if (walletOverviewQuery.isError) return { state: 'ERROR', scopes: {} };
+    if (walletOverviewQuery.data === undefined) return { state: 'LOADING', scopes: {} };
+    const read = readWalletOverview(walletOverviewQuery.data);
+    if (read.state === 'ERROR' || (!walletOverviewQuery.isFetching && !walletOverviewQuery.isStale)) return read;
+    return { ...read, state: 'STALE' };
+  }, [userId, walletOverviewQuery.data, walletOverviewQuery.isError, walletOverviewQuery.isFetching, walletOverviewQuery.isStale]);
   const { bids, asks, trades: marketTrades, tradeStatus, bookStatus } = useSpotMarketFeed({
     backendConfigured,
     displayPair,
@@ -1385,22 +1398,6 @@ function SpotPageBody({
     window.addEventListener('nexi:wallet-session', sync);
     return () => window.removeEventListener('nexi:wallet-session', sync);
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!userId) {
-      setWalletOverview({ state: 'UNAUTHENTICATED', scopes: {} });
-      return () => { cancelled = true; };
-    }
-    setWalletOverview({ state: 'LOADING', scopes: {} });
-    api.get('/wallet/overview').then((response) => {
-      if (!cancelled && sessionPrincipalId() === userId) setWalletOverview(readWalletOverview(response.data));
-    }).catch(() => {
-      if (!cancelled && sessionPrincipalId() === userId) setWalletOverview({ state: 'ERROR', scopes: {} });
-    });
-    return () => { cancelled = true; };
-  }, [userId]);
-
 
   const priceStatus = resolvePriceStatus(marketLoading, market, currentPrice, backendConfigured, marketRequestError);
   const spotBalances = walletOverview.scopes.SPOT ?? {};

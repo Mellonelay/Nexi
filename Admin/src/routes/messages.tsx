@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -6,8 +7,9 @@ import { StatusBadge } from "@/admin/components/StatusBadge";
 import { ProviderBadge } from "@/admin/components/ProviderBadge";
 import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { DataTable, type DataTableColumn } from "@/admin/components/DataTable";
-import { useAdminData, useAdminQuery } from "@/admin/data/context";
+import { useAdminData } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
+import { adminQueryScope, adminScopedQueryKey, type AdminQueryScope } from "@/admin/data/query-keys";
 import type { AdminMessage, MessageModerationCase } from "@/admin/types";
 import { groupAdminMessageConversations } from "@/admin/data/message-conversations";
 import { Button } from "@/components/ui/button";
@@ -15,18 +17,81 @@ import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/messages")({ component: Page });
 
+type MessageQueryResource = "messages" | "moderation";
+
+function adminMessagesQueryKey(resource: MessageQueryResource, scope: AdminQueryScope) {
+  return adminScopedQueryKey("messages", resource, scope);
+}
+
+function isAuthorizationError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    (error.status === 401 || error.status === 403)
+  );
+}
+
 function Page() {
+  const session = useAdminSession();
+  const queryScope = adminQueryScope(session);
+  return (
+    <RouteGuard permission="messages.view">
+      <Inner key={queryScope.join("\u001f")} queryScope={queryScope} />
+    </RouteGuard>
+  );
+}
+
+function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   const provider = useAdminData();
   const session = useAdminSession();
-  const messages = useAdminQuery((p) => p.listMessages());
-  const moderation = useAdminQuery((p) => p.listMessageModeration());
-  const users = useAdminQuery((p) => p.listUsers());
-  const refreshMessages = messages.refresh;
-  const refreshModeration = moderation.refresh;
-  useEffect(() => provider.subscribeToCommunications?.(() => {
+  const queryClient = useQueryClient();
+  const canViewMessages = session.can("messages.view");
+  const canViewUsers = session.can("users.view");
+  const messagesKey = useMemo(() => adminMessagesQueryKey("messages", queryScope), [queryScope]);
+  const moderationKey = useMemo(
+    () => adminMessagesQueryKey("moderation", queryScope),
+    [queryScope],
+  );
+  const usersKey = useMemo(
+    () => adminScopedQueryKey("users", "list", queryScope),
+    [queryScope],
+  );
+  const messages = useQuery({
+    queryKey: messagesKey,
+    queryFn: ({ signal }) => provider.listMessages(signal),
+    enabled: canViewMessages,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+  });
+  const moderation = useQuery({
+    queryKey: moderationKey,
+    queryFn: ({ signal }) => provider.listMessageModeration(signal),
+    enabled: canViewMessages,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+  });
+  const users = useQuery({
+    queryKey: usersKey,
+    queryFn: ({ signal }) => provider.listUsers(signal),
+    enabled: canViewUsers,
+  });
+  const refreshMessages = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: messagesKey, exact: true });
+  }, [messagesKey, queryClient]);
+  const refreshModeration = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: moderationKey, exact: true });
+  }, [moderationKey, queryClient]);
+  const refreshCommunications = useCallback(() => {
     refreshMessages();
     refreshModeration();
-  }), [provider, refreshMessages, refreshModeration]);
+  }, [refreshMessages, refreshModeration]);
+
+  useEffect(() => {
+    if (!canViewMessages) return;
+    return provider.subscribeToCommunications?.(refreshCommunications);
+  }, [canViewMessages, provider, refreshCommunications]);
+
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [recipientId, setRecipientId] = useState("");
@@ -40,22 +105,6 @@ function Page() {
   const [pendingMessageKey, setPendingMessageKey] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  useEffect(() => {
-    const refreshVisible = () => {
-      if (document.visibilityState === "visible") {
-        refreshMessages();
-        refreshModeration();
-      }
-    };
-    const timer = window.setInterval(refreshVisible, 15_000);
-    window.addEventListener("focus", refreshVisible);
-    document.addEventListener("visibilitychange", refreshVisible);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refreshVisible);
-      document.removeEventListener("visibilitychange", refreshVisible);
-    };
-  }, [refreshMessages, refreshModeration]);
   const ctx = () => ({
     actor: session.actorName,
     role: session.roleId,
@@ -84,12 +133,12 @@ function Page() {
         },
         ctx(),
       );
-      moderation.refresh();
-      messages.refresh();
       setFeedback("Moderation state updated.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Moderation update failed.");
     } finally {
+      refreshModeration();
+      refreshMessages();
       setBusy(false);
     }
   };
@@ -119,10 +168,12 @@ function Page() {
     () => groupAdminMessageConversations(messages.data ?? [], session.actorId ?? ""),
     [messages.data, session.actorId],
   );
+  const visibleUsers =
+    canViewUsers && !isAuthorizationError(users.error) ? (users.data ?? []) : [];
   const selectedConversation = conversations.find((item) => item.conversationId === selectedConversationId);
   const visibleConversations = conversations.filter((conversation) => {
     if (conversationStatus === "unread" && conversation.unreadCount === 0) return false;
-    const client = (users.data ?? []).find((user) => user.id === conversation.clientId);
+    const client = visibleUsers.find((user) => user.id === conversation.clientId);
     const query = conversationSearch.trim().toLowerCase();
     return (
       !query ||
@@ -131,7 +182,7 @@ function Page() {
         .includes(query)
     );
   });
-  const selectedClient = (users.data ?? []).find((user) => user.id === recipientId);
+  const selectedClient = visibleUsers.find((user) => user.id === recipientId);
   const selectedClientLabel = selectedClient?.displayName || selectedClient?.email || recipientId;
 
   const openThread = useCallback(async (id: string, conversationId?: string) => {
@@ -148,11 +199,12 @@ function Page() {
     if (!unread.length) return;
     try {
       await Promise.all(unread.map((message) => provider.markAdminMessageRead(message.id)));
-      messages.refresh();
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Could not mark messages as read.");
+    } finally {
+      refreshMessages();
     }
-  }, [conversations, messages.data, messages.refresh, provider, session.actorId]);
+  }, [conversations, messages.data, provider, refreshMessages, session.actorId]);
 
   useEffect(() => {
     if (!recipientId && conversations.length) {
@@ -181,9 +233,10 @@ function Page() {
       setDraft("");
       setAttachments([]);
       setPendingMessageKey(null);
-      messages.refresh();
+      refreshMessages();
       setFeedback("Message sent.");
     } catch (error) {
+      refreshMessages();
       setFeedback(error instanceof Error ? error.message : "Message could not be sent.");
     } finally {
       setSending(false);
@@ -232,22 +285,29 @@ function Page() {
     }
   };
 
-  if (messages.loading || moderation.loading || users.loading) {
-    return (
-      <RouteGuard permission="messages.view">
-        <LoadingSkeleton rows={6} />
-      </RouteGuard>
-    );
+  const authorizationError = isAuthorizationError(messages.error)
+    ? messages.error
+    : isAuthorizationError(moderation.error)
+      ? moderation.error
+      : undefined;
+  const loadError =
+    (!messages.data && messages.error) || (!moderation.data && moderation.error);
+  const refreshError = messages.error ?? moderation.error;
+
+  if (
+    messages.isPending ||
+    moderation.isPending ||
+    (canViewUsers && users.isPending)
+  ) {
+    return <LoadingSkeleton rows={6} />;
   }
-  if (messages.error || moderation.error) {
-    const error = messages.error ?? moderation.error;
+  if (authorizationError || loadError) {
+    const error = authorizationError ?? messages.error ?? moderation.error;
     return (
-      <RouteGuard permission="messages.view">
-        <ErrorState
-          title="Could not load messages"
-          description={error?.message ?? "Unknown error"}
-        />
-      </RouteGuard>
+      <ErrorState
+        title="Could not load messages"
+        description={error?.message ?? "Unknown error"}
+      />
     );
   }
 
@@ -320,7 +380,6 @@ function Page() {
   ];
 
   return (
-    <RouteGuard permission="messages.view">
       <div className="flex flex-col gap-6">
         <PageHeader
           title="Messages"
@@ -346,6 +405,11 @@ function Page() {
             {feedback}
           </p>
         )}
+        {refreshError && messages.data && moderation.data ? (
+          <p role="status" className="text-sm text-destructive">
+            Messages could not be refreshed: {refreshError.message}
+          </p>
+        ) : null}
         <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
           <section
             className="min-w-0 rounded-lg border border-border/60 p-4"
@@ -380,7 +444,7 @@ function Page() {
             />
             <div className="mt-3 max-h-[30rem] space-y-1 overflow-auto" role="list">
               {visibleConversations.map((conversation) => {
-                const client = (users.data ?? []).find((user) => user.id === conversation.clientId);
+                const client = visibleUsers.find((user) => user.id === conversation.clientId);
                 const name = client?.displayName || client?.email || conversation.clientId;
                 const selected = selectedConversationId === conversation.conversationId;
                 return (
@@ -439,11 +503,11 @@ function Page() {
                   setSelectedConversationId("");
                   void openThread(event.target.value);
                 }}
-                disabled={sending || !session.can("messages.send") || users.error !== undefined}
+                disabled={sending || !session.can("messages.send") || !canViewUsers || users.error != null}
                 className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
               >
                 <option value="">Choose a client</option>
-                {(users.data ?? [])
+                {visibleUsers
                   .filter((user) => user.id !== session.actorId)
                   .map((user) => (
                     <option key={user.id} value={user.id}>
@@ -452,7 +516,9 @@ function Page() {
                   ))}
               </select>
             </label>
-            {users.error ? (
+            {!canViewUsers ? (
+              <p className="mt-2 text-xs text-muted-foreground">Your current role cannot view the client directory.</p>
+            ) : users.error ? (
               <p className="mt-2 text-xs text-destructive">
                 Client list unavailable: {users.error.message}
               </p>
@@ -595,6 +661,5 @@ function Page() {
           </div>
         </details>
       </div>
-    </RouteGuard>
   );
 }

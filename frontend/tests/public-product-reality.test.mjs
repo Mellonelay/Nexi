@@ -27,7 +27,8 @@ test('mobile controls expose names to assistive technology', () => {
   assert.match(timeframe, /aria-label="Chart timeframe"/);
   assert.match(timeframe, /aria-pressed=\{interval === tf\}/);
   assert.match(support, /Wallet operations/);
-  assert.match(support, /api\.get<unknown>\('\/public\/config\/support'\)/);
+  assert.match(support, /supportContactsQueryOptions\(\)/);
+  assert.match(read('app/lib/public-reference-queries.ts'), /api\.get<unknown>\('\/public\/config\/support', \{ signal \}\)/);
   assert.doesNotMatch(support, /Ticket subject|Ticket message|Submit ticket|communications\/tickets/);
   assert.doesNotMatch(asset, /router\.replace\(/);
 });
@@ -75,7 +76,7 @@ test('public geometry keeps touch targets stable and critical labels reflow unde
   assert.match(header, /h-\[44px\] w-\[44px\]/);
   assert.match(variants, /compact:\s*'min-h-\[44px\]/);
   assert.match(wallet, /View activity[\s\S]*min-h-\[44px\]/);
-  assert.match(wallet, /Asset filter[\s\S]*min-h-\[44px\]/);
+  assert.match(wallet, /Search assets[\s\S]*min-h-\[44px\]/);
   assert.match(selector, /span className="min-w-0 whitespace-normal break-words text-left leading-tight"/);
   assert.match(asset, /h1 className="break-words text-xl[^\n]*sm:text-2xl/);
   assert.match(binary, /id="binary-heading"[\s\S]{0,160}text-\[clamp\(1\.25rem,5\.6vw,1\.5rem\)\]/);

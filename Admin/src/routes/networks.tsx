@@ -35,9 +35,9 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery((p) => p.listNetworks());
+  const q = useAdminQuery("listNetworks", (p) => p.listNetworks());
   const assetsQ = useAdminQuery(
-    (p) =>
+    "listDepositAssets", (p) =>
       session.can("assets.view") && p.listDepositAssets
         ? p.listDepositAssets()
         : Promise.resolve([]),

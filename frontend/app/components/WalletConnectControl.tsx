@@ -13,10 +13,11 @@ import {
   loadCurrentUser,
   logoutWallet,
   requestWalletChallenge,
+  sessionPrincipalId,
   setWalletSession,
   verifyWalletChallenge,
 } from "../lib/wallet-auth";
-import { hasAuthSession } from "../lib/auth-session";
+import { hasAuthSession, getSessionGeneration } from "../lib/auth-session";
 import {
   config as wagmiConfig,
   walletChain,
@@ -78,10 +79,15 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
   const chooserRef = useRef<HTMLDialogElement>(null);
   const closeChooserRef = useRef<HTMLButtonElement>(null);
   const [sessionPresent, setSessionPresent] = useState(false);
+  const [generation, setGeneration] = useState(getSessionGeneration);
+  const [principalId, setPrincipalId] = useState<string | null>(() => sessionPrincipalId());
   const sessionQuery = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: loadCurrentUser,
-    enabled: sessionPresent,
+    queryKey: ["user", "me", principalId, generation],
+    queryFn: ({ signal }) => {
+      if (generation !== getSessionGeneration() || principalId !== sessionPrincipalId()) throw new Error("Session changed before profile read");
+      return loadCurrentUser(signal);
+    },
+    enabled: sessionPresent && Boolean(principalId),
     retry: false,
     staleTime: 30_000,
   });
@@ -101,7 +107,11 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
   );
 
   useEffect(() => {
-    const syncSession = () => setSessionPresent(hasAuthSession());
+    const syncSession = () => {
+      setSessionPresent(hasAuthSession());
+      setPrincipalId(sessionPrincipalId());
+      setGeneration(getSessionGeneration());
+    };
     syncSession();
     window.addEventListener("nexi:wallet-session", syncSession);
     return () => window.removeEventListener("nexi:wallet-session", syncSession);
@@ -122,18 +132,20 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
     );
     const disconnected = !isConnected && Boolean(previousAddress.current);
     if (addressChanged || chainChanged || disconnected) {
+      // The shared session event owner cancels and removes private user and
+      // wallet queries after the principal changes.
       clearWalletSession();
-      void queryClient.cancelQueries({ queryKey: ["user", "me"] });
-      queryClient.removeQueries({ queryKey: ["user", "me"] });
-      void queryClient.invalidateQueries({ queryKey: ["user"] });
     }
     previousAddress.current = address ?? null;
     previousChainId.current = chainId ?? null;
   }, [address, chainId, isConnected, queryClient]);
 
   useEffect(() => {
-    if (sessionQuery.error) clearWalletSession();
-  }, [sessionQuery.error]);
+    const status = axios.isAxiosError(sessionQuery.error)
+      ? sessionQuery.error.response?.status
+      : undefined;
+    if (status === 401 && generation === getSessionGeneration() && principalId === sessionPrincipalId()) clearWalletSession();
+  }, [sessionQuery.error, generation, principalId]);
 
   const authenticateConnectedWallet = useCallback(
     async (
@@ -252,12 +264,11 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
       await logoutWallet();
     } finally {
       await disconnectAsync();
-      queryClient.removeQueries({ queryKey: ["user", "me"] });
       setBusy(false);
     }
   };
 
-  const sessionWalletAddress = sessionQuery.data?.walletAddress;
+  const sessionWalletAddress = !sessionQuery.isError && generation === getSessionGeneration() ? sessionQuery.data?.walletAddress : undefined;
   if (
     isConnected &&
     sessionWalletAddress &&

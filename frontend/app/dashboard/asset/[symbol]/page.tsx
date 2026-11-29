@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { ArrowUpRight, BarChart3, ChevronRight, Info, Star } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 const RealtimeTradingChart = dynamic(() => import('../../../components/RealtimeTradingChart'), {
   ssr: false,
   loading: () => (
@@ -14,7 +15,7 @@ const RealtimeTradingChart = dynamic(() => import('../../../components/RealtimeT
     </div>
   ),
 });
-import api from '../../../lib/api';
+import { assetDetailsQueryOptions, type AssetDetails } from '../../../lib/public-reference-queries';
 import { useActiveInstrument } from '../../../state/ActivePairProvider';
 import { useMarketData } from '../../../hooks/useMarketData';
 import { useFavoriteAssets } from '../../../hooks/useFavoriteAssets';
@@ -30,17 +31,7 @@ const formatNumber = (value: number | null, precision = 2) => value === null ? p
 const formatChange = (value: number | null) => value === null ? placeholder : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
 const TIMEFRAME_OPTIONS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'] as const;
 type MarketItem = ReturnType<typeof useMarketData>['marketPairs'][number];
-type AssetDetails = {
-  symbol: string;
-  category: string;
-  status: 'FRESH' | 'PARTIAL' | 'STALE';
-  refreshedAt: string;
-  expiresAt: string;
-  sourceProvider?: string;
-  provenance: Array<{ provider: string; url: string; checkedAt?: string; verifiedAt?: string }>;
-  [key: string]: unknown;
-};
-type DetailState = 'LOADING' | 'READY' | 'UNAVAILABLE';
+type DetailState = 'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE';
 const detailText = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value.trim() : null;
 const detailList = (value: unknown): string | null => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').join(', ') || null : null;
 const detailValue = (value: unknown): string | null => {
@@ -73,7 +64,7 @@ function assetDetailModel(item: MarketItem, details: AssetDetails | null, detail
   const metadataSource = detailText(details?.sourceProvider)
     ?? (details?.provenance?.map((entry) => entry.provider).filter(Boolean).join(', ') || placeholder);
   const technicalFacts: Array<[string, string]> = [
-    ['Profile availability', details?.status === 'FRESH' ? 'Current' : details?.status === 'STALE' ? 'Updating' : detailState === 'UNAVAILABLE' ? 'Unavailable' : placeholder],
+    ['Profile availability', detailState === 'STALE' ? 'Refresh unavailable' : details?.status === 'FRESH' ? 'Current' : details?.status === 'STALE' ? 'Updating' : detailState === 'UNAVAILABLE' ? 'Unavailable' : placeholder],
     ['Data source', metadataSource],
     ['Last refreshed', detailText(details?.refreshedAt) ?? placeholder],
 
@@ -182,28 +173,14 @@ function AssetDetailView({
   timeframe: string;
   onTimeframeChange: (value: string) => void;
 }) {
-  const [details, setDetails] = useState<AssetDetails | null>(null);
-  const [detailState, setDetailState] = useState<DetailState>('LOADING');
+  const detailsQuery = useQuery(assetDetailsQueryOptions(item.symbol));
+  const details = detailsQuery.data ?? null;
+  const detailState: DetailState = detailsQuery.isPending
+    ? 'LOADING'
+    : details
+      ? detailsQuery.isError ? 'STALE' : 'READY'
+      : 'UNAVAILABLE';
   const favorites = useFavoriteAssets();
-
-  useEffect(() => {
-    let cancelled = false;
-    setDetails(null);
-    setDetailState('LOADING');
-    api.get(`/market/assets/${encodeURIComponent(item.symbol)}`).then((response) => {
-      if (cancelled) return;
-      const profile = response.data?.details as AssetDetails | undefined;
-      if (!profile || normalizePair(profile.symbol) !== normalizePair(item.symbol)) {
-        setDetailState('UNAVAILABLE');
-        return;
-      }
-      setDetails(profile);
-      setDetailState('READY');
-    }).catch(() => {
-      if (!cancelled) setDetailState('UNAVAILABLE');
-    });
-    return () => { cancelled = true; };
-  }, [item.symbol]);
 
   const { instrument, definition, aboutCopy, aboutFacts, aboutLinks, technicalFacts, provenance, displayStatus, statusClass, availableCryptoMarketFacts } = assetDetailModel(item, details, detailState);
 
@@ -269,7 +246,7 @@ function AssetDetailView({
 
         <section className="mb-5 grid gap-4 md:grid-cols-2">
           <div className="min-w-0 rounded-xl border border-violet-300/15 bg-[#100A18] p-4">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Market data</h2>{instrument.category === 'Crypto' && <span className={`text-xs ${details?.status === 'STALE' ? 'text-amber-200' : 'text-[#8C8299]'}`}>{details?.status === 'STALE' ? 'Crypto profile data may be delayed' : details?.status === 'FRESH' ? 'Crypto profile data · USD' : 'Additional crypto market data unavailable'}</span>}</div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Market data</h2>{instrument.category === 'Crypto' && <span className={`text-xs ${detailState === 'STALE' || details?.status === 'STALE' ? 'text-amber-200' : 'text-[#8C8299]'}`}>{detailState === 'STALE' || details?.status === 'STALE' ? 'Crypto profile data may be delayed' : details?.status === 'FRESH' ? 'Crypto profile data · USD' : 'Additional crypto market data unavailable'}</span>}</div>
             <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-4 gap-y-4 text-sm">
               <div><dt className="text-[#8C8299]">Last price</dt><dd className="mt-1 font-mono">{formatNumber(instrument.price, instrument.precision ?? 8)}</dd></div>
               <div><dt className="text-[#8C8299]">24h change</dt><dd className="mt-1 font-mono">{formatChange(instrument.change24h)}</dd></div>

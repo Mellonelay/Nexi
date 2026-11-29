@@ -35,7 +35,7 @@ function Page() {
 function CustomerNotifications() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery((p) => p.listNotifications());
+  const q = useAdminQuery('listNotifications', (p) => p.listNotifications());
   const [userId, setUserId] = useState("");
   const [type, setType] = useState("info");
   const [title, setTitle] = useState("");
@@ -192,7 +192,7 @@ function CustomerNotifications() {
 
 function OperatorAlerts() {
   const provider = useAdminData();
-  const q = useAdminQuery((p) =>
+  const q = useAdminQuery('listOperatorAlerts', (p) =>
     p.listOperatorAlerts
       ? p.listOperatorAlerts()
       : Promise.reject(new Error("Operator alerts are unavailable")),

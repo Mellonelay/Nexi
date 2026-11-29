@@ -1,31 +1,57 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
 import { GovernanceShell, ReceiptBanner } from "@/admin/components/GovernancePrimitives";
 import { useReceipt } from "@/admin/components/governance-hooks";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { ConsequentialActionDialog } from "@/admin/components/ConsequentialActionDialog";
 import { StatusBadge } from "@/admin/components/StatusBadge";
 import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
-import { useAdminData, useAdminQuery } from "@/admin/data/context";
+import { useAdminData } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
+import { adminQueryScope, adminScopedQueryKey, type AdminQueryScope } from "@/admin/data/query-keys";
 import type { MaintenanceScope, MaintenanceWindow } from "@/admin/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/maintenance")({ component: Page });
+function maintenanceQueryKey(scope: AdminQueryScope) {
+  return adminScopedQueryKey("maintenance", "windows", scope);
+}
+
+function isAuthorizationError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    (error.status === 401 || error.status === 403)
+  );
+}
+
 function Page() {
+  const session = useAdminSession();
+  const queryScope = adminQueryScope(session);
   return (
     <RouteGuard permission="maintenance.view">
-      <Inner />
+      <Inner key={JSON.stringify(queryScope)} queryScope={queryScope} />
     </RouteGuard>
   );
 }
-function Inner() {
+function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   const provider = useAdminData();
   const session = useAdminSession();
   const receipt = useReceipt();
-  const q = useAdminQuery((p) => p.listMaintenanceWindows());
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => maintenanceQueryKey(queryScope), [queryScope]);
+  const q = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => provider.listMaintenanceWindows(signal),
+    enabled: session.can("maintenance.view"),
+  });
+  const refresh = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey, exact: true });
+  }, [queryClient, queryKey]);
   const [scope, setScope] = useState<MaintenanceScope>("global");
   const [target, setTarget] = useState("all");
   const [scheduledAt, setScheduledAt] = useState(isoInput(60));
@@ -34,7 +60,7 @@ function Inner() {
     kind: "schedule" | "cancel";
     item?: MaintenanceWindow;
   } | null>(null);
-  if (q.loading)
+  if (q.isPending)
     return (
       <GovernanceShell
         title="Maintenance"
@@ -43,16 +69,20 @@ function Inner() {
         <LoadingSkeleton rows={7} />
       </GovernanceShell>
     );
-  if (q.error)
+  if (isAuthorizationError(q.error) || (q.error && !q.data))
     return (
       <GovernanceShell
         title="Maintenance"
         description="Governed service, route, market, and pair windows."
       >
-        <ErrorState title="Could not load maintenance" description={q.error.message} />
+        <ErrorState
+          title="Could not load maintenance"
+          description={q.error?.message ?? "Unknown error"}
+        />
       </GovernanceShell>
     );
   const windows = q.data ?? [];
+  const refreshError = q.error;
   const canEdit = session.can("maintenance.edit");
   return (
     <GovernanceShell
@@ -60,6 +90,11 @@ function Inner() {
       description="Schedule and cancel maintenance windows with exact target and timing."
     >
       <ReceiptBanner receipt={receipt.receipt} onDismiss={receipt.clear} />
+      {refreshError ? (
+        <p role="status" className="text-sm text-destructive">
+          Maintenance windows could not be refreshed: {refreshError.message}
+        </p>
+      ) : null}
       <div className="surface-1 grid gap-3 rounded-lg border border-border/60 p-4 md:grid-cols-5">
         <div>
           <Label>Scope</Label>
@@ -176,7 +211,7 @@ function Inner() {
               },
             );
             receipt.record("maintenance.schedule", result);
-            q.refresh();
+            refresh();
             return result;
           }}
         />
@@ -202,7 +237,7 @@ function Inner() {
               reason,
             });
             receipt.record("maintenance.cancel", result);
-            q.refresh();
+            refresh();
             return result;
           }}
         />

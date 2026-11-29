@@ -13,7 +13,7 @@ export class EventOutboxScheduler {
     @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}
 
-  @Cron(CronExpression.EVERY_10_SECONDS)
+  @Cron(CronExpression.EVERY_10_SECONDS, { waitForCompletion: true })
   async publishPending() {
     if (this.config.get<string>("NEXI_SCHEDULER_ENABLED") !== "true") {
       return { skipped: true, reason: "scheduler-disabled" };

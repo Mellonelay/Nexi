@@ -130,7 +130,7 @@ describe('financial operations on local SQLite', () => {
     const first = await gateway.applyAdminFinancialCorrection(mixedDebit);
     const replay = await gateway.applyAdminFinancialCorrection(mixedDebit);
     expect(first).toMatchObject({ replayed: false });
-    expect(replay).toMatchObject({ replayed: true, posting: first.posting });
+    expect(replay).toMatchObject({ replayed: true, auditId: first.auditId, posting: { postingId: first.posting.postingId } });
     const account = await gateway.getAccountForUser('user-1', 'USDT', 'BINARY');
     await expect(gateway.getBalance(account.id)).resolves.toEqual({
       available: '1.5', locked: '0', standardAvailable: '0', standardLocked: '0',
@@ -143,6 +143,18 @@ describe('financial operations on local SQLite', () => {
     expect(postings.results).toHaveLength(1);
     expect(JSON.parse(postings.results[0].metadata)).toMatchObject({
       fundingProvenance: 'MIXED', standardAvailableDelta: '-1', syntheticAvailableDelta: '-1.5',
+    });
+    const adjustmentEvents = await bridge.select<{ payload: string }>(
+      'SELECT payload FROM EventOutbox WHERE idempotencyKey=?',
+      ['event:admin-financial-correction:binary-debit-partition-mixed-001'],
+    );
+    expect(adjustmentEvents.results).toHaveLength(1);
+    expect(JSON.parse(adjustmentEvents.results[0].payload)).toMatchObject({
+      userId: 'user-1',
+      scope: 'BINARY',
+      fundingProvenance: 'MIXED',
+      standardAvailableDelta: '-1',
+      syntheticAvailableDelta: '-1.5',
     });
   });
 
@@ -678,7 +690,15 @@ describe('financial operations on local SQLite', () => {
     })).rejects.toThrow('Insufficient available funds');
   });
 
+  async function seedReviewedBinaryConfiguration() {
+    await bridge.batch([{
+      sql: 'INSERT INTO "Gate2BinaryConfiguration" ("id","pair","durationSeconds","payoutRate","lossRate","minStake","maxStake","settlementDelaySeconds","version","enabled","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)',
+      params: ['binary-fixture-v1', 'BTCUSDT', 60, '0.85', '0', '0.01', '1000', 0, 1, 1],
+    }]);
+  }
+
   it('reconciles a concurrently accepted Binary intent before classifying a guarded no-op', async () => {
+    await seedReviewedBinaryConfiguration();
     const idempotencyKey = 'binary-concurrent-open-intent-001';
     const openCommand = {
       userId: 'user-1', pair: 'BTCUSDT', asset: 'USDT', side: 'CALL', stake: '0.5',
@@ -716,6 +736,7 @@ describe('financial operations on local SQLite', () => {
   });
 
   it('classifies a transaction-time stale Binary configuration as requiring renewed review', async () => {
+    await seedReviewedBinaryConfiguration();
     const current = await bridge.select<Record<string, unknown>>(
       'SELECT * FROM "Gate2BinaryConfiguration" WHERE "pair"=? AND "durationSeconds"=? ORDER BY "version" DESC LIMIT 1',
       ['BTCUSDT', 60],
@@ -744,6 +765,7 @@ describe('financial operations on local SQLite', () => {
   });
 
   it('settles a Binary stake once and publishes a durable settlement event', async () => {
+    await seedReviewedBinaryConfiguration();
     const idempotencyKey = 'binary-local-settle-001';
     const openCommand = {
       userId: 'user-1', pair: 'BTCUSDT', asset: 'USDT', side: 'CALL', stake: '1.25',
@@ -836,6 +858,7 @@ describe('financial operations on local SQLite', () => {
   });
 
   it('settles a mixed-funded Binary position naturally while conserving synthetic and standard partitions', async () => {
+    await seedReviewedBinaryConfiguration();
     const positionKey = 'binary-mixed-natural-settlement-001';
     await gateway.applyAdminFinancialCorrection({
       userId: 'user-1', asset: 'USDT', scope: 'BINARY', amount: '3',
@@ -888,6 +911,8 @@ describe('financial operations on local SQLite', () => {
   });
 
   it('rolls back the stake release when a research control changes after settlement readback', async () => {
+    await seedReviewedBinaryConfiguration();
+    await bridge.batch([{ sql: 'UPDATE "LedgerAccount" SET "syntheticAvailable"=? WHERE "id"=?', params: ['2', 'binary-1'] }]);
     const idempotencyKey = 'binary-research-version-race-001';
     const position = await gateway.openBinaryPosition({
       userId: 'user-1', pair: 'BTCUSDT', asset: 'USDT', side: 'CALL', stake: '0.25',
@@ -931,6 +956,7 @@ describe('financial operations on local SQLite', () => {
   });
 
   it('rolls back Binary settlement when its Outbox idempotency key is occupied', async () => {
+    await seedReviewedBinaryConfiguration();
     const idempotencyKey = 'binary-outbox-collision-001';
     const position = await gateway.openBinaryPosition({
       userId: 'user-1', pair: 'BTCUSDT', asset: 'USDT', side: 'CALL', stake: '0.25',

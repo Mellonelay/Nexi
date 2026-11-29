@@ -169,6 +169,7 @@ export class BinaryGlobalDurationDto {
 }
 
 export class UpdateBinaryGlobalConfigurationDto {
+  @ApiProperty({ type: "integer", minimum: 0 })
   @Type(() => Number) @IsInt() @Min(0) expectedVersion!: number;
   @IsString() @Matches(/^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$/) minStake!: string;
   @IsString() @Matches(/^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$/) maxStake!: string;
@@ -252,6 +253,7 @@ export class FinancialCorrectionDto {
   @IsOptional()
   @IsString()
   @Matches(/^(MAIN|SPOT|MARGIN|BINARY|FINANCE)$/)
+  @ApiPropertyOptional({ description: "Account scope for this operator-selected adjustment. A BINARY credit is recorded in the synthetic-funds partition; the operator supplies the amount. No fixed or automatic research bankroll is allocated." })
   scope?: "MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE";
   @IsString() @Length(3, 500) reason!: string;
 }

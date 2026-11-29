@@ -18,15 +18,52 @@ test("withdrawals expose supported review/failure actions without unsupported pr
   assert.doesNotMatch(source, /kind: "processing"|kind: "completed"/);
 });
 
-test("Binary Admin refreshes authoritative positions after settlement and tab recovery", async () => {
+test("Announcements use identity-scoped Query reads and invalidate after writes", async () => {
+  const source = await readFile(new URL("../src/routes/announcements.tsx", import.meta.url), "utf8");
+  assert.match(source, /RouteGuard permission="announcements\.view"/);
+  assert.match(source, /session\.can\("announcements\.publish"\)/);
+  assert.match(source, /adminScopedQueryKey\("announcements", "list", scope\)/);
+  assert.match(source, /adminQueryScope\(session\)/);
+  const keys = await readFile(new URL("../src/admin/data/query-keys.ts", import.meta.url), "utf8");
+  assert.match(keys, /session\.identityStatus/);
+  assert.match(keys, /session\.effectivePermissions/);
+  assert.match(source, /queryClient\.invalidateQueries\(\{ queryKey, exact: true \}\)/);
+  assert.match(source, /createAnnouncement\([\s\S]*?refresh\(\)/);
+  assert.match(source, /updateAnnouncement\([\s\S]*?refresh\(\)/);
+  assert.match(source, /publishAnnouncement\([\s\S]*?refresh\(\)/);
+  assert.match(source, /Announcements could not be refreshed/);
+  assert.doesNotMatch(source, /useAdminQuery|q\.refresh\(\)/);
+});
+
+test("Maintenance reads use identity-scoped Query state and reconcile schedule/cancel", async () => {
+  const source = await readFile(new URL("../src/routes/maintenance.tsx", import.meta.url), "utf8");
+  assert.match(source, /RouteGuard permission="maintenance\.view"/);
+  assert.match(source, /session\.can\("maintenance\.edit"\)/);
+  assert.match(source, /adminScopedQueryKey\("maintenance", "windows", scope\)/);
+  assert.match(source, /adminQueryScope\(session\)/);
+  const keys = await readFile(new URL("../src/admin/data/query-keys.ts", import.meta.url), "utf8");
+  assert.match(keys, /session\.identityStatus/);
+  assert.match(keys, /session\.effectivePermissions/);
+  assert.match(source, /queryClient\.invalidateQueries\(\{ queryKey, exact: true \}\)/);
+  assert.match(source, /scheduleMaintenanceWindow\([\s\S]*?refresh\(\)/);
+  assert.match(source, /cancelMaintenanceWindow\([\s\S]*?refresh\(\)/);
+  assert.match(source, /Maintenance windows could not be refreshed/);
+  assert.doesNotMatch(source, /useAdminQuery|q\.refresh\(\)|visibilitychange|setInterval/);
+});
+
+test("Binary Admin invalidates scoped reads after settlement, realtime updates and tab recovery", async () => {
   const source = await readFile(new URL("../src/routes/binary.tsx", import.meta.url), "utf8");
   const provider = await readFile(new URL("../src/admin/data/nexi-api-provider.ts", import.meta.url), "utf8");
   const gateway = await readFile(new URL("../../backend/src/communications/communications.gateway.ts", import.meta.url), "utf8");
   const alerts = await readFile(new URL("../../backend/src/communications/admin-operator-alerts.service.ts", import.meta.url), "utf8");
-  assert.ok(source.includes("provider.subscribeToBinaryPositions(() => posQ.refresh())"));
+  assert.ok(source.includes("provider.subscribeToBinaryPositions(refreshPositions)"));
+  assert.ok(source.includes("queryClient.invalidateQueries({ queryKey: positionsKey, exact: true })"));
   assert.ok(source.includes("onCloseSettlement();") && source.includes("onRefresh();"));
-  assert.ok(source.includes('window.addEventListener("focus", refreshWhenVisible)'));
-  assert.ok(source.includes('document.addEventListener("visibilitychange", refreshWhenVisible)'));
+  assert.ok(source.includes("refetchInterval: 15_000") && source.includes("refetchIntervalInBackground: false"));
+  assert.match(
+    source,
+    /onSuccess=\{\(\) => \{\s*setPausing\(null\);\s*void queryClient\.invalidateQueries\(\{ queryKey: pairsKey, exact: true \}\);\s*\}\}/,
+  );
   assert.ok(provider.includes('socket.on("binary-positions.changed", notifyBinaryPositions)'));
   assert.ok(gateway.includes("hasPermission(user.userId, 'binary.view')"));
   assert.ok(gateway.includes("Communications snapshot access is not allowed"));

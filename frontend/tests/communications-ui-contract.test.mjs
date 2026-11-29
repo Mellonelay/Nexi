@@ -9,12 +9,13 @@ test('Help retains topic discovery and renders only configured Contact Us method
   const support = read('./app/dashboard/support/page.tsx');
   assert.match(support, /Wallet operations/);
   assert.match(support, /Contact Us/);
-  assert.match(support, /No external support contact methods are configured/);
+  assert.match(support, /External contact options are unavailable here/);
   assert.match(support, /Contact options are unavailable right now/);
   assert.match(support, /For in-app help, message NEXI Support/);
   assert.ok(support.includes('href="/dashboard/messages"'), "Help links to the dedicated in-app Messages surface");
   assert.doesNotMatch(support, /Help topic detail|Chat with NEXI|Open chat|communications\/tickets/);
-  assert.match(support, /api\.get<unknown>\('\/public\/config\/support'\)/);
+  assert.match(support, /supportContactsQueryOptions\(\)/);
+  assert.match(read('./app/lib/public-reference-queries.ts'), /api\.get<unknown>\('\/public\/config\/support', \{ signal \}\)/);
   assert.match(support, /telegramUrl: string \| null; email: string \| null/);
   assert.match(support, /contacts\.telegramUrl &&/);
   assert.match(support, /contacts\.email &&/);
@@ -28,7 +29,9 @@ test('messages is one customer-service chat with an accessible history drawer', 
   assert.match(messages, /NexiLogoMark compact/);
   assert.match(messages, /setHistoryOpen\(true\)/);
   assert.match(messages, /<ModalSurface open=\{historyOpen\} onClose=\{\(\) => setHistoryOpen\(false\)\} title="Message history" align="left">/);
-  assert.match(messages, /Local welcome · not sent by support/);
+  assert.match(messages, /state === 'READY' && messages.length === 0/);
+  assert.match(messages, /Start a conversation/);
+  assert.doesNotMatch(messages, /Local welcome · not sent by support/);
   assert.match(messages, /<LocalDateTime value=\{message\.createdAt\}/);
   assert.match(messages, /message\.readAt \? 'Read' : 'Sent'/);
   assert.doesNotMatch(messages, /recipientId|Report conversation|Conversation filters|Message summary/);
@@ -60,7 +63,8 @@ test('messages sends through the support route and reuses an idempotency key on 
   assert.match(messages, /attachmentIds: requestAttachments\.map\(\(item\) => item\.id\)/);
   assert.match(messages, /const idempotencyKey = pendingMessageKey \?\? globalThis\.crypto\?\.randomUUID/);
   assert.doesNotMatch(messages, /recipientId\s*[:,}]/);
-  assert.match(messages, /Retry when storage is available/);
+  assert.match(messages, /Your message was not sent\. You can try again\./);
+  assert.match(messages, /Recheck the original message before sending another/);
 });
 
 test('messages provides emoji insertion, multipart upload and authorized attachment reads', () => {
@@ -94,10 +98,13 @@ test('announcements and learn send the active locale to canonical backend conten
   const learn = read('./app/dashboard/learn/page.tsx');
   const notifications = read('./app/components/NotificationsPanel.tsx');
   assert.match(announcements, /useLocale/);
-  assert.match(announcements, /params: \{ locale \}/);
+  assert.match(announcements, /announcementsQueryOptions\(announcementEndpoint, locale\)/);
+  assert.match(read('./app/lib/public-reference-queries.ts'), /params: \{ locale \}, signal/);
   assert.match(learn, /useLocale/);
-  assert.match(learn, /communications\/learn', \{ params: \{ locale \} \}/);
-  assert.match(learn, /communications\/learn\/\$\{encodeURIComponent\(slug\)\}/);
+  assert.match(learn, /learnArticlesQueryOptions\(locale\)/);
+  const learnQueries = read('./app/lib/learn-queries.ts');
+  assert.match(learnQueries, /communications\/learn', \{ params: \{ locale \}, signal \}/);
+  assert.match(learnQueries, /communications\/learn\/\$\{encodeURIComponent\(slug\)\}/);
   assert.match(notifications, /role="dialog"/);
   assert.match(notifications, /Retry/);
 });

@@ -4,29 +4,35 @@ export interface AuthSessionPayload {
   profile?: unknown;
 }
 
+type SessionChangeKind =
+  'login' | 'refresh' | 'profile' | 'logout';
+
 const SESSION_EVENT = 'nexi:wallet-session';
 
 let accessToken: string | null = null;
+let sessionGeneration = 0;
+export function getSessionGeneration() { return sessionGeneration; }
 let sessionUser: unknown = null;
 
-function publishSessionChange() {
+function publishSessionChange(kind: SessionChangeKind) {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(SESSION_EVENT));
+    window.dispatchEvent(new CustomEvent<SessionChangeKind>(SESSION_EVENT, { detail: kind }));
   }
 }
 
-export function setAuthSession(payload: AuthSessionPayload) {
+export function setAuthSession(payload: AuthSessionPayload, kind: 'login' | 'refresh' = 'login') {
   if (typeof payload?.access_token !== 'string' || payload.access_token.length === 0) {
     throw new Error('Authentication response did not include an access token');
   }
+  if (kind === 'login') sessionGeneration++;
   accessToken = payload.access_token;
   sessionUser = payload.user ?? payload.profile ?? null;
-  publishSessionChange();
+  publishSessionChange(kind);
 }
 
 export function setSessionUser(user: unknown) {
   sessionUser = user ?? null;
-  publishSessionChange();
+  publishSessionChange('profile');
 }
 
 export function getAccessToken() {
@@ -57,7 +63,8 @@ export function getSessionUserId() {
 }
 
 export function clearAuthSession() {
+  sessionGeneration++;
   accessToken = null;
   sessionUser = null;
-  publishSessionChange();
+  publishSessionChange('logout');
 }

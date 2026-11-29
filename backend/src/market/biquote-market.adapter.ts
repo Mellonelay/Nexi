@@ -1,3 +1,4 @@
+import { requestMarketProvider } from './market-provider-http';
 import { Injectable, Logger } from '@nestjs/common';
 import * as signalR from '@microsoft/signalr';
 import { getProviderMapping } from './market-source-registry';
@@ -101,9 +102,10 @@ export class BiquoteMarketAdapter implements MarketProviderAdapter {
     const url = new URL(`/api/${encodeURIComponent(mapping.instrument)}/ohlc`, this.baseUrl());
     url.searchParams.set('interval', interval);
     url.searchParams.set('limit', String(Math.min(500, Math.max(40, limit))));
-    const response = await this.fetchWithTimeout(url);
-    if (!response.ok) throw new Error(`BiQuote OHLC ${response.status}`);
-    const payload = await response.json() as { bars?: BiquoteBar[] };
+    const payload = await requestMarketProvider(url, {}, 10_000, async (response) => {
+      if (!response.ok) throw new Error(`BiQuote OHLC ${response.status}`);
+      return await response.json() as { bars?: BiquoteBar[] };
+    });
     const now = new Date();
     return (payload.bars ?? []).flatMap((bar) => {
       const openTime = bar.openTime ? new Date(bar.openTime) : null;
@@ -206,9 +208,10 @@ export class BiquoteMarketAdapter implements MarketProviderAdapter {
         const url = new URL('/api/latest', this.baseUrl());
         for (const instrument of batch) url.searchParams.append('symbols', instrument);
         url.searchParams.set('allowStale', 'true');
-        const response = await this.fetchWithTimeout(url);
-        if (!response.ok) throw new Error(`BiQuote REST ${response.status}`);
-        const ticks = await response.json() as Record<string, BiquoteTick>;
+        const ticks = await requestMarketProvider(url, {}, 10_000, async (response) => {
+          if (!response.ok) throw new Error(`BiQuote REST ${response.status}`);
+          return await response.json() as Record<string, BiquoteTick>;
+        });
         for (const [instrument, tick] of Object.entries(ticks)) {
           const mapping = byInstrument.get(instrument.toUpperCase());
           if (!mapping) continue;
@@ -254,13 +257,6 @@ export class BiquoteMarketAdapter implements MarketProviderAdapter {
       spread: spread === undefined ? undefined : String(spread),
       sessionState: closed ? 'CLOSED' : source.includes('open-market') ? 'OPEN' : undefined,
     };
-  }
-
-  private async fetchWithTimeout(url: URL): Promise<Response> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-    try { return await fetch(url, { signal: controller.signal }); }
-    finally { clearTimeout(timeout); }
   }
 
   private intervalMs(interval: MarketKlineInterval): number {

@@ -102,7 +102,9 @@ test('chart controls follow the plot and Options keeps five config-driven durati
 
 test('wallet totals, action locks and shared sheets preserve source safety boundaries', () => {
   const wallet = read('dashboard/wallet/page.tsx');
-  assert.match(wallet, /state === 'LIVE' \? valuation\.total : 'UNAVAILABLE'/);
+  assert.match(wallet, /state === 'LIVE' \|\| state === 'STALE' \? valuation\.total : 'UNAVAILABLE'/);
+  assert.match(wallet, /actionsEnabled = authenticated && state === 'LIVE'/);
+  assert.match(wallet, /freshnessNotice && <p role="status"/);
   assert.doesNotMatch(wallet, /available \+ locked/);
   for (const name of ['Deposit', 'Withdraw', 'Transfer', 'Convert']) {
     const source = read('dashboard/wallet/components/' + name + 'Modal.tsx');
@@ -226,7 +228,7 @@ test('Options navigation never clears principal-scoped positions without reloadi
   const routeEffect = source.split('chartPairRef.current = normalizedPair;', 2)[1].split('}, [normalizedPair, searchParams]);', 1)[0];
   assert.doesNotMatch(routeEffect, /setActivePositions\(\[\]\)/);
   assert.doesNotMatch(routeEffect, /setHistory\(\[\]\)/);
-  assert.match(source, /if \(previousUserId\.current !== next\)/);
+  assert.match(source, /if \(previousUserId\.current !== next \|\| previousGeneration\.current !== generation\)/);
   assert.match(source, /setActivePositions\(\[\]\)/);
   assert.match(source, /setHistory\(\[\]\)/);
 });

@@ -11,10 +11,36 @@ import { LocaleProvider } from './state/LocaleProvider';
 import { MarketDataProvider } from './hooks/useMarketData';
 import { WagmiProvider } from 'wagmi';
 import { config as wagmiConfig } from './lib/wagmi';
-
-const queryClient = new QueryClient();
+import { sessionPrincipalId } from './lib/wallet-auth';
+import { walletQueryKeys } from './lib/wallet-queries';
+import { privateQueryKey } from './lib/query-error-state';
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  // A client per rendered provider prevents query cache state from crossing
+  // server-rendered requests while remaining stable across client rerenders.
+  const [queryClient] = React.useState(() => new QueryClient());
+  const principalRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    principalRef.current = sessionPrincipalId();
+    const clearPrivateCacheOnPrincipalChange = (event: Event) => {
+      const nextPrincipal = sessionPrincipalId();
+      const kind = (event as CustomEvent<unknown>).detail;
+      if (nextPrincipal === principalRef.current && kind !== 'login' && kind !== 'logout') return;
+      principalRef.current = nextPrincipal;
+      const isPrivate = (query: { queryKey: readonly unknown[] }) => privateQueryKey(query.queryKey);
+      void queryClient.cancelQueries({ predicate: isPrivate });
+      queryClient.removeQueries({ predicate: isPrivate });
+    };
+    const refreshWalletAuthority = () => {
+      void queryClient.invalidateQueries({ queryKey: walletQueryKeys.all });
+    };
+    window.addEventListener('nexi:wallet-session', clearPrivateCacheOnPrincipalChange);
+    window.addEventListener('nexi:wallet-authority-changed', refreshWalletAuthority);
+    return () => {
+      window.removeEventListener('nexi:wallet-session', clearPrivateCacheOnPrincipalChange);
+      window.removeEventListener('nexi:wallet-authority-changed', refreshWalletAuthority);
+    };
+  }, [queryClient]);
   const content = (
       <QueryClientProvider client={queryClient}>
       <LocaleProvider>

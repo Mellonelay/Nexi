@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "../state/LocaleProvider";
 import { authoritativeValue, productStateLabel } from "../lib/product-states";
 import { loadCurrentUser, sessionPrincipalId, type WalletProfile } from "../lib/wallet-auth";
-import { hasAuthSession } from "../lib/auth-session";
+import { hasAuthSession, getSessionGeneration } from "../lib/auth-session";
 import { NexiWordmark } from "../dashboard/components/QuotesHubVisuals";
 
 type AccountIdentityHeaderProps = {
@@ -128,10 +128,14 @@ export default function AccountIdentityHeader({
 }: AccountIdentityHeaderProps) {
   const { t } = useLocale();
   const [sessionPresent, setSessionPresent] = useState(false);
+  const [generation, setGeneration] = useState(getSessionGeneration);
   const [principalId, setPrincipalId] = useState<string | null>(sessionPrincipalId);
   const sessionQuery = useQuery<WalletProfile>({
-    queryKey: ["user", "me", principalId],
-    queryFn: loadCurrentUser,
+    queryKey: ["user", "me", principalId, generation],
+    queryFn: ({ signal }) => {
+      if (generation !== getSessionGeneration() || principalId !== sessionPrincipalId()) throw new Error("Session changed before profile read");
+      return loadCurrentUser(signal);
+    },
     enabled: sessionPresent && Boolean(principalId),
     retry: false,
     staleTime: 30_000,
@@ -142,6 +146,7 @@ export default function AccountIdentityHeader({
       const hasSession = hasAuthSession();
       setSessionPresent(hasSession);
       setPrincipalId(sessionPrincipalId());
+      setGeneration(getSessionGeneration());
     };
     syncSession();
     window.addEventListener("nexi:wallet-session", syncSession);

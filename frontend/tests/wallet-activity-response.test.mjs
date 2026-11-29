@@ -6,13 +6,23 @@ import ts from 'typescript';
 
 // Execute the actual parser and read coordinator with controlled API responses.
 const source = readFileSync(new URL('../app/dashboard/wallet/page.tsx', import.meta.url), 'utf8');
-const compiled = ts.transpileModule(source + '\nexport { readActivities, loadWalletData };', {
+const compiled = ts.transpileModule(source + '\nexport { readActivities, readAuthority };', {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 let get;
 const sandbox = { exports: {}, require: (name) => name === '../../lib/api' ? { default: { get: (...args) => get(...args) } } : {} };
 vm.runInNewContext(compiled, sandbox);
-const { readActivities, loadWalletData } = sandbox.exports;
+const { readActivities, readAuthority } = sandbox.exports;
+// Exercise the current independently settled read boundaries with controlled responses.
+async function loadWalletData(walletEndpoint, activityEndpoint) {
+  const signal = new AbortController().signal;
+  const results = await Promise.allSettled([
+    readAuthority(walletEndpoint, (data) => data, signal),
+    readAuthority(activityEndpoint, readActivities, signal),
+  ]);
+  return results.map((result) => result.status === 'fulfilled'
+    ? { state: 'LIVE', data: result.value } : { state: 'ERROR', data: null });
+}
 const valid = { id: 'activity-1', ledgerCorrelationId: 'correlation-1', ledgerPostingId: 'posting-1', asset: 'ETH', amount: '1' };
 
 test('successful explicit empty collection is empty', () => {

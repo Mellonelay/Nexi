@@ -1,3 +1,4 @@
+import type { AdminControllerGetBinaryGlobalConfigurationResponse, AdminControllerGetBinaryConfigurationResponse } from "../../../../shared/contracts/generated";
 import type {
   AdminDataProvider,
   AdminIdentity,
@@ -415,12 +416,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return !UNSUPPORTED_OPERATIONS.has(operation);
   }
 
-  private async requestAllPages(path: string): Promise<unknown[]> {
+  private async requestAllPages(path: string, signal?: AbortSignal): Promise<unknown[]> {
     const all: unknown[] = [];
     const seen = new Set<string>();
     // Offset pages can miss rows inserted ahead of the current page during this read.
     for (let page = 1; ; page += 1) {
-      const rows = await this.request<unknown[]>(`${path}?page=${page}&limit=100`);
+      const rows = await this.request<unknown[]>(`${path}?page=${page}&limit=100`, { signal });
       const unseen = rows.filter((value) => !seen.has(stringValue(record(value).id)));
       if (!unseen.length) break;
       for (const value of unseen) seen.add(stringValue(record(value).id));
@@ -769,8 +770,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     };
   }
 
-  async listUsers(): Promise<User[]> {
-    const rows = await this.request<unknown[]>("/admin/users");
+  async listUsers(signal?: AbortSignal): Promise<User[]> {
+    const rows = await this.request<unknown[]>("/admin/users", { signal });
     return rows.map((row) => this.mapUser(row));
   }
   async getUser(id: string): Promise<User | undefined> {
@@ -951,8 +952,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       "PATCH",
     );
   }
-  async listKyc(): Promise<KycReview[]> {
-    const rows = await this.request<unknown[]>("/admin/kyc");
+  async listKyc(signal?: AbortSignal): Promise<KycReview[]> {
+    const rows = await this.request<unknown[]>("/admin/kyc", { signal });
     return rows.map((value) => {
       const row = record(value);
       const documentType = stringValue(row.documentType);
@@ -1017,8 +1018,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   updateKycNotes() {
     return this.unsupportedAuthority("updateKycNotes", "canonical KYC has no notes field");
   }
-  async listSessions(): Promise<Session[]> {
-    const rows = await this.request<unknown[]>("/admin/sessions");
+  async listSessions(signal?: AbortSignal): Promise<Session[]> {
+    const rows = await this.request<unknown[]>("/admin/sessions", { signal });
     return rows.map((value) => {
       const row = record(value);
       return {
@@ -1442,8 +1443,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       leverages: config.leverages.join(","),
     });
   }
-  getBinaryGlobalConfiguration(): Promise<BinaryGlobalConfiguration> {
-    return this.request<BinaryGlobalConfiguration>("/admin/binary/global-config");
+  getBinaryGlobalConfiguration(signal?: AbortSignal): Promise<BinaryGlobalConfiguration> {
+    return this.request<AdminControllerGetBinaryGlobalConfigurationResponse>("/admin/binary/global-config", { signal });
   }
   updateBinaryGlobalConfiguration(
     config: Omit<BinaryGlobalConfiguration, "version"> & { expectedVersion: number },
@@ -1452,7 +1453,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     const idempotencyKey = boundedIdempotencyKey("binary-global", [
       ctx.actor,
       ctx.reason,
-      config.expectedVersion,
+      String(config.expectedVersion),
       config.minStake,
       config.maxStake,
       JSON.stringify(config.durations),
@@ -1466,8 +1467,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       idempotencyKey,
     );
   }
-  async listBinaryPairs(): Promise<BinaryPair[]> {
-    const rows = await this.request<unknown[]>("/admin/binary/config");
+  async listBinaryPairs(signal?: AbortSignal): Promise<BinaryPair[]> {
+    const rows = await this.request<AdminControllerGetBinaryConfigurationResponse>("/admin/binary/config", { signal });
     const grouped = new Map<string, JsonRecord[]>();
     for (const value of rows) {
       const row = record(value);
@@ -1513,8 +1514,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       };
     });
   }
-  listBinaryPositions(): Promise<BinaryPosition[]> {
-    return this.request<unknown[]>("/admin/binary/positions").then((rows) =>
+  listBinaryPositions(signal?: AbortSignal): Promise<BinaryPosition[]> {
+    return this.request<unknown[]>("/admin/binary/positions", { signal }).then((rows) =>
       rows.map((value) => {
         const row = record(value);
         const state = stringValue(row.state).toLowerCase();
@@ -1578,8 +1579,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       "PATCH",
     );
   }
-  listWallets(): Promise<WalletRow[]> {
-    return this.request<unknown[]>("/admin/wallets").then((rows) =>
+  listWallets(signal?: AbortSignal): Promise<WalletRow[]> {
+    return this.request<unknown[]>("/admin/wallets", { signal }).then((rows) =>
       rows.map((value) => {
         const account = mapWalletAccount(value);
         if (!account)
@@ -1588,8 +1589,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       }),
     );
   }
-  listLedger(): Promise<LedgerEntry[]> {
-    return this.request<unknown[]>("/admin/ledger").then((rows) =>
+  listLedger(signal?: AbortSignal): Promise<LedgerEntry[]> {
+    return this.request<unknown[]>("/admin/ledger", { signal }).then((rows) =>
       rows.map((value) => {
         const posting = mapLedgerPosting(value);
         if (!posting)
@@ -1598,8 +1599,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       }),
     );
   }
-  listDeposits(): Promise<Deposit[]> {
-    return this.request<unknown[]>("/admin/deposits").then((rows) =>
+  listDeposits(signal?: AbortSignal): Promise<Deposit[]> {
+    return this.request<unknown[]>("/admin/deposits", { signal }).then((rows) =>
       rows.map((value) => {
         const row = record(value);
         const state = stringValue(row.state).toLowerCase();
@@ -1655,8 +1656,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   confirmDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
     return this.requestMutation(`/admin/deposits/${encodeURIComponent(id)}/confirm`, ctx, {}, [id]);
   }
-  listWithdrawals(): Promise<Withdrawal[]> {
-    return this.request<unknown[]>("/admin/withdrawals").then((rows) =>
+  listWithdrawals(signal?: AbortSignal): Promise<Withdrawal[]> {
+    return this.request<unknown[]>("/admin/withdrawals", { signal }).then((rows) =>
       rows.map((value) => {
         const row = record(value);
         const state = stringValue(row.state).toLowerCase();
@@ -1694,8 +1695,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       [id, decision],
     );
   }
-  listAdmins() {
-    return this.request<unknown[]>("/admin/admins").then((rows) =>
+  listAdmins(signal?: AbortSignal): Promise<AdminUser[]> {
+    return this.request<unknown[]>("/admin/admins", { signal }).then((rows) =>
       rows.map((value) => this.mapAdminAccount(value)),
     );
   }
@@ -2020,8 +2021,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       [symbol],
     );
   }
-  listSettlements(): Promise<SettlementRecord[]> {
-    return this.request<unknown[]>("/admin/binary/settlements").then((rows) =>
+  listSettlements(signal?: AbortSignal): Promise<SettlementRecord[]> {
+    return this.request<unknown[]>("/admin/binary/settlements", { signal }).then((rows) =>
       rows.map((value) => {
         const row = record(value);
         const side = stringValue(row.side);
@@ -2431,8 +2432,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       "reconciliation projection has no canonical durable model",
     );
   }
-  listAnnouncements(): Promise<Announcement[]> {
-    return this.request<unknown[]>("/admin/announcements").then((rows) =>
+  listAnnouncements(signal?: AbortSignal): Promise<Announcement[]> {
+    return this.request<unknown[]>("/admin/announcements", { signal }).then((rows) =>
       rows.map((value) => {
         const row = record(value);
         const published = isPublishedAnnouncement(row.published);
@@ -2500,12 +2501,13 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       [id],
     );
   }
-  async listMessages(): Promise<AdminMessage[]> {
+  async listMessages(signal?: AbortSignal): Promise<AdminMessage[]> {
     const messages: AdminMessage[] = [];
     const seenIds = new Set<string>();
     for (let page = 1; ; page += 1) {
       const rows = await this.request<unknown[]>(
         `/communications/admin/messages?page=${page}&limit=100`,
+        { signal },
       );
       const unseenRows = rows.filter((value) => !seenIds.has(stringValue(record(value).id)));
       for (const value of unseenRows) {
@@ -2578,8 +2580,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       method: "POST",
     });
   }
-  async listMessageModeration(): Promise<MessageModerationCase[]> {
-    const cases = await this.requestAllPages("/communications/admin/messages/moderation");
+  async listMessageModeration(signal?: AbortSignal): Promise<MessageModerationCase[]> {
+    const cases = await this.requestAllPages("/communications/admin/messages/moderation", signal);
     return cases.map((value) => {
       const row = record(value);
       const conversation = record(row.conversation);
@@ -2974,8 +2976,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     );
     return { ok: true, auditId: audit?.id ?? "" };
   }
-  async listMaintenanceWindows(): Promise<MaintenanceWindow[]> {
-    const rows = await this.request<unknown[]>("/admin/maintenance-windows");
+  async listMaintenanceWindows(signal?: AbortSignal): Promise<MaintenanceWindow[]> {
+    const rows = await this.request<unknown[]>("/admin/maintenance-windows", { signal });
     return rows.map((value) => {
       const row = record(value);
       return {

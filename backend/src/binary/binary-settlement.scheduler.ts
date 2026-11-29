@@ -14,7 +14,7 @@ export class BinarySettlementScheduler {
     @Optional() private readonly redis?: RedisService,
   ) {}
 
-  @Cron(CronExpression.EVERY_10_SECONDS)
+  @Cron(CronExpression.EVERY_10_SECONDS, { waitForCompletion: true })
   async settleExpiredPositions() {
     if (this.config.get<string>('NEXI_SCHEDULER_ENABLED') !== 'true') {
       return { skipped: true, reason: 'scheduler-disabled' };

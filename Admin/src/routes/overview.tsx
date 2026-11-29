@@ -33,25 +33,25 @@ function Inner() {
   const canBinary = session.can("binary.view");
   const canKyc = session.can("kyc.view");
   const canAudit = session.can("audit.view");
-  const users = useAdminQuery((p) => (canUsers ? p.listUsers() : Promise.resolve([])), [canUsers]);
+  const users = useAdminQuery("listUsers", (p, signal) => (canUsers ? p.listUsers(signal) : Promise.resolve([])), [canUsers]);
   const sessions = useAdminQuery(
-    (p) => (canSessions ? p.listSessions() : Promise.resolve([])),
+    "listSessions", (p, signal) => (canSessions ? p.listSessions(signal) : Promise.resolve([])),
     [canSessions],
   );
   const withdrawals = useAdminQuery(
-    (p) => (canWithdrawals ? p.listWithdrawals() : Promise.resolve([])),
+    "listWithdrawals", (p) => (canWithdrawals ? p.listWithdrawals() : Promise.resolve([])),
     [canWithdrawals],
   );
   const deposits = useAdminQuery(
-    (p) => (canDeposits ? p.listDeposits() : Promise.resolve([])),
+    "listDeposits", (p) => (canDeposits ? p.listDeposits() : Promise.resolve([])),
     [canDeposits],
   );
   const binary = useAdminQuery(
-    (p) => (canBinary ? p.listBinaryPositions() : Promise.resolve([])),
+    "listBinaryPositions", (p, signal) => (canBinary ? p.listBinaryPositions(signal) : Promise.resolve([])),
     [canBinary],
   );
-  const kyc = useAdminQuery((p) => (canKyc ? p.listKyc() : Promise.resolve([])), [canKyc]);
-  const audit = useAdminQuery((p) => (canAudit ? p.listAudit() : Promise.resolve([])), [canAudit]);
+  const kyc = useAdminQuery("listKyc", (p, signal) => (canKyc ? p.listKyc(signal) : Promise.resolve([])), [canKyc]);
+  const audit = useAdminQuery("listAudit", (p) => (canAudit ? p.listAudit() : Promise.resolve([])), [canAudit]);
 
   const loading = [
     canUsers && users.loading,

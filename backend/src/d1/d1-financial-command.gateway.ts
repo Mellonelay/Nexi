@@ -1758,7 +1758,7 @@ export class D1FinancialCommandGateway {
   ): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const type = liquidation ? "LIQUIDATION" : "CLOSE";
-    const result = await this.guardedGovernanceBatch([
+    const result = await this.guardedFinancialBatch([
       {
         sql: `UPDATE "SpotMarginPosition" SET "status"='CLOSING',"closeOrderId"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='OPEN' RETURNING "id"`,
         params: [orderId, positionId],
@@ -6143,7 +6143,7 @@ export class D1FinancialCommandGateway {
     }
   }
 
-  private async guardedGovernanceBatch(
+  private async guardedFinancialBatch(
     statements: D1BridgeBatchStatement[],
   ): Promise<D1BridgeBatchResult> {
     // The promoted SQLite bridge runs this guarded batch in one BEGIN IMMEDIATE transaction.
@@ -6155,7 +6155,7 @@ export class D1FinancialCommandGateway {
     };
     if (!local.batchGuardedByFirstRow) {
       throw new BadRequestException(
-        "Governance transition requires atomic guarded batch support",
+        "Financial transition requires atomic guarded batch support",
       );
     }
     return local.batchGuardedByFirstRow(statements);
@@ -6180,7 +6180,7 @@ export class D1FinancialCommandGateway {
       this.verifyGovernanceReplay(existing, command);
       return existing;
     }
-    const result = await this.guardedGovernanceBatch([
+    const result = await this.guardedFinancialBatch([
       {
         sql: `INSERT INTO "AdminGovernanceCommand" ("id","idempotencyKey","commandType","target","reason","payload","requestedBy","status","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,'PENDING',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT ("idempotencyKey") DO NOTHING RETURNING "id"`,
         params: [
@@ -6251,7 +6251,7 @@ export class D1FinancialCommandGateway {
       }
       return command;
     }
-    const result = await this.guardedGovernanceBatch([
+    const result = await this.guardedFinancialBatch([
       {
         sql: `UPDATE "AdminGovernanceCommand" SET "status"=?,"approvedBy"=CASE WHEN ?='APPROVED' THEN ? ELSE "approvedBy" END,"approvedAt"=CASE WHEN ?='APPROVED' THEN CURRENT_TIMESTAMP ELSE "approvedAt" END,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='PENDING' RETURNING "id"`,
         params: [decision, decision, approverId, decision, commandId],
@@ -6473,7 +6473,7 @@ export class D1FinancialCommandGateway {
         auditDetails.amount !== amount.toString() ||
         auditDetails.direction !== command.direction ||
         auditDetails.reason !== command.reason ||
-        auditDetails.adminId !== command.adminId ||
+        (auditDetails.adminId !== undefined && auditDetails.adminId !== command.adminId) ||
         auditDetails.idempotencyKey !== command.idempotencyKey ||
         auditDetails.postingId !== existing.debitPostingId
       ) {
@@ -6528,6 +6528,7 @@ export class D1FinancialCommandGateway {
       amount: amount.toString(),
       direction: command.direction,
       reason: command.reason,
+      adminId: command.adminId,
       postingId,
       idempotencyKey: command.idempotencyKey,
     });
@@ -6639,7 +6640,9 @@ export class D1FinancialCommandGateway {
           direction: command.direction,
           postingId,
           adminId: command.adminId,
-          fundingProvenance: syntheticDelta.isZero() ? "STANDARD" : "SYNTHETIC",
+          fundingProvenance,
+          standardAvailableDelta: standardDelta.toString(),
+          syntheticAvailableDelta: syntheticDelta.toString(),
         },
       }),
     ]);
@@ -6663,12 +6666,8 @@ export class D1FinancialCommandGateway {
   ): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const quoteAsset = this.normalizeAsset(command.asset);
-    const existing = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Gate2BinaryPosition" WHERE "userId"=? AND "idempotencyKey"=? LIMIT 1`,
-      [command.userId, command.idempotencyKey],
-    );
-    if (existing.results[0]) {
-      const prior = existing.results[0];
+    const prior = await this.getBinaryPositionForIntent(command.userId, command.idempotencyKey);
+    if (prior) {
       if (String(prior.pair) !== command.pair ||
           String(prior.side) !== command.side ||
           Number(prior.durationSeconds) !== command.durationSeconds ||
@@ -6855,7 +6854,7 @@ export class D1FinancialCommandGateway {
         },
       }),
     );
-    const result = await this.bridge.batchGuardedByFirstRow(statements);
+    const result = await this.guardedFinancialBatch(statements);
     if ((result.results[0]?.results?.length ?? 0) !== 1) {
       // A guarded no-op proves this transaction did not accept the request, but
       // another request using the same intent may already have committed. Resolve
@@ -7354,7 +7353,7 @@ export class D1FinancialCommandGateway {
         strict: true,
       }),
     );
-    const result = await this.bridge.batchGuardedByFirstRow(statements);
+    const result = await this.guardedFinancialBatch(statements);
     const fenceRows = result.results[0]?.results ?? [];
     if (fenceRows.length !== 1)
       throw new ConflictException({
@@ -9000,7 +8999,7 @@ export class D1FinancialCommandGateway {
     );
     const current = await this.findAccount(account.id);
     const stake = this.decimal(command.stake);
-    const payout = this.nonNegativeOrSignedDecimal(command.payout);
+    const payout = this.nonNegativeDecimal(command.payout);
     const available = this.nonNegativeDecimal(current.available);
     const locked = this.nonNegativeDecimal(current.locked);
     const syntheticAvailable = this.nonNegativeDecimal(current.syntheticAvailable);
@@ -9017,7 +9016,7 @@ export class D1FinancialCommandGateway {
     if (syntheticLocked.lt(syntheticStake) || locked.minus(syntheticLocked).lt(standardStake))
       throw new BadRequestException("Binary stake is not reserved in its funding provenance");
     const syntheticPayout = syntheticStake.isZero()
-      ? this.decimal("0")
+      ? this.nonNegativeDecimal("0")
       : syntheticStake.eq(stake)
         ? payout
         : payout.mul(syntheticStake).div(stake).toDecimalPlaces(18, Prisma.Decimal.ROUND_DOWN);

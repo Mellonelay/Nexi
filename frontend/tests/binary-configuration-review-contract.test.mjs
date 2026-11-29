@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const source = readFileSync(new URL('../app/dashboard/binary/page.tsx', import.meta.url), 'utf8');
+const walletQueries = readFileSync(new URL('../app/lib/wallet-queries.ts', import.meta.url), 'utf8');
 
 test('Binary submission is bound to the reviewed configuration version', () => {
   assert.match(source, /configurationVersion:\s*terms\.configurationVersion/);
@@ -19,16 +20,19 @@ test('stale configuration conflict requires a new review and never retries autom
   assert.match(source, /currentVersion !== terms\.configurationVersion/);
   assert.match(source, /configurationVersion: terms\.configurationVersion \}/);
   assert.match(source, /Options terms changed\. Review the updated payout and return before submitting again\./);
-  assert.match(source, /binaryConfigurationRefreshRef\.current\(\)/);
+  assert.match(source, /refreshBinaryConfiguration\(\)/);
 });
 
 test('configuration and wallet projections recover on visibility and lifecycle events', () => {
   assert.match(source, /nexi:wallet-authority-changed/);
+  assert.ok(source.includes("queryKey: ['public', 'binary', 'configuration', userId ?? 'anonymous', sessionGeneration]"));
+  assert.ok(source.includes("api.get<BinaryControllerGetConfigResponse>('/binary/config', { signal })"));
   assert.match(source, /syntheticAvailable/);
   assert.match(source, /visibilitychange/);
-  assert.match(source, /if \(!disposed && document.visibilityState === 'visible'\) handleReconnect\(\)/);
-  assert.match(source, /walletBalanceRefreshRef\.current\(\)/);
-  assert.match(source, /binaryConfigurationRefreshRef\.current\(\)/);
+  assert.match(source, /if \(!disposed && document.visibilityState === 'visible'\) handleReconnect\(false\)/);
+  assert.match(source, /walletOverviewQueryOptions\(/);
+  assert.ok(walletQueries.includes("overview: (userId: string | null | undefined) => ['wallet', 'overview', userId, getSessionGeneration()]"));
+  assert.match(source, /refreshBinaryConfiguration\(\)/);
 });
 
 test('simulated outcome provenance is shown only with the canonical marker', () => {
@@ -42,8 +46,10 @@ test('simulated outcome provenance is shown only with the canonical marker', () 
 
 test('Wallet Activity refreshes after Binary financial lifecycle events', () => {
   const wallet = readFileSync(new URL('../app/dashboard/wallet/page.tsx', import.meta.url), 'utf8');
-  assert.match(wallet, /nexi:wallet-authority-changed/);
-  assert.match(wallet, /onWalletAuthorityChanged/);
+  const providers = readFileSync(new URL('../app/providers.tsx', import.meta.url), 'utf8');
+  assert.match(providers, /nexi:wallet-authority-changed/);
+  assert.match(providers, /invalidateQueries\(\{ queryKey: walletQueryKeys.all \}\)/);
+  assert.match(wallet, /walletQueryKeys.activity\(userId\)/);
 });
 
 test('Wallet Binary tab separates synthetic subsets from aggregate account balances', () => {

@@ -19,8 +19,8 @@ export const Route = createFileRoute("/learn")({ component: Page });
 function Page() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery((p) => p.listLearnArticles());
-  const categoriesQ = useAdminQuery((p) => p.listLearnCategories());
+  const q = useAdminQuery('listLearnArticles', (p) => p.listLearnArticles());
+  const categoriesQ = useAdminQuery('listLearnCategories', (p) => p.listLearnCategories());
   const [editId, setEditId] = useState<string | null>(null);
   const [slug, setSlug] = useState("");
   const [title, setTitle] = useState("");

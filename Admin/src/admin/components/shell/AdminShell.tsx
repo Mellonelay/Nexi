@@ -168,7 +168,7 @@ function navClass(active: boolean) {
 
 function OperatorAlertIndicator() {
   const provider = useAdminData();
-  const query = useAdminQuery((p) =>
+  const query = useAdminQuery("listOperatorAlerts", (p) =>
     p.listOperatorAlerts
       ? p.listOperatorAlerts()
       : Promise.reject(new Error("Operator alerts are unavailable")),

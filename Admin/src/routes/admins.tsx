@@ -33,7 +33,7 @@ function Inner() {
   const canSetStatus =
     session.can("admins.edit") && provider.supports?.("setAdminStatus") !== false;
   const receipt = useReceipt();
-  const adminsQ = useAdminQuery((p) => p.listAdmins());
+  const adminsQ = useAdminQuery("listAdmins", (p, signal) => p.listAdmins(signal));
   const [selected, setSelected] = useState<AdminUser | null>(null);
   const [pending, setPending] = useState<{
     admin: AdminUser;

@@ -17,14 +17,17 @@ const marketController = read('backend/src/market/market-kline.controller.ts');
 const spotPublic = read('frontend/app/dashboard/spot/page.tsx');
 const marginApi = read('frontend/app/lib/margin-api.ts');
 const binaryPublic = read('frontend/app/dashboard/binary/page.tsx');
+const binaryPositionQueries = read('frontend/app/lib/binary-position-queries.ts');
 const walletPublic = read('frontend/app/dashboard/wallet/page.tsx');
 const walletReadback = [
   'async function readAuthority',
-  'const response = await api.get(endpoint)',
-  'readAuthority(walletEndpoint',
-  'readAuthority(activityEndpoint',
-  "loadWalletData('/wallet/overview', '/wallet/activity')",
+  'const response = await api.get(endpoint, { signal })',
+  'walletOverviewQueryOptions(userId, enabled)',
+  "readAuthority('/wallet/activity', readActivities, signal)",
+  'invalidateWalletAuthority(queryClient, userId)',
 ];
+const walletQueries = read('frontend/app/lib/wallet-queries.ts');
+hasAll(walletQueries, ["api.get('/wallet/overview', { signal })", 'walletQueryKeys.overview(userId)', 'walletQueryKeys.activity(userId)']);
 const depositPublic = read('frontend/app/dashboard/wallet/components/DepositModal.tsx');
 const withdrawPublic = read('frontend/app/dashboard/wallet/components/WithdrawModal.tsx');
 const transferPublic = read('frontend/app/dashboard/wallet/components/TransferModal.tsx');
@@ -99,7 +102,8 @@ test('A05 Isolated Margin: Public ↔ Nest ↔ D1 ledger path + Admin risk confi
 });
 
 test('A06 Binary normal settlement: Public position/readback + D1/outbox/realtime + Admin config are wired', () => {
-  hasAll(binaryPublic, ["api.post('/binary/position'", "api.get('/binary/positions/current')", "api.get('/binary/positions/history')", 'binary_position_update']);
+  hasAll(binaryPublic, ["api.post('/binary/position'", 'binaryPositionQueryOptions', 'currentPositionsQuery.refetch()', 'historyPositionsQuery.refetch()', 'binary_position_update']);
+  hasAll(binaryPositionQueries, ['sessionPrincipalId()', 'signal', 'collection']);
   hasAll(binaryController, ['@Post("position")', '@Get("positions/current")', '@Get("positions/history")']);
   hasAll(binaryService, ['openPositionOnD1', 'emitPositionUpdate']);
   hasAll(d1, ['eventType: "BINARY_POSITION_OPENED"', 'listBinaryPositions']);
@@ -109,14 +113,14 @@ test('A06 Binary normal settlement: Public position/readback + D1/outbox/realtim
 test('A07 Binary forced_win: governed directive reaches D1 settlement and Public recovery surface', () => {
   hasAll(sandboxScenario, ['forced_win', 'WIN']);
   hasAll(sandboxExecution, ['forced_win']);
-  hasAll(binaryPublic, ["api.get('/binary/positions/history')", 'binary_position_update']);
+  hasAll(binaryPublic, ['historyPositionsQuery.refetch()', 'binary_position_update']);
   hasAll(adminController, ['@Post("sandbox/controls")', '@Post("sandbox/controls/:id/execute")']);
 });
 
 test('A08 Binary forced_loss: governed directive reaches D1 settlement and Public recovery surface', () => {
   hasAll(sandboxScenario, ['forced_loss', 'LOSS']);
   hasAll(sandboxExecution, ['forced_loss']);
-  hasAll(binaryPublic, ["api.get('/binary/positions/history')", 'binary_position_update']);
+  hasAll(binaryPublic, ['historyPositionsQuery.refetch()', 'binary_position_update']);
   hasAll(adminController, ['@Post("sandbox/controls")', '@Post("sandbox/controls/:id/execute")']);
 });
 
@@ -153,7 +157,8 @@ test('A12 Convert: Public quote/accept → D1 atomic ledger/outbox → wallet re
 });
 
 test('A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/readback is wired', () => {
-  hasAll(miningPublic, ['/mining/summary', '/mining/rewards/', 'api.post<RecordValue>(subscribeEndpoint', 'api.post<RecordValue>(`/mining/${operation}`']);
+  hasAll(read('frontend/app/lib/mining-queries.ts'), ['/mining/summary', '/mining/rewards/']);
+  hasAll(miningPublic, [ 'api.post<RecordValue>(subscribeEndpoint', 'api.post<RecordValue>(`/mining/${operation}`']);
   hasAll(miningController, ['@Post("subscribe")', '@Post("redeem")', '@Post("cancel")']);
   hasAll(miningService, ['d1.subscribeMining', "this.redis.publish('nexi:b7:mining'"]);
   hasAll(d1, ['eventType: "MINING_SUBSCRIPTION_OPENED"', 'eventType: "MINING_REWARD_POSTED"']);
@@ -161,7 +166,8 @@ test('A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/
 });
 
 test('A14 Loans: Public apply/repay → D1 ledger/outbox/realtime → Admin/readback is wired', () => {
-  hasAll(loansPublic, ["api.get('/loans/plans')", "api.post<LoanRecord>('/loans/apply'", "api.post<LoanRecord>('/loans/repay'", '/loans/my/']);
+  hasAll(read('frontend/app/lib/loans-queries.ts'), ["api.get<unknown>('/loans/plans', { signal })", '/loans/my/']);
+  hasAll(loansPublic, [ "api.post<LoanRecord>('/loans/apply'", "api.post<LoanRecord>('/loans/repay'"]);
   hasAll(loansController, ['@Post("apply")', '@Post("repay")']);
   hasAll(loansService, ['this.d1', 'this.redis.publish(', '"nexi:b7:loans"']);
   hasAll(d1, ['eventType: "LOAN_APPLICATION_SUBMITTED"', 'eventType: "LOAN_APPROVED"', 'async repayLoan']);

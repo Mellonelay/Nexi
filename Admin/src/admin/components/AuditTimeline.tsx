@@ -31,7 +31,7 @@ export function AuditTimeline({
   className,
 }: AuditTimelineProps) {
   const shouldQuery = !events;
-  const q = useAdminQuery((p) => shouldQuery
+  const q = useAdminQuery("listAudit", (p) => shouldQuery
     ? p.listAudit({ targetExact: targetId, actionPrefix, limit })
     : Promise.resolve([] as AuditEvent[]), [shouldQuery, targetId, actionPrefix, limit]);
 

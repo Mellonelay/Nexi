@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { StatusBadge } from "@/admin/components/StatusBadge";
 import { ProviderBadge } from "@/admin/components/ProviderBadge";
 import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { DataTable, type DataTableColumn } from "@/admin/components/DataTable";
-import { useAdminData, useAdminQuery } from "@/admin/data/context";
+import { useAdminData } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
+import { adminQueryScope, adminScopedQueryKey, type AdminQueryScope } from "@/admin/data/query-keys";
 import type { Announcement } from "@/admin/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,10 +17,42 @@ import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/announcements")({ component: Page });
 
+function announcementQueryKey(scope: AdminQueryScope) {
+  return adminScopedQueryKey("announcements", "list", scope);
+}
+
+function isAuthorizationError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    (error.status === 401 || error.status === 403)
+  );
+}
+
 function Page() {
+  const session = useAdminSession();
+  const queryScope = adminQueryScope(session);
+  return (
+    <RouteGuard permission="announcements.view">
+      <Inner key={JSON.stringify(queryScope)} queryScope={queryScope} />
+    </RouteGuard>
+  );
+}
+
+function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery((p) => p.listAnnouncements());
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => announcementQueryKey(queryScope), [queryScope]);
+  const q = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => provider.listAnnouncements(signal),
+    enabled: session.can("announcements.view"),
+  });
+  const refresh = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey, exact: true });
+  }, [queryClient, queryKey]);
   const [editId, setEditId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -80,7 +114,7 @@ function Page() {
           ctx(),
         );
       reset();
-      q.refresh();
+      refresh();
       setFeedback(editId ? "Announcement updated." : "Draft announcement created.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Announcement mutation failed.");
@@ -97,7 +131,7 @@ function Page() {
     setFeedback(null);
     try {
       await provider.publishAnnouncement(item.id, ctx());
-      q.refresh();
+      refresh();
       setFeedback("Announcement published.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Announcement publish failed.");
@@ -106,16 +140,19 @@ function Page() {
     }
   };
 
-  if (q.loading)
+  if (q.isPending)
     return (
       <RouteGuard permission="announcements.view">
         <LoadingSkeleton rows={6} />
       </RouteGuard>
     );
-  if (q.error)
+  if (isAuthorizationError(q.error) || (q.error && !q.data))
     return (
       <RouteGuard permission="announcements.view">
-        <ErrorState title="Could not load announcements" description={q.error.message} />
+        <ErrorState
+          title="Could not load announcements"
+          description={q.error?.message ?? "Unknown error"}
+        />
       </RouteGuard>
     );
   const columns: DataTableColumn<Announcement>[] = [
@@ -154,6 +191,11 @@ function Page() {
           description="Draft, update, and publish announcements."
           badges={<ProviderBadge />}
         />
+        {q.error ? (
+          <p role="status" className="text-sm text-destructive">
+            Announcements could not be refreshed: {q.error.message}
+          </p>
+        ) : null}
         <section
           className="grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-2"
           aria-label="Announcement lifecycle controls"

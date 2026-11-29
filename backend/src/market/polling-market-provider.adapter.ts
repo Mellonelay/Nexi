@@ -1,3 +1,4 @@
+import { requestMarketProvider } from './market-provider-http';
 import { Logger } from '@nestjs/common';
 import { CANONICAL_MARKET_CATALOG } from './market-catalog';
 import { getProviderMapping, getMarketSourcePolicy } from './market-source-registry';
@@ -49,15 +50,10 @@ export abstract class PollingMarketProviderAdapter implements MarketProviderAdap
   protected async requestJson<T>(baseUrl: string, path: string, params: Record<string, string>, headers: Record<string, string> = {}): Promise<T> {
     const url = new URL(path, baseUrl);
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10_000);
-    try {
-      const response = await fetch(url, { headers, signal: controller.signal });
+    return requestMarketProvider(url, { headers }, 10_000, async (response) => {
       if (!response.ok) throw new Error(`${this.provider} REST ${response.status}`);
       return await response.json() as T;
-    } finally {
-      clearTimeout(timer);
-    }
+    });
   }
 
   protected mapping(symbol: string) {

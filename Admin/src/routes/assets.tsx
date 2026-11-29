@@ -48,7 +48,7 @@ function MarketNetworkControls() {
 function MarketNetworkControlsInner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery((p) => p.listMarketNetworks());
+  const q = useAdminQuery('listMarketNetworks', (p) => p.listMarketNetworks());
   const [pending, setPending] = useState<MarketNetworkAdmin | null>(null);
   const networks = q.data ?? [];
   const canEdit =
@@ -175,7 +175,7 @@ function MarketNetworkControlsInner() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery((p) => p.listAssets());
+  const q = useAdminQuery('listAssets', (p) => p.listAssets());
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Asset | null>(null);

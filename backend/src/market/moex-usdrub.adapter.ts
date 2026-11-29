@@ -1,3 +1,4 @@
+import { requestMarketProvider } from './market-provider-http';
 import { Injectable, Logger } from '@nestjs/common';
 import type { MarketKlineInput, MarketKlineInterval } from './market-kline.contract';
 import type { MarketProviderAdapter, MarketProviderEvent, MarketProviderRuntimeSymbol, ProviderQuoteEvent } from './market-provider.adapter';
@@ -146,12 +147,9 @@ export class MoexUsdRubAdapter implements MarketProviderAdapter {
   }
 
   private async request<T>(url: URL): Promise<T> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-    try {
-      const response = await fetch(url, { signal: controller.signal });
+    return requestMarketProvider(url, {}, 10_000, async (response) => {
       if (!response.ok) throw new Error(`MOEX ISS ${response.status}`);
       return await response.json() as T;
-    } finally { clearTimeout(timeout); }
+    });
   }
 }

@@ -57,18 +57,18 @@ function Inner() {
       return typeof value === "string" ? value : undefined;
     },
   });
-  const usersQ = useAdminQuery((p) => p.listUsers());
-  const sessionsQ = useAdminQuery(
-    (p) => (session.can("sessions.view") ? p.listSessions() : Promise.resolve([])),
+  const usersQ = useAdminQuery('listUsers', (p, signal) => p.listUsers(signal));
+  const sessionsQ = useAdminQuery('listSessions',
+    (p, signal) => (session.can("sessions.view") ? p.listSessions(signal) : Promise.resolve([])),
     [session.roleId],
   );
-  const walletsQ = useAdminQuery(
-    (p) => (session.can("wallets.view") ? p.listWallets() : Promise.resolve([])),
+  const walletsQ = useAdminQuery('listWallets',
+    (p, signal) => (session.can("wallets.view") ? p.listWallets(signal) : Promise.resolve([])),
     [session.roleId],
   );
   const [selectedId, setSelectedId] = useState<string | null>(reference ?? null);
   const selectedUserCode = Number(usersQ.data?.find((user) => user.id === selectedId)?.userCode);
-  const vipReferralQ = useAdminQuery(
+  const vipReferralQ = useAdminQuery('getVipReferralCustomer',
     (p) =>
       Number.isSafeInteger(selectedUserCode) &&
       selectedUserCode >= 100000 &&
@@ -77,7 +77,7 @@ function Inner() {
         : Promise.resolve(null),
     [selectedUserCode],
   );
-  const vipSettingsQ = useAdminQuery((p) =>
+  const vipSettingsQ = useAdminQuery('getVipReferralAdminSettings', (p) =>
     p.getVipReferralAdminSettings ? p.getVipReferralAdminSettings() : Promise.resolve(null),
   );
   const [vipLevelDraft, setVipLevelDraft] = useState("");
@@ -1331,7 +1331,7 @@ function FinancialCorrectionForm({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const idempotencyKey = useRef<string | null>(null);
-  const optionsQ = useAdminQuery(
+  const optionsQ = useAdminQuery('getFinancialCorrectionOptions',
     (p) =>
       user && session.can("ledger.adjust") && p.getFinancialCorrectionOptions
         ? p.getFinancialCorrectionOptions(user.id)

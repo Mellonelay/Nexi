@@ -73,11 +73,11 @@ function LimitedSettings({ canNavigate, canFlags }: { canNavigate: boolean; canF
 
 function Inner() {
   const session = useAdminSession();
-  const routesQ = useAdminQuery((p) => p.listPublicRoutes());
-  const catsQ = useAdminQuery((p) => p.listQuotesCategories());
-  const bannersQ = useAdminQuery((p) => p.listBanners());
-  const incidentsQ = useAdminQuery((p) => p.listIncidents());
-  const supportQ = useAdminQuery((p) => p.listSupportEntryPoints());
+  const routesQ = useAdminQuery('listPublicRoutes', (p) => p.listPublicRoutes());
+  const catsQ = useAdminQuery('listQuotesCategories', (p) => p.listQuotesCategories());
+  const bannersQ = useAdminQuery('listBanners', (p) => p.listBanners());
+  const incidentsQ = useAdminQuery('listIncidents', (p) => p.listIncidents());
+  const supportQ = useAdminQuery('listSupportEntryPoints', (p) => p.listSupportEntryPoints());
   const routes = routesQ.data ?? [];
   const cats = catsQ.data ?? [];
   const banners = bannersQ.data ?? [];

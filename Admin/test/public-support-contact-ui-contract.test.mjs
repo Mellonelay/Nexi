@@ -19,7 +19,7 @@ test("Admin contact save verifies the canonical config readback without showing 
     new URL("../src/routes/frontend-control.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(source, /useAdminQuery\(\(p\) => p\.listSupportEntryPoints\(\)\)/);
+  assert.match(source, /useAdminQuery\(["\x27]listSupportEntryPoints["\x27],\s*\(p\) => p\.listSupportEntryPoints\(\)\)/);
   assert.match(
     source,
     /provider\.updatePublicSupportContacts\(\s*\{\s*telegramUrl: savedTelegramUrl,\s*email\s*\}/,

@@ -38,8 +38,8 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const query = useAdminQuery((p) => p.listMiningPlans());
-  const subscriptionsQuery = useAdminQuery((p) => p.listMiningSubscriptions());
+  const query = useAdminQuery('listMiningPlans', (p) => p.listMiningPlans());
+  const subscriptionsQuery = useAdminQuery('listMiningSubscriptions', (p) => p.listMiningSubscriptions());
   const reference = useRouterState({
     select: (state) => {
       const value = (state.location.search as { reference?: unknown }).reference;

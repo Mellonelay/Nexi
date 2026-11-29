@@ -96,6 +96,10 @@ export class WalletController {
                   properties: {
                     available: { type: "string" },
                     locked: { type: "string" },
+                    standardAvailable: { type: "string", description: "Available standard funds. For BINARY scope only; exact decimal string." },
+                    standardLocked: { type: "string", description: "Locked standard funds. For BINARY scope only; exact decimal string." },
+                    syntheticAvailable: { type: "string", description: "Available synthetic research funds. For BINARY scope only; exact decimal string." },
+                    syntheticLocked: { type: "string", description: "Locked synthetic research funds. For BINARY scope only; exact decimal string." },
                     total: { type: "string" },
                     state: { type: "string" },
                     accountExists: { type: "boolean" },
@@ -116,6 +120,7 @@ export class WalletController {
 
   @ApiBearerAuth()
   @Get("me")
+  @ApiOkResponse({ description: "Authoritative MAIN balances by asset.", schema: { type: "object", additionalProperties: { type: "object", required: ["available", "locked", "total", "state"], properties: { available: { type: "string" }, locked: { type: "string" }, total: { type: "string" }, state: { type: "string" } } } } })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   async getMyWallet(@Req() request: AuthenticatedRequest) {
@@ -133,6 +138,7 @@ export class WalletController {
 
   @ApiBearerAuth()
   @Get(":userId")
+  @ApiOkResponse({ description: "Authoritative MAIN balances by asset.", schema: { type: "object", additionalProperties: { type: "object", required: ["available", "locked", "total", "state"], properties: { available: { type: "string" }, locked: { type: "string" }, total: { type: "string" }, state: { type: "string" } } } } })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard, OwnershipGuard)
   @RequireAuthSurface("PUBLIC")
   async getWallet(

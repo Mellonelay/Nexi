@@ -36,7 +36,7 @@ export function FeatureControls({ embedded = false }: { embedded?: boolean }) {
 function Inner({ embedded }: { embedded: boolean }) {
   const provider = useAdminData();
   const session = useAdminSession();
-  const flagsQ = useAdminQuery((p) => p.listFlags());
+  const flagsQ = useAdminQuery("listFlags", (p) => p.listFlags());
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [editing, setEditing] = useState<FeatureFlag | null>(null);

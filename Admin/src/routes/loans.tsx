@@ -35,9 +35,9 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const query = useAdminQuery((p) => p.listLoanPlans());
-  const applicationsQuery = useAdminQuery((p) => p.listLoanApplications());
-  const loanAssetsQuery = useAdminQuery((p) => p.listLoanAssets());
+  const query = useAdminQuery('listLoanPlans', (p) => p.listLoanPlans());
+  const applicationsQuery = useAdminQuery('listLoanApplications', (p) => p.listLoanApplications());
+  const loanAssetsQuery = useAdminQuery('listLoanAssets', (p) => p.listLoanAssets());
   const reference = useRouterState({
     select: (state) => {
       const value = (state.location.search as { reference?: unknown }).reference;

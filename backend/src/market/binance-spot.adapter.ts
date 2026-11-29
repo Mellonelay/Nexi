@@ -1,3 +1,4 @@
+import { requestMarketProvider } from './market-provider-http';
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { RawData, WebSocket } from 'ws';
 import { CANONICAL_MARKET_CATALOG } from './market-catalog';
@@ -306,15 +307,10 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
 
   private async request<T>(path: string, params: Record<string, string>): Promise<T> {
     const query = new URLSearchParams(params);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10_000);
-    try {
-      const response = await fetch(`${this.httpUrl}${path}?${query}`, { signal: controller.signal });
+    return requestMarketProvider(`${this.httpUrl}${path}?${query}`, {}, 10_000, async (response) => {
       if (!response.ok) throw new Error(`Binance REST ${response.status}`);
       return await response.json() as T;
-    } finally {
-      clearTimeout(timer);
-    }
+    });
   }
 
   private normalize(raw: string): BinanceSpotMarketEvent | null {

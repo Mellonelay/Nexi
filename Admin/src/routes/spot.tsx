@@ -38,8 +38,8 @@ function Page() {
 }
 
 function Inner() {
-  const pairsQ = useAdminQuery((p) => p.listSpotPairs());
-  const ordersQ = useAdminQuery((p) => p.listSpotOrders());
+  const pairsQ = useAdminQuery("listSpotPairs", (p) => p.listSpotPairs());
+  const ordersQ = useAdminQuery("listSpotOrders", (p) => p.listSpotOrders());
 
   if (pairsQ.loading)
     return (
@@ -481,7 +481,7 @@ async function marginConfigurationSaveMessage(update: () => Promise<unknown>): P
 function MarginConfigurationPanel() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const query = useAdminQuery((p) => p.getMarginConfiguration());
+  const query = useAdminQuery("getMarginConfiguration", (p) => p.getMarginConfiguration());
   const [ratio, setRatio] = useState("0.5");
   const [leverages, setLeverages] = useState("2,3,5");
   const [reason, setReason] = useState("");

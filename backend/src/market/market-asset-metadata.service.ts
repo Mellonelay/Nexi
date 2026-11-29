@@ -1,3 +1,4 @@
+import { requestMarketProvider } from './market-provider-http';
 import { Injectable } from '@nestjs/common';
 import { CANONICAL_MARKET_CATALOG, CanonicalMarketPair } from './market-catalog';
 import { STOCK_ISSUER_PROFILES } from './market-asset-profile-catalog';
@@ -156,15 +157,15 @@ export class MarketAssetMetadataService {
 
   private async requestJson<T>(url: URL, headers: Record<string, string> = {}): Promise<T> {
     if (!this.isTrustedProviderUrl(url)) throw new Error('Metadata provider URL is not allowlisted');
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
-    try {
-      const response = await fetch(url, { headers: { Accept: 'application/json', ...headers }, signal: controller.signal });
-      if (!response.ok) throw new Error(`Metadata provider returned ${response.status}`);
-      return await response.json() as T;
-    } finally {
-      clearTimeout(timeout);
-    }
+    return requestMarketProvider(
+      url,
+      { headers: { Accept: 'application/json', ...headers } },
+      PROVIDER_TIMEOUT_MS,
+      async (response) => {
+        if (!response.ok) throw new Error(`Metadata provider returned ${response.status}`);
+        return await response.json() as T;
+      },
+    );
   }
 
   private isTrustedProviderUrl(url: URL): boolean {

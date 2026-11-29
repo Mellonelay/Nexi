@@ -146,7 +146,7 @@ export interface AdminDataProvider {
   /** Live Admin identity boundary. Mock providers may omit this. */
   getAdminIdentity?(): Promise<AdminIdentity>;
   /** Users */
-  listUsers(): Promise<User[]>;
+  listUsers(signal?: AbortSignal): Promise<User[]>;
   getUser(id: string): Promise<User | undefined>;
   getVipReferralCustomer?(userCode: number): Promise<VipReferralCustomer>;
   getVipReferralAdminSettings?(): Promise<VipReferralAdminSettings>;
@@ -176,7 +176,7 @@ export interface AdminDataProvider {
   ): Promise<MutationResult>;
 
   /** KYC */
-  listKyc(): Promise<KycReview[]>;
+  listKyc(signal?: AbortSignal): Promise<KycReview[]>;
   getKycEvidence?(userId: string, side: "front" | "back"): Promise<Blob>;
   decideKyc(
     id: string,
@@ -191,7 +191,7 @@ export interface AdminDataProvider {
   updateKycNotes(id: string, notes: string, ctx: ConsequentialContext): Promise<MutationResult>;
 
   /** Sessions */
-  listSessions(): Promise<Session[]>;
+  listSessions(signal?: AbortSignal): Promise<Session[]>;
   revokeSession(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   revokeUserSessions(userId: string, ctx: ConsequentialContext): Promise<MutationResult>;
 
@@ -300,13 +300,13 @@ export interface AdminDataProvider {
   ): Promise<MutationResult>;
 
   /** Binary */
-  getBinaryGlobalConfiguration(): Promise<BinaryGlobalConfiguration>;
+  getBinaryGlobalConfiguration(signal?: AbortSignal): Promise<BinaryGlobalConfiguration>;
   updateBinaryGlobalConfiguration(
-    config: Omit<BinaryGlobalConfiguration, "version">,
+    config: Omit<BinaryGlobalConfiguration, "version"> & { expectedVersion: number },
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
-  listBinaryPairs(): Promise<BinaryPair[]>;
-  listBinaryPositions(): Promise<BinaryPosition[]>;
+  listBinaryPairs(signal?: AbortSignal): Promise<BinaryPair[]>;
+  listBinaryPositions(signal?: AbortSignal): Promise<BinaryPosition[]>;
   pauseBinaryPair(id: string, paused: boolean, ctx: ConsequentialContext): Promise<MutationResult>;
   settleBinaryPosition(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   setBinaryResearchPositionOverride(
@@ -322,7 +322,7 @@ export interface AdminDataProvider {
   ): Promise<MutationResult>;
 
   /** Settlements */
-  listSettlements(): Promise<SettlementRecord[]>;
+  listSettlements(signal?: AbortSignal): Promise<SettlementRecord[]>;
   correctSettlement(
     id: string,
     outcome: SettlementState,
@@ -393,8 +393,8 @@ export interface AdminDataProvider {
   ): Promise<MutationResult>;
 
   /** Finance */
-  listWallets(): Promise<WalletRow[]>;
-  listLedger(): Promise<LedgerEntry[]>;
+  listWallets(signal?: AbortSignal): Promise<WalletRow[]>;
+  listLedger(signal?: AbortSignal): Promise<LedgerEntry[]>;
 
   /** Products */
   listMiningPlans(): Promise<MiningPlan[]>;
@@ -420,14 +420,14 @@ export interface AdminDataProvider {
   approveLoanApplication(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   rejectLoanApplication(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
 
-  listDeposits(): Promise<Deposit[]>;
+  listDeposits(signal?: AbortSignal): Promise<Deposit[]>;
   getDepositProof?(id: string): Promise<Blob>;
   acceptDeposit?(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   confirmDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   creditDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   failDeposit(id: string, reason: string, ctx: ConsequentialContext): Promise<MutationResult>;
 
-  listWithdrawals(): Promise<Withdrawal[]>;
+  listWithdrawals(signal?: AbortSignal): Promise<Withdrawal[]>;
   decideWithdrawal(
     id: string,
     decision: "approved" | "rejected",
@@ -458,7 +458,7 @@ export interface AdminDataProvider {
   ): Promise<MutationResult>;
 
   /** Governance */
-  listAdmins(): Promise<AdminUser[]>;
+  listAdmins(signal?: AbortSignal): Promise<AdminUser[]>;
   /** Optional read-only detail projection for live Admin providers. */
   getAdminDetail?(id: string): Promise<AdminUser>;
   listAudit(filters?: { target?: string; targetExact?: string; action?: string; actionPrefix?: string; limit?: number }): Promise<AuditEvent[]>;
@@ -474,7 +474,7 @@ export interface AdminDataProvider {
     >,
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
-  listAnnouncements(): Promise<Announcement[]>;
+  listAnnouncements(signal?: AbortSignal): Promise<Announcement[]>;
   createAnnouncement(
     payload: {
       title: string;
@@ -505,7 +505,7 @@ export interface AdminDataProvider {
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
   publishAnnouncement(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
-  listMessages(): Promise<AdminMessage[]>;
+  listMessages(signal?: AbortSignal): Promise<AdminMessage[]>;
   uploadAdminMessageAttachment(
     recipientId: string,
     file: File,
@@ -522,7 +522,7 @@ export interface AdminDataProvider {
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
   markAdminMessageRead(id: string): Promise<void>;
-  listMessageModeration(): Promise<MessageModerationCase[]>;
+  listMessageModeration(signal?: AbortSignal): Promise<MessageModerationCase[]>;
   resolveMessageModeration(
     id: string,
     payload: {
@@ -641,7 +641,7 @@ export interface AdminDataProvider {
   ): Promise<MutationResult>;
 
   /** Governance — maintenance windows */
-  listMaintenanceWindows(): Promise<MaintenanceWindow[]>;
+  listMaintenanceWindows(signal?: AbortSignal): Promise<MaintenanceWindow[]>;
   scheduleMaintenanceWindow(
     payload: {
       scope: MaintenanceScope;

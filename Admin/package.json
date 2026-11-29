@@ -12,6 +12,7 @@
     "build:dev": "vite build --mode development",
     "test:navigation": "node --experimental-strip-types --test test/admin-navigation.test.mjs test/frontend-control-accessibility.test.mjs",
     "test:provider": "node --experimental-strip-types --test test/nexi-api-provider-reorder.test.mjs",
+    "test:query-scope": "node --experimental-strip-types --test test/admin-query-scope.test.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit --incremental false",

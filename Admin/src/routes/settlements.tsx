@@ -34,7 +34,7 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery((p) => p.listSettlements());
+  const q = useAdminQuery('listSettlements', (p, signal) => p.listSettlements(signal));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [correction, setCorrection] = useState<{
     row: SettlementRecord;

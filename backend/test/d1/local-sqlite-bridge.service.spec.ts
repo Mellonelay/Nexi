@@ -48,7 +48,10 @@ describe('LocalSqliteBridgeService transactional equivalence', () => {
       })),
       { sql: 'INSERT INTO Audit(id) VALUES (?)', params: ['configuration-0'] },
     ];
-    await expect(bridge.batch(failing)).rejects.toThrow();
+    let failure: unknown;
+    try { await bridge.batch(failing); } catch (error) { failure = error; }
+    expect(failure).toBeDefined();
+    expect((failure as Error).message).toContain('UNIQUE constraint failed');
     expect((await bridge.select<{ count: number }>('SELECT COUNT(*) AS count FROM Audit')).results)
       .toEqual([{ count: 268 }]);
   });

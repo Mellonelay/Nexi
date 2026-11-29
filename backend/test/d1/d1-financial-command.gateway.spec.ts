@@ -39,6 +39,8 @@ describe("D1FinancialCommandGateway", () => {
     status: "ACTIVE",
     available: "10.00",
     locked: "0.00",
+    syntheticAvailable: "0",
+    syntheticLocked: "0",
   };
 
   const createBridge = (overrides: Partial<Record<string, jest.Mock>> = {}) => {

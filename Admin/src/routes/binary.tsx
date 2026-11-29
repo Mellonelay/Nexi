@@ -1,5 +1,6 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { StatusBadge } from "@/admin/components/StatusBadge";
@@ -13,8 +14,9 @@ import { DetailDrawer } from "@/admin/components/DetailDrawer";
 import { ConsequentialActionDialog } from "@/admin/components/ConsequentialActionDialog";
 import { AuditTimeline } from "@/admin/components/AuditTimeline";
 import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
-import { useAdminData, useAdminQuery } from "@/admin/data/context";
+import { useAdminData } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
+import { adminQueryScope, adminScopedQueryKey, type AdminQueryScope } from "@/admin/data/query-keys";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +38,21 @@ export const Route = createFileRoute("/binary")({
 });
 
 type PendingSettle = { pos: BinaryPosition };
+type BinaryQueryResource = "pairs" | "positions" | "global-configuration";
+
+function binaryQueryKey(resource: BinaryQueryResource, scope: AdminQueryScope) {
+  return adminScopedQueryKey("binary", resource, scope);
+}
+type BinaryQueryKey = ReturnType<typeof binaryQueryKey>;
+
+function isAuthorizationError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    (error.status === 401 || error.status === 403)
+  );
+}
 
 function Page() {
   return (
@@ -48,52 +65,67 @@ function Page() {
 function Inner() {
   const search = Route.useSearch();
   const view = search.reference ? "positions" : (search.view ?? "positions");
-  const pairsQ = useAdminQuery((p) => p.listBinaryPairs());
-  const posQ = useAdminQuery((p) => p.listBinaryPositions());
   const provider = useAdminData();
-  // The event is permission-scoped to binary.view and carries no position or
-  // customer data; this route always re-reads the SQLite-backed HTTP projection.
-  useEffect(() => {
-    if (!provider.subscribeToBinaryPositions) return;
-    return provider.subscribeToBinaryPositions(() => posQ.refresh());
-  }, [provider, posQ.refresh]);
+  const session = useAdminSession();
+  const queryClient = useQueryClient();
+  const canView = session.can("binary.view");
+  const queryScope = adminQueryScope(session);
+  const pairsKey = useMemo(() => binaryQueryKey("pairs", queryScope), [queryScope]);
+  const positionsKey = useMemo(() => binaryQueryKey("positions", queryScope), [queryScope]);
+  const pairsQ = useQuery({
+    queryKey: pairsKey,
+    queryFn: ({ signal }) => provider.listBinaryPairs(signal),
+    enabled: canView,
+  });
+  const posQ = useQuery({
+    queryKey: positionsKey,
+    queryFn: ({ signal }) => provider.listBinaryPositions(signal),
+    enabled: canView,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+  });
+  const refreshPositions = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: positionsKey, exact: true });
+  }, [positionsKey, queryClient]);
 
-  // Keep focus/visibility/network recovery for operators without alert access,
-  // and as a bounded readback fallback when realtime delivery is unavailable.
+  // Events carry no position or customer data. Re-read the authorized HTTP
+  // projection and let Query coalesce this with focus/reconnect/readback work.
   useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") posQ.refresh();
-    };
-    const timer = window.setInterval(refreshWhenVisible, 15_000);
-    window.addEventListener("focus", refreshWhenVisible);
-    window.addEventListener("online", refreshWhenVisible);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refreshWhenVisible);
-      window.removeEventListener("online", refreshWhenVisible);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
-    };
-  }, [posQ.refresh]);
+    if (!canView || !provider.subscribeToBinaryPositions) return;
+    return provider.subscribeToBinaryPositions(refreshPositions);
+  }, [canView, provider, refreshPositions]);
 
-  if (pairsQ.loading || posQ.loading)
+  const authorizationError = isAuthorizationError(pairsQ.error)
+    ? pairsQ.error
+    : isAuthorizationError(posQ.error)
+      ? posQ.error
+      : undefined;
+  if (pairsQ.isPending || posQ.isPending)
     return (
       <Shell>
         <LoadingSkeleton rows={5} />
       </Shell>
     );
-  if (pairsQ.error || posQ.error)
+  if (
+    authorizationError ||
+    (!pairsQ.data && pairsQ.error) ||
+    (!posQ.data && posQ.error)
+  )
     return (
       <Shell>
         <ErrorState
           title="Could not load binary"
-          description={(pairsQ.error ?? posQ.error)?.message ?? "Binary data is unavailable."}
+          description={
+            (authorizationError ?? pairsQ.error ?? posQ.error)?.message ??
+            "Binary data is unavailable."
+          }
         />
       </Shell>
     );
 
   const pairs = pairsQ.data ?? [];
   const positions = posQ.data ?? [];
+  const refreshError = pairsQ.error ?? posQ.error;
   const open = positions.filter((p) => p.status === "open").length;
   const maintenance = pairs.filter((p) => p.maintenance).length;
 
@@ -108,14 +140,26 @@ function Inner() {
         configured globally across eligible pairs.
       </div>
 
+      {refreshError ? (
+        <p role="alert" className="rounded-md border border-warning/40 px-3 py-2 text-xs text-warning">
+          Refresh failed; showing previously loaded Binary data. {refreshError.message}
+        </p>
+      ) : null}
+
       {view === "pairs" ? (
-        <PairsPanel pairs={pairs} />
+        <PairsPanel
+          key={queryScope.join("\u001f")}
+          pairs={pairs}
+          queryScope={queryScope}
+          pairsKey={pairsKey}
+        />
       ) : view === "audit" ? (
         <AuditTimeline actionPrefix="binary." limit={40} />
       ) : (
         <PositionsPanel
+          key={queryScope.join("\u001f")}
           positions={positions}
-          onRefresh={posQ.refresh}
+          onRefresh={refreshPositions}
           reference={search.reference}
         />
       )}
@@ -166,9 +210,18 @@ function Shell({
   );
 }
 
-function PairsPanel({ pairs }: { pairs: BinaryPair[] }) {
+function PairsPanel({
+  pairs,
+  queryScope,
+  pairsKey,
+}: {
+  pairs: BinaryPair[];
+  queryScope: AdminQueryScope;
+  pairsKey: BinaryQueryKey;
+}) {
   const provider = useAdminData();
   const session = useAdminSession();
+  const queryClient = useQueryClient();
   const canEdit = session.can("binary.edit");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pausing, setPausing] = useState<BinaryPair | null>(null);
@@ -212,7 +265,7 @@ function PairsPanel({ pairs }: { pairs: BinaryPair[] }) {
   ];
   return (
     <>
-      <BinaryGlobalSettings />
+      <BinaryGlobalSettings queryScope={queryScope} />
       <div className="rounded-md border border-border/60 p-3 text-xs text-muted-foreground">
         Pair controls below only manage availability. Payout rates and stake limits are shared
         across all eligible pairs.
@@ -351,7 +404,10 @@ function PairsPanel({ pairs }: { pairs: BinaryPair[] }) {
               reason,
             })
           }
-          onSuccess={() => setPausing(null)}
+          onSuccess={() => {
+            setPausing(null);
+            void queryClient.invalidateQueries({ queryKey: pairsKey, exact: true });
+          }}
         />
       ) : null}
     </>
@@ -360,18 +416,27 @@ function PairsPanel({ pairs }: { pairs: BinaryPair[] }) {
 
 const BINARY_DURATIONS = [30, 60, 180, 280, 420] as const;
 
-function BinaryGlobalSettings() {
+function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
   const provider = useAdminData();
   const session = useAdminSession();
+  const queryClient = useQueryClient();
   const canEdit = session.can("binary.edit");
-  const query = useAdminQuery((p) => p.getBinaryGlobalConfiguration());
+  const queryKey = useMemo(
+    () => binaryQueryKey("global-configuration", queryScope),
+    [queryScope],
+  );
+  const query = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => provider.getBinaryGlobalConfiguration(signal),
+  });
   const [draft, setDraft] = useState<BinaryGlobalConfiguration | null>(null);
+  const [dirty, setDirty] = useState(false);
   const [payoutInputs, setPayoutInputs] = useState<Record<number, string>>({});
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
-    if (query.data) {
+    if (query.data && !dirty) {
       setDraft(query.data);
       setPayoutInputs(
         Object.fromEntries(
@@ -382,7 +447,7 @@ function BinaryGlobalSettings() {
         ),
       );
     }
-  }, [query.data]);
+  }, [dirty, query.data]);
 
   const durations = draft?.durations ?? [];
   const valid = Boolean(
@@ -404,6 +469,7 @@ function BinaryGlobalSettings() {
     durationSeconds: number,
     patch: Partial<BinaryGlobalConfiguration["durations"][number]>,
   ) => {
+    setDirty(true);
     setDraft((current) =>
       current
         ? {
@@ -437,13 +503,15 @@ function BinaryGlobalSettings() {
       );
       setMessage(result.ok ? "Global settings saved." : "Settings were not accepted.");
       setReason("");
-      await query.refresh();
+      await queryClient.invalidateQueries({ queryKey, exact: true });
+      if (queryClient.getQueryState(queryKey)?.status === "success") setDirty(false);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not save global settings.");
     } finally {
       setSaving(false);
     }
   };
+  const authorizationError = isAuthorizationError(query.error);
 
   return (
     <form
@@ -463,28 +531,35 @@ function BinaryGlobalSettings() {
           </p>
         )}
       </div>
-      {query.loading && !draft ? (
+      {query.isPending && !draft ? (
         <LoadingSkeleton rows={2} />
-      ) : query.error ? (
+      ) : authorizationError || (query.error && !draft) ? (
         <ErrorState
           title="Could not load global Binary settings"
-          description={query.error.message}
+          description={query.error?.message ?? "Binary settings are unavailable."}
         />
       ) : !draft ? (
         <p className="text-sm text-muted-foreground">Global settings are not configured.</p>
       ) : (
         <>
+          {query.error ? (
+            <p role="alert" className="text-xs text-warning">
+              Refresh failed; showing the last loaded settings. Saving is disabled until settings can
+              be confirmed. {query.error.message}
+            </p>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Minimum stake">
               <Input
                 inputMode="decimal"
                 value={draft.minStake}
                 disabled={!canEdit || saving}
-                onChange={(e) =>
+                onChange={(e) => {
+                  setDirty(true);
                   setDraft((current) =>
                     current ? { ...current, minStake: e.target.value } : current,
-                  )
-                }
+                  );
+                }}
               />
             </Field>
             <Field label="Maximum stake">
@@ -492,11 +567,12 @@ function BinaryGlobalSettings() {
                 inputMode="decimal"
                 value={draft.maxStake}
                 disabled={!canEdit || saving}
-                onChange={(e) =>
+                onChange={(e) => {
+                  setDirty(true);
                   setDraft((current) =>
                     current ? { ...current, maxStake: e.target.value } : current,
-                  )
-                }
+                  );
+                }}
               />
             </Field>
           </div>
@@ -549,7 +625,13 @@ function BinaryGlobalSettings() {
           <div className="flex flex-wrap items-center gap-3">
             <Button
               type="submit"
-              disabled={!canEdit || !valid || reason.trim().length < 6 || saving}
+              disabled={
+                !canEdit ||
+                !valid ||
+                reason.trim().length < 6 ||
+                saving ||
+                Boolean(query.error)
+              }
             >
               {saving
                 ? "Saving…"

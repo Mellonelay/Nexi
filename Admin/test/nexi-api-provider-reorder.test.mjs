@@ -486,7 +486,7 @@ test("Admin message provider fetches bounded API pages through the final partial
   );
   assert.match(
     source,
-    /async listMessages\(\): Promise<AdminMessage\[\]>[\s\S]*?for \(let page = 1; ; page \+= 1\)/,
+    /async listMessages\(signal\?: AbortSignal\): Promise<AdminMessage\[\]>[\s\S]*?for \(let page = 1; ; page \+= 1\)/,
   );
   assert.match(source, /\/communications\/admin\/messages\?page=\$\{page\}&limit=100/);
   assert.match(source, /if \(rows\.length < 100\) return messages/);
@@ -552,7 +552,7 @@ test("Trading Binary opens on positions and separates the two control contexts",
   assert.match(source, /validateSearch: binarySearchSchema/);
   assert.match(source, /data-testid="binary-position-inspector"/);
   assert.match(source, /if \(position\.status !== "open"\)/);
-  assert.match(source, /if \(!position\.researchEligible\)/);
+  assert.match(source, /if \(position\.fundingProvenance !== "SYNTHETIC"\)/);
   assert.match(clients, /aria-label="Binary account default"/);
 });
 
@@ -591,7 +591,7 @@ test("Admin Messages uses one idempotency key per compose intent and retains it 
     route,
     /sendAdminMessage\(\{[\s\S]*?recipientId,[\s\S]*?selectedConversation\?\.support \? \{ conversationId: selectedConversation\.conversationId \}/,
   );
-  assert.match(route, /setPendingMessageKey\(null\);\s+messages\.refresh\(\)/);
+  assert.match(route, /setPendingMessageKey\(null\);\s+refreshMessages\(\)/);
   assert.match(provider, /idempotencyKey:\s*idempotencyKey\s*\?\?\s*boundedIdempotencyKey/);
   assert.match(
     provider,
@@ -654,13 +654,18 @@ test("Admin Messages invalidates protected HTTP data on authenticated Socket.IO 
   const route = await readFile(new URL("../src/routes/messages.tsx", import.meta.url), "utf8");
   assert.match(provider, /subscribeToCommunications\(onChange: \(\) => void\)/);
   assert.match(provider, /auth: \(callback\).*getToken/s);
-  assert.match(provider, /socket\.on\("communications\.changed", notify\)/);
-  assert.match(provider, /socket\.on\("connect", notify\)/);
+  assert.match(provider, /socket\.on\("communications\.changed", notifyCommunications\)/);
+  assert.match(provider, /socket\.on\("connect", \(\) => \{\s*notifyCommunications\(\);\s*notifyBinaryPositions\(\);/);
   assert.match(provider, /this\.communicationsSocket\?\.disconnect\(\)/);
   assert.match(
     route,
-    /subscribeToCommunications\?\.\(\(\) => \{[\s\S]*refreshMessages\(\);[\s\S]*refreshModeration\(\);/,
+    /subscribeToCommunications\?\.\(refreshCommunications\)/,
   );
+  assert.match(route, /queryClient\.invalidateQueries\(\{ queryKey: messagesKey, exact: true \}\)/);
+  assert.match(route, /queryClient\.invalidateQueries\(\{ queryKey: moderationKey, exact: true \}\)/);
+  assert.match(route, /adminScopedQueryKey\("messages", resource, scope\)/);
+  assert.match(route, /refetchInterval: 15_000/);
+  assert.match(route, /refetchIntervalInBackground: false/);
 });
 
 test("Admin user projection preserves the canonical six-digit public user code", async (t) => {

@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { LifeBuoy, Mail, Search, Send } from 'lucide-react';
 import Link from 'next/link';
-import api from '../../lib/api';
+import { supportContactsQueryOptions } from '../../lib/public-reference-queries';
 import { inputClass, PageHeader, PageShell, Panel, PanelHeading, TabButton } from '../../components/PagePrimitives';
 
 type SupportContacts = { telegramUrl: string | null; email: string | null };
@@ -43,24 +44,9 @@ function supportActions(value: unknown): SupportContacts {
 export default function SupportPage() {
   const [category, setCategory] = useState('All topics');
   const [query, setQuery] = useState('');
-  const [contacts, setContacts] = useState<SupportContacts>({ telegramUrl: null, email: null });
-  const [contactsState, setContactsState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
-
-  useEffect(() => {
-    let active = true;
-    void api.get<unknown>('/public/config/support')
-      .then(({ data }) => {
-        if (!active) return;
-        setContacts(supportActions(data));
-        setContactsState('ready');
-      })
-      .catch(() => {
-        if (!active) return;
-        setContacts({ telegramUrl: null, email: null });
-        setContactsState('unavailable');
-      });
-    return () => { active = false; };
-  }, []);
+  const contactsQuery = useQuery(supportContactsQueryOptions());
+  const contacts = supportActions(contactsQuery.data);
+  const contactsState = contactsQuery.isPending ? 'loading' : contactsQuery.data === undefined ? 'unavailable' : 'ready';
 
   const filtered = useMemo(() => helpTopics.filter((topic) =>
     (category === 'All topics' || topic.category === category)
@@ -99,10 +85,11 @@ export default function SupportPage() {
 
         <Panel>
           <PanelHeading title="Contact Us" description="Contact NEXI Support." />
+          {contactsQuery.isError && contactsQuery.data !== undefined && <p role="status" className="mb-2 text-xs text-amber-200">Contact details could not be refreshed. Showing the last available options.</p>}
           {contactsState === 'loading' ? (
             <p className="text-sm text-[#8C8299]" role="status">Loading contact options…</p>
           ) : contactsState === 'unavailable' ? (
-            <p className="text-sm text-[#8C8299]" role="status">Contact options are unavailable right now.</p>
+            <div className="text-sm text-[#8C8299]" role="status"><p>Contact options are unavailable right now.</p><Link href="/dashboard/messages" className="mt-2 inline-flex min-h-11 items-center font-semibold text-[#A995FF] underline-offset-4 hover:underline">Open Messages</Link></div>
           ) : !contacts.telegramUrl && !contacts.email ? (
             <div className="text-sm text-[#8C8299]" role="status"><p>External contact options are unavailable here.</p><p className="mt-2 text-[#C3BBD0]">For in-app help, message NEXI Support.</p><Link href="/dashboard/messages" className="mt-2 inline-flex min-h-11 items-center font-semibold text-[#A995FF] underline-offset-4 hover:underline">Open Messages</Link></div>
           ) : (

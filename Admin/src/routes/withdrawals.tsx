@@ -43,7 +43,7 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery((p) => p.listWithdrawals());
+  const q = useAdminQuery('listWithdrawals', (p, signal) => p.listWithdrawals(signal));
   const reference = useRouterState({
     select: (state) => {
       const value = (state.location.search as { reference?: unknown }).reference;
