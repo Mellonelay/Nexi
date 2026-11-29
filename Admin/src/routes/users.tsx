@@ -188,11 +188,6 @@ function Inner() {
       cell: (u) => (
         <div className="flex items-center gap-1.5">
           <StatusBadge tone={statusTone(u.status)}>{u.status}</StatusBadge>
-          {u.binaryResearchEligible ? (
-            <StatusBadge tone="warning" dot={false}>
-              Research
-            </StatusBadge>
-          ) : null}
         </div>
       ),
     },
@@ -254,10 +249,9 @@ function Inner() {
   const restrictedCount = users.filter(
     (u) => u.status !== "active" && u.status !== "unknown",
   ).length;
-  const researchCount = users.filter((u) => u.binaryResearchEligible).length;
 
   return (
-    <PageShell restrictedCount={restrictedCount} researchCount={researchCount}>
+    <PageShell restrictedCount={restrictedCount}>
       {session.can("users.view") ? (
         <VipReferralPolicyEditor
           settings={vipSettingsQ.data}
@@ -314,9 +308,6 @@ function Inner() {
             <>
               <StatusBadge tone={statusTone(selected.status)}>{selected.status}</StatusBadge>
               <StatusBadge tone={kycTone(selected.kyc)}>KYC {selected.kyc}</StatusBadge>
-              {selected.binaryResearchEligible ? (
-                <StatusBadge tone="warning">Approved research account</StatusBadge>
-              ) : null}
             </>
           ) : null
         }
@@ -627,56 +618,50 @@ function Inner() {
                     { label: "Binary", value: <BoolPill on={selected.entitlements.binary} /> },
                     { label: "Mining access", value: <BoolPill on={selected.entitlements.mining} /> },
                     { label: "Loans access", value: <BoolPill on={selected.entitlements.loans} /> },
-                    {
-                      label: "Approved research account",
-                      value: <BoolPill on={!!selected.binaryResearchEligible} />,
-                    },
                   ],
                 },
-                ...(selected.binaryResearchEligible
-                  ? [
-                      {
-                        id: "binary-research",
-                        title: "Binary Trading Control",
-                        content: (
-                          <div className="flex flex-wrap items-end gap-2">
-                            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                              Default for future eligible trades
-                              <select
-                                aria-label="Binary account default"
-                                value={binaryDefaultDraft}
-                                onChange={(event) =>
-                                  setBinaryDefaultDraft(
-                                    event.target.value as typeof binaryDefaultDraft,
-                                  )
-                                }
-                                className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
-                              >
-                                <option value="NORMAL">Normal</option>
-                                <option value="WIN">Win</option>
-                                <option value="LOSS">Lose</option>
-                              </select>
-                            </label>
-                            <Button
-                              size="sm"
-                              disabled={
-                                !session.can("binary.edit") ||
-                                binaryDefaultDraft === (selected.binaryResearchDefault ?? "NORMAL")
-                              }
-                              onClick={() =>
-                                setPendingBinaryDefault({
-                                  user: selected,
-                                  mode: binaryDefaultDraft,
-                                })
-                              }
-                            >
-                              Save default
-                            </Button>
-                          </div>
-                        ),
-                      },
-                    ]
-                  : []),
+                {
+                  id: "binary-research",
+                  title: "Binary Research Control",
+                  content: (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <p className="max-w-md text-xs text-muted-foreground">
+                        Applies only to future positions funded from the operator-designated synthetic
+                        BINARY balance. Standard funds cannot use simulated outcomes.
+                      </p>
+                      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                        Default for future synthetic positions
+                        <select
+                          aria-label="Binary account default"
+                          value={binaryDefaultDraft}
+                          onChange={(event) =>
+                            setBinaryDefaultDraft(event.target.value as typeof binaryDefaultDraft)
+                          }
+                          className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+                        >
+                          <option value="NORMAL">Normal</option>
+                          <option value="WIN">Win</option>
+                          <option value="LOSS">Lose</option>
+                        </select>
+                      </label>
+                      <Button
+                        size="sm"
+                        disabled={
+                          !session.can("binary.edit") ||
+                          binaryDefaultDraft === (selected.binaryResearchDefault ?? "NORMAL")
+                        }
+                        onClick={() =>
+                          setPendingBinaryDefault({
+                            user: selected,
+                            mode: binaryDefaultDraft,
+                          })
+                        }
+                      >
+                        Save default
+                      </Button>
+                    </div>
+                  ),
+                },
                 {
                   id: "restrictions",
                   title: "Restrictions",
@@ -1016,7 +1001,7 @@ function Inner() {
             if (!open) setPendingBinaryDefault(null);
           }}
           title="Save Binary default"
-          description="Applies to future eligible research trades for this approved account."
+          description="Applies only to future positions funded from this client’s operator-designated synthetic BINARY balance."
           target={<span>{pendingBinaryDefault.user.displayName}</span>}
           targetId={pendingBinaryDefault.user.id}
           action="binary.research_account_default"
@@ -1054,11 +1039,9 @@ function Inner() {
 function PageShell({
   children,
   restrictedCount,
-  researchCount,
 }: {
   children: React.ReactNode;
   restrictedCount?: number;
-  researchCount?: number;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -1071,11 +1054,6 @@ function PageShell({
             {restrictedCount ? (
               <StatusBadge tone="destructive" dot={false}>
                 {restrictedCount} non-active
-              </StatusBadge>
-            ) : null}
-            {researchCount ? (
-              <StatusBadge tone="primary" dot={false}>
-                {researchCount} research accounts
               </StatusBadge>
             ) : null}
           </>

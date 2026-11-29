@@ -180,7 +180,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
   content_manager: {
     id: "content_manager",
     label: "Content Manager",
-    description: "Frontend surface, navigation, localization, announcements, learn.",
+    description: "Frontend, navigation, localization, and feature flag configuration, subject to effective Backend permissions.",
     permissions: pick(
       "overview.view",
       "frontend.view",
@@ -190,6 +190,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
       "localization.view",
       "localization.edit",
       "flags.view",
+      "flags.edit",
       "announcements.view",
       "announcements.publish",
       "learn.view",

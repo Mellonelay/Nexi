@@ -1150,8 +1150,10 @@ model LedgerAccount {
   asset       String
   scope       LedgerAccountScope  @default(MAIN)
   status      LedgerAccountStatus @default(ACTIVE)
-  available   String              @default("0")
-  locked      String              @default("0")
+  available          String              @default("0")
+  locked             String              @default("0")
+  syntheticAvailable String              @default("0")
+  syntheticLocked    String              @default("0")
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
   user        User                @relation(fields: [userId], references: [id])
@@ -1842,6 +1844,8 @@ model Gate2BinaryPosition {
   durationSeconds        Int
   expiresAt              DateTime
   state                  Gate2BinaryState @default(ACTIVE)
+  fundingProvenance    String           @default("STANDARD")
+  syntheticStake       String           @default("0")
   researchDefault        String           @default("NORMAL")
   researchOverride       String?
   researchControlVersion Int              @default(0)

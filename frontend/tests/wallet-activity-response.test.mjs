@@ -39,6 +39,36 @@ test('correlation-backed activity without a direct posting ID remains valid', ()
   assert.equal(result[0].ledgerId, 'correlation-2');
 });
 
+test('Binary settlement Activity preserves explicit synthetic and simulation provenance', () => {
+  const result = readActivities({ activities: [{
+    id: 'binary-settlement-1',
+    type: 'BINARY_SETTLEMENT',
+    asset: 'USDT',
+    amount: '1.4',
+    details: JSON.stringify({
+      fundingProvenance: 'SYNTHETIC',
+      syntheticStake: '1',
+      syntheticPayout: '1.4',
+      simulatedOutcome: true,
+      simulationMode: 'forced_win',
+    }),
+  }] });
+  assert.equal(result[0].fundingProvenance, 'SYNTHETIC');
+  assert.equal(result[0].syntheticStake, '1');
+  assert.equal(result[0].simulatedOutcome, true);
+  assert.equal(result[0].simulationMode, 'forced_win');
+});
+
+test('malformed or non-synthetic simulation metadata is not represented as simulated', () => {
+  const rows = readActivities({ activities: [
+    { id: 'malformed', type: 'BINARY_SETTLEMENT', details: '{' },
+    { id: 'forged', type: 'BINARY_SETTLEMENT', details: JSON.stringify({ fundingProvenance: 'STANDARD', simulatedOutcome: true }) },
+  ] });
+  assert.equal(rows[0].simulatedOutcome, undefined);
+  assert.equal(rows[1].simulatedOutcome, undefined);
+  assert.equal(rows[1].fundingProvenance, 'STANDARD');
+});
+
 test('ledger-backed activity retains real identity and values', () => {
   const result = readActivities({ activities: [valid] });
   assert.equal(result.length, 1);

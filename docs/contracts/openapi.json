@@ -3702,6 +3702,22 @@
                                 },
                                 "accountExists": {
                                   "type": "boolean"
+                                },
+                                "standardAvailable": {
+                                  "type": "string",
+                                  "description": "Available standard funds. For BINARY scope only; exact decimal string."
+                                },
+                                "standardLocked": {
+                                  "type": "string",
+                                  "description": "Locked standard funds. For BINARY scope only; exact decimal string."
+                                },
+                                "syntheticAvailable": {
+                                  "type": "string",
+                                  "description": "Available synthetic research funds. For BINARY scope only; exact decimal string."
+                                },
+                                "syntheticLocked": {
+                                  "type": "string",
+                                  "description": "Locked synthetic research funds. For BINARY scope only; exact decimal string."
                                 }
                               }
                             }
@@ -4197,11 +4213,44 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Position accepted using the reviewed configuration version.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/BinaryPositionResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A stale reviewed configuration requires fetching and reviewing current terms. Other guarded conflicts may be unresolved; reconcile the original idempotency key before another submission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "enum": [
+                        409
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "BINARY_CONFIGURATION_STALE",
+                        "BINARY_OPEN_CONFLICT"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -4237,7 +4286,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/BinarySettlementResponse"
                 }
               }
             }
@@ -4259,13 +4308,13 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Current Binary positions with funding provenance.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/BinaryPositionResponse"
                   }
                 }
               }
@@ -4294,7 +4343,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/BinaryPositionResponse"
                   }
                 }
               }
@@ -5474,7 +5523,7 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Depth levels, 1–100; defaults to 20.",
+            "description": "Depth levels, 1\u2013100; defaults to 20.",
             "schema": {
               "type": "string"
             }
@@ -5523,7 +5572,7 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Recent trades, 1–100; defaults to 50.",
+            "description": "Recent trades, 1\u2013100; defaults to 50.",
             "schema": {
               "type": "string"
             }
@@ -8894,11 +8943,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Binary positions with funding provenance and synthetic stake readback.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BinaryPositionResponse"
+                  }
                 }
               }
             }
@@ -10533,6 +10585,38 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The reviewed global Binary configuration version is stale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "enum": [
+                        409
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "BINARY_GLOBAL_CONFIGURATION_STALE"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -14375,13 +14459,18 @@
             "type": "string"
           },
           "durationSeconds": {
-            "type": "number",
+            "type": "integer",
             "minimum": 1
           },
           "idempotencyKey": {
             "type": "string",
             "minLength": 8,
             "maxLength": 160
+          },
+          "configurationVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Version of the payout and stake configuration shown during review; a stale version is rejected and requires renewed review."
           }
         },
         "required": [
@@ -14389,7 +14478,8 @@
           "side",
           "stake",
           "durationSeconds",
-          "idempotencyKey"
+          "idempotencyKey",
+          "configurationVersion"
         ]
       },
       "SettleBinaryPositionDto": {
@@ -15306,7 +15396,8 @@
               "BINARY",
               "FINANCE"
             ],
-            "pattern": "^(MAIN|SPOT|MARGIN|BINARY|FINANCE)$"
+            "pattern": "^(MAIN|SPOT|MARGIN|BINARY|FINANCE)$",
+            "description": "Account scope for this operator-selected adjustment. A BINARY credit is recorded in the synthetic-funds partition; the operator supplies the amount. No fixed or automatic research bankroll is allocated."
           },
           "reason": {
             "type": "string",
@@ -16239,9 +16330,14 @@
             "type": "string",
             "minLength": 8,
             "maxLength": 128
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
+          "expectedVersion",
           "minStake",
           "maxStake",
           "durations",
@@ -16818,6 +16914,225 @@
           "entityId",
           "idempotencyKey"
         ]
+      },
+      "BinaryPositionResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "idempotencyKey",
+          "userId",
+          "pair",
+          "side",
+          "stake",
+          "syntheticStake",
+          "fundingProvenance",
+          "configurationVersion",
+          "durationSeconds",
+          "state",
+          "expiresAt",
+          "entryPrice",
+          "payoutAmount",
+          "realizedProfit",
+          "researchDefault",
+          "researchControlVersion",
+          "entryQuoteId",
+          "entryProvider",
+          "entrySource",
+          "entryObservedAt",
+          "entryReceivedAt",
+          "entrySequence",
+          "quoteFreshnessMs",
+          "correlationId",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Original economic request key, used to reconcile uncertain acknowledgements."
+          },
+          "userId": {
+            "type": "string"
+          },
+          "pair": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "CALL",
+              "PUT"
+            ]
+          },
+          "stake": {
+            "type": "string"
+          },
+          "syntheticStake": {
+            "type": "string"
+          },
+          "fundingProvenance": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "SYNTHETIC",
+              "MIXED"
+            ],
+            "description": "Authoritative source classification for the position funding."
+          },
+          "configurationVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "durationSeconds": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SETTLING",
+              "SETTLEMENT_DELAYED",
+              "WIN",
+              "LOSS",
+              "ERROR"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entryPrice": {
+            "type": "string"
+          },
+          "expiryPrice": {
+            "type": "string",
+            "nullable": true
+          },
+          "payoutAmount": {
+            "type": "string",
+            "description": "Payout amount in the position quote asset; zero until settlement."
+          },
+          "realizedProfit": {
+            "type": "string",
+            "description": "Realized profit/loss in the position quote asset; zero until settlement."
+          },
+          "researchDefault": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "WIN",
+              "LOSS"
+            ]
+          },
+          "researchOverride": {
+            "type": "string",
+            "enum": [
+              "WIN",
+              "LOSS"
+            ],
+            "nullable": true
+          },
+          "researchControlVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "entryQuoteId": {
+            "type": "string"
+          },
+          "entryProvider": {
+            "type": "string"
+          },
+          "entrySource": {
+            "type": "string"
+          },
+          "entryObservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entryReceivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entrySequence": {
+            "type": "string"
+          },
+          "expiryQuoteId": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiryProvider": {
+            "type": "string",
+            "nullable": true
+          },
+          "expirySource": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiryObservedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expiryReceivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expirySequence": {
+            "type": "string",
+            "nullable": true
+          },
+          "quoteFreshnessMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "settlementReceiptId": {
+            "type": "string",
+            "nullable": true
+          },
+          "correlationId": {
+            "type": "string",
+            "description": "Correlation key for durable events and settlement records."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when this response replays an existing accepted intent."
+          },
+          "sandboxSimulation": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Persisted simulation provenance and chart data, present only for simulated research outcomes."
+          }
+        }
+      },
+      "BinarySettlementResponse": {
+        "type": "object",
+        "required": [
+          "position",
+          "replayed"
+        ],
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/BinaryPositionResponse"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "adminAuditId": {
+            "type": "string"
+          }
+        }
       }
     }
   }

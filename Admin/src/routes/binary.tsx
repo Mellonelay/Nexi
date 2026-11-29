@@ -50,6 +50,31 @@ function Inner() {
   const view = search.reference ? "positions" : (search.view ?? "positions");
   const pairsQ = useAdminQuery((p) => p.listBinaryPairs());
   const posQ = useAdminQuery((p) => p.listBinaryPositions());
+  const provider = useAdminData();
+  // The event is permission-scoped to binary.view and carries no position or
+  // customer data; this route always re-reads the SQLite-backed HTTP projection.
+  useEffect(() => {
+    if (!provider.subscribeToBinaryPositions) return;
+    return provider.subscribeToBinaryPositions(() => posQ.refresh());
+  }, [provider, posQ.refresh]);
+
+  // Keep focus/visibility/network recovery for operators without alert access,
+  // and as a bounded readback fallback when realtime delivery is unavailable.
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") posQ.refresh();
+    };
+    const timer = window.setInterval(refreshWhenVisible, 15_000);
+    window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener("online", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshWhenVisible);
+      window.removeEventListener("online", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [posQ.refresh]);
 
   if (pairsQ.loading || posQ.loading)
     return (
@@ -398,6 +423,7 @@ function BinaryGlobalSettings() {
     try {
       const result = await provider.updateBinaryGlobalConfiguration(
         {
+          expectedVersion: draft.version,
           minStake: draft.minStake,
           maxStake: draft.maxStake,
           durations: draft.durations,
@@ -773,7 +799,10 @@ function PositionActionDialogs({
               reason,
             })
           }
-          onSuccess={onCloseSettlement}
+          onSuccess={() => {
+            onCloseSettlement();
+            onRefresh();
+          }}
         />
       ) : null}
       {pendingResearch ? (
@@ -781,7 +810,7 @@ function PositionActionDialogs({
           open
           onOpenChange={onCloseResearch}
           title="Save Binary trade setting"
-          description="Available only for an open trade on an approved research account. The setting is version-checked before settlement."
+          description="Available only for an open position with synthetic-funds provenance. The setting is version-checked before settlement."
           target={
             <span className="mono">
               {pendingResearch.id} · {pendingResearch.pair}
@@ -898,11 +927,21 @@ function PositionFacts({ position }: { position: BinaryPosition }) {
       />
       <PositionFact label="Duration" value={`${position.duration}s`} />
       <PositionFact label="Stake" value={position.stake} />
+      <PositionFact label="Funding provenance" value={fundingProvenanceLabel(position.fundingProvenance)} />
+      {position.fundingProvenance === "MIXED" ? (
+        <PositionFact label="Synthetic stake" value={position.syntheticStake ?? "Unavailable"} />
+      ) : null}
       <PositionFact label="Open price" value={position.openPrice} />
       <PositionFact label="Expires" value={formatPositionExpiry(position.expiresAt)} />
       <PositionFact label="Payout" value={position.payout ?? "—"} />
     </dl>
   );
+}
+
+function fundingProvenanceLabel(provenance: BinaryPosition["fundingProvenance"]): string {
+  if (provenance === "SYNTHETIC") return "Synthetic funds";
+  if (provenance === "MIXED") return "Mixed standard and synthetic funds";
+  return "Standard funds";
 }
 
 function PositionFact({ label, value }: { label: string; value: string }) {
@@ -932,10 +971,12 @@ function PositionResearchControl({
       <ResearchControlNotice message="This position is no longer open, so its research setting cannot be changed." />
     );
   }
-  if (!position.researchEligible) {
-    return (
-      <ResearchControlNotice message="This account is not approved for isolated Binary research controls." />
-    );
+  if (position.fundingProvenance !== "SYNTHETIC") {
+    const message =
+      position.fundingProvenance === "MIXED"
+        ? "This position includes standard financial funds. Simulated outcomes are available only when the full stake is synthetic."
+        : "This position uses standard financial funds. Simulated outcomes are available only for positions opened from operator-designated synthetic BINARY funds.";
+    return <ResearchControlNotice message={message} />;
   }
   return (
     <PositionResearchEditor

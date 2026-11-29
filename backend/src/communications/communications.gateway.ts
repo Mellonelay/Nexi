@@ -14,6 +14,7 @@ import { isCorsOriginAllowed } from '../runtime/runtime.config';
 
 export const ADMIN_COMMUNICATIONS_MESSAGES_ROOM = 'admin:communications:messages';
 export const ADMIN_OPERATOR_ALERTS_ROOM = 'admin:operator-alerts';
+export const ADMIN_BINARY_POSITIONS_ROOM = 'admin:binary-positions';
 
 @Injectable()
 @WebSocketGateway({ namespace: '/communications', cors: { origin: (origin, callback) => callback(null, isCorsOriginAllowed(origin)) } })
@@ -123,6 +124,9 @@ export class CommunicationsGateway implements OnGatewayInit, OnModuleInit, OnMod
     if (await this.adminPermissions.hasPermission(user.userId, 'operator_alerts.view')) {
       await client.join(ADMIN_OPERATOR_ALERTS_ROOM);
     }
+    if (await this.adminPermissions.hasPermission(user.userId, 'binary.view')) {
+      await client.join(ADMIN_BINARY_POSITIONS_ROOM);
+    }
   }
 
   private async authenticate(client: Socket) {
@@ -137,11 +141,12 @@ export class CommunicationsGateway implements OnGatewayInit, OnModuleInit, OnMod
 
   private async authorizeCommunicationsUser(user: AuthenticatedUser) {
     if (user.surface === 'ADMIN' && user.role === Role.ADMIN) {
-      const [canViewMessages, canViewAlerts] = await Promise.all([
+      const [canViewMessages, canViewAlerts, canViewBinary] = await Promise.all([
         this.adminPermissions.hasPermission(user.userId, 'messages.view'),
         this.adminPermissions.hasPermission(user.userId, 'operator_alerts.view'),
+        this.adminPermissions.hasPermission(user.userId, 'binary.view'),
       ]);
-      if (!canViewMessages && !canViewAlerts) throw new UnauthorizedException('Communications access is not allowed');
+      if (!canViewMessages && !canViewAlerts && !canViewBinary) throw new UnauthorizedException('Communications access is not allowed');
     } else if (user.surface !== 'PUBLIC' || user.role !== Role.USER) {
       throw new UnauthorizedException('Communications access is not allowed');
     }
@@ -150,11 +155,24 @@ export class CommunicationsGateway implements OnGatewayInit, OnModuleInit, OnMod
   @SubscribeMessage('snapshot')
   async snapshot(@ConnectedSocket() client: Socket, @MessageBody() _body: { sinceSequence?: number }) {
     if (!client.data.userId) throw new UnauthorizedException('WebSocket authentication required');
+    const user = client.data.authenticatedUser as AuthenticatedUser;
+    if (
+      user.surface === 'ADMIN' &&
+      user.role === Role.ADMIN &&
+      !(await this.adminPermissions.hasPermission(user.userId, 'messages.view')) &&
+      !(await this.adminPermissions.hasPermission(user.userId, 'operator_alerts.view'))
+    ) {
+      throw new UnauthorizedException('Communications snapshot access is not allowed');
+    }
     return { type: 'communications.snapshot', sequence: this.sequence, data: await this.service.snapshot(client.data.userId) };
   }
 
   notifyOperatorAlertsChanged() {
     this.server?.to(ADMIN_OPERATOR_ALERTS_ROOM).emit('operator-alerts.changed', { updatedAt: new Date().toISOString() });
+  }
+
+  notifyBinaryPositionsChanged() {
+    this.server?.to(ADMIN_BINARY_POSITIONS_ROOM).emit('binary-positions.changed', { updatedAt: new Date().toISOString() });
   }
 
   private broadcast(raw: string) {

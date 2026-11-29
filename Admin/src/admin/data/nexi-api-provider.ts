@@ -348,46 +348,66 @@ function scope(commandType: string): ApprovalRequest["scope"] {
 export class NexiAdminApiProvider implements AdminDataProvider {
   private readonly listeners = new Set<() => void>();
   private readonly communicationsListeners = new Set<() => void>();
+  private readonly binaryPositionListeners = new Set<() => void>();
   private communicationsSocket: ReturnType<typeof io> | null = null;
   private refreshPromise: Promise<string> | null = null;
 
   constructor(private readonly config: ApiConfig) {}
 
-  subscribeToCommunications(onChange: () => void): () => void {
-    const listener = () => onChange();
-    this.communicationsListeners.add(listener);
-    if (!this.communicationsSocket) {
-      const socket = io(`${this.config.baseUrl.replace(/\/$/, "")}/communications`, {
-        auth: (callback) => {
-          void this.config
-            .getToken()
-            .then((token) => callback({ token }))
-            .catch(() => callback({}));
-        },
-        reconnection: true,
-        transports: ["polling", "websocket"],
-        tryAllTransports: true,
-      });
-      const notify = () => {
-        for (const current of this.communicationsListeners) {
-          try {
-            current();
-          } catch {
-            // One subscriber must not prevent the others from refreshing.
-          }
-        }
-      };
-      socket.on("communications.changed", notify);
-      socket.on("operator-alerts.changed", notify);
-      socket.on("connect", notify);
-      this.communicationsSocket = socket;
-    }
-    return () => {
-      this.communicationsListeners.delete(listener);
-      if (!this.communicationsListeners.size) {
-        this.communicationsSocket?.disconnect();
-        this.communicationsSocket = null;
+  private ensureCommunicationsSocket(): void {
+    if (this.communicationsSocket) return;
+    const socket = io(`${this.config.baseUrl.replace(/\/$/, "")}/communications`, {
+      auth: (callback) => {
+        void this.config
+          .getToken()
+          .then((token) => callback({ token }))
+          .catch(() => callback({}));
+      },
+      reconnection: true,
+      transports: ["polling", "websocket"],
+      tryAllTransports: true,
+    });
+    const notifyCommunications = () => {
+      for (const current of this.communicationsListeners) {
+        try { current(); } catch { /* isolate refresh subscribers */ }
       }
+    };
+    const notifyBinaryPositions = () => {
+      for (const current of this.binaryPositionListeners) {
+        try { current(); } catch { /* isolate refresh subscribers */ }
+      }
+    };
+    socket.on("communications.changed", notifyCommunications);
+    socket.on("operator-alerts.changed", notifyCommunications);
+    socket.on("binary-positions.changed", notifyBinaryPositions);
+    socket.on("connect", () => {
+      notifyCommunications();
+      notifyBinaryPositions();
+    });
+    this.communicationsSocket = socket;
+  }
+
+  private releaseCommunicationsSocketIfUnused(): void {
+    if (this.communicationsListeners.size || this.binaryPositionListeners.size) return;
+    this.communicationsSocket?.disconnect();
+    this.communicationsSocket = null;
+  }
+
+  subscribeToCommunications(onChange: () => void): () => void {
+    this.communicationsListeners.add(onChange);
+    this.ensureCommunicationsSocket();
+    return () => {
+      this.communicationsListeners.delete(onChange);
+      this.releaseCommunicationsSocketIfUnused();
+    };
+  }
+
+  subscribeToBinaryPositions(onChange: () => void): () => void {
+    this.binaryPositionListeners.add(onChange);
+    this.ensureCommunicationsSocket();
+    return () => {
+      this.binaryPositionListeners.delete(onChange);
+      this.releaseCommunicationsSocketIfUnused();
     };
   }
 
@@ -742,7 +762,6 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       restrictions: Array.isArray(row.restrictions)
         ? row.restrictions.filter((v): v is string => typeof v === "string")
         : [],
-      binaryResearchEligible: row.binaryResearchEligible === true,
       binaryResearchDefault:
         row.binaryResearchDefault === "WIN" || row.binaryResearchDefault === "LOSS"
           ? row.binaryResearchDefault
@@ -1427,12 +1446,13 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return this.request<BinaryGlobalConfiguration>("/admin/binary/global-config");
   }
   updateBinaryGlobalConfiguration(
-    config: Omit<BinaryGlobalConfiguration, "version">,
+    config: Omit<BinaryGlobalConfiguration, "version"> & { expectedVersion: number },
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
     const idempotencyKey = boundedIdempotencyKey("binary-global", [
       ctx.actor,
       ctx.reason,
+      config.expectedVersion,
       config.minStake,
       config.maxStake,
       JSON.stringify(config.durations),
@@ -1519,7 +1539,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
               ? row.researchOverride
               : null,
           researchControlVersion: Number(row.researchControlVersion ?? 0),
-          researchEligible: row.researchEligible === true,
+          fundingProvenance:
+            row.fundingProvenance === "SYNTHETIC" || row.fundingProvenance === "MIXED"
+              ? row.fundingProvenance
+              : "STANDARD",
+          syntheticStake: typeof row.syntheticStake === "string" ? row.syntheticStake : undefined,
         } as BinaryPosition;
       }),
     );

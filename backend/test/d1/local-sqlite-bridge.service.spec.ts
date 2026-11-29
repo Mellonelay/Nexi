@@ -31,6 +31,46 @@ describe('LocalSqliteBridgeService transactional equivalence', () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
+  it('keeps a 268-statement configuration-scale batch atomic', async () => {
+    const accepted = Array.from({ length: 268 }, (_, index) => ({
+      sql: 'INSERT INTO Audit(id) VALUES (?)',
+      params: [`configuration-${index}`],
+    }));
+    const result = await bridge.batch(accepted);
+    expect(result.results).toHaveLength(268);
+    expect((await bridge.select<{ count: number }>('SELECT COUNT(*) AS count FROM Audit')).results)
+      .toEqual([{ count: 268 }]);
+
+    const failing = [
+      ...Array.from({ length: 267 }, (_, index) => ({
+        sql: 'INSERT INTO Audit(id) VALUES (?)',
+        params: [`rollback-${index}`],
+      })),
+      { sql: 'INSERT INTO Audit(id) VALUES (?)', params: ['configuration-0'] },
+    ];
+    await expect(bridge.batch(failing)).rejects.toThrow();
+    expect((await bridge.select<{ count: number }>('SELECT COUNT(*) AS count FROM Audit')).results)
+      .toEqual([{ count: 268 }]);
+  });
+
+  it('skips dependent writes when an atomic version fence returns no row', async () => {
+    const stale = await bridge.batchGuardedByFirstRow([
+      { sql: 'SELECT 1 AS accepted WHERE 0' },
+      { sql: 'INSERT INTO Audit(id) VALUES (?)', params: ['stale-write-must-not-run'] },
+    ]);
+    expect(stale.results).toHaveLength(1);
+    expect(stale.results[0].results).toEqual([]);
+    expect((await bridge.select('SELECT * FROM Audit')).results).toHaveLength(0);
+
+    const current = await bridge.batchGuardedByFirstRow([
+      { sql: 'SELECT 1 AS accepted WHERE 1' },
+      { sql: 'INSERT INTO Audit(id) VALUES (?)', params: ['fenced-write-accepted'] },
+    ]);
+    expect(current.results).toHaveLength(2);
+    expect((await bridge.select<{id:string}>('SELECT id FROM Audit')).results)
+      .toEqual([{ id: 'fenced-write-accepted' }]);
+  });
+
   it('returns rows and preserves transaction ordering and effects', async () => {
     expect(bridge.isEnabled()).toBe(true);
     expect(await bridge.health()).toBe(true);

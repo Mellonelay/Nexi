@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BinarySide, Gate2BinaryState, Prisma } from '../prisma/d1-client';
 import { D1PrismaService } from '../d1/d1-prisma.service';
@@ -13,6 +13,7 @@ export interface OpenBinaryPositionInput {
   side: BinarySide;
   stake: string;
   durationSeconds: number;
+  configurationVersion: number;
   idempotencyKey: string;
 }
 
@@ -79,7 +80,7 @@ export class BinaryService {
     // A missing versioned configuration is not a terminal financial loss or refund.
     // Preserve the locked stake and retryable position until settlement authority is restored.
     if (!configuration) return this.delayedSettlement(raw, 'configuration-unavailable');
-    const researchMode = this.isBinaryResearchAccount(String(raw.userId))
+    const researchMode = raw.fundingProvenance === "SYNTHETIC"
       ? this.binaryMode(raw.researchOverride ?? raw.researchDefault)
       : "NORMAL";
     if (researchMode !== "NORMAL") {
@@ -91,7 +92,9 @@ export class BinaryService {
       } as const;
       return this.settleSandboxPosition({ raw, pair, configuration, expiresAt, sandbox: directive, adminAudit });
     }
-    const sandbox = await this.sandboxScenarios.findBinaryDirective(this.prisma, String(raw.userId), String(raw.id));
+    const sandbox = raw.fundingProvenance === "SYNTHETIC"
+      ? await this.sandboxScenarios.findBinaryDirective(this.prisma, String(raw.userId), String(raw.id))
+      : null;
     if (sandbox) return this.settleSandboxPosition({ raw, pair, configuration, expiresAt, sandbox, adminAudit });
     const quote = await this.getApprovedSettlementQuote(pair, {
       observedAt: expiresAt.toISOString(),
@@ -181,6 +184,7 @@ export class BinaryService {
       if (String(previous.pair).toUpperCase() !== input.pair.trim().toUpperCase() ||
           String(previous.side) !== input.side ||
           Number(previous.durationSeconds) !== input.durationSeconds ||
+          Number(previous.configurationVersion) !== input.configurationVersion ||
           !new Prisma.Decimal(String(previous.stake)).eq(stake))
         throw new BadRequestException('Binary opening key was reused with different terms');
       return { ...previous, replayed: true };
@@ -191,24 +195,27 @@ export class BinaryService {
     }
     const configuration: any = await this.d1.getBinaryConfiguration(pair.symbol, input.durationSeconds);
     if (!configuration || configuration.enabled !== 1 && configuration.enabled !== true) throw new ServiceUnavailableException('Binary configuration unavailable');
+    if (Number(configuration.version) !== input.configurationVersion)
+      throw new ConflictException({
+        code: 'BINARY_CONFIGURATION_STALE',
+        message: 'Binary configuration changed; review current terms before submitting',
+      });
     if (stake.lt(new Prisma.Decimal(String(configuration.minStake))) || stake.gt(new Prisma.Decimal(String(configuration.maxStake)))) {
       throw new BadRequestException('Stake is outside configured limits');
     }
     const quote = await this.getApprovedSettlementQuote(pair);
     if (!quote) throw new ServiceUnavailableException(`Approved settlement quote unavailable for ${pair.symbol}`);
-    const researchDefault = this.isBinaryResearchAccount(userId)
-      ? this.binaryMode((await this.prisma.user.findUnique({
-          where: { id: userId },
-          select: { binaryResearchDefault: true },
-        }))?.binaryResearchDefault)
-      : "NORMAL";
+    const researchDefault = this.binaryMode((await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { binaryResearchDefault: true },
+    }))?.binaryResearchDefault);
     const expiresAt = new Date(Date.now() + input.durationSeconds * 1000);
     const position: any = await this.d1.openBinaryPosition({
       userId, pair: pair.symbol, asset: pair.quoteAsset, side: input.side, stake: stake.toString(), durationSeconds: input.durationSeconds,
       expiresAt: expiresAt.toISOString(), entryPrice: quote.price, entryQuoteId: quote.id,
       entryProvider: quote.provider, entrySource: quote.source, entryObservedAt: quote.observedAt,
       entryReceivedAt: quote.receivedAt, entrySequence: quote.sequence, quoteFreshnessMs: quote.freshnessMs,
-      configurationVersion: Number(configuration.version), idempotencyKey: input.idempotencyKey, correlationId: input.idempotencyKey,
+      configurationVersion: input.configurationVersion, idempotencyKey: input.idempotencyKey, correlationId: input.idempotencyKey,
       researchDefault,
     });
     if (!position.replayed) this.binaryGateway.emitPositionUpdate(userId, { event: 'binary.position.opened', position });
@@ -223,7 +230,7 @@ export class BinaryService {
   async getCurrentPositions(userId: string) {
     const positions: any[] = await this.d1.listBinaryPositions(userId, true);
     return Promise.all(positions.map(async (position) => {
-      const researchMode = this.isBinaryResearchAccount(userId)
+      const researchMode = position.fundingProvenance === "SYNTHETIC"
         ? this.binaryMode(position.researchOverride ?? position.researchDefault)
         : "NORMAL";
       if (researchMode !== "NORMAL") {
@@ -243,6 +250,7 @@ export class BinaryService {
           sandboxSimulation: this.buildSandboxSimulation(position, directive, expiryPrice, false),
         };
       }
+      if (position.fundingProvenance !== "SYNTHETIC") return position;
       const directive = await this.sandboxScenarios.findBinaryDirective(this.prisma, userId, String(position.id));
       if (!directive) return position;
       const expiryPrice = this.sandboxExpiryPrice(
@@ -290,13 +298,6 @@ export class BinaryService {
       throw new BadRequestException('Sandbox outcome cannot produce a positive expiry price');
     }
     return expiry;
-  }
-
-  private isBinaryResearchAccount(userId: string): boolean {
-    return (process.env.NEXI_SANDBOX_ACCOUNT_IDS ?? "")
-      .split(",")
-      .map((value) => value.trim())
-      .includes(userId);
   }
 
   private binaryMode(value: unknown): "NORMAL" | "WIN" | "LOSS" {

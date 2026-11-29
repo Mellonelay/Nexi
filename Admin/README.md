@@ -10,3 +10,5 @@ Eight logical workspaces and 21 business routes are approved. NEXI is a single-e
 - [Financial invariants](../docs/security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md)
 
 The older Admin design proposals, route-count snapshots and handoff directives are retained in Git history, not operative instructions. Current source and latest owner decisions take precedence; browser correctness and deployed behavior require separate evidence.
+
+Engineering reference workflow: [Admin AGENTS](AGENTS.md) and [capability routing](../docs/operations/NEXI_CAPABILITY_ROUTING.md). Use versioned TanStack Start/Router/Query knowledge and exact evidence, then verify current Admin and Backend source.

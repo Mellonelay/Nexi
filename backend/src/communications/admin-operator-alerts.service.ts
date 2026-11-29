@@ -66,6 +66,9 @@ export class AdminOperatorAlertsService {
       }, event.lastErrorCode ?? undefined);
     }
     if (rows.length || deadLetters.length) this.gateway.notifyOperatorAlertsChanged();
+    if (rows.some((event) => event.eventType === "BINARY_POSITION_OPENED" || event.eventType === "BINARY_POSITION_SETTLED")) {
+      this.gateway.notifyBinaryPositionsChanged();
+    }
     return { events: rows.length, deadLetters: deadLetters.length };
   }
 

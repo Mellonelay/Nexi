@@ -54,7 +54,7 @@ describe('Gate 2 Binary authority', () => {
     const previousEnvironment = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {
-      await service.openPosition('user-1', { pair: 'EURUSD', side: BinarySide.CALL, stake: '10', durationSeconds: 30, idempotencyKey: 'binary-key-2' });
+      await service.openPosition('user-1', { pair: 'EURUSD', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 2, idempotencyKey: 'binary-key-2' });
       expect(d1.openBinaryPosition).toHaveBeenCalledWith(expect.objectContaining({ pair: 'EURUSD', entryProvider: 'biquote', configurationVersion: 2 }));
     } finally {
       if (previousEnvironment === undefined) delete process.env.NODE_ENV;
@@ -80,59 +80,66 @@ describe('Gate 2 Binary authority', () => {
     }
   });
 
+  it('rejects submission when the reviewed configuration version is stale', async () => {
+    const { service, d1 } = createService();
+    await expect(service.openPosition('user-1', {
+      pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30,
+      configurationVersion: 6, idempotencyKey: 'binary-stale-config-1',
+    })).rejects.toMatchObject({
+      status: 409,
+      response: { message: 'Binary configuration changed; review current terms before submitting' },
+    });
+    expect(d1.getLiveMarketQuote).not.toHaveBeenCalled();
+    expect(d1.openBinaryPosition).not.toHaveBeenCalled();
+  });
+
   it('rejects stakes outside the current D1 configuration bounds', async () => {
     const { service, d1 } = createService();
     d1.getBinaryConfiguration.mockResolvedValueOnce({
       pair: 'BTCUSDT', durationSeconds: 30, payoutRate: '0.85', minStake: '11', maxStake: '1000', version: 7, enabled: true,
     });
-    await expect(service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, idempotencyKey: 'binary-key-1' })).rejects.toThrow('Stake is outside configured limits');
+    await expect(service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 7, idempotencyKey: 'binary-key-1' })).rejects.toThrow('Stake is outside configured limits');
     expect(d1.openBinaryPosition).not.toHaveBeenCalled();
   });
 
   it('accepts a locked duration only after exact stake reservation and live quote evidence', async () => {
     const { service, d1 } = createService();
-    await service.openPosition('user-1', { pair: 'BTC/USDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, idempotencyKey: 'binary-key-1' });
+    await service.openPosition('user-1', { pair: 'BTC/USDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 7, idempotencyKey: 'binary-key-1' });
     expect(d1.openBinaryPosition).toHaveBeenCalledWith(expect.objectContaining({ asset: 'USDT', stake: '10', entryPrice: '100', entryQuoteId: 'quote-1', configurationVersion: 7 }));
   });
 
   it('rejects a duration without an active configuration before value mutation', async () => {
     const { service, d1 } = createService();
     d1.getBinaryConfiguration.mockResolvedValueOnce(null);
-    await expect(service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 90, idempotencyKey: 'binary-key-1' })).rejects.toThrow('Binary configuration unavailable');
+    await expect(service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 90, configurationVersion: 7, idempotencyKey: 'binary-key-1' })).rejects.toThrow('Binary configuration unavailable');
     expect(d1.openBinaryPosition).not.toHaveBeenCalled();
   });
 
   it('rejects an entry quote from a provider that is not approved for settlement', async () => {
     const { service, d1 } = createService();
     d1.getLiveMarketQuote.mockResolvedValueOnce({ ...quote, provider: 'coingecko' });
-    await expect(service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, idempotencyKey: 'binary-key-1' })).rejects.toThrow('Approved settlement quote unavailable');
+    await expect(service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 7, idempotencyKey: 'binary-key-1' })).rejects.toThrow('Approved settlement quote unavailable');
     expect(d1.openBinaryPosition).not.toHaveBeenCalled();
   });
 
   it('replays a duplicate open command without reserving twice', async () => {
-    const existing = { id: 'existing-position', state: Gate2BinaryState.ACTIVE };
+    const existing = { id: 'existing-position', state: Gate2BinaryState.ACTIVE, configurationVersion: 7 };
     const { service, d1 } = createService(existing);
-    const result = await service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, idempotencyKey: 'binary-key-1' });
+    const result = await service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 7, idempotencyKey: 'binary-key-1' });
     expect(result).toEqual(existing);
     expect(d1.openBinaryPosition).toHaveBeenCalledTimes(1);
+    await expect(service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 6, idempotencyKey: 'binary-key-1' })).rejects.toThrow('Binary opening key was reused with different terms');
   });
 
-  it('captures the saved default only for an allowlisted research account', async () => {
-    const oldAllowlist = process.env.NEXI_SANDBOX_ACCOUNT_IDS;
-    process.env.NEXI_SANDBOX_ACCOUNT_IDS = 'user-1';
+  it('captures the saved account default without an enrollment allowlist', async () => {
     const { service, d1 } = createService();
     (service as any).prisma = {
       user: { findUnique: jest.fn().mockResolvedValue({ binaryResearchDefault: 'WIN' }) },
     };
-    try {
-      await service.openPosition('user-1', {
-        pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, idempotencyKey: 'binary-research-open-1',
-      });
-      expect(d1.openBinaryPosition).toHaveBeenCalledWith(expect.objectContaining({ researchDefault: 'WIN' }));
-    } finally {
-      if (oldAllowlist === undefined) delete process.env.NEXI_SANDBOX_ACCOUNT_IDS;
-      else process.env.NEXI_SANDBOX_ACCOUNT_IDS = oldAllowlist;
-    }
+    await service.openPosition('user-1', {
+      pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 7, idempotencyKey: 'binary-research-open-1',
+    });
+    expect(d1.openBinaryPosition).toHaveBeenCalledWith(expect.objectContaining({ researchDefault: 'WIN' }));
   });
 });
 
@@ -142,6 +149,7 @@ describe('D1 binary settlement sandbox directive', () => {
     pair: 'BTCUSDT', side: BinarySide.CALL, entryPrice: '100', entrySequence: 3,
     durationSeconds: 30, expiresAt: new Date(Date.now() - 1000).toISOString(),
     configurationVersion: 7, idempotencyKey: 'idem-key-1', correlationId: 'corr-1',
+    fundingProvenance: 'SYNTHETIC', syntheticStake: '10',
   };
   const config = { pair: 'BTCUSDT', durationSeconds: 30, payoutRate: '0.85', lossRate: '0', minStake: '1', maxStake: '1000', version: 7, enabled: true };
 
@@ -267,17 +275,15 @@ describe('D1 binary settlement sandbox directive', () => {
   });
 
   it('applies the eligible position research override and sends its version fence into settlement', async () => {
-    const oldAllowlist = process.env.NEXI_SANDBOX_ACCOUNT_IDS;
-    process.env.NEXI_SANDBOX_ACCOUNT_IDS = 'user-1';
     const { service, d1 } = createD1Service(null, '90');
     d1.getBinaryPosition.mockResolvedValue({
       ...rawPosition,
+      fundingProvenance: 'SYNTHETIC',
       researchDefault: 'NORMAL',
       researchOverride: 'WIN',
       researchControlVersion: 4,
     });
-    try {
-      const result: any = await service.settlePosition('position-d1-1');
+    const result: any = await service.settlePosition('position-d1-1');
       expect(d1.getLiveMarketQuote).not.toHaveBeenCalled();
       expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(expect.objectContaining({
         state: 'WIN',
@@ -286,10 +292,16 @@ describe('D1 binary settlement sandbox directive', () => {
       }));
       const command = d1.settleBinaryPositionAtomic.mock.calls[0][0];
       expect(result.position.sandboxSimulation.candles.at(-1).close).toBe(command.expiryPrice);
-    } finally {
-      if (oldAllowlist === undefined) delete process.env.NEXI_SANDBOX_ACCOUNT_IDS;
-      else process.env.NEXI_SANDBOX_ACCOUNT_IDS = oldAllowlist;
-    }
+  });
+
+  it('does not apply a legacy scenario directive to a standard-funded position', async () => {
+    const directive = { commandId: 'legacy', mode: 'forced_win', result: 'WIN', expiresAt: new Date(Date.now() + 60_000) };
+    const { service, d1, sandboxScenarios } = createD1Service(directive, '90');
+    d1.getBinaryPosition.mockResolvedValue({ ...rawPosition, fundingProvenance: 'STANDARD', syntheticStake: '0' });
+    await service.settlePosition('position-d1-1');
+    expect(sandboxScenarios.findBinaryDirective).not.toHaveBeenCalled();
+    expect(d1.getLiveMarketQuote).toHaveBeenCalled();
+    expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(expect.objectContaining({ expiryProvider: 'deterministic-test' }));
   });
 
   it('calculates the configured nonzero LOSS payout with exact decimal amounts', async () => {

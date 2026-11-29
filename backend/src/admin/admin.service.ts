@@ -1371,6 +1371,8 @@ export class AdminService {
     );
   }
 
+  // Legacy governance scenarios remain production-disabled; approved research funding and
+  // outcome controls use Admin balance corrections plus persisted BINARY provenance.
   async requestSandboxControl(input: {
     scope: "binary" | "spot" | "balance";
     target: string;
@@ -1589,7 +1591,6 @@ export class AdminService {
       status: "unknown",
       walletAddress: walletIdentity?.address ?? null,
       kycStatus: kyc?.status ?? null,
-      binaryResearchEligible: this.isBinaryResearchAccount(user.id),
     }));
   }
 
@@ -1954,16 +1955,10 @@ export class AdminService {
         });
     return rows.map((position) => ({
       ...position,
-      researchEligible: this.isBinaryResearchAccount(String(position.userId)),
+      researchEligible: String(position.fundingProvenance ?? "STANDARD") === "SYNTHETIC",
     }));
   }
 
-  private isBinaryResearchAccount(userId: string): boolean {
-    return (process.env.NEXI_SANDBOX_ACCOUNT_IDS ?? "")
-      .split(",")
-      .map((value) => value.trim())
-      .includes(userId);
-  }
 
   private async persistBinaryResearchControl(input: {
     target: string;
@@ -1976,14 +1971,6 @@ export class AdminService {
   }) {
     if (!input.reason.trim() || !input.idempotencyKey.trim())
       throw new BadRequestException("A reason and original request key are required");
-    if (
-      input.scope === "account" &&
-      !this.isBinaryResearchAccount(input.target)
-    ) {
-      throw new ForbiddenException(
-        "Binary control is limited to approved research accounts",
-      );
-    }
     const payload = JSON.stringify({
       scope: input.scope,
       mode: input.mode,
@@ -2058,12 +2045,12 @@ export class AdminService {
       } else {
         const position = await tx.gate2BinaryPosition.findUnique({
           where: { id: input.target },
-          select: { userId: true },
+          select: { userId: true, fundingProvenance: true },
         });
         if (!position) throw new NotFoundException("Binary position not found");
-        if (!this.isBinaryResearchAccount(position.userId)) {
+        if (position.fundingProvenance !== "SYNTHETIC") {
           throw new ForbiddenException(
-            "Binary control is limited to approved research accounts",
+            "Position outcome controls require synthetic research funding",
           );
         }
         const changed = await tx.gate2BinaryPosition.updateMany({
@@ -3321,6 +3308,7 @@ export class AdminService {
 
   async updateBinaryGlobalConfiguration(
     input: {
+      expectedVersion: number;
       minStake: string;
       maxStake: string;
       durations: Array<{

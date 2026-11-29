@@ -172,7 +172,6 @@ export interface User {
   lastLoginAt: string;
   entitlements: { spot: boolean; binary: boolean; mining: boolean; loans: boolean };
   restrictions: string[];
-  binaryResearchEligible?: boolean;
   binaryResearchDefault?: "NORMAL" | "WIN" | "LOSS";
 }
 
@@ -436,7 +435,8 @@ export interface BinaryPosition {
   researchDefault?: "NORMAL" | "WIN" | "LOSS";
   researchOverride?: "WIN" | "LOSS" | null;
   researchControlVersion?: number;
-  researchEligible?: boolean;
+  fundingProvenance: "STANDARD" | "SYNTHETIC" | "MIXED";
+  syntheticStake?: string;
 }
 
 export function mapBinaryPositionStatus(state: string): BinaryPosition["status"] {

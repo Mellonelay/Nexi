@@ -20,9 +20,12 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiBody,
   ApiConsumes,
   ApiCreatedResponse,
+  ApiExtraModels,
+  getSchemaPath,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -31,6 +34,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { Role } from "../prisma/d1-client";
+import { BinaryPositionResponseDto } from "../binary/binary.dto";
 import { AdminService } from "./admin.service";
 import { AdminWalletConfigurationService } from "./admin-wallet-configuration.service";
 import { ADMIN_PERMISSION_KEYS, ADMIN_ROLE_DEFINITIONS } from "./admin-rbac";
@@ -114,6 +118,7 @@ import {
 import { AuthRateLimit } from "../auth/auth-rate-limit.decorator";
 import { AuthRateLimitGuard } from "../auth/auth-rate-limit.guard";
 
+@ApiExtraModels(BinaryPositionResponseDto)
 @ApiTags("Admin Control Plane")
 @ApiBearerAuth()
 @Controller("admin")
@@ -901,6 +906,7 @@ export class AdminController {
   }
 
   @Get("binary/positions")
+  @ApiOkResponse({ description: "Binary positions with funding provenance and synthetic stake readback.", schema: { type: "array", items: { $ref: getSchemaPath(BinaryPositionResponseDto) } } })
   @RequireAdminPermission("binary.view")
   getBinaryPositions() {
     return this.adminService.getBinaryPositions();
@@ -1426,6 +1432,18 @@ export class AdminController {
   }
 
   @Post("binary/global-config")
+  @ApiConflictResponse({
+    description: "The reviewed global Binary configuration version is stale.",
+    schema: {
+      type: "object",
+      required: ["statusCode", "code", "message"],
+      properties: {
+        statusCode: { type: "integer", enum: [409] },
+        code: { type: "string", enum: ["BINARY_GLOBAL_CONFIGURATION_STALE"] },
+        message: { type: "string" },
+      },
+    },
+  })
   @RequireAdminPermission("binary.edit")
   updateBinaryGlobalConfiguration(
     @Body() body: UpdateBinaryGlobalConfigurationDto,

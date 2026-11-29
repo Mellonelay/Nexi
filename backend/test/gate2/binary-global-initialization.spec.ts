@@ -5,6 +5,8 @@ describe("Binary global policy initialization", () => {
   let db: Database.Database;
   let gateway: D1FinancialCommandGateway;
   const durations = [30, 60, 180, 280, 420];
+  const payoutRates = [0.4, 0.55, 0.65, 0.75, 0.85];
+  const pairs = Array.from({ length: 53 }, (_, index) => `ASSET${String(index + 1).padStart(3, "0")}USDT`);
 
   beforeEach(() => {
     db = new Database(":memory:");
@@ -35,14 +37,14 @@ describe("Binary global policy initialization", () => {
     const insert = db.prepare(`
       INSERT INTO Gate2BinaryConfiguration VALUES (?, ?, ?, ?, '0', ?, ?, 0, 1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `);
-    for (const pair of ["BTCUSDT", "ETHUSDT"]) {
+    for (const pair of pairs) {
       for (const duration of durations) {
         insert.run(
           pair + duration,
           pair,
           duration,
-          pair === "BTCUSDT" ? "0.75" : "0.90",
-          pair === "BTCUSDT" ? "1" : "2",
+          String(payoutRates[durations.indexOf(duration)]),
+          pair === pairs[0] ? "1" : "2",
           "1000",
         );
       }
@@ -77,11 +79,12 @@ describe("Binary global policy initialization", () => {
 
   function command(key = "global-init-123") {
     return {
+      expectedVersion: 0,
       minStake: "5.25",
       maxStake: "500",
       durations: durations.map((durationSeconds, index) => ({
         durationSeconds,
-        payoutRate: 0.8 + index * 0.01,
+        payoutRate: payoutRates[index],
         enabled: durationSeconds !== 60,
       })),
       adminId: "admin-1",
@@ -120,29 +123,70 @@ describe("Binary global policy initialization", () => {
     await expect(
       gateway.updateBinaryGlobalConfiguration(input),
     ).resolves.toEqual({ ...saved, replayed: true });
+
+    const updated: any = await gateway.updateBinaryGlobalConfiguration({
+      ...input,
+      expectedVersion: 1,
+      idempotencyKey: "global-update-456",
+    });
+    expect(updated).toEqual(expect.objectContaining({ version: 2, replayed: false }));
+    await expect(
+      gateway.updateBinaryGlobalConfiguration({
+        ...input,
+        expectedVersion: 1,
+        idempotencyKey: "global-update-456",
+      }),
+    ).resolves.toEqual({ ...updated, replayed: true });
+    expect(
+      db.prepare(`SELECT value FROM SystemConfig WHERE key='gate2.binary.globalPolicy'`).get(),
+    ).toEqual({ value: expect.stringContaining('"version":2') });
+    const competingUpdates = await Promise.allSettled([
+      gateway.updateBinaryGlobalConfiguration({
+        ...input,
+        expectedVersion: 2,
+        idempotencyKey: "global-competing-a",
+      }),
+      gateway.updateBinaryGlobalConfiguration({
+        ...input,
+        expectedVersion: 2,
+        idempotencyKey: "global-competing-b",
+      }),
+    ]);
+    expect(competingUpdates.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(competingUpdates.filter((result) => result.status === "rejected")).toHaveLength(1);
     await expect(
       gateway.updateBinaryGlobalConfiguration({ ...input, minStake: "6" }),
     ).rejects.toThrow();
+    await expect(
+      gateway.updateBinaryGlobalConfiguration({ ...input, expectedVersion: 1 }),
+    ).rejects.toThrow("idempotency key was already used");
+    await expect(
+      gateway.updateBinaryGlobalConfiguration({
+        ...input,
+        idempotencyKey: "stale-policy-456",
+        minStake: "7",
+      }),
+    ).rejects.toThrow("Binary global configuration changed");
 
     const historical: any = await gateway.getBinaryConfiguration(
-      "BTCUSDT",
+      pairs[0],
       60,
       1,
     );
     expect(historical).toEqual(
       expect.objectContaining({
-        payoutRate: "0.75",
+        payoutRate: "0.55",
         minStake: "1",
         version: 1,
         enabled: 1,
       }),
     );
-    const current: any = await gateway.getBinaryConfiguration("BTCUSDT", 60);
+    const current: any = await gateway.getBinaryConfiguration(pairs[0], 60);
     expect(current).toEqual(
-      expect.objectContaining({ version: 2, enabled: false, minStake: "5.25" }),
+      expect.objectContaining({ version: 3, enabled: false, minStake: "5.25" }),
     );
     const rows: any[] = await gateway.listBinaryConfigurations();
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(53 * durations.length);
     expect(
       rows
         .filter((row) => row.durationSeconds === 60)
@@ -151,12 +195,27 @@ describe("Binary global policy initialization", () => {
     expect(
       rows.every((row) => row.minStake === "5.25" && row.maxStake === "500"),
     ).toBe(true);
+    for (const [index, rate] of payoutRates.entries()) {
+      expect(rows.filter((row) => row.durationSeconds === durations[index])
+        .every((row) => row.payoutRate === String(rate))).toBe(true);
+    }
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get(),
-    ).toEqual({ n: 20 });
+    ).toEqual({ n: 53 * durations.length * 3 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM EventOutbox").get()).toEqual({
-      n: 1,
+      n: 3,
     });
+  });
+
+  it("rolls back all 268 statements on a late outbox failure at 53-pair scale", async () => {
+    db.exec(`CREATE TRIGGER reject_binary_config_outbox BEFORE INSERT ON EventOutbox
+      WHEN NEW.eventType='BINARY_GLOBAL_CONFIGURATION_UPDATED'
+      BEGIN SELECT RAISE(ABORT, 'injected outbox failure'); END;`);
+    await expect(gateway.updateBinaryGlobalConfiguration(command("global-rollback-268"))).rejects.toThrow();
+    expect(db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get()).toEqual({ n: 53 * durations.length });
+    expect(db.prepare("SELECT COUNT(DISTINCT version) AS n FROM Gate2BinaryConfiguration").get()).toEqual({ n: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM AdminAuditLog").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM EventOutbox").get()).toEqual({ n: 0 });
   });
 
   it("rejects missing durations and rolls back competing first writes", async () => {
@@ -178,9 +237,13 @@ describe("Binary global policy initialization", () => {
     expect(
       results.filter((result) => result.status === "fulfilled"),
     ).toHaveLength(1);
+    const rejected = results.filter((result) => result.status === "rejected");
+    expect(rejected).toHaveLength(1);
+    expect(String((rejected[0] as PromiseRejectedResult).reason?.message))
+      .toContain("Binary global configuration changed");
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get(),
-    ).toEqual({ n: 20 });
+    ).toEqual({ n: 53 * durations.length * 2 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM AdminAuditLog").get()).toEqual(
       { n: 1 },
     );

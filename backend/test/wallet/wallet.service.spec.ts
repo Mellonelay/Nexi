@@ -4,6 +4,7 @@ import { WalletService } from "../../src/wallet/wallet.service";
 const walletAccountsByScope = [
   { asset: "USDT", scope: "MAIN", available: "10.25", locked: "1.75", status: "ACTIVE" },
   { asset: "USDT", scope: "MARGIN", available: "60", locked: "0", status: "ACTIVE" },
+  { asset: "USDT", scope: "BINARY", available: "5", locked: "1", syntheticAvailable: "3", syntheticLocked: "0.25", status: "ACTIVE" },
 ];
 
 describe("WalletService D1 read authority", () => {
@@ -147,6 +148,7 @@ describe("WalletService D1 read authority", () => {
         scopes: {
           MAIN: { available: "10.25", locked: "1.75", total: "12", state: "ACTIVE", accountExists: true },
           MARGIN: { available: "60", locked: "0", total: "60", state: "ACTIVE", accountExists: true },
+          BINARY: { available: "5", locked: "1", total: "6", state: "ACTIVE", accountExists: true, standardAvailable: "2", standardLocked: "0.75", syntheticAvailable: "3", syntheticLocked: "0.25" },
         },
       }],
     });

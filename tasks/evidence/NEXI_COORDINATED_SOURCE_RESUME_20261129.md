@@ -1,0 +1,9 @@
+# Controller correction — 2026-11-29
+
+TASK: NEXI-FC-20261129; restore established native Work plan/TODO workflow and remove manufactured fixed-bankroll prerequisite.
+SOURCE: Canonical VM main HEAD 2813a0cbe4ef6eae46099f3e951055eb62d992dd. Existing candidate was observed with 14 modified tracked files and two new test files. Work context rev7 (previous inspection). No new application source changes authorized by this planning receipt.
+KNOWLEDGE: Existing Admin balance correction is documented in docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md J03 and Admin/docs/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md. Actual source: Admin/src/routes/users.tsx:1384–1435, Admin/src/admin/data/nexi-api-provider.ts:2920, backend/src/admin/admin.controller.ts:566, backend/src/admin/admin.service.ts:1344 (locators at inspected candidate). POST /admin/financial-corrections accepts operator-selected amount, asset, scope including BINARY, direction, reason and idempotency key. This is an existing modeled-funding workflow, not evidence of synthetic non-withdrawability.
+METHOD: Resume previous native task plan/TODO/checkpoint workflow; no re-bootstrap. Fixed bankroll/automatic initial allocation is not an approved prerequisite. Preserve existing research-only modeled funding workflow and prove synthetic provenance/non-withdrawability using existing financial authority. Do not create another deployment or Ledger engine. Current eligibility is not yet reconciled.
+LANES: R0 coordinator, W1 Backend, W2 Admin, W3 Public, R1 independent review. See tasks/plan.md for dependencies and ownership.
+PROOF: Planning only. Existing source edits are not verified. Historical acceptance remains unchanged. No app tests, builds, live financial actions or deployments in this correction.
+NEXT: Work resumes current candidate, registers native tasks if callable, completes FC01–FC08, then requests Controller source-closure review. Keep source-first release gate.

@@ -22,7 +22,7 @@ import type {
   WithdrawalProcessingState,
   WithdrawalRiskState,
 } from "@/admin/types";
-import { ShieldCheck, ShieldX, Send, CheckCircle2, XCircle, Search } from "lucide-react";
+import { ShieldCheck, ShieldX, XCircle, Search } from "lucide-react";
 
 export const Route = createFileRoute("/withdrawals")({ component: Page });
 
@@ -30,8 +30,6 @@ type PendingAction =
   | { kind: "approve"; row: Withdrawal }
   | { kind: "reject"; row: Withdrawal }
   | { kind: "review"; row: Withdrawal }
-  | { kind: "processing"; row: Withdrawal }
-  | { kind: "completed"; row: Withdrawal }
   | { kind: "failed"; row: Withdrawal };
 
 function Page() {
@@ -405,7 +403,7 @@ function DetailActions({
     canApprove && (approval === "pending_review" || approval === "additional_review");
   const canDecide =
     canApprove && (approval === "pending_review" || approval === "additional_review");
-  const canProcess =
+  const canFail =
     canApprove &&
     approval === "approved" &&
     processing !== "completed" &&
@@ -443,34 +441,15 @@ function DetailActions({
           </Button>
         </>
       ) : null}
-      {canProcess ? (
-        <>
-          {processing !== "processing" && processing !== "broadcast" ? (
-            <Button
-              variant="outline"
-              size="sm"
-              data-testid="wd-detail-processing"
-              onClick={() => onAct({ kind: "processing", row })}
-            >
-              <Send className="mr-1 h-3.5 w-3.5" /> Mark processing
-            </Button>
-          ) : null}
-          <Button
-            size="sm"
-            data-testid="wd-detail-completed"
-            onClick={() => onAct({ kind: "completed", row })}
-          >
-            <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Mark completed
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            data-testid="wd-detail-failed"
-            onClick={() => onAct({ kind: "failed", row })}
-          >
-            <XCircle className="mr-1 h-3.5 w-3.5" /> Mark failed
-          </Button>
-        </>
+      {canFail ? (
+        <Button
+          variant="destructive"
+          size="sm"
+          data-testid="wd-detail-failed"
+          onClick={() => onAct({ kind: "failed", row })}
+        >
+          <XCircle className="mr-1 h-3.5 w-3.5" /> Mark failed
+        </Button>
       ) : null}
     </>
   );
@@ -547,37 +526,6 @@ function ActionDialog({
       ),
       proposed: <StatusBadge tone="warning">additional review</StatusBadge>,
       onConfirm: (reason) => provider.requestWithdrawalReview(row.id, ctx(session, reason)),
-    },
-    processing: {
-      title: "Mark as processing",
-      description: "Transitions the approved withdrawal to processing (pre-broadcast).",
-      actionName: "withdrawals.mark_processing",
-      submitLabel: "Mark processing",
-      successMessage: "Marked processing",
-      current: (
-        <StatusBadge tone={processingTone(row.processingState)}>
-          {row.processingState ?? "—"}
-        </StatusBadge>
-      ),
-      proposed: <StatusBadge tone="info">processing</StatusBadge>,
-      onConfirm: (reason) =>
-        provider.setWithdrawalProcessing(row.id, "processing", ctx(session, reason)),
-    },
-    completed: {
-      title: "Mark as completed",
-      description:
-        "Records the provider-reported completed state after broadcast and confirmation.",
-      actionName: "withdrawals.mark_completed",
-      submitLabel: "Mark completed",
-      successMessage: "Marked completed",
-      current: (
-        <StatusBadge tone={processingTone(row.processingState)}>
-          {row.processingState ?? "—"}
-        </StatusBadge>
-      ),
-      proposed: <StatusBadge tone="success">completed</StatusBadge>,
-      onConfirm: (reason) =>
-        provider.setWithdrawalProcessing(row.id, "completed", ctx(session, reason)),
     },
     failed: {
       title: "Mark as failed",

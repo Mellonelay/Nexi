@@ -1,5 +1,6 @@
 'use client';
 
+import { standardBinaryBalance } from './balance-partitions.mjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock3, History, RefreshCw, WalletCards } from 'lucide-react';
@@ -22,8 +23,8 @@ import walletAdaptive from './wallet-adaptive.module.css';
 type Tab = 'Overview' | 'Funding' | 'Spot' | 'Margin' | 'Binary' | 'Finance';
 type Action = 'Deposit' | 'Withdraw' | 'Transfer' | 'Convert';
 type Category = 'All' | AssetCategory;
-type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
-type Activity = { id: string; type: unknown; asset: unknown; amount: unknown; status: unknown; createdAt: unknown };
+type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; syntheticAvailable?: string | null; syntheticLocked?: string | null; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
+type Activity = { id: string; type: unknown; asset: unknown; amount: unknown; status: unknown; createdAt: unknown; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string };
 
 const tabs: Tab[] = ['Overview', 'Funding', 'Spot', 'Margin', 'Binary', 'Finance'];
 const assetCategories: Category[] = ['All', 'Crypto', 'Stocks', 'Metals', 'Forex'];
@@ -85,6 +86,11 @@ function sumDecimalStrings(values: unknown[]): string {
   return fraction ? `${whole}.${fraction}` : String(whole);
 }
 
+function optionalSubset(balances: Record<string, unknown>[], field: 'syntheticAvailable' | 'syntheticLocked'): string | null {
+  if (!balances.length || balances.some((balance) => typeof balance[field] !== 'string' || !/^[0-9]+(?:\.[0-9]+)?$/.test(balance[field] as string))) return null;
+  return sumDecimalStrings(balances.map((balance) => balance[field]));
+}
+
 function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
   const root = record(payload);
   const source = Array.isArray(root.assets) ? root.assets : [];
@@ -95,22 +101,44 @@ function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
     const symbol = String(asset.asset ?? '').trim().toUpperCase();
     if (!symbol) return [];
     const scopes = record(asset.scopes);
-    const balances = (targetScope ? [scopes[targetScope]] : Object.values(scopes))
-      .filter(Boolean).map(record).filter((balance) => balance.accountExists === true);
+    let scopedBalances = (targetScope ? [[targetScope, scopes[targetScope]] as const] : Object.entries(scopes))
+      .filter((entry): entry is readonly [string, Record<string, unknown>] => Boolean(entry[1]))
+      .map(([scope, balance]) => [scope, record(balance)] as const)
+      .filter(([, balance]) => balance.accountExists === true);
+    // Overview totals represent ordinary portfolio value. If an older API
+    // projection cannot split the BINARY partition, exclude that scope instead
+    // of accidentally valuing modeled research funds as withdrawable wealth.
+    if (selectedTab === 'Overview') {
+      scopedBalances = scopedBalances.filter(([scope, balance]) =>
+        scope !== 'BINARY' || standardBinaryBalance(balance) !== null,
+      );
+    }
+    const balances = scopedBalances.map(([, balance]) => balance);
     const currencyCatalogEntry = supported.has(symbol);
     if (!balances.length && !(selectedTab === 'Overview' && currencyCatalogEntry)) return [];
-    const available = balances.length ? sumDecimalStrings(balances.map((balance) => balance.available)) : null;
-    const locked = balances.length ? sumDecimalStrings(balances.map((balance) => balance.locked)) : null;
-    const total = balances.length ? sumDecimalStrings(balances.map((balance) => balance.total)) : null;
+    const ordinaryAvailable = scopedBalances.map(([scope, balance]) =>
+      selectedTab === 'Overview' && scope === 'BINARY'
+        ? standardBinaryBalance(balance)!.available
+        : balance.available,
+    );
+    const ordinaryLocked = scopedBalances.map(([scope, balance]) =>
+      selectedTab === 'Overview' && scope === 'BINARY'
+        ? standardBinaryBalance(balance)!.locked
+        : balance.locked,
+    );
+    const available = balances.length ? sumDecimalStrings(ordinaryAvailable) : null;
+    const locked = balances.length ? sumDecimalStrings(ordinaryLocked) : null;
+    const total = balances.length ? sumDecimalStrings([...ordinaryAvailable, ...ordinaryLocked]) : null;
+    const syntheticAvailable = targetScope === 'BINARY' ? optionalSubset(balances, 'syntheticAvailable') : null;
+    const syntheticLocked = targetScope === 'BINARY' ? optionalSubset(balances, 'syntheticLocked') : null;
     return [{
       name: symbol,
       displayName: String(asset.name ?? symbol),
       iconUrl: typeof asset.logo === 'string' ? asset.logo : null,
-      available, locked, total, accountExists: balances.length > 0, category: assetMeta(symbol)?.category ?? (symbol === 'USDT' ? 'Crypto' : undefined),
+      available, locked, total, syntheticAvailable, syntheticLocked, accountExists: balances.length > 0, category: assetMeta(symbol)?.category ?? (symbol === 'USDT' ? 'Crypto' : undefined),
     }];
   });
 }
-
 type PortfolioValuation = { available: string; locked: string; total: string; state: 'LIVE' | 'STALE' | 'UNAVAILABLE'; unpriced: number };
 type WalletQuote = ReturnType<typeof useMarketData>['marketPairs'][number];
 type DepositDestination = { asset?: unknown; network?: unknown; networkName?: unknown; depositAddressId?: unknown; address?: unknown };
@@ -222,7 +250,27 @@ function readActivities(payload: unknown): Activity[] {
     const item = record(value);
     const id = item.activityId ?? item.id;
     if (!isActivityIdentifier(id)) return [];
-    return [{ id, type: item.type, asset: item.asset, amount: item.amount, status: item.status, createdAt: item.createdAt }];
+    let details: Record<string, unknown> = {};
+    if (typeof item.details === 'string') {
+      try { details = record(JSON.parse(item.details)); } catch { details = {}; }
+    } else {
+      details = record(item.details);
+    }
+    const isBinarySettlement = item.type === 'BINARY_SETTLEMENT' || item.type === 'BINARY_PAYOUT';
+    const fundingProvenance = isBinarySettlement
+      && ['STANDARD', 'MIXED', 'SYNTHETIC'].includes(String(details.fundingProvenance))
+      ? details.fundingProvenance as Activity['fundingProvenance']
+      : undefined;
+    const simulatedOutcome = fundingProvenance === 'SYNTHETIC' && details.simulatedOutcome === true;
+    const simulationMode = simulatedOutcome && typeof details.simulationMode === 'string'
+      && ['normal', 'forced_win', 'forced_loss'].includes(details.simulationMode)
+      ? details.simulationMode
+      : undefined;
+    return [{
+      id, type: item.type, asset: item.asset, amount: item.amount, status: item.status, createdAt: item.createdAt,
+      ...(fundingProvenance ? { fundingProvenance, syntheticStake: typeof details.syntheticStake === 'string' ? details.syntheticStake : undefined } : {}),
+      ...(simulatedOutcome ? { simulatedOutcome: true, ...(simulationMode ? { simulationMode } : {}) } : {}),
+    }];
   });
   if (activities.length !== source.length) throw new Error('Wallet activity rows are missing their Activity identifier.');
   return activities;
@@ -317,6 +365,17 @@ function WalletActivityHistory({ state, activities }: { state: ReadState; activi
                       <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#8C8299]">
                         <LocalDateTime value={timestamp} format="activity" />
                       </time>
+                      {(item.fundingProvenance || item.simulatedOutcome) && (
+                        <p className="mt-1 text-xs text-[#CFC4FF]">
+                          {item.simulatedOutcome
+                            ? 'Simulated research outcome · synthetic funds'
+                            : item.fundingProvenance === 'SYNTHETIC'
+                              ? 'Synthetic research funds'
+                              : item.fundingProvenance === 'MIXED'
+                                ? 'Mixed funding · includes synthetic funds'
+                                : 'Standard funds'}
+                        </p>
+                      )}
                     </div>
                     <WalletQuantity value={item.amount} unit={text(item.asset) === '—' ? undefined : text(item.asset)} className="break-normal text-sm font-semibold text-[#F2ECFA] sm:justify-self-end sm:text-right" />
                   </div>
@@ -387,10 +446,18 @@ function useWalletAuthority() {
     void loadWallet();
     const onFocus = () => { if (document.visibilityState === 'visible') void loadWallet(); };
     const onVisible = () => { if (document.visibilityState === 'visible') void loadWallet(); };
+    const onWalletAuthorityChanged = () => { void loadWallet(); };
+    const refreshWhenOnline = () => { if (document.visibilityState === 'visible') void loadWallet(); };
+    const timer = window.setInterval(refreshWhenOnline, 15_000);
+    window.addEventListener('nexi:wallet-authority-changed', onWalletAuthorityChanged);
     window.addEventListener('focus', onFocus);
+    window.addEventListener('online', refreshWhenOnline);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
+      window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', refreshWhenOnline);
+      window.removeEventListener('nexi:wallet-authority-changed', onWalletAuthorityChanged);
       document.removeEventListener('visibilitychange', onVisible);
       ++loadSequence.current;
     };
@@ -488,15 +555,17 @@ function WalletAssetRow({ item, tab }: { item: WalletAsset; tab: Tab }) {
         </span>
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetAvailable}>
-        <span className="block text-[11px] leading-4 text-[#8C8299] lg:hidden">Available</span>
+        <span className="block text-[11px] leading-4 text-[#8C8299] lg:hidden">{tab === 'Binary' ? 'Available (aggregate)' : 'Available'}</span>
         {hasBalance ? <WalletQuantity value={item.available} className="text-sm text-[#D9D1E4]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
+        {tab === 'Binary' && item.syntheticAvailable !== null && item.syntheticAvailable !== undefined && !/^0+([.]0+)?$/.test(item.syntheticAvailable) && <span className="mt-1 block text-xs text-[#48C0CC]">Synthetic research: {formatWalletDisplayQuantity(item.syntheticAvailable)} {item.name}</span>}
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetLocked}>
-        <span className="block text-[11px] leading-4 text-[#8C8299] lg:hidden">{tab === 'Finance' ? 'Committed' : 'Locked'}</span>
+        <span className="block text-[11px] leading-4 text-[#8C8299] lg:hidden">{tab === 'Finance' ? 'Committed' : tab === 'Binary' ? 'Locked (aggregate)' : 'Locked'}</span>
         {hasBalance ? <WalletQuantity value={item.locked} className="text-sm text-[#D9D1E4]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
+        {tab === 'Binary' && item.syntheticLocked !== null && item.syntheticLocked !== undefined && !/^0+([.]0+)?$/.test(item.syntheticLocked) && <span className="mt-1 block text-xs text-[#48C0CC]">Synthetic research: {formatWalletDisplayQuantity(item.syntheticLocked)} {item.name}</span>}
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetTotal}>
-        <span className="block text-[11px] leading-4 text-[#8C8299] lg:hidden">Total</span>
+        <span className="block text-[11px] leading-4 text-[#8C8299] lg:hidden">{tab === 'Binary' ? 'Total (aggregate)' : 'Total'}</span>
         {hasBalance ? <WalletQuantity value={item.total} unit={symbol} className="text-sm font-semibold leading-5 text-[#F5F7FB] lg:justify-end" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
       </div>
     </div>
@@ -587,7 +656,7 @@ function WalletAssets({ tab, category, onCategoryChange, state, userId, error, v
       ) : (
         <div className="mt-3 min-w-0">
           <div className="hidden grid-cols-[minmax(0,1fr)_repeat(3,minmax(7rem,auto))] gap-3 bg-[#171022] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#8C8299] lg:grid">
-            <span>Asset</span><span className="text-right">Available</span><span className="text-right">{tab === 'Finance' ? 'Committed' : 'Locked'}</span><span className="text-right">Total</span>
+            <span>Asset</span><span className="text-right">{tab === 'Binary' ? 'Available (aggregate)' : 'Available'}</span><span className="text-right">{tab === 'Finance' ? 'Committed' : tab === 'Binary' ? 'Locked (aggregate)' : 'Locked'}</span><span className="text-right">{tab === 'Binary' ? 'Total (aggregate)' : 'Total'}</span>
           </div>
           <div className="mt-1.5 space-y-1.5">{visibleAssets.map((item) => <WalletAssetRow key={item.name} item={item} tab={tab} />)}</div>
         </div>
@@ -632,6 +701,17 @@ export default function WalletPage() {
   }, [optionsReturn, userId, state]);
 
   const root = record(payload);
+  const binaryStandardAvailableByAsset = useMemo(() => {
+    const assets = Array.isArray(root.assets) ? root.assets : [];
+    return Object.fromEntries(assets.flatMap((value) => {
+      const asset = record(value);
+      const symbol = typeof asset.asset === 'string' ? asset.asset.trim().toUpperCase() : '';
+      if (!symbol) return [];
+      const scopes = record(asset.scopes);
+      const ordinary = standardBinaryBalance(record(scopes.BINARY));
+      return [[symbol, ordinary?.available ?? null]];
+    })) as Record<string, string | null>;
+  }, [payload]);
   const allMarketPairs = useMemo(() => [...marketPairs, ...metal, ...shares, ...forex], [marketPairs, metal, shares, forex]);
   const marketCatalogRows = useMemo(() => !marketLoading && !marketError ? allMarketPairs.filter((item) => item.source !== 'fallback') : [], [allMarketPairs, marketLoading, marketError]);
   const supportedUsdt = Array.isArray(root.currencies) && root.currencies.some((value) => String(value).trim().toUpperCase() === 'USDT');
@@ -731,7 +811,7 @@ export default function WalletPage() {
       </div></section>
       <DepositModal isOpen={action === 'Deposit'} onClose={() => setAction(null)} currencies={currencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
       <WithdrawModal isOpen={action === 'Withdraw'} onClose={() => setAction(null)} currencies={currencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
-      <TransferModal isOpen={action === 'Transfer'} onClose={() => setAction(null)} currencies={transferCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} initialDestinationScope={optionsReturn ? 'BINARY' : undefined} onCompleted={loadWallet} />
+      <TransferModal isOpen={action === 'Transfer'} onClose={() => setAction(null)} currencies={transferCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} binaryStandardAvailableByAsset={binaryStandardAvailableByAsset} initialDestinationScope={optionsReturn ? 'BINARY' : undefined} onCompleted={loadWallet} />
       <ConvertModal isOpen={action === 'Convert'} onClose={() => setAction(null)} eligiblePairs={conversionPairs} fundingBalances={fundingBalances} walletReadState={state} eligibilityStatus={conversionPairState} onRetryEligibility={() => setConversionRefreshKey((current) => current + 1)} selectedCurrency={currency} onCompleted={loadWallet} />
     </WalletDashboardLayout>
   </PageShell>;

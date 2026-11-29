@@ -33,11 +33,23 @@ type BinaryTab = 'TRADE' | 'ACTIVE' | 'HISTORY';
 
 type BinaryConfiguration = {
   pair: string;
+  version: number;
   durationSeconds: number;
   payoutRate: number | string;
   minStake: number | string;
   maxStake: number | string;
   enabled: boolean;
+};
+
+type ReviewedBinaryTerms = {
+  pair: string;
+  direction: Direction;
+  stake: string;
+  durationSeconds: number;
+  payoutRate: number;
+  potentialReturn: number;
+  configurationVersion: number;
+  referencePrice: number;
 };
 
 type BinaryPosition = {
@@ -56,6 +68,8 @@ type BinaryPosition = {
   referenceId: string | null;
   side: 'CALL' | 'PUT' | 'UNKNOWN';
   sandboxSimulation?: unknown;
+  fundingProvenance: 'STANDARD' | 'SYNTHETIC' | 'MIXED';
+  syntheticStake: string | null;
 };
 
 const toPositive = (value: unknown) => {
@@ -112,6 +126,8 @@ const normalizePosition = (value: unknown): BinaryPosition | null => {
     direction: ['SHORT', 'PUT', 'DOWN'].includes(rawSide) ? 'SHORT' : ['LONG', 'CALL', 'UP'].includes(rawSide) ? 'LONG' : 'UNKNOWN',
     side: ['SHORT', 'PUT', 'DOWN'].includes(rawSide) ? 'PUT' : ['LONG', 'CALL', 'UP'].includes(rawSide) ? 'CALL' : 'UNKNOWN',
     sandboxSimulation: row.sandboxSimulation,
+    fundingProvenance: row.fundingProvenance === 'SYNTHETIC' || row.fundingProvenance === 'MIXED' ? row.fundingProvenance : 'STANDARD',
+    syntheticStake: financialDecimal(row.syntheticStake),
     amount: financialDecimal(row.amount ?? row.stake),
     entryPrice: financialDecimal(row.entryPrice),
     closePrice: financialDecimal(row.closePrice ?? row.resultPrice ?? row.expiryPrice),
@@ -151,7 +167,7 @@ function reconcileActivePositions(snapshot: BinaryPosition[], previous: BinaryPo
 
 type OptionWalletBalance =
   | { state: 'UNAUTHENTICATED' | 'LOADING' | 'UNSUPPORTED' | 'MISSING_ACCOUNT' | 'ERROR' }
-  | { state: 'ZERO' | 'POSITIVE'; available: string };
+  | { state: 'ZERO' | 'POSITIVE'; available: string; syntheticAvailable?: string };
 
 function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'UNAUTHENTICATED') return 'Sign in to trade';
@@ -160,9 +176,12 @@ function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'MISSING_ACCOUNT') return 'Options account not opened';
   if (balance.state === 'ERROR') return 'Balance request failed';
   if (balance.state === 'ZERO' || balance.state === 'POSITIVE') {
-    return balance.state === 'ZERO'
-      ? balance.available + ' USDT · no available funds'
-      : balance.available + ' USDT available';
+    const aggregate = balance.state === 'ZERO'
+      ? balance.available + ' USDT total available'
+      : balance.available + ' USDT total available';
+    return balance.syntheticAvailable === undefined
+      ? aggregate
+      : aggregate + ' · ' + balance.syntheticAvailable + ' USDT synthetic research';
   }
   return 'Balance unavailable';
 }
@@ -177,11 +196,15 @@ function readOptionWalletBalance(payload: unknown): OptionWalletBalance {
   if (!usdt?.scopes || typeof usdt.scopes !== 'object') return { state: 'MISSING_ACCOUNT' };
   const options = (usdt.scopes as Record<string, unknown>).BINARY;
   if (!options || typeof options !== 'object') return { state: 'MISSING_ACCOUNT' };
-  const account = options as { accountExists?: unknown; state?: unknown; available?: unknown };
+  const account = options as { accountExists?: unknown; state?: unknown; available?: unknown; syntheticAvailable?: unknown };
   if (account.accountExists !== true) return { state: 'MISSING_ACCOUNT' };
   if (String(account.state).toUpperCase() !== 'ACTIVE') return { state: 'UNSUPPORTED' };
   if (typeof account.available !== 'string' || !/^[0-9]+([.][0-9]+)?$/.test(account.available)) return { state: 'ERROR' };
-  return /^0+([.]0+)?$/.test(account.available) ? { state: 'ZERO', available: account.available } : { state: 'POSITIVE', available: account.available };
+  const syntheticAvailable = typeof account.syntheticAvailable === 'string' && /^[0-9]+([.][0-9]+)?$/.test(account.syntheticAvailable)
+    ? account.syntheticAvailable : undefined;
+  return /^0+([.]0+)?$/.test(account.available)
+    ? { state: 'ZERO', available: account.available, syntheticAvailable }
+    : { state: 'POSITIVE', available: account.available, syntheticAvailable };
 }
 
 const FINAL_BINARY_STATES = new Set<BinaryPositionState>(['WIN', 'LOSS', 'ERROR']);
@@ -247,6 +270,7 @@ export default function BinaryPage() {
   const [now, setNow] = useState(Date.now);
   const [binaryConfigurations, setBinaryConfigurations] = useState<BinaryConfiguration[]>([]);
   const [binaryDurations, setBinaryDurations] = useState<number[]>([]);
+  const [reviewedTerms, setReviewedTerms] = useState<ReviewedBinaryTerms | null>(null);
   const submissionLock = useRef(false);
   const pendingBinaryIntent = useRef<PendingIntentKey | null>(null);
   const [renderTrackedPositionId, setRenderTrackedPositionId] = useState<string | null>(null);
@@ -257,6 +281,8 @@ export default function BinaryPage() {
   };
   const terminalPositionIds = useRef<Set<string>>(new Set());
   const positionSnapshotRequest = useRef(0);
+  const walletBalanceRefreshRef = useRef<() => void>(() => undefined);
+  const binaryConfigurationRefreshRef = useRef<() => void>(() => undefined);
   const positionSocketRevision = useRef(0);
   const latestPositionEventRevision = useRef<Map<string, number>>(new Map());
   const chartPairRef = useRef(normalizedPair);
@@ -277,6 +303,7 @@ export default function BinaryPage() {
     setTab('TRADE');
     setState('DRAFT');
     setConfirmationOpen(false);
+    setReviewedTerms(null);
     setFundingOpen(false);
     // Position collections are principal-scoped, not route-scoped. Keep the loaded
     // history when pair or funding-return query parameters change.
@@ -299,6 +326,7 @@ export default function BinaryPage() {
         setSelectedChartTradeId(null);
         setOptionWalletBalanceResult(null);
         setConfirmationOpen(false);
+        setReviewedTerms(null);
         setFundingOpen(false);
         setState('DRAFT');
         const stored = next ? readPendingEconomicIntent('binary-position', next) : null;
@@ -343,12 +371,14 @@ export default function BinaryPage() {
         });
       });
     };
-    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    walletBalanceRefreshRef.current = refresh;
+    const onVisible = () => { if (document.visibilityState === 'visible') { refresh(); binaryConfigurationRefreshRef.current(); } };
     refresh();
     window.addEventListener('focus', onVisible);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      walletBalanceRefreshRef.current = () => undefined;
       window.removeEventListener('focus', onVisible);
       document.removeEventListener('visibilitychange', onVisible);
     };
@@ -367,6 +397,8 @@ export default function BinaryPage() {
       reconnectionDelayMax: 8_000,
     });
     const handleReconnect = () => {
+      walletBalanceRefreshRef.current();
+      binaryConfigurationRefreshRef.current();
       const snapshotRequest = ++positionSnapshotRequest.current;
       const startedAtEventRevision = positionSocketRevision.current;
       // Resnapshot even on first socket connect: REST may have completed
@@ -433,6 +465,8 @@ export default function BinaryPage() {
           setFeedback('Your position is confirmed. Check its status before placing another order.');
         }
       }
+      walletBalanceRefreshRef.current();
+      window.dispatchEvent(new Event('nexi:wallet-authority-changed'));
       const isTrackedPosition = trackedPositionIdRef.current === position.id;
       if (FINAL_BINARY_STATES.has(position.status)) {
         terminalPositionIds.current.add(position.id);
@@ -455,14 +489,21 @@ export default function BinaryPage() {
       if (disposed || sessionPrincipalId() !== userId) return;
       setState((current) => INTERRUPTIBLE_BINARY_STATES.has(current) ? 'CONNECTION_LOST' : current);
     };
+    const handleVisible = () => {
+      if (!disposed && document.visibilityState === 'visible') handleReconnect();
+    };
     socket.on('connect', handleReconnect);
     socket.on('binary_position_update', handlePositionUpdate);
+    window.addEventListener('focus', handleVisible);
+    document.addEventListener('visibilitychange', handleVisible);
     socket.on('disconnect', handleConnectionLoss);
     socket.on('connect_error', handleConnectionLoss);
     return () => {
       disposed = true;
       socket.off('connect', handleReconnect);
       socket.off('binary_position_update', handlePositionUpdate);
+      window.removeEventListener('focus', handleVisible);
+      document.removeEventListener('visibilitychange', handleVisible);
       socket.off('disconnect', handleConnectionLoss);
       socket.off('connect_error', handleConnectionLoss);
       socket.disconnect();
@@ -471,22 +512,36 @@ export default function BinaryPage() {
 
   useEffect(() => {
     let cancelled = false;
-    api.get('/binary/config').then((response) => {
-      if (cancelled) return;
-      const configurations = Array.isArray(response.data?.configurations) ? response.data.configurations : [];
-      const durations = Array.isArray(response.data?.durations)
-        ? response.data.durations.map(Number).filter((value: number) => Number.isInteger(value) && value > 0)
-        : [];
-      setBinaryConfigurations(configurations);
-      setBinaryDurations(durations);
-    }).catch(() => {
-      if (!cancelled) {
-        setBinaryConfigurations([]);
-        setBinaryDurations([]);
-      }
-    });
-    return () => { cancelled = true; };
-  }, []);
+    let requestId = 0;
+    const refresh = () => {
+      const currentRequest = ++requestId;
+      api.get('/binary/config').then((response) => {
+        if (cancelled || currentRequest !== requestId || sessionPrincipalId() !== userId) return;
+        const configurations = Array.isArray(response.data?.configurations) ? response.data.configurations : [];
+        const durations = Array.isArray(response.data?.durations)
+          ? response.data.durations.map(Number).filter((value: number) => Number.isInteger(value) && value > 0)
+          : [];
+        setBinaryConfigurations(configurations);
+        setBinaryDurations(durations);
+      }).catch(() => {
+        if (!cancelled && currentRequest === requestId) {
+          setBinaryConfigurations([]);
+          setBinaryDurations([]);
+        }
+      });
+    };
+    binaryConfigurationRefreshRef.current = refresh;
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    refresh();
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      binaryConfigurationRefreshRef.current = () => undefined;
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [userId]);
 
   useEffect(() => {
     setSelectedResult(null);
@@ -560,6 +615,9 @@ export default function BinaryPage() {
   }, [durationOptions, duration]);
 
   const selectedDuration = durationOptions.find((item) => item.seconds === duration);
+  const selectedConfiguration = binaryConfigurations.find((item) => normalizePair(item.pair) === normalizedPair && item.durationSeconds === duration);
+  const selectedConfigurationVersion = Number(selectedConfiguration?.version);
+  const hasSelectedConfigurationVersion = Number.isInteger(selectedConfigurationVersion) && selectedConfigurationVersion > 0;
   const payoutRate = selectedDuration?.rate ?? null;
   const minimumStake = selectedDuration?.minimumAmount ?? null;
   const maximumStake = selectedDuration?.maximumAmount ?? null;
@@ -634,13 +692,16 @@ export default function BinaryPage() {
       setFundingOpen(true);
       return;
     }
-    if (ready) {
+    if (ready && hasSelectedConfigurationVersion) {
+      setReviewedTerms({ pair: normalizedPair, direction: nextDirection, stake: String(amount), durationSeconds: duration, payoutRate: payoutRate!, potentialReturn: potentialReturn!, configurationVersion: selectedConfigurationVersion, referencePrice: currentPrice! });
       setState('CONFIRMATION');
       setConfirmationOpen(true);
       return;
     }
     setState(currentPrice === null ? 'PRICE_STALE' : submissionConfigured ? 'DISABLED' : 'UNAVAILABLE');
-    setFeedback(!submissionConfigured
+    setFeedback(ready && !hasSelectedConfigurationVersion
+      ? 'Current Options terms are still loading. Wait for the terms to refresh before reviewing.'
+      : !submissionConfigured
       ? 'Options are unavailable right now.'
       : !userId
         ? 'Sign in to trade using the wallet control above.'
@@ -696,6 +757,8 @@ export default function BinaryPage() {
       } else if (!alreadySettled) {
         setState(recovered.status);
       }
+      walletBalanceRefreshRef.current();
+      window.dispatchEvent(new Event('nexi:wallet-authority-changed'));
       setFeedback('The submitted position was found in your account records.');
     }
   };
@@ -708,12 +771,20 @@ export default function BinaryPage() {
   }, [userId]);
 
   const submitPosition = async () => {
-    if (submissionLock.current || !ready || !userId || unknownBinaryIntentKey) return;
+    const terms = reviewedTerms;
+    if (submissionLock.current || !terms || !userId || unknownBinaryIntentKey) return;
+    const currentVersion = Number(selectedConfiguration?.version);
+    if (!Number.isInteger(currentVersion) || currentVersion !== terms.configurationVersion) {
+      setReviewedTerms(null); setConfirmationOpen(false); setState('DRAFT');
+      binaryConfigurationRefreshRef.current();
+      setFeedback('Options terms changed. Review the updated payout and return before submitting again.');
+      return;
+    }
     submissionLock.current = true;
     setState('SUBMITTING');
     let submittedKey: string | null = null;
     try {
-      const intent = { pair: normalizedPair, stake: String(amount), side: direction === 'LONG' ? 'CALL' : 'PUT', durationSeconds: duration };
+      const intent = { pair: terms.pair, stake: terms.stake, side: terms.direction === 'LONG' ? 'CALL' : 'PUT', durationSeconds: terms.durationSeconds, configurationVersion: terms.configurationVersion };
       pendingBinaryIntent.current = getIntentKey(pendingBinaryIntent.current, JSON.stringify([userId, intent]), 'binary');
       submittedKey = pendingBinaryIntent.current.key;
       if (!persistPendingEconomicIntent('binary-position', {
@@ -729,10 +800,11 @@ export default function BinaryPage() {
         return;
       }
       const response = await api.post('/binary/position', {
-        pair: normalizedPair,
-        stake: String(amount),
-        side: direction === 'LONG' ? 'CALL' : 'PUT',
-        durationSeconds: duration,
+        pair: terms.pair,
+        stake: terms.stake,
+        side: terms.direction === 'LONG' ? 'CALL' : 'PUT',
+        durationSeconds: terms.durationSeconds,
+        configurationVersion: terms.configurationVersion,
         idempotencyKey: pendingBinaryIntent.current.key,
       });
       const position = normalizePosition(response.data);
@@ -744,6 +816,8 @@ export default function BinaryPage() {
         if (submittedKey) void reconcileUnknownSubmission(submittedKey);
         return;
       }
+      walletBalanceRefreshRef.current();
+      window.dispatchEvent(new Event('nexi:wallet-authority-changed'));
       const alreadySettled = terminalPositionIds.current.has(position.id);
       if (!alreadySettled && !FINAL_BINARY_STATES.has(position.status)) setTrackedPositionId(position.id);
       if (!clearPendingEconomicIntent('binary-position', userId, submittedKey!)) {
@@ -775,9 +849,13 @@ export default function BinaryPage() {
         : 'Position request accepted.');
     } catch (error) {
       if (sessionPrincipalId() !== userId) return;
-      const status = (error as { response?: { status?: number } } | null)?.response?.status;
-      // 408, 409, 425 and 429 may follow an accepted economic request; preserve its original key.
-      const rejected = [400, 401, 403, 404, 422].includes(status ?? -1);
+      const failure = error as { response?: { status?: number; data?: { code?: unknown } } } | null;
+      const status = failure?.response?.status;
+      const staleConfiguration = status === 409
+        && failure?.response?.data?.code === 'BINARY_CONFIGURATION_STALE';
+      // Only a typed stale-review conflict proves no position was accepted. Other
+      // conflicts can be ambiguous and keep the original economic intent key.
+      const rejected = [400, 401, 403, 404, 422].includes(status ?? -1) || staleConfiguration;
       setConfirmationOpen(false);
       if (rejected) {
         if (submittedKey && !clearPendingEconomicIntent('binary-position', userId, submittedKey)) {
@@ -789,7 +867,13 @@ export default function BinaryPage() {
         pendingBinaryIntent.current = null;
         setUnknownBinaryIntentKey(null);
         setState('DRAFT');
-        setFeedback('The position request was rejected. Review your inputs before trying again.');
+        if (status === 409) {
+          binaryConfigurationRefreshRef.current();
+          setReviewedTerms(null);
+          setFeedback('Options terms changed. Review the updated payout and return before submitting again.');
+        } else {
+          setFeedback('The position request was rejected. Review your inputs before trying again.');
+        }
       } else if (!pendingBinaryIntent.current && submittedKey) {
         // A matching server event already confirmed this intent while its HTTP response failed.
         setFeedback('The position was confirmed by the server. Review Active trades or History.');
@@ -891,18 +975,37 @@ export default function BinaryPage() {
 
       {confirmationOpen && <ModalSurface open onClose={() => setConfirmationOpen(false)} title="Review Options position">
         <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-violet-300/15 bg-[#100A18] p-5">
-          <h2 id="binary-confirm-heading" className="text-xl font-semibold">Confirm {direction} position</h2>
-          <p className="mt-1 text-sm text-[#8C8299]">{direction === 'LONG' ? 'Higher' : 'Lower'} at expiry.</p>
+          <h2 id="binary-confirm-heading" className="text-xl font-semibold">Confirm {reviewedTerms?.direction ?? direction} position</h2>
+          <p className="mt-1 text-sm text-[#8C8299]">{(reviewedTerms?.direction ?? direction) === 'LONG' ? 'Higher' : 'Lower'} at expiry.</p>
           <dl className="mt-4 space-y-2 text-sm">
-            <Row label="Pair" value={displayPair} /><Row label="Stake" value={`${amount} USDT`} /><Row label="Duration" value={`${duration}s`} />{currentPrice !== null && <Row label="Reference price" value={new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(currentPrice)} />}<Row label="Potential return" value={potentialReturn === null ? '—' : `${potentialReturn.toFixed(2)} USDT`} />
+            <Row label="Pair" value={reviewedTerms?.pair.replace(/USDT$/, '/USDT') ?? '—'} />
+            <Row label="Stake" value={reviewedTerms ? reviewedTerms.stake + ' USDT' : '—'} />
+            <Row label="Duration" value={reviewedTerms ? reviewedTerms.durationSeconds + 's' : '—'} />
+            <Row label="Payout rate" value={reviewedTerms ? (reviewedTerms.payoutRate * 100).toFixed(0) + '%' : '—'} />
+            <Row label="Reference price at review" value={reviewedTerms ? new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(reviewedTerms.referencePrice) : '—'} />
+            <Row label="Potential return" value={reviewedTerms ? reviewedTerms.potentialReturn.toFixed(2) + ' USDT' : '—'} />
           </dl>
-          <div className="mt-5 grid grid-cols-2 gap-3"><button type="button" onClick={() => { setConfirmationOpen(false); setState('DRAFT'); }} className="min-h-12 rounded-xl border border-violet-300/15">Back</button><button type="button" onClick={submitPosition} disabled={state === 'SUBMITTING'} className="min-h-12 rounded-xl bg-[#7C3AED] font-semibold disabled:opacity-50">{state === 'SUBMITTING' ? 'Submitting…' : 'Confirm'}</button></div>
+          <div className="mt-5 grid grid-cols-2 gap-3"><button type="button" onClick={() => { setConfirmationOpen(false); setState('DRAFT'); }} className="min-h-12 rounded-xl border border-violet-300/15">Back</button><button type="button" onClick={submitPosition} disabled={state === 'SUBMITTING' || reviewedTerms === null} className="min-h-12 rounded-xl bg-[#7C3AED] font-semibold disabled:opacity-50">{state === 'SUBMITTING' ? 'Submitting…' : 'Confirm'}</button></div>
         </div>
       </ModalSurface>}
 
       {selectedResult && <ResultDialog position={selectedResult} now={now} onClose={() => setSelectedResult(null)} />}
     </main>
   );
+}
+
+function isSimulatedOutcome(value: unknown): value is {
+  scenarioId: string;
+  mode: string;
+  plannedResult: 'WIN' | 'LOSS';
+  source: 'nexi-sandbox-simulation';
+} {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Record<string, unknown>;
+  return record.source === 'nexi-sandbox-simulation'
+    && typeof record.scenarioId === 'string'
+    && typeof record.mode === 'string'
+    && (record.plannedResult === 'WIN' || record.plannedResult === 'LOSS');
 }
 
 function PositionList({ positions, now, empty, onSelect }: { positions: BinaryPosition[]; now: number; empty: string; onSelect: (position: BinaryPosition) => void }) {
@@ -916,7 +1019,7 @@ function PositionList({ positions, now, empty, onSelect }: { positions: BinaryPo
     const progress = !terminal && durationMs > 0 ? Math.min(100, Math.max(0, ((now - openedAt) / durationMs) * 100)) : null;
     return <li key={position.id}><button type="button" onClick={() => onSelect(position)} className="nexi-interactive block min-h-20 w-full px-4 py-3 text-left hover:bg-white/[.03]">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <div className="min-w-0"><p className="break-words font-semibold">{position.symbol} · {position.direction}</p><p className="mt-1 text-xs text-[#8C8299]">{binaryPositionLabel(position, now)}</p></div>
+        <div className="min-w-0"><p className="break-words font-semibold">{position.symbol} · {position.direction}</p><p className="mt-1 text-xs text-[#8C8299]">{binaryPositionLabel(position, now)}</p>{position.fundingProvenance === 'SYNTHETIC' && <p className="mt-1 text-xs font-medium text-[#48C0CC]">Synthetic research position</p>}{position.fundingProvenance === 'MIXED' && <p className="mt-1 text-xs font-medium text-[#48C0CC]">Mixed funding{position.syntheticStake !== null ? ' · ' + position.syntheticStake + ' USDT synthetic portion' : ''}</p>}{position.fundingProvenance === 'SYNTHETIC' && isSimulatedOutcome(position.sandboxSimulation) && <p className="mt-1 text-xs font-medium text-[#48C0CC]">Simulated research outcome</p>}</div>
         <div className="text-right font-mono text-xs"><p>{position.amount === null ? '—' : `${position.amount} USDT`}</p>{!terminal && <p role="timer" aria-live="off" aria-label={remaining === null ? "Position expiry unavailable" : remaining === 0 ? "Expiry reached; result pending" : `${remaining} seconds remaining`} className="mt-1 flex items-center justify-end gap-1 text-[#8C8299]"><Clock3 size={12} aria-hidden="true" />{remaining === null ? '—' : remaining === 0 ? 'Result pending' : `${remaining}s`}</p>}</div>
       </div>
       {progress !== null && <div role="progressbar" aria-label="Position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-[#7C3AED] transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>}
@@ -940,6 +1043,8 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
           <p className="font-mono text-sm tabular-nums">{position.symbol} · {position.direction}</p>
         </div>
       </div>
+      {position.fundingProvenance === 'SYNTHETIC' && <p className="mt-3 rounded-lg border border-[#48C0CC]/20 bg-[#48C0CC]/5 px-3 py-2 text-xs leading-5 text-[#A9E6E9]">Synthetic research funds</p>}{position.fundingProvenance === 'MIXED' && <p className="mt-3 rounded-lg border border-[#48C0CC]/20 bg-[#48C0CC]/5 px-3 py-2 text-xs leading-5 text-[#A9E6E9]">Mixed funding{position.syntheticStake !== null ? ' · ' + position.syntheticStake + ' USDT synthetic portion' : ''}</p>}
+      {position.fundingProvenance === 'SYNTHETIC' && isSimulatedOutcome(position.sandboxSimulation) && <p className="mt-3 rounded-lg border border-[#48C0CC]/20 bg-[#48C0CC]/5 px-3 py-2 text-xs leading-5 text-[#A9E6E9]">Simulated research outcome · scenario {position.sandboxSimulation.scenarioId} · planned {position.sandboxSimulation.plannedResult}</p>}
       <dl className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm min-[430px]:grid-cols-2">
         <SummaryValue label="Stake" value={position.amount === null ? '—' : `${position.amount} USDT`} />
         <SummaryValue label="Duration" value={position.duration === null ? '—' : `${position.duration}s`} />

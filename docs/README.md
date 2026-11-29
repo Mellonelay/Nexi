@@ -22,7 +22,7 @@ This page is the **only maintained documentation index**. It does not supersede 
 | Structural/dependency analysis | [Fallow CLI and MCP runbook](operations/NEXI_FALLOW_COMPLETE_CLI_ANALYSIS_MCP_RUNBOOK_20261119.md) |
 | Code health and maintainability | [CodeScene CLI and MCP runbook](operations/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119.md) |
 | Tool reference qualification | The Graphify, Fallow and CodeScene runbooks are dated operating records; verify the live CLI, session and source revision before relying on their recorded state. |
-| Mandatory Knowledge MCPC + live source graph | Canonical root and surface AGENTS.md; full verified operating guide on the VM: /srv/nexi/engineering-knowledge/20261110/KNOWLEDGE_MCPC_OPERATING_GUIDE.md (11 Graphify tools; live named sessions; semantic provenance and refresh safety) |
+| Mandatory Knowledge MCPC + live source graph | [Repository AGENTS](../AGENTS.md), surface AGENTS and [capability routing](operations/NEXI_CAPABILITY_ROUTING.md). VM guide: /srv/nexi/engineering-knowledge/20261110/KNOWLEDGE_MCPC_OPERATING_GUIDE.md; active-generation.json selects the live sealed corpus. 2026-11-29 v3: 639 documents, 16 domains, 17 tools. |
 
 **History without duplicate working-tree authorities:** Older Admin draft maps, previous architecture reconciliations, workflow prompts, browser plans, and bulk CLI/documentation captures were removed from the active documentation tree after provenance/ownership review. Their exact bytes remain recoverable from the commit immediately preceding this documentation cleanup (e.g. \`git show ed2496efaa63:<original-path>\`). Original dated receipts remain under \`tasks/evidence/\`; do not rewrite them as if they were current execution instructions.
 

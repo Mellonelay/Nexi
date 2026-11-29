@@ -8,7 +8,8 @@
 | Cross-file owners and consumers | Local Graphify source graph / MCPC when revision-compatible | Exact path/symbol/edge/provenance; source read required |
 | TypeScript/JS static complexity/dependencies | Installed Fallow with actual configuration/zone checks | Scoped finding + coverage; no inferred deletion |
 | Code-change risk | CodeScene only for relevant hotspots and changed-source questions | Versioned change-set analysis; not economic runtime proof |
-| Framework/API semantics | Installed manifests, official docs/Context7, current controllers/DTO/OpenAPI | Version-matched source and contract |
+| Reference knowledge | Existing VM @nexi-knowledge via SentinelX; overview/catalog, bounded search and exact evidence | Generation, source revision/hash, authority and applicability; not runtime proof |
+| Framework/API semantics | Versioned Knowledge MCPC domains, installed manifests, official docs/Context7, current controllers/DTO/OpenAPI | Version-matched source and contract |
 | Data and invariant evidence | Read-only SQLite/API/tests under appropriate authorized conditions | Business state, Ledger, audit, Activity, Outbox and replay |
 | Browser/UI acceptance | Real DApp-browser wallet and current Admin UI, Chrome DevTools or Work browser only when available and authorized | Actual action + outcome + screenshot/release + durable readback |
 | Release/observability | systemd/Nginx/Sentry/Jaeger and release markers | Running artifact identity and observed behavior |
@@ -16,3 +17,5 @@
 Do not call a plugin/tool 'used' because it was listed. Separate AVAILABLE, INVOKED, RESULT_RECEIVED, RESULT_APPLIED. No routine install, toolchain redesign, Graphify hosted upload, test, financial mutation, build, service operation or deployment without task-specific permission.
 
 Current Graphify locator: [Graphify local quick reference](NEXI_GRAPHIFY_CLOUD_CLI_MCPC_RUNBOOK_20261116.md). Current docs and proof boundary: [docs/README](../README.md). This page does not establish stable session IDs, app passwords or host grants.
+
+Use the root AGENTS.md mandatory work-slice gate. The 2026-11-29 v3 release is selected by active-generation.json; root legacy files are not live authority. Verify the actual source graph separately.

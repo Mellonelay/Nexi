@@ -169,6 +169,7 @@ export class BinaryGlobalDurationDto {
 }
 
 export class UpdateBinaryGlobalConfigurationDto {
+  @Type(() => Number) @IsInt() @Min(0) expectedVersion!: number;
   @IsString() @Matches(/^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$/) minStake!: string;
   @IsString() @Matches(/^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$/) maxStake!: string;
   @IsArray() @ArrayMinSize(5) @ArrayMaxSize(5) @ValidateNested({ each: true }) @Type(() => BinaryGlobalDurationDto) durations!: BinaryGlobalDurationDto[];
