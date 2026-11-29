@@ -4,6 +4,20 @@
 
 **Historical installation snapshot captured 2026-11-16:** owner-user Graphify v0.9.111, Python 3.12, local source graph at /home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json, CLI /home/mellonelay1999/.local/bin/graphify, MCPC /usr/local/bin/nexi-mcpc, source session @nexi-graphify-live and separate engineering knowledge session @nexi-knowledge. Verify current versions and connections before use. Graph statistics are recorded in the build-receipt section after a successful refresh; **never infer current coverage from a historical node count**.
 
+## CURRENT DUAL-GRAPH OPERATING CONTRACT — 2026-11-29
+
+This section governs all subsequent examples. Earlier single-graph routing, counts, paths and promotion recipes are historical or dataset-specific, not authority to overwrite the production-reference graph.
+
+| Dataset | Path / session | Role |
+|---|---|---|
+| Unified deployment-reference | /home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json ; @nexi-graphify-live | Preserved enriched source, semantic, staging-schema and deployed-artifact snapshot at f92ccd4. Receipt /srv/nexi/graph-enrichment/out/current-run-report.json. Not current process/runtime proof. |
+| Development source | /srv/nexi/graph-enrichment/dev/graphify-out/graph.json ; @nexi-graphify-dev | Standard local code-only AST for the pinned working checkout. Default implementation/impact route. |
+| Engineering knowledge | @nexi-knowledge | Active generation via /srv/nexi/engineering-knowledge/20261110/active-generation.json. Reference, not application source. |
+
+Use the same installed local Graphify CLI and MCP engine for both application datasets; no cloud upload or extra application environment. Do not merge graphs across revisions. Preserve the unified artifact and its receipt, never run extract/update/watch/cluster-only or graph-writing hooks against the canonical checkout's default graphify-out. For development builds use a fresh revision-specific output directory, then validate and publish only to the dev destination. Select exact dataset via --graph and MCPC session; keep source revision/hash, scope and confidence in every receipt. No cross-graph node identity assumptions. Use direct source for unresolved or stale paths; graph extraction cannot prove dynamic HTTP/Socket.IO/DI/Prisma relations or runtime success.
+
+Development refresh (as repository owner): at a clean committed checkpoint, from canonical checkout, run Graphify extract with --code-only --max-workers 2 --out <fresh directory outside checkout>. Verify built_at_commit, source manifest, node/edge endpoints, counts and actual owner symbols. Publish validated graph to dev/graphify-out/graph.json atomically; query @nexi-graphify-dev graph_stats and a real source symbol, reload only that session if cached. Do not alter production-reference graph or its receipt. No semantic API calls, application builds, tests or deployment needed. Rebuild at meaningful source checkpoints, not every edit. Advanced CLI query/path/affected/diagnose and MCPC tools below work with the chosen dataset; code-only graph lacks custom enrichment layers. Production-reference refresh uses the existing enrichment pipeline only after separately authorized deployment reconciliation, with revision and deployment receipts.
+
 ## HISTORICAL VERIFIED STATE — 2026-11-16
 
 This dated section records the verified state on 2026-11-16 only. It is superseded by the revision-aware VM workflow below and must not be used as current source or model configuration. NEXI uses **LOCAL** Graphify CLI/MCPC only; not hosted Graphify Cloud tracing.
@@ -28,7 +42,7 @@ This dated section records the verified state on 2026-11-16 only. It is supersed
 
 **Evidence:** graphify-out/NEXI_SEMANTIC_REBUILD_RECEIPT_20261116.json, current graph sha256, Graphify CLI v0.9.111, and both live MCP graph_stats calls. Appendix E/F are historical code-only and initial-credential checkpoints. All dated provider/model statements below are historical snapshots, not current configuration or credential evidence.
 
-## CURRENT VM UNIFIED-GRAPH WORKFLOW — 2026-11-22
+## HISTORICAL VM UNIFIED-GRAPH WORKFLOW — 2026-11-22
 
 **Scope for NEXI enriched-graph investigation:** Use the local Graphify CLI against the unified artifact and the existing local `@nexi-graphify-live` MCPC session. Do not substitute hosted Graphify or another graph. The NEXI graph-enrichment refresh pipeline remains the distinct, revision-aware path for any future authorized rebuild or activation; ordinary discovery must not rebuild the graph.
 
@@ -112,15 +126,15 @@ cat .graphifyignore
 cat .graphifyrc
 
 # Explicit full source AST refresh, no external LLM or cloud upload.
-"$GRAPHIFY" extract . --code-only --max-workers 2
+"$GRAPHIFY" extract . --code-only --max-workers 2 --out "$FRESH_DEV_CANDIDATE"
 
 # Later changed-code refresh without rebuilding unrelated documents.
-"$GRAPHIFY" update .
+ # Do not run update against canonical checkout; use fresh isolated extraction above.
 # Only after deliberate scope reduction/deleted code, if normal update refuses a smaller graph:
-"$GRAPHIFY" update . --force
+ # Do not force-update the preserved unified graph.
 
 # Independent re-clustering of the graph, without model-based community labeling:
-"$GRAPHIFY" cluster-only . --no-label --no-viz
+ # Recluster only an isolated development candidate when needed.
 ~~~
 
 **NEXI scope rule:** Include supported application code across backend/, frontend/, Admin/, scripts/ and relevant infrastructure tools; retain tests as source graph candidates. Exclude node_modules, framework build outputs, generated clients, caches, Graphify outputs, backups, duplicate rollback/archives, temporary artifacts, plugin environments, secrets and unrelated third-party vendors. Keep documentation available as authority even if code-only build excludes its semantic extraction. Do not use --no-gitignore casually. Inspect source-manifest.json/detect inventory after rebuilding. Untracked source may be parsed if not ignored; verify actual manifest rather than assuming Git-tracked-only coverage.

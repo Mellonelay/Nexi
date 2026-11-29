@@ -5,7 +5,7 @@
 | Responsibility | Preferred route | Valid evidence |
 |---|---|---|
 | VM files, Git, CLI and operating state | SentinelX native read/search/project_snapshot/exec/script_run, then scoped edit/move when explicitly authorized | Host result, exit/status, path/revision |
-| Cross-file owners and consumers | Local Graphify source graph / MCPC when revision-compatible | Exact path/symbol/edge/provenance; source read required |
+| Cross-file owners and consumers | @nexi-graphify-dev for working-source owners; @nexi-graphify-live for preserved deployment-reference relationships; exact revision required | Exact path/symbol/edge/provenance; source read required |
 | TypeScript/JS static complexity/dependencies | Installed Fallow with actual configuration/zone checks | Scoped finding + coverage; no inferred deletion |
 | Code-change risk | CodeScene only for relevant hotspots and changed-source questions | Versioned change-set analysis; not economic runtime proof |
 | Reference knowledge | Existing VM @nexi-knowledge via SentinelX; overview/catalog, bounded search and exact evidence | Generation, source revision/hash, authority and applicability; not runtime proof |
