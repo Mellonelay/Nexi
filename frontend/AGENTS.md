@@ -17,7 +17,7 @@ For each meaningful NEXI engineering slice, retrieve task-specific reference kno
 
 Knowledge is a general engineering reference library: API/security/MCP, framework integration, financial and exchange invariants, Ethereum/SIWE, mobile Web3 UX, observability, Graphify and verification playbooks. The verified 2026-11-29 v3 release contains 639 documents across 16 domains, 11,397 graph nodes, 24,906 relationships, 8,926 retrieval passages (8,850 active), 1,567 dense rows and all 17 MCP tools. These are dated release facts, not hardcoded live expectations. Discover current coverage and generation with knowledge_overview and list_knowledge. The overview corpus.indexed_passages counts a separate legacy index; use the retrieval_index and generation manifest for passage totals.
 
-Run on the VM via authorized SentinelX, as the existing owner service account (use runuser -u mellonelay1999 -- when operating as root). Run on the VM, not the Work host. Use the existing distinct dev/live/knowledge sessions; do not create duplicates.
+Run on the VM via authorized SentinelX or RDC, as the existing owner service account (use runuser -u mellonelay1999 -- when operating as root; RDC normally runs as the engineering user). Run on the VM, not the Work host. Use the existing distinct dev/live/knowledge sessions; do not create duplicates.
 
 ```bash
 MCPC=/usr/local/bin/nexi-mcpc

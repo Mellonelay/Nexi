@@ -18,7 +18,7 @@ This page is the **only maintained documentation index**. It does not supersede 
 | Future real mobile DApp-browser acceptance procedure | [Mobile Web3 acceptance](quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md) |
 | Last historical component/global test evidence | [Component correctness report](quality/NEXI_COMPONENT_INTEGRATION_PRODUCT_CORRECTNESS_REVIEW_20261119.md); live failure artifacts under the VM's validation cache |
 | Production platform/release controls | [VPS/SQLite/BullMQ](operations/NEXI_VPS_SQLITE_BULLMQ_RUNBOOK.md), [SQLite maintenance](operations/NEXI_SQLITE_DATABASE_RUNBOOK.md), [Sentry](operations/NEXI_SENTRY_OBSERVABILITY.md) |
-| Tool route, bounded source traversal | [Capability routing](operations/NEXI_CAPABILITY_ROUTING.md), [Graphify runbook](operations/NEXI_GRAPHIFY_CLOUD_CLI_MCPC_RUNBOOK_20261116.md) |
+| Skill selection, dual execution, tool route and bounded source traversal | [Capability routing](operations/NEXI_CAPABILITY_ROUTING.md), [Graphify runbook](operations/NEXI_GRAPHIFY_CLOUD_CLI_MCPC_RUNBOOK_20261116.md) |
 | Structural/dependency analysis | [Fallow CLI and MCP runbook](operations/NEXI_FALLOW_COMPLETE_CLI_ANALYSIS_MCP_RUNBOOK_20261119.md) |
 | Code health and maintainability | [CodeScene CLI and MCP runbook](operations/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119.md) |
 | Tool reference qualification | The Graphify, Fallow and CodeScene runbooks are dated operating records; verify the live CLI, session and source revision before relying on their recorded state. |

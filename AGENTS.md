@@ -22,7 +22,7 @@ NEXI is a single-environment research and educational reconstruction of DEXI. Cl
 - Canonical outputs are /srv/nexi/backend/dist, /srv/nexi/public/current and /srv/nexi/admin/current. Do not create shadow release/build roots.
 
 ## Method
-Use SentinelX for authorized VM work. Read current Git state and only the relevant source and prior immutable receipt. Trace producer -> NestJS policy -> SQLite transaction/ledger/outbox -> Public/Admin readback for consequential changes. Use Graphify for revision-matched topology, Fallow/CodeScene for bounded static quality, and version-matched framework sources when needed. A scanner result is not proof of runtime behavior. One financial/Git/build writer; parallelize independent read-only investigation only.
+Use SentinelX and RDC for authorized VM work. At substantive task entry, read [capability and skill routing](docs/operations/NEXI_CAPABILITY_ROUTING.md), select NEXI Work Engineering and task-fit methods, then execute independent bounded script packages concurrently when useful. Read current Git state and only the relevant source and prior immutable receipt. Trace producer -> NestJS policy -> SQLite transaction/ledger/outbox -> Public/Admin readback for consequential changes. Use Graphify for revision-matched topology, Fallow/CodeScene for bounded static quality, and version-matched framework sources when needed. A scanner result is not proof of runtime behavior. One coordinated integration/Git writer; independent authorized read and proven-disjoint source writes may run concurrently via both transports. Serialize shared contracts, financial/data writes, lockfiles, shared graph output, builds and releases.
 
 Do not weaken an accepted security, ownership, idempotency, settlement or audit invariant to satisfy outdated tests. Preserve open orders, financial balances, wallet sessions and other owner state. Do not fabricate verification, external transfer success or reference market prices. Explicitly modeled research outcomes use the approved simulation provenance and canonical accounting path.
 
@@ -45,7 +45,7 @@ For each meaningful NEXI engineering slice, retrieve task-specific reference kno
 
 Knowledge is a general engineering reference library: API/security/MCP, framework integration, financial and exchange invariants, Ethereum/SIWE, mobile Web3 UX, observability, Graphify and verification playbooks. The verified 2026-11-29 v3 release contains 639 documents across 16 domains, 11,397 graph nodes, 24,906 relationships, 8,926 retrieval passages (8,850 active), 1,567 dense rows and all 17 MCP tools. These are dated release facts, not hardcoded live expectations. Discover current coverage and generation with knowledge_overview and list_knowledge. The overview corpus.indexed_passages counts a separate legacy index; use the retrieval_index and generation manifest for passage totals.
 
-Run on the VM via authorized SentinelX, as the existing owner service account (use runuser -u mellonelay1999 -- when operating as root). Run on the VM, not the Work host. Use the existing distinct dev/live/knowledge sessions; do not create duplicates.
+Run on the VM via authorized SentinelX or RDC, as the existing owner service account (use runuser -u mellonelay1999 -- when operating as root; RDC normally runs as the engineering user). Run on the VM, not the Work host. Use the existing distinct dev/live/knowledge sessions; do not create duplicates.
 
 ```bash
 MCPC=/usr/local/bin/nexi-mcpc
