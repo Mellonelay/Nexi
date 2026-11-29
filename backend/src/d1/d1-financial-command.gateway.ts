@@ -827,17 +827,6 @@ export class D1FinancialCommandGateway {
     const toAsset = this.normalizeAsset(command.toAsset);
     const statements: D1BridgeBatchStatement[] = [
       {
-        // Evaluate reviewed terms in the same immediate transaction as reservation.
-        // A zero-row fence definitively means the accepted request did not write.
-        sql: `SELECT 1 AS accepted WHERE EXISTS (
-          SELECT 1 FROM "Gate2BinaryConfiguration" c
-          WHERE c."pair"=? AND c."durationSeconds"=? AND c."version"=?
-            AND c."version"=(SELECT MAX(latest."version") FROM "Gate2BinaryConfiguration" latest
-              WHERE latest."pair"=c."pair" AND latest."durationSeconds"=c."durationSeconds")
-        )`,
-        params: [command.pair, command.durationSeconds, command.configurationVersion],
-      },
-      {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt")
           SELECT ?,?,'DEBIT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
           WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?)
@@ -6715,6 +6704,24 @@ export class D1FinancialCommandGateway {
     const positionId = randomUUID();
     const receipt = `gate2:binary:open:${command.idempotencyKey}`;
     const statements: D1BridgeBatchStatement[] = [
+      {
+        // Evaluate reviewed terms in the same immediate transaction as reservation.
+        // A zero-row fence definitively means the accepted request did not write.
+        sql: `SELECT 1 AS accepted
+          WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?)
+          AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "scope"='BINARY' AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND "syntheticAvailable"=? AND "syntheticLocked"=?)
+          AND EXISTS (
+          SELECT 1 FROM "Gate2BinaryConfiguration" c
+          WHERE c."pair"=? AND c."durationSeconds"=? AND c."version"=?
+            AND c."version"=(SELECT MAX(latest."version") FROM "Gate2BinaryConfiguration" latest
+              WHERE latest."pair"=c."pair" AND latest."durationSeconds"=c."durationSeconds")
+        )`,
+        params: [
+          command.idempotencyKey, account.id, quoteAsset,
+          current.available, current.locked, current.syntheticAvailable, current.syntheticLocked,
+          command.pair, command.durationSeconds, command.configurationVersion,
+        ],
+      },
       {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt")
           SELECT ?,?,'BINARY_OPEN',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP

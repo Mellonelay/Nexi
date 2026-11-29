@@ -64,7 +64,7 @@ export class LocalSqliteBridgeService implements OnModuleDestroy {
     return this.executeBatch(statements, false);
   }
 
-  /** Workflow-only: execute dependent steps iff the fenced first RETURNING statement matched.
+  /** Workflow-only: execute dependent steps iff the fenced first row-producing statement matched.
    * The check runs inside the same BEGIN IMMEDIATE transaction and never relies on changes().
    */
   async batchGuardedByFirstRow(statements: D1BridgeBatchStatement[]): Promise<D1BridgeBatchResult> {
@@ -108,7 +108,7 @@ export class LocalSqliteBridgeService implements OnModuleDestroy {
         results: [],
         meta: { changes: effect.changes, last_row_id: Number(effect.lastInsertRowid) },
       });
-      if (index === 0 && guardFirstRow) throw new Error('Guarded checkpoint requires a RETURNING statement');
+      if (index === 0 && guardFirstRow) throw new Error('Guarded checkpoint requires a row-producing statement');
       }
       return { results };
     });
