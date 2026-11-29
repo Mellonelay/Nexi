@@ -2,6 +2,7 @@ import { getSessionGeneration } from './auth-session';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import api from './api';
 import { sessionPrincipalId } from './wallet-auth';
+import type { LoansControllerGetPlansResponse, LoansControllerGetMyLoansResponse } from '../../../shared/contracts/generated';
 
 export type LoanPlanRead = {
   id?: unknown;
@@ -46,7 +47,7 @@ export function loanPlansQueryOptions() {
   return queryOptions({
     queryKey: loanQueryKeys.plans(),
     queryFn: async ({ signal }) => {
-      const response = await api.get<unknown>('/loans/plans', { signal });
+      const response = await api.get<LoansControllerGetPlansResponse>('/loans/plans', { signal });
       if (!Array.isArray(response.data)) throw new Error('Loan plan catalog returned an invalid shape.');
       return response.data as LoanPlanRead[];
     },
@@ -62,7 +63,7 @@ export function loanRecordsQueryOptions(principalId: string | null, enabled: boo
     queryFn: async ({ signal }) => {
       if (generation !== getSessionGeneration() || sessionPrincipalId() !== principalId) throw new Error("Session changed before private read");
       if (!principalId || sessionPrincipalId() !== principalId) throw new Error('An authenticated loan account is required.');
-      const response = await api.get<unknown>(`/loans/my/${encodeURIComponent(principalId)}`, { signal });
+      const response = await api.get<LoansControllerGetMyLoansResponse>(`/loans/my/${encodeURIComponent(principalId)}`, { signal });
       if (!Array.isArray(response.data)) throw new Error('Loan history returned an invalid shape.');
       return response.data as LoanRecordRead[];
     },

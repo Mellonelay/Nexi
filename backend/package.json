@@ -152,5 +152,11 @@
       "<rootDir>/test/integration/public-settings.integration.spec.ts",
       "<rootDir>/test/architecture/module-wiring.spec.ts"
     ]
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true,
+    "better-sqlite3@12.11.1": true,
+    "bcrypt@6.0.0": true
   }
 }

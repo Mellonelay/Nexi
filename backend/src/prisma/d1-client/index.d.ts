@@ -309,6 +309,21 @@ export type ReferralAttributionEvent = $Result.DefaultSelection<Prisma.$Referral
  */
 export type ReferralRewardEvent = $Result.DefaultSelection<Prisma.$ReferralRewardEventPayload>
 /**
+ * Model VipDepositQualification
+ * 
+ */
+export type VipDepositQualification = $Result.DefaultSelection<Prisma.$VipDepositQualificationPayload>
+/**
+ * Model ReferralFirstDepositDecision
+ * 
+ */
+export type ReferralFirstDepositDecision = $Result.DefaultSelection<Prisma.$ReferralFirstDepositDecisionPayload>
+/**
+ * Model DepositInvalidationRecovery
+ * 
+ */
+export type DepositInvalidationRecovery = $Result.DefaultSelection<Prisma.$DepositInvalidationRecoveryPayload>
+/**
  * Model LegacyBinaryOptionResult
  * 
  */
@@ -468,6 +483,26 @@ export type Gate2ConversionQuote = $Result.DefaultSelection<Prisma.$Gate2Convers
  * 
  */
 export type Gate2OperationAudit = $Result.DefaultSelection<Prisma.$Gate2OperationAuditPayload>
+/**
+ * Model AdminOperatorAlertSource
+ * 
+ */
+export type AdminOperatorAlertSource = $Result.DefaultSelection<Prisma.$AdminOperatorAlertSourcePayload>
+/**
+ * Model AdminOperatorAlert
+ * 
+ */
+export type AdminOperatorAlert = $Result.DefaultSelection<Prisma.$AdminOperatorAlertPayload>
+/**
+ * Model AdminOperatorAlertRead
+ * 
+ */
+export type AdminOperatorAlertRead = $Result.DefaultSelection<Prisma.$AdminOperatorAlertReadPayload>
+/**
+ * Model AdminOperatorAlertPreference
+ * 
+ */
+export type AdminOperatorAlertPreference = $Result.DefaultSelection<Prisma.$AdminOperatorAlertPreferencePayload>
 
 /**
  * Enums
@@ -1789,6 +1824,36 @@ export class PrismaClient<
   get referralRewardEvent(): Prisma.ReferralRewardEventDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.vipDepositQualification`: Exposes CRUD operations for the **VipDepositQualification** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more VipDepositQualifications
+    * const vipDepositQualifications = await prisma.vipDepositQualification.findMany()
+    * ```
+    */
+  get vipDepositQualification(): Prisma.VipDepositQualificationDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.referralFirstDepositDecision`: Exposes CRUD operations for the **ReferralFirstDepositDecision** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ReferralFirstDepositDecisions
+    * const referralFirstDepositDecisions = await prisma.referralFirstDepositDecision.findMany()
+    * ```
+    */
+  get referralFirstDepositDecision(): Prisma.ReferralFirstDepositDecisionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.depositInvalidationRecovery`: Exposes CRUD operations for the **DepositInvalidationRecovery** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more DepositInvalidationRecoveries
+    * const depositInvalidationRecoveries = await prisma.depositInvalidationRecovery.findMany()
+    * ```
+    */
+  get depositInvalidationRecovery(): Prisma.DepositInvalidationRecoveryDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.legacyBinaryOptionResult`: Exposes CRUD operations for the **LegacyBinaryOptionResult** model.
     * Example usage:
     * ```ts
@@ -2107,6 +2172,46 @@ export class PrismaClient<
     * ```
     */
   get gate2OperationAudit(): Prisma.Gate2OperationAuditDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.adminOperatorAlertSource`: Exposes CRUD operations for the **AdminOperatorAlertSource** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AdminOperatorAlertSources
+    * const adminOperatorAlertSources = await prisma.adminOperatorAlertSource.findMany()
+    * ```
+    */
+  get adminOperatorAlertSource(): Prisma.AdminOperatorAlertSourceDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.adminOperatorAlert`: Exposes CRUD operations for the **AdminOperatorAlert** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AdminOperatorAlerts
+    * const adminOperatorAlerts = await prisma.adminOperatorAlert.findMany()
+    * ```
+    */
+  get adminOperatorAlert(): Prisma.AdminOperatorAlertDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.adminOperatorAlertRead`: Exposes CRUD operations for the **AdminOperatorAlertRead** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AdminOperatorAlertReads
+    * const adminOperatorAlertReads = await prisma.adminOperatorAlertRead.findMany()
+    * ```
+    */
+  get adminOperatorAlertRead(): Prisma.AdminOperatorAlertReadDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.adminOperatorAlertPreference`: Exposes CRUD operations for the **AdminOperatorAlertPreference** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AdminOperatorAlertPreferences
+    * const adminOperatorAlertPreferences = await prisma.adminOperatorAlertPreference.findMany()
+    * ```
+    */
+  get adminOperatorAlertPreference(): Prisma.AdminOperatorAlertPreferenceDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -2613,6 +2718,9 @@ export namespace Prisma {
     LegacyAffiliate: 'LegacyAffiliate',
     ReferralAttributionEvent: 'ReferralAttributionEvent',
     ReferralRewardEvent: 'ReferralRewardEvent',
+    VipDepositQualification: 'VipDepositQualification',
+    ReferralFirstDepositDecision: 'ReferralFirstDepositDecision',
+    DepositInvalidationRecovery: 'DepositInvalidationRecovery',
     LegacyBinaryOptionResult: 'LegacyBinaryOptionResult',
     LegacyLoanRepayment: 'LegacyLoanRepayment',
     LegacyReward: 'LegacyReward',
@@ -2644,7 +2752,11 @@ export namespace Prisma {
     Gate2Withdrawal: 'Gate2Withdrawal',
     Gate2InternalTransfer: 'Gate2InternalTransfer',
     Gate2ConversionQuote: 'Gate2ConversionQuote',
-    Gate2OperationAudit: 'Gate2OperationAudit'
+    Gate2OperationAudit: 'Gate2OperationAudit',
+    AdminOperatorAlertSource: 'AdminOperatorAlertSource',
+    AdminOperatorAlert: 'AdminOperatorAlert',
+    AdminOperatorAlertRead: 'AdminOperatorAlertRead',
+    AdminOperatorAlertPreference: 'AdminOperatorAlertPreference'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -2660,7 +2772,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "userMfa" | "walletIdentity" | "authSession" | "kYC" | "wallet" | "ledger" | "spotOrder" | "spotTrade" | "binaryOptionPosition" | "contractPosition" | "contractPair" | "conversionTransaction" | "loanApplication" | "miningPlan" | "miningSubscription" | "miningRewardAccrual" | "currency" | "walletNetwork" | "depositAddress" | "depositClaim" | "loanPlan" | "systemConfig" | "adminAuditLog" | "adminRoleAssignment" | "adminGovernanceCommand" | "adminGovernanceApproval" | "adminIncident" | "adminMaintenanceWindow" | "adminFeatureFlag" | "binaryPair" | "binaryTimeframe" | "withdrawalRequest" | "optionGameSettings" | "marketData" | "marketAsset" | "marketNetwork" | "marketAssetCapability" | "marketPair" | "marketProviderConfig" | "marketProviderSymbol" | "marketTrade" | "marketDepthSnapshot" | "marketDepthLevel" | "marketQuoteSnapshot" | "marketQuoteLatest" | "marketKline" | "ledgerAccount" | "spotMarginAccount" | "spotMarginPosition" | "spotMarginPositionEvent" | "spotMarginActivity" | "ledgerPosting" | "ledgerIdempotency" | "ledgerAuditEvent" | "legacyAdmin" | "legacyAffiliate" | "referralAttributionEvent" | "referralRewardEvent" | "legacyBinaryOptionResult" | "legacyLoanRepayment" | "legacyReward" | "supportTicket" | "supportTicketReply" | "messageConversation" | "persistentMessage" | "messageModerationCase" | "notification" | "announcement" | "activity" | "eventOutbox" | "eventInbox" | "learnArticle" | "learnCategory" | "learnArticleRevision" | "learnTag" | "learnArticleTag" | "learnMediaAsset" | "legacySettings" | "userPreference" | "vipLevel" | "userVipState" | "gate2SpotOrder" | "gate2SpotTrade" | "gate2BinaryConfiguration" | "gate2BinaryPosition" | "gate2Deposit" | "gate2Withdrawal" | "gate2InternalTransfer" | "gate2ConversionQuote" | "gate2OperationAudit"
+      modelProps: "user" | "userMfa" | "walletIdentity" | "authSession" | "kYC" | "wallet" | "ledger" | "spotOrder" | "spotTrade" | "binaryOptionPosition" | "contractPosition" | "contractPair" | "conversionTransaction" | "loanApplication" | "miningPlan" | "miningSubscription" | "miningRewardAccrual" | "currency" | "walletNetwork" | "depositAddress" | "depositClaim" | "loanPlan" | "systemConfig" | "adminAuditLog" | "adminRoleAssignment" | "adminGovernanceCommand" | "adminGovernanceApproval" | "adminIncident" | "adminMaintenanceWindow" | "adminFeatureFlag" | "binaryPair" | "binaryTimeframe" | "withdrawalRequest" | "optionGameSettings" | "marketData" | "marketAsset" | "marketNetwork" | "marketAssetCapability" | "marketPair" | "marketProviderConfig" | "marketProviderSymbol" | "marketTrade" | "marketDepthSnapshot" | "marketDepthLevel" | "marketQuoteSnapshot" | "marketQuoteLatest" | "marketKline" | "ledgerAccount" | "spotMarginAccount" | "spotMarginPosition" | "spotMarginPositionEvent" | "spotMarginActivity" | "ledgerPosting" | "ledgerIdempotency" | "ledgerAuditEvent" | "legacyAdmin" | "legacyAffiliate" | "referralAttributionEvent" | "referralRewardEvent" | "vipDepositQualification" | "referralFirstDepositDecision" | "depositInvalidationRecovery" | "legacyBinaryOptionResult" | "legacyLoanRepayment" | "legacyReward" | "supportTicket" | "supportTicketReply" | "messageConversation" | "persistentMessage" | "messageModerationCase" | "notification" | "announcement" | "activity" | "eventOutbox" | "eventInbox" | "learnArticle" | "learnCategory" | "learnArticleRevision" | "learnTag" | "learnArticleTag" | "learnMediaAsset" | "legacySettings" | "userPreference" | "vipLevel" | "userVipState" | "gate2SpotOrder" | "gate2SpotTrade" | "gate2BinaryConfiguration" | "gate2BinaryPosition" | "gate2Deposit" | "gate2Withdrawal" | "gate2InternalTransfer" | "gate2ConversionQuote" | "gate2OperationAudit" | "adminOperatorAlertSource" | "adminOperatorAlert" | "adminOperatorAlertRead" | "adminOperatorAlertPreference"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -7030,6 +7142,228 @@ export namespace Prisma {
           }
         }
       }
+      VipDepositQualification: {
+        payload: Prisma.$VipDepositQualificationPayload<ExtArgs>
+        fields: Prisma.VipDepositQualificationFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.VipDepositQualificationFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.VipDepositQualificationFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload>
+          }
+          findFirst: {
+            args: Prisma.VipDepositQualificationFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.VipDepositQualificationFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload>
+          }
+          findMany: {
+            args: Prisma.VipDepositQualificationFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload>[]
+          }
+          create: {
+            args: Prisma.VipDepositQualificationCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload>
+          }
+          createMany: {
+            args: Prisma.VipDepositQualificationCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.VipDepositQualificationCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload>[]
+          }
+          delete: {
+            args: Prisma.VipDepositQualificationDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload>
+          }
+          update: {
+            args: Prisma.VipDepositQualificationUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload>
+          }
+          deleteMany: {
+            args: Prisma.VipDepositQualificationDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.VipDepositQualificationUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.VipDepositQualificationUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload>[]
+          }
+          upsert: {
+            args: Prisma.VipDepositQualificationUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$VipDepositQualificationPayload>
+          }
+          aggregate: {
+            args: Prisma.VipDepositQualificationAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateVipDepositQualification>
+          }
+          groupBy: {
+            args: Prisma.VipDepositQualificationGroupByArgs<ExtArgs>
+            result: $Utils.Optional<VipDepositQualificationGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.VipDepositQualificationCountArgs<ExtArgs>
+            result: $Utils.Optional<VipDepositQualificationCountAggregateOutputType> | number
+          }
+        }
+      }
+      ReferralFirstDepositDecision: {
+        payload: Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>
+        fields: Prisma.ReferralFirstDepositDecisionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ReferralFirstDepositDecisionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ReferralFirstDepositDecisionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload>
+          }
+          findFirst: {
+            args: Prisma.ReferralFirstDepositDecisionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ReferralFirstDepositDecisionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload>
+          }
+          findMany: {
+            args: Prisma.ReferralFirstDepositDecisionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload>[]
+          }
+          create: {
+            args: Prisma.ReferralFirstDepositDecisionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload>
+          }
+          createMany: {
+            args: Prisma.ReferralFirstDepositDecisionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ReferralFirstDepositDecisionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload>[]
+          }
+          delete: {
+            args: Prisma.ReferralFirstDepositDecisionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload>
+          }
+          update: {
+            args: Prisma.ReferralFirstDepositDecisionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload>
+          }
+          deleteMany: {
+            args: Prisma.ReferralFirstDepositDecisionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ReferralFirstDepositDecisionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ReferralFirstDepositDecisionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload>[]
+          }
+          upsert: {
+            args: Prisma.ReferralFirstDepositDecisionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReferralFirstDepositDecisionPayload>
+          }
+          aggregate: {
+            args: Prisma.ReferralFirstDepositDecisionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateReferralFirstDepositDecision>
+          }
+          groupBy: {
+            args: Prisma.ReferralFirstDepositDecisionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ReferralFirstDepositDecisionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ReferralFirstDepositDecisionCountArgs<ExtArgs>
+            result: $Utils.Optional<ReferralFirstDepositDecisionCountAggregateOutputType> | number
+          }
+        }
+      }
+      DepositInvalidationRecovery: {
+        payload: Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>
+        fields: Prisma.DepositInvalidationRecoveryFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.DepositInvalidationRecoveryFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.DepositInvalidationRecoveryFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload>
+          }
+          findFirst: {
+            args: Prisma.DepositInvalidationRecoveryFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.DepositInvalidationRecoveryFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload>
+          }
+          findMany: {
+            args: Prisma.DepositInvalidationRecoveryFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload>[]
+          }
+          create: {
+            args: Prisma.DepositInvalidationRecoveryCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload>
+          }
+          createMany: {
+            args: Prisma.DepositInvalidationRecoveryCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.DepositInvalidationRecoveryCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload>[]
+          }
+          delete: {
+            args: Prisma.DepositInvalidationRecoveryDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload>
+          }
+          update: {
+            args: Prisma.DepositInvalidationRecoveryUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload>
+          }
+          deleteMany: {
+            args: Prisma.DepositInvalidationRecoveryDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.DepositInvalidationRecoveryUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.DepositInvalidationRecoveryUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload>[]
+          }
+          upsert: {
+            args: Prisma.DepositInvalidationRecoveryUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$DepositInvalidationRecoveryPayload>
+          }
+          aggregate: {
+            args: Prisma.DepositInvalidationRecoveryAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateDepositInvalidationRecovery>
+          }
+          groupBy: {
+            args: Prisma.DepositInvalidationRecoveryGroupByArgs<ExtArgs>
+            result: $Utils.Optional<DepositInvalidationRecoveryGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.DepositInvalidationRecoveryCountArgs<ExtArgs>
+            result: $Utils.Optional<DepositInvalidationRecoveryCountAggregateOutputType> | number
+          }
+        }
+      }
       LegacyBinaryOptionResult: {
         payload: Prisma.$LegacyBinaryOptionResultPayload<ExtArgs>
         fields: Prisma.LegacyBinaryOptionResultFieldRefs
@@ -9398,6 +9732,302 @@ export namespace Prisma {
           }
         }
       }
+      AdminOperatorAlertSource: {
+        payload: Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>
+        fields: Prisma.AdminOperatorAlertSourceFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AdminOperatorAlertSourceFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AdminOperatorAlertSourceFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload>
+          }
+          findFirst: {
+            args: Prisma.AdminOperatorAlertSourceFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AdminOperatorAlertSourceFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload>
+          }
+          findMany: {
+            args: Prisma.AdminOperatorAlertSourceFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload>[]
+          }
+          create: {
+            args: Prisma.AdminOperatorAlertSourceCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload>
+          }
+          createMany: {
+            args: Prisma.AdminOperatorAlertSourceCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AdminOperatorAlertSourceCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload>[]
+          }
+          delete: {
+            args: Prisma.AdminOperatorAlertSourceDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload>
+          }
+          update: {
+            args: Prisma.AdminOperatorAlertSourceUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload>
+          }
+          deleteMany: {
+            args: Prisma.AdminOperatorAlertSourceDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AdminOperatorAlertSourceUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AdminOperatorAlertSourceUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload>[]
+          }
+          upsert: {
+            args: Prisma.AdminOperatorAlertSourceUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertSourcePayload>
+          }
+          aggregate: {
+            args: Prisma.AdminOperatorAlertSourceAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAdminOperatorAlertSource>
+          }
+          groupBy: {
+            args: Prisma.AdminOperatorAlertSourceGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AdminOperatorAlertSourceGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AdminOperatorAlertSourceCountArgs<ExtArgs>
+            result: $Utils.Optional<AdminOperatorAlertSourceCountAggregateOutputType> | number
+          }
+        }
+      }
+      AdminOperatorAlert: {
+        payload: Prisma.$AdminOperatorAlertPayload<ExtArgs>
+        fields: Prisma.AdminOperatorAlertFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AdminOperatorAlertFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AdminOperatorAlertFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload>
+          }
+          findFirst: {
+            args: Prisma.AdminOperatorAlertFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AdminOperatorAlertFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload>
+          }
+          findMany: {
+            args: Prisma.AdminOperatorAlertFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload>[]
+          }
+          create: {
+            args: Prisma.AdminOperatorAlertCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload>
+          }
+          createMany: {
+            args: Prisma.AdminOperatorAlertCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AdminOperatorAlertCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload>[]
+          }
+          delete: {
+            args: Prisma.AdminOperatorAlertDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload>
+          }
+          update: {
+            args: Prisma.AdminOperatorAlertUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload>
+          }
+          deleteMany: {
+            args: Prisma.AdminOperatorAlertDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AdminOperatorAlertUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AdminOperatorAlertUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload>[]
+          }
+          upsert: {
+            args: Prisma.AdminOperatorAlertUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPayload>
+          }
+          aggregate: {
+            args: Prisma.AdminOperatorAlertAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAdminOperatorAlert>
+          }
+          groupBy: {
+            args: Prisma.AdminOperatorAlertGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AdminOperatorAlertGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AdminOperatorAlertCountArgs<ExtArgs>
+            result: $Utils.Optional<AdminOperatorAlertCountAggregateOutputType> | number
+          }
+        }
+      }
+      AdminOperatorAlertRead: {
+        payload: Prisma.$AdminOperatorAlertReadPayload<ExtArgs>
+        fields: Prisma.AdminOperatorAlertReadFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AdminOperatorAlertReadFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AdminOperatorAlertReadFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload>
+          }
+          findFirst: {
+            args: Prisma.AdminOperatorAlertReadFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AdminOperatorAlertReadFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload>
+          }
+          findMany: {
+            args: Prisma.AdminOperatorAlertReadFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload>[]
+          }
+          create: {
+            args: Prisma.AdminOperatorAlertReadCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload>
+          }
+          createMany: {
+            args: Prisma.AdminOperatorAlertReadCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AdminOperatorAlertReadCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload>[]
+          }
+          delete: {
+            args: Prisma.AdminOperatorAlertReadDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload>
+          }
+          update: {
+            args: Prisma.AdminOperatorAlertReadUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload>
+          }
+          deleteMany: {
+            args: Prisma.AdminOperatorAlertReadDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AdminOperatorAlertReadUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AdminOperatorAlertReadUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload>[]
+          }
+          upsert: {
+            args: Prisma.AdminOperatorAlertReadUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertReadPayload>
+          }
+          aggregate: {
+            args: Prisma.AdminOperatorAlertReadAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAdminOperatorAlertRead>
+          }
+          groupBy: {
+            args: Prisma.AdminOperatorAlertReadGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AdminOperatorAlertReadGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AdminOperatorAlertReadCountArgs<ExtArgs>
+            result: $Utils.Optional<AdminOperatorAlertReadCountAggregateOutputType> | number
+          }
+        }
+      }
+      AdminOperatorAlertPreference: {
+        payload: Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>
+        fields: Prisma.AdminOperatorAlertPreferenceFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AdminOperatorAlertPreferenceFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AdminOperatorAlertPreferenceFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload>
+          }
+          findFirst: {
+            args: Prisma.AdminOperatorAlertPreferenceFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AdminOperatorAlertPreferenceFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload>
+          }
+          findMany: {
+            args: Prisma.AdminOperatorAlertPreferenceFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload>[]
+          }
+          create: {
+            args: Prisma.AdminOperatorAlertPreferenceCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload>
+          }
+          createMany: {
+            args: Prisma.AdminOperatorAlertPreferenceCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AdminOperatorAlertPreferenceCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload>[]
+          }
+          delete: {
+            args: Prisma.AdminOperatorAlertPreferenceDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload>
+          }
+          update: {
+            args: Prisma.AdminOperatorAlertPreferenceUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload>
+          }
+          deleteMany: {
+            args: Prisma.AdminOperatorAlertPreferenceDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AdminOperatorAlertPreferenceUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AdminOperatorAlertPreferenceUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload>[]
+          }
+          upsert: {
+            args: Prisma.AdminOperatorAlertPreferenceUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AdminOperatorAlertPreferencePayload>
+          }
+          aggregate: {
+            args: Prisma.AdminOperatorAlertPreferenceAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAdminOperatorAlertPreference>
+          }
+          groupBy: {
+            args: Prisma.AdminOperatorAlertPreferenceGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AdminOperatorAlertPreferenceGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AdminOperatorAlertPreferenceCountArgs<ExtArgs>
+            result: $Utils.Optional<AdminOperatorAlertPreferenceCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -9580,6 +10210,9 @@ export namespace Prisma {
     legacyAffiliate?: LegacyAffiliateOmit
     referralAttributionEvent?: ReferralAttributionEventOmit
     referralRewardEvent?: ReferralRewardEventOmit
+    vipDepositQualification?: VipDepositQualificationOmit
+    referralFirstDepositDecision?: ReferralFirstDepositDecisionOmit
+    depositInvalidationRecovery?: DepositInvalidationRecoveryOmit
     legacyBinaryOptionResult?: LegacyBinaryOptionResultOmit
     legacyLoanRepayment?: LegacyLoanRepaymentOmit
     legacyReward?: LegacyRewardOmit
@@ -9612,6 +10245,10 @@ export namespace Prisma {
     gate2InternalTransfer?: Gate2InternalTransferOmit
     gate2ConversionQuote?: Gate2ConversionQuoteOmit
     gate2OperationAudit?: Gate2OperationAuditOmit
+    adminOperatorAlertSource?: AdminOperatorAlertSourceOmit
+    adminOperatorAlert?: AdminOperatorAlertOmit
+    adminOperatorAlertRead?: AdminOperatorAlertReadOmit
+    adminOperatorAlertPreference?: AdminOperatorAlertPreferenceOmit
   }
 
   /* Types for Logging */
@@ -66447,6 +67084,8 @@ export namespace Prisma {
     status: $Enums.LedgerAccountStatus | null
     available: string | null
     locked: string | null
+    syntheticAvailable: string | null
+    syntheticLocked: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -66459,6 +67098,8 @@ export namespace Prisma {
     status: $Enums.LedgerAccountStatus | null
     available: string | null
     locked: string | null
+    syntheticAvailable: string | null
+    syntheticLocked: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -66471,6 +67112,8 @@ export namespace Prisma {
     status: number
     available: number
     locked: number
+    syntheticAvailable: number
+    syntheticLocked: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -66485,6 +67128,8 @@ export namespace Prisma {
     status?: true
     available?: true
     locked?: true
+    syntheticAvailable?: true
+    syntheticLocked?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -66497,6 +67142,8 @@ export namespace Prisma {
     status?: true
     available?: true
     locked?: true
+    syntheticAvailable?: true
+    syntheticLocked?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -66509,6 +67156,8 @@ export namespace Prisma {
     status?: true
     available?: true
     locked?: true
+    syntheticAvailable?: true
+    syntheticLocked?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -66594,6 +67243,8 @@ export namespace Prisma {
     status: $Enums.LedgerAccountStatus
     available: string
     locked: string
+    syntheticAvailable: string
+    syntheticLocked: string
     createdAt: Date
     updatedAt: Date
     _count: LedgerAccountCountAggregateOutputType | null
@@ -66623,6 +67274,8 @@ export namespace Prisma {
     status?: boolean
     available?: boolean
     locked?: boolean
+    syntheticAvailable?: boolean
+    syntheticLocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -66639,6 +67292,8 @@ export namespace Prisma {
     status?: boolean
     available?: boolean
     locked?: boolean
+    syntheticAvailable?: boolean
+    syntheticLocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -66652,6 +67307,8 @@ export namespace Prisma {
     status?: boolean
     available?: boolean
     locked?: boolean
+    syntheticAvailable?: boolean
+    syntheticLocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -66665,11 +67322,13 @@ export namespace Prisma {
     status?: boolean
     available?: boolean
     locked?: boolean
+    syntheticAvailable?: boolean
+    syntheticLocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type LedgerAccountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "asset" | "scope" | "status" | "available" | "locked" | "createdAt" | "updatedAt", ExtArgs["result"]["ledgerAccount"]>
+  export type LedgerAccountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "asset" | "scope" | "status" | "available" | "locked" | "syntheticAvailable" | "syntheticLocked" | "createdAt" | "updatedAt", ExtArgs["result"]["ledgerAccount"]>
   export type LedgerAccountInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
     postings?: boolean | LedgerAccount$postingsArgs<ExtArgs>
@@ -66698,6 +67357,8 @@ export namespace Prisma {
       status: $Enums.LedgerAccountStatus
       available: string
       locked: string
+      syntheticAvailable: string
+      syntheticLocked: string
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["ledgerAccount"]>
@@ -67133,6 +67794,8 @@ export namespace Prisma {
     readonly status: FieldRef<"LedgerAccount", 'LedgerAccountStatus'>
     readonly available: FieldRef<"LedgerAccount", 'String'>
     readonly locked: FieldRef<"LedgerAccount", 'String'>
+    readonly syntheticAvailable: FieldRef<"LedgerAccount", 'String'>
+    readonly syntheticLocked: FieldRef<"LedgerAccount", 'String'>
     readonly createdAt: FieldRef<"LedgerAccount", 'DateTime'>
     readonly updatedAt: FieldRef<"LedgerAccount", 'DateTime'>
   }
@@ -80133,6 +80796,3338 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: ReferralRewardEventInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model VipDepositQualification
+   */
+
+  export type AggregateVipDepositQualification = {
+    _count: VipDepositQualificationCountAggregateOutputType | null
+    _min: VipDepositQualificationMinAggregateOutputType | null
+    _max: VipDepositQualificationMaxAggregateOutputType | null
+  }
+
+  export type VipDepositQualificationMinAggregateOutputType = {
+    id: string | null
+    depositRef: string | null
+    sourceType: string | null
+    sourceId: string | null
+    userId: string | null
+    asset: string | null
+    amount: string | null
+    baseAsset: string | null
+    baseAmount: string | null
+    rate: string | null
+    rateSource: string | null
+    status: string | null
+    creditedAt: string | null
+    invalidatedAt: string | null
+    invalidationReason: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type VipDepositQualificationMaxAggregateOutputType = {
+    id: string | null
+    depositRef: string | null
+    sourceType: string | null
+    sourceId: string | null
+    userId: string | null
+    asset: string | null
+    amount: string | null
+    baseAsset: string | null
+    baseAmount: string | null
+    rate: string | null
+    rateSource: string | null
+    status: string | null
+    creditedAt: string | null
+    invalidatedAt: string | null
+    invalidationReason: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type VipDepositQualificationCountAggregateOutputType = {
+    id: number
+    depositRef: number
+    sourceType: number
+    sourceId: number
+    userId: number
+    asset: number
+    amount: number
+    baseAsset: number
+    baseAmount: number
+    rate: number
+    rateSource: number
+    status: number
+    creditedAt: number
+    invalidatedAt: number
+    invalidationReason: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type VipDepositQualificationMinAggregateInputType = {
+    id?: true
+    depositRef?: true
+    sourceType?: true
+    sourceId?: true
+    userId?: true
+    asset?: true
+    amount?: true
+    baseAsset?: true
+    baseAmount?: true
+    rate?: true
+    rateSource?: true
+    status?: true
+    creditedAt?: true
+    invalidatedAt?: true
+    invalidationReason?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type VipDepositQualificationMaxAggregateInputType = {
+    id?: true
+    depositRef?: true
+    sourceType?: true
+    sourceId?: true
+    userId?: true
+    asset?: true
+    amount?: true
+    baseAsset?: true
+    baseAmount?: true
+    rate?: true
+    rateSource?: true
+    status?: true
+    creditedAt?: true
+    invalidatedAt?: true
+    invalidationReason?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type VipDepositQualificationCountAggregateInputType = {
+    id?: true
+    depositRef?: true
+    sourceType?: true
+    sourceId?: true
+    userId?: true
+    asset?: true
+    amount?: true
+    baseAsset?: true
+    baseAmount?: true
+    rate?: true
+    rateSource?: true
+    status?: true
+    creditedAt?: true
+    invalidatedAt?: true
+    invalidationReason?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type VipDepositQualificationAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which VipDepositQualification to aggregate.
+     */
+    where?: VipDepositQualificationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of VipDepositQualifications to fetch.
+     */
+    orderBy?: VipDepositQualificationOrderByWithRelationInput | VipDepositQualificationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: VipDepositQualificationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` VipDepositQualifications from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` VipDepositQualifications.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned VipDepositQualifications
+    **/
+    _count?: true | VipDepositQualificationCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: VipDepositQualificationMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: VipDepositQualificationMaxAggregateInputType
+  }
+
+  export type GetVipDepositQualificationAggregateType<T extends VipDepositQualificationAggregateArgs> = {
+        [P in keyof T & keyof AggregateVipDepositQualification]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateVipDepositQualification[P]>
+      : GetScalarType<T[P], AggregateVipDepositQualification[P]>
+  }
+
+
+
+
+  export type VipDepositQualificationGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: VipDepositQualificationWhereInput
+    orderBy?: VipDepositQualificationOrderByWithAggregationInput | VipDepositQualificationOrderByWithAggregationInput[]
+    by: VipDepositQualificationScalarFieldEnum[] | VipDepositQualificationScalarFieldEnum
+    having?: VipDepositQualificationScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: VipDepositQualificationCountAggregateInputType | true
+    _min?: VipDepositQualificationMinAggregateInputType
+    _max?: VipDepositQualificationMaxAggregateInputType
+  }
+
+  export type VipDepositQualificationGroupByOutputType = {
+    id: string
+    depositRef: string
+    sourceType: string
+    sourceId: string
+    userId: string
+    asset: string
+    amount: string
+    baseAsset: string
+    baseAmount: string
+    rate: string
+    rateSource: string
+    status: string
+    creditedAt: string
+    invalidatedAt: string | null
+    invalidationReason: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: VipDepositQualificationCountAggregateOutputType | null
+    _min: VipDepositQualificationMinAggregateOutputType | null
+    _max: VipDepositQualificationMaxAggregateOutputType | null
+  }
+
+  type GetVipDepositQualificationGroupByPayload<T extends VipDepositQualificationGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<VipDepositQualificationGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof VipDepositQualificationGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], VipDepositQualificationGroupByOutputType[P]>
+            : GetScalarType<T[P], VipDepositQualificationGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type VipDepositQualificationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    depositRef?: boolean
+    sourceType?: boolean
+    sourceId?: boolean
+    userId?: boolean
+    asset?: boolean
+    amount?: boolean
+    baseAsset?: boolean
+    baseAmount?: boolean
+    rate?: boolean
+    rateSource?: boolean
+    status?: boolean
+    creditedAt?: boolean
+    invalidatedAt?: boolean
+    invalidationReason?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["vipDepositQualification"]>
+
+  export type VipDepositQualificationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    depositRef?: boolean
+    sourceType?: boolean
+    sourceId?: boolean
+    userId?: boolean
+    asset?: boolean
+    amount?: boolean
+    baseAsset?: boolean
+    baseAmount?: boolean
+    rate?: boolean
+    rateSource?: boolean
+    status?: boolean
+    creditedAt?: boolean
+    invalidatedAt?: boolean
+    invalidationReason?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["vipDepositQualification"]>
+
+  export type VipDepositQualificationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    depositRef?: boolean
+    sourceType?: boolean
+    sourceId?: boolean
+    userId?: boolean
+    asset?: boolean
+    amount?: boolean
+    baseAsset?: boolean
+    baseAmount?: boolean
+    rate?: boolean
+    rateSource?: boolean
+    status?: boolean
+    creditedAt?: boolean
+    invalidatedAt?: boolean
+    invalidationReason?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["vipDepositQualification"]>
+
+  export type VipDepositQualificationSelectScalar = {
+    id?: boolean
+    depositRef?: boolean
+    sourceType?: boolean
+    sourceId?: boolean
+    userId?: boolean
+    asset?: boolean
+    amount?: boolean
+    baseAsset?: boolean
+    baseAmount?: boolean
+    rate?: boolean
+    rateSource?: boolean
+    status?: boolean
+    creditedAt?: boolean
+    invalidatedAt?: boolean
+    invalidationReason?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type VipDepositQualificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "depositRef" | "sourceType" | "sourceId" | "userId" | "asset" | "amount" | "baseAsset" | "baseAmount" | "rate" | "rateSource" | "status" | "creditedAt" | "invalidatedAt" | "invalidationReason" | "createdAt" | "updatedAt", ExtArgs["result"]["vipDepositQualification"]>
+
+  export type $VipDepositQualificationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "VipDepositQualification"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      depositRef: string
+      sourceType: string
+      sourceId: string
+      userId: string
+      asset: string
+      amount: string
+      baseAsset: string
+      baseAmount: string
+      rate: string
+      rateSource: string
+      status: string
+      creditedAt: string
+      invalidatedAt: string | null
+      invalidationReason: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["vipDepositQualification"]>
+    composites: {}
+  }
+
+  type VipDepositQualificationGetPayload<S extends boolean | null | undefined | VipDepositQualificationDefaultArgs> = $Result.GetResult<Prisma.$VipDepositQualificationPayload, S>
+
+  type VipDepositQualificationCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<VipDepositQualificationFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: VipDepositQualificationCountAggregateInputType | true
+    }
+
+  export interface VipDepositQualificationDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['VipDepositQualification'], meta: { name: 'VipDepositQualification' } }
+    /**
+     * Find zero or one VipDepositQualification that matches the filter.
+     * @param {VipDepositQualificationFindUniqueArgs} args - Arguments to find a VipDepositQualification
+     * @example
+     * // Get one VipDepositQualification
+     * const vipDepositQualification = await prisma.vipDepositQualification.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends VipDepositQualificationFindUniqueArgs>(args: SelectSubset<T, VipDepositQualificationFindUniqueArgs<ExtArgs>>): Prisma__VipDepositQualificationClient<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one VipDepositQualification that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {VipDepositQualificationFindUniqueOrThrowArgs} args - Arguments to find a VipDepositQualification
+     * @example
+     * // Get one VipDepositQualification
+     * const vipDepositQualification = await prisma.vipDepositQualification.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends VipDepositQualificationFindUniqueOrThrowArgs>(args: SelectSubset<T, VipDepositQualificationFindUniqueOrThrowArgs<ExtArgs>>): Prisma__VipDepositQualificationClient<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first VipDepositQualification that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {VipDepositQualificationFindFirstArgs} args - Arguments to find a VipDepositQualification
+     * @example
+     * // Get one VipDepositQualification
+     * const vipDepositQualification = await prisma.vipDepositQualification.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends VipDepositQualificationFindFirstArgs>(args?: SelectSubset<T, VipDepositQualificationFindFirstArgs<ExtArgs>>): Prisma__VipDepositQualificationClient<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first VipDepositQualification that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {VipDepositQualificationFindFirstOrThrowArgs} args - Arguments to find a VipDepositQualification
+     * @example
+     * // Get one VipDepositQualification
+     * const vipDepositQualification = await prisma.vipDepositQualification.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends VipDepositQualificationFindFirstOrThrowArgs>(args?: SelectSubset<T, VipDepositQualificationFindFirstOrThrowArgs<ExtArgs>>): Prisma__VipDepositQualificationClient<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more VipDepositQualifications that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {VipDepositQualificationFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all VipDepositQualifications
+     * const vipDepositQualifications = await prisma.vipDepositQualification.findMany()
+     * 
+     * // Get first 10 VipDepositQualifications
+     * const vipDepositQualifications = await prisma.vipDepositQualification.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const vipDepositQualificationWithIdOnly = await prisma.vipDepositQualification.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends VipDepositQualificationFindManyArgs>(args?: SelectSubset<T, VipDepositQualificationFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a VipDepositQualification.
+     * @param {VipDepositQualificationCreateArgs} args - Arguments to create a VipDepositQualification.
+     * @example
+     * // Create one VipDepositQualification
+     * const VipDepositQualification = await prisma.vipDepositQualification.create({
+     *   data: {
+     *     // ... data to create a VipDepositQualification
+     *   }
+     * })
+     * 
+     */
+    create<T extends VipDepositQualificationCreateArgs>(args: SelectSubset<T, VipDepositQualificationCreateArgs<ExtArgs>>): Prisma__VipDepositQualificationClient<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many VipDepositQualifications.
+     * @param {VipDepositQualificationCreateManyArgs} args - Arguments to create many VipDepositQualifications.
+     * @example
+     * // Create many VipDepositQualifications
+     * const vipDepositQualification = await prisma.vipDepositQualification.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends VipDepositQualificationCreateManyArgs>(args?: SelectSubset<T, VipDepositQualificationCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many VipDepositQualifications and returns the data saved in the database.
+     * @param {VipDepositQualificationCreateManyAndReturnArgs} args - Arguments to create many VipDepositQualifications.
+     * @example
+     * // Create many VipDepositQualifications
+     * const vipDepositQualification = await prisma.vipDepositQualification.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many VipDepositQualifications and only return the `id`
+     * const vipDepositQualificationWithIdOnly = await prisma.vipDepositQualification.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends VipDepositQualificationCreateManyAndReturnArgs>(args?: SelectSubset<T, VipDepositQualificationCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a VipDepositQualification.
+     * @param {VipDepositQualificationDeleteArgs} args - Arguments to delete one VipDepositQualification.
+     * @example
+     * // Delete one VipDepositQualification
+     * const VipDepositQualification = await prisma.vipDepositQualification.delete({
+     *   where: {
+     *     // ... filter to delete one VipDepositQualification
+     *   }
+     * })
+     * 
+     */
+    delete<T extends VipDepositQualificationDeleteArgs>(args: SelectSubset<T, VipDepositQualificationDeleteArgs<ExtArgs>>): Prisma__VipDepositQualificationClient<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one VipDepositQualification.
+     * @param {VipDepositQualificationUpdateArgs} args - Arguments to update one VipDepositQualification.
+     * @example
+     * // Update one VipDepositQualification
+     * const vipDepositQualification = await prisma.vipDepositQualification.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends VipDepositQualificationUpdateArgs>(args: SelectSubset<T, VipDepositQualificationUpdateArgs<ExtArgs>>): Prisma__VipDepositQualificationClient<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more VipDepositQualifications.
+     * @param {VipDepositQualificationDeleteManyArgs} args - Arguments to filter VipDepositQualifications to delete.
+     * @example
+     * // Delete a few VipDepositQualifications
+     * const { count } = await prisma.vipDepositQualification.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends VipDepositQualificationDeleteManyArgs>(args?: SelectSubset<T, VipDepositQualificationDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more VipDepositQualifications.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {VipDepositQualificationUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many VipDepositQualifications
+     * const vipDepositQualification = await prisma.vipDepositQualification.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends VipDepositQualificationUpdateManyArgs>(args: SelectSubset<T, VipDepositQualificationUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more VipDepositQualifications and returns the data updated in the database.
+     * @param {VipDepositQualificationUpdateManyAndReturnArgs} args - Arguments to update many VipDepositQualifications.
+     * @example
+     * // Update many VipDepositQualifications
+     * const vipDepositQualification = await prisma.vipDepositQualification.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more VipDepositQualifications and only return the `id`
+     * const vipDepositQualificationWithIdOnly = await prisma.vipDepositQualification.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends VipDepositQualificationUpdateManyAndReturnArgs>(args: SelectSubset<T, VipDepositQualificationUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one VipDepositQualification.
+     * @param {VipDepositQualificationUpsertArgs} args - Arguments to update or create a VipDepositQualification.
+     * @example
+     * // Update or create a VipDepositQualification
+     * const vipDepositQualification = await prisma.vipDepositQualification.upsert({
+     *   create: {
+     *     // ... data to create a VipDepositQualification
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the VipDepositQualification we want to update
+     *   }
+     * })
+     */
+    upsert<T extends VipDepositQualificationUpsertArgs>(args: SelectSubset<T, VipDepositQualificationUpsertArgs<ExtArgs>>): Prisma__VipDepositQualificationClient<$Result.GetResult<Prisma.$VipDepositQualificationPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of VipDepositQualifications.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {VipDepositQualificationCountArgs} args - Arguments to filter VipDepositQualifications to count.
+     * @example
+     * // Count the number of VipDepositQualifications
+     * const count = await prisma.vipDepositQualification.count({
+     *   where: {
+     *     // ... the filter for the VipDepositQualifications we want to count
+     *   }
+     * })
+    **/
+    count<T extends VipDepositQualificationCountArgs>(
+      args?: Subset<T, VipDepositQualificationCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], VipDepositQualificationCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a VipDepositQualification.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {VipDepositQualificationAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends VipDepositQualificationAggregateArgs>(args: Subset<T, VipDepositQualificationAggregateArgs>): Prisma.PrismaPromise<GetVipDepositQualificationAggregateType<T>>
+
+    /**
+     * Group by VipDepositQualification.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {VipDepositQualificationGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends VipDepositQualificationGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: VipDepositQualificationGroupByArgs['orderBy'] }
+        : { orderBy?: VipDepositQualificationGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, VipDepositQualificationGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetVipDepositQualificationGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the VipDepositQualification model
+   */
+  readonly fields: VipDepositQualificationFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for VipDepositQualification.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__VipDepositQualificationClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the VipDepositQualification model
+   */
+  interface VipDepositQualificationFieldRefs {
+    readonly id: FieldRef<"VipDepositQualification", 'String'>
+    readonly depositRef: FieldRef<"VipDepositQualification", 'String'>
+    readonly sourceType: FieldRef<"VipDepositQualification", 'String'>
+    readonly sourceId: FieldRef<"VipDepositQualification", 'String'>
+    readonly userId: FieldRef<"VipDepositQualification", 'String'>
+    readonly asset: FieldRef<"VipDepositQualification", 'String'>
+    readonly amount: FieldRef<"VipDepositQualification", 'String'>
+    readonly baseAsset: FieldRef<"VipDepositQualification", 'String'>
+    readonly baseAmount: FieldRef<"VipDepositQualification", 'String'>
+    readonly rate: FieldRef<"VipDepositQualification", 'String'>
+    readonly rateSource: FieldRef<"VipDepositQualification", 'String'>
+    readonly status: FieldRef<"VipDepositQualification", 'String'>
+    readonly creditedAt: FieldRef<"VipDepositQualification", 'String'>
+    readonly invalidatedAt: FieldRef<"VipDepositQualification", 'String'>
+    readonly invalidationReason: FieldRef<"VipDepositQualification", 'String'>
+    readonly createdAt: FieldRef<"VipDepositQualification", 'DateTime'>
+    readonly updatedAt: FieldRef<"VipDepositQualification", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * VipDepositQualification findUnique
+   */
+  export type VipDepositQualificationFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * Filter, which VipDepositQualification to fetch.
+     */
+    where: VipDepositQualificationWhereUniqueInput
+  }
+
+  /**
+   * VipDepositQualification findUniqueOrThrow
+   */
+  export type VipDepositQualificationFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * Filter, which VipDepositQualification to fetch.
+     */
+    where: VipDepositQualificationWhereUniqueInput
+  }
+
+  /**
+   * VipDepositQualification findFirst
+   */
+  export type VipDepositQualificationFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * Filter, which VipDepositQualification to fetch.
+     */
+    where?: VipDepositQualificationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of VipDepositQualifications to fetch.
+     */
+    orderBy?: VipDepositQualificationOrderByWithRelationInput | VipDepositQualificationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for VipDepositQualifications.
+     */
+    cursor?: VipDepositQualificationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` VipDepositQualifications from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` VipDepositQualifications.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of VipDepositQualifications.
+     */
+    distinct?: VipDepositQualificationScalarFieldEnum | VipDepositQualificationScalarFieldEnum[]
+  }
+
+  /**
+   * VipDepositQualification findFirstOrThrow
+   */
+  export type VipDepositQualificationFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * Filter, which VipDepositQualification to fetch.
+     */
+    where?: VipDepositQualificationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of VipDepositQualifications to fetch.
+     */
+    orderBy?: VipDepositQualificationOrderByWithRelationInput | VipDepositQualificationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for VipDepositQualifications.
+     */
+    cursor?: VipDepositQualificationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` VipDepositQualifications from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` VipDepositQualifications.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of VipDepositQualifications.
+     */
+    distinct?: VipDepositQualificationScalarFieldEnum | VipDepositQualificationScalarFieldEnum[]
+  }
+
+  /**
+   * VipDepositQualification findMany
+   */
+  export type VipDepositQualificationFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * Filter, which VipDepositQualifications to fetch.
+     */
+    where?: VipDepositQualificationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of VipDepositQualifications to fetch.
+     */
+    orderBy?: VipDepositQualificationOrderByWithRelationInput | VipDepositQualificationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing VipDepositQualifications.
+     */
+    cursor?: VipDepositQualificationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` VipDepositQualifications from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` VipDepositQualifications.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of VipDepositQualifications.
+     */
+    distinct?: VipDepositQualificationScalarFieldEnum | VipDepositQualificationScalarFieldEnum[]
+  }
+
+  /**
+   * VipDepositQualification create
+   */
+  export type VipDepositQualificationCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * The data needed to create a VipDepositQualification.
+     */
+    data: XOR<VipDepositQualificationCreateInput, VipDepositQualificationUncheckedCreateInput>
+  }
+
+  /**
+   * VipDepositQualification createMany
+   */
+  export type VipDepositQualificationCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many VipDepositQualifications.
+     */
+    data: VipDepositQualificationCreateManyInput | VipDepositQualificationCreateManyInput[]
+  }
+
+  /**
+   * VipDepositQualification createManyAndReturn
+   */
+  export type VipDepositQualificationCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * The data used to create many VipDepositQualifications.
+     */
+    data: VipDepositQualificationCreateManyInput | VipDepositQualificationCreateManyInput[]
+  }
+
+  /**
+   * VipDepositQualification update
+   */
+  export type VipDepositQualificationUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * The data needed to update a VipDepositQualification.
+     */
+    data: XOR<VipDepositQualificationUpdateInput, VipDepositQualificationUncheckedUpdateInput>
+    /**
+     * Choose, which VipDepositQualification to update.
+     */
+    where: VipDepositQualificationWhereUniqueInput
+  }
+
+  /**
+   * VipDepositQualification updateMany
+   */
+  export type VipDepositQualificationUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update VipDepositQualifications.
+     */
+    data: XOR<VipDepositQualificationUpdateManyMutationInput, VipDepositQualificationUncheckedUpdateManyInput>
+    /**
+     * Filter which VipDepositQualifications to update
+     */
+    where?: VipDepositQualificationWhereInput
+    /**
+     * Limit how many VipDepositQualifications to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * VipDepositQualification updateManyAndReturn
+   */
+  export type VipDepositQualificationUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * The data used to update VipDepositQualifications.
+     */
+    data: XOR<VipDepositQualificationUpdateManyMutationInput, VipDepositQualificationUncheckedUpdateManyInput>
+    /**
+     * Filter which VipDepositQualifications to update
+     */
+    where?: VipDepositQualificationWhereInput
+    /**
+     * Limit how many VipDepositQualifications to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * VipDepositQualification upsert
+   */
+  export type VipDepositQualificationUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * The filter to search for the VipDepositQualification to update in case it exists.
+     */
+    where: VipDepositQualificationWhereUniqueInput
+    /**
+     * In case the VipDepositQualification found by the `where` argument doesn't exist, create a new VipDepositQualification with this data.
+     */
+    create: XOR<VipDepositQualificationCreateInput, VipDepositQualificationUncheckedCreateInput>
+    /**
+     * In case the VipDepositQualification was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<VipDepositQualificationUpdateInput, VipDepositQualificationUncheckedUpdateInput>
+  }
+
+  /**
+   * VipDepositQualification delete
+   */
+  export type VipDepositQualificationDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+    /**
+     * Filter which VipDepositQualification to delete.
+     */
+    where: VipDepositQualificationWhereUniqueInput
+  }
+
+  /**
+   * VipDepositQualification deleteMany
+   */
+  export type VipDepositQualificationDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which VipDepositQualifications to delete
+     */
+    where?: VipDepositQualificationWhereInput
+    /**
+     * Limit how many VipDepositQualifications to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * VipDepositQualification without action
+   */
+  export type VipDepositQualificationDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the VipDepositQualification
+     */
+    select?: VipDepositQualificationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the VipDepositQualification
+     */
+    omit?: VipDepositQualificationOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model ReferralFirstDepositDecision
+   */
+
+  export type AggregateReferralFirstDepositDecision = {
+    _count: ReferralFirstDepositDecisionCountAggregateOutputType | null
+    _min: ReferralFirstDepositDecisionMinAggregateOutputType | null
+    _max: ReferralFirstDepositDecisionMaxAggregateOutputType | null
+  }
+
+  export type ReferralFirstDepositDecisionMinAggregateOutputType = {
+    id: string | null
+    referredUserId: string | null
+    referrerUserId: string | null
+    depositRef: string | null
+    depositBaseAsset: string | null
+    depositBaseAmount: string | null
+    status: string | null
+    decisionReason: string | null
+    rewardAsset: string | null
+    rewardAmount: string | null
+    policySnapshot: string | null
+    ledgerPostingId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ReferralFirstDepositDecisionMaxAggregateOutputType = {
+    id: string | null
+    referredUserId: string | null
+    referrerUserId: string | null
+    depositRef: string | null
+    depositBaseAsset: string | null
+    depositBaseAmount: string | null
+    status: string | null
+    decisionReason: string | null
+    rewardAsset: string | null
+    rewardAmount: string | null
+    policySnapshot: string | null
+    ledgerPostingId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ReferralFirstDepositDecisionCountAggregateOutputType = {
+    id: number
+    referredUserId: number
+    referrerUserId: number
+    depositRef: number
+    depositBaseAsset: number
+    depositBaseAmount: number
+    status: number
+    decisionReason: number
+    rewardAsset: number
+    rewardAmount: number
+    policySnapshot: number
+    ledgerPostingId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ReferralFirstDepositDecisionMinAggregateInputType = {
+    id?: true
+    referredUserId?: true
+    referrerUserId?: true
+    depositRef?: true
+    depositBaseAsset?: true
+    depositBaseAmount?: true
+    status?: true
+    decisionReason?: true
+    rewardAsset?: true
+    rewardAmount?: true
+    policySnapshot?: true
+    ledgerPostingId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ReferralFirstDepositDecisionMaxAggregateInputType = {
+    id?: true
+    referredUserId?: true
+    referrerUserId?: true
+    depositRef?: true
+    depositBaseAsset?: true
+    depositBaseAmount?: true
+    status?: true
+    decisionReason?: true
+    rewardAsset?: true
+    rewardAmount?: true
+    policySnapshot?: true
+    ledgerPostingId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ReferralFirstDepositDecisionCountAggregateInputType = {
+    id?: true
+    referredUserId?: true
+    referrerUserId?: true
+    depositRef?: true
+    depositBaseAsset?: true
+    depositBaseAmount?: true
+    status?: true
+    decisionReason?: true
+    rewardAsset?: true
+    rewardAmount?: true
+    policySnapshot?: true
+    ledgerPostingId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ReferralFirstDepositDecisionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ReferralFirstDepositDecision to aggregate.
+     */
+    where?: ReferralFirstDepositDecisionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReferralFirstDepositDecisions to fetch.
+     */
+    orderBy?: ReferralFirstDepositDecisionOrderByWithRelationInput | ReferralFirstDepositDecisionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ReferralFirstDepositDecisionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReferralFirstDepositDecisions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReferralFirstDepositDecisions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ReferralFirstDepositDecisions
+    **/
+    _count?: true | ReferralFirstDepositDecisionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ReferralFirstDepositDecisionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ReferralFirstDepositDecisionMaxAggregateInputType
+  }
+
+  export type GetReferralFirstDepositDecisionAggregateType<T extends ReferralFirstDepositDecisionAggregateArgs> = {
+        [P in keyof T & keyof AggregateReferralFirstDepositDecision]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateReferralFirstDepositDecision[P]>
+      : GetScalarType<T[P], AggregateReferralFirstDepositDecision[P]>
+  }
+
+
+
+
+  export type ReferralFirstDepositDecisionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReferralFirstDepositDecisionWhereInput
+    orderBy?: ReferralFirstDepositDecisionOrderByWithAggregationInput | ReferralFirstDepositDecisionOrderByWithAggregationInput[]
+    by: ReferralFirstDepositDecisionScalarFieldEnum[] | ReferralFirstDepositDecisionScalarFieldEnum
+    having?: ReferralFirstDepositDecisionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ReferralFirstDepositDecisionCountAggregateInputType | true
+    _min?: ReferralFirstDepositDecisionMinAggregateInputType
+    _max?: ReferralFirstDepositDecisionMaxAggregateInputType
+  }
+
+  export type ReferralFirstDepositDecisionGroupByOutputType = {
+    id: string
+    referredUserId: string
+    referrerUserId: string | null
+    depositRef: string
+    depositBaseAsset: string
+    depositBaseAmount: string
+    status: string
+    decisionReason: string
+    rewardAsset: string | null
+    rewardAmount: string | null
+    policySnapshot: string | null
+    ledgerPostingId: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: ReferralFirstDepositDecisionCountAggregateOutputType | null
+    _min: ReferralFirstDepositDecisionMinAggregateOutputType | null
+    _max: ReferralFirstDepositDecisionMaxAggregateOutputType | null
+  }
+
+  type GetReferralFirstDepositDecisionGroupByPayload<T extends ReferralFirstDepositDecisionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ReferralFirstDepositDecisionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ReferralFirstDepositDecisionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ReferralFirstDepositDecisionGroupByOutputType[P]>
+            : GetScalarType<T[P], ReferralFirstDepositDecisionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ReferralFirstDepositDecisionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    referredUserId?: boolean
+    referrerUserId?: boolean
+    depositRef?: boolean
+    depositBaseAsset?: boolean
+    depositBaseAmount?: boolean
+    status?: boolean
+    decisionReason?: boolean
+    rewardAsset?: boolean
+    rewardAmount?: boolean
+    policySnapshot?: boolean
+    ledgerPostingId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["referralFirstDepositDecision"]>
+
+  export type ReferralFirstDepositDecisionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    referredUserId?: boolean
+    referrerUserId?: boolean
+    depositRef?: boolean
+    depositBaseAsset?: boolean
+    depositBaseAmount?: boolean
+    status?: boolean
+    decisionReason?: boolean
+    rewardAsset?: boolean
+    rewardAmount?: boolean
+    policySnapshot?: boolean
+    ledgerPostingId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["referralFirstDepositDecision"]>
+
+  export type ReferralFirstDepositDecisionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    referredUserId?: boolean
+    referrerUserId?: boolean
+    depositRef?: boolean
+    depositBaseAsset?: boolean
+    depositBaseAmount?: boolean
+    status?: boolean
+    decisionReason?: boolean
+    rewardAsset?: boolean
+    rewardAmount?: boolean
+    policySnapshot?: boolean
+    ledgerPostingId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["referralFirstDepositDecision"]>
+
+  export type ReferralFirstDepositDecisionSelectScalar = {
+    id?: boolean
+    referredUserId?: boolean
+    referrerUserId?: boolean
+    depositRef?: boolean
+    depositBaseAsset?: boolean
+    depositBaseAmount?: boolean
+    status?: boolean
+    decisionReason?: boolean
+    rewardAsset?: boolean
+    rewardAmount?: boolean
+    policySnapshot?: boolean
+    ledgerPostingId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ReferralFirstDepositDecisionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "referredUserId" | "referrerUserId" | "depositRef" | "depositBaseAsset" | "depositBaseAmount" | "status" | "decisionReason" | "rewardAsset" | "rewardAmount" | "policySnapshot" | "ledgerPostingId" | "createdAt" | "updatedAt", ExtArgs["result"]["referralFirstDepositDecision"]>
+
+  export type $ReferralFirstDepositDecisionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ReferralFirstDepositDecision"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      referredUserId: string
+      referrerUserId: string | null
+      depositRef: string
+      depositBaseAsset: string
+      depositBaseAmount: string
+      status: string
+      decisionReason: string
+      rewardAsset: string | null
+      rewardAmount: string | null
+      policySnapshot: string | null
+      ledgerPostingId: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["referralFirstDepositDecision"]>
+    composites: {}
+  }
+
+  type ReferralFirstDepositDecisionGetPayload<S extends boolean | null | undefined | ReferralFirstDepositDecisionDefaultArgs> = $Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload, S>
+
+  type ReferralFirstDepositDecisionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ReferralFirstDepositDecisionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ReferralFirstDepositDecisionCountAggregateInputType | true
+    }
+
+  export interface ReferralFirstDepositDecisionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ReferralFirstDepositDecision'], meta: { name: 'ReferralFirstDepositDecision' } }
+    /**
+     * Find zero or one ReferralFirstDepositDecision that matches the filter.
+     * @param {ReferralFirstDepositDecisionFindUniqueArgs} args - Arguments to find a ReferralFirstDepositDecision
+     * @example
+     * // Get one ReferralFirstDepositDecision
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ReferralFirstDepositDecisionFindUniqueArgs>(args: SelectSubset<T, ReferralFirstDepositDecisionFindUniqueArgs<ExtArgs>>): Prisma__ReferralFirstDepositDecisionClient<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ReferralFirstDepositDecision that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ReferralFirstDepositDecisionFindUniqueOrThrowArgs} args - Arguments to find a ReferralFirstDepositDecision
+     * @example
+     * // Get one ReferralFirstDepositDecision
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ReferralFirstDepositDecisionFindUniqueOrThrowArgs>(args: SelectSubset<T, ReferralFirstDepositDecisionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ReferralFirstDepositDecisionClient<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ReferralFirstDepositDecision that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReferralFirstDepositDecisionFindFirstArgs} args - Arguments to find a ReferralFirstDepositDecision
+     * @example
+     * // Get one ReferralFirstDepositDecision
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ReferralFirstDepositDecisionFindFirstArgs>(args?: SelectSubset<T, ReferralFirstDepositDecisionFindFirstArgs<ExtArgs>>): Prisma__ReferralFirstDepositDecisionClient<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ReferralFirstDepositDecision that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReferralFirstDepositDecisionFindFirstOrThrowArgs} args - Arguments to find a ReferralFirstDepositDecision
+     * @example
+     * // Get one ReferralFirstDepositDecision
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ReferralFirstDepositDecisionFindFirstOrThrowArgs>(args?: SelectSubset<T, ReferralFirstDepositDecisionFindFirstOrThrowArgs<ExtArgs>>): Prisma__ReferralFirstDepositDecisionClient<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ReferralFirstDepositDecisions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReferralFirstDepositDecisionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ReferralFirstDepositDecisions
+     * const referralFirstDepositDecisions = await prisma.referralFirstDepositDecision.findMany()
+     * 
+     * // Get first 10 ReferralFirstDepositDecisions
+     * const referralFirstDepositDecisions = await prisma.referralFirstDepositDecision.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const referralFirstDepositDecisionWithIdOnly = await prisma.referralFirstDepositDecision.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ReferralFirstDepositDecisionFindManyArgs>(args?: SelectSubset<T, ReferralFirstDepositDecisionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ReferralFirstDepositDecision.
+     * @param {ReferralFirstDepositDecisionCreateArgs} args - Arguments to create a ReferralFirstDepositDecision.
+     * @example
+     * // Create one ReferralFirstDepositDecision
+     * const ReferralFirstDepositDecision = await prisma.referralFirstDepositDecision.create({
+     *   data: {
+     *     // ... data to create a ReferralFirstDepositDecision
+     *   }
+     * })
+     * 
+     */
+    create<T extends ReferralFirstDepositDecisionCreateArgs>(args: SelectSubset<T, ReferralFirstDepositDecisionCreateArgs<ExtArgs>>): Prisma__ReferralFirstDepositDecisionClient<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ReferralFirstDepositDecisions.
+     * @param {ReferralFirstDepositDecisionCreateManyArgs} args - Arguments to create many ReferralFirstDepositDecisions.
+     * @example
+     * // Create many ReferralFirstDepositDecisions
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ReferralFirstDepositDecisionCreateManyArgs>(args?: SelectSubset<T, ReferralFirstDepositDecisionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ReferralFirstDepositDecisions and returns the data saved in the database.
+     * @param {ReferralFirstDepositDecisionCreateManyAndReturnArgs} args - Arguments to create many ReferralFirstDepositDecisions.
+     * @example
+     * // Create many ReferralFirstDepositDecisions
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ReferralFirstDepositDecisions and only return the `id`
+     * const referralFirstDepositDecisionWithIdOnly = await prisma.referralFirstDepositDecision.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ReferralFirstDepositDecisionCreateManyAndReturnArgs>(args?: SelectSubset<T, ReferralFirstDepositDecisionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ReferralFirstDepositDecision.
+     * @param {ReferralFirstDepositDecisionDeleteArgs} args - Arguments to delete one ReferralFirstDepositDecision.
+     * @example
+     * // Delete one ReferralFirstDepositDecision
+     * const ReferralFirstDepositDecision = await prisma.referralFirstDepositDecision.delete({
+     *   where: {
+     *     // ... filter to delete one ReferralFirstDepositDecision
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ReferralFirstDepositDecisionDeleteArgs>(args: SelectSubset<T, ReferralFirstDepositDecisionDeleteArgs<ExtArgs>>): Prisma__ReferralFirstDepositDecisionClient<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ReferralFirstDepositDecision.
+     * @param {ReferralFirstDepositDecisionUpdateArgs} args - Arguments to update one ReferralFirstDepositDecision.
+     * @example
+     * // Update one ReferralFirstDepositDecision
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ReferralFirstDepositDecisionUpdateArgs>(args: SelectSubset<T, ReferralFirstDepositDecisionUpdateArgs<ExtArgs>>): Prisma__ReferralFirstDepositDecisionClient<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ReferralFirstDepositDecisions.
+     * @param {ReferralFirstDepositDecisionDeleteManyArgs} args - Arguments to filter ReferralFirstDepositDecisions to delete.
+     * @example
+     * // Delete a few ReferralFirstDepositDecisions
+     * const { count } = await prisma.referralFirstDepositDecision.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ReferralFirstDepositDecisionDeleteManyArgs>(args?: SelectSubset<T, ReferralFirstDepositDecisionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ReferralFirstDepositDecisions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReferralFirstDepositDecisionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ReferralFirstDepositDecisions
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ReferralFirstDepositDecisionUpdateManyArgs>(args: SelectSubset<T, ReferralFirstDepositDecisionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ReferralFirstDepositDecisions and returns the data updated in the database.
+     * @param {ReferralFirstDepositDecisionUpdateManyAndReturnArgs} args - Arguments to update many ReferralFirstDepositDecisions.
+     * @example
+     * // Update many ReferralFirstDepositDecisions
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ReferralFirstDepositDecisions and only return the `id`
+     * const referralFirstDepositDecisionWithIdOnly = await prisma.referralFirstDepositDecision.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ReferralFirstDepositDecisionUpdateManyAndReturnArgs>(args: SelectSubset<T, ReferralFirstDepositDecisionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ReferralFirstDepositDecision.
+     * @param {ReferralFirstDepositDecisionUpsertArgs} args - Arguments to update or create a ReferralFirstDepositDecision.
+     * @example
+     * // Update or create a ReferralFirstDepositDecision
+     * const referralFirstDepositDecision = await prisma.referralFirstDepositDecision.upsert({
+     *   create: {
+     *     // ... data to create a ReferralFirstDepositDecision
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ReferralFirstDepositDecision we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ReferralFirstDepositDecisionUpsertArgs>(args: SelectSubset<T, ReferralFirstDepositDecisionUpsertArgs<ExtArgs>>): Prisma__ReferralFirstDepositDecisionClient<$Result.GetResult<Prisma.$ReferralFirstDepositDecisionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ReferralFirstDepositDecisions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReferralFirstDepositDecisionCountArgs} args - Arguments to filter ReferralFirstDepositDecisions to count.
+     * @example
+     * // Count the number of ReferralFirstDepositDecisions
+     * const count = await prisma.referralFirstDepositDecision.count({
+     *   where: {
+     *     // ... the filter for the ReferralFirstDepositDecisions we want to count
+     *   }
+     * })
+    **/
+    count<T extends ReferralFirstDepositDecisionCountArgs>(
+      args?: Subset<T, ReferralFirstDepositDecisionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ReferralFirstDepositDecisionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ReferralFirstDepositDecision.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReferralFirstDepositDecisionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ReferralFirstDepositDecisionAggregateArgs>(args: Subset<T, ReferralFirstDepositDecisionAggregateArgs>): Prisma.PrismaPromise<GetReferralFirstDepositDecisionAggregateType<T>>
+
+    /**
+     * Group by ReferralFirstDepositDecision.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReferralFirstDepositDecisionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ReferralFirstDepositDecisionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ReferralFirstDepositDecisionGroupByArgs['orderBy'] }
+        : { orderBy?: ReferralFirstDepositDecisionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ReferralFirstDepositDecisionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetReferralFirstDepositDecisionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ReferralFirstDepositDecision model
+   */
+  readonly fields: ReferralFirstDepositDecisionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ReferralFirstDepositDecision.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ReferralFirstDepositDecisionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ReferralFirstDepositDecision model
+   */
+  interface ReferralFirstDepositDecisionFieldRefs {
+    readonly id: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly referredUserId: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly referrerUserId: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly depositRef: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly depositBaseAsset: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly depositBaseAmount: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly status: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly decisionReason: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly rewardAsset: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly rewardAmount: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly policySnapshot: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly ledgerPostingId: FieldRef<"ReferralFirstDepositDecision", 'String'>
+    readonly createdAt: FieldRef<"ReferralFirstDepositDecision", 'DateTime'>
+    readonly updatedAt: FieldRef<"ReferralFirstDepositDecision", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ReferralFirstDepositDecision findUnique
+   */
+  export type ReferralFirstDepositDecisionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * Filter, which ReferralFirstDepositDecision to fetch.
+     */
+    where: ReferralFirstDepositDecisionWhereUniqueInput
+  }
+
+  /**
+   * ReferralFirstDepositDecision findUniqueOrThrow
+   */
+  export type ReferralFirstDepositDecisionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * Filter, which ReferralFirstDepositDecision to fetch.
+     */
+    where: ReferralFirstDepositDecisionWhereUniqueInput
+  }
+
+  /**
+   * ReferralFirstDepositDecision findFirst
+   */
+  export type ReferralFirstDepositDecisionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * Filter, which ReferralFirstDepositDecision to fetch.
+     */
+    where?: ReferralFirstDepositDecisionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReferralFirstDepositDecisions to fetch.
+     */
+    orderBy?: ReferralFirstDepositDecisionOrderByWithRelationInput | ReferralFirstDepositDecisionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ReferralFirstDepositDecisions.
+     */
+    cursor?: ReferralFirstDepositDecisionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReferralFirstDepositDecisions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReferralFirstDepositDecisions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ReferralFirstDepositDecisions.
+     */
+    distinct?: ReferralFirstDepositDecisionScalarFieldEnum | ReferralFirstDepositDecisionScalarFieldEnum[]
+  }
+
+  /**
+   * ReferralFirstDepositDecision findFirstOrThrow
+   */
+  export type ReferralFirstDepositDecisionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * Filter, which ReferralFirstDepositDecision to fetch.
+     */
+    where?: ReferralFirstDepositDecisionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReferralFirstDepositDecisions to fetch.
+     */
+    orderBy?: ReferralFirstDepositDecisionOrderByWithRelationInput | ReferralFirstDepositDecisionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ReferralFirstDepositDecisions.
+     */
+    cursor?: ReferralFirstDepositDecisionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReferralFirstDepositDecisions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReferralFirstDepositDecisions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ReferralFirstDepositDecisions.
+     */
+    distinct?: ReferralFirstDepositDecisionScalarFieldEnum | ReferralFirstDepositDecisionScalarFieldEnum[]
+  }
+
+  /**
+   * ReferralFirstDepositDecision findMany
+   */
+  export type ReferralFirstDepositDecisionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * Filter, which ReferralFirstDepositDecisions to fetch.
+     */
+    where?: ReferralFirstDepositDecisionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReferralFirstDepositDecisions to fetch.
+     */
+    orderBy?: ReferralFirstDepositDecisionOrderByWithRelationInput | ReferralFirstDepositDecisionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ReferralFirstDepositDecisions.
+     */
+    cursor?: ReferralFirstDepositDecisionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReferralFirstDepositDecisions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReferralFirstDepositDecisions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ReferralFirstDepositDecisions.
+     */
+    distinct?: ReferralFirstDepositDecisionScalarFieldEnum | ReferralFirstDepositDecisionScalarFieldEnum[]
+  }
+
+  /**
+   * ReferralFirstDepositDecision create
+   */
+  export type ReferralFirstDepositDecisionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * The data needed to create a ReferralFirstDepositDecision.
+     */
+    data: XOR<ReferralFirstDepositDecisionCreateInput, ReferralFirstDepositDecisionUncheckedCreateInput>
+  }
+
+  /**
+   * ReferralFirstDepositDecision createMany
+   */
+  export type ReferralFirstDepositDecisionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ReferralFirstDepositDecisions.
+     */
+    data: ReferralFirstDepositDecisionCreateManyInput | ReferralFirstDepositDecisionCreateManyInput[]
+  }
+
+  /**
+   * ReferralFirstDepositDecision createManyAndReturn
+   */
+  export type ReferralFirstDepositDecisionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * The data used to create many ReferralFirstDepositDecisions.
+     */
+    data: ReferralFirstDepositDecisionCreateManyInput | ReferralFirstDepositDecisionCreateManyInput[]
+  }
+
+  /**
+   * ReferralFirstDepositDecision update
+   */
+  export type ReferralFirstDepositDecisionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * The data needed to update a ReferralFirstDepositDecision.
+     */
+    data: XOR<ReferralFirstDepositDecisionUpdateInput, ReferralFirstDepositDecisionUncheckedUpdateInput>
+    /**
+     * Choose, which ReferralFirstDepositDecision to update.
+     */
+    where: ReferralFirstDepositDecisionWhereUniqueInput
+  }
+
+  /**
+   * ReferralFirstDepositDecision updateMany
+   */
+  export type ReferralFirstDepositDecisionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ReferralFirstDepositDecisions.
+     */
+    data: XOR<ReferralFirstDepositDecisionUpdateManyMutationInput, ReferralFirstDepositDecisionUncheckedUpdateManyInput>
+    /**
+     * Filter which ReferralFirstDepositDecisions to update
+     */
+    where?: ReferralFirstDepositDecisionWhereInput
+    /**
+     * Limit how many ReferralFirstDepositDecisions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ReferralFirstDepositDecision updateManyAndReturn
+   */
+  export type ReferralFirstDepositDecisionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * The data used to update ReferralFirstDepositDecisions.
+     */
+    data: XOR<ReferralFirstDepositDecisionUpdateManyMutationInput, ReferralFirstDepositDecisionUncheckedUpdateManyInput>
+    /**
+     * Filter which ReferralFirstDepositDecisions to update
+     */
+    where?: ReferralFirstDepositDecisionWhereInput
+    /**
+     * Limit how many ReferralFirstDepositDecisions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ReferralFirstDepositDecision upsert
+   */
+  export type ReferralFirstDepositDecisionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * The filter to search for the ReferralFirstDepositDecision to update in case it exists.
+     */
+    where: ReferralFirstDepositDecisionWhereUniqueInput
+    /**
+     * In case the ReferralFirstDepositDecision found by the `where` argument doesn't exist, create a new ReferralFirstDepositDecision with this data.
+     */
+    create: XOR<ReferralFirstDepositDecisionCreateInput, ReferralFirstDepositDecisionUncheckedCreateInput>
+    /**
+     * In case the ReferralFirstDepositDecision was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ReferralFirstDepositDecisionUpdateInput, ReferralFirstDepositDecisionUncheckedUpdateInput>
+  }
+
+  /**
+   * ReferralFirstDepositDecision delete
+   */
+  export type ReferralFirstDepositDecisionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+    /**
+     * Filter which ReferralFirstDepositDecision to delete.
+     */
+    where: ReferralFirstDepositDecisionWhereUniqueInput
+  }
+
+  /**
+   * ReferralFirstDepositDecision deleteMany
+   */
+  export type ReferralFirstDepositDecisionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ReferralFirstDepositDecisions to delete
+     */
+    where?: ReferralFirstDepositDecisionWhereInput
+    /**
+     * Limit how many ReferralFirstDepositDecisions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ReferralFirstDepositDecision without action
+   */
+  export type ReferralFirstDepositDecisionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReferralFirstDepositDecision
+     */
+    select?: ReferralFirstDepositDecisionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReferralFirstDepositDecision
+     */
+    omit?: ReferralFirstDepositDecisionOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model DepositInvalidationRecovery
+   */
+
+  export type AggregateDepositInvalidationRecovery = {
+    _count: DepositInvalidationRecoveryCountAggregateOutputType | null
+    _min: DepositInvalidationRecoveryMinAggregateOutputType | null
+    _max: DepositInvalidationRecoveryMaxAggregateOutputType | null
+  }
+
+  export type DepositInvalidationRecoveryMinAggregateOutputType = {
+    id: string | null
+    depositRef: string | null
+    userId: string | null
+    asset: string | null
+    amount: string | null
+    status: string | null
+    reason: string | null
+    ledgerPostingId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type DepositInvalidationRecoveryMaxAggregateOutputType = {
+    id: string | null
+    depositRef: string | null
+    userId: string | null
+    asset: string | null
+    amount: string | null
+    status: string | null
+    reason: string | null
+    ledgerPostingId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type DepositInvalidationRecoveryCountAggregateOutputType = {
+    id: number
+    depositRef: number
+    userId: number
+    asset: number
+    amount: number
+    status: number
+    reason: number
+    ledgerPostingId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type DepositInvalidationRecoveryMinAggregateInputType = {
+    id?: true
+    depositRef?: true
+    userId?: true
+    asset?: true
+    amount?: true
+    status?: true
+    reason?: true
+    ledgerPostingId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type DepositInvalidationRecoveryMaxAggregateInputType = {
+    id?: true
+    depositRef?: true
+    userId?: true
+    asset?: true
+    amount?: true
+    status?: true
+    reason?: true
+    ledgerPostingId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type DepositInvalidationRecoveryCountAggregateInputType = {
+    id?: true
+    depositRef?: true
+    userId?: true
+    asset?: true
+    amount?: true
+    status?: true
+    reason?: true
+    ledgerPostingId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type DepositInvalidationRecoveryAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which DepositInvalidationRecovery to aggregate.
+     */
+    where?: DepositInvalidationRecoveryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of DepositInvalidationRecoveries to fetch.
+     */
+    orderBy?: DepositInvalidationRecoveryOrderByWithRelationInput | DepositInvalidationRecoveryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: DepositInvalidationRecoveryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` DepositInvalidationRecoveries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` DepositInvalidationRecoveries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned DepositInvalidationRecoveries
+    **/
+    _count?: true | DepositInvalidationRecoveryCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: DepositInvalidationRecoveryMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: DepositInvalidationRecoveryMaxAggregateInputType
+  }
+
+  export type GetDepositInvalidationRecoveryAggregateType<T extends DepositInvalidationRecoveryAggregateArgs> = {
+        [P in keyof T & keyof AggregateDepositInvalidationRecovery]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateDepositInvalidationRecovery[P]>
+      : GetScalarType<T[P], AggregateDepositInvalidationRecovery[P]>
+  }
+
+
+
+
+  export type DepositInvalidationRecoveryGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: DepositInvalidationRecoveryWhereInput
+    orderBy?: DepositInvalidationRecoveryOrderByWithAggregationInput | DepositInvalidationRecoveryOrderByWithAggregationInput[]
+    by: DepositInvalidationRecoveryScalarFieldEnum[] | DepositInvalidationRecoveryScalarFieldEnum
+    having?: DepositInvalidationRecoveryScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: DepositInvalidationRecoveryCountAggregateInputType | true
+    _min?: DepositInvalidationRecoveryMinAggregateInputType
+    _max?: DepositInvalidationRecoveryMaxAggregateInputType
+  }
+
+  export type DepositInvalidationRecoveryGroupByOutputType = {
+    id: string
+    depositRef: string
+    userId: string
+    asset: string
+    amount: string
+    status: string
+    reason: string
+    ledgerPostingId: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: DepositInvalidationRecoveryCountAggregateOutputType | null
+    _min: DepositInvalidationRecoveryMinAggregateOutputType | null
+    _max: DepositInvalidationRecoveryMaxAggregateOutputType | null
+  }
+
+  type GetDepositInvalidationRecoveryGroupByPayload<T extends DepositInvalidationRecoveryGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<DepositInvalidationRecoveryGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof DepositInvalidationRecoveryGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], DepositInvalidationRecoveryGroupByOutputType[P]>
+            : GetScalarType<T[P], DepositInvalidationRecoveryGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type DepositInvalidationRecoverySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    depositRef?: boolean
+    userId?: boolean
+    asset?: boolean
+    amount?: boolean
+    status?: boolean
+    reason?: boolean
+    ledgerPostingId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["depositInvalidationRecovery"]>
+
+  export type DepositInvalidationRecoverySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    depositRef?: boolean
+    userId?: boolean
+    asset?: boolean
+    amount?: boolean
+    status?: boolean
+    reason?: boolean
+    ledgerPostingId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["depositInvalidationRecovery"]>
+
+  export type DepositInvalidationRecoverySelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    depositRef?: boolean
+    userId?: boolean
+    asset?: boolean
+    amount?: boolean
+    status?: boolean
+    reason?: boolean
+    ledgerPostingId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["depositInvalidationRecovery"]>
+
+  export type DepositInvalidationRecoverySelectScalar = {
+    id?: boolean
+    depositRef?: boolean
+    userId?: boolean
+    asset?: boolean
+    amount?: boolean
+    status?: boolean
+    reason?: boolean
+    ledgerPostingId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type DepositInvalidationRecoveryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "depositRef" | "userId" | "asset" | "amount" | "status" | "reason" | "ledgerPostingId" | "createdAt" | "updatedAt", ExtArgs["result"]["depositInvalidationRecovery"]>
+
+  export type $DepositInvalidationRecoveryPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "DepositInvalidationRecovery"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      depositRef: string
+      userId: string
+      asset: string
+      amount: string
+      status: string
+      reason: string
+      ledgerPostingId: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["depositInvalidationRecovery"]>
+    composites: {}
+  }
+
+  type DepositInvalidationRecoveryGetPayload<S extends boolean | null | undefined | DepositInvalidationRecoveryDefaultArgs> = $Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload, S>
+
+  type DepositInvalidationRecoveryCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<DepositInvalidationRecoveryFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: DepositInvalidationRecoveryCountAggregateInputType | true
+    }
+
+  export interface DepositInvalidationRecoveryDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['DepositInvalidationRecovery'], meta: { name: 'DepositInvalidationRecovery' } }
+    /**
+     * Find zero or one DepositInvalidationRecovery that matches the filter.
+     * @param {DepositInvalidationRecoveryFindUniqueArgs} args - Arguments to find a DepositInvalidationRecovery
+     * @example
+     * // Get one DepositInvalidationRecovery
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends DepositInvalidationRecoveryFindUniqueArgs>(args: SelectSubset<T, DepositInvalidationRecoveryFindUniqueArgs<ExtArgs>>): Prisma__DepositInvalidationRecoveryClient<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one DepositInvalidationRecovery that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {DepositInvalidationRecoveryFindUniqueOrThrowArgs} args - Arguments to find a DepositInvalidationRecovery
+     * @example
+     * // Get one DepositInvalidationRecovery
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends DepositInvalidationRecoveryFindUniqueOrThrowArgs>(args: SelectSubset<T, DepositInvalidationRecoveryFindUniqueOrThrowArgs<ExtArgs>>): Prisma__DepositInvalidationRecoveryClient<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first DepositInvalidationRecovery that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DepositInvalidationRecoveryFindFirstArgs} args - Arguments to find a DepositInvalidationRecovery
+     * @example
+     * // Get one DepositInvalidationRecovery
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends DepositInvalidationRecoveryFindFirstArgs>(args?: SelectSubset<T, DepositInvalidationRecoveryFindFirstArgs<ExtArgs>>): Prisma__DepositInvalidationRecoveryClient<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first DepositInvalidationRecovery that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DepositInvalidationRecoveryFindFirstOrThrowArgs} args - Arguments to find a DepositInvalidationRecovery
+     * @example
+     * // Get one DepositInvalidationRecovery
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends DepositInvalidationRecoveryFindFirstOrThrowArgs>(args?: SelectSubset<T, DepositInvalidationRecoveryFindFirstOrThrowArgs<ExtArgs>>): Prisma__DepositInvalidationRecoveryClient<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more DepositInvalidationRecoveries that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DepositInvalidationRecoveryFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all DepositInvalidationRecoveries
+     * const depositInvalidationRecoveries = await prisma.depositInvalidationRecovery.findMany()
+     * 
+     * // Get first 10 DepositInvalidationRecoveries
+     * const depositInvalidationRecoveries = await prisma.depositInvalidationRecovery.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const depositInvalidationRecoveryWithIdOnly = await prisma.depositInvalidationRecovery.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends DepositInvalidationRecoveryFindManyArgs>(args?: SelectSubset<T, DepositInvalidationRecoveryFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a DepositInvalidationRecovery.
+     * @param {DepositInvalidationRecoveryCreateArgs} args - Arguments to create a DepositInvalidationRecovery.
+     * @example
+     * // Create one DepositInvalidationRecovery
+     * const DepositInvalidationRecovery = await prisma.depositInvalidationRecovery.create({
+     *   data: {
+     *     // ... data to create a DepositInvalidationRecovery
+     *   }
+     * })
+     * 
+     */
+    create<T extends DepositInvalidationRecoveryCreateArgs>(args: SelectSubset<T, DepositInvalidationRecoveryCreateArgs<ExtArgs>>): Prisma__DepositInvalidationRecoveryClient<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many DepositInvalidationRecoveries.
+     * @param {DepositInvalidationRecoveryCreateManyArgs} args - Arguments to create many DepositInvalidationRecoveries.
+     * @example
+     * // Create many DepositInvalidationRecoveries
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends DepositInvalidationRecoveryCreateManyArgs>(args?: SelectSubset<T, DepositInvalidationRecoveryCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many DepositInvalidationRecoveries and returns the data saved in the database.
+     * @param {DepositInvalidationRecoveryCreateManyAndReturnArgs} args - Arguments to create many DepositInvalidationRecoveries.
+     * @example
+     * // Create many DepositInvalidationRecoveries
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many DepositInvalidationRecoveries and only return the `id`
+     * const depositInvalidationRecoveryWithIdOnly = await prisma.depositInvalidationRecovery.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends DepositInvalidationRecoveryCreateManyAndReturnArgs>(args?: SelectSubset<T, DepositInvalidationRecoveryCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a DepositInvalidationRecovery.
+     * @param {DepositInvalidationRecoveryDeleteArgs} args - Arguments to delete one DepositInvalidationRecovery.
+     * @example
+     * // Delete one DepositInvalidationRecovery
+     * const DepositInvalidationRecovery = await prisma.depositInvalidationRecovery.delete({
+     *   where: {
+     *     // ... filter to delete one DepositInvalidationRecovery
+     *   }
+     * })
+     * 
+     */
+    delete<T extends DepositInvalidationRecoveryDeleteArgs>(args: SelectSubset<T, DepositInvalidationRecoveryDeleteArgs<ExtArgs>>): Prisma__DepositInvalidationRecoveryClient<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one DepositInvalidationRecovery.
+     * @param {DepositInvalidationRecoveryUpdateArgs} args - Arguments to update one DepositInvalidationRecovery.
+     * @example
+     * // Update one DepositInvalidationRecovery
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends DepositInvalidationRecoveryUpdateArgs>(args: SelectSubset<T, DepositInvalidationRecoveryUpdateArgs<ExtArgs>>): Prisma__DepositInvalidationRecoveryClient<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more DepositInvalidationRecoveries.
+     * @param {DepositInvalidationRecoveryDeleteManyArgs} args - Arguments to filter DepositInvalidationRecoveries to delete.
+     * @example
+     * // Delete a few DepositInvalidationRecoveries
+     * const { count } = await prisma.depositInvalidationRecovery.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends DepositInvalidationRecoveryDeleteManyArgs>(args?: SelectSubset<T, DepositInvalidationRecoveryDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more DepositInvalidationRecoveries.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DepositInvalidationRecoveryUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many DepositInvalidationRecoveries
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends DepositInvalidationRecoveryUpdateManyArgs>(args: SelectSubset<T, DepositInvalidationRecoveryUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more DepositInvalidationRecoveries and returns the data updated in the database.
+     * @param {DepositInvalidationRecoveryUpdateManyAndReturnArgs} args - Arguments to update many DepositInvalidationRecoveries.
+     * @example
+     * // Update many DepositInvalidationRecoveries
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more DepositInvalidationRecoveries and only return the `id`
+     * const depositInvalidationRecoveryWithIdOnly = await prisma.depositInvalidationRecovery.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends DepositInvalidationRecoveryUpdateManyAndReturnArgs>(args: SelectSubset<T, DepositInvalidationRecoveryUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one DepositInvalidationRecovery.
+     * @param {DepositInvalidationRecoveryUpsertArgs} args - Arguments to update or create a DepositInvalidationRecovery.
+     * @example
+     * // Update or create a DepositInvalidationRecovery
+     * const depositInvalidationRecovery = await prisma.depositInvalidationRecovery.upsert({
+     *   create: {
+     *     // ... data to create a DepositInvalidationRecovery
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the DepositInvalidationRecovery we want to update
+     *   }
+     * })
+     */
+    upsert<T extends DepositInvalidationRecoveryUpsertArgs>(args: SelectSubset<T, DepositInvalidationRecoveryUpsertArgs<ExtArgs>>): Prisma__DepositInvalidationRecoveryClient<$Result.GetResult<Prisma.$DepositInvalidationRecoveryPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of DepositInvalidationRecoveries.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DepositInvalidationRecoveryCountArgs} args - Arguments to filter DepositInvalidationRecoveries to count.
+     * @example
+     * // Count the number of DepositInvalidationRecoveries
+     * const count = await prisma.depositInvalidationRecovery.count({
+     *   where: {
+     *     // ... the filter for the DepositInvalidationRecoveries we want to count
+     *   }
+     * })
+    **/
+    count<T extends DepositInvalidationRecoveryCountArgs>(
+      args?: Subset<T, DepositInvalidationRecoveryCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], DepositInvalidationRecoveryCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a DepositInvalidationRecovery.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DepositInvalidationRecoveryAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends DepositInvalidationRecoveryAggregateArgs>(args: Subset<T, DepositInvalidationRecoveryAggregateArgs>): Prisma.PrismaPromise<GetDepositInvalidationRecoveryAggregateType<T>>
+
+    /**
+     * Group by DepositInvalidationRecovery.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {DepositInvalidationRecoveryGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends DepositInvalidationRecoveryGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: DepositInvalidationRecoveryGroupByArgs['orderBy'] }
+        : { orderBy?: DepositInvalidationRecoveryGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, DepositInvalidationRecoveryGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetDepositInvalidationRecoveryGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the DepositInvalidationRecovery model
+   */
+  readonly fields: DepositInvalidationRecoveryFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for DepositInvalidationRecovery.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__DepositInvalidationRecoveryClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the DepositInvalidationRecovery model
+   */
+  interface DepositInvalidationRecoveryFieldRefs {
+    readonly id: FieldRef<"DepositInvalidationRecovery", 'String'>
+    readonly depositRef: FieldRef<"DepositInvalidationRecovery", 'String'>
+    readonly userId: FieldRef<"DepositInvalidationRecovery", 'String'>
+    readonly asset: FieldRef<"DepositInvalidationRecovery", 'String'>
+    readonly amount: FieldRef<"DepositInvalidationRecovery", 'String'>
+    readonly status: FieldRef<"DepositInvalidationRecovery", 'String'>
+    readonly reason: FieldRef<"DepositInvalidationRecovery", 'String'>
+    readonly ledgerPostingId: FieldRef<"DepositInvalidationRecovery", 'String'>
+    readonly createdAt: FieldRef<"DepositInvalidationRecovery", 'DateTime'>
+    readonly updatedAt: FieldRef<"DepositInvalidationRecovery", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * DepositInvalidationRecovery findUnique
+   */
+  export type DepositInvalidationRecoveryFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * Filter, which DepositInvalidationRecovery to fetch.
+     */
+    where: DepositInvalidationRecoveryWhereUniqueInput
+  }
+
+  /**
+   * DepositInvalidationRecovery findUniqueOrThrow
+   */
+  export type DepositInvalidationRecoveryFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * Filter, which DepositInvalidationRecovery to fetch.
+     */
+    where: DepositInvalidationRecoveryWhereUniqueInput
+  }
+
+  /**
+   * DepositInvalidationRecovery findFirst
+   */
+  export type DepositInvalidationRecoveryFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * Filter, which DepositInvalidationRecovery to fetch.
+     */
+    where?: DepositInvalidationRecoveryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of DepositInvalidationRecoveries to fetch.
+     */
+    orderBy?: DepositInvalidationRecoveryOrderByWithRelationInput | DepositInvalidationRecoveryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for DepositInvalidationRecoveries.
+     */
+    cursor?: DepositInvalidationRecoveryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` DepositInvalidationRecoveries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` DepositInvalidationRecoveries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of DepositInvalidationRecoveries.
+     */
+    distinct?: DepositInvalidationRecoveryScalarFieldEnum | DepositInvalidationRecoveryScalarFieldEnum[]
+  }
+
+  /**
+   * DepositInvalidationRecovery findFirstOrThrow
+   */
+  export type DepositInvalidationRecoveryFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * Filter, which DepositInvalidationRecovery to fetch.
+     */
+    where?: DepositInvalidationRecoveryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of DepositInvalidationRecoveries to fetch.
+     */
+    orderBy?: DepositInvalidationRecoveryOrderByWithRelationInput | DepositInvalidationRecoveryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for DepositInvalidationRecoveries.
+     */
+    cursor?: DepositInvalidationRecoveryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` DepositInvalidationRecoveries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` DepositInvalidationRecoveries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of DepositInvalidationRecoveries.
+     */
+    distinct?: DepositInvalidationRecoveryScalarFieldEnum | DepositInvalidationRecoveryScalarFieldEnum[]
+  }
+
+  /**
+   * DepositInvalidationRecovery findMany
+   */
+  export type DepositInvalidationRecoveryFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * Filter, which DepositInvalidationRecoveries to fetch.
+     */
+    where?: DepositInvalidationRecoveryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of DepositInvalidationRecoveries to fetch.
+     */
+    orderBy?: DepositInvalidationRecoveryOrderByWithRelationInput | DepositInvalidationRecoveryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing DepositInvalidationRecoveries.
+     */
+    cursor?: DepositInvalidationRecoveryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` DepositInvalidationRecoveries from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` DepositInvalidationRecoveries.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of DepositInvalidationRecoveries.
+     */
+    distinct?: DepositInvalidationRecoveryScalarFieldEnum | DepositInvalidationRecoveryScalarFieldEnum[]
+  }
+
+  /**
+   * DepositInvalidationRecovery create
+   */
+  export type DepositInvalidationRecoveryCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * The data needed to create a DepositInvalidationRecovery.
+     */
+    data: XOR<DepositInvalidationRecoveryCreateInput, DepositInvalidationRecoveryUncheckedCreateInput>
+  }
+
+  /**
+   * DepositInvalidationRecovery createMany
+   */
+  export type DepositInvalidationRecoveryCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many DepositInvalidationRecoveries.
+     */
+    data: DepositInvalidationRecoveryCreateManyInput | DepositInvalidationRecoveryCreateManyInput[]
+  }
+
+  /**
+   * DepositInvalidationRecovery createManyAndReturn
+   */
+  export type DepositInvalidationRecoveryCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * The data used to create many DepositInvalidationRecoveries.
+     */
+    data: DepositInvalidationRecoveryCreateManyInput | DepositInvalidationRecoveryCreateManyInput[]
+  }
+
+  /**
+   * DepositInvalidationRecovery update
+   */
+  export type DepositInvalidationRecoveryUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * The data needed to update a DepositInvalidationRecovery.
+     */
+    data: XOR<DepositInvalidationRecoveryUpdateInput, DepositInvalidationRecoveryUncheckedUpdateInput>
+    /**
+     * Choose, which DepositInvalidationRecovery to update.
+     */
+    where: DepositInvalidationRecoveryWhereUniqueInput
+  }
+
+  /**
+   * DepositInvalidationRecovery updateMany
+   */
+  export type DepositInvalidationRecoveryUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update DepositInvalidationRecoveries.
+     */
+    data: XOR<DepositInvalidationRecoveryUpdateManyMutationInput, DepositInvalidationRecoveryUncheckedUpdateManyInput>
+    /**
+     * Filter which DepositInvalidationRecoveries to update
+     */
+    where?: DepositInvalidationRecoveryWhereInput
+    /**
+     * Limit how many DepositInvalidationRecoveries to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * DepositInvalidationRecovery updateManyAndReturn
+   */
+  export type DepositInvalidationRecoveryUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * The data used to update DepositInvalidationRecoveries.
+     */
+    data: XOR<DepositInvalidationRecoveryUpdateManyMutationInput, DepositInvalidationRecoveryUncheckedUpdateManyInput>
+    /**
+     * Filter which DepositInvalidationRecoveries to update
+     */
+    where?: DepositInvalidationRecoveryWhereInput
+    /**
+     * Limit how many DepositInvalidationRecoveries to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * DepositInvalidationRecovery upsert
+   */
+  export type DepositInvalidationRecoveryUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * The filter to search for the DepositInvalidationRecovery to update in case it exists.
+     */
+    where: DepositInvalidationRecoveryWhereUniqueInput
+    /**
+     * In case the DepositInvalidationRecovery found by the `where` argument doesn't exist, create a new DepositInvalidationRecovery with this data.
+     */
+    create: XOR<DepositInvalidationRecoveryCreateInput, DepositInvalidationRecoveryUncheckedCreateInput>
+    /**
+     * In case the DepositInvalidationRecovery was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<DepositInvalidationRecoveryUpdateInput, DepositInvalidationRecoveryUncheckedUpdateInput>
+  }
+
+  /**
+   * DepositInvalidationRecovery delete
+   */
+  export type DepositInvalidationRecoveryDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
+    /**
+     * Filter which DepositInvalidationRecovery to delete.
+     */
+    where: DepositInvalidationRecoveryWhereUniqueInput
+  }
+
+  /**
+   * DepositInvalidationRecovery deleteMany
+   */
+  export type DepositInvalidationRecoveryDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which DepositInvalidationRecoveries to delete
+     */
+    where?: DepositInvalidationRecoveryWhereInput
+    /**
+     * Limit how many DepositInvalidationRecoveries to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * DepositInvalidationRecovery without action
+   */
+  export type DepositInvalidationRecoveryDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the DepositInvalidationRecovery
+     */
+    select?: DepositInvalidationRecoverySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the DepositInvalidationRecovery
+     */
+    omit?: DepositInvalidationRecoveryOmit<ExtArgs> | null
   }
 
 
@@ -104966,6 +108961,10 @@ export namespace Prisma {
     progress: string | null
     evaluatedAt: Date | null
     qualifiedAt: Date | null
+    manualOverride: boolean | null
+    overrideAdminId: string | null
+    overrideReason: string | null
+    overrideAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -104977,6 +108976,10 @@ export namespace Prisma {
     progress: string | null
     evaluatedAt: Date | null
     qualifiedAt: Date | null
+    manualOverride: boolean | null
+    overrideAdminId: string | null
+    overrideReason: string | null
+    overrideAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -104988,6 +108991,10 @@ export namespace Prisma {
     progress: number
     evaluatedAt: number
     qualifiedAt: number
+    manualOverride: number
+    overrideAdminId: number
+    overrideReason: number
+    overrideAt: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -105001,6 +109008,10 @@ export namespace Prisma {
     progress?: true
     evaluatedAt?: true
     qualifiedAt?: true
+    manualOverride?: true
+    overrideAdminId?: true
+    overrideReason?: true
+    overrideAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -105012,6 +109023,10 @@ export namespace Prisma {
     progress?: true
     evaluatedAt?: true
     qualifiedAt?: true
+    manualOverride?: true
+    overrideAdminId?: true
+    overrideReason?: true
+    overrideAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -105023,6 +109038,10 @@ export namespace Prisma {
     progress?: true
     evaluatedAt?: true
     qualifiedAt?: true
+    manualOverride?: true
+    overrideAdminId?: true
+    overrideReason?: true
+    overrideAt?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -105107,6 +109126,10 @@ export namespace Prisma {
     progress: string
     evaluatedAt: Date
     qualifiedAt: Date | null
+    manualOverride: boolean
+    overrideAdminId: string | null
+    overrideReason: string | null
+    overrideAt: Date | null
     createdAt: Date
     updatedAt: Date
     _count: UserVipStateCountAggregateOutputType | null
@@ -105135,6 +109158,10 @@ export namespace Prisma {
     progress?: boolean
     evaluatedAt?: boolean
     qualifiedAt?: boolean
+    manualOverride?: boolean
+    overrideAdminId?: boolean
+    overrideReason?: boolean
+    overrideAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -105148,6 +109175,10 @@ export namespace Prisma {
     progress?: boolean
     evaluatedAt?: boolean
     qualifiedAt?: boolean
+    manualOverride?: boolean
+    overrideAdminId?: boolean
+    overrideReason?: boolean
+    overrideAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -105161,6 +109192,10 @@ export namespace Prisma {
     progress?: boolean
     evaluatedAt?: boolean
     qualifiedAt?: boolean
+    manualOverride?: boolean
+    overrideAdminId?: boolean
+    overrideReason?: boolean
+    overrideAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -105174,11 +109209,15 @@ export namespace Prisma {
     progress?: boolean
     evaluatedAt?: boolean
     qualifiedAt?: boolean
+    manualOverride?: boolean
+    overrideAdminId?: boolean
+    overrideReason?: boolean
+    overrideAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserVipStateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "vipLevelId" | "progress" | "evaluatedAt" | "qualifiedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["userVipState"]>
+  export type UserVipStateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "vipLevelId" | "progress" | "evaluatedAt" | "qualifiedAt" | "manualOverride" | "overrideAdminId" | "overrideReason" | "overrideAt" | "createdAt" | "updatedAt", ExtArgs["result"]["userVipState"]>
   export type UserVipStateInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
     vipLevel?: boolean | VipLevelDefaultArgs<ExtArgs>
@@ -105205,6 +109244,10 @@ export namespace Prisma {
       progress: string
       evaluatedAt: Date
       qualifiedAt: Date | null
+      manualOverride: boolean
+      overrideAdminId: string | null
+      overrideReason: string | null
+      overrideAt: Date | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["userVipState"]>
@@ -105638,6 +109681,10 @@ export namespace Prisma {
     readonly progress: FieldRef<"UserVipState", 'String'>
     readonly evaluatedAt: FieldRef<"UserVipState", 'DateTime'>
     readonly qualifiedAt: FieldRef<"UserVipState", 'DateTime'>
+    readonly manualOverride: FieldRef<"UserVipState", 'Boolean'>
+    readonly overrideAdminId: FieldRef<"UserVipState", 'String'>
+    readonly overrideReason: FieldRef<"UserVipState", 'String'>
+    readonly overrideAt: FieldRef<"UserVipState", 'DateTime'>
     readonly createdAt: FieldRef<"UserVipState", 'DateTime'>
     readonly updatedAt: FieldRef<"UserVipState", 'DateTime'>
   }
@@ -109792,6 +113839,8 @@ export namespace Prisma {
     durationSeconds: number | null
     expiresAt: Date | null
     state: $Enums.Gate2BinaryState | null
+    fundingProvenance: string | null
+    syntheticStake: string | null
     researchDefault: string | null
     researchOverride: string | null
     researchControlVersion: number | null
@@ -109829,6 +113878,8 @@ export namespace Prisma {
     durationSeconds: number | null
     expiresAt: Date | null
     state: $Enums.Gate2BinaryState | null
+    fundingProvenance: string | null
+    syntheticStake: string | null
     researchDefault: string | null
     researchOverride: string | null
     researchControlVersion: number | null
@@ -109866,6 +113917,8 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: number
     state: number
+    fundingProvenance: number
+    syntheticStake: number
     researchDefault: number
     researchOverride: number
     researchControlVersion: number
@@ -109919,6 +113972,8 @@ export namespace Prisma {
     durationSeconds?: true
     expiresAt?: true
     state?: true
+    fundingProvenance?: true
+    syntheticStake?: true
     researchDefault?: true
     researchOverride?: true
     researchControlVersion?: true
@@ -109956,6 +114011,8 @@ export namespace Prisma {
     durationSeconds?: true
     expiresAt?: true
     state?: true
+    fundingProvenance?: true
+    syntheticStake?: true
     researchDefault?: true
     researchOverride?: true
     researchControlVersion?: true
@@ -109993,6 +114050,8 @@ export namespace Prisma {
     durationSeconds?: true
     expiresAt?: true
     state?: true
+    fundingProvenance?: true
+    syntheticStake?: true
     researchDefault?: true
     researchOverride?: true
     researchControlVersion?: true
@@ -110117,6 +114176,8 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date
     state: $Enums.Gate2BinaryState
+    fundingProvenance: string
+    syntheticStake: string
     researchDefault: string
     researchOverride: string | null
     researchControlVersion: number
@@ -110173,6 +114234,8 @@ export namespace Prisma {
     durationSeconds?: boolean
     expiresAt?: boolean
     state?: boolean
+    fundingProvenance?: boolean
+    syntheticStake?: boolean
     researchDefault?: boolean
     researchOverride?: boolean
     researchControlVersion?: boolean
@@ -110211,6 +114274,8 @@ export namespace Prisma {
     durationSeconds?: boolean
     expiresAt?: boolean
     state?: boolean
+    fundingProvenance?: boolean
+    syntheticStake?: boolean
     researchDefault?: boolean
     researchOverride?: boolean
     researchControlVersion?: boolean
@@ -110249,6 +114314,8 @@ export namespace Prisma {
     durationSeconds?: boolean
     expiresAt?: boolean
     state?: boolean
+    fundingProvenance?: boolean
+    syntheticStake?: boolean
     researchDefault?: boolean
     researchOverride?: boolean
     researchControlVersion?: boolean
@@ -110287,6 +114354,8 @@ export namespace Prisma {
     durationSeconds?: boolean
     expiresAt?: boolean
     state?: boolean
+    fundingProvenance?: boolean
+    syntheticStake?: boolean
     researchDefault?: boolean
     researchOverride?: boolean
     researchControlVersion?: boolean
@@ -110311,7 +114380,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type Gate2BinaryPositionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "pair" | "side" | "stake" | "entryPrice" | "expiryPrice" | "payoutAmount" | "realizedProfit" | "durationSeconds" | "expiresAt" | "state" | "researchDefault" | "researchOverride" | "researchControlVersion" | "entryQuoteId" | "entryProvider" | "entrySource" | "entryObservedAt" | "entryReceivedAt" | "entrySequence" | "expiryQuoteId" | "expiryProvider" | "expirySource" | "expiryObservedAt" | "expiryReceivedAt" | "expirySequence" | "quoteFreshnessMs" | "configurationVersion" | "settlementReceiptId" | "idempotencyKey" | "correlationId" | "createdAt" | "updatedAt", ExtArgs["result"]["gate2BinaryPosition"]>
+  export type Gate2BinaryPositionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "pair" | "side" | "stake" | "entryPrice" | "expiryPrice" | "payoutAmount" | "realizedProfit" | "durationSeconds" | "expiresAt" | "state" | "fundingProvenance" | "syntheticStake" | "researchDefault" | "researchOverride" | "researchControlVersion" | "entryQuoteId" | "entryProvider" | "entrySource" | "entryObservedAt" | "entryReceivedAt" | "entrySequence" | "expiryQuoteId" | "expiryProvider" | "expirySource" | "expiryObservedAt" | "expiryReceivedAt" | "expirySequence" | "quoteFreshnessMs" | "configurationVersion" | "settlementReceiptId" | "idempotencyKey" | "correlationId" | "createdAt" | "updatedAt", ExtArgs["result"]["gate2BinaryPosition"]>
   export type Gate2BinaryPositionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
   }
@@ -110340,6 +114409,8 @@ export namespace Prisma {
       durationSeconds: number
       expiresAt: Date
       state: $Enums.Gate2BinaryState
+      fundingProvenance: string
+      syntheticStake: string
       researchDefault: string
       researchOverride: string | null
       researchControlVersion: number
@@ -110798,6 +114869,8 @@ export namespace Prisma {
     readonly durationSeconds: FieldRef<"Gate2BinaryPosition", 'Int'>
     readonly expiresAt: FieldRef<"Gate2BinaryPosition", 'DateTime'>
     readonly state: FieldRef<"Gate2BinaryPosition", 'Gate2BinaryState'>
+    readonly fundingProvenance: FieldRef<"Gate2BinaryPosition", 'String'>
+    readonly syntheticStake: FieldRef<"Gate2BinaryPosition", 'String'>
     readonly researchDefault: FieldRef<"Gate2BinaryPosition", 'String'>
     readonly researchOverride: FieldRef<"Gate2BinaryPosition", 'String'>
     readonly researchControlVersion: FieldRef<"Gate2BinaryPosition", 'Int'>
@@ -117169,6 +121242,3972 @@ export namespace Prisma {
 
 
   /**
+   * Model AdminOperatorAlertSource
+   */
+
+  export type AggregateAdminOperatorAlertSource = {
+    _count: AdminOperatorAlertSourceCountAggregateOutputType | null
+    _min: AdminOperatorAlertSourceMinAggregateOutputType | null
+    _max: AdminOperatorAlertSourceMaxAggregateOutputType | null
+  }
+
+  export type AdminOperatorAlertSourceMinAggregateOutputType = {
+    sourceEventId: string | null
+    createdAt: Date | null
+  }
+
+  export type AdminOperatorAlertSourceMaxAggregateOutputType = {
+    sourceEventId: string | null
+    createdAt: Date | null
+  }
+
+  export type AdminOperatorAlertSourceCountAggregateOutputType = {
+    sourceEventId: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type AdminOperatorAlertSourceMinAggregateInputType = {
+    sourceEventId?: true
+    createdAt?: true
+  }
+
+  export type AdminOperatorAlertSourceMaxAggregateInputType = {
+    sourceEventId?: true
+    createdAt?: true
+  }
+
+  export type AdminOperatorAlertSourceCountAggregateInputType = {
+    sourceEventId?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type AdminOperatorAlertSourceAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdminOperatorAlertSource to aggregate.
+     */
+    where?: AdminOperatorAlertSourceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertSources to fetch.
+     */
+    orderBy?: AdminOperatorAlertSourceOrderByWithRelationInput | AdminOperatorAlertSourceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AdminOperatorAlertSourceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertSources from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertSources.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AdminOperatorAlertSources
+    **/
+    _count?: true | AdminOperatorAlertSourceCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AdminOperatorAlertSourceMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AdminOperatorAlertSourceMaxAggregateInputType
+  }
+
+  export type GetAdminOperatorAlertSourceAggregateType<T extends AdminOperatorAlertSourceAggregateArgs> = {
+        [P in keyof T & keyof AggregateAdminOperatorAlertSource]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAdminOperatorAlertSource[P]>
+      : GetScalarType<T[P], AggregateAdminOperatorAlertSource[P]>
+  }
+
+
+
+
+  export type AdminOperatorAlertSourceGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AdminOperatorAlertSourceWhereInput
+    orderBy?: AdminOperatorAlertSourceOrderByWithAggregationInput | AdminOperatorAlertSourceOrderByWithAggregationInput[]
+    by: AdminOperatorAlertSourceScalarFieldEnum[] | AdminOperatorAlertSourceScalarFieldEnum
+    having?: AdminOperatorAlertSourceScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AdminOperatorAlertSourceCountAggregateInputType | true
+    _min?: AdminOperatorAlertSourceMinAggregateInputType
+    _max?: AdminOperatorAlertSourceMaxAggregateInputType
+  }
+
+  export type AdminOperatorAlertSourceGroupByOutputType = {
+    sourceEventId: string
+    createdAt: Date
+    _count: AdminOperatorAlertSourceCountAggregateOutputType | null
+    _min: AdminOperatorAlertSourceMinAggregateOutputType | null
+    _max: AdminOperatorAlertSourceMaxAggregateOutputType | null
+  }
+
+  type GetAdminOperatorAlertSourceGroupByPayload<T extends AdminOperatorAlertSourceGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AdminOperatorAlertSourceGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AdminOperatorAlertSourceGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AdminOperatorAlertSourceGroupByOutputType[P]>
+            : GetScalarType<T[P], AdminOperatorAlertSourceGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AdminOperatorAlertSourceSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    sourceEventId?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlertSource"]>
+
+  export type AdminOperatorAlertSourceSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    sourceEventId?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlertSource"]>
+
+  export type AdminOperatorAlertSourceSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    sourceEventId?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlertSource"]>
+
+  export type AdminOperatorAlertSourceSelectScalar = {
+    sourceEventId?: boolean
+    createdAt?: boolean
+  }
+
+  export type AdminOperatorAlertSourceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"sourceEventId" | "createdAt", ExtArgs["result"]["adminOperatorAlertSource"]>
+
+  export type $AdminOperatorAlertSourcePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AdminOperatorAlertSource"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      sourceEventId: string
+      createdAt: Date
+    }, ExtArgs["result"]["adminOperatorAlertSource"]>
+    composites: {}
+  }
+
+  type AdminOperatorAlertSourceGetPayload<S extends boolean | null | undefined | AdminOperatorAlertSourceDefaultArgs> = $Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload, S>
+
+  type AdminOperatorAlertSourceCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AdminOperatorAlertSourceFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AdminOperatorAlertSourceCountAggregateInputType | true
+    }
+
+  export interface AdminOperatorAlertSourceDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AdminOperatorAlertSource'], meta: { name: 'AdminOperatorAlertSource' } }
+    /**
+     * Find zero or one AdminOperatorAlertSource that matches the filter.
+     * @param {AdminOperatorAlertSourceFindUniqueArgs} args - Arguments to find a AdminOperatorAlertSource
+     * @example
+     * // Get one AdminOperatorAlertSource
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AdminOperatorAlertSourceFindUniqueArgs>(args: SelectSubset<T, AdminOperatorAlertSourceFindUniqueArgs<ExtArgs>>): Prisma__AdminOperatorAlertSourceClient<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AdminOperatorAlertSource that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AdminOperatorAlertSourceFindUniqueOrThrowArgs} args - Arguments to find a AdminOperatorAlertSource
+     * @example
+     * // Get one AdminOperatorAlertSource
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AdminOperatorAlertSourceFindUniqueOrThrowArgs>(args: SelectSubset<T, AdminOperatorAlertSourceFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AdminOperatorAlertSourceClient<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdminOperatorAlertSource that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertSourceFindFirstArgs} args - Arguments to find a AdminOperatorAlertSource
+     * @example
+     * // Get one AdminOperatorAlertSource
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AdminOperatorAlertSourceFindFirstArgs>(args?: SelectSubset<T, AdminOperatorAlertSourceFindFirstArgs<ExtArgs>>): Prisma__AdminOperatorAlertSourceClient<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdminOperatorAlertSource that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertSourceFindFirstOrThrowArgs} args - Arguments to find a AdminOperatorAlertSource
+     * @example
+     * // Get one AdminOperatorAlertSource
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AdminOperatorAlertSourceFindFirstOrThrowArgs>(args?: SelectSubset<T, AdminOperatorAlertSourceFindFirstOrThrowArgs<ExtArgs>>): Prisma__AdminOperatorAlertSourceClient<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AdminOperatorAlertSources that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertSourceFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AdminOperatorAlertSources
+     * const adminOperatorAlertSources = await prisma.adminOperatorAlertSource.findMany()
+     * 
+     * // Get first 10 AdminOperatorAlertSources
+     * const adminOperatorAlertSources = await prisma.adminOperatorAlertSource.findMany({ take: 10 })
+     * 
+     * // Only select the `sourceEventId`
+     * const adminOperatorAlertSourceWithSourceEventIdOnly = await prisma.adminOperatorAlertSource.findMany({ select: { sourceEventId: true } })
+     * 
+     */
+    findMany<T extends AdminOperatorAlertSourceFindManyArgs>(args?: SelectSubset<T, AdminOperatorAlertSourceFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AdminOperatorAlertSource.
+     * @param {AdminOperatorAlertSourceCreateArgs} args - Arguments to create a AdminOperatorAlertSource.
+     * @example
+     * // Create one AdminOperatorAlertSource
+     * const AdminOperatorAlertSource = await prisma.adminOperatorAlertSource.create({
+     *   data: {
+     *     // ... data to create a AdminOperatorAlertSource
+     *   }
+     * })
+     * 
+     */
+    create<T extends AdminOperatorAlertSourceCreateArgs>(args: SelectSubset<T, AdminOperatorAlertSourceCreateArgs<ExtArgs>>): Prisma__AdminOperatorAlertSourceClient<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AdminOperatorAlertSources.
+     * @param {AdminOperatorAlertSourceCreateManyArgs} args - Arguments to create many AdminOperatorAlertSources.
+     * @example
+     * // Create many AdminOperatorAlertSources
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AdminOperatorAlertSourceCreateManyArgs>(args?: SelectSubset<T, AdminOperatorAlertSourceCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AdminOperatorAlertSources and returns the data saved in the database.
+     * @param {AdminOperatorAlertSourceCreateManyAndReturnArgs} args - Arguments to create many AdminOperatorAlertSources.
+     * @example
+     * // Create many AdminOperatorAlertSources
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AdminOperatorAlertSources and only return the `sourceEventId`
+     * const adminOperatorAlertSourceWithSourceEventIdOnly = await prisma.adminOperatorAlertSource.createManyAndReturn({
+     *   select: { sourceEventId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AdminOperatorAlertSourceCreateManyAndReturnArgs>(args?: SelectSubset<T, AdminOperatorAlertSourceCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AdminOperatorAlertSource.
+     * @param {AdminOperatorAlertSourceDeleteArgs} args - Arguments to delete one AdminOperatorAlertSource.
+     * @example
+     * // Delete one AdminOperatorAlertSource
+     * const AdminOperatorAlertSource = await prisma.adminOperatorAlertSource.delete({
+     *   where: {
+     *     // ... filter to delete one AdminOperatorAlertSource
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AdminOperatorAlertSourceDeleteArgs>(args: SelectSubset<T, AdminOperatorAlertSourceDeleteArgs<ExtArgs>>): Prisma__AdminOperatorAlertSourceClient<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AdminOperatorAlertSource.
+     * @param {AdminOperatorAlertSourceUpdateArgs} args - Arguments to update one AdminOperatorAlertSource.
+     * @example
+     * // Update one AdminOperatorAlertSource
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AdminOperatorAlertSourceUpdateArgs>(args: SelectSubset<T, AdminOperatorAlertSourceUpdateArgs<ExtArgs>>): Prisma__AdminOperatorAlertSourceClient<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AdminOperatorAlertSources.
+     * @param {AdminOperatorAlertSourceDeleteManyArgs} args - Arguments to filter AdminOperatorAlertSources to delete.
+     * @example
+     * // Delete a few AdminOperatorAlertSources
+     * const { count } = await prisma.adminOperatorAlertSource.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AdminOperatorAlertSourceDeleteManyArgs>(args?: SelectSubset<T, AdminOperatorAlertSourceDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdminOperatorAlertSources.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertSourceUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AdminOperatorAlertSources
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AdminOperatorAlertSourceUpdateManyArgs>(args: SelectSubset<T, AdminOperatorAlertSourceUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdminOperatorAlertSources and returns the data updated in the database.
+     * @param {AdminOperatorAlertSourceUpdateManyAndReturnArgs} args - Arguments to update many AdminOperatorAlertSources.
+     * @example
+     * // Update many AdminOperatorAlertSources
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AdminOperatorAlertSources and only return the `sourceEventId`
+     * const adminOperatorAlertSourceWithSourceEventIdOnly = await prisma.adminOperatorAlertSource.updateManyAndReturn({
+     *   select: { sourceEventId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AdminOperatorAlertSourceUpdateManyAndReturnArgs>(args: SelectSubset<T, AdminOperatorAlertSourceUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AdminOperatorAlertSource.
+     * @param {AdminOperatorAlertSourceUpsertArgs} args - Arguments to update or create a AdminOperatorAlertSource.
+     * @example
+     * // Update or create a AdminOperatorAlertSource
+     * const adminOperatorAlertSource = await prisma.adminOperatorAlertSource.upsert({
+     *   create: {
+     *     // ... data to create a AdminOperatorAlertSource
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AdminOperatorAlertSource we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AdminOperatorAlertSourceUpsertArgs>(args: SelectSubset<T, AdminOperatorAlertSourceUpsertArgs<ExtArgs>>): Prisma__AdminOperatorAlertSourceClient<$Result.GetResult<Prisma.$AdminOperatorAlertSourcePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AdminOperatorAlertSources.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertSourceCountArgs} args - Arguments to filter AdminOperatorAlertSources to count.
+     * @example
+     * // Count the number of AdminOperatorAlertSources
+     * const count = await prisma.adminOperatorAlertSource.count({
+     *   where: {
+     *     // ... the filter for the AdminOperatorAlertSources we want to count
+     *   }
+     * })
+    **/
+    count<T extends AdminOperatorAlertSourceCountArgs>(
+      args?: Subset<T, AdminOperatorAlertSourceCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AdminOperatorAlertSourceCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AdminOperatorAlertSource.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertSourceAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AdminOperatorAlertSourceAggregateArgs>(args: Subset<T, AdminOperatorAlertSourceAggregateArgs>): Prisma.PrismaPromise<GetAdminOperatorAlertSourceAggregateType<T>>
+
+    /**
+     * Group by AdminOperatorAlertSource.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertSourceGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AdminOperatorAlertSourceGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AdminOperatorAlertSourceGroupByArgs['orderBy'] }
+        : { orderBy?: AdminOperatorAlertSourceGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AdminOperatorAlertSourceGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAdminOperatorAlertSourceGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AdminOperatorAlertSource model
+   */
+  readonly fields: AdminOperatorAlertSourceFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AdminOperatorAlertSource.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AdminOperatorAlertSourceClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AdminOperatorAlertSource model
+   */
+  interface AdminOperatorAlertSourceFieldRefs {
+    readonly sourceEventId: FieldRef<"AdminOperatorAlertSource", 'String'>
+    readonly createdAt: FieldRef<"AdminOperatorAlertSource", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AdminOperatorAlertSource findUnique
+   */
+  export type AdminOperatorAlertSourceFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertSource to fetch.
+     */
+    where: AdminOperatorAlertSourceWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertSource findUniqueOrThrow
+   */
+  export type AdminOperatorAlertSourceFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertSource to fetch.
+     */
+    where: AdminOperatorAlertSourceWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertSource findFirst
+   */
+  export type AdminOperatorAlertSourceFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertSource to fetch.
+     */
+    where?: AdminOperatorAlertSourceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertSources to fetch.
+     */
+    orderBy?: AdminOperatorAlertSourceOrderByWithRelationInput | AdminOperatorAlertSourceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdminOperatorAlertSources.
+     */
+    cursor?: AdminOperatorAlertSourceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertSources from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertSources.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlertSources.
+     */
+    distinct?: AdminOperatorAlertSourceScalarFieldEnum | AdminOperatorAlertSourceScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlertSource findFirstOrThrow
+   */
+  export type AdminOperatorAlertSourceFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertSource to fetch.
+     */
+    where?: AdminOperatorAlertSourceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertSources to fetch.
+     */
+    orderBy?: AdminOperatorAlertSourceOrderByWithRelationInput | AdminOperatorAlertSourceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdminOperatorAlertSources.
+     */
+    cursor?: AdminOperatorAlertSourceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertSources from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertSources.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlertSources.
+     */
+    distinct?: AdminOperatorAlertSourceScalarFieldEnum | AdminOperatorAlertSourceScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlertSource findMany
+   */
+  export type AdminOperatorAlertSourceFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertSources to fetch.
+     */
+    where?: AdminOperatorAlertSourceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertSources to fetch.
+     */
+    orderBy?: AdminOperatorAlertSourceOrderByWithRelationInput | AdminOperatorAlertSourceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AdminOperatorAlertSources.
+     */
+    cursor?: AdminOperatorAlertSourceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertSources from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertSources.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlertSources.
+     */
+    distinct?: AdminOperatorAlertSourceScalarFieldEnum | AdminOperatorAlertSourceScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlertSource create
+   */
+  export type AdminOperatorAlertSourceCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * The data needed to create a AdminOperatorAlertSource.
+     */
+    data: XOR<AdminOperatorAlertSourceCreateInput, AdminOperatorAlertSourceUncheckedCreateInput>
+  }
+
+  /**
+   * AdminOperatorAlertSource createMany
+   */
+  export type AdminOperatorAlertSourceCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AdminOperatorAlertSources.
+     */
+    data: AdminOperatorAlertSourceCreateManyInput | AdminOperatorAlertSourceCreateManyInput[]
+  }
+
+  /**
+   * AdminOperatorAlertSource createManyAndReturn
+   */
+  export type AdminOperatorAlertSourceCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * The data used to create many AdminOperatorAlertSources.
+     */
+    data: AdminOperatorAlertSourceCreateManyInput | AdminOperatorAlertSourceCreateManyInput[]
+  }
+
+  /**
+   * AdminOperatorAlertSource update
+   */
+  export type AdminOperatorAlertSourceUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * The data needed to update a AdminOperatorAlertSource.
+     */
+    data: XOR<AdminOperatorAlertSourceUpdateInput, AdminOperatorAlertSourceUncheckedUpdateInput>
+    /**
+     * Choose, which AdminOperatorAlertSource to update.
+     */
+    where: AdminOperatorAlertSourceWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertSource updateMany
+   */
+  export type AdminOperatorAlertSourceUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AdminOperatorAlertSources.
+     */
+    data: XOR<AdminOperatorAlertSourceUpdateManyMutationInput, AdminOperatorAlertSourceUncheckedUpdateManyInput>
+    /**
+     * Filter which AdminOperatorAlertSources to update
+     */
+    where?: AdminOperatorAlertSourceWhereInput
+    /**
+     * Limit how many AdminOperatorAlertSources to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlertSource updateManyAndReturn
+   */
+  export type AdminOperatorAlertSourceUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * The data used to update AdminOperatorAlertSources.
+     */
+    data: XOR<AdminOperatorAlertSourceUpdateManyMutationInput, AdminOperatorAlertSourceUncheckedUpdateManyInput>
+    /**
+     * Filter which AdminOperatorAlertSources to update
+     */
+    where?: AdminOperatorAlertSourceWhereInput
+    /**
+     * Limit how many AdminOperatorAlertSources to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlertSource upsert
+   */
+  export type AdminOperatorAlertSourceUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * The filter to search for the AdminOperatorAlertSource to update in case it exists.
+     */
+    where: AdminOperatorAlertSourceWhereUniqueInput
+    /**
+     * In case the AdminOperatorAlertSource found by the `where` argument doesn't exist, create a new AdminOperatorAlertSource with this data.
+     */
+    create: XOR<AdminOperatorAlertSourceCreateInput, AdminOperatorAlertSourceUncheckedCreateInput>
+    /**
+     * In case the AdminOperatorAlertSource was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AdminOperatorAlertSourceUpdateInput, AdminOperatorAlertSourceUncheckedUpdateInput>
+  }
+
+  /**
+   * AdminOperatorAlertSource delete
+   */
+  export type AdminOperatorAlertSourceDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+    /**
+     * Filter which AdminOperatorAlertSource to delete.
+     */
+    where: AdminOperatorAlertSourceWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertSource deleteMany
+   */
+  export type AdminOperatorAlertSourceDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdminOperatorAlertSources to delete
+     */
+    where?: AdminOperatorAlertSourceWhereInput
+    /**
+     * Limit how many AdminOperatorAlertSources to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlertSource without action
+   */
+  export type AdminOperatorAlertSourceDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertSource
+     */
+    select?: AdminOperatorAlertSourceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertSource
+     */
+    omit?: AdminOperatorAlertSourceOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model AdminOperatorAlert
+   */
+
+  export type AggregateAdminOperatorAlert = {
+    _count: AdminOperatorAlertCountAggregateOutputType | null
+    _min: AdminOperatorAlertMinAggregateOutputType | null
+    _max: AdminOperatorAlertMaxAggregateOutputType | null
+  }
+
+  export type AdminOperatorAlertMinAggregateOutputType = {
+    id: string | null
+    sourceEventId: string | null
+    category: string | null
+    requiredPermission: string | null
+    severity: string | null
+    title: string | null
+    summary: string | null
+    referenceType: string | null
+    referenceId: string | null
+    createdAt: Date | null
+  }
+
+  export type AdminOperatorAlertMaxAggregateOutputType = {
+    id: string | null
+    sourceEventId: string | null
+    category: string | null
+    requiredPermission: string | null
+    severity: string | null
+    title: string | null
+    summary: string | null
+    referenceType: string | null
+    referenceId: string | null
+    createdAt: Date | null
+  }
+
+  export type AdminOperatorAlertCountAggregateOutputType = {
+    id: number
+    sourceEventId: number
+    category: number
+    requiredPermission: number
+    severity: number
+    title: number
+    summary: number
+    referenceType: number
+    referenceId: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type AdminOperatorAlertMinAggregateInputType = {
+    id?: true
+    sourceEventId?: true
+    category?: true
+    requiredPermission?: true
+    severity?: true
+    title?: true
+    summary?: true
+    referenceType?: true
+    referenceId?: true
+    createdAt?: true
+  }
+
+  export type AdminOperatorAlertMaxAggregateInputType = {
+    id?: true
+    sourceEventId?: true
+    category?: true
+    requiredPermission?: true
+    severity?: true
+    title?: true
+    summary?: true
+    referenceType?: true
+    referenceId?: true
+    createdAt?: true
+  }
+
+  export type AdminOperatorAlertCountAggregateInputType = {
+    id?: true
+    sourceEventId?: true
+    category?: true
+    requiredPermission?: true
+    severity?: true
+    title?: true
+    summary?: true
+    referenceType?: true
+    referenceId?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type AdminOperatorAlertAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdminOperatorAlert to aggregate.
+     */
+    where?: AdminOperatorAlertWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlerts to fetch.
+     */
+    orderBy?: AdminOperatorAlertOrderByWithRelationInput | AdminOperatorAlertOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AdminOperatorAlertWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlerts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlerts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AdminOperatorAlerts
+    **/
+    _count?: true | AdminOperatorAlertCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AdminOperatorAlertMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AdminOperatorAlertMaxAggregateInputType
+  }
+
+  export type GetAdminOperatorAlertAggregateType<T extends AdminOperatorAlertAggregateArgs> = {
+        [P in keyof T & keyof AggregateAdminOperatorAlert]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAdminOperatorAlert[P]>
+      : GetScalarType<T[P], AggregateAdminOperatorAlert[P]>
+  }
+
+
+
+
+  export type AdminOperatorAlertGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AdminOperatorAlertWhereInput
+    orderBy?: AdminOperatorAlertOrderByWithAggregationInput | AdminOperatorAlertOrderByWithAggregationInput[]
+    by: AdminOperatorAlertScalarFieldEnum[] | AdminOperatorAlertScalarFieldEnum
+    having?: AdminOperatorAlertScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AdminOperatorAlertCountAggregateInputType | true
+    _min?: AdminOperatorAlertMinAggregateInputType
+    _max?: AdminOperatorAlertMaxAggregateInputType
+  }
+
+  export type AdminOperatorAlertGroupByOutputType = {
+    id: string
+    sourceEventId: string
+    category: string
+    requiredPermission: string
+    severity: string
+    title: string
+    summary: string
+    referenceType: string
+    referenceId: string
+    createdAt: Date
+    _count: AdminOperatorAlertCountAggregateOutputType | null
+    _min: AdminOperatorAlertMinAggregateOutputType | null
+    _max: AdminOperatorAlertMaxAggregateOutputType | null
+  }
+
+  type GetAdminOperatorAlertGroupByPayload<T extends AdminOperatorAlertGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AdminOperatorAlertGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AdminOperatorAlertGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AdminOperatorAlertGroupByOutputType[P]>
+            : GetScalarType<T[P], AdminOperatorAlertGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AdminOperatorAlertSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    sourceEventId?: boolean
+    category?: boolean
+    requiredPermission?: boolean
+    severity?: boolean
+    title?: boolean
+    summary?: boolean
+    referenceType?: boolean
+    referenceId?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlert"]>
+
+  export type AdminOperatorAlertSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    sourceEventId?: boolean
+    category?: boolean
+    requiredPermission?: boolean
+    severity?: boolean
+    title?: boolean
+    summary?: boolean
+    referenceType?: boolean
+    referenceId?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlert"]>
+
+  export type AdminOperatorAlertSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    sourceEventId?: boolean
+    category?: boolean
+    requiredPermission?: boolean
+    severity?: boolean
+    title?: boolean
+    summary?: boolean
+    referenceType?: boolean
+    referenceId?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlert"]>
+
+  export type AdminOperatorAlertSelectScalar = {
+    id?: boolean
+    sourceEventId?: boolean
+    category?: boolean
+    requiredPermission?: boolean
+    severity?: boolean
+    title?: boolean
+    summary?: boolean
+    referenceType?: boolean
+    referenceId?: boolean
+    createdAt?: boolean
+  }
+
+  export type AdminOperatorAlertOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "sourceEventId" | "category" | "requiredPermission" | "severity" | "title" | "summary" | "referenceType" | "referenceId" | "createdAt", ExtArgs["result"]["adminOperatorAlert"]>
+
+  export type $AdminOperatorAlertPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AdminOperatorAlert"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      sourceEventId: string
+      category: string
+      requiredPermission: string
+      severity: string
+      title: string
+      summary: string
+      referenceType: string
+      referenceId: string
+      createdAt: Date
+    }, ExtArgs["result"]["adminOperatorAlert"]>
+    composites: {}
+  }
+
+  type AdminOperatorAlertGetPayload<S extends boolean | null | undefined | AdminOperatorAlertDefaultArgs> = $Result.GetResult<Prisma.$AdminOperatorAlertPayload, S>
+
+  type AdminOperatorAlertCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AdminOperatorAlertFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AdminOperatorAlertCountAggregateInputType | true
+    }
+
+  export interface AdminOperatorAlertDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AdminOperatorAlert'], meta: { name: 'AdminOperatorAlert' } }
+    /**
+     * Find zero or one AdminOperatorAlert that matches the filter.
+     * @param {AdminOperatorAlertFindUniqueArgs} args - Arguments to find a AdminOperatorAlert
+     * @example
+     * // Get one AdminOperatorAlert
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AdminOperatorAlertFindUniqueArgs>(args: SelectSubset<T, AdminOperatorAlertFindUniqueArgs<ExtArgs>>): Prisma__AdminOperatorAlertClient<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AdminOperatorAlert that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AdminOperatorAlertFindUniqueOrThrowArgs} args - Arguments to find a AdminOperatorAlert
+     * @example
+     * // Get one AdminOperatorAlert
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AdminOperatorAlertFindUniqueOrThrowArgs>(args: SelectSubset<T, AdminOperatorAlertFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AdminOperatorAlertClient<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdminOperatorAlert that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertFindFirstArgs} args - Arguments to find a AdminOperatorAlert
+     * @example
+     * // Get one AdminOperatorAlert
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AdminOperatorAlertFindFirstArgs>(args?: SelectSubset<T, AdminOperatorAlertFindFirstArgs<ExtArgs>>): Prisma__AdminOperatorAlertClient<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdminOperatorAlert that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertFindFirstOrThrowArgs} args - Arguments to find a AdminOperatorAlert
+     * @example
+     * // Get one AdminOperatorAlert
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AdminOperatorAlertFindFirstOrThrowArgs>(args?: SelectSubset<T, AdminOperatorAlertFindFirstOrThrowArgs<ExtArgs>>): Prisma__AdminOperatorAlertClient<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AdminOperatorAlerts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AdminOperatorAlerts
+     * const adminOperatorAlerts = await prisma.adminOperatorAlert.findMany()
+     * 
+     * // Get first 10 AdminOperatorAlerts
+     * const adminOperatorAlerts = await prisma.adminOperatorAlert.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const adminOperatorAlertWithIdOnly = await prisma.adminOperatorAlert.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends AdminOperatorAlertFindManyArgs>(args?: SelectSubset<T, AdminOperatorAlertFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AdminOperatorAlert.
+     * @param {AdminOperatorAlertCreateArgs} args - Arguments to create a AdminOperatorAlert.
+     * @example
+     * // Create one AdminOperatorAlert
+     * const AdminOperatorAlert = await prisma.adminOperatorAlert.create({
+     *   data: {
+     *     // ... data to create a AdminOperatorAlert
+     *   }
+     * })
+     * 
+     */
+    create<T extends AdminOperatorAlertCreateArgs>(args: SelectSubset<T, AdminOperatorAlertCreateArgs<ExtArgs>>): Prisma__AdminOperatorAlertClient<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AdminOperatorAlerts.
+     * @param {AdminOperatorAlertCreateManyArgs} args - Arguments to create many AdminOperatorAlerts.
+     * @example
+     * // Create many AdminOperatorAlerts
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AdminOperatorAlertCreateManyArgs>(args?: SelectSubset<T, AdminOperatorAlertCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AdminOperatorAlerts and returns the data saved in the database.
+     * @param {AdminOperatorAlertCreateManyAndReturnArgs} args - Arguments to create many AdminOperatorAlerts.
+     * @example
+     * // Create many AdminOperatorAlerts
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AdminOperatorAlerts and only return the `id`
+     * const adminOperatorAlertWithIdOnly = await prisma.adminOperatorAlert.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AdminOperatorAlertCreateManyAndReturnArgs>(args?: SelectSubset<T, AdminOperatorAlertCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AdminOperatorAlert.
+     * @param {AdminOperatorAlertDeleteArgs} args - Arguments to delete one AdminOperatorAlert.
+     * @example
+     * // Delete one AdminOperatorAlert
+     * const AdminOperatorAlert = await prisma.adminOperatorAlert.delete({
+     *   where: {
+     *     // ... filter to delete one AdminOperatorAlert
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AdminOperatorAlertDeleteArgs>(args: SelectSubset<T, AdminOperatorAlertDeleteArgs<ExtArgs>>): Prisma__AdminOperatorAlertClient<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AdminOperatorAlert.
+     * @param {AdminOperatorAlertUpdateArgs} args - Arguments to update one AdminOperatorAlert.
+     * @example
+     * // Update one AdminOperatorAlert
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AdminOperatorAlertUpdateArgs>(args: SelectSubset<T, AdminOperatorAlertUpdateArgs<ExtArgs>>): Prisma__AdminOperatorAlertClient<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AdminOperatorAlerts.
+     * @param {AdminOperatorAlertDeleteManyArgs} args - Arguments to filter AdminOperatorAlerts to delete.
+     * @example
+     * // Delete a few AdminOperatorAlerts
+     * const { count } = await prisma.adminOperatorAlert.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AdminOperatorAlertDeleteManyArgs>(args?: SelectSubset<T, AdminOperatorAlertDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdminOperatorAlerts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AdminOperatorAlerts
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AdminOperatorAlertUpdateManyArgs>(args: SelectSubset<T, AdminOperatorAlertUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdminOperatorAlerts and returns the data updated in the database.
+     * @param {AdminOperatorAlertUpdateManyAndReturnArgs} args - Arguments to update many AdminOperatorAlerts.
+     * @example
+     * // Update many AdminOperatorAlerts
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AdminOperatorAlerts and only return the `id`
+     * const adminOperatorAlertWithIdOnly = await prisma.adminOperatorAlert.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AdminOperatorAlertUpdateManyAndReturnArgs>(args: SelectSubset<T, AdminOperatorAlertUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AdminOperatorAlert.
+     * @param {AdminOperatorAlertUpsertArgs} args - Arguments to update or create a AdminOperatorAlert.
+     * @example
+     * // Update or create a AdminOperatorAlert
+     * const adminOperatorAlert = await prisma.adminOperatorAlert.upsert({
+     *   create: {
+     *     // ... data to create a AdminOperatorAlert
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AdminOperatorAlert we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AdminOperatorAlertUpsertArgs>(args: SelectSubset<T, AdminOperatorAlertUpsertArgs<ExtArgs>>): Prisma__AdminOperatorAlertClient<$Result.GetResult<Prisma.$AdminOperatorAlertPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AdminOperatorAlerts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertCountArgs} args - Arguments to filter AdminOperatorAlerts to count.
+     * @example
+     * // Count the number of AdminOperatorAlerts
+     * const count = await prisma.adminOperatorAlert.count({
+     *   where: {
+     *     // ... the filter for the AdminOperatorAlerts we want to count
+     *   }
+     * })
+    **/
+    count<T extends AdminOperatorAlertCountArgs>(
+      args?: Subset<T, AdminOperatorAlertCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AdminOperatorAlertCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AdminOperatorAlert.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AdminOperatorAlertAggregateArgs>(args: Subset<T, AdminOperatorAlertAggregateArgs>): Prisma.PrismaPromise<GetAdminOperatorAlertAggregateType<T>>
+
+    /**
+     * Group by AdminOperatorAlert.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AdminOperatorAlertGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AdminOperatorAlertGroupByArgs['orderBy'] }
+        : { orderBy?: AdminOperatorAlertGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AdminOperatorAlertGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAdminOperatorAlertGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AdminOperatorAlert model
+   */
+  readonly fields: AdminOperatorAlertFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AdminOperatorAlert.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AdminOperatorAlertClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AdminOperatorAlert model
+   */
+  interface AdminOperatorAlertFieldRefs {
+    readonly id: FieldRef<"AdminOperatorAlert", 'String'>
+    readonly sourceEventId: FieldRef<"AdminOperatorAlert", 'String'>
+    readonly category: FieldRef<"AdminOperatorAlert", 'String'>
+    readonly requiredPermission: FieldRef<"AdminOperatorAlert", 'String'>
+    readonly severity: FieldRef<"AdminOperatorAlert", 'String'>
+    readonly title: FieldRef<"AdminOperatorAlert", 'String'>
+    readonly summary: FieldRef<"AdminOperatorAlert", 'String'>
+    readonly referenceType: FieldRef<"AdminOperatorAlert", 'String'>
+    readonly referenceId: FieldRef<"AdminOperatorAlert", 'String'>
+    readonly createdAt: FieldRef<"AdminOperatorAlert", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AdminOperatorAlert findUnique
+   */
+  export type AdminOperatorAlertFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlert to fetch.
+     */
+    where: AdminOperatorAlertWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlert findUniqueOrThrow
+   */
+  export type AdminOperatorAlertFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlert to fetch.
+     */
+    where: AdminOperatorAlertWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlert findFirst
+   */
+  export type AdminOperatorAlertFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlert to fetch.
+     */
+    where?: AdminOperatorAlertWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlerts to fetch.
+     */
+    orderBy?: AdminOperatorAlertOrderByWithRelationInput | AdminOperatorAlertOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdminOperatorAlerts.
+     */
+    cursor?: AdminOperatorAlertWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlerts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlerts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlerts.
+     */
+    distinct?: AdminOperatorAlertScalarFieldEnum | AdminOperatorAlertScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlert findFirstOrThrow
+   */
+  export type AdminOperatorAlertFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlert to fetch.
+     */
+    where?: AdminOperatorAlertWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlerts to fetch.
+     */
+    orderBy?: AdminOperatorAlertOrderByWithRelationInput | AdminOperatorAlertOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdminOperatorAlerts.
+     */
+    cursor?: AdminOperatorAlertWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlerts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlerts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlerts.
+     */
+    distinct?: AdminOperatorAlertScalarFieldEnum | AdminOperatorAlertScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlert findMany
+   */
+  export type AdminOperatorAlertFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlerts to fetch.
+     */
+    where?: AdminOperatorAlertWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlerts to fetch.
+     */
+    orderBy?: AdminOperatorAlertOrderByWithRelationInput | AdminOperatorAlertOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AdminOperatorAlerts.
+     */
+    cursor?: AdminOperatorAlertWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlerts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlerts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlerts.
+     */
+    distinct?: AdminOperatorAlertScalarFieldEnum | AdminOperatorAlertScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlert create
+   */
+  export type AdminOperatorAlertCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * The data needed to create a AdminOperatorAlert.
+     */
+    data: XOR<AdminOperatorAlertCreateInput, AdminOperatorAlertUncheckedCreateInput>
+  }
+
+  /**
+   * AdminOperatorAlert createMany
+   */
+  export type AdminOperatorAlertCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AdminOperatorAlerts.
+     */
+    data: AdminOperatorAlertCreateManyInput | AdminOperatorAlertCreateManyInput[]
+  }
+
+  /**
+   * AdminOperatorAlert createManyAndReturn
+   */
+  export type AdminOperatorAlertCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * The data used to create many AdminOperatorAlerts.
+     */
+    data: AdminOperatorAlertCreateManyInput | AdminOperatorAlertCreateManyInput[]
+  }
+
+  /**
+   * AdminOperatorAlert update
+   */
+  export type AdminOperatorAlertUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * The data needed to update a AdminOperatorAlert.
+     */
+    data: XOR<AdminOperatorAlertUpdateInput, AdminOperatorAlertUncheckedUpdateInput>
+    /**
+     * Choose, which AdminOperatorAlert to update.
+     */
+    where: AdminOperatorAlertWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlert updateMany
+   */
+  export type AdminOperatorAlertUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AdminOperatorAlerts.
+     */
+    data: XOR<AdminOperatorAlertUpdateManyMutationInput, AdminOperatorAlertUncheckedUpdateManyInput>
+    /**
+     * Filter which AdminOperatorAlerts to update
+     */
+    where?: AdminOperatorAlertWhereInput
+    /**
+     * Limit how many AdminOperatorAlerts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlert updateManyAndReturn
+   */
+  export type AdminOperatorAlertUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * The data used to update AdminOperatorAlerts.
+     */
+    data: XOR<AdminOperatorAlertUpdateManyMutationInput, AdminOperatorAlertUncheckedUpdateManyInput>
+    /**
+     * Filter which AdminOperatorAlerts to update
+     */
+    where?: AdminOperatorAlertWhereInput
+    /**
+     * Limit how many AdminOperatorAlerts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlert upsert
+   */
+  export type AdminOperatorAlertUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * The filter to search for the AdminOperatorAlert to update in case it exists.
+     */
+    where: AdminOperatorAlertWhereUniqueInput
+    /**
+     * In case the AdminOperatorAlert found by the `where` argument doesn't exist, create a new AdminOperatorAlert with this data.
+     */
+    create: XOR<AdminOperatorAlertCreateInput, AdminOperatorAlertUncheckedCreateInput>
+    /**
+     * In case the AdminOperatorAlert was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AdminOperatorAlertUpdateInput, AdminOperatorAlertUncheckedUpdateInput>
+  }
+
+  /**
+   * AdminOperatorAlert delete
+   */
+  export type AdminOperatorAlertDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+    /**
+     * Filter which AdminOperatorAlert to delete.
+     */
+    where: AdminOperatorAlertWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlert deleteMany
+   */
+  export type AdminOperatorAlertDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdminOperatorAlerts to delete
+     */
+    where?: AdminOperatorAlertWhereInput
+    /**
+     * Limit how many AdminOperatorAlerts to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlert without action
+   */
+  export type AdminOperatorAlertDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlert
+     */
+    select?: AdminOperatorAlertSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlert
+     */
+    omit?: AdminOperatorAlertOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model AdminOperatorAlertRead
+   */
+
+  export type AggregateAdminOperatorAlertRead = {
+    _count: AdminOperatorAlertReadCountAggregateOutputType | null
+    _min: AdminOperatorAlertReadMinAggregateOutputType | null
+    _max: AdminOperatorAlertReadMaxAggregateOutputType | null
+  }
+
+  export type AdminOperatorAlertReadMinAggregateOutputType = {
+    adminId: string | null
+    alertId: string | null
+    readAt: Date | null
+  }
+
+  export type AdminOperatorAlertReadMaxAggregateOutputType = {
+    adminId: string | null
+    alertId: string | null
+    readAt: Date | null
+  }
+
+  export type AdminOperatorAlertReadCountAggregateOutputType = {
+    adminId: number
+    alertId: number
+    readAt: number
+    _all: number
+  }
+
+
+  export type AdminOperatorAlertReadMinAggregateInputType = {
+    adminId?: true
+    alertId?: true
+    readAt?: true
+  }
+
+  export type AdminOperatorAlertReadMaxAggregateInputType = {
+    adminId?: true
+    alertId?: true
+    readAt?: true
+  }
+
+  export type AdminOperatorAlertReadCountAggregateInputType = {
+    adminId?: true
+    alertId?: true
+    readAt?: true
+    _all?: true
+  }
+
+  export type AdminOperatorAlertReadAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdminOperatorAlertRead to aggregate.
+     */
+    where?: AdminOperatorAlertReadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertReads to fetch.
+     */
+    orderBy?: AdminOperatorAlertReadOrderByWithRelationInput | AdminOperatorAlertReadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AdminOperatorAlertReadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertReads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertReads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AdminOperatorAlertReads
+    **/
+    _count?: true | AdminOperatorAlertReadCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AdminOperatorAlertReadMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AdminOperatorAlertReadMaxAggregateInputType
+  }
+
+  export type GetAdminOperatorAlertReadAggregateType<T extends AdminOperatorAlertReadAggregateArgs> = {
+        [P in keyof T & keyof AggregateAdminOperatorAlertRead]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAdminOperatorAlertRead[P]>
+      : GetScalarType<T[P], AggregateAdminOperatorAlertRead[P]>
+  }
+
+
+
+
+  export type AdminOperatorAlertReadGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AdminOperatorAlertReadWhereInput
+    orderBy?: AdminOperatorAlertReadOrderByWithAggregationInput | AdminOperatorAlertReadOrderByWithAggregationInput[]
+    by: AdminOperatorAlertReadScalarFieldEnum[] | AdminOperatorAlertReadScalarFieldEnum
+    having?: AdminOperatorAlertReadScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AdminOperatorAlertReadCountAggregateInputType | true
+    _min?: AdminOperatorAlertReadMinAggregateInputType
+    _max?: AdminOperatorAlertReadMaxAggregateInputType
+  }
+
+  export type AdminOperatorAlertReadGroupByOutputType = {
+    adminId: string
+    alertId: string
+    readAt: Date
+    _count: AdminOperatorAlertReadCountAggregateOutputType | null
+    _min: AdminOperatorAlertReadMinAggregateOutputType | null
+    _max: AdminOperatorAlertReadMaxAggregateOutputType | null
+  }
+
+  type GetAdminOperatorAlertReadGroupByPayload<T extends AdminOperatorAlertReadGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AdminOperatorAlertReadGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AdminOperatorAlertReadGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AdminOperatorAlertReadGroupByOutputType[P]>
+            : GetScalarType<T[P], AdminOperatorAlertReadGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AdminOperatorAlertReadSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    adminId?: boolean
+    alertId?: boolean
+    readAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlertRead"]>
+
+  export type AdminOperatorAlertReadSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    adminId?: boolean
+    alertId?: boolean
+    readAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlertRead"]>
+
+  export type AdminOperatorAlertReadSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    adminId?: boolean
+    alertId?: boolean
+    readAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlertRead"]>
+
+  export type AdminOperatorAlertReadSelectScalar = {
+    adminId?: boolean
+    alertId?: boolean
+    readAt?: boolean
+  }
+
+  export type AdminOperatorAlertReadOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"adminId" | "alertId" | "readAt", ExtArgs["result"]["adminOperatorAlertRead"]>
+
+  export type $AdminOperatorAlertReadPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AdminOperatorAlertRead"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      adminId: string
+      alertId: string
+      readAt: Date
+    }, ExtArgs["result"]["adminOperatorAlertRead"]>
+    composites: {}
+  }
+
+  type AdminOperatorAlertReadGetPayload<S extends boolean | null | undefined | AdminOperatorAlertReadDefaultArgs> = $Result.GetResult<Prisma.$AdminOperatorAlertReadPayload, S>
+
+  type AdminOperatorAlertReadCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AdminOperatorAlertReadFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AdminOperatorAlertReadCountAggregateInputType | true
+    }
+
+  export interface AdminOperatorAlertReadDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AdminOperatorAlertRead'], meta: { name: 'AdminOperatorAlertRead' } }
+    /**
+     * Find zero or one AdminOperatorAlertRead that matches the filter.
+     * @param {AdminOperatorAlertReadFindUniqueArgs} args - Arguments to find a AdminOperatorAlertRead
+     * @example
+     * // Get one AdminOperatorAlertRead
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AdminOperatorAlertReadFindUniqueArgs>(args: SelectSubset<T, AdminOperatorAlertReadFindUniqueArgs<ExtArgs>>): Prisma__AdminOperatorAlertReadClient<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AdminOperatorAlertRead that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AdminOperatorAlertReadFindUniqueOrThrowArgs} args - Arguments to find a AdminOperatorAlertRead
+     * @example
+     * // Get one AdminOperatorAlertRead
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AdminOperatorAlertReadFindUniqueOrThrowArgs>(args: SelectSubset<T, AdminOperatorAlertReadFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AdminOperatorAlertReadClient<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdminOperatorAlertRead that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertReadFindFirstArgs} args - Arguments to find a AdminOperatorAlertRead
+     * @example
+     * // Get one AdminOperatorAlertRead
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AdminOperatorAlertReadFindFirstArgs>(args?: SelectSubset<T, AdminOperatorAlertReadFindFirstArgs<ExtArgs>>): Prisma__AdminOperatorAlertReadClient<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdminOperatorAlertRead that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertReadFindFirstOrThrowArgs} args - Arguments to find a AdminOperatorAlertRead
+     * @example
+     * // Get one AdminOperatorAlertRead
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AdminOperatorAlertReadFindFirstOrThrowArgs>(args?: SelectSubset<T, AdminOperatorAlertReadFindFirstOrThrowArgs<ExtArgs>>): Prisma__AdminOperatorAlertReadClient<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AdminOperatorAlertReads that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertReadFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AdminOperatorAlertReads
+     * const adminOperatorAlertReads = await prisma.adminOperatorAlertRead.findMany()
+     * 
+     * // Get first 10 AdminOperatorAlertReads
+     * const adminOperatorAlertReads = await prisma.adminOperatorAlertRead.findMany({ take: 10 })
+     * 
+     * // Only select the `adminId`
+     * const adminOperatorAlertReadWithAdminIdOnly = await prisma.adminOperatorAlertRead.findMany({ select: { adminId: true } })
+     * 
+     */
+    findMany<T extends AdminOperatorAlertReadFindManyArgs>(args?: SelectSubset<T, AdminOperatorAlertReadFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AdminOperatorAlertRead.
+     * @param {AdminOperatorAlertReadCreateArgs} args - Arguments to create a AdminOperatorAlertRead.
+     * @example
+     * // Create one AdminOperatorAlertRead
+     * const AdminOperatorAlertRead = await prisma.adminOperatorAlertRead.create({
+     *   data: {
+     *     // ... data to create a AdminOperatorAlertRead
+     *   }
+     * })
+     * 
+     */
+    create<T extends AdminOperatorAlertReadCreateArgs>(args: SelectSubset<T, AdminOperatorAlertReadCreateArgs<ExtArgs>>): Prisma__AdminOperatorAlertReadClient<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AdminOperatorAlertReads.
+     * @param {AdminOperatorAlertReadCreateManyArgs} args - Arguments to create many AdminOperatorAlertReads.
+     * @example
+     * // Create many AdminOperatorAlertReads
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AdminOperatorAlertReadCreateManyArgs>(args?: SelectSubset<T, AdminOperatorAlertReadCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AdminOperatorAlertReads and returns the data saved in the database.
+     * @param {AdminOperatorAlertReadCreateManyAndReturnArgs} args - Arguments to create many AdminOperatorAlertReads.
+     * @example
+     * // Create many AdminOperatorAlertReads
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AdminOperatorAlertReads and only return the `adminId`
+     * const adminOperatorAlertReadWithAdminIdOnly = await prisma.adminOperatorAlertRead.createManyAndReturn({
+     *   select: { adminId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AdminOperatorAlertReadCreateManyAndReturnArgs>(args?: SelectSubset<T, AdminOperatorAlertReadCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AdminOperatorAlertRead.
+     * @param {AdminOperatorAlertReadDeleteArgs} args - Arguments to delete one AdminOperatorAlertRead.
+     * @example
+     * // Delete one AdminOperatorAlertRead
+     * const AdminOperatorAlertRead = await prisma.adminOperatorAlertRead.delete({
+     *   where: {
+     *     // ... filter to delete one AdminOperatorAlertRead
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AdminOperatorAlertReadDeleteArgs>(args: SelectSubset<T, AdminOperatorAlertReadDeleteArgs<ExtArgs>>): Prisma__AdminOperatorAlertReadClient<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AdminOperatorAlertRead.
+     * @param {AdminOperatorAlertReadUpdateArgs} args - Arguments to update one AdminOperatorAlertRead.
+     * @example
+     * // Update one AdminOperatorAlertRead
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AdminOperatorAlertReadUpdateArgs>(args: SelectSubset<T, AdminOperatorAlertReadUpdateArgs<ExtArgs>>): Prisma__AdminOperatorAlertReadClient<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AdminOperatorAlertReads.
+     * @param {AdminOperatorAlertReadDeleteManyArgs} args - Arguments to filter AdminOperatorAlertReads to delete.
+     * @example
+     * // Delete a few AdminOperatorAlertReads
+     * const { count } = await prisma.adminOperatorAlertRead.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AdminOperatorAlertReadDeleteManyArgs>(args?: SelectSubset<T, AdminOperatorAlertReadDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdminOperatorAlertReads.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertReadUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AdminOperatorAlertReads
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AdminOperatorAlertReadUpdateManyArgs>(args: SelectSubset<T, AdminOperatorAlertReadUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdminOperatorAlertReads and returns the data updated in the database.
+     * @param {AdminOperatorAlertReadUpdateManyAndReturnArgs} args - Arguments to update many AdminOperatorAlertReads.
+     * @example
+     * // Update many AdminOperatorAlertReads
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AdminOperatorAlertReads and only return the `adminId`
+     * const adminOperatorAlertReadWithAdminIdOnly = await prisma.adminOperatorAlertRead.updateManyAndReturn({
+     *   select: { adminId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AdminOperatorAlertReadUpdateManyAndReturnArgs>(args: SelectSubset<T, AdminOperatorAlertReadUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AdminOperatorAlertRead.
+     * @param {AdminOperatorAlertReadUpsertArgs} args - Arguments to update or create a AdminOperatorAlertRead.
+     * @example
+     * // Update or create a AdminOperatorAlertRead
+     * const adminOperatorAlertRead = await prisma.adminOperatorAlertRead.upsert({
+     *   create: {
+     *     // ... data to create a AdminOperatorAlertRead
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AdminOperatorAlertRead we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AdminOperatorAlertReadUpsertArgs>(args: SelectSubset<T, AdminOperatorAlertReadUpsertArgs<ExtArgs>>): Prisma__AdminOperatorAlertReadClient<$Result.GetResult<Prisma.$AdminOperatorAlertReadPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AdminOperatorAlertReads.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertReadCountArgs} args - Arguments to filter AdminOperatorAlertReads to count.
+     * @example
+     * // Count the number of AdminOperatorAlertReads
+     * const count = await prisma.adminOperatorAlertRead.count({
+     *   where: {
+     *     // ... the filter for the AdminOperatorAlertReads we want to count
+     *   }
+     * })
+    **/
+    count<T extends AdminOperatorAlertReadCountArgs>(
+      args?: Subset<T, AdminOperatorAlertReadCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AdminOperatorAlertReadCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AdminOperatorAlertRead.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertReadAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AdminOperatorAlertReadAggregateArgs>(args: Subset<T, AdminOperatorAlertReadAggregateArgs>): Prisma.PrismaPromise<GetAdminOperatorAlertReadAggregateType<T>>
+
+    /**
+     * Group by AdminOperatorAlertRead.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertReadGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AdminOperatorAlertReadGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AdminOperatorAlertReadGroupByArgs['orderBy'] }
+        : { orderBy?: AdminOperatorAlertReadGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AdminOperatorAlertReadGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAdminOperatorAlertReadGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AdminOperatorAlertRead model
+   */
+  readonly fields: AdminOperatorAlertReadFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AdminOperatorAlertRead.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AdminOperatorAlertReadClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AdminOperatorAlertRead model
+   */
+  interface AdminOperatorAlertReadFieldRefs {
+    readonly adminId: FieldRef<"AdminOperatorAlertRead", 'String'>
+    readonly alertId: FieldRef<"AdminOperatorAlertRead", 'String'>
+    readonly readAt: FieldRef<"AdminOperatorAlertRead", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AdminOperatorAlertRead findUnique
+   */
+  export type AdminOperatorAlertReadFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertRead to fetch.
+     */
+    where: AdminOperatorAlertReadWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertRead findUniqueOrThrow
+   */
+  export type AdminOperatorAlertReadFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertRead to fetch.
+     */
+    where: AdminOperatorAlertReadWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertRead findFirst
+   */
+  export type AdminOperatorAlertReadFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertRead to fetch.
+     */
+    where?: AdminOperatorAlertReadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertReads to fetch.
+     */
+    orderBy?: AdminOperatorAlertReadOrderByWithRelationInput | AdminOperatorAlertReadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdminOperatorAlertReads.
+     */
+    cursor?: AdminOperatorAlertReadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertReads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertReads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlertReads.
+     */
+    distinct?: AdminOperatorAlertReadScalarFieldEnum | AdminOperatorAlertReadScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlertRead findFirstOrThrow
+   */
+  export type AdminOperatorAlertReadFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertRead to fetch.
+     */
+    where?: AdminOperatorAlertReadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertReads to fetch.
+     */
+    orderBy?: AdminOperatorAlertReadOrderByWithRelationInput | AdminOperatorAlertReadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdminOperatorAlertReads.
+     */
+    cursor?: AdminOperatorAlertReadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertReads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertReads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlertReads.
+     */
+    distinct?: AdminOperatorAlertReadScalarFieldEnum | AdminOperatorAlertReadScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlertRead findMany
+   */
+  export type AdminOperatorAlertReadFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertReads to fetch.
+     */
+    where?: AdminOperatorAlertReadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertReads to fetch.
+     */
+    orderBy?: AdminOperatorAlertReadOrderByWithRelationInput | AdminOperatorAlertReadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AdminOperatorAlertReads.
+     */
+    cursor?: AdminOperatorAlertReadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertReads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertReads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlertReads.
+     */
+    distinct?: AdminOperatorAlertReadScalarFieldEnum | AdminOperatorAlertReadScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlertRead create
+   */
+  export type AdminOperatorAlertReadCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * The data needed to create a AdminOperatorAlertRead.
+     */
+    data: XOR<AdminOperatorAlertReadCreateInput, AdminOperatorAlertReadUncheckedCreateInput>
+  }
+
+  /**
+   * AdminOperatorAlertRead createMany
+   */
+  export type AdminOperatorAlertReadCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AdminOperatorAlertReads.
+     */
+    data: AdminOperatorAlertReadCreateManyInput | AdminOperatorAlertReadCreateManyInput[]
+  }
+
+  /**
+   * AdminOperatorAlertRead createManyAndReturn
+   */
+  export type AdminOperatorAlertReadCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * The data used to create many AdminOperatorAlertReads.
+     */
+    data: AdminOperatorAlertReadCreateManyInput | AdminOperatorAlertReadCreateManyInput[]
+  }
+
+  /**
+   * AdminOperatorAlertRead update
+   */
+  export type AdminOperatorAlertReadUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * The data needed to update a AdminOperatorAlertRead.
+     */
+    data: XOR<AdminOperatorAlertReadUpdateInput, AdminOperatorAlertReadUncheckedUpdateInput>
+    /**
+     * Choose, which AdminOperatorAlertRead to update.
+     */
+    where: AdminOperatorAlertReadWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertRead updateMany
+   */
+  export type AdminOperatorAlertReadUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AdminOperatorAlertReads.
+     */
+    data: XOR<AdminOperatorAlertReadUpdateManyMutationInput, AdminOperatorAlertReadUncheckedUpdateManyInput>
+    /**
+     * Filter which AdminOperatorAlertReads to update
+     */
+    where?: AdminOperatorAlertReadWhereInput
+    /**
+     * Limit how many AdminOperatorAlertReads to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlertRead updateManyAndReturn
+   */
+  export type AdminOperatorAlertReadUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * The data used to update AdminOperatorAlertReads.
+     */
+    data: XOR<AdminOperatorAlertReadUpdateManyMutationInput, AdminOperatorAlertReadUncheckedUpdateManyInput>
+    /**
+     * Filter which AdminOperatorAlertReads to update
+     */
+    where?: AdminOperatorAlertReadWhereInput
+    /**
+     * Limit how many AdminOperatorAlertReads to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlertRead upsert
+   */
+  export type AdminOperatorAlertReadUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * The filter to search for the AdminOperatorAlertRead to update in case it exists.
+     */
+    where: AdminOperatorAlertReadWhereUniqueInput
+    /**
+     * In case the AdminOperatorAlertRead found by the `where` argument doesn't exist, create a new AdminOperatorAlertRead with this data.
+     */
+    create: XOR<AdminOperatorAlertReadCreateInput, AdminOperatorAlertReadUncheckedCreateInput>
+    /**
+     * In case the AdminOperatorAlertRead was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AdminOperatorAlertReadUpdateInput, AdminOperatorAlertReadUncheckedUpdateInput>
+  }
+
+  /**
+   * AdminOperatorAlertRead delete
+   */
+  export type AdminOperatorAlertReadDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+    /**
+     * Filter which AdminOperatorAlertRead to delete.
+     */
+    where: AdminOperatorAlertReadWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertRead deleteMany
+   */
+  export type AdminOperatorAlertReadDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdminOperatorAlertReads to delete
+     */
+    where?: AdminOperatorAlertReadWhereInput
+    /**
+     * Limit how many AdminOperatorAlertReads to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlertRead without action
+   */
+  export type AdminOperatorAlertReadDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertRead
+     */
+    select?: AdminOperatorAlertReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertRead
+     */
+    omit?: AdminOperatorAlertReadOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model AdminOperatorAlertPreference
+   */
+
+  export type AggregateAdminOperatorAlertPreference = {
+    _count: AdminOperatorAlertPreferenceCountAggregateOutputType | null
+    _min: AdminOperatorAlertPreferenceMinAggregateOutputType | null
+    _max: AdminOperatorAlertPreferenceMaxAggregateOutputType | null
+  }
+
+  export type AdminOperatorAlertPreferenceMinAggregateOutputType = {
+    adminId: string | null
+    disabledCategories: string | null
+    updatedAt: Date | null
+  }
+
+  export type AdminOperatorAlertPreferenceMaxAggregateOutputType = {
+    adminId: string | null
+    disabledCategories: string | null
+    updatedAt: Date | null
+  }
+
+  export type AdminOperatorAlertPreferenceCountAggregateOutputType = {
+    adminId: number
+    disabledCategories: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type AdminOperatorAlertPreferenceMinAggregateInputType = {
+    adminId?: true
+    disabledCategories?: true
+    updatedAt?: true
+  }
+
+  export type AdminOperatorAlertPreferenceMaxAggregateInputType = {
+    adminId?: true
+    disabledCategories?: true
+    updatedAt?: true
+  }
+
+  export type AdminOperatorAlertPreferenceCountAggregateInputType = {
+    adminId?: true
+    disabledCategories?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type AdminOperatorAlertPreferenceAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdminOperatorAlertPreference to aggregate.
+     */
+    where?: AdminOperatorAlertPreferenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertPreferences to fetch.
+     */
+    orderBy?: AdminOperatorAlertPreferenceOrderByWithRelationInput | AdminOperatorAlertPreferenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AdminOperatorAlertPreferenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertPreferences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertPreferences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AdminOperatorAlertPreferences
+    **/
+    _count?: true | AdminOperatorAlertPreferenceCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AdminOperatorAlertPreferenceMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AdminOperatorAlertPreferenceMaxAggregateInputType
+  }
+
+  export type GetAdminOperatorAlertPreferenceAggregateType<T extends AdminOperatorAlertPreferenceAggregateArgs> = {
+        [P in keyof T & keyof AggregateAdminOperatorAlertPreference]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAdminOperatorAlertPreference[P]>
+      : GetScalarType<T[P], AggregateAdminOperatorAlertPreference[P]>
+  }
+
+
+
+
+  export type AdminOperatorAlertPreferenceGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AdminOperatorAlertPreferenceWhereInput
+    orderBy?: AdminOperatorAlertPreferenceOrderByWithAggregationInput | AdminOperatorAlertPreferenceOrderByWithAggregationInput[]
+    by: AdminOperatorAlertPreferenceScalarFieldEnum[] | AdminOperatorAlertPreferenceScalarFieldEnum
+    having?: AdminOperatorAlertPreferenceScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AdminOperatorAlertPreferenceCountAggregateInputType | true
+    _min?: AdminOperatorAlertPreferenceMinAggregateInputType
+    _max?: AdminOperatorAlertPreferenceMaxAggregateInputType
+  }
+
+  export type AdminOperatorAlertPreferenceGroupByOutputType = {
+    adminId: string
+    disabledCategories: string
+    updatedAt: Date
+    _count: AdminOperatorAlertPreferenceCountAggregateOutputType | null
+    _min: AdminOperatorAlertPreferenceMinAggregateOutputType | null
+    _max: AdminOperatorAlertPreferenceMaxAggregateOutputType | null
+  }
+
+  type GetAdminOperatorAlertPreferenceGroupByPayload<T extends AdminOperatorAlertPreferenceGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AdminOperatorAlertPreferenceGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AdminOperatorAlertPreferenceGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AdminOperatorAlertPreferenceGroupByOutputType[P]>
+            : GetScalarType<T[P], AdminOperatorAlertPreferenceGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AdminOperatorAlertPreferenceSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    adminId?: boolean
+    disabledCategories?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlertPreference"]>
+
+  export type AdminOperatorAlertPreferenceSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    adminId?: boolean
+    disabledCategories?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlertPreference"]>
+
+  export type AdminOperatorAlertPreferenceSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    adminId?: boolean
+    disabledCategories?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["adminOperatorAlertPreference"]>
+
+  export type AdminOperatorAlertPreferenceSelectScalar = {
+    adminId?: boolean
+    disabledCategories?: boolean
+    updatedAt?: boolean
+  }
+
+  export type AdminOperatorAlertPreferenceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"adminId" | "disabledCategories" | "updatedAt", ExtArgs["result"]["adminOperatorAlertPreference"]>
+
+  export type $AdminOperatorAlertPreferencePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AdminOperatorAlertPreference"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      adminId: string
+      disabledCategories: string
+      updatedAt: Date
+    }, ExtArgs["result"]["adminOperatorAlertPreference"]>
+    composites: {}
+  }
+
+  type AdminOperatorAlertPreferenceGetPayload<S extends boolean | null | undefined | AdminOperatorAlertPreferenceDefaultArgs> = $Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload, S>
+
+  type AdminOperatorAlertPreferenceCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AdminOperatorAlertPreferenceFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AdminOperatorAlertPreferenceCountAggregateInputType | true
+    }
+
+  export interface AdminOperatorAlertPreferenceDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AdminOperatorAlertPreference'], meta: { name: 'AdminOperatorAlertPreference' } }
+    /**
+     * Find zero or one AdminOperatorAlertPreference that matches the filter.
+     * @param {AdminOperatorAlertPreferenceFindUniqueArgs} args - Arguments to find a AdminOperatorAlertPreference
+     * @example
+     * // Get one AdminOperatorAlertPreference
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AdminOperatorAlertPreferenceFindUniqueArgs>(args: SelectSubset<T, AdminOperatorAlertPreferenceFindUniqueArgs<ExtArgs>>): Prisma__AdminOperatorAlertPreferenceClient<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AdminOperatorAlertPreference that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AdminOperatorAlertPreferenceFindUniqueOrThrowArgs} args - Arguments to find a AdminOperatorAlertPreference
+     * @example
+     * // Get one AdminOperatorAlertPreference
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AdminOperatorAlertPreferenceFindUniqueOrThrowArgs>(args: SelectSubset<T, AdminOperatorAlertPreferenceFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AdminOperatorAlertPreferenceClient<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdminOperatorAlertPreference that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertPreferenceFindFirstArgs} args - Arguments to find a AdminOperatorAlertPreference
+     * @example
+     * // Get one AdminOperatorAlertPreference
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AdminOperatorAlertPreferenceFindFirstArgs>(args?: SelectSubset<T, AdminOperatorAlertPreferenceFindFirstArgs<ExtArgs>>): Prisma__AdminOperatorAlertPreferenceClient<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AdminOperatorAlertPreference that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertPreferenceFindFirstOrThrowArgs} args - Arguments to find a AdminOperatorAlertPreference
+     * @example
+     * // Get one AdminOperatorAlertPreference
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AdminOperatorAlertPreferenceFindFirstOrThrowArgs>(args?: SelectSubset<T, AdminOperatorAlertPreferenceFindFirstOrThrowArgs<ExtArgs>>): Prisma__AdminOperatorAlertPreferenceClient<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AdminOperatorAlertPreferences that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertPreferenceFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AdminOperatorAlertPreferences
+     * const adminOperatorAlertPreferences = await prisma.adminOperatorAlertPreference.findMany()
+     * 
+     * // Get first 10 AdminOperatorAlertPreferences
+     * const adminOperatorAlertPreferences = await prisma.adminOperatorAlertPreference.findMany({ take: 10 })
+     * 
+     * // Only select the `adminId`
+     * const adminOperatorAlertPreferenceWithAdminIdOnly = await prisma.adminOperatorAlertPreference.findMany({ select: { adminId: true } })
+     * 
+     */
+    findMany<T extends AdminOperatorAlertPreferenceFindManyArgs>(args?: SelectSubset<T, AdminOperatorAlertPreferenceFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AdminOperatorAlertPreference.
+     * @param {AdminOperatorAlertPreferenceCreateArgs} args - Arguments to create a AdminOperatorAlertPreference.
+     * @example
+     * // Create one AdminOperatorAlertPreference
+     * const AdminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.create({
+     *   data: {
+     *     // ... data to create a AdminOperatorAlertPreference
+     *   }
+     * })
+     * 
+     */
+    create<T extends AdminOperatorAlertPreferenceCreateArgs>(args: SelectSubset<T, AdminOperatorAlertPreferenceCreateArgs<ExtArgs>>): Prisma__AdminOperatorAlertPreferenceClient<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AdminOperatorAlertPreferences.
+     * @param {AdminOperatorAlertPreferenceCreateManyArgs} args - Arguments to create many AdminOperatorAlertPreferences.
+     * @example
+     * // Create many AdminOperatorAlertPreferences
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AdminOperatorAlertPreferenceCreateManyArgs>(args?: SelectSubset<T, AdminOperatorAlertPreferenceCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AdminOperatorAlertPreferences and returns the data saved in the database.
+     * @param {AdminOperatorAlertPreferenceCreateManyAndReturnArgs} args - Arguments to create many AdminOperatorAlertPreferences.
+     * @example
+     * // Create many AdminOperatorAlertPreferences
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AdminOperatorAlertPreferences and only return the `adminId`
+     * const adminOperatorAlertPreferenceWithAdminIdOnly = await prisma.adminOperatorAlertPreference.createManyAndReturn({
+     *   select: { adminId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AdminOperatorAlertPreferenceCreateManyAndReturnArgs>(args?: SelectSubset<T, AdminOperatorAlertPreferenceCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AdminOperatorAlertPreference.
+     * @param {AdminOperatorAlertPreferenceDeleteArgs} args - Arguments to delete one AdminOperatorAlertPreference.
+     * @example
+     * // Delete one AdminOperatorAlertPreference
+     * const AdminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.delete({
+     *   where: {
+     *     // ... filter to delete one AdminOperatorAlertPreference
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AdminOperatorAlertPreferenceDeleteArgs>(args: SelectSubset<T, AdminOperatorAlertPreferenceDeleteArgs<ExtArgs>>): Prisma__AdminOperatorAlertPreferenceClient<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AdminOperatorAlertPreference.
+     * @param {AdminOperatorAlertPreferenceUpdateArgs} args - Arguments to update one AdminOperatorAlertPreference.
+     * @example
+     * // Update one AdminOperatorAlertPreference
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AdminOperatorAlertPreferenceUpdateArgs>(args: SelectSubset<T, AdminOperatorAlertPreferenceUpdateArgs<ExtArgs>>): Prisma__AdminOperatorAlertPreferenceClient<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AdminOperatorAlertPreferences.
+     * @param {AdminOperatorAlertPreferenceDeleteManyArgs} args - Arguments to filter AdminOperatorAlertPreferences to delete.
+     * @example
+     * // Delete a few AdminOperatorAlertPreferences
+     * const { count } = await prisma.adminOperatorAlertPreference.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AdminOperatorAlertPreferenceDeleteManyArgs>(args?: SelectSubset<T, AdminOperatorAlertPreferenceDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdminOperatorAlertPreferences.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertPreferenceUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AdminOperatorAlertPreferences
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AdminOperatorAlertPreferenceUpdateManyArgs>(args: SelectSubset<T, AdminOperatorAlertPreferenceUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AdminOperatorAlertPreferences and returns the data updated in the database.
+     * @param {AdminOperatorAlertPreferenceUpdateManyAndReturnArgs} args - Arguments to update many AdminOperatorAlertPreferences.
+     * @example
+     * // Update many AdminOperatorAlertPreferences
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AdminOperatorAlertPreferences and only return the `adminId`
+     * const adminOperatorAlertPreferenceWithAdminIdOnly = await prisma.adminOperatorAlertPreference.updateManyAndReturn({
+     *   select: { adminId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AdminOperatorAlertPreferenceUpdateManyAndReturnArgs>(args: SelectSubset<T, AdminOperatorAlertPreferenceUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AdminOperatorAlertPreference.
+     * @param {AdminOperatorAlertPreferenceUpsertArgs} args - Arguments to update or create a AdminOperatorAlertPreference.
+     * @example
+     * // Update or create a AdminOperatorAlertPreference
+     * const adminOperatorAlertPreference = await prisma.adminOperatorAlertPreference.upsert({
+     *   create: {
+     *     // ... data to create a AdminOperatorAlertPreference
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AdminOperatorAlertPreference we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AdminOperatorAlertPreferenceUpsertArgs>(args: SelectSubset<T, AdminOperatorAlertPreferenceUpsertArgs<ExtArgs>>): Prisma__AdminOperatorAlertPreferenceClient<$Result.GetResult<Prisma.$AdminOperatorAlertPreferencePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AdminOperatorAlertPreferences.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertPreferenceCountArgs} args - Arguments to filter AdminOperatorAlertPreferences to count.
+     * @example
+     * // Count the number of AdminOperatorAlertPreferences
+     * const count = await prisma.adminOperatorAlertPreference.count({
+     *   where: {
+     *     // ... the filter for the AdminOperatorAlertPreferences we want to count
+     *   }
+     * })
+    **/
+    count<T extends AdminOperatorAlertPreferenceCountArgs>(
+      args?: Subset<T, AdminOperatorAlertPreferenceCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AdminOperatorAlertPreferenceCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AdminOperatorAlertPreference.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertPreferenceAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AdminOperatorAlertPreferenceAggregateArgs>(args: Subset<T, AdminOperatorAlertPreferenceAggregateArgs>): Prisma.PrismaPromise<GetAdminOperatorAlertPreferenceAggregateType<T>>
+
+    /**
+     * Group by AdminOperatorAlertPreference.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AdminOperatorAlertPreferenceGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AdminOperatorAlertPreferenceGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AdminOperatorAlertPreferenceGroupByArgs['orderBy'] }
+        : { orderBy?: AdminOperatorAlertPreferenceGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AdminOperatorAlertPreferenceGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAdminOperatorAlertPreferenceGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AdminOperatorAlertPreference model
+   */
+  readonly fields: AdminOperatorAlertPreferenceFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AdminOperatorAlertPreference.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AdminOperatorAlertPreferenceClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AdminOperatorAlertPreference model
+   */
+  interface AdminOperatorAlertPreferenceFieldRefs {
+    readonly adminId: FieldRef<"AdminOperatorAlertPreference", 'String'>
+    readonly disabledCategories: FieldRef<"AdminOperatorAlertPreference", 'String'>
+    readonly updatedAt: FieldRef<"AdminOperatorAlertPreference", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AdminOperatorAlertPreference findUnique
+   */
+  export type AdminOperatorAlertPreferenceFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertPreference to fetch.
+     */
+    where: AdminOperatorAlertPreferenceWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertPreference findUniqueOrThrow
+   */
+  export type AdminOperatorAlertPreferenceFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertPreference to fetch.
+     */
+    where: AdminOperatorAlertPreferenceWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertPreference findFirst
+   */
+  export type AdminOperatorAlertPreferenceFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertPreference to fetch.
+     */
+    where?: AdminOperatorAlertPreferenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertPreferences to fetch.
+     */
+    orderBy?: AdminOperatorAlertPreferenceOrderByWithRelationInput | AdminOperatorAlertPreferenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdminOperatorAlertPreferences.
+     */
+    cursor?: AdminOperatorAlertPreferenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertPreferences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertPreferences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlertPreferences.
+     */
+    distinct?: AdminOperatorAlertPreferenceScalarFieldEnum | AdminOperatorAlertPreferenceScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlertPreference findFirstOrThrow
+   */
+  export type AdminOperatorAlertPreferenceFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertPreference to fetch.
+     */
+    where?: AdminOperatorAlertPreferenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertPreferences to fetch.
+     */
+    orderBy?: AdminOperatorAlertPreferenceOrderByWithRelationInput | AdminOperatorAlertPreferenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AdminOperatorAlertPreferences.
+     */
+    cursor?: AdminOperatorAlertPreferenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertPreferences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertPreferences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlertPreferences.
+     */
+    distinct?: AdminOperatorAlertPreferenceScalarFieldEnum | AdminOperatorAlertPreferenceScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlertPreference findMany
+   */
+  export type AdminOperatorAlertPreferenceFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * Filter, which AdminOperatorAlertPreferences to fetch.
+     */
+    where?: AdminOperatorAlertPreferenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AdminOperatorAlertPreferences to fetch.
+     */
+    orderBy?: AdminOperatorAlertPreferenceOrderByWithRelationInput | AdminOperatorAlertPreferenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AdminOperatorAlertPreferences.
+     */
+    cursor?: AdminOperatorAlertPreferenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AdminOperatorAlertPreferences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AdminOperatorAlertPreferences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AdminOperatorAlertPreferences.
+     */
+    distinct?: AdminOperatorAlertPreferenceScalarFieldEnum | AdminOperatorAlertPreferenceScalarFieldEnum[]
+  }
+
+  /**
+   * AdminOperatorAlertPreference create
+   */
+  export type AdminOperatorAlertPreferenceCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * The data needed to create a AdminOperatorAlertPreference.
+     */
+    data: XOR<AdminOperatorAlertPreferenceCreateInput, AdminOperatorAlertPreferenceUncheckedCreateInput>
+  }
+
+  /**
+   * AdminOperatorAlertPreference createMany
+   */
+  export type AdminOperatorAlertPreferenceCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AdminOperatorAlertPreferences.
+     */
+    data: AdminOperatorAlertPreferenceCreateManyInput | AdminOperatorAlertPreferenceCreateManyInput[]
+  }
+
+  /**
+   * AdminOperatorAlertPreference createManyAndReturn
+   */
+  export type AdminOperatorAlertPreferenceCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * The data used to create many AdminOperatorAlertPreferences.
+     */
+    data: AdminOperatorAlertPreferenceCreateManyInput | AdminOperatorAlertPreferenceCreateManyInput[]
+  }
+
+  /**
+   * AdminOperatorAlertPreference update
+   */
+  export type AdminOperatorAlertPreferenceUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * The data needed to update a AdminOperatorAlertPreference.
+     */
+    data: XOR<AdminOperatorAlertPreferenceUpdateInput, AdminOperatorAlertPreferenceUncheckedUpdateInput>
+    /**
+     * Choose, which AdminOperatorAlertPreference to update.
+     */
+    where: AdminOperatorAlertPreferenceWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertPreference updateMany
+   */
+  export type AdminOperatorAlertPreferenceUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AdminOperatorAlertPreferences.
+     */
+    data: XOR<AdminOperatorAlertPreferenceUpdateManyMutationInput, AdminOperatorAlertPreferenceUncheckedUpdateManyInput>
+    /**
+     * Filter which AdminOperatorAlertPreferences to update
+     */
+    where?: AdminOperatorAlertPreferenceWhereInput
+    /**
+     * Limit how many AdminOperatorAlertPreferences to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlertPreference updateManyAndReturn
+   */
+  export type AdminOperatorAlertPreferenceUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * The data used to update AdminOperatorAlertPreferences.
+     */
+    data: XOR<AdminOperatorAlertPreferenceUpdateManyMutationInput, AdminOperatorAlertPreferenceUncheckedUpdateManyInput>
+    /**
+     * Filter which AdminOperatorAlertPreferences to update
+     */
+    where?: AdminOperatorAlertPreferenceWhereInput
+    /**
+     * Limit how many AdminOperatorAlertPreferences to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlertPreference upsert
+   */
+  export type AdminOperatorAlertPreferenceUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * The filter to search for the AdminOperatorAlertPreference to update in case it exists.
+     */
+    where: AdminOperatorAlertPreferenceWhereUniqueInput
+    /**
+     * In case the AdminOperatorAlertPreference found by the `where` argument doesn't exist, create a new AdminOperatorAlertPreference with this data.
+     */
+    create: XOR<AdminOperatorAlertPreferenceCreateInput, AdminOperatorAlertPreferenceUncheckedCreateInput>
+    /**
+     * In case the AdminOperatorAlertPreference was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AdminOperatorAlertPreferenceUpdateInput, AdminOperatorAlertPreferenceUncheckedUpdateInput>
+  }
+
+  /**
+   * AdminOperatorAlertPreference delete
+   */
+  export type AdminOperatorAlertPreferenceDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+    /**
+     * Filter which AdminOperatorAlertPreference to delete.
+     */
+    where: AdminOperatorAlertPreferenceWhereUniqueInput
+  }
+
+  /**
+   * AdminOperatorAlertPreference deleteMany
+   */
+  export type AdminOperatorAlertPreferenceDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AdminOperatorAlertPreferences to delete
+     */
+    where?: AdminOperatorAlertPreferenceWhereInput
+    /**
+     * Limit how many AdminOperatorAlertPreferences to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AdminOperatorAlertPreference without action
+   */
+  export type AdminOperatorAlertPreferenceDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AdminOperatorAlertPreference
+     */
+    select?: AdminOperatorAlertPreferenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AdminOperatorAlertPreference
+     */
+    omit?: AdminOperatorAlertPreferenceOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -118002,6 +126041,8 @@ export namespace Prisma {
     status: 'status',
     available: 'available',
     locked: 'locked',
+    syntheticAvailable: 'syntheticAvailable',
+    syntheticLocked: 'syntheticLocked',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -118177,6 +126218,65 @@ export namespace Prisma {
   };
 
   export type ReferralRewardEventScalarFieldEnum = (typeof ReferralRewardEventScalarFieldEnum)[keyof typeof ReferralRewardEventScalarFieldEnum]
+
+
+  export const VipDepositQualificationScalarFieldEnum: {
+    id: 'id',
+    depositRef: 'depositRef',
+    sourceType: 'sourceType',
+    sourceId: 'sourceId',
+    userId: 'userId',
+    asset: 'asset',
+    amount: 'amount',
+    baseAsset: 'baseAsset',
+    baseAmount: 'baseAmount',
+    rate: 'rate',
+    rateSource: 'rateSource',
+    status: 'status',
+    creditedAt: 'creditedAt',
+    invalidatedAt: 'invalidatedAt',
+    invalidationReason: 'invalidationReason',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type VipDepositQualificationScalarFieldEnum = (typeof VipDepositQualificationScalarFieldEnum)[keyof typeof VipDepositQualificationScalarFieldEnum]
+
+
+  export const ReferralFirstDepositDecisionScalarFieldEnum: {
+    id: 'id',
+    referredUserId: 'referredUserId',
+    referrerUserId: 'referrerUserId',
+    depositRef: 'depositRef',
+    depositBaseAsset: 'depositBaseAsset',
+    depositBaseAmount: 'depositBaseAmount',
+    status: 'status',
+    decisionReason: 'decisionReason',
+    rewardAsset: 'rewardAsset',
+    rewardAmount: 'rewardAmount',
+    policySnapshot: 'policySnapshot',
+    ledgerPostingId: 'ledgerPostingId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ReferralFirstDepositDecisionScalarFieldEnum = (typeof ReferralFirstDepositDecisionScalarFieldEnum)[keyof typeof ReferralFirstDepositDecisionScalarFieldEnum]
+
+
+  export const DepositInvalidationRecoveryScalarFieldEnum: {
+    id: 'id',
+    depositRef: 'depositRef',
+    userId: 'userId',
+    asset: 'asset',
+    amount: 'amount',
+    status: 'status',
+    reason: 'reason',
+    ledgerPostingId: 'ledgerPostingId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type DepositInvalidationRecoveryScalarFieldEnum = (typeof DepositInvalidationRecoveryScalarFieldEnum)[keyof typeof DepositInvalidationRecoveryScalarFieldEnum]
 
 
   export const LegacyBinaryOptionResultScalarFieldEnum: {
@@ -118516,6 +126616,10 @@ export namespace Prisma {
     progress: 'progress',
     evaluatedAt: 'evaluatedAt',
     qualifiedAt: 'qualifiedAt',
+    manualOverride: 'manualOverride',
+    overrideAdminId: 'overrideAdminId',
+    overrideReason: 'overrideReason',
+    overrideAt: 'overrideAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -118605,6 +126709,8 @@ export namespace Prisma {
     durationSeconds: 'durationSeconds',
     expiresAt: 'expiresAt',
     state: 'state',
+    fundingProvenance: 'fundingProvenance',
+    syntheticStake: 'syntheticStake',
     researchDefault: 'researchDefault',
     researchOverride: 'researchOverride',
     researchControlVersion: 'researchControlVersion',
@@ -118727,6 +126833,48 @@ export namespace Prisma {
   };
 
   export type Gate2OperationAuditScalarFieldEnum = (typeof Gate2OperationAuditScalarFieldEnum)[keyof typeof Gate2OperationAuditScalarFieldEnum]
+
+
+  export const AdminOperatorAlertSourceScalarFieldEnum: {
+    sourceEventId: 'sourceEventId',
+    createdAt: 'createdAt'
+  };
+
+  export type AdminOperatorAlertSourceScalarFieldEnum = (typeof AdminOperatorAlertSourceScalarFieldEnum)[keyof typeof AdminOperatorAlertSourceScalarFieldEnum]
+
+
+  export const AdminOperatorAlertScalarFieldEnum: {
+    id: 'id',
+    sourceEventId: 'sourceEventId',
+    category: 'category',
+    requiredPermission: 'requiredPermission',
+    severity: 'severity',
+    title: 'title',
+    summary: 'summary',
+    referenceType: 'referenceType',
+    referenceId: 'referenceId',
+    createdAt: 'createdAt'
+  };
+
+  export type AdminOperatorAlertScalarFieldEnum = (typeof AdminOperatorAlertScalarFieldEnum)[keyof typeof AdminOperatorAlertScalarFieldEnum]
+
+
+  export const AdminOperatorAlertReadScalarFieldEnum: {
+    adminId: 'adminId',
+    alertId: 'alertId',
+    readAt: 'readAt'
+  };
+
+  export type AdminOperatorAlertReadScalarFieldEnum = (typeof AdminOperatorAlertReadScalarFieldEnum)[keyof typeof AdminOperatorAlertReadScalarFieldEnum]
+
+
+  export const AdminOperatorAlertPreferenceScalarFieldEnum: {
+    adminId: 'adminId',
+    disabledCategories: 'disabledCategories',
+    updatedAt: 'updatedAt'
+  };
+
+  export type AdminOperatorAlertPreferenceScalarFieldEnum = (typeof AdminOperatorAlertPreferenceScalarFieldEnum)[keyof typeof AdminOperatorAlertPreferenceScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -123368,6 +131516,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFilter<"LedgerAccount"> | $Enums.LedgerAccountStatus
     available?: StringFilter<"LedgerAccount"> | string
     locked?: StringFilter<"LedgerAccount"> | string
+    syntheticAvailable?: StringFilter<"LedgerAccount"> | string
+    syntheticLocked?: StringFilter<"LedgerAccount"> | string
     createdAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     updatedAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -123383,6 +131533,8 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
+    syntheticAvailable?: SortOrder
+    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     user?: UserOrderByWithRelationInput
@@ -123402,6 +131554,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFilter<"LedgerAccount"> | $Enums.LedgerAccountStatus
     available?: StringFilter<"LedgerAccount"> | string
     locked?: StringFilter<"LedgerAccount"> | string
+    syntheticAvailable?: StringFilter<"LedgerAccount"> | string
+    syntheticLocked?: StringFilter<"LedgerAccount"> | string
     createdAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     updatedAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -123417,6 +131571,8 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
+    syntheticAvailable?: SortOrder
+    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: LedgerAccountCountOrderByAggregateInput
@@ -123435,6 +131591,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusWithAggregatesFilter<"LedgerAccount"> | $Enums.LedgerAccountStatus
     available?: StringWithAggregatesFilter<"LedgerAccount"> | string
     locked?: StringWithAggregatesFilter<"LedgerAccount"> | string
+    syntheticAvailable?: StringWithAggregatesFilter<"LedgerAccount"> | string
+    syntheticLocked?: StringWithAggregatesFilter<"LedgerAccount"> | string
     createdAt?: DateTimeWithAggregatesFilter<"LedgerAccount"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"LedgerAccount"> | Date | string
   }
@@ -124327,6 +132485,292 @@ export namespace Prisma {
     status?: StringWithAggregatesFilter<"ReferralRewardEvent"> | string
     rewardedAt?: DateTimeWithAggregatesFilter<"ReferralRewardEvent"> | Date | string
     createdAt?: DateTimeWithAggregatesFilter<"ReferralRewardEvent"> | Date | string
+  }
+
+  export type VipDepositQualificationWhereInput = {
+    AND?: VipDepositQualificationWhereInput | VipDepositQualificationWhereInput[]
+    OR?: VipDepositQualificationWhereInput[]
+    NOT?: VipDepositQualificationWhereInput | VipDepositQualificationWhereInput[]
+    id?: StringFilter<"VipDepositQualification"> | string
+    depositRef?: StringFilter<"VipDepositQualification"> | string
+    sourceType?: StringFilter<"VipDepositQualification"> | string
+    sourceId?: StringFilter<"VipDepositQualification"> | string
+    userId?: StringFilter<"VipDepositQualification"> | string
+    asset?: StringFilter<"VipDepositQualification"> | string
+    amount?: StringFilter<"VipDepositQualification"> | string
+    baseAsset?: StringFilter<"VipDepositQualification"> | string
+    baseAmount?: StringFilter<"VipDepositQualification"> | string
+    rate?: StringFilter<"VipDepositQualification"> | string
+    rateSource?: StringFilter<"VipDepositQualification"> | string
+    status?: StringFilter<"VipDepositQualification"> | string
+    creditedAt?: StringFilter<"VipDepositQualification"> | string
+    invalidatedAt?: StringNullableFilter<"VipDepositQualification"> | string | null
+    invalidationReason?: StringNullableFilter<"VipDepositQualification"> | string | null
+    createdAt?: DateTimeFilter<"VipDepositQualification"> | Date | string
+    updatedAt?: DateTimeFilter<"VipDepositQualification"> | Date | string
+  }
+
+  export type VipDepositQualificationOrderByWithRelationInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    sourceType?: SortOrder
+    sourceId?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    baseAsset?: SortOrder
+    baseAmount?: SortOrder
+    rate?: SortOrder
+    rateSource?: SortOrder
+    status?: SortOrder
+    creditedAt?: SortOrder
+    invalidatedAt?: SortOrderInput | SortOrder
+    invalidationReason?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type VipDepositQualificationWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    depositRef?: string
+    AND?: VipDepositQualificationWhereInput | VipDepositQualificationWhereInput[]
+    OR?: VipDepositQualificationWhereInput[]
+    NOT?: VipDepositQualificationWhereInput | VipDepositQualificationWhereInput[]
+    sourceType?: StringFilter<"VipDepositQualification"> | string
+    sourceId?: StringFilter<"VipDepositQualification"> | string
+    userId?: StringFilter<"VipDepositQualification"> | string
+    asset?: StringFilter<"VipDepositQualification"> | string
+    amount?: StringFilter<"VipDepositQualification"> | string
+    baseAsset?: StringFilter<"VipDepositQualification"> | string
+    baseAmount?: StringFilter<"VipDepositQualification"> | string
+    rate?: StringFilter<"VipDepositQualification"> | string
+    rateSource?: StringFilter<"VipDepositQualification"> | string
+    status?: StringFilter<"VipDepositQualification"> | string
+    creditedAt?: StringFilter<"VipDepositQualification"> | string
+    invalidatedAt?: StringNullableFilter<"VipDepositQualification"> | string | null
+    invalidationReason?: StringNullableFilter<"VipDepositQualification"> | string | null
+    createdAt?: DateTimeFilter<"VipDepositQualification"> | Date | string
+    updatedAt?: DateTimeFilter<"VipDepositQualification"> | Date | string
+  }, "id" | "depositRef">
+
+  export type VipDepositQualificationOrderByWithAggregationInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    sourceType?: SortOrder
+    sourceId?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    baseAsset?: SortOrder
+    baseAmount?: SortOrder
+    rate?: SortOrder
+    rateSource?: SortOrder
+    status?: SortOrder
+    creditedAt?: SortOrder
+    invalidatedAt?: SortOrderInput | SortOrder
+    invalidationReason?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: VipDepositQualificationCountOrderByAggregateInput
+    _max?: VipDepositQualificationMaxOrderByAggregateInput
+    _min?: VipDepositQualificationMinOrderByAggregateInput
+  }
+
+  export type VipDepositQualificationScalarWhereWithAggregatesInput = {
+    AND?: VipDepositQualificationScalarWhereWithAggregatesInput | VipDepositQualificationScalarWhereWithAggregatesInput[]
+    OR?: VipDepositQualificationScalarWhereWithAggregatesInput[]
+    NOT?: VipDepositQualificationScalarWhereWithAggregatesInput | VipDepositQualificationScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    depositRef?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    sourceType?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    sourceId?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    userId?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    asset?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    amount?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    baseAsset?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    baseAmount?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    rate?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    rateSource?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    status?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    creditedAt?: StringWithAggregatesFilter<"VipDepositQualification"> | string
+    invalidatedAt?: StringNullableWithAggregatesFilter<"VipDepositQualification"> | string | null
+    invalidationReason?: StringNullableWithAggregatesFilter<"VipDepositQualification"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"VipDepositQualification"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"VipDepositQualification"> | Date | string
+  }
+
+  export type ReferralFirstDepositDecisionWhereInput = {
+    AND?: ReferralFirstDepositDecisionWhereInput | ReferralFirstDepositDecisionWhereInput[]
+    OR?: ReferralFirstDepositDecisionWhereInput[]
+    NOT?: ReferralFirstDepositDecisionWhereInput | ReferralFirstDepositDecisionWhereInput[]
+    id?: StringFilter<"ReferralFirstDepositDecision"> | string
+    referredUserId?: StringFilter<"ReferralFirstDepositDecision"> | string
+    referrerUserId?: StringNullableFilter<"ReferralFirstDepositDecision"> | string | null
+    depositRef?: StringFilter<"ReferralFirstDepositDecision"> | string
+    depositBaseAsset?: StringFilter<"ReferralFirstDepositDecision"> | string
+    depositBaseAmount?: StringFilter<"ReferralFirstDepositDecision"> | string
+    status?: StringFilter<"ReferralFirstDepositDecision"> | string
+    decisionReason?: StringFilter<"ReferralFirstDepositDecision"> | string
+    rewardAsset?: StringNullableFilter<"ReferralFirstDepositDecision"> | string | null
+    rewardAmount?: StringNullableFilter<"ReferralFirstDepositDecision"> | string | null
+    policySnapshot?: StringNullableFilter<"ReferralFirstDepositDecision"> | string | null
+    ledgerPostingId?: StringNullableFilter<"ReferralFirstDepositDecision"> | string | null
+    createdAt?: DateTimeFilter<"ReferralFirstDepositDecision"> | Date | string
+    updatedAt?: DateTimeFilter<"ReferralFirstDepositDecision"> | Date | string
+  }
+
+  export type ReferralFirstDepositDecisionOrderByWithRelationInput = {
+    id?: SortOrder
+    referredUserId?: SortOrder
+    referrerUserId?: SortOrderInput | SortOrder
+    depositRef?: SortOrder
+    depositBaseAsset?: SortOrder
+    depositBaseAmount?: SortOrder
+    status?: SortOrder
+    decisionReason?: SortOrder
+    rewardAsset?: SortOrderInput | SortOrder
+    rewardAmount?: SortOrderInput | SortOrder
+    policySnapshot?: SortOrderInput | SortOrder
+    ledgerPostingId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReferralFirstDepositDecisionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    referredUserId?: string
+    depositRef?: string
+    ledgerPostingId?: string
+    AND?: ReferralFirstDepositDecisionWhereInput | ReferralFirstDepositDecisionWhereInput[]
+    OR?: ReferralFirstDepositDecisionWhereInput[]
+    NOT?: ReferralFirstDepositDecisionWhereInput | ReferralFirstDepositDecisionWhereInput[]
+    referrerUserId?: StringNullableFilter<"ReferralFirstDepositDecision"> | string | null
+    depositBaseAsset?: StringFilter<"ReferralFirstDepositDecision"> | string
+    depositBaseAmount?: StringFilter<"ReferralFirstDepositDecision"> | string
+    status?: StringFilter<"ReferralFirstDepositDecision"> | string
+    decisionReason?: StringFilter<"ReferralFirstDepositDecision"> | string
+    rewardAsset?: StringNullableFilter<"ReferralFirstDepositDecision"> | string | null
+    rewardAmount?: StringNullableFilter<"ReferralFirstDepositDecision"> | string | null
+    policySnapshot?: StringNullableFilter<"ReferralFirstDepositDecision"> | string | null
+    createdAt?: DateTimeFilter<"ReferralFirstDepositDecision"> | Date | string
+    updatedAt?: DateTimeFilter<"ReferralFirstDepositDecision"> | Date | string
+  }, "id" | "referredUserId" | "depositRef" | "ledgerPostingId">
+
+  export type ReferralFirstDepositDecisionOrderByWithAggregationInput = {
+    id?: SortOrder
+    referredUserId?: SortOrder
+    referrerUserId?: SortOrderInput | SortOrder
+    depositRef?: SortOrder
+    depositBaseAsset?: SortOrder
+    depositBaseAmount?: SortOrder
+    status?: SortOrder
+    decisionReason?: SortOrder
+    rewardAsset?: SortOrderInput | SortOrder
+    rewardAmount?: SortOrderInput | SortOrder
+    policySnapshot?: SortOrderInput | SortOrder
+    ledgerPostingId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: ReferralFirstDepositDecisionCountOrderByAggregateInput
+    _max?: ReferralFirstDepositDecisionMaxOrderByAggregateInput
+    _min?: ReferralFirstDepositDecisionMinOrderByAggregateInput
+  }
+
+  export type ReferralFirstDepositDecisionScalarWhereWithAggregatesInput = {
+    AND?: ReferralFirstDepositDecisionScalarWhereWithAggregatesInput | ReferralFirstDepositDecisionScalarWhereWithAggregatesInput[]
+    OR?: ReferralFirstDepositDecisionScalarWhereWithAggregatesInput[]
+    NOT?: ReferralFirstDepositDecisionScalarWhereWithAggregatesInput | ReferralFirstDepositDecisionScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ReferralFirstDepositDecision"> | string
+    referredUserId?: StringWithAggregatesFilter<"ReferralFirstDepositDecision"> | string
+    referrerUserId?: StringNullableWithAggregatesFilter<"ReferralFirstDepositDecision"> | string | null
+    depositRef?: StringWithAggregatesFilter<"ReferralFirstDepositDecision"> | string
+    depositBaseAsset?: StringWithAggregatesFilter<"ReferralFirstDepositDecision"> | string
+    depositBaseAmount?: StringWithAggregatesFilter<"ReferralFirstDepositDecision"> | string
+    status?: StringWithAggregatesFilter<"ReferralFirstDepositDecision"> | string
+    decisionReason?: StringWithAggregatesFilter<"ReferralFirstDepositDecision"> | string
+    rewardAsset?: StringNullableWithAggregatesFilter<"ReferralFirstDepositDecision"> | string | null
+    rewardAmount?: StringNullableWithAggregatesFilter<"ReferralFirstDepositDecision"> | string | null
+    policySnapshot?: StringNullableWithAggregatesFilter<"ReferralFirstDepositDecision"> | string | null
+    ledgerPostingId?: StringNullableWithAggregatesFilter<"ReferralFirstDepositDecision"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"ReferralFirstDepositDecision"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"ReferralFirstDepositDecision"> | Date | string
+  }
+
+  export type DepositInvalidationRecoveryWhereInput = {
+    AND?: DepositInvalidationRecoveryWhereInput | DepositInvalidationRecoveryWhereInput[]
+    OR?: DepositInvalidationRecoveryWhereInput[]
+    NOT?: DepositInvalidationRecoveryWhereInput | DepositInvalidationRecoveryWhereInput[]
+    id?: StringFilter<"DepositInvalidationRecovery"> | string
+    depositRef?: StringFilter<"DepositInvalidationRecovery"> | string
+    userId?: StringFilter<"DepositInvalidationRecovery"> | string
+    asset?: StringFilter<"DepositInvalidationRecovery"> | string
+    amount?: StringFilter<"DepositInvalidationRecovery"> | string
+    status?: StringFilter<"DepositInvalidationRecovery"> | string
+    reason?: StringFilter<"DepositInvalidationRecovery"> | string
+    ledgerPostingId?: StringNullableFilter<"DepositInvalidationRecovery"> | string | null
+    createdAt?: DateTimeFilter<"DepositInvalidationRecovery"> | Date | string
+    updatedAt?: DateTimeFilter<"DepositInvalidationRecovery"> | Date | string
+  }
+
+  export type DepositInvalidationRecoveryOrderByWithRelationInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    reason?: SortOrder
+    ledgerPostingId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type DepositInvalidationRecoveryWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    depositRef?: string
+    AND?: DepositInvalidationRecoveryWhereInput | DepositInvalidationRecoveryWhereInput[]
+    OR?: DepositInvalidationRecoveryWhereInput[]
+    NOT?: DepositInvalidationRecoveryWhereInput | DepositInvalidationRecoveryWhereInput[]
+    userId?: StringFilter<"DepositInvalidationRecovery"> | string
+    asset?: StringFilter<"DepositInvalidationRecovery"> | string
+    amount?: StringFilter<"DepositInvalidationRecovery"> | string
+    status?: StringFilter<"DepositInvalidationRecovery"> | string
+    reason?: StringFilter<"DepositInvalidationRecovery"> | string
+    ledgerPostingId?: StringNullableFilter<"DepositInvalidationRecovery"> | string | null
+    createdAt?: DateTimeFilter<"DepositInvalidationRecovery"> | Date | string
+    updatedAt?: DateTimeFilter<"DepositInvalidationRecovery"> | Date | string
+  }, "id" | "depositRef">
+
+  export type DepositInvalidationRecoveryOrderByWithAggregationInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    reason?: SortOrder
+    ledgerPostingId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: DepositInvalidationRecoveryCountOrderByAggregateInput
+    _max?: DepositInvalidationRecoveryMaxOrderByAggregateInput
+    _min?: DepositInvalidationRecoveryMinOrderByAggregateInput
+  }
+
+  export type DepositInvalidationRecoveryScalarWhereWithAggregatesInput = {
+    AND?: DepositInvalidationRecoveryScalarWhereWithAggregatesInput | DepositInvalidationRecoveryScalarWhereWithAggregatesInput[]
+    OR?: DepositInvalidationRecoveryScalarWhereWithAggregatesInput[]
+    NOT?: DepositInvalidationRecoveryScalarWhereWithAggregatesInput | DepositInvalidationRecoveryScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"DepositInvalidationRecovery"> | string
+    depositRef?: StringWithAggregatesFilter<"DepositInvalidationRecovery"> | string
+    userId?: StringWithAggregatesFilter<"DepositInvalidationRecovery"> | string
+    asset?: StringWithAggregatesFilter<"DepositInvalidationRecovery"> | string
+    amount?: StringWithAggregatesFilter<"DepositInvalidationRecovery"> | string
+    status?: StringWithAggregatesFilter<"DepositInvalidationRecovery"> | string
+    reason?: StringWithAggregatesFilter<"DepositInvalidationRecovery"> | string
+    ledgerPostingId?: StringNullableWithAggregatesFilter<"DepositInvalidationRecovery"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"DepositInvalidationRecovery"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"DepositInvalidationRecovery"> | Date | string
   }
 
   export type LegacyBinaryOptionResultWhereInput = {
@@ -126025,6 +134469,10 @@ export namespace Prisma {
     progress?: StringFilter<"UserVipState"> | string
     evaluatedAt?: DateTimeFilter<"UserVipState"> | Date | string
     qualifiedAt?: DateTimeNullableFilter<"UserVipState"> | Date | string | null
+    manualOverride?: BoolFilter<"UserVipState"> | boolean
+    overrideAdminId?: StringNullableFilter<"UserVipState"> | string | null
+    overrideReason?: StringNullableFilter<"UserVipState"> | string | null
+    overrideAt?: DateTimeNullableFilter<"UserVipState"> | Date | string | null
     createdAt?: DateTimeFilter<"UserVipState"> | Date | string
     updatedAt?: DateTimeFilter<"UserVipState"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -126038,6 +134486,10 @@ export namespace Prisma {
     progress?: SortOrder
     evaluatedAt?: SortOrder
     qualifiedAt?: SortOrderInput | SortOrder
+    manualOverride?: SortOrder
+    overrideAdminId?: SortOrderInput | SortOrder
+    overrideReason?: SortOrderInput | SortOrder
+    overrideAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     user?: UserOrderByWithRelationInput
@@ -126054,6 +134506,10 @@ export namespace Prisma {
     progress?: StringFilter<"UserVipState"> | string
     evaluatedAt?: DateTimeFilter<"UserVipState"> | Date | string
     qualifiedAt?: DateTimeNullableFilter<"UserVipState"> | Date | string | null
+    manualOverride?: BoolFilter<"UserVipState"> | boolean
+    overrideAdminId?: StringNullableFilter<"UserVipState"> | string | null
+    overrideReason?: StringNullableFilter<"UserVipState"> | string | null
+    overrideAt?: DateTimeNullableFilter<"UserVipState"> | Date | string | null
     createdAt?: DateTimeFilter<"UserVipState"> | Date | string
     updatedAt?: DateTimeFilter<"UserVipState"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -126067,6 +134523,10 @@ export namespace Prisma {
     progress?: SortOrder
     evaluatedAt?: SortOrder
     qualifiedAt?: SortOrderInput | SortOrder
+    manualOverride?: SortOrder
+    overrideAdminId?: SortOrderInput | SortOrder
+    overrideReason?: SortOrderInput | SortOrder
+    overrideAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: UserVipStateCountOrderByAggregateInput
@@ -126084,6 +134544,10 @@ export namespace Prisma {
     progress?: StringWithAggregatesFilter<"UserVipState"> | string
     evaluatedAt?: DateTimeWithAggregatesFilter<"UserVipState"> | Date | string
     qualifiedAt?: DateTimeNullableWithAggregatesFilter<"UserVipState"> | Date | string | null
+    manualOverride?: BoolWithAggregatesFilter<"UserVipState"> | boolean
+    overrideAdminId?: StringNullableWithAggregatesFilter<"UserVipState"> | string | null
+    overrideReason?: StringNullableWithAggregatesFilter<"UserVipState"> | string | null
+    overrideAt?: DateTimeNullableWithAggregatesFilter<"UserVipState"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"UserVipState"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"UserVipState"> | Date | string
   }
@@ -126459,6 +134923,8 @@ export namespace Prisma {
     durationSeconds?: IntFilter<"Gate2BinaryPosition"> | number
     expiresAt?: DateTimeFilter<"Gate2BinaryPosition"> | Date | string
     state?: EnumGate2BinaryStateFilter<"Gate2BinaryPosition"> | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFilter<"Gate2BinaryPosition"> | string
+    syntheticStake?: StringFilter<"Gate2BinaryPosition"> | string
     researchDefault?: StringFilter<"Gate2BinaryPosition"> | string
     researchOverride?: StringNullableFilter<"Gate2BinaryPosition"> | string | null
     researchControlVersion?: IntFilter<"Gate2BinaryPosition"> | number
@@ -126497,6 +134963,8 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
+    fundingProvenance?: SortOrder
+    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrderInput | SortOrder
     researchControlVersion?: SortOrder
@@ -126540,6 +135008,8 @@ export namespace Prisma {
     durationSeconds?: IntFilter<"Gate2BinaryPosition"> | number
     expiresAt?: DateTimeFilter<"Gate2BinaryPosition"> | Date | string
     state?: EnumGate2BinaryStateFilter<"Gate2BinaryPosition"> | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFilter<"Gate2BinaryPosition"> | string
+    syntheticStake?: StringFilter<"Gate2BinaryPosition"> | string
     researchDefault?: StringFilter<"Gate2BinaryPosition"> | string
     researchOverride?: StringNullableFilter<"Gate2BinaryPosition"> | string | null
     researchControlVersion?: IntFilter<"Gate2BinaryPosition"> | number
@@ -126577,6 +135047,8 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
+    fundingProvenance?: SortOrder
+    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrderInput | SortOrder
     researchControlVersion?: SortOrder
@@ -126622,6 +135094,8 @@ export namespace Prisma {
     durationSeconds?: IntWithAggregatesFilter<"Gate2BinaryPosition"> | number
     expiresAt?: DateTimeWithAggregatesFilter<"Gate2BinaryPosition"> | Date | string
     state?: EnumGate2BinaryStateWithAggregatesFilter<"Gate2BinaryPosition"> | $Enums.Gate2BinaryState
+    fundingProvenance?: StringWithAggregatesFilter<"Gate2BinaryPosition"> | string
+    syntheticStake?: StringWithAggregatesFilter<"Gate2BinaryPosition"> | string
     researchDefault?: StringWithAggregatesFilter<"Gate2BinaryPosition"> | string
     researchOverride?: StringNullableWithAggregatesFilter<"Gate2BinaryPosition"> | string | null
     researchControlVersion?: IntWithAggregatesFilter<"Gate2BinaryPosition"> | number
@@ -127137,6 +135611,205 @@ export namespace Prisma {
     idempotencyKey?: StringWithAggregatesFilter<"Gate2OperationAudit"> | string
     details?: StringNullableWithAggregatesFilter<"Gate2OperationAudit"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Gate2OperationAudit"> | Date | string
+  }
+
+  export type AdminOperatorAlertSourceWhereInput = {
+    AND?: AdminOperatorAlertSourceWhereInput | AdminOperatorAlertSourceWhereInput[]
+    OR?: AdminOperatorAlertSourceWhereInput[]
+    NOT?: AdminOperatorAlertSourceWhereInput | AdminOperatorAlertSourceWhereInput[]
+    sourceEventId?: StringFilter<"AdminOperatorAlertSource"> | string
+    createdAt?: DateTimeFilter<"AdminOperatorAlertSource"> | Date | string
+  }
+
+  export type AdminOperatorAlertSourceOrderByWithRelationInput = {
+    sourceEventId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertSourceWhereUniqueInput = Prisma.AtLeast<{
+    sourceEventId?: string
+    AND?: AdminOperatorAlertSourceWhereInput | AdminOperatorAlertSourceWhereInput[]
+    OR?: AdminOperatorAlertSourceWhereInput[]
+    NOT?: AdminOperatorAlertSourceWhereInput | AdminOperatorAlertSourceWhereInput[]
+    createdAt?: DateTimeFilter<"AdminOperatorAlertSource"> | Date | string
+  }, "sourceEventId">
+
+  export type AdminOperatorAlertSourceOrderByWithAggregationInput = {
+    sourceEventId?: SortOrder
+    createdAt?: SortOrder
+    _count?: AdminOperatorAlertSourceCountOrderByAggregateInput
+    _max?: AdminOperatorAlertSourceMaxOrderByAggregateInput
+    _min?: AdminOperatorAlertSourceMinOrderByAggregateInput
+  }
+
+  export type AdminOperatorAlertSourceScalarWhereWithAggregatesInput = {
+    AND?: AdminOperatorAlertSourceScalarWhereWithAggregatesInput | AdminOperatorAlertSourceScalarWhereWithAggregatesInput[]
+    OR?: AdminOperatorAlertSourceScalarWhereWithAggregatesInput[]
+    NOT?: AdminOperatorAlertSourceScalarWhereWithAggregatesInput | AdminOperatorAlertSourceScalarWhereWithAggregatesInput[]
+    sourceEventId?: StringWithAggregatesFilter<"AdminOperatorAlertSource"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"AdminOperatorAlertSource"> | Date | string
+  }
+
+  export type AdminOperatorAlertWhereInput = {
+    AND?: AdminOperatorAlertWhereInput | AdminOperatorAlertWhereInput[]
+    OR?: AdminOperatorAlertWhereInput[]
+    NOT?: AdminOperatorAlertWhereInput | AdminOperatorAlertWhereInput[]
+    id?: StringFilter<"AdminOperatorAlert"> | string
+    sourceEventId?: StringFilter<"AdminOperatorAlert"> | string
+    category?: StringFilter<"AdminOperatorAlert"> | string
+    requiredPermission?: StringFilter<"AdminOperatorAlert"> | string
+    severity?: StringFilter<"AdminOperatorAlert"> | string
+    title?: StringFilter<"AdminOperatorAlert"> | string
+    summary?: StringFilter<"AdminOperatorAlert"> | string
+    referenceType?: StringFilter<"AdminOperatorAlert"> | string
+    referenceId?: StringFilter<"AdminOperatorAlert"> | string
+    createdAt?: DateTimeFilter<"AdminOperatorAlert"> | Date | string
+  }
+
+  export type AdminOperatorAlertOrderByWithRelationInput = {
+    id?: SortOrder
+    sourceEventId?: SortOrder
+    category?: SortOrder
+    requiredPermission?: SortOrder
+    severity?: SortOrder
+    title?: SortOrder
+    summary?: SortOrder
+    referenceType?: SortOrder
+    referenceId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    sourceEventId?: string
+    AND?: AdminOperatorAlertWhereInput | AdminOperatorAlertWhereInput[]
+    OR?: AdminOperatorAlertWhereInput[]
+    NOT?: AdminOperatorAlertWhereInput | AdminOperatorAlertWhereInput[]
+    category?: StringFilter<"AdminOperatorAlert"> | string
+    requiredPermission?: StringFilter<"AdminOperatorAlert"> | string
+    severity?: StringFilter<"AdminOperatorAlert"> | string
+    title?: StringFilter<"AdminOperatorAlert"> | string
+    summary?: StringFilter<"AdminOperatorAlert"> | string
+    referenceType?: StringFilter<"AdminOperatorAlert"> | string
+    referenceId?: StringFilter<"AdminOperatorAlert"> | string
+    createdAt?: DateTimeFilter<"AdminOperatorAlert"> | Date | string
+  }, "id" | "sourceEventId">
+
+  export type AdminOperatorAlertOrderByWithAggregationInput = {
+    id?: SortOrder
+    sourceEventId?: SortOrder
+    category?: SortOrder
+    requiredPermission?: SortOrder
+    severity?: SortOrder
+    title?: SortOrder
+    summary?: SortOrder
+    referenceType?: SortOrder
+    referenceId?: SortOrder
+    createdAt?: SortOrder
+    _count?: AdminOperatorAlertCountOrderByAggregateInput
+    _max?: AdminOperatorAlertMaxOrderByAggregateInput
+    _min?: AdminOperatorAlertMinOrderByAggregateInput
+  }
+
+  export type AdminOperatorAlertScalarWhereWithAggregatesInput = {
+    AND?: AdminOperatorAlertScalarWhereWithAggregatesInput | AdminOperatorAlertScalarWhereWithAggregatesInput[]
+    OR?: AdminOperatorAlertScalarWhereWithAggregatesInput[]
+    NOT?: AdminOperatorAlertScalarWhereWithAggregatesInput | AdminOperatorAlertScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"AdminOperatorAlert"> | string
+    sourceEventId?: StringWithAggregatesFilter<"AdminOperatorAlert"> | string
+    category?: StringWithAggregatesFilter<"AdminOperatorAlert"> | string
+    requiredPermission?: StringWithAggregatesFilter<"AdminOperatorAlert"> | string
+    severity?: StringWithAggregatesFilter<"AdminOperatorAlert"> | string
+    title?: StringWithAggregatesFilter<"AdminOperatorAlert"> | string
+    summary?: StringWithAggregatesFilter<"AdminOperatorAlert"> | string
+    referenceType?: StringWithAggregatesFilter<"AdminOperatorAlert"> | string
+    referenceId?: StringWithAggregatesFilter<"AdminOperatorAlert"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"AdminOperatorAlert"> | Date | string
+  }
+
+  export type AdminOperatorAlertReadWhereInput = {
+    AND?: AdminOperatorAlertReadWhereInput | AdminOperatorAlertReadWhereInput[]
+    OR?: AdminOperatorAlertReadWhereInput[]
+    NOT?: AdminOperatorAlertReadWhereInput | AdminOperatorAlertReadWhereInput[]
+    adminId?: StringFilter<"AdminOperatorAlertRead"> | string
+    alertId?: StringFilter<"AdminOperatorAlertRead"> | string
+    readAt?: DateTimeFilter<"AdminOperatorAlertRead"> | Date | string
+  }
+
+  export type AdminOperatorAlertReadOrderByWithRelationInput = {
+    adminId?: SortOrder
+    alertId?: SortOrder
+    readAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertReadWhereUniqueInput = Prisma.AtLeast<{
+    adminId_alertId?: AdminOperatorAlertReadAdminIdAlertIdCompoundUniqueInput
+    AND?: AdminOperatorAlertReadWhereInput | AdminOperatorAlertReadWhereInput[]
+    OR?: AdminOperatorAlertReadWhereInput[]
+    NOT?: AdminOperatorAlertReadWhereInput | AdminOperatorAlertReadWhereInput[]
+    adminId?: StringFilter<"AdminOperatorAlertRead"> | string
+    alertId?: StringFilter<"AdminOperatorAlertRead"> | string
+    readAt?: DateTimeFilter<"AdminOperatorAlertRead"> | Date | string
+  }, "adminId_alertId">
+
+  export type AdminOperatorAlertReadOrderByWithAggregationInput = {
+    adminId?: SortOrder
+    alertId?: SortOrder
+    readAt?: SortOrder
+    _count?: AdminOperatorAlertReadCountOrderByAggregateInput
+    _max?: AdminOperatorAlertReadMaxOrderByAggregateInput
+    _min?: AdminOperatorAlertReadMinOrderByAggregateInput
+  }
+
+  export type AdminOperatorAlertReadScalarWhereWithAggregatesInput = {
+    AND?: AdminOperatorAlertReadScalarWhereWithAggregatesInput | AdminOperatorAlertReadScalarWhereWithAggregatesInput[]
+    OR?: AdminOperatorAlertReadScalarWhereWithAggregatesInput[]
+    NOT?: AdminOperatorAlertReadScalarWhereWithAggregatesInput | AdminOperatorAlertReadScalarWhereWithAggregatesInput[]
+    adminId?: StringWithAggregatesFilter<"AdminOperatorAlertRead"> | string
+    alertId?: StringWithAggregatesFilter<"AdminOperatorAlertRead"> | string
+    readAt?: DateTimeWithAggregatesFilter<"AdminOperatorAlertRead"> | Date | string
+  }
+
+  export type AdminOperatorAlertPreferenceWhereInput = {
+    AND?: AdminOperatorAlertPreferenceWhereInput | AdminOperatorAlertPreferenceWhereInput[]
+    OR?: AdminOperatorAlertPreferenceWhereInput[]
+    NOT?: AdminOperatorAlertPreferenceWhereInput | AdminOperatorAlertPreferenceWhereInput[]
+    adminId?: StringFilter<"AdminOperatorAlertPreference"> | string
+    disabledCategories?: StringFilter<"AdminOperatorAlertPreference"> | string
+    updatedAt?: DateTimeFilter<"AdminOperatorAlertPreference"> | Date | string
+  }
+
+  export type AdminOperatorAlertPreferenceOrderByWithRelationInput = {
+    adminId?: SortOrder
+    disabledCategories?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertPreferenceWhereUniqueInput = Prisma.AtLeast<{
+    adminId?: string
+    AND?: AdminOperatorAlertPreferenceWhereInput | AdminOperatorAlertPreferenceWhereInput[]
+    OR?: AdminOperatorAlertPreferenceWhereInput[]
+    NOT?: AdminOperatorAlertPreferenceWhereInput | AdminOperatorAlertPreferenceWhereInput[]
+    disabledCategories?: StringFilter<"AdminOperatorAlertPreference"> | string
+    updatedAt?: DateTimeFilter<"AdminOperatorAlertPreference"> | Date | string
+  }, "adminId">
+
+  export type AdminOperatorAlertPreferenceOrderByWithAggregationInput = {
+    adminId?: SortOrder
+    disabledCategories?: SortOrder
+    updatedAt?: SortOrder
+    _count?: AdminOperatorAlertPreferenceCountOrderByAggregateInput
+    _max?: AdminOperatorAlertPreferenceMaxOrderByAggregateInput
+    _min?: AdminOperatorAlertPreferenceMinOrderByAggregateInput
+  }
+
+  export type AdminOperatorAlertPreferenceScalarWhereWithAggregatesInput = {
+    AND?: AdminOperatorAlertPreferenceScalarWhereWithAggregatesInput | AdminOperatorAlertPreferenceScalarWhereWithAggregatesInput[]
+    OR?: AdminOperatorAlertPreferenceScalarWhereWithAggregatesInput[]
+    NOT?: AdminOperatorAlertPreferenceScalarWhereWithAggregatesInput | AdminOperatorAlertPreferenceScalarWhereWithAggregatesInput[]
+    adminId?: StringWithAggregatesFilter<"AdminOperatorAlertPreference"> | string
+    disabledCategories?: StringWithAggregatesFilter<"AdminOperatorAlertPreference"> | string
+    updatedAt?: DateTimeWithAggregatesFilter<"AdminOperatorAlertPreference"> | Date | string
   }
 
   export type UserCreateInput = {
@@ -132058,6 +140731,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutLedgerAccountsInput
@@ -132073,6 +140748,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     postings?: LedgerPostingUncheckedCreateNestedManyWithoutAccountInput
@@ -132086,6 +140763,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutLedgerAccountsNestedInput
@@ -132101,6 +140780,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     postings?: LedgerPostingUncheckedUpdateManyWithoutAccountNestedInput
@@ -132115,6 +140796,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -132126,6 +140809,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -132138,6 +140823,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -133116,6 +141803,356 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     rewardedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type VipDepositQualificationCreateInput = {
+    id: string
+    depositRef: string
+    sourceType: string
+    sourceId: string
+    userId: string
+    asset: string
+    amount: string
+    baseAsset: string
+    baseAmount: string
+    rate: string
+    rateSource: string
+    status: string
+    creditedAt: string
+    invalidatedAt?: string | null
+    invalidationReason?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type VipDepositQualificationUncheckedCreateInput = {
+    id: string
+    depositRef: string
+    sourceType: string
+    sourceId: string
+    userId: string
+    asset: string
+    amount: string
+    baseAsset: string
+    baseAmount: string
+    rate: string
+    rateSource: string
+    status: string
+    creditedAt: string
+    invalidatedAt?: string | null
+    invalidationReason?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type VipDepositQualificationUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    depositRef?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    sourceId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    asset?: StringFieldUpdateOperationsInput | string
+    amount?: StringFieldUpdateOperationsInput | string
+    baseAsset?: StringFieldUpdateOperationsInput | string
+    baseAmount?: StringFieldUpdateOperationsInput | string
+    rate?: StringFieldUpdateOperationsInput | string
+    rateSource?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    creditedAt?: StringFieldUpdateOperationsInput | string
+    invalidatedAt?: NullableStringFieldUpdateOperationsInput | string | null
+    invalidationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type VipDepositQualificationUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    depositRef?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    sourceId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    asset?: StringFieldUpdateOperationsInput | string
+    amount?: StringFieldUpdateOperationsInput | string
+    baseAsset?: StringFieldUpdateOperationsInput | string
+    baseAmount?: StringFieldUpdateOperationsInput | string
+    rate?: StringFieldUpdateOperationsInput | string
+    rateSource?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    creditedAt?: StringFieldUpdateOperationsInput | string
+    invalidatedAt?: NullableStringFieldUpdateOperationsInput | string | null
+    invalidationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type VipDepositQualificationCreateManyInput = {
+    id: string
+    depositRef: string
+    sourceType: string
+    sourceId: string
+    userId: string
+    asset: string
+    amount: string
+    baseAsset: string
+    baseAmount: string
+    rate: string
+    rateSource: string
+    status: string
+    creditedAt: string
+    invalidatedAt?: string | null
+    invalidationReason?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type VipDepositQualificationUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    depositRef?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    sourceId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    asset?: StringFieldUpdateOperationsInput | string
+    amount?: StringFieldUpdateOperationsInput | string
+    baseAsset?: StringFieldUpdateOperationsInput | string
+    baseAmount?: StringFieldUpdateOperationsInput | string
+    rate?: StringFieldUpdateOperationsInput | string
+    rateSource?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    creditedAt?: StringFieldUpdateOperationsInput | string
+    invalidatedAt?: NullableStringFieldUpdateOperationsInput | string | null
+    invalidationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type VipDepositQualificationUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    depositRef?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    sourceId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    asset?: StringFieldUpdateOperationsInput | string
+    amount?: StringFieldUpdateOperationsInput | string
+    baseAsset?: StringFieldUpdateOperationsInput | string
+    baseAmount?: StringFieldUpdateOperationsInput | string
+    rate?: StringFieldUpdateOperationsInput | string
+    rateSource?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    creditedAt?: StringFieldUpdateOperationsInput | string
+    invalidatedAt?: NullableStringFieldUpdateOperationsInput | string | null
+    invalidationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReferralFirstDepositDecisionCreateInput = {
+    id: string
+    referredUserId: string
+    referrerUserId?: string | null
+    depositRef: string
+    depositBaseAsset: string
+    depositBaseAmount: string
+    status: string
+    decisionReason: string
+    rewardAsset?: string | null
+    rewardAmount?: string | null
+    policySnapshot?: string | null
+    ledgerPostingId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReferralFirstDepositDecisionUncheckedCreateInput = {
+    id: string
+    referredUserId: string
+    referrerUserId?: string | null
+    depositRef: string
+    depositBaseAsset: string
+    depositBaseAmount: string
+    status: string
+    decisionReason: string
+    rewardAsset?: string | null
+    rewardAmount?: string | null
+    policySnapshot?: string | null
+    ledgerPostingId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReferralFirstDepositDecisionUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    referredUserId?: StringFieldUpdateOperationsInput | string
+    referrerUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    depositRef?: StringFieldUpdateOperationsInput | string
+    depositBaseAsset?: StringFieldUpdateOperationsInput | string
+    depositBaseAmount?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    decisionReason?: StringFieldUpdateOperationsInput | string
+    rewardAsset?: NullableStringFieldUpdateOperationsInput | string | null
+    rewardAmount?: NullableStringFieldUpdateOperationsInput | string | null
+    policySnapshot?: NullableStringFieldUpdateOperationsInput | string | null
+    ledgerPostingId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReferralFirstDepositDecisionUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    referredUserId?: StringFieldUpdateOperationsInput | string
+    referrerUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    depositRef?: StringFieldUpdateOperationsInput | string
+    depositBaseAsset?: StringFieldUpdateOperationsInput | string
+    depositBaseAmount?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    decisionReason?: StringFieldUpdateOperationsInput | string
+    rewardAsset?: NullableStringFieldUpdateOperationsInput | string | null
+    rewardAmount?: NullableStringFieldUpdateOperationsInput | string | null
+    policySnapshot?: NullableStringFieldUpdateOperationsInput | string | null
+    ledgerPostingId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReferralFirstDepositDecisionCreateManyInput = {
+    id: string
+    referredUserId: string
+    referrerUserId?: string | null
+    depositRef: string
+    depositBaseAsset: string
+    depositBaseAmount: string
+    status: string
+    decisionReason: string
+    rewardAsset?: string | null
+    rewardAmount?: string | null
+    policySnapshot?: string | null
+    ledgerPostingId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReferralFirstDepositDecisionUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    referredUserId?: StringFieldUpdateOperationsInput | string
+    referrerUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    depositRef?: StringFieldUpdateOperationsInput | string
+    depositBaseAsset?: StringFieldUpdateOperationsInput | string
+    depositBaseAmount?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    decisionReason?: StringFieldUpdateOperationsInput | string
+    rewardAsset?: NullableStringFieldUpdateOperationsInput | string | null
+    rewardAmount?: NullableStringFieldUpdateOperationsInput | string | null
+    policySnapshot?: NullableStringFieldUpdateOperationsInput | string | null
+    ledgerPostingId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReferralFirstDepositDecisionUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    referredUserId?: StringFieldUpdateOperationsInput | string
+    referrerUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    depositRef?: StringFieldUpdateOperationsInput | string
+    depositBaseAsset?: StringFieldUpdateOperationsInput | string
+    depositBaseAmount?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    decisionReason?: StringFieldUpdateOperationsInput | string
+    rewardAsset?: NullableStringFieldUpdateOperationsInput | string | null
+    rewardAmount?: NullableStringFieldUpdateOperationsInput | string | null
+    policySnapshot?: NullableStringFieldUpdateOperationsInput | string | null
+    ledgerPostingId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type DepositInvalidationRecoveryCreateInput = {
+    id: string
+    depositRef: string
+    userId: string
+    asset: string
+    amount: string
+    status: string
+    reason: string
+    ledgerPostingId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type DepositInvalidationRecoveryUncheckedCreateInput = {
+    id: string
+    depositRef: string
+    userId: string
+    asset: string
+    amount: string
+    status: string
+    reason: string
+    ledgerPostingId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type DepositInvalidationRecoveryUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    depositRef?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    asset?: StringFieldUpdateOperationsInput | string
+    amount?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    reason?: StringFieldUpdateOperationsInput | string
+    ledgerPostingId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type DepositInvalidationRecoveryUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    depositRef?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    asset?: StringFieldUpdateOperationsInput | string
+    amount?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    reason?: StringFieldUpdateOperationsInput | string
+    ledgerPostingId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type DepositInvalidationRecoveryCreateManyInput = {
+    id: string
+    depositRef: string
+    userId: string
+    asset: string
+    amount: string
+    status: string
+    reason: string
+    ledgerPostingId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type DepositInvalidationRecoveryUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    depositRef?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    asset?: StringFieldUpdateOperationsInput | string
+    amount?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    reason?: StringFieldUpdateOperationsInput | string
+    ledgerPostingId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type DepositInvalidationRecoveryUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    depositRef?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    asset?: StringFieldUpdateOperationsInput | string
+    amount?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    reason?: StringFieldUpdateOperationsInput | string
+    ledgerPostingId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type LegacyBinaryOptionResultCreateInput = {
@@ -135004,6 +144041,10 @@ export namespace Prisma {
     progress?: string
     evaluatedAt?: Date | string
     qualifiedAt?: Date | string | null
+    manualOverride?: boolean
+    overrideAdminId?: string | null
+    overrideReason?: string | null
+    overrideAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutVipStateInput
@@ -135017,6 +144058,10 @@ export namespace Prisma {
     progress?: string
     evaluatedAt?: Date | string
     qualifiedAt?: Date | string | null
+    manualOverride?: boolean
+    overrideAdminId?: string | null
+    overrideReason?: string | null
+    overrideAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -135026,6 +144071,10 @@ export namespace Prisma {
     progress?: StringFieldUpdateOperationsInput | string
     evaluatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     qualifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    manualOverride?: BoolFieldUpdateOperationsInput | boolean
+    overrideAdminId?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutVipStateNestedInput
@@ -135039,6 +144088,10 @@ export namespace Prisma {
     progress?: StringFieldUpdateOperationsInput | string
     evaluatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     qualifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    manualOverride?: BoolFieldUpdateOperationsInput | boolean
+    overrideAdminId?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -135050,6 +144103,10 @@ export namespace Prisma {
     progress?: string
     evaluatedAt?: Date | string
     qualifiedAt?: Date | string | null
+    manualOverride?: boolean
+    overrideAdminId?: string | null
+    overrideReason?: string | null
+    overrideAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -135059,6 +144116,10 @@ export namespace Prisma {
     progress?: StringFieldUpdateOperationsInput | string
     evaluatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     qualifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    manualOverride?: BoolFieldUpdateOperationsInput | boolean
+    overrideAdminId?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -135070,6 +144131,10 @@ export namespace Prisma {
     progress?: StringFieldUpdateOperationsInput | string
     evaluatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     qualifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    manualOverride?: BoolFieldUpdateOperationsInput | boolean
+    overrideAdminId?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -135511,6 +144576,8 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
+    fundingProvenance?: string
+    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -135549,6 +144616,8 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
+    fundingProvenance?: string
+    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -135585,6 +144654,8 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFieldUpdateOperationsInput | string
+    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -135623,6 +144694,8 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFieldUpdateOperationsInput | string
+    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -135660,6 +144733,8 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
+    fundingProvenance?: string
+    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -135696,6 +144771,8 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFieldUpdateOperationsInput | string
+    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -135733,6 +144810,8 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFieldUpdateOperationsInput | string
+    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -136323,6 +145402,216 @@ export namespace Prisma {
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     details?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertSourceCreateInput = {
+    sourceEventId: string
+    createdAt?: Date | string
+  }
+
+  export type AdminOperatorAlertSourceUncheckedCreateInput = {
+    sourceEventId: string
+    createdAt?: Date | string
+  }
+
+  export type AdminOperatorAlertSourceUpdateInput = {
+    sourceEventId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertSourceUncheckedUpdateInput = {
+    sourceEventId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertSourceCreateManyInput = {
+    sourceEventId: string
+    createdAt?: Date | string
+  }
+
+  export type AdminOperatorAlertSourceUpdateManyMutationInput = {
+    sourceEventId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertSourceUncheckedUpdateManyInput = {
+    sourceEventId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertCreateInput = {
+    id: string
+    sourceEventId: string
+    category: string
+    requiredPermission: string
+    severity?: string
+    title: string
+    summary: string
+    referenceType: string
+    referenceId: string
+    createdAt?: Date | string
+  }
+
+  export type AdminOperatorAlertUncheckedCreateInput = {
+    id: string
+    sourceEventId: string
+    category: string
+    requiredPermission: string
+    severity?: string
+    title: string
+    summary: string
+    referenceType: string
+    referenceId: string
+    createdAt?: Date | string
+  }
+
+  export type AdminOperatorAlertUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sourceEventId?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    requiredPermission?: StringFieldUpdateOperationsInput | string
+    severity?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    summary?: StringFieldUpdateOperationsInput | string
+    referenceType?: StringFieldUpdateOperationsInput | string
+    referenceId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sourceEventId?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    requiredPermission?: StringFieldUpdateOperationsInput | string
+    severity?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    summary?: StringFieldUpdateOperationsInput | string
+    referenceType?: StringFieldUpdateOperationsInput | string
+    referenceId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertCreateManyInput = {
+    id: string
+    sourceEventId: string
+    category: string
+    requiredPermission: string
+    severity?: string
+    title: string
+    summary: string
+    referenceType: string
+    referenceId: string
+    createdAt?: Date | string
+  }
+
+  export type AdminOperatorAlertUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sourceEventId?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    requiredPermission?: StringFieldUpdateOperationsInput | string
+    severity?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    summary?: StringFieldUpdateOperationsInput | string
+    referenceType?: StringFieldUpdateOperationsInput | string
+    referenceId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    sourceEventId?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    requiredPermission?: StringFieldUpdateOperationsInput | string
+    severity?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    summary?: StringFieldUpdateOperationsInput | string
+    referenceType?: StringFieldUpdateOperationsInput | string
+    referenceId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertReadCreateInput = {
+    adminId: string
+    alertId: string
+    readAt?: Date | string
+  }
+
+  export type AdminOperatorAlertReadUncheckedCreateInput = {
+    adminId: string
+    alertId: string
+    readAt?: Date | string
+  }
+
+  export type AdminOperatorAlertReadUpdateInput = {
+    adminId?: StringFieldUpdateOperationsInput | string
+    alertId?: StringFieldUpdateOperationsInput | string
+    readAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertReadUncheckedUpdateInput = {
+    adminId?: StringFieldUpdateOperationsInput | string
+    alertId?: StringFieldUpdateOperationsInput | string
+    readAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertReadCreateManyInput = {
+    adminId: string
+    alertId: string
+    readAt?: Date | string
+  }
+
+  export type AdminOperatorAlertReadUpdateManyMutationInput = {
+    adminId?: StringFieldUpdateOperationsInput | string
+    alertId?: StringFieldUpdateOperationsInput | string
+    readAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertReadUncheckedUpdateManyInput = {
+    adminId?: StringFieldUpdateOperationsInput | string
+    alertId?: StringFieldUpdateOperationsInput | string
+    readAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertPreferenceCreateInput = {
+    adminId: string
+    disabledCategories?: string
+    updatedAt?: Date | string
+  }
+
+  export type AdminOperatorAlertPreferenceUncheckedCreateInput = {
+    adminId: string
+    disabledCategories?: string
+    updatedAt?: Date | string
+  }
+
+  export type AdminOperatorAlertPreferenceUpdateInput = {
+    adminId?: StringFieldUpdateOperationsInput | string
+    disabledCategories?: StringFieldUpdateOperationsInput | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertPreferenceUncheckedUpdateInput = {
+    adminId?: StringFieldUpdateOperationsInput | string
+    disabledCategories?: StringFieldUpdateOperationsInput | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertPreferenceCreateManyInput = {
+    adminId: string
+    disabledCategories?: string
+    updatedAt?: Date | string
+  }
+
+  export type AdminOperatorAlertPreferenceUpdateManyMutationInput = {
+    adminId?: StringFieldUpdateOperationsInput | string
+    disabledCategories?: StringFieldUpdateOperationsInput | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AdminOperatorAlertPreferenceUncheckedUpdateManyInput = {
+    adminId?: StringFieldUpdateOperationsInput | string
+    disabledCategories?: StringFieldUpdateOperationsInput | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type StringFilter<$PrismaModel = never> = {
@@ -139785,6 +149074,8 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
+    syntheticAvailable?: SortOrder
+    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -139797,6 +149088,8 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
+    syntheticAvailable?: SortOrder
+    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -139809,6 +149102,8 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
+    syntheticAvailable?: SortOrder
+    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -140427,6 +149722,156 @@ export namespace Prisma {
     status?: SortOrder
     rewardedAt?: SortOrder
     createdAt?: SortOrder
+  }
+
+  export type VipDepositQualificationCountOrderByAggregateInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    sourceType?: SortOrder
+    sourceId?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    baseAsset?: SortOrder
+    baseAmount?: SortOrder
+    rate?: SortOrder
+    rateSource?: SortOrder
+    status?: SortOrder
+    creditedAt?: SortOrder
+    invalidatedAt?: SortOrder
+    invalidationReason?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type VipDepositQualificationMaxOrderByAggregateInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    sourceType?: SortOrder
+    sourceId?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    baseAsset?: SortOrder
+    baseAmount?: SortOrder
+    rate?: SortOrder
+    rateSource?: SortOrder
+    status?: SortOrder
+    creditedAt?: SortOrder
+    invalidatedAt?: SortOrder
+    invalidationReason?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type VipDepositQualificationMinOrderByAggregateInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    sourceType?: SortOrder
+    sourceId?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    baseAsset?: SortOrder
+    baseAmount?: SortOrder
+    rate?: SortOrder
+    rateSource?: SortOrder
+    status?: SortOrder
+    creditedAt?: SortOrder
+    invalidatedAt?: SortOrder
+    invalidationReason?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReferralFirstDepositDecisionCountOrderByAggregateInput = {
+    id?: SortOrder
+    referredUserId?: SortOrder
+    referrerUserId?: SortOrder
+    depositRef?: SortOrder
+    depositBaseAsset?: SortOrder
+    depositBaseAmount?: SortOrder
+    status?: SortOrder
+    decisionReason?: SortOrder
+    rewardAsset?: SortOrder
+    rewardAmount?: SortOrder
+    policySnapshot?: SortOrder
+    ledgerPostingId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReferralFirstDepositDecisionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    referredUserId?: SortOrder
+    referrerUserId?: SortOrder
+    depositRef?: SortOrder
+    depositBaseAsset?: SortOrder
+    depositBaseAmount?: SortOrder
+    status?: SortOrder
+    decisionReason?: SortOrder
+    rewardAsset?: SortOrder
+    rewardAmount?: SortOrder
+    policySnapshot?: SortOrder
+    ledgerPostingId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReferralFirstDepositDecisionMinOrderByAggregateInput = {
+    id?: SortOrder
+    referredUserId?: SortOrder
+    referrerUserId?: SortOrder
+    depositRef?: SortOrder
+    depositBaseAsset?: SortOrder
+    depositBaseAmount?: SortOrder
+    status?: SortOrder
+    decisionReason?: SortOrder
+    rewardAsset?: SortOrder
+    rewardAmount?: SortOrder
+    policySnapshot?: SortOrder
+    ledgerPostingId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type DepositInvalidationRecoveryCountOrderByAggregateInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    reason?: SortOrder
+    ledgerPostingId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type DepositInvalidationRecoveryMaxOrderByAggregateInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    reason?: SortOrder
+    ledgerPostingId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type DepositInvalidationRecoveryMinOrderByAggregateInput = {
+    id?: SortOrder
+    depositRef?: SortOrder
+    userId?: SortOrder
+    asset?: SortOrder
+    amount?: SortOrder
+    status?: SortOrder
+    reason?: SortOrder
+    ledgerPostingId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
   }
 
   export type BinaryOptionPositionScalarRelationFilter = {
@@ -141465,6 +150910,10 @@ export namespace Prisma {
     progress?: SortOrder
     evaluatedAt?: SortOrder
     qualifiedAt?: SortOrder
+    manualOverride?: SortOrder
+    overrideAdminId?: SortOrder
+    overrideReason?: SortOrder
+    overrideAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -141476,6 +150925,10 @@ export namespace Prisma {
     progress?: SortOrder
     evaluatedAt?: SortOrder
     qualifiedAt?: SortOrder
+    manualOverride?: SortOrder
+    overrideAdminId?: SortOrder
+    overrideReason?: SortOrder
+    overrideAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -141487,6 +150940,10 @@ export namespace Prisma {
     progress?: SortOrder
     evaluatedAt?: SortOrder
     qualifiedAt?: SortOrder
+    manualOverride?: SortOrder
+    overrideAdminId?: SortOrder
+    overrideReason?: SortOrder
+    overrideAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -141768,6 +151225,8 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
+    fundingProvenance?: SortOrder
+    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrder
     researchControlVersion?: SortOrder
@@ -141812,6 +151271,8 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
+    fundingProvenance?: SortOrder
+    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrder
     researchControlVersion?: SortOrder
@@ -141849,6 +151310,8 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
+    fundingProvenance?: SortOrder
+    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrder
     researchControlVersion?: SortOrder
@@ -142209,6 +151672,101 @@ export namespace Prisma {
     idempotencyKey?: SortOrder
     details?: SortOrder
     createdAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertSourceCountOrderByAggregateInput = {
+    sourceEventId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertSourceMaxOrderByAggregateInput = {
+    sourceEventId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertSourceMinOrderByAggregateInput = {
+    sourceEventId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertCountOrderByAggregateInput = {
+    id?: SortOrder
+    sourceEventId?: SortOrder
+    category?: SortOrder
+    requiredPermission?: SortOrder
+    severity?: SortOrder
+    title?: SortOrder
+    summary?: SortOrder
+    referenceType?: SortOrder
+    referenceId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertMaxOrderByAggregateInput = {
+    id?: SortOrder
+    sourceEventId?: SortOrder
+    category?: SortOrder
+    requiredPermission?: SortOrder
+    severity?: SortOrder
+    title?: SortOrder
+    summary?: SortOrder
+    referenceType?: SortOrder
+    referenceId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertMinOrderByAggregateInput = {
+    id?: SortOrder
+    sourceEventId?: SortOrder
+    category?: SortOrder
+    requiredPermission?: SortOrder
+    severity?: SortOrder
+    title?: SortOrder
+    summary?: SortOrder
+    referenceType?: SortOrder
+    referenceId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertReadAdminIdAlertIdCompoundUniqueInput = {
+    adminId: string
+    alertId: string
+  }
+
+  export type AdminOperatorAlertReadCountOrderByAggregateInput = {
+    adminId?: SortOrder
+    alertId?: SortOrder
+    readAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertReadMaxOrderByAggregateInput = {
+    adminId?: SortOrder
+    alertId?: SortOrder
+    readAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertReadMinOrderByAggregateInput = {
+    adminId?: SortOrder
+    alertId?: SortOrder
+    readAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertPreferenceCountOrderByAggregateInput = {
+    adminId?: SortOrder
+    disabledCategories?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertPreferenceMaxOrderByAggregateInput = {
+    adminId?: SortOrder
+    disabledCategories?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AdminOperatorAlertPreferenceMinOrderByAggregateInput = {
+    adminId?: SortOrder
+    disabledCategories?: SortOrder
+    updatedAt?: SortOrder
   }
 
   export type BinaryOptionPositionCreateNestedManyWithoutUserInput = {
@@ -148426,6 +157984,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     postings?: LedgerPostingCreateNestedManyWithoutAccountInput
@@ -148439,6 +157999,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     postings?: LedgerPostingUncheckedCreateNestedManyWithoutAccountInput
@@ -148568,6 +158130,8 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
+    fundingProvenance?: string
+    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -148604,6 +158168,8 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
+    fundingProvenance?: string
+    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -149150,6 +158716,10 @@ export namespace Prisma {
     progress?: string
     evaluatedAt?: Date | string
     qualifiedAt?: Date | string | null
+    manualOverride?: boolean
+    overrideAdminId?: string | null
+    overrideReason?: string | null
+    overrideAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     vipLevel: VipLevelCreateNestedOneWithoutUserStatesInput
@@ -149161,6 +158731,10 @@ export namespace Prisma {
     progress?: string
     evaluatedAt?: Date | string
     qualifiedAt?: Date | string | null
+    manualOverride?: boolean
+    overrideAdminId?: string | null
+    overrideReason?: string | null
+    overrideAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -149791,6 +159365,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFilter<"LedgerAccount"> | $Enums.LedgerAccountStatus
     available?: StringFilter<"LedgerAccount"> | string
     locked?: StringFilter<"LedgerAccount"> | string
+    syntheticAvailable?: StringFilter<"LedgerAccount"> | string
+    syntheticLocked?: StringFilter<"LedgerAccount"> | string
     createdAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     updatedAt?: DateTimeFilter<"LedgerAccount"> | Date | string
   }
@@ -149907,6 +159483,8 @@ export namespace Prisma {
     durationSeconds?: IntFilter<"Gate2BinaryPosition"> | number
     expiresAt?: DateTimeFilter<"Gate2BinaryPosition"> | Date | string
     state?: EnumGate2BinaryStateFilter<"Gate2BinaryPosition"> | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFilter<"Gate2BinaryPosition"> | string
+    syntheticStake?: StringFilter<"Gate2BinaryPosition"> | string
     researchDefault?: StringFilter<"Gate2BinaryPosition"> | string
     researchOverride?: StringNullableFilter<"Gate2BinaryPosition"> | string | null
     researchControlVersion?: IntFilter<"Gate2BinaryPosition"> | number
@@ -150380,6 +159958,10 @@ export namespace Prisma {
     progress?: StringFieldUpdateOperationsInput | string
     evaluatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     qualifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    manualOverride?: BoolFieldUpdateOperationsInput | boolean
+    overrideAdminId?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     vipLevel?: VipLevelUpdateOneRequiredWithoutUserStatesNestedInput
@@ -150391,6 +159973,10 @@ export namespace Prisma {
     progress?: StringFieldUpdateOperationsInput | string
     evaluatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     qualifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    manualOverride?: BoolFieldUpdateOperationsInput | boolean
+    overrideAdminId?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -159094,6 +168680,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutLedgerAccountsInput
@@ -159108,6 +168696,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     auditEvents?: LedgerAuditEventUncheckedCreateNestedManyWithoutAccountInput
@@ -159244,6 +168834,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutLedgerAccountsNestedInput
@@ -159258,6 +168850,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     auditEvents?: LedgerAuditEventUncheckedUpdateManyWithoutAccountNestedInput
@@ -159383,6 +168977,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutLedgerAccountsInput
@@ -159397,6 +168993,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     postings?: LedgerPostingUncheckedCreateNestedManyWithoutAccountInput
@@ -159470,6 +169068,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutLedgerAccountsNestedInput
@@ -159484,6 +169084,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     postings?: LedgerPostingUncheckedUpdateManyWithoutAccountNestedInput
@@ -163086,6 +172688,10 @@ export namespace Prisma {
     progress?: string
     evaluatedAt?: Date | string
     qualifiedAt?: Date | string | null
+    manualOverride?: boolean
+    overrideAdminId?: string | null
+    overrideReason?: string | null
+    overrideAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutVipStateInput
@@ -163097,6 +172703,10 @@ export namespace Prisma {
     progress?: string
     evaluatedAt?: Date | string
     qualifiedAt?: Date | string | null
+    manualOverride?: boolean
+    overrideAdminId?: string | null
+    overrideReason?: string | null
+    overrideAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -163136,6 +172746,10 @@ export namespace Prisma {
     progress?: StringFilter<"UserVipState"> | string
     evaluatedAt?: DateTimeFilter<"UserVipState"> | Date | string
     qualifiedAt?: DateTimeNullableFilter<"UserVipState"> | Date | string | null
+    manualOverride?: BoolFilter<"UserVipState"> | boolean
+    overrideAdminId?: StringNullableFilter<"UserVipState"> | string | null
+    overrideReason?: StringNullableFilter<"UserVipState"> | string | null
+    overrideAt?: DateTimeNullableFilter<"UserVipState"> | Date | string | null
     createdAt?: DateTimeFilter<"UserVipState"> | Date | string
     updatedAt?: DateTimeFilter<"UserVipState"> | Date | string
   }
@@ -165743,6 +175357,8 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
+    syntheticAvailable?: string
+    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -165799,6 +175415,8 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
+    fundingProvenance?: string
+    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -166500,6 +176118,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     postings?: LedgerPostingUpdateManyWithoutAccountNestedInput
@@ -166513,6 +176133,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     postings?: LedgerPostingUncheckedUpdateManyWithoutAccountNestedInput
@@ -166526,6 +176148,8 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
+    syntheticAvailable?: StringFieldUpdateOperationsInput | string
+    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -166666,6 +176290,8 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFieldUpdateOperationsInput | string
+    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -166702,6 +176328,8 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFieldUpdateOperationsInput | string
+    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -166738,6 +176366,8 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
+    fundingProvenance?: StringFieldUpdateOperationsInput | string
+    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -169322,6 +178952,10 @@ export namespace Prisma {
     progress?: string
     evaluatedAt?: Date | string
     qualifiedAt?: Date | string | null
+    manualOverride?: boolean
+    overrideAdminId?: string | null
+    overrideReason?: string | null
+    overrideAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -169331,6 +178965,10 @@ export namespace Prisma {
     progress?: StringFieldUpdateOperationsInput | string
     evaluatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     qualifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    manualOverride?: BoolFieldUpdateOperationsInput | boolean
+    overrideAdminId?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutVipStateNestedInput
@@ -169342,6 +178980,10 @@ export namespace Prisma {
     progress?: StringFieldUpdateOperationsInput | string
     evaluatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     qualifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    manualOverride?: BoolFieldUpdateOperationsInput | boolean
+    overrideAdminId?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -169352,6 +178994,10 @@ export namespace Prisma {
     progress?: StringFieldUpdateOperationsInput | string
     evaluatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     qualifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    manualOverride?: BoolFieldUpdateOperationsInput | boolean
+    overrideAdminId?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideReason?: NullableStringFieldUpdateOperationsInput | string | null
+    overrideAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

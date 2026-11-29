@@ -4,12 +4,31 @@ Use this guide for every substantive NEXI engineering task. Repository AGENTS.md
 
 ## 1. Select the method before execution
 
-1. Recover the current objective, authorized scope, task checkpoint, Git HEAD/dirty state and live jobs. Read applicable AGENTS.md; select the specialist runbooks below. Reuse unchanged evidence and skill bodies.
-2. Load NEXI Work Engineering's controller. On the Work host, run its bundled selector when a permitted local Python executor exists: `python3 ../../scripts/nexi_work.py route --task 'EXACT TASK' --max-skills 5` from the controller skill directory. Otherwise read its routes catalog and select manually. The selector proposes skills; read the selected bodies, resolve exact external skill requests through the native skill reader and apply the methods. Never execute VM commands on the Work host.
-3. Select one engineering method per responsibility from Agent Skills or EngineeringSuite; combine distinct methods and NEXI domain specialists when the task crosses boundaries. Use the actual current skill catalog and tool schemas, not stale names or assumed access.
-4. Before consequential edits, follow root AGENTS.md's Knowledge + source graph gate. Trace the real causal owner, contracts and consumers. Define disjoint script-sized work packages, execute independent packages concurrently, then integrate and verify. No fixed number of skills, ceremonial agents or repeated warmups.
+1. Recover existing objective, authorized scope, task checkpoint, Git/source frontier and pending handles. Read or reuse applicable AGENTS.md and proven unchanged evidence. Continue from the first unfinished dependency.
+2. Use NEXI Work Engineering v2.3.0+ controller. Select only missing responsibilities; reuse exact active methods or restore current-source-matched methodology cards. For unresolved routing use the bundled selector and its --method-file option when the Work-local executor exists; otherwise use the native selected skill. Read full selected instructions and applicable references when required; digest once rather than replay activation. Never execute VM operations on the Work host.
+3. Select one applicable method per responsibility from Agent Skills or EngineeringSuite and NEXI domain specialists. Reuse exact observed identities/contracts; discover only missing or invalidated capabilities. Honor explicit owner and host skill requirements.
+4. Before consequential edits, follow the mandatory Knowledge + source graph gate via the VM helper or sufficient current exact receipts. Trace the real owner, contracts and consumers; execute bounded disjoint packages and verify the authorized phase. No fixed skill count, ceremonial agents or repeated warmups.
 
-## 2. NEXI Work Engineering skill map
+## 2. Execution intelligence and reuse
+
+Work owns engineering decisions, coordination and task state. The VM helper batches repeatable read/evidence operations; it does not mutate product source, execute cached code, grant permissions or intercept independent tools. The old sx_kernel.py/Evolver lifecycle remains retired.
+
+- Installed CLI: /home/mellonelay1999/.local/share/sentinelx-vm-kernel/execution-v2/vm_exec.py. Run as mellonelay1999 through either authorized transport (SentinelX root uses runuser -u mellonelay1999 --; RDC normally already runs as the engineering user).
+- Shared cache: ~/.local/share/sentinelx-vm-kernel/execution-v2/state/execution-cache.sqlite3. Knowledge and Graphify receipts bind actual datasets; exact source-bound methodology records retain triggers, steps, constraints, tool contracts, verification and fallback. Curated seed digests are not native invocation receipts.
+- Read complete selected skill instructions and applicable references when the native host requires them. Digest the method once with its exact identity, immutable revision, body SHA-256, applicable reference hashes and actual read/effect references. Reuse sufficient exact unchanged active context and methodology; never bypass explicit/native required reads. Refresh only changed, missing or insufficient material.
+- Recover existing task/handles and methodology_refs through the existing checkpoint/Work state. Use method candidates, method resolve, method recover and method save with bounded JSON input as documented in the plugin references/EXECUTION_INTELLIGENCE.md. Restore candidates only after current source match. Combine with prepare using one of --method-identities-json-file, --methods-json-file or --method-refs-json-file where useful.
+- prepare performs bounded parallel Knowledge search/evidence retrieval and Graphify stats/topology. inspect handles scoped node/neighbors/path/Fallow/CodeScene. verify checks declared source hashes and Git diff whitespace only. recover checks a prior task receipt against current identities. status is a capability check, not a recurring preflight.
+- Cached result/schema age and relevant source/tool/dataset identity govern reuse. Immutable method records are source-bound. Graph results are locators, not behavior proof; inspect actual owners and consumers, respect no-match/truncation, stale/dirty source and installed framework versions. If helper evidence is insufficient or unavailable, use bounded native MCPC/current source rather than restart the workflow.
+- Batch deterministic source inspections and authorized edits through native Python/Bash/CLI; keep semantic decisions with Luna. Use proportionate proof and one coherent continuation checkpoint. No duplicate cache, controller, graph generation, MCP session or daemon.
+
+Example, replacing all task-specific placeholders (run on VM as engineering user):
+
+    KERNEL="$HOME/.local/share/sentinelx-vm-kernel/execution-v2/vm_exec.py"
+    python3 "$KERNEL" prepare --task ACTUAL_PACKAGE --question "EXACT_REFERENCE_QUESTION" --domain ACTUAL_DOMAIN --symbol "ACTUAL_SOURCE_SYMBOL" --file REPO_RELATIVE_FILE
+
+Use recover --task ACTUAL_PACKAGE only for interruption or lost continuity, not as a second mandatory preflight. Development scope is default; --scope deployment-reference is explicit and never substitutes for current development-source proof.
+
+## 3. NEXI Work Engineering skill map
 
 Load the controller for substantive work; select the other bundled skills by actual affected responsibility. Skill names are exact; resolve current installed identities.
 
@@ -27,7 +46,7 @@ Load the controller for substantive work; select the other bundled skills by act
 
 Example combinations: financial API repair = NestJS + financial persistence + Prisma when storage changes + queue specialist if delivery changes. Public/Admin configuration = owning frontend specialist(s) + NestJS contract; financial specialist when economics are affected. Load only changed domains; expand at meaningful transitions. Current project routing overrides older plugin wording: both VM transports are permitted, and development source and deployment-reference graphs are distinct. If a bundled planner does not support the current dev session or selected transport, use verified native MCPC command schemas on the VM rather than pretending the planner ran.
 
-## 3. Additional skills and plugins
+## 4. Additional skills and plugins
 
 | Method / plugin | Use and boundary |
 |---|---|
@@ -43,9 +62,9 @@ Example combinations: financial API repair = NestJS + financial persistence + Pr
 | Browser testing / Web3 / UI specialists | Select phase-fit browser testing, wallet and accessibility methods only for relevant journeys. Follow the actual acceptance guide and authenticated browser identity. |
 | AGNIX | For agent instructions, skills and plugin changes, use installed Codex-targeted validation, explain findings, fix true defects and preserve historical evidence. Not an application acceptance gate. |
 
-A plugin listing, registry entry or skill read does not establish invocation, authentication or applied results. Record selected skill, operative method, actual execution/result and effect on decision. Cache current bodies/schemas with their identity/revision; refresh on changed task, version, generation, authorization, failure or lost continuity.
+A plugin listing, registry entry or skill read does not establish invocation, authentication or applied results. Record selected skill, operative method, actual execution/result and effect on decision. Cache exact source-bound methods and observed contracts; restore relevant refs after recovery. Refresh only affected entries on changed source, version, generation, scope, authorization, observed schema, or insufficient coverage. A new turn or session alone does not justify rediscovery.
 
-## 4. Dual execution on the canonical VM
+## 5. Dual execution on the canonical VM
 
 Both SentinelX and RDC can execute authorized **read and write** work. Neither is restricted to read-only. Check current connection, execution identity, canonical repository path and revision once at session entry or change. SentinelX normally runs as root; use the existing engineering user for repository/MCPC operations. RDC normally runs as the engineering user. Preserve filesystem permissions and existing file ownership.
 
@@ -55,7 +74,7 @@ Both SentinelX and RDC can execute authorized **read and write** work. Neither i
 - Example: SentinelX script repairs authorized Backend scope while RDC script repairs an independent Public scope against an agreed contract; join, inspect cross-surface diff, reconcile dependencies and run approved proof. If the contract is not stable, do independent investigation in parallel and sequence dependent edits.
 - Retain canonical task state and immutable evidence, including task/scope, writer, HEAD/dirty state, generation/schema receipts, handles, result and next proof. Report blocked/unverified work honestly.
 
-## 5. Tool and runbook map
+## 6. Tool and runbook map
 
 Read the relevant runbook at first use or contract change. For large manuals start at the current operating contract and relevant sections, then expand for exact commands. Do not load all manuals for every call.
 
@@ -74,8 +93,12 @@ Read the relevant runbook at first use or contract change. For large manuals sta
 | Real browser acceptance | [UI-first mobile Web3 acceptance](../quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md), [113 criteria](../quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md). Use actual authenticated Public mobile wallet and Admin desktop sessions; current browser tools and owner authorization. |
 | Authority index and status | [docs index](../README.md), [current state](../../NEXI_CURRENT_STATE.md), [work queue](../../tasks/todo.md). |
 
-Run VM MCP through /usr/local/bin/nexi-mcpc as the owner account (runuser when SentinelX is root; direct when RDC is owner). Verify actual named session and tool schema with tools-get; inspect outer status and inner isError/truncation. If dev graph/session is missing, record the failure and use direct source or revision-fit local CLI per runbook; live snapshot is not current working-source proof. Do not spawn duplicate MCP servers, rebuild sealed Knowledge generations or refresh graphs outside the approved contract.
+Run VM MCP through /usr/local/bin/nexi-mcpc as the owner account (runuser when SentinelX is root; direct when RDC is owner). Use the helper or a valid exact schema receipt; resolve actual session and tool schema with tools-get for missing, changed or unsupported operations. Inspect outer status and inner isError/truncation. If dev graph/session is missing, record the failure and use direct source or revision-fit local CLI per runbook; live snapshot is not current working-source proof. Do not spawn duplicate MCP servers, rebuild sealed Knowledge generations or refresh graphs outside the approved contract.
 
-## 6. Verification and completion
+## 7. Native framework CLI and source campaign
+
+For the active FC/FI campaign, prepare required compatible dependencies across all three surfaces before further source integration. Use the distinct canonical dependency stores and existing package scripts directly during verified maintenance; preserve checkout symlinks and store ownership. Prefer native NestJS schematics for genuinely needed scaffolding, Prisma format/validate/generate (no migrate), existing NestJS Swagger and Hey API generation, Next typegen, TanStack route generator, and bounded TypeScript AST transformations for coordinated migrations. Inspect actual local CLI options and installed versions; do not run nest new/add/upgrade or create redundant modules merely to increase CLI usage. Fallow/CodeScene/React Doctor are targeted source aids, not mandatory recurring scans. Use the VM execution intelligence helper to retrieve relevant Knowledge and Graphify evidence in packages, then apply it to source decisions. No application suites or builds until integrated source closure and separate authorization. Preserve existing approved product and financial behavior.
+
+## 8. Verification and completion
 
 Respect the current source-integration lifecycle and authorization for application tests, builds, browser operations, migrations, service changes, deployment and financial actions. Use phase-fit proof; never weaken tests or treat graph paths, lint, builds, API success or skill activation as product acceptance. Verify producer-to-consumer behavior and real customer/operator journeys when authorized. Return actual changes, revision, skills/methods applied, Knowledge/graph evidence, proof class, blockers and next action. Stop when the authorized scope is proven complete.

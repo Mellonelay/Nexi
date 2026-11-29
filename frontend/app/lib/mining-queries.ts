@@ -2,6 +2,7 @@ import { sessionPrincipalId } from './wallet-auth';
 import { getSessionGeneration } from './auth-session';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import api from './api';
+import type { MiningControllerGetPlansResponse, MiningControllerGetSummaryResponse, MiningControllerGetRewardsResponse } from '../../../shared/contracts/generated';
 
 export function miningReadState(data: unknown, pending: boolean, failed: boolean): 'LOADING' | 'LIVE' | 'STALE' | 'ERROR' {
   if (data !== undefined) return failed ? 'STALE' : 'LIVE';
@@ -38,7 +39,7 @@ export function miningPlansQueryOptions(endpoint: string) {
   return queryOptions({
     queryKey: miningQueryKeys.plans(endpoint),
     queryFn: async ({ signal }) => {
-      const response = await api.get<unknown>(endpoint, { signal });
+      const response = await api.get<MiningControllerGetPlansResponse>(endpoint, { signal });
       if (!Array.isArray(response.data)) throw new Error('Mining plan catalog returned an invalid shape.');
       return response.data.map(normalizePlan);
     },
@@ -76,7 +77,7 @@ export function miningSummaryQueryOptions(principalId: string | null, enabled: b
     queryFn: async ({ signal }) => {
       if (generation !== getSessionGeneration() || sessionPrincipalId() !== principalId) throw new Error("Session changed before private read");
       if (!principalId) throw new Error('An authenticated Mining account is required.');
-      const response = await api.get<unknown>('/mining/summary', { signal });
+      const response = await api.get<MiningControllerGetSummaryResponse>('/mining/summary', { signal });
       if (!response.data || typeof response.data !== 'object' || Array.isArray(response.data)) {
         throw new Error('Mining summary returned an invalid shape.');
       }
@@ -95,7 +96,7 @@ export function miningRewardsQueryOptions(principalId: string | null, enabled: b
     queryFn: async ({ signal }) => {
       if (generation !== getSessionGeneration() || sessionPrincipalId() !== principalId) throw new Error("Session changed before private read");
       if (!principalId) throw new Error('An authenticated Mining account is required.');
-      const response = await api.get<unknown>(`/mining/rewards/${encodeURIComponent(principalId)}`, { signal });
+      const response = await api.get<MiningControllerGetRewardsResponse>(`/mining/rewards/${encodeURIComponent(principalId)}`, { signal });
       if (!Array.isArray(response.data)) throw new Error('Mining reward history returned an invalid shape.');
       return response.data as Array<Record<string, unknown>>;
     },

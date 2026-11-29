@@ -18,7 +18,7 @@
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",
     "@rainbow-me/rainbowkit": "^2.2.10",
-    "@sentry/nextjs": "10.75.2",
+    "@sentry/nextjs": "10.78.0",
     "@tanstack/react-query": "^5.90.19",
     "axios": "^1.20.0",
     "class-variance-authority": "^0.7.1",
@@ -27,7 +27,7 @@
     "geist": "^1.7.2",
     "lightweight-charts": "^4.1.0",
     "lucide-react": "^1.47.0",
-    "next": "16.4.1",
+    "next": "16.4.5",
     "qrcode.react": "4.2.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -44,7 +44,7 @@
     "@types/react-dom": "19.3.0",
     "autoprefixer": "^10.0.1",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.4.1",
+    "eslint-config-next": "16.4.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "postcss": "^8",
     "prettier": "^3.9.6",
@@ -61,5 +61,8 @@
   },
   "engines": {
     "node": ">=20.9.0"
+  },
+  "allowScripts": {
+    "@sentry/cli@2.58.6": true
   }
 }

@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock3, History, RefreshCw, WalletCards } from 'lucide-react';
 import api from '../../lib/api';
+import type { WalletControllerGetActivityResponse } from '../../../../shared/contracts/generated';
 import { authorizationFailure, authorizationFailureMessage } from '../../lib/query-error-state';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { invalidateWalletAuthority, walletOverviewQueryOptions, walletQueryKeys } from '../../lib/wallet-queries';
@@ -287,7 +288,7 @@ function readActivities(payload: unknown): Activity[] {
 type ReadState = 'LOADING' | 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'ERROR';
 
 async function readAuthority<T>(endpoint: string, parse: (data: unknown) => T, signal: AbortSignal): Promise<T> {
-  const response = await api.get(endpoint, { signal });
+  const response = await api.get<WalletControllerGetActivityResponse>(endpoint, { signal });
   return parse(response.data);
 }
 

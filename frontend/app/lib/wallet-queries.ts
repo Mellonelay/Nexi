@@ -2,6 +2,7 @@ import { sessionPrincipalId } from './wallet-auth';
 import { getSessionGeneration } from './auth-session';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import api from './api';
+import type { WalletControllerGetOverviewResponse } from '../../../shared/contracts/generated';
 
 export const walletQueryKeys = {
   all: ['wallet'] as const,
@@ -16,7 +17,7 @@ export function walletOverviewQueryOptions(userId: string | null | undefined, en
     queryFn: async ({ signal }) => {
       if (generation !== getSessionGeneration() || sessionPrincipalId() !== userId) throw new Error("Session changed before private read");
       if (!userId) throw new Error('An authenticated wallet session is required.');
-      return (await api.get('/wallet/overview', { signal })).data;
+      return (await api.get<WalletControllerGetOverviewResponse>('/wallet/overview', { signal })).data;
     },
     enabled: enabled && Boolean(userId),
     staleTime: 5_000,

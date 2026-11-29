@@ -9,7 +9,7 @@ import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { DataTable, type DataTableColumn } from "@/admin/components/DataTable";
 import { useAdminData } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
-import { adminQueryScope, adminScopedQueryKey, type AdminQueryScope } from "@/admin/data/query-keys";
+import { adminQueryScope, adminScopedQueryKey, isAdminAuthorizationError, type AdminQueryScope } from "@/admin/data/query-keys";
 import type { AdminMessage, MessageModerationCase } from "@/admin/types";
 import { groupAdminMessageConversations } from "@/admin/data/message-conversations";
 import { Button } from "@/components/ui/button";
@@ -23,14 +23,6 @@ function adminMessagesQueryKey(resource: MessageQueryResource, scope: AdminQuery
   return adminScopedQueryKey("messages", resource, scope);
 }
 
-function isAuthorizationError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "status" in error &&
-    (error.status === 401 || error.status === 403)
-  );
-}
 
 function Page() {
   const session = useAdminSession();
@@ -169,7 +161,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     [messages.data, session.actorId],
   );
   const visibleUsers =
-    canViewUsers && !isAuthorizationError(users.error) ? (users.data ?? []) : [];
+    canViewUsers && !isAdminAuthorizationError(users.error) ? (users.data ?? []) : [];
   const selectedConversation = conversations.find((item) => item.conversationId === selectedConversationId);
   const visibleConversations = conversations.filter((conversation) => {
     if (conversationStatus === "unread" && conversation.unreadCount === 0) return false;
@@ -285,9 +277,9 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     }
   };
 
-  const authorizationError = isAuthorizationError(messages.error)
+  const authorizationError = isAdminAuthorizationError(messages.error)
     ? messages.error
-    : isAuthorizationError(moderation.error)
+    : isAdminAuthorizationError(moderation.error)
       ? moderation.error
       : undefined;
   const loadError =
@@ -503,7 +495,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
                   setSelectedConversationId("");
                   void openThread(event.target.value);
                 }}
-                disabled={sending || !session.can("messages.send") || !canViewUsers || users.error != null}
+                disabled={sending || !session.can("messages.send") || !canViewUsers || isAdminAuthorizationError(users.error)}
                 className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
               >
                 <option value="">Choose a client</option>

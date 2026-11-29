@@ -25,7 +25,15 @@ import {
   normalizeLoanState,
 } from '../../lib/product-states';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
-import { invalidateLoanHistory, loanPlansQueryOptions, loanRecordsQueryOptions, loanReadState, loanQueryKeys } from '../../lib/loans-queries';
+import {
+  invalidateLoanHistory,
+  loanPlansQueryOptions,
+  loanRecordsQueryOptions,
+  loanReadState,
+  loanQueryKeys,
+  type LoanPlanRead as LoanPlan,
+  type LoanRecordRead as LoanRecord,
+} from '../../lib/loans-queries';
 import {
   DataStatePanel,
   Field,
@@ -40,38 +48,6 @@ import {
 } from '../../components/PagePrimitives';
 
 type LoadState = 'LOADING' | 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'ERROR';
-
-type LoanRecord = {
-  id?: unknown;
-  userId?: unknown;
-  amount?: unknown;
-  amountDecimal?: unknown;
-  currency?: unknown;
-  durationDays?: unknown;
-  term?: unknown;
-  interestRate?: unknown;
-  totalRepayment?: unknown;
-  totalRepaymentDecimal?: unknown;
-  totalRepaidDecimal?: unknown;
-  status?: unknown;
-  createdAt?: unknown;
-  approvedAt?: unknown;
-  dueDate?: unknown;
-  repaymentStatus?: unknown;
-  nextRepaymentAt?: unknown;
-  collateral?: unknown;
-  repayments?: Array<{ amountDecimal?: unknown; amount?: unknown; paidAt?: unknown }>;
-};
-
-type LoanPlan = {
-  id?: unknown;
-  name?: unknown;
-  currency?: unknown;
-  durationDays?: unknown;
-  interestRate?: unknown;
-  minAmount?: unknown;
-  maxAmount?: unknown;
-};
 
 const positiveNumber = (value: string) => {
   const parsed = Number(value);

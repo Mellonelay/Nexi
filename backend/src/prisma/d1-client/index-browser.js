@@ -799,6 +799,8 @@ exports.Prisma.LedgerAccountScalarFieldEnum = {
   status: 'status',
   available: 'available',
   locked: 'locked',
+  syntheticAvailable: 'syntheticAvailable',
+  syntheticLocked: 'syntheticLocked',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -938,6 +940,56 @@ exports.Prisma.ReferralRewardEventScalarFieldEnum = {
   status: 'status',
   rewardedAt: 'rewardedAt',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.VipDepositQualificationScalarFieldEnum = {
+  id: 'id',
+  depositRef: 'depositRef',
+  sourceType: 'sourceType',
+  sourceId: 'sourceId',
+  userId: 'userId',
+  asset: 'asset',
+  amount: 'amount',
+  baseAsset: 'baseAsset',
+  baseAmount: 'baseAmount',
+  rate: 'rate',
+  rateSource: 'rateSource',
+  status: 'status',
+  creditedAt: 'creditedAt',
+  invalidatedAt: 'invalidatedAt',
+  invalidationReason: 'invalidationReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.ReferralFirstDepositDecisionScalarFieldEnum = {
+  id: 'id',
+  referredUserId: 'referredUserId',
+  referrerUserId: 'referrerUserId',
+  depositRef: 'depositRef',
+  depositBaseAsset: 'depositBaseAsset',
+  depositBaseAmount: 'depositBaseAmount',
+  status: 'status',
+  decisionReason: 'decisionReason',
+  rewardAsset: 'rewardAsset',
+  rewardAmount: 'rewardAmount',
+  policySnapshot: 'policySnapshot',
+  ledgerPostingId: 'ledgerPostingId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.DepositInvalidationRecoveryScalarFieldEnum = {
+  id: 'id',
+  depositRef: 'depositRef',
+  userId: 'userId',
+  asset: 'asset',
+  amount: 'amount',
+  status: 'status',
+  reason: 'reason',
+  ledgerPostingId: 'ledgerPostingId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.LegacyBinaryOptionResultScalarFieldEnum = {
@@ -1211,6 +1263,10 @@ exports.Prisma.UserVipStateScalarFieldEnum = {
   progress: 'progress',
   evaluatedAt: 'evaluatedAt',
   qualifiedAt: 'qualifiedAt',
+  manualOverride: 'manualOverride',
+  overrideAdminId: 'overrideAdminId',
+  overrideReason: 'overrideReason',
+  overrideAt: 'overrideAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -1288,6 +1344,8 @@ exports.Prisma.Gate2BinaryPositionScalarFieldEnum = {
   durationSeconds: 'durationSeconds',
   expiresAt: 'expiresAt',
   state: 'state',
+  fundingProvenance: 'fundingProvenance',
+  syntheticStake: 'syntheticStake',
   researchDefault: 'researchDefault',
   researchOverride: 'researchOverride',
   researchControlVersion: 'researchControlVersion',
@@ -1392,6 +1450,36 @@ exports.Prisma.Gate2OperationAuditScalarFieldEnum = {
   idempotencyKey: 'idempotencyKey',
   details: 'details',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.AdminOperatorAlertSourceScalarFieldEnum = {
+  sourceEventId: 'sourceEventId',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.AdminOperatorAlertScalarFieldEnum = {
+  id: 'id',
+  sourceEventId: 'sourceEventId',
+  category: 'category',
+  requiredPermission: 'requiredPermission',
+  severity: 'severity',
+  title: 'title',
+  summary: 'summary',
+  referenceType: 'referenceType',
+  referenceId: 'referenceId',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.AdminOperatorAlertReadScalarFieldEnum = {
+  adminId: 'adminId',
+  alertId: 'alertId',
+  readAt: 'readAt'
+};
+
+exports.Prisma.AdminOperatorAlertPreferenceScalarFieldEnum = {
+  adminId: 'adminId',
+  disabledCategories: 'disabledCategories',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.SortOrder = {
@@ -1760,6 +1848,9 @@ exports.Prisma.ModelName = {
   LegacyAffiliate: 'LegacyAffiliate',
   ReferralAttributionEvent: 'ReferralAttributionEvent',
   ReferralRewardEvent: 'ReferralRewardEvent',
+  VipDepositQualification: 'VipDepositQualification',
+  ReferralFirstDepositDecision: 'ReferralFirstDepositDecision',
+  DepositInvalidationRecovery: 'DepositInvalidationRecovery',
   LegacyBinaryOptionResult: 'LegacyBinaryOptionResult',
   LegacyLoanRepayment: 'LegacyLoanRepayment',
   LegacyReward: 'LegacyReward',
@@ -1791,7 +1882,11 @@ exports.Prisma.ModelName = {
   Gate2Withdrawal: 'Gate2Withdrawal',
   Gate2InternalTransfer: 'Gate2InternalTransfer',
   Gate2ConversionQuote: 'Gate2ConversionQuote',
-  Gate2OperationAudit: 'Gate2OperationAudit'
+  Gate2OperationAudit: 'Gate2OperationAudit',
+  AdminOperatorAlertSource: 'AdminOperatorAlertSource',
+  AdminOperatorAlert: 'AdminOperatorAlert',
+  AdminOperatorAlertRead: 'AdminOperatorAlertRead',
+  AdminOperatorAlertPreference: 'AdminOperatorAlertPreference'
 };
 
 /**

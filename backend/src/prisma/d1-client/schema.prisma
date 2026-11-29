@@ -1145,20 +1145,20 @@ model MarketKline {
 }
 
 model LedgerAccount {
-  id          String              @id @default(uuid())
-  userId      String
-  asset       String
-  scope       LedgerAccountScope  @default(MAIN)
-  status      LedgerAccountStatus @default(ACTIVE)
+  id                 String              @id @default(uuid())
+  userId             String
+  asset              String
+  scope              LedgerAccountScope  @default(MAIN)
+  status             LedgerAccountStatus @default(ACTIVE)
   available          String              @default("0")
   locked             String              @default("0")
   syntheticAvailable String              @default("0")
   syntheticLocked    String              @default("0")
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
-  user        User                @relation(fields: [userId], references: [id])
-  postings    LedgerPosting[]
-  auditEvents LedgerAuditEvent[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  user               User                @relation(fields: [userId], references: [id])
+  postings           LedgerPosting[]
+  auditEvents        LedgerAuditEvent[]
 
   @@unique([userId, asset, scope])
   @@index([userId, status])
@@ -1357,6 +1357,62 @@ model ReferralRewardEvent {
   ledgerPosting   LedgerPosting @relation(fields: [ledgerPostingId], references: [id], onDelete: Restrict)
 
   @@index([referrerUserId, rewardedAt])
+}
+
+model VipDepositQualification {
+  id                 String   @id
+  depositRef         String   @unique
+  sourceType         String
+  sourceId           String
+  userId             String
+  asset              String
+  amount             String
+  baseAsset          String
+  baseAmount         String
+  rate               String
+  rateSource         String
+  status             String
+  creditedAt         String
+  invalidatedAt      String?
+  invalidationReason String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @default(now())
+
+  @@index([userId, status, creditedAt])
+}
+
+model ReferralFirstDepositDecision {
+  id                String   @id
+  referredUserId    String   @unique
+  referrerUserId    String?
+  depositRef        String   @unique
+  depositBaseAsset  String
+  depositBaseAmount String
+  status            String
+  decisionReason    String
+  rewardAsset       String?
+  rewardAmount      String?
+  policySnapshot    String?
+  ledgerPostingId   String?  @unique
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @default(now())
+
+  @@index([referrerUserId, status])
+}
+
+model DepositInvalidationRecovery {
+  id              String   @id
+  depositRef      String   @unique
+  userId          String
+  asset           String
+  amount          String
+  status          String
+  reason          String
+  ledgerPostingId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now())
+
+  @@index([userId, status])
 }
 
 model LegacyBinaryOptionResult {
@@ -1715,16 +1771,20 @@ model VipLevel {
 }
 
 model UserVipState {
-  id          String    @id
-  userId      String    @unique
-  vipLevelId  String
-  progress    String    @default("0")
-  evaluatedAt DateTime  @default(now())
-  qualifiedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @default(now())
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  vipLevel    VipLevel  @relation(fields: [vipLevelId], references: [id], onDelete: Restrict)
+  id              String    @id
+  userId          String    @unique
+  vipLevelId      String
+  progress        String    @default("0")
+  evaluatedAt     DateTime  @default(now())
+  qualifiedAt     DateTime?
+  manualOverride  Boolean   @default(false)
+  overrideAdminId String?
+  overrideReason  String?
+  overrideAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vipLevel        VipLevel  @relation(fields: [vipLevelId], references: [id], onDelete: Restrict)
 
   @@index([vipLevelId, progress])
 }
@@ -1844,8 +1904,8 @@ model Gate2BinaryPosition {
   durationSeconds        Int
   expiresAt              DateTime
   state                  Gate2BinaryState @default(ACTIVE)
-  fundingProvenance    String           @default("STANDARD")
-  syntheticStake       String           @default("0")
+  fundingProvenance      String           @default("STANDARD")
+  syntheticStake         String           @default("0")
   researchDefault        String           @default("NORMAL")
   researchOverride       String?
   researchControlVersion Int              @default(0)
@@ -2001,7 +2061,6 @@ model Gate2OperationAudit {
   @@index([idempotencyKey])
 }
 
-
 model AdminOperatorAlertSource {
   sourceEventId String   @id
   createdAt     DateTime @default(now())
@@ -2024,9 +2083,9 @@ model AdminOperatorAlert {
 }
 
 model AdminOperatorAlertRead {
-  adminId  String
-  alertId  String
-  readAt   DateTime @default(now())
+  adminId String
+  alertId String
+  readAt  DateTime @default(now())
 
   @@id([adminId, alertId])
   @@index([adminId, readAt])
