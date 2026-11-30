@@ -35,13 +35,12 @@ test('configuration and wallet projections recover on visibility and lifecycle e
   assert.match(source, /refreshBinaryConfiguration\(\)/);
 });
 
-test('simulated outcome provenance is shown only with the canonical marker', () => {
+test('Options hides internal outcome provenance while preserving the chart outcome feed', () => {
   assert.match(source, /fundingProvenance === 'SYNTHETIC'/);
-  assert.match(source, /Synthetic research position/);
-  assert.match(source, /Synthetic research funds/);
-  assert.match(source, /source === 'nexi-sandbox-simulation'/);
-  assert.match(source, /Simulated research outcome/);
-  assert.match(source, /planned \{position\.sandboxSimulation\.plannedResult\}/);
+  assert.match(source, /sandboxSimulation: row\.sandboxSimulation/);
+  assert.match(source, /binarySandboxChartFeed\(sandboxChartPosition, interval\)/);
+  assert.match(source, /sandboxFeed=\{sandboxChartFeed\}/);
+  assert.doesNotMatch(source, /Synthetic research position|Synthetic research funds|Simulated research outcome|scenario \\{/);
 });
 
 test('Wallet Activity refreshes after Binary financial lifecycle events', () => {
@@ -52,20 +51,18 @@ test('Wallet Activity refreshes after Binary financial lifecycle events', () => 
   assert.match(wallet, /walletQueryKeys.activity\(userId\)/);
 });
 
-test('Wallet Binary tab separates synthetic subsets from aggregate account balances', () => {
+test('Wallet keeps Binary balance partitions internal while preserving aggregate values', () => {
   const wallet = readFileSync(new URL('../app/dashboard/wallet/page.tsx', import.meta.url), 'utf8');
   assert.match(wallet, /optionalSubset\(balances, 'syntheticAvailable'\)/);
-  assert.match(wallet, /Available \(aggregate\)/);
-  assert.match(wallet, /Synthetic research:/);
+  assert.match(wallet, /const available = balances\.length \? sumDecimalStrings\(ordinaryAvailable\) : null/);
+  assert.doesNotMatch(wallet, /Available \(aggregate\)|Synthetic research:/);
 });
 
-test('mixed-funded Binary positions retain their distinct provenance and synthetic portion', () => {
+test('mixed funding provenance remains in source data and out of customer copy', () => {
   assert.match(source, /'STANDARD' \| 'SYNTHETIC' \| 'MIXED'/);
   assert.match(source, /row\.fundingProvenance === 'MIXED' \? row\.fundingProvenance/);
   assert.match(source, /syntheticStake: financialDecimal\(row\.syntheticStake\)/);
-  assert.match(source, /Mixed funding/);
-  assert.match(source, /position\.syntheticStake !== null/);
-  assert.match(source, /fundingProvenance === 'SYNTHETIC' && isSimulatedOutcome/);
+  assert.doesNotMatch(source, /Mixed funding|Synthetic research|Simulated research outcome/);
 });
 
 

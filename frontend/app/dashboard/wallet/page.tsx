@@ -362,17 +362,6 @@ function WalletActivityHistory({ state, activities, error }: { state: ReadState;
                       <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#8C8299]">
                         <LocalDateTime value={timestamp} format="activity" />
                       </time>
-                      {(item.fundingProvenance || item.simulatedOutcome) && (
-                        <p className="mt-1 text-xs text-[#CFC4FF]">
-                          {item.simulatedOutcome
-                            ? 'Simulated research outcome · synthetic funds'
-                            : item.fundingProvenance === 'SYNTHETIC'
-                              ? 'Synthetic research funds'
-                              : item.fundingProvenance === 'MIXED'
-                                ? 'Mixed funding · includes synthetic funds'
-                                : 'Standard funds'}
-                        </p>
-                      )}
                     </div>
                     <WalletQuantity value={item.amount} unit={text(item.asset) === '—' ? undefined : text(item.asset)} className="break-normal text-sm font-semibold text-[#F2ECFA] sm:justify-self-end sm:text-right" />
                   </div>
@@ -560,17 +549,17 @@ function WalletAssetRow({ item, tab }: { item: WalletAsset; tab: Tab }) {
         </span>
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetAvailable}>
-        <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>{tab === 'Binary' ? 'Available (aggregate)' : 'Available'}</span>
+        <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>Available</span>
         {hasBalance ? <WalletQuantity value={item.available} className="text-sm text-[#D9D1E4]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
-        {tab === 'Binary' && item.syntheticAvailable !== null && item.syntheticAvailable !== undefined && !/^0+([.]0+)?$/.test(item.syntheticAvailable) && <span className="mt-1 block text-xs text-[#48C0CC]">Synthetic research: {formatWalletDisplayQuantity(item.syntheticAvailable)} {item.name}</span>}
+
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetLocked}>
-        <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>{tab === 'Finance' ? 'Committed' : tab === 'Binary' ? 'Locked (aggregate)' : 'Locked'}</span>
+        <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>{tab === 'Finance' ? 'Committed' : 'Locked'}</span>
         {hasBalance ? <WalletQuantity value={item.locked} className="text-sm text-[#D9D1E4]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
-        {tab === 'Binary' && item.syntheticLocked !== null && item.syntheticLocked !== undefined && !/^0+([.]0+)?$/.test(item.syntheticLocked) && <span className="mt-1 block text-xs text-[#48C0CC]">Synthetic research: {formatWalletDisplayQuantity(item.syntheticLocked)} {item.name}</span>}
+
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetTotal}>
-        <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>{tab === 'Binary' ? 'Total (aggregate)' : 'Total'}</span>
+        <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>Total</span>
         {hasBalance ? <WalletQuantity value={item.total} unit={symbol} className="text-sm font-semibold leading-5 text-[#F5F7FB]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
       </div>
     </div>
@@ -662,7 +651,7 @@ function WalletAssets({ tab, category, onCategoryChange, state, userId, error, v
       ) : (
         <div className={walletAdaptive.assetContainer + " mt-3 min-w-0"}>
           <div className={walletAdaptive.assetHeader + " gap-3 bg-[#171022] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#8C8299]"}>
-            <span>Asset</span><span className="text-right">{tab === 'Binary' ? 'Available (aggregate)' : 'Available'}</span><span className="text-right">{tab === 'Finance' ? 'Committed' : tab === 'Binary' ? 'Locked (aggregate)' : 'Locked'}</span><span className="text-right">{tab === 'Binary' ? 'Total (aggregate)' : 'Total'}</span>
+            <span>Asset</span><span className="text-right">Available</span><span className="text-right">{tab === 'Finance' ? 'Committed' : 'Locked'}</span><span className="text-right">Total</span>
           </div>
           <div className="mt-1.5 space-y-1.5">{visibleAssets.map((item) => <WalletAssetRow key={item.name} item={item} tab={tab} />)}</div>
         </div>

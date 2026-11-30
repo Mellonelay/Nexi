@@ -38,7 +38,7 @@ export default function RealtimeTradingChart({
 
   const candleLineageLabel = !hasSandbox
     ? marketCandleLineageLabel(stream.lastKlineSource, stream.lastKlineFinal)
-    : null;
+    : "Simulated research price data";
 
   return (
     <TradingChart

@@ -155,7 +155,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
       const response = await api.get<Array<{ idempotencyKey?: string }>>('/financial/deposit-claims', { params: { idempotencyKey: key } });
       if (sessionPrincipalId() !== principal || (pendingClaim.current?.intent.key !== key && readPendingEconomicIntent('deposit-claim', principal)?.intent.key !== key)) return;
       if (!Array.isArray(response.data) || !response.data.some((claim) => claim?.idempotencyKey === key)) {
-        toast.warning('Deposit claim remains unconfirmed. Check deposit history or contact Support before resubmitting.');
+        toast.warning('We couldn’t confirm your deposit claim. Check Deposit History before submitting another claim.');
         return;
       }
       if (!clearPendingEconomicIntent('deposit-claim', principal, key)) {
@@ -167,9 +167,9 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
       setUnknownClaimKey(null);
       toast.success('The deposit claim was found in account history.');
       try { await onCompleted?.(); }
-      catch { toast.warning('Deposit claim was found, but Wallet refresh failed.'); }
+      catch { toast.warning('Deposit claim was found, but Wallet did not refresh. Check Deposit History for the latest status.'); }
     } catch {
-      if (sessionPrincipalId() === principal) toast.error('Deposit history could not be checked. The original claim remains unresolved.');
+      if (sessionPrincipalId() === principal) toast.error('We couldn’t confirm your claim because Deposit History could not be checked.');
     }
   };
 
@@ -230,7 +230,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
       try {
         await onCompleted?.();
       } catch {
-        toast.warning('Deposit claim submitted, but Wallet refresh failed. Check your deposit history before submitting another claim.');
+        toast.warning('Deposit claim submitted, but Wallet did not refresh. Check Deposit History for its status before submitting another claim.');
       }
     } catch (error) {
       // A session switch cannot reclassify or clear another principal's submitted claim.
@@ -239,19 +239,19 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
       if (claimPostAttempted && ![400, 401, 403, 404, 422].includes(status ?? -1) && pendingClaim.current) {
         const key = pendingClaim.current.intent.key;
         setUnknownClaimKey(key);
-        toast.warning('Deposit claim outcome is unknown. Recheck history before another submission.');
+        toast.warning('We couldn’t confirm whether your claim was received. Check Deposit History before submitting another claim.');
         void recheckUnknownClaim(key);
       } else {
         if (claimPostAttempted && pendingClaim.current) {
           const principal = sessionPrincipalId();
           if (!principal || !clearPendingEconomicIntent('deposit-claim', principal, pendingClaim.current.intent.key)) {
             setUnknownClaimKey(pendingClaim.current.intent.key);
-            toast.warning('Claim was rejected or not sent, but its recovery marker could not be cleared. Keep the original claim blocked.');
+            toast.warning('We couldn’t confirm whether your claim was received. Check Deposit History before submitting another claim.');
             return;
           }
           pendingClaim.current = null;
         }
-        toast.error(error instanceof Error ? error.message : 'Deposit proof or claim was rejected.');
+        toast.error('Deposit claim could not be submitted. Check Deposit History before trying again.');
       }
     } finally {
       submissionLock.current = false;
@@ -278,7 +278,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:px-5 sm:pb-5">
             {unknownClaimKey && <div role="alert" className="mb-4 rounded-xl border border-amber-300/30 p-3 text-sm text-amber-100">
-              Deposit claim outcome is unresolved. New submissions are disabled until the original claim is confirmed.
+              Your deposit claim is still being confirmed. New submissions are unavailable until its status is clear.
               <button type="button" onClick={() => void recheckUnknownClaim(unknownClaimKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck deposit claim</button>
             </div>}
             {step === 'asset' ? (

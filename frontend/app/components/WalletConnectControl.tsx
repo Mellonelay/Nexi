@@ -33,17 +33,8 @@ function truncateAddress(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
 function walletErrorMessage(error: unknown) {
-  if (axios.isAxiosError(error)) {
-    const detail = error.response?.data;
-    const backendMessage =
-      detail && typeof detail === "object" && "message" in detail
-        ? (detail as { message?: unknown }).message
-        : undefined;
-    if (typeof backendMessage === "string" && backendMessage.trim())
-      return backendMessage;
-    if (error.response?.status)
-      return `Wallet verification failed (${error.response.status}).`;
-  }
+  if (axios.isAxiosError(error))
+    return "Wallet verification failed. Check your wallet connection and try again.";
   const message = error instanceof Error ? error.message : String(error ?? "");
   if (/tab is not active|not active/i.test(message))
     return "Open the wallet, approve the request, then retry.";
@@ -365,8 +356,8 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
 
               {walletOptions.length === 0 && (
                 <p className="rounded-xl border border-violet-300/15 bg-[#171022] px-3 py-4 text-xs leading-5 text-[#A99DB8]">
-                  No compatible EVM wallet was discovered. Open NEXI in a wallet
-                  browser or install an EIP-6963/EIP-1193 compatible wallet.
+                  No compatible wallet was found. Open NEXI in your wallet app or connect
+                  a supported Ethereum wallet.
                 </p>
               )}
             </div>

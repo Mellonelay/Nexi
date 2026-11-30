@@ -185,15 +185,16 @@ function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'LOADING') return 'Loading…';
   if (balance.state === 'UNSUPPORTED') return 'Unavailable for this account';
   if (balance.state === 'MISSING_ACCOUNT') return 'Options account not opened';
-  if (balance.state === 'ERROR') return 'Balance request failed';
+  if (balance.state === 'ERROR') return 'Balance unavailable';
   if (balance.state === 'ZERO' || balance.state === 'POSITIVE') {
     const aggregate = balance.state === 'ZERO'
       ? balance.available + ' USDT total available'
       : balance.available + ' USDT total available';
-    const freshness = balance.stale ? ' · STALE (last retrieved)' : '';
-    return balance.syntheticAvailable === undefined
-      ? aggregate + freshness
-      : aggregate + freshness + ' · ' + balance.syntheticAvailable + ' USDT synthetic research';
+    const freshness = balance.stale ? ' · Updates delayed; showing the last available balance' : '';
+    const provenance = balance.syntheticAvailable === undefined
+      ? ''
+      : ' · ' + balance.syntheticAvailable + ' USDT synthetic research subset';
+    return aggregate + provenance + freshness;
   }
   return 'Balance unavailable';
 }
@@ -229,8 +230,8 @@ const FINAL_BINARY_STATES = new Set<BinaryPositionState>(['WIN', 'LOSS', 'ERROR'
 const INTERRUPTIBLE_BINARY_STATES = new Set<BinaryPositionState>(['OPEN', 'SETTLING', 'SETTLEMENT_DELAYED']);
 
 const binaryStateLabel = (state: BinaryPositionState) => {
-  if (state === 'ERROR') return 'Settlement failure';
-  if (state === 'UNKNOWN') return 'Submission outcome unknown';
+  if (state === 'ERROR') return 'Result unavailable';
+  if (state === 'UNKNOWN') return 'Status unconfirmed';
   return state
     .split('_')
     .map((word) => `${word.slice(0, 1)}${word.slice(1).toLowerCase()}`)
@@ -1038,19 +1039,6 @@ export default function BinaryPage() {
   );
 }
 
-function isSimulatedOutcome(value: unknown): value is {
-  scenarioId: string;
-  mode: string;
-  plannedResult: 'WIN' | 'LOSS';
-  source: 'nexi-sandbox-simulation';
-} {
-  if (!value || typeof value !== 'object') return false;
-  const record = value as Record<string, unknown>;
-  return record.source === 'nexi-sandbox-simulation'
-    && typeof record.scenarioId === 'string'
-    && typeof record.mode === 'string'
-    && (record.plannedResult === 'WIN' || record.plannedResult === 'LOSS');
-}
 
 function PositionList({ positions, now, empty, onSelect }: { positions: BinaryPosition[]; now: number; empty: string; onSelect: (position: BinaryPosition) => void }) {
   if (positions.length === 0) return <div className="flex min-h-44 items-center justify-center p-6 text-center text-sm text-[#8C8299]">{empty}</div>;
@@ -1063,7 +1051,7 @@ function PositionList({ positions, now, empty, onSelect }: { positions: BinaryPo
     const progress = !terminal && durationMs > 0 ? Math.min(100, Math.max(0, ((now - openedAt) / durationMs) * 100)) : null;
     return <li key={position.id}><button type="button" onClick={() => onSelect(position)} className="nexi-interactive block min-h-20 w-full px-4 py-3 text-left hover:bg-white/[.03]">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <div className="min-w-0"><p className="break-words font-semibold">{position.symbol} · {position.direction}</p><p className="mt-1 text-xs text-[#8C8299]">{binaryPositionLabel(position, now)}</p>{position.fundingProvenance === 'SYNTHETIC' && <p className="mt-1 text-xs font-medium text-[#48C0CC]">Synthetic research position</p>}{position.fundingProvenance === 'MIXED' && <p className="mt-1 text-xs font-medium text-[#48C0CC]">Mixed funding{position.syntheticStake !== null ? ' · ' + position.syntheticStake + ' USDT synthetic portion' : ''}</p>}{position.fundingProvenance === 'SYNTHETIC' && isSimulatedOutcome(position.sandboxSimulation) && <p className="mt-1 text-xs font-medium text-[#48C0CC]">Simulated research outcome</p>}</div>
+        <div className="min-w-0"><p className="break-words font-semibold">{position.symbol} · {position.direction}</p><p className="mt-1 text-xs text-[#8C8299]">{binaryPositionLabel(position, now)}</p>{position.fundingProvenance === 'SYNTHETIC' && <p className="mt-1 text-xs font-medium text-[#48C0CC]">Synthetic research position</p>}{position.fundingProvenance === 'MIXED' && <p className="mt-1 text-xs font-medium text-[#48C0CC]">Mixed funding{position.syntheticStake !== null ? ' · ' + position.syntheticStake + ' USDT synthetic portion' : ''}</p>}</div>
         <div className="text-right font-mono text-xs"><p>{position.amount === null ? '—' : `${position.amount} USDT`}</p>{!terminal && <p role="timer" aria-live="off" aria-label={remaining === null ? "Position expiry unavailable" : remaining === 0 ? "Expiry reached; result pending" : `${remaining} seconds remaining`} className="mt-1 flex items-center justify-end gap-1 text-[#8C8299]"><Clock3 size={12} aria-hidden="true" />{remaining === null ? '—' : remaining === 0 ? 'Result pending' : `${remaining}s`}</p>}</div>
       </div>
       {progress !== null && <div role="progressbar" aria-label="Position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-[#7C3AED] transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>}
@@ -1088,7 +1076,6 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
         </div>
       </div>
       {position.fundingProvenance === 'SYNTHETIC' && <p className="mt-3 rounded-lg border border-[#48C0CC]/20 bg-[#48C0CC]/5 px-3 py-2 text-xs leading-5 text-[#A9E6E9]">Synthetic research funds</p>}{position.fundingProvenance === 'MIXED' && <p className="mt-3 rounded-lg border border-[#48C0CC]/20 bg-[#48C0CC]/5 px-3 py-2 text-xs leading-5 text-[#A9E6E9]">Mixed funding{position.syntheticStake !== null ? ' · ' + position.syntheticStake + ' USDT synthetic portion' : ''}</p>}
-      {position.fundingProvenance === 'SYNTHETIC' && isSimulatedOutcome(position.sandboxSimulation) && <p className="mt-3 rounded-lg border border-[#48C0CC]/20 bg-[#48C0CC]/5 px-3 py-2 text-xs leading-5 text-[#A9E6E9]">Simulated research outcome · scenario {position.sandboxSimulation.scenarioId} · planned {position.sandboxSimulation.plannedResult}</p>}
       <dl className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm min-[430px]:grid-cols-2">
         <SummaryValue label="Stake" value={position.amount === null ? '—' : `${position.amount} USDT`} />
         <SummaryValue label="Duration" value={position.duration === null ? '—' : `${position.duration}s`} />

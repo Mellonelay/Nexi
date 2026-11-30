@@ -90,8 +90,8 @@ test('chart controls follow the plot and Options keeps five config-driven durati
   assert.ok(chart.indexOf('ref={chartContainerRef}') < chart.indexOf('<ChartIndicatorRail activeIndicators={activeIndicators}'));
   assert.doesNotMatch(spot, /showIndicatorControls={false}/);
   assert.ok(chart.includes('showIndicatorControls = type === "spot"'));
-  assert.ok(chart.includes('STALE: ["Stale market data", "Showing the last available candles; updates may be delayed."]'));
-  assert.ok(chart.includes('CONNECTION_LOST: ["Reconnecting", "Showing the last available candles while the connection recovers."]'));
+  assert.ok(chart.includes('STALE: ["Error", "Price updates are delayed. Showing the last available candles."]'));
+  assert.ok(chart.includes('CONNECTION_LOST: ["Error", "Price updates were interrupted. Showing the last available candles while we reconnect."]'));
   assert.ok(chart.includes('const blocksChart = candles.length === 0 && stateCopy'));
   assert.doesNotMatch(chart, /<summary[^>]*>\s*Indicators/);
   assert.ok(binary.includes('repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr))'), 'Options duration choices reflow to fit narrow screens');

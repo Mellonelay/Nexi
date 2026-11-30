@@ -344,14 +344,14 @@ test("out-of-order Kline buckets remain sorted and duplicate revisions are ignor
   );
 });
 
-test("provisional candles keep their source visible in chart copy", () => {
+test("estimated candles use customer-facing copy", () => {
   assert.equal(
     marketCandleLineageLabel("gate:ticker:quote-aggregation", false),
-    "Quote-sampled candle · provisional",
+    "Estimated candle · updating",
   );
   assert.equal(
     marketCandleLineageLabel("derived:1m-aggregation", false),
-    "Aggregated from provider candles · provisional",
+    "Aggregated price · updating",
   );
   assert.equal(marketCandleLineageLabel("websocket:kline", true), null);
 });

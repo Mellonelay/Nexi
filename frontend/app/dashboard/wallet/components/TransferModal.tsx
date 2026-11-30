@@ -154,7 +154,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
           return;
         }
         if (!decimalLessThanOrEqual(amount, standardAvailable)) {
-          toast.error('Synthetic research funds cannot be transferred. Enter an amount within the standard Options balance.');
+          toast.error('This amount exceeds the transferable balance. Enter a smaller amount.');
           return;
         }
       }
@@ -265,7 +265,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       <label className="block text-xs text-[#C3BBD0]">Source account<select className="nexi-input mt-1 w-full" value={sourceScope} onChange={(event) => setSourceScope(event.target.value as WalletScope)}>{walletScopes.map((scope) => <option key={scope.value} value={scope.value}>{scope.label}</option>)}</select></label>
       <label className="block text-xs text-[#C3BBD0]">Destination account<select className="nexi-input mt-1 w-full" value={destinationScope} onChange={(event) => chooseDestination(event.target.value as WalletScope)}>{walletScopes.map((scope) => <option key={scope.value} value={scope.value} disabled={scope.value === sourceScope}>{scope.label}</option>)}</select></label>
       <label className="block text-xs text-[#C3BBD0]">Asset<select className="nexi-input mt-1 w-full" value={internalAsset} onChange={(event) => setInternalAsset(event.target.value)} required>{currencies.map((currency) => <option key={currency.symbol} value={currency.symbol} disabled={(destinationScope === 'MARGIN' || destinationScope === 'BINARY') && currency.symbol.toUpperCase() !== 'USDT'}>{currency.symbol}</option>)}</select></label>
-      <p className="text-xs leading-5 text-[#8C8299]">Same asset moves from {accountName(sourceScope)} to {accountName(destinationScope)}. No conversion is applied; only available funds can transfer. Synthetic research funds cannot transfer.</p>
+      <p className="text-xs leading-5 text-[#8C8299]">Same asset moves from {accountName(sourceScope)} to {accountName(destinationScope)}. No conversion is applied; only available funds can transfer.</p>
       {sourceScope === 'BINARY' && <p role="status" className="text-xs leading-5 text-[#CFC4FF]">{binaryStandardAvailable === null ? 'Standard Options balance unavailable; refresh Wallet before transferring.' : 'Transferable standard Options balance: ' + binaryStandardAvailable + ' ' + internalAsset + '.'}</p>}
       <label className="block text-xs text-[#C3BBD0]">Amount<input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" required /></label>
     </> : <>
