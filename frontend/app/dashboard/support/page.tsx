@@ -45,8 +45,8 @@ export default function SupportPage() {
   const [category, setCategory] = useState('All topics');
   const [query, setQuery] = useState('');
   const contactsQuery = useQuery(supportContactsQueryOptions());
-  const contacts = supportActions(contactsQuery.data);
-  const contactsState = contactsQuery.isPending ? 'loading' : contactsQuery.data === undefined ? 'unavailable' : 'ready';
+  const contacts = contactsQuery.isError ? supportActions(null) : supportActions(contactsQuery.data);
+  const contactsState = contactsQuery.isPending ? 'loading' : contactsQuery.isError || contactsQuery.data === undefined ? 'unavailable' : 'ready';
 
   const filtered = useMemo(() => helpTopics.filter((topic) =>
     (category === 'All topics' || topic.category === category)
@@ -85,7 +85,6 @@ export default function SupportPage() {
 
         <Panel>
           <PanelHeading title="Contact Us" description="Contact NEXI Support." />
-          {contactsQuery.isError && contactsQuery.data !== undefined && <p role="status" className="mb-2 text-xs text-amber-200">Contact details could not be refreshed. Showing the last available options.</p>}
           {contactsState === 'loading' ? (
             <p className="text-sm text-[#8C8299]" role="status">Loading contact options…</p>
           ) : contactsState === 'unavailable' ? (

@@ -339,8 +339,8 @@ function WalletActivityHistory({ state, activities, error }: { state: ReadState;
     <div id="wallet-activity">
       <Panel className="p-3 sm:p-4">
         <PanelHeading title="Recent activity" action={<History size={18} className="text-[#8C8299]" />} />
-        {(state === 'LIVE' || state === 'STALE') && error && <p role="status" className="mb-2 text-xs text-amber-200">{error}</p>}
-        {state !== 'LIVE' && state !== 'STALE' ? (
+        {state === 'ERROR' && error && <p role="status" className="mb-2 text-xs text-amber-200">{error}</p>}
+        {state !== 'LIVE' ? (
           <DataStatePanel state={state} title="Activity unavailable" message="Activity could not be loaded. Refresh to try again." />
         ) : activities.length === 0 ? (
           <DataStatePanel state="EMPTY" title="No wallet activity yet" message="Your wallet activity will appear here." />
@@ -441,26 +441,22 @@ function useWalletAuthority() {
     userId,
     sessionChecked,
     state,
-    payload: sessionChanged || walletDenied ? null : wallet.data ?? null,
-    activities: sessionChanged || activityDenied ? [] : activity.data ?? [],
+    payload: state !== 'LIVE' ? null : wallet.data ?? null,
+    activities: activityState !== 'LIVE' ? [] : activity.data ?? [],
     activityState,
-    activityError: authorizationFailureMessage(activity.error, 'Activity') ?? (activity.data !== undefined && activityState === 'STALE'
-      ? activity.isFetching ? 'Activity is refreshing; showing the last available history.' : 'Activity data is stale; showing the last available history.'
-      : ''),
+    activityError: authorizationFailureMessage(activity.error, 'Activity') ?? '',
     error: !userId
       ? 'Connect and verify a wallet to load private wallet data.'
       : walletDenied ? authorizationFailureMessage(wallet.error, 'Wallet') ?? 'Wallet access denied.'
-      : state === 'STALE'
-        ? 'Wallet data is stale; showing the last available account snapshot. Actions are paused until it refreshes.'
-        : state === 'ERROR'
-          ? 'Wallet data could not be loaded. Refresh to try again.'
-          : '',
+      : state === 'STALE' || state === 'ERROR'
+        ? 'Wallet data is temporarily unavailable. Refresh to try again.'
+        : '',
     loadWallet,
   };
 }
 
 function performanceValue(state: ReadState, value: unknown, percent: unknown) {
-  if (state !== 'LIVE' && state !== 'STALE') return 'UNAVAILABLE';
+  if (state !== 'LIVE') return '—';
   const suffix = percent !== undefined ? ` · ${text(percent)}` : '';
   return `${text(value)}${suffix}`;
 }
@@ -482,10 +478,11 @@ function WalletPerformance({ root, state }: { root: Record<string, unknown>; sta
     </dl>
   );
 }
-function WalletSummary({ root, state, valuation, authenticated, action, onSelect, freshnessNotice }: { root: Record<string, unknown>; state: ReadState; valuation: PortfolioValuation; authenticated: boolean; action: Action | null; onSelect: (action: Action) => void; freshnessNotice: string }) {
-  const total = state === 'LIVE' || state === 'STALE' ? valuation.total : 'UNAVAILABLE';
-  const available = state === 'LIVE' || state === 'STALE' ? valuation.available : 'UNAVAILABLE';
-  const locked = state === 'LIVE' || state === 'STALE' ? valuation.locked : 'UNAVAILABLE';
+function WalletSummary({ root, state, valuation, authenticated, action, onSelect }: { root: Record<string, unknown>; state: ReadState; valuation: PortfolioValuation; authenticated: boolean; action: Action | null; onSelect: (action: Action) => void }) {
+  const balancesAvailable = state === 'LIVE' && valuation.state === 'LIVE';
+  const total = balancesAvailable ? valuation.total : '—';
+  const available = balancesAvailable ? valuation.available : '—';
+  const locked = balancesAvailable ? valuation.locked : '—';
   const actionsEnabled = authenticated && state === 'LIVE';
   return (
     <section aria-label="Wallet balance and actions">
@@ -494,11 +491,11 @@ function WalletSummary({ root, state, valuation, authenticated, action, onSelect
           <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.10em] text-[#C3BBD0]">
             <WalletCards size={16} className="shrink-0 text-[#48C0CC]" /> Wallet balance
           </h2>
-          {valuation.state !== 'LIVE' && <StatusBadge state={valuation.state} />}
+
         </div>
         <p className="mt-1 text-xs leading-5 text-[#8C8299]">Estimated value · USDT.</p>
-        {freshnessNotice && <p role="status" className="mt-2 rounded-lg border border-amber-300/25 bg-amber-300/5 px-3 py-2 text-xs leading-5 text-amber-100">{freshnessNotice}</p>}
-        {valuation.unpriced > 0 && <p className="text-xs leading-5 text-[#8C8299]">Excludes {valuation.unpriced} asset{valuation.unpriced === 1 ? '' : 's'} without a current price.</p>}
+        {!balancesAvailable && <p role="status" className="mt-2 text-xs leading-5 text-[#8C8299]">Balance data is temporarily unavailable.</p>}
+        {balancesAvailable && valuation.unpriced > 0 && <p className="text-xs leading-5 text-[#8C8299]">Excludes {valuation.unpriced} asset{valuation.unpriced === 1 ? '' : 's'} without a current price.</p>}
         <div className="mt-2 min-w-0" aria-label="Estimated wallet portfolio value in USDT">
           <p className="text-xs font-medium text-[#C3BBD0]">Total</p>
           <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] font-mono text-[length:var(--nexi-balance-size)] font-semibold leading-snug tabular-nums text-[#48C0CC]">{total}</p>
@@ -643,8 +640,8 @@ function WalletAssets({ tab, category, onCategoryChange, state, userId, error, v
       {tab === 'Funding' && depositCatalogUnavailable && (
         <p role="status" className="mt-2 text-xs text-amber-200">Deposit options are unavailable right now.</p>
       )}
-      {(state === 'LIVE' || state === 'STALE') && error && <p role="status" className="mt-2 text-xs text-amber-200">{error}</p>}
-      {state !== 'LIVE' && state !== 'STALE' ? (
+      {state === 'ERROR' && error && <p role="status" className="mt-2 text-xs text-amber-200">{error}</p>}
+      {state !== 'LIVE' ? (
         <DataStatePanel state={state} title={userId ? 'Wallet data unavailable' : 'Wallet is locked'} message={error || 'No authenticated wallet session is available.'} />
       ) : visibleAssets.length === 0 ? (
         <DataStatePanel state="UNAVAILABLE" title="No asset data for this filter" message="No matching wallet assets are available right now." />
@@ -760,7 +757,7 @@ export default function WalletPage() {
       <div className="flex shrink-0 items-center gap-2">{optionsReturn && <Link href={optionsReturn} className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#CFC4FF]">Return to Options</Link>}<SecondaryButton onClick={() => void loadWallet()}><RefreshCw size={15} className="sm:mr-2" /><span className="sr-only sm:not-sr-only">Refresh</span></SecondaryButton></div>
     </header>
     <WalletDashboardLayout>
-      <WalletSummary root={root} state={state} valuation={valuation} authenticated={authenticated} action={action} onSelect={selectAction} freshnessNotice={state === 'STALE' ? error : ''} />
+      <WalletSummary root={root} state={state} valuation={valuation} authenticated={authenticated} action={action} onSelect={selectAction} />
       <WalletAccountTabs tab={tab} onTabChange={setTab} />
       <section className="min-w-0"><div className="min-w-0 space-y-3">
         <WalletAccountPanel tab={tab} />

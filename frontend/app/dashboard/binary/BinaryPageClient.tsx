@@ -25,7 +25,6 @@ import { findAsset } from '../../lib/asset-registry';
 import { finiteMarketNumber } from '../../lib/market-data';
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../lib/pending-economic-intent';
-import { binarySandboxChartFeed, selectBinarySandboxPosition } from '../../lib/binary-sandbox-chart';
 import {
   binaryOrderReady,
   decimalAmountWithinBalance,
@@ -78,7 +77,6 @@ type BinaryPosition = {
   status: BinaryPositionState;
   referenceId: string | null;
   side: 'CALL' | 'PUT' | 'UNKNOWN';
-  sandboxSimulation?: unknown;
   fundingProvenance: 'STANDARD' | 'SYNTHETIC' | 'MIXED';
   syntheticStake: string | null;
 };
@@ -136,7 +134,6 @@ const normalizePosition = (value: unknown): BinaryPosition | null => {
     symbol: String(row.symbol ?? row.pair ?? '—'),
     direction: ['SHORT', 'PUT', 'DOWN'].includes(rawSide) ? 'SHORT' : ['LONG', 'CALL', 'UP'].includes(rawSide) ? 'LONG' : 'UNKNOWN',
     side: ['SHORT', 'PUT', 'DOWN'].includes(rawSide) ? 'PUT' : ['LONG', 'CALL', 'UP'].includes(rawSide) ? 'CALL' : 'UNKNOWN',
-    sandboxSimulation: row.sandboxSimulation,
     fundingProvenance: row.fundingProvenance === 'SYNTHETIC' || row.fundingProvenance === 'MIXED' ? row.fundingProvenance : 'STANDARD',
     syntheticStake: financialDecimal(row.syntheticStake),
     amount: financialDecimal(row.amount ?? row.stake),
@@ -178,7 +175,7 @@ function reconcileActivePositions(snapshot: BinaryPosition[], previous: BinaryPo
 
 type OptionWalletBalance =
   | { state: 'UNAUTHENTICATED' | 'LOADING' | 'UNSUPPORTED' | 'MISSING_ACCOUNT' | 'ERROR' }
-  | { state: 'ZERO' | 'POSITIVE'; available: string; stale?: boolean };
+  | { state: 'ZERO' | 'POSITIVE'; available: string };
 
 function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'UNAUTHENTICATED') return 'Sign in to trade';
@@ -187,9 +184,7 @@ function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'MISSING_ACCOUNT') return 'Options account not opened';
   if (balance.state === 'ERROR') return 'Balance unavailable';
   if (balance.state === 'ZERO' || balance.state === 'POSITIVE') {
-    const aggregate = balance.available + ' USDT total available';
-    const freshness = balance.stale ? ' · Updates delayed; showing the last available balance' : '';
-    return aggregate + freshness;
+    return balance.available + ' USDT total available';
   }
   return 'Balance unavailable';
 }
@@ -277,7 +272,6 @@ export default function BinaryPage() {
     userId,
     sessionChecked && Boolean(apiBaseUrl),
   ));
-  const walletBalanceIsStale = walletOverviewQuery.isStale || walletOverviewQuery.isFetching || walletOverviewQuery.isError;
   const optionWalletBalance: OptionWalletBalance = !sessionChecked || sessionGeneration !== getSessionGeneration()
     ? { state: 'LOADING' }
     : !userId
@@ -286,18 +280,13 @@ export default function BinaryPage() {
         ? { state: 'UNSUPPORTED' }
         : walletOverviewQuery.isError && walletErrorStatus(walletOverviewQuery.error) === 401
           ? { state: 'UNAUTHENTICATED' }
-          : walletErrorStatus(walletOverviewQuery.error) === 403
+          : walletOverviewQuery.isError
             ? { state: 'ERROR' }
-            : walletOverviewQuery.data !== undefined
-            ? (() => {
-              const balance = readOptionWalletBalance(walletOverviewQuery.data);
-              return balance.state === 'ZERO' || balance.state === 'POSITIVE'
-                ? { ...balance, stale: walletBalanceIsStale }
-                : balance;
-            })()
-            : walletOverviewQuery.isError
-              ? { state: 'ERROR' }
-              : { state: 'LOADING' };
+            : walletOverviewQuery.isPending || walletOverviewQuery.isFetching || walletOverviewQuery.isStale
+              ? { state: 'LOADING' }
+              : walletOverviewQuery.data !== undefined
+                ? readOptionWalletBalance(walletOverviewQuery.data)
+                : { state: 'LOADING' };
   const [now, setNow] = useState(Date.now);
   const binaryConfigurationQuery = useQuery({
     queryKey: ['public', 'binary', 'configuration', userId ?? 'anonymous', sessionGeneration],
@@ -313,11 +302,17 @@ export default function BinaryPage() {
       return { configurations, durations };
     },
     enabled: Boolean(apiBaseUrl),
-    staleTime: 10_000,
+    staleTime: 15_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
-  const binaryConfigurations = binaryConfigurationQuery.data?.configurations ?? [];
-  const binaryDurations = binaryConfigurationQuery.data?.durations ?? [];
+  const binaryConfigurationAvailable = !binaryConfigurationQuery.isError
+    && !binaryConfigurationQuery.isPending
+    && !binaryConfigurationQuery.isFetching
+    && !binaryConfigurationQuery.isStale;
+  const binaryConfigurations = binaryConfigurationAvailable ? binaryConfigurationQuery.data?.configurations ?? [] : [];
+  const binaryDurations = binaryConfigurationAvailable ? binaryConfigurationQuery.data?.durations ?? [] : [];
   const refreshBinaryConfiguration = useCallback(() => {
     void binaryConfigurationQuery.refetch();
   }, [binaryConfigurationQuery.refetch]);
@@ -595,17 +590,6 @@ export default function BinaryPage() {
   const market = allMarkets.find((item) => normalizePair(item.symbol) === normalizedPair);
   const currentPrice = market?.dataState === 'LIVE' ? market.price : null;
   const marketChange = market?.dataState === 'LIVE' ? market.change : null;
-  const sandboxChartPosition = positionsDenied ? null : selectBinarySandboxPosition(
-    activePositions,
-    history,
-    selectedChartTradeId,
-    normalizedPair,
-  ) as BinaryPosition | null;
-  const sandboxChartFeed = useMemo(
-    () => binarySandboxChartFeed(sandboxChartPosition, interval),
-    [sandboxChartPosition, interval],
-  );
-
   const durationOptions = useMemo(() => {
     const configured = new Map(binaryConfigurations
       .filter((item) => normalizePair(item.pair) === normalizedPair)
@@ -674,18 +658,14 @@ export default function BinaryPage() {
       : ['SETTLING', 'SETTLEMENT_DELAYED'].includes(state) || expiredOpenPosition
         ? 'border-[#48C0CC]/20 bg-[#48C0CC]/5 text-[#48C0CC]'
         : 'border-violet-300/20 bg-violet-400/5 text-[#CFC4FF]';
-  const availabilityCopy = binaryConfigurationQuery.isError && !binaryConfigurationQuery.data
-    ? 'Current Options terms could not be loaded. Trading review is unavailable until the terms are retrieved.'
-    : binaryConfigurationQuery.isError
-      ? 'Options terms could not be refreshed. The last retrieved version is shown and the server will check it before accepting a position.'
+  const availabilityCopy = binaryConfigurationQuery.isError
+    ? 'Current Options terms are unavailable. Trading review is unavailable until they load.'
     : !submissionConfigured
     ? 'Options are unavailable right now.'
     : !sessionChecked
       ? 'Checking trading session…'
       : !userId
         ? 'Sign in to trade using the wallet control above.'
-      : (optionWalletBalance.state === 'ZERO' || optionWalletBalance.state === 'POSITIVE') && optionWalletBalance.stale
-        ? 'The Options balance shown is stale. Its last retrieved value remains visible while the wallet refreshes; the server checks the current balance when you submit.'
       : optionWalletBalance.state === 'MISSING_ACCOUNT'
         ? 'Options account is not open yet. Use Wallet → Transfer to open or fund Options before trading.'
         : optionWalletBalance.state === 'UNSUPPORTED'
@@ -947,7 +927,7 @@ export default function BinaryPage() {
           </div>
           <div className="nexi-station-card min-w-0 rounded-2xl p-2">
             <div className="border-b border-white/5 px-2 pb-2"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
-            <div className="nexi-options-chart-frame"><RealtimeTradingChart symbol={normalizedPair} type="binary" interval={interval} marketStatus={market?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} sandboxFeed={sandboxChartFeed} showIndicatorControls /></div>
+            <div className="nexi-options-chart-frame"><RealtimeTradingChart symbol={normalizedPair} type="binary" interval={interval} marketStatus={market?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} showIndicatorControls /></div>
           </div>
 
         </section>
@@ -998,7 +978,7 @@ export default function BinaryPage() {
       {fundingOpen && <ModalSurface open onClose={() => setFundingOpen(false)} title="Open or fund Options">
         <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-violet-300/15 bg-[#100A18] p-5">
           <h2 className="text-xl font-semibold">Open or fund Options</h2>
-          <p className="mt-2 text-sm text-[#C3BBD0]">{optionWalletBalance.state === 'MISSING_ACCOUNT' ? 'Your Options account is not open yet.' : `Your stake is ${amount} USDT, but only ${optionWalletBalance.state === 'ZERO' || optionWalletBalance.state === 'POSITIVE' ? optionWalletBalance.available : '0'} USDT is available in Options${(optionWalletBalance.state === 'ZERO' || optionWalletBalance.state === 'POSITIVE') && optionWalletBalance.stale ? ' (last retrieved; stale)' : ''}.`}</p>
+          <p className="mt-2 text-sm text-[#C3BBD0]">{optionWalletBalance.state === 'MISSING_ACCOUNT' ? 'Your Options account is not open yet.' : `Your stake is ${amount} USDT, but only ${optionWalletBalance.state === 'ZERO' || optionWalletBalance.state === 'POSITIVE' ? optionWalletBalance.available : '0'} USDT is available in Options.`}</p>
           <p className="mt-2 text-sm text-[#8C8299]">Transfer funds from Funding or deposit into your NEXI Wallet. No trade has been submitted.</p>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <button type="button" onClick={() => setFundingOpen(false)} className="min-h-12 rounded-xl border border-violet-300/15">Not now</button>

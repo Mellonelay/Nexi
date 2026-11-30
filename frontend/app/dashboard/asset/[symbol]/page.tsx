@@ -173,12 +173,13 @@ function AssetDetailView({
   const details = detailsQuery.data ?? null;
   const detailState: DetailState = detailsQuery.isPending
     ? 'LOADING'
-    : details
-      ? detailsQuery.isError ? 'STALE' : 'READY'
-      : 'UNAVAILABLE';
+    : detailsQuery.isError || details?.status === 'STALE'
+      ? details ? 'STALE' : 'UNAVAILABLE'
+      : details ? 'READY' : 'UNAVAILABLE';
+  const currentDetails = detailState === 'READY' ? details : null;
   const favorites = useFavoriteAssets();
 
-  const { instrument, definition, aboutCopy, aboutFacts, aboutLinks, technicalFacts, provenance, displayStatus, statusClass, availableCryptoMarketFacts } = assetDetailModel(item, details, detailState);
+  const { instrument, definition, aboutCopy, aboutFacts, aboutLinks, technicalFacts, provenance, displayStatus, statusClass, availableCryptoMarketFacts } = assetDetailModel(item, currentDetails, detailState);
 
   return (
     <div className="nexi-page-shell relative min-h-full w-full min-w-0 overflow-x-clip px-3 pb-6 pt-3 text-[#F8F6FF] sm:px-4 md:px-8 md:pb-8 md:pt-8">
@@ -212,10 +213,10 @@ function AssetDetailView({
               </div>
             </div>
             <div className="ml-auto min-w-0 text-right">
-              <p className="min-w-0 break-words font-mono text-[clamp(1.125rem,4.8vw,1.5rem)] tabular-nums leading-tight">{formatNumber(instrument.price, instrument.precision ?? 8)}</p>
+              <p className="min-w-0 break-words font-mono text-[clamp(1.125rem,4.8vw,1.5rem)] tabular-nums leading-tight">{item.dataState === 'LIVE' ? formatNumber(instrument.price, instrument.precision ?? 8) : placeholder}</p>
               <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
                 <span className={`inline-flex rounded border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-[0.06em] ${statusClass}`}>{displayStatus}</span>
-                <p className="font-mono text-xs text-[#8C8299]">24h {formatChange(instrument.change24h)}</p>
+                <p className="font-mono text-xs text-[#8C8299]">24h {item.dataState === 'LIVE' ? formatChange(instrument.change24h) : placeholder}</p>
               </div>
             </div>
           </div>
@@ -244,11 +245,11 @@ function AssetDetailView({
           <div className="min-w-0 rounded-xl border border-violet-300/15 bg-[#100A18] p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Market data</h2>{instrument.category === 'Crypto' && <span className={`text-xs ${detailState === 'STALE' || details?.status === 'STALE' ? 'text-amber-200' : 'text-[#8C8299]'}`}>{detailState === 'STALE' || details?.status === 'STALE' ? 'Crypto profile data may be delayed' : details?.status === 'FRESH' ? 'Crypto profile data · USD' : 'Additional crypto market data unavailable'}</span>}</div>
             <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-4 gap-y-4 text-sm">
-              <div><dt className="text-[#8C8299]">Last price</dt><dd className="mt-1 font-mono">{formatNumber(instrument.price, instrument.precision ?? 8)}</dd></div>
-              <div><dt className="text-[#8C8299]">24h change</dt><dd className="mt-1 font-mono">{formatChange(instrument.change24h)}</dd></div>
-              <div><dt className="text-[#8C8299]">Volume (24h)</dt><dd className="mt-1 font-mono">{formatNumber(instrument.volume24h)}</dd></div>
-              <div><dt className="text-[#8C8299]">Source</dt><dd className="mt-1 font-mono">{provider ?? placeholder}</dd></div>
-              <div><dt className="text-[#8C8299]">Updated</dt><dd className="mt-1 font-mono"><LocalDateTime value={item.observedAt} timeStyle="short" /></dd></div>
+              <div><dt className="text-[#8C8299]">Last price</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? formatNumber(instrument.price, instrument.precision ?? 8) : placeholder}</dd></div>
+              <div><dt className="text-[#8C8299]">24h change</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? formatChange(instrument.change24h) : placeholder}</dd></div>
+              <div><dt className="text-[#8C8299]">Volume (24h)</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? formatNumber(instrument.volume24h) : placeholder}</dd></div>
+              <div><dt className="text-[#8C8299]">Source</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? provider ?? placeholder : placeholder}</dd></div>
+              <div><dt className="text-[#8C8299]">Updated</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? <LocalDateTime value={item.observedAt} timeStyle="short" /> : placeholder}</dd></div>
               {availableCryptoMarketFacts.map(([label, value]) => <div key={label}><dt className="text-[#8C8299]">{label}</dt><dd className="mt-1 break-words font-mono">{value}</dd></div>)}
             </dl>
           </div>

@@ -20,7 +20,7 @@ export function walletOverviewQueryOptions(userId: string | null | undefined, en
       return (await api.get<WalletControllerGetOverviewResponse>('/wallet/overview', { signal })).data;
     },
     enabled: enabled && Boolean(userId),
-    staleTime: 5_000,
+    staleTime: 15_000,
     refetchInterval: 15_000,
     refetchIntervalInBackground: false,
     retry: false,

@@ -828,6 +828,7 @@ function PositionsPanel({
         pending={pending}
         pendingResearch={pendingResearch}
         researchDraft={researchDraft}
+        onResearchDraftChange={setResearchDraft}
         onCloseSettlement={() => setPending(null)}
         onCloseResearch={() => setPendingResearch(null)}
         onRefresh={onRefresh}
@@ -840,6 +841,7 @@ function PositionActionDialogs({
   pending,
   pendingResearch,
   researchDraft,
+  onResearchDraftChange,
   onCloseSettlement,
   onCloseResearch,
   onRefresh,
@@ -847,6 +849,7 @@ function PositionActionDialogs({
   pending: PendingSettle | null;
   pendingResearch: BinaryPosition | null;
   researchDraft: "DEFAULT" | "NORMAL" | "WIN" | "LOSS";
+  onResearchDraftChange: (value: "DEFAULT" | "NORMAL" | "WIN" | "LOSS") => void;
   onCloseSettlement: () => void;
   onCloseResearch: () => void;
   onRefresh: () => void;
@@ -905,6 +908,22 @@ function PositionActionDialogs({
             <StatusBadge tone="info">{pendingResearch.researchOverride ?? "Default"}</StatusBadge>
           }
           proposedState={<StatusBadge tone="warning">{researchDraft}</StatusBadge>}
+          children={
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              Position outcome mode
+              <select
+                aria-label="Binary position outcome mode"
+                value={researchDraft}
+                onChange={(event) => onResearchDraftChange(event.target.value as typeof researchDraft)}
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+              >
+                <option value="DEFAULT">Default</option>
+                <option value="NORMAL">Normal</option>
+                <option value="WIN">Win</option>
+                <option value="LOSS">Lose</option>
+              </select>
+            </label>
+          }
           submitLabel="Save setting"
           successMessage="Binary trade setting saved"
           onConfirm={(reason) =>

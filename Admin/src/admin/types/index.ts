@@ -444,10 +444,13 @@ export function mapBinaryPositionStatus(state: string): BinaryPosition["status"]
     (
       {
         active: "open",
+        open: "open",
         settling: "settling",
         settlement_delayed: "settling",
         win: "won",
+        won: "won",
         loss: "lost",
+        lost: "lost",
         error: "error",
         failed: "error",
       } satisfies Record<string, BinaryPosition["status"]>

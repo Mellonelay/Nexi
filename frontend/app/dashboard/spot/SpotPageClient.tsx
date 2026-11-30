@@ -94,9 +94,7 @@ function walletAmountLabel(state: WalletReadState, balance: ScopedBalance | unde
   if (state === 'UNAUTHENTICATED') return 'Verify wallet';
   if (state === 'LOADING') return 'Loading…';
   if (state === 'ERROR') return 'Balance unavailable';
-  if (state === 'STALE') return balance
-    ? `Balance may be out of date · ${balance[kind]} ${asset}`
-    : `Balance may be out of date · ${asset}`;
+  if (state === 'STALE') return 'Balance unavailable';
   return balance ? `${balance[kind]} ${asset}` : `Account balance unavailable · ${asset}`;
 }
 
@@ -545,29 +543,31 @@ function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartIn
 }
 
 function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, baseSymbol, quoteSymbol}: SpotWorkspaceProps) {
+  const visibleBids = bookStatus === 'LIVE' ? bids : [];
+  const visibleAsks = bookStatus === 'LIVE' ? asks : [];
   return (
             <section className={`nexi-depth-panel nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'BOOK' ? 'block' : 'hidden'}`} aria-labelledby="order-book-heading">
               <div className="flex items-center justify-between border-b border-white/5 px-4 py-3">
                 <div><h2 id="order-book-heading" className="font-semibold">Market depth</h2><p className="text-xs leading-4 text-[#8C8299]">Binance Spot reference data · not executable NEXI liquidity</p></div>
-                {bookStatus === 'LIVE' ? <span className="text-xs text-[#8C8299]">Live</span> : bookStatus === 'CONNECTION_LOST' ? <span className="text-xs text-amber-200">Updates paused · last received depth</span> : bookStatus === 'LOADING' ? <span className="text-xs text-[#8C8299]">Loading</span> : bookStatus === 'ERROR' ? <span className="text-xs text-[#8C8299]">Market depth unavailable</span> : bookStatus === 'UNAVAILABLE' ? <span className="text-xs text-amber-200">Unavailable</span> : null}
+                {bookStatus === 'LIVE' ? <span className="text-xs text-[#8C8299]">Live</span> : bookStatus === 'LOADING' ? <span className="text-xs text-[#8C8299]">Loading</span> : bookStatus === 'ERROR' || bookStatus === 'STALE' || bookStatus === 'CONNECTION_LOST' ? <span className="text-xs text-[#8C8299]">Market depth unavailable</span> : bookStatus === 'UNAVAILABLE' ? <span className="text-xs text-[#8C8299]">Unavailable</span> : null}
               </div>
               <div className="nexi-depth-grid grid min-w-0 text-xs">
                 <div className="min-w-0 p-3">
                   <div className="mb-2 flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs text-[#8C8299]"><span>Bid · {quoteSymbol}</span><span>Quantity {baseSymbol}</span></div>
-                  {bids.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive flex min-h-11 min-w-0 w-full flex-col justify-center rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5"><span className="min-w-0 break-words text-sm text-[#22D3A6]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
+                  {visibleBids.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive flex min-h-11 min-w-0 w-full flex-col justify-center rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5"><span className="min-w-0 break-words text-sm text-[#22D3A6]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
                 </div>
                 <div className="min-w-0 p-3">
                   <div className="mb-2 flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs text-[#8C8299]"><span>Ask · {quoteSymbol}</span><span>Quantity {baseSymbol}</span></div>
-                  {asks.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive flex min-h-11 min-w-0 w-full flex-col items-end justify-center rounded px-1 text-right font-mono tabular-nums hover:bg-rose-400/5"><span className="min-w-0 break-words text-sm text-[#FF5C7C]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
+                  {visibleAsks.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive flex min-h-11 min-w-0 w-full flex-col items-end justify-center rounded px-1 text-right font-mono tabular-nums hover:bg-rose-400/5"><span className="min-w-0 break-words text-sm text-[#FF5C7C]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
                 </div>
               </div>
-              {bids.length === 0 && asks.length === 0 && (
+              {visibleBids.length === 0 && visibleAsks.length === 0 && (
                 <p className="px-4 pb-6 text-center text-sm text-[#8C8299]">
                   {bookStatus === 'LOADING'
                     ? 'Loading the order book…'
                     : bookStatus === 'ERROR'
                       ? 'The order book could not be loaded.'
-                      : 'Reference depth is unavailable or unsupported for this symbol.'}
+                      : 'Current market depth is unavailable.'}
                 </p>
               )}
             </section>
@@ -576,7 +576,7 @@ function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, bas
 
 function streamStatusText(status: MarketConnectionStatus, liveLabel: string, lostLabel: string) {
   if (status === 'LIVE') return liveLabel;
-  if (status === 'STALE') return 'Recent trade data is delayed while the market updates.';
+  if (status === 'STALE') return 'Market updates are unavailable.';
   if (status === 'CONNECTION_LOST') return lostLabel;
   if (status === 'LOADING') return 'Loading';
   if (status === 'ERROR') return 'Recent trades unavailable';
@@ -586,7 +586,7 @@ function streamStatusText(status: MarketConnectionStatus, liveLabel: string, los
 function recentTradesEmptyText(status: MarketConnectionStatus) {
   if (status === 'LOADING') return 'Loading recent trades…';
   if (status === 'ERROR') return 'Recent trades could not be loaded. Retry when connected.';
-  if (status === 'STALE') return 'Recent reference trades are stale. Waiting for fresh data.';
+  if (status === 'STALE') return 'Market updates are unavailable. Waiting for a current update.';
   if (status === 'EMPTY') return 'No recent reference trades yet.';
   if (status === 'CONNECTION_LOST') return 'Market connection lost. Recent trades will resume after reconnecting.';
   if (status === 'UNAVAILABLE') return 'Reference trades are unavailable or unsupported for this symbol.';
@@ -594,7 +594,7 @@ function recentTradesEmptyText(status: MarketConnectionStatus) {
 }
 
 function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSymbol, quoteSymbol}: SpotWorkspaceProps) {
-  const statusText = streamStatusText(tradeStatus, 'Live market trades', 'Connection lost · showing last received trades');
+  const statusText = streamStatusText(tradeStatus, 'Live market trades', 'Market connection unavailable');
   const statusClass = tradeStatus === 'CONNECTION_LOST' || tradeStatus === 'STALE' ? 'text-xs text-amber-200' : 'text-xs text-[#8C8299]';
   return (
             <section className={`nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'TRADES' ? 'block' : 'hidden'}`} aria-labelledby="recent-trades-heading">
@@ -602,7 +602,7 @@ function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSym
                 <div className="min-w-0"><h2 id="recent-trades-heading" className="font-semibold">Recent trades</h2><p className="text-xs leading-4 text-[#8C8299]">Binance Spot reference trades</p></div>
                 {statusText && <span className={`${statusClass} shrink-0 text-right`}>{statusText}</span>}
               </div>
-              {marketTrades.length > 0
+              {tradeStatus === 'LIVE' && marketTrades.length > 0
                 ? <>
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1 border-b border-white/5 px-3 py-2 text-xs text-[#8C8299] sm:px-4"><span>Price ({quoteSymbol})</span><span>Amount ({baseSymbol})</span><span className="text-right">Time</span></div>
                     <div className="max-h-[min(calc(var(--nexi-available-height)*0.55),520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{formatMarketDecimal(trade.price)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-[54px] whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>
@@ -1308,7 +1308,7 @@ function SpotHeader({
           {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}
         </div>}
         {priceStatus !== 'LIVE' && priceStatus !== 'LOADING' && <div className="max-w-full text-right" role="status" aria-label="Market data status">
-          <p className={`text-xs font-semibold uppercase tracking-[0.08em] ${priceStatus === 'ERROR' ? 'text-[#FF9CB0]' : 'text-amber-200'}`}>{priceStatus === 'CLOSED' ? 'Market closed' : priceStatus === 'STALE' ? 'Price delayed' : priceStatus === 'ERROR' ? 'Market data unavailable' : 'Price unavailable'}</p>
+          <p className={`text-xs font-semibold uppercase tracking-[0.08em] ${priceStatus === 'ERROR' ? 'text-[#FF9CB0]' : 'text-amber-200'}`}>{priceStatus === 'CLOSED' ? 'Market closed' : priceStatus === 'STALE' ? 'Market data unavailable' : priceStatus === 'ERROR' ? 'Market data unavailable' : 'Price unavailable'}</p>
         </div>}
       </div>
       {priceStatus === 'LIVE' && (high !== null || low !== null || volume !== null) && <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-white/5 pt-2 text-xs leading-4">

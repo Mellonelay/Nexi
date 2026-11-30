@@ -7294,59 +7294,107 @@ export class D1FinancialCommandGateway {
       maxStake: command.maxStake,
       durations,
     };
+    const materializedRows = eligibleRows.map((current) => {
+      const setting = durations.find(
+        (duration) => duration.durationSeconds === Number(current.durationSeconds),
+      );
+      if (!setting)
+        throw new BadRequestException(
+          "No supported Binary configuration can be materialized",
+        );
+      return {
+        id: randomUUID(),
+        pair: String(current.pair),
+        durationSeconds: Number(current.durationSeconds),
+        payoutRate: String(setting.payoutRate),
+        lossRate: String(current.lossRate ?? "0"),
+        minStake: command.minStake,
+        maxStake: command.maxStake,
+        settlementDelaySeconds: Number(current.settlementDelaySeconds ?? 0),
+        version: Number(current.version ?? 0) + 1,
+        enabled: current.enabled ? 1 : 0,
+      };
+    });
+    if (materializedRows.length !== eligiblePairs.size * supported.length)
+      throw new BadRequestException(
+        "Active Binary pairs must each have all five supported configurations",
+      );
+    const materializedRowsJson = JSON.stringify(materializedRows);
     const auditId = randomUUID();
-    // Claim the operator-observed policy version under BEGIN IMMEDIATE.
-    // A stale writer returns no row; the guarded batch skips every dependent write.
-    const statements: D1BridgeBatchStatement[] = [{
-      sql: `INSERT INTO "SystemConfig" ("id","key","value","description","updatedAt")
-        SELECT ?,?,?,?,CURRENT_TIMESTAMP
-        WHERE ?=0 OR EXISTS (
-          SELECT 1 FROM "SystemConfig"
-          WHERE "key"=? AND json_valid("value")
-            AND CAST(json_extract("value",'$.version') AS INTEGER)=?
+    // The active pair set is rechecked inside the same BEGIN IMMEDIATE batch as the
+    // policy write. A changed set produces no first row, so dependent writes are skipped.
+    const statements: D1BridgeBatchStatement[] = [
+      {
+        sql: `WITH input AS (
+          SELECT value FROM json_each(?)
+        ),
+        requested AS (
+          SELECT DISTINCT json_extract(value, '$.pair') AS symbol FROM input
+        ),
+        active AS (
+          SELECT "symbol" FROM "MarketPair" WHERE "status"='ACTIVE'
+        ),
+        valid AS (
+          SELECT 1
+          WHERE (SELECT COUNT(*) FROM input)=?
+            AND (SELECT COUNT(*) FROM active)=?
+            AND (SELECT COUNT(*) FROM requested)=?
+            AND NOT EXISTS (SELECT "symbol" FROM active EXCEPT SELECT "symbol" FROM requested)
+            AND NOT EXISTS (SELECT "symbol" FROM requested EXCEPT SELECT "symbol" FROM active)
         )
+        INSERT INTO "SystemConfig" ("id","key","value","description","updatedAt")
+        SELECT ?,?,?,?,CURRENT_TIMESTAMP
+        WHERE EXISTS (SELECT 1 FROM valid)
+          AND (?=0 OR EXISTS (
+            SELECT 1 FROM "SystemConfig"
+            WHERE "key"=? AND json_valid("value")
+              AND CAST(json_extract("value",'$.version') AS INTEGER)=?
+          ))
         ON CONFLICT("key") DO UPDATE SET "value"=excluded."value","description"=excluded."description","updatedAt"=CURRENT_TIMESTAMP
         WHERE json_valid("SystemConfig"."value")
           AND CAST(json_extract("SystemConfig"."value",'$.version') AS INTEGER)=?
         RETURNING "key"`,
-      params: [
-        randomUUID(),
-        this.BINARY_GLOBAL_POLICY_KEY,
-        JSON.stringify(policy),
-        "Authoritative global Binary policy",
-        command.expectedVersion,
-        this.BINARY_GLOBAL_POLICY_KEY,
-        command.expectedVersion,
-        command.expectedVersion,
-      ],
-    }];
-    for (const current of eligibleRows) {
-      const setting = durations.find(
-        (d) => d.durationSeconds === Number(current.durationSeconds),
-      );
-      if (!setting) continue;
-      const version = Number(current.version ?? 0) + 1;
-      statements.push({
-        sql: `INSERT INTO "Gate2BinaryConfiguration" ("id","pair","durationSeconds","payoutRate","lossRate","minStake","maxStake","settlementDelaySeconds","version","enabled","createdAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "MarketPair" WHERE "symbol"=? AND "status"='ACTIVE')`,
         params: [
+          materializedRowsJson,
+          materializedRows.length,
+          eligiblePairs.size,
+          eligiblePairs.size,
           randomUUID(),
-          String(current.pair),
-          Number(current.durationSeconds),
-          String(setting.payoutRate),
-          String(current.lossRate ?? "0"),
-          command.minStake,
-          command.maxStake,
-          Number(current.settlementDelaySeconds ?? 0),
-          version,
-          current.enabled ? 1 : 0,
-          String(current.pair),
+          this.BINARY_GLOBAL_POLICY_KEY,
+          JSON.stringify(policy),
+          "Authoritative global Binary policy",
+          command.expectedVersion,
+          this.BINARY_GLOBAL_POLICY_KEY,
+          command.expectedVersion,
+          command.expectedVersion,
         ],
-      });
-    }
-    if (!statements.length)
-      throw new BadRequestException(
-        "No supported Binary configurations can be materialized",
-      );
+      },
+      {
+        sql: `WITH input AS (
+          SELECT value FROM json_each(?)
+        )
+        INSERT INTO "Gate2BinaryConfiguration" ("id","pair","durationSeconds","payoutRate","lossRate","minStake","maxStake","settlementDelaySeconds","version","enabled","createdAt","updatedAt")
+        SELECT
+          json_extract(input.value,'$.id'),
+          json_extract(input.value,'$.pair'),
+          CAST(json_extract(input.value,'$.durationSeconds') AS INTEGER),
+          json_extract(input.value,'$.payoutRate'),
+          json_extract(input.value,'$.lossRate'),
+          json_extract(input.value,'$.minStake'),
+          json_extract(input.value,'$.maxStake'),
+          CAST(json_extract(input.value,'$.settlementDelaySeconds') AS INTEGER),
+          CAST(json_extract(input.value,'$.version') AS INTEGER),
+          CAST(json_extract(input.value,'$.enabled') AS INTEGER),
+          CURRENT_TIMESTAMP,
+          CURRENT_TIMESTAMP
+        FROM input
+        WHERE EXISTS (
+          SELECT 1 FROM "MarketPair"
+          WHERE "symbol"=json_extract(input.value,'$.pair') AND "status"='ACTIVE'
+        )`,
+        params: [materializedRowsJson],
+      },
+    ];
     statements.push({
       sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)`,
       params: [
@@ -7380,11 +7428,10 @@ export class D1FinancialCommandGateway {
         code: "BINARY_GLOBAL_CONFIGURATION_STALE",
         message: "Binary global configuration changed; reload and review before saving",
       });
-    for (let index = 1; index < statements.length - 2; index++)
-      this.requireChanges(
-        result,
-        index,
-        "D1 Binary global config materialization",
+    const materializedChanges = Number(result.results[1]?.meta?.changes ?? 0);
+    if (materializedChanges !== materializedRows.length)
+      throw new BadRequestException(
+        "D1 Binary global config materialization did not apply all active rows",
       );
     return { ...policy, auditId, replayed: false };
   }

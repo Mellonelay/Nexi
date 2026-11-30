@@ -28,7 +28,6 @@ interface TradingChartProps {
   candles?: Candle[];
   status?: MarketDataStatus;
   candleLineageLabel?: string | null;
-  sandboxed?: boolean;
   showIndicatorControls?: boolean;
 }
 
@@ -58,9 +57,9 @@ const marketStateCopy: Record<
     "Loading market data",
     "The chart will appear shortly.",
   ],
-  CLOSED: ["Closed", "Showing the last available market history."],
-  STALE: ["Price updates delayed", "Showing the last available candles; updates may be delayed."],
-  CONNECTION_LOST: ["Reconnecting", "Showing the last available candles while the connection recovers."],
+  CLOSED: ["Closed", "Market data is unavailable."],
+  STALE: ["Market data unavailable", "Waiting for a current market update."],
+  CONNECTION_LOST: ["Reconnecting", "Waiting for the market connection to recover."],
   ERROR: ["Error", "The chart could not be loaded. Refresh the page to try again."],
 };
 
@@ -118,7 +117,6 @@ export default function TradingChart({
   candles = EMPTY_CANDLES,
   status = "UNAVAILABLE",
   candleLineageLabel = null,
-  sandboxed = false,
   showIndicatorControls = type === "spot",
 }: TradingChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
@@ -134,7 +132,9 @@ export default function TradingChart({
   const renderedKeyRef = useRef("");
   const renderedCandlesRef = useRef<Candle[]>([]);
   const responsiveHeight = "min-h-0";
+  const displayStatus = marketChartDisplayStatus(status);
   const chartCandles = useMemo(() => {
+    if (displayStatus !== "LIVE") return [];
     const unique = new Map<number, Candle>();
     for (const candle of candles) {
       const { time, open, high, low, close, volume } = candle;
@@ -145,7 +145,7 @@ export default function TradingChart({
       unique.set(time, candle);
     }
     return [...unique.values()].sort((left, right) => left.time - right.time).slice(-500);
-  }, [candles]);
+  }, [candles, displayStatus]);
   const metrics = useMemo(() => latestChartMetrics(chartCandles), [chartCandles]);
   const overlays = useMemo(() => ({
     ma20: simpleMovingAverage(chartCandles, 20).at(-1)?.value,
@@ -372,21 +372,19 @@ export default function TradingChart({
 
   const latest = metrics.latest;
   const macdHistogram = metrics.macd?.histogram ?? null;
-  const displayStatus = marketChartDisplayStatus(status);
   const stateCopy = displayStatus === "LIVE" ? null : marketStateCopy[displayStatus];
-  const blocksChart = candles.length === 0 && stateCopy;
+  const blocksChart = chartCandles.length === 0 && stateCopy;
   return (
     <div
       className={`nexi-trading-chart relative flex h-full w-full flex-col overflow-hidden rounded-lg ${responsiveHeight}`}
     >
-      {sandboxed && <div role="status" className="border-b border-amber-300/20 bg-amber-300/5 px-3 py-2 text-center text-xs font-semibold text-amber-100">Simulated research price data</div>}
-      {!sandboxed && candleLineageLabel && <div className="border-b border-sky-300/15 bg-sky-300/5 px-3 py-1 text-center text-xs font-medium text-sky-100" aria-label={candleLineageLabel}>{candleLineageLabel}</div>}
+      {candleLineageLabel && <div className="border-b border-sky-300/15 bg-sky-300/5 px-3 py-1 text-center text-xs font-medium text-sky-100" aria-label={candleLineageLabel}>{candleLineageLabel}</div>}
       <ChartMetricsRail latest={latest} rsi={metrics.rsi} macdHistogram={macdHistogram} activeIndicators={activeIndicators} overlays={overlays} />
       <div
         ref={chartContainerRef}
         className="min-h-0 w-full flex-1"
         role="img"
-        aria-label={`${sandboxed ? "Simulated research " : ""}${symbol} ${interval} candlestick chart with volume and technical overlays`}
+        aria-label={symbol + " " + interval + " candlestick chart with volume and technical overlays"}
       />
       {showIndicatorControls && <ChartIndicatorRail activeIndicators={activeIndicators} onToggle={toggleIndicator} />}
       <ChartStatusOverlay blocksChart={blocksChart} stateCopy={stateCopy} />

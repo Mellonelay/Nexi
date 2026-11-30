@@ -50,7 +50,13 @@ async function recoverPublicSession(rejectedAuthorization?: string) {
   if (token && `Bearer ${token}` !== rejectedAuthorization) return true;
   if (!refreshPromise || refreshGeneration !== generation) {
     refreshGeneration = generation;
-    refreshPromise = refreshClient.post<AuthSessionPayload>('/auth/refresh')
+    const rotateRefreshToken = () => refreshClient.post<AuthSessionPayload>('/auth/refresh');
+    // Refresh tokens rotate on every success. Serialize rotations across Public tabs,
+    // otherwise concurrent tabs can replay the old cookie and revoke the session family.
+    const refreshRequest = typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('nexi-public-auth-refresh', { mode: 'exclusive' }, rotateRefreshToken)
+      : rotateRefreshToken();
+    refreshPromise = refreshRequest
       .then((response) => {
         // An earlier refresh must never install credentials after account switch or logout.
         if (getSessionGeneration() !== generation || getAccessTokenPrincipalId() !== principal || getAccessToken() !== token) return false;

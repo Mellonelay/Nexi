@@ -90,9 +90,11 @@ test('chart controls follow the plot and Options keeps five config-driven durati
   assert.ok(chart.indexOf('ref={chartContainerRef}') < chart.indexOf('<ChartIndicatorRail activeIndicators={activeIndicators}'));
   assert.doesNotMatch(spot, /showIndicatorControls={false}/);
   assert.ok(chart.includes('showIndicatorControls = type === "spot"'));
-  assert.ok(chart.includes('STALE: ["Error", "Price updates are delayed. Showing the last available candles."]'));
-  assert.ok(chart.includes('CONNECTION_LOST: ["Error", "Price updates were interrupted. Showing the last available candles while we reconnect."]'));
-  assert.ok(chart.includes('const blocksChart = candles.length === 0 && stateCopy'));
+  assert.ok(chart.includes('STALE: ["Market data unavailable", "Waiting for a current market update."]'));
+  assert.ok(chart.includes('CONNECTION_LOST: ["Reconnecting", "Waiting for the market connection to recover."]'));
+  assert.ok(chart.includes('if (displayStatus !== "LIVE") return [];'), "non-live market data never renders old candles");
+  assert.doesNotMatch(chart, /Showing the last available candles/);
+  assert.ok(chart.includes('const blocksChart = chartCandles.length === 0 && stateCopy'));
   assert.doesNotMatch(chart, /<summary[^>]*>\s*Indicators/);
   assert.ok(binary.includes('repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr))'), 'Options duration choices reflow to fit narrow screens');
   assert.match(binary, /durationOptions\.map/);
@@ -102,9 +104,11 @@ test('chart controls follow the plot and Options keeps five config-driven durati
 
 test('wallet totals, action locks and shared sheets preserve source safety boundaries', () => {
   const wallet = read('dashboard/wallet/page.tsx');
-  assert.match(wallet, /state === 'LIVE' \|\| state === 'STALE' \? valuation\.total : 'UNAVAILABLE'/);
+  assert.match(wallet, /const balancesAvailable = state === 'LIVE' && valuation\.state === 'LIVE'/);
+  assert.match(wallet, /const total = balancesAvailable \? valuation\.total : '—'/);
+  assert.match(wallet, /payload: state !== 'LIVE' \? null/);
+  assert.doesNotMatch(wallet, /freshnessNotice|showing the last available/);
   assert.match(wallet, /actionsEnabled = authenticated && state === 'LIVE'/);
-  assert.match(wallet, /freshnessNotice && <p role="status"/);
   assert.doesNotMatch(wallet, /available \+ locked/);
   for (const name of ['Deposit', 'Withdraw', 'Transfer', 'Convert']) {
     const source = read('dashboard/wallet/components/' + name + 'Modal.tsx');

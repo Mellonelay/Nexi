@@ -4,12 +4,14 @@ import { D1FinancialCommandGateway } from "../../src/d1/d1-financial-command.gat
 describe("Binary global policy initialization", () => {
   let db: Database.Database;
   let gateway: D1FinancialCommandGateway;
+  let guardedBatchSizes: number[];
   const durations = [30, 60, 180, 280, 420];
   const payoutRates = [0.4, 0.55, 0.65, 0.75, 0.85];
   const pairs = Array.from({ length: 53 }, (_, index) => `ASSET${String(index + 1).padStart(3, "0")}USDT`);
 
   beforeEach(() => {
     db = new Database(":memory:");
+    guardedBatchSizes = [];
     db.exec(`
       CREATE TABLE Gate2BinaryConfiguration (
         id TEXT PRIMARY KEY, pair TEXT NOT NULL, durationSeconds INTEGER NOT NULL,
@@ -72,8 +74,10 @@ describe("Binary global policy initialization", () => {
             meta: { changes: db.prepare(statement.sql).run(...statement.params).changes },
           })),
         })).immediate(),
-      batchGuardedByFirstRow: async (statements: Array<{ sql: string; params: unknown[] }>) =>
-        db.transaction(() => {
+      batchGuardedByFirstRow: async (statements: Array<{ sql: string; params: unknown[] }>) => {
+        if (statements.length > 28) throw new Error("Local SQLite batch limit is 28 statements");
+        guardedBatchSizes.push(statements.length);
+        return db.transaction(() => {
           const results: Array<{ success: boolean; results: unknown[]; meta: { changes: number } }> = [];
           for (const [index, statement] of statements.entries()) {
             const prepared = db.prepare(statement.sql);
@@ -88,7 +92,8 @@ describe("Binary global policy initialization", () => {
             }
           }
           return { results };
-        }).immediate(),
+        }).immediate();
+      },
     };
     gateway = new D1FinancialCommandGateway(bridge as any);
   });
@@ -144,6 +149,7 @@ describe("Binary global policy initialization", () => {
       }),
     );
     expect(saved.auditId).toEqual(expect.any(String));
+    expect(guardedBatchSizes[0]).toBe(4);
     await expect(
       gateway.updateBinaryGlobalConfiguration(input),
     ).resolves.toEqual({ ...saved, replayed: true });
@@ -235,11 +241,11 @@ describe("Binary global policy initialization", () => {
     });
   });
 
-  it("rolls back all 268 statements on a late outbox failure at 53-pair scale", async () => {
+  it("rolls back the four-statement 53-pair batch on a late outbox failure", async () => {
     db.exec(`CREATE TRIGGER reject_binary_config_outbox BEFORE INSERT ON EventOutbox
-      WHEN NEW.eventType='BINARY_GLOBAL_CONFIGURATION_UPDATED'
       BEGIN SELECT RAISE(ABORT, 'injected outbox failure'); END;`);
-    await expect(gateway.updateBinaryGlobalConfiguration(command("global-rollback-268"))).rejects.toThrow();
+    await expect(gateway.updateBinaryGlobalConfiguration(command("global-rollback-bulk"))).rejects.toThrow();
+    expect(guardedBatchSizes).toEqual([4]);
     expect(db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get()).toEqual({ n: 53 * durations.length + 3 * durations.length });
     expect(db.prepare("SELECT COUNT(DISTINCT version) AS n FROM Gate2BinaryConfiguration").get()).toEqual({ n: 1 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM AdminAuditLog").get()).toEqual({ n: 0 });

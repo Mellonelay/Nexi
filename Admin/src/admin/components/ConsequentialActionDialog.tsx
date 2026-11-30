@@ -31,6 +31,7 @@ export interface ConsequentialActionDialogProps {
   permission: Permission;
   currentState: ReactNode;
   proposedState: ReactNode;
+  children?: ReactNode;
   destructive?: boolean;
   productionConfirmText?: string;
   submitLabel?: string;
@@ -59,6 +60,7 @@ export function ConsequentialActionDialog({
   permission,
   currentState,
   proposedState,
+  children,
   destructive,
   productionConfirmText,
   submitLabel = "Confirm",
@@ -171,6 +173,8 @@ export function ConsequentialActionDialog({
               </div>
             </div>
           </div>
+
+          {children ? <div className="flex flex-col gap-3">{children}</div> : null}
 
           {!authorized ? (
             <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">

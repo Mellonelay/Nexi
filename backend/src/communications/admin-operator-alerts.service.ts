@@ -137,11 +137,11 @@ export class AdminOperatorAlertsService {
 
   private async disabled(userId: string): Promise<Category[]> {
     const rows = await this.prisma.$queryRawUnsafe<Array<{ disabledCategories: string }>>('SELECT "disabledCategories" FROM "AdminOperatorAlertPreference" WHERE "adminId"=?', userId);
-    if (!rows.length) return ["TRADING"];
+    if (!rows.length) return [];
     try {
       const value: unknown = JSON.parse(rows[0].disabledCategories);
-      return Array.isArray(value) ? value.filter((item): item is Category => CATEGORIES.includes(item)) : ["TRADING"];
-    } catch { return ["TRADING"]; }
+      return Array.isArray(value) ? value.filter((item): item is Category => CATEGORIES.includes(item)) : [];
+    } catch { return []; }
   }
 
   private href(category: Category, type: string, id: string) {

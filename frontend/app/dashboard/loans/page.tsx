@@ -136,11 +136,11 @@ export default function LoansPage() {
 
   const plansQuery = useQuery(loanPlansQueryOptions());
   const loansQuery = useQuery(loanRecordsQueryOptions(userId, sessionChecked && backendConfigured && Boolean(userId)));
-  const plans = plansQuery.data ?? [];
   const loansDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(loansQuery.error));
-  const loans = loansDenied ? [] : loansQuery.data ?? [];
   const plansState = loanReadState(plansQuery.data, plansQuery.isPending, plansQuery.isError, plansQuery.isFetching, plansQuery.isStale);
   const state: LoadState = !sessionChecked ? 'LOADING' : !backendConfigured || !userId ? 'UNAVAILABLE' : loansDenied ? 'ERROR' : loanReadState(loansQuery.data, loansQuery.isPending, loansQuery.isError, loansQuery.isFetching, loansQuery.isStale);
+  const plans = plansState === 'LIVE' ? plansQuery.data ?? [] : [];
+  const loans = !loansDenied && state === 'LIVE' ? loansQuery.data ?? [] : [];
 
   const load = async () => {
     await Promise.all([plansQuery.refetch(), ...(backendConfigured && userId ? [loansQuery.refetch()] : [])]);
@@ -409,8 +409,8 @@ export default function LoansPage() {
       <section className="mx-auto min-w-0 max-w-7xl space-y-3 sm:space-y-4">
         <section className="grid min-w-0 gap-2 sm:gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))" }} aria-label="Loan summary">
           <Metric label="Eligibility" value="Not assessed" hint="Applications are reviewed before approval" />
-          <Metric label="Products" value={['LIVE', 'STALE'].includes(plansState) ? authoritativeValue(plans.length) : '—'} hint="Available products" />
-          <Metric label="Active loans" value={['LIVE', 'STALE'].includes(state) ? authoritativeValue(activeLoans.length) : '—'} hint="Includes overdue records" />
+          <Metric label="Products" value={plansState === 'LIVE' ? authoritativeValue(plans.length) : '—'} hint="Available products" />
+          <Metric label="Active loans" value={state === 'LIVE' ? authoritativeValue(activeLoans.length) : '—'} hint="Includes overdue records" />
           <Metric label="Next repayment" value={nextDue} hint="Available due date" />
         </section>
 
@@ -473,9 +473,9 @@ function LoanProductsPanel({ plans, plansState }: { plans: LoanPlan[]; plansStat
       />
       {plansState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading loan products" />}
       {plansState === 'ERROR' && <DataStatePanel state="ERROR" title="Loan plans are unavailable" message="Loan products could not be loaded." />}
-      {plansState === 'STALE' && <p role="status" className="mb-3 text-xs text-amber-200">Showing the last available loan products; refresh is needed to confirm current terms.</p>}
-      {(plansState === 'LIVE' || plansState === 'STALE') && plans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No active loan products" message="No active loan products are available." />}
-      {(plansState === 'LIVE' || plansState === 'STALE') && plans.length > 0 && (
+      {plansState === 'STALE' && <DataStatePanel state="ERROR" title="Loan products unavailable" message="Current loan terms could not be confirmed. Refresh to try again." />}
+      {(plansState === 'LIVE') && plans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No active loan products" message="No active loan products are available." />}
+      {(plansState === 'LIVE') && plans.length > 0 && (
         <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))" }}>
           {plans.map((plan) => (
             <article key={String(plan.id)} className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4">
@@ -507,9 +507,9 @@ function LoanHistoryPanel({ state, loans, backendConfigured }: { state: LoadStat
         />
       )}
       {state === 'ERROR' && <DataStatePanel state="ERROR" title="Loan history unavailable" />}
-      {state === 'STALE' && <p role="status" className="mb-3 text-xs text-amber-200">Showing the last confirmed loan history; refresh is needed to confirm current records.</p>}
-      {(state === 'LIVE' || state === 'STALE') && loans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No loan history yet" message="Loan activity will appear here when available." />}
-      {(state === 'LIVE' || state === 'STALE') && loans.length > 0 && <div className="space-y-3">{loans.map((loan) => <LoanRecordCard key={loanKey(loan)} loan={loan} />)}</div>}
+      {state === 'STALE' && <DataStatePanel state="ERROR" title="Loan history unavailable" message="Current loan records could not be confirmed. Refresh to try again." />}
+      {(state === 'LIVE') && loans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No loan history yet" message="Loan activity will appear here when available." />}
+      {(state === 'LIVE') && loans.length > 0 && <div className="space-y-3">{loans.map((loan) => <LoanRecordCard key={loanKey(loan)} loan={loan} />)}</div>}
     </Panel>
   );
 }
