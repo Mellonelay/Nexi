@@ -1,16 +1,22 @@
-# NEXI — active engineering queue
+# NEXI — active release and acceptance queue
 
-**Current authority:** 30 Nov 2026 Final Corrective Closure; see [current state](../NEXI_CURRENT_STATE.md), [plan](plan.md) and [final evidence](evidence/NEXI_FINAL_FRAMEWORK_SOURCE_CLOSURE_20261130.md). The owner authorized consolidated verification; the former source-only testing prohibition is superseded. Use actual Git HEAD and revision-matched development graph.
+Current authority: owner directive NEXI WORK — Final Integrated Release & Original Product Acceptance, corrected by the 30 Nov UI terminology instruction. Completed FC/FI source, dependency, framework and recorded verification campaigns remain closed; do not restart them. Current Public baseline is clean main at b9d192f24be7e7b7e9d53efac3d4ca6094d0f3c7, retaining the three local Public commits listed in tasks/plan.md. The interruption introduced no edits; the reviewed working diff was empty.
 
 ## Active execution sequence
 
-- [x] Align canonical Backend/Admin/Public dependency manifests and locks with their owners; prepare required compatible packages and native generation tools (FI01).
-- [x] Complete the outstanding demonstrated source integrations across the FC/FI work together; preserve earlier source and focused evidence.
-- [x] Review the integrated source delta, reconcile operation/API evidence and record the dependency/security limitations.
-- [x] Create the reviewed local checkpoint and refresh/read back the development graph at that exact revision; external Graphify and MCPC receipt recorded.
+- [x] Reconcile the terminology correction: preserve the approved Public UI baseline and do not restore earlier removed technical labels or invent new customer-facing language.
+- [x] Removed the four unapproved provenance copy blocks from the Options PositionList and ResultDialog; retained internal provenance fields, result data, accounting behavior and layout. Wallet Activity renders no provenance label. No replacement copy was introduced; focused source contract passed 8/8.
+- [ ] Owner wording decision: determine whether a material customer disclosure is required for the designated test profile and, only if needed, approve concise wording for Options position/result. No wording is proposed.
+- [ ] Finish one reviewed integrated source/task/evidence checkpoint; preserve existing compatible verification and avoid repeated broad diagnostics.
+- [ ] Refresh only the development Graphify once at the final committed checkpoint; verify revision, manifest, graph hash, structure and MCPC readback. Preserve the deployment-reference graph.
+- [ ] Recover the established source-staging/binding procedure for the canonical `/srv` build roots. Project-context search and live wrapper/release-note review found build commands but no exact current staging invocation; current `/srv` source copies predate b9. Do not build stale source or invent a deployment method.
+- [ ] Run the owner-authorized coordinated builds in order: Backend → Admin → Public, using existing dependency stores and the verified Webpack/standalone Public workflow once the exact source/output binding is established.
+- [ ] Publish through normal fast-forward using engineering account mellonelay1999; preserve concurrent remote work and coordinate build-triggering CI.
+- [ ] Prepare reviewed artifacts and recovery state; activate/deploy only within the current release authorization, apply only a required reviewed migration through its canonical mechanism, and verify service/routing/release identity.
+- [ ] Complete the original Admin Options global configuration save and the designated Public 60s/55% natural-settlement journey before unrelated acceptance.
+- [ ] Reconcile remaining authorized 18 journeys, 7 overlays and original 113 criteria with revision-bound evidence.
 
-Consolidated verification is complete for this candidate: Backend isolated tests 837/837, Public tests 100/100, Admin focused regressions 35/35, Backend/Admin/Public TypeScript checks pass, generated OpenAPI declarations match, Postman static contract 1/1, and Prisma validate/generate pass. Production builds, migrations, service start, browser acceptance, financial writes and deployment remain prohibited. The owner authorized a normal fast-forward Git push with build-triggering workflows suppressed. The reviewed history was successfully published as engineering account mellonelay1999; git ls-remote verified 741cf72e13811984a0dfc1dbf593adb0f5fea933. popsql[bot] subsequently advanced main to ec32b05c3fe18a7a02f389ebaffcba24646fa4e7; its migration index change is preserved locally via fast-forward. Final documentation reconciliation is being committed and published normally.
-
+Preserved verification: Backend 837/837; Public 100/100 plus the later 182/182 UI closure; focused Admin 35/35; Postman 1/1; Ledger correction 61/61; recorded application typechecks and Prisma/API declaration checks. These are historical proof at their recorded source revisions, not proof of the current integrated build, deployment, runtime or browser behavior. Existing Public security limitations remain recorded; no security-clearance claim.
 ## FC/FI coverage
 
 | ID | Source disposition | Remaining proof boundary |
@@ -48,4 +54,4 @@ Historical Backend-wide Jest receipt (136 suites/819 tests) is not current candi
 - [x] Consolidate duplicate SQLite Ledger statement construction through the existing transaction builder; focused D1 gateway verification passed 61/61.
 - [x] Refresh development Graphify for the changed financial source and verify its revision, hashes, endpoints, and MCPC statistics.
 - [x] Commit the focused correction and assessment record locally.
-- [ ] Publish the reviewed history through normal fast-forward at 741cf72e13811984a0dfc1dbf593adb0f5fea933 and verify it with git ls-remote; preserve the subsequent popsql[bot] migration-index update by fast-forwarding local main to ec32b05c3fe18a7a02f389ebaffcba24646fa4e7. The final record update is documented in this follow-up commit.
+- [x] Reconciled the former stale publication record against the current b9d192f checkpoint; the three Public commits remain unpublished pending the current authorized final release sequence.

@@ -1,4 +1,23 @@
-# NEXI - current source, verification and release checkpoint
+# NEXI — current source, release and acceptance state
+
+## Active continuation — 30 Nov 2026
+
+Source base: `b9d192f24be7e7b7e9d53efac3d4ca6094d0f3c7`. Preserve local commits `e333be9`, `52bd7fb`, and `b9d192f`; last verified remote main is `54bf1a3ef594bf318e637bf766ec81de24b0b5c9`. They remain present and unpublished. The integrated candidate consists of the scoped Public copy correction and its task/evidence reconciliation; no reset or broad revert occurred.
+
+The b9 Options `PositionList` and `ResultDialog` rendered four customer-facing provenance labels despite the existing source assertion requiring those labels to remain hidden. Only those four JSX blocks were removed. The underlying metadata, accounting behavior, chart feed, result data, UI geometry and other approved design remain. Wallet Activity renders no provenance labels. No replacement copy was added. The focused Binary contract passed 8/8 and `git diff --check` passed. If a material disclosure is required for the designated internal test profile, its exact approved wording remains an owner decision.
+
+Prior applicable receipts remain revision-bound: Backend 837/837; Public 100/100 plus later UI closure 182/182; Admin 35/35; Postman 1/1; subsequent Ledger correction 61/61; recorded typechecks, Prisma and API declaration checks. Do not repeat completed broad diagnostics absent invalidation.
+
+At task entry the three application services were observed inactive and masked; no activation or deployment has occurred in this task. Existing canonical dependency stores are present under `/srv/nexi/{backend,admin,public}/shared/node_modules`. Development Graphify is stale at `5394d111`; refresh once after the final committed checkpoint and preserve the separate deployment-reference graph (recorded SHA-256 `8ba3a8ceca9157c5ec1307517c4075d4fa6897bda17749286314ee1cd4e98112`).
+
+Build recovery: the current canonical `/srv` source copies predate b9. `/usr/local/bin/nexi-run` selects workspace source and dependency stores; it does not stage sources into canonical build roots. Project-context search, host wrapper inspection, and retained release records reveal canonical build commands but no exact current source-staging/binding command. Do not build stale copies or invent a staging method. Recover the established binding before Backend → Admin → Public builds.
+
+Original acceptance remains the failed Admin global Options configuration save (268 SQL statements against a Local SQLite batch cap of 28; all 265 configurations retained 85%). Required payouts are 30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%; preserve current minimum/maximum, enabled states, loss rates and delays. After authorized release, complete actual Admin UI save/persistence and Public API/rendered propagation, then the designated Public 60s/55% natural-settlement journey. Do not force the outcome or use real funds, direct balance changes, external transfers or withdrawals. Continue remaining authorized acceptance only afterward.
+
+Detailed terminology correction: `tasks/evidence/NEXI_FINAL_PUBLIC_TERMINOLOGY_RECONCILIATION_20261130.md`. Full preserved historical checkpoint follows.
+
+## Historical checkpoint retained from the prior committed state
+
 
 **Reconciled:** 30 Nov 2026 (Myanmar). Verified corrective candidate at entry: 5c0e4e21d15077e9094ee72cbf0c843e441ffce4; the advanced assessment added one focused Ledger statement-builder correction. The assessment source commit is 5394d111103a9a7a1626f33302c222ad148228e5 and the development Graphify refresh/readback is complete. The history was published by normal fast-forward using the authenticated engineering-user GitHub CLI context. A subsequent popsql[bot] migration-index commit was preserved by local fast-forward; local and remote main verified at ec32b05c3fe18a7a02f389ebaffcba24646fa4e7 before final documentation reconciliation. See the assessment receipt.
 

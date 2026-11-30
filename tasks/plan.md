@@ -1,4 +1,20 @@
-# NEXI — coordinated FC/FI engineering closure
+# NEXI — active release and acceptance plan
+
+## Current owner-authorized sequence — 30 Nov 2026
+
+1. Preserve source base `b9d192f24be7e7b7e9d53efac3d4ca6094d0f3c7` and the three retained local commits `e333be9`, `52bd7fb`, `b9d192f`. The latest terminology correction removed four unapproved customer-facing provenance JSX blocks from Options position/result while preserving internal metadata, accounting, layout and all other approved UI. Focused contract: 8/8 passed. No replacement wording is authorized; record any necessary disclosure as a separate owner decision.
+2. Finish this source/task/evidence checkpoint, commit locally, refresh the development graph once against that exact commit, verify its manifest/hash/structure/MCPC readback, preserve the separate deployment-reference graph, and publish normally by fast-forward as `mellonelay1999`.
+3. Before building, recover the established binding from the final checkout to canonical build roots. Current `/srv` source copies predate b9. `nexi-run` uses workspace source and shared dependencies but performs no source staging. Project context and retained release evidence contain build commands but no exact current staging invocation; do not build stale source or invent a deployment method.
+4. Once source/output binding is established, run the authorized coordinated build sequence Backend → Admin → Public with existing dependency stores and Webpack/standalone Public preparation. Resolve only causal build failures; preserve Sentry major deferral and assess other advisories proportionately.
+5. Prepare reviewed artifacts/recovery state; perform the authorized controlled release and only any required reviewed migration through its canonical protected path. Verify service health, queue lifecycle, routing, exact release identity and relevant logs.
+6. Complete the original Admin Options global configuration journey: 30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%, preserving existing limits, enabled flags, loss rates and delays. Verify all 53 instruments and 265 configurations, versioning and Public propagation through the actual UI/API.
+7. Complete the designated Public 60s/55% position using the authorized internal account and explicitly authorized nonwithdrawable funds, with natural settlement. A natural LOSS is valid. Verify reservation, balance readbacks, Admin ongoing/history, Wallet/Activity, ledger and realtime versus polling evidence. No real-money action, withdrawal, external transfer, direct balance modification or forced outcome.
+8. Then reconcile remaining authorized 18 journeys, 7 overlays and original 113 cases with revision-bound evidence.
+
+Reuse historical verification only where source and environment still match: Backend 837/837, Public 100/100 plus 182/182 UI closure, Admin 35/35, Postman 1/1, Ledger 61/61, typechecks, Prisma and API declarations. No broad reruns without contradictory evidence.
+
+## Historical FC/FI plan (preserved from the existing task record)
+
 
 ## Historical 30 Nov 2026 source campaign progress (superseded by the corrective closure authority above)
 
