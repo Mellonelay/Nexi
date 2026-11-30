@@ -26,7 +26,10 @@ function useVisibleViewportHeight() {
         root.style.removeProperty('--nexi-visible-viewport-height');
         return;
       }
-      root.style.setProperty('--nexi-visible-viewport-height', `${Math.round(viewport.height)}px`);
+      const height = String(Math.round(viewport.height)) + 'px';
+      if (root.style.getPropertyValue('--nexi-visible-viewport-height') !== height) {
+        root.style.setProperty('--nexi-visible-viewport-height', height);
+      }
     };
 
     updateViewportHeight();

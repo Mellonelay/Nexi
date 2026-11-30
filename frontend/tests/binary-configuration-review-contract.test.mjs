@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const source = readFileSync(new URL('../app/dashboard/binary/page.tsx', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../app/dashboard/binary/BinaryPageClient.tsx', import.meta.url), 'utf8');
 const walletQueries = readFileSync(new URL('../app/lib/wallet-queries.ts', import.meta.url), 'utf8');
 
 test('Binary submission is bound to the reviewed configuration version', () => {

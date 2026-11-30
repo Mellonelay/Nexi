@@ -12,6 +12,41 @@
 
 :root {
   color-scheme: dark;
+  --nexi-available-height: min(100dvh, var(--nexi-visible-viewport-height, 100dvh));
+  --nexi-dock-clearance: var(--nexi-dock-rendered-height, calc(var(--nexi-mobile-dock-height) + var(--nexi-safe-bottom)));
+  --nexi-overlay-clearance: calc(var(--nexi-dock-clearance) + 4px);
+  --nexi-overlay-height: max(0px, calc(var(--nexi-available-height) - var(--nexi-overlay-clearance)));
+  --nexi-page-gutter: 0.75rem;
+  --nexi-page-padding-top: 0.75rem;
+  --nexi-page-padding-bottom: 1rem;
+  --nexi-page-heading-size: clamp(1.25rem, 5.6vw, 1.875rem);
+  --nexi-balance-size: clamp(1.25rem, 4.8vw, 1.75rem);
+  --nexi-section-heading-size: clamp(1rem, 2.6vw, 1.25rem);
+  --nexi-body-size: 0.875rem;
+  --nexi-label-size: 0.75rem;
+  --nexi-financial-size: 0.875rem;
+  --nexi-touch-target: max(var(--nexi-control-height), 2.75rem);
+  --nexi-panel-padding: 0.75rem;
+  --nexi-panel-padding-spacious: 1rem;
+  --nexi-section-gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --nexi-page-gutter: 1.5rem;
+    --nexi-page-padding-top: 1.25rem;
+    --nexi-page-padding-bottom: 1.5rem;
+    --nexi-panel-padding: 1.25rem;
+    --nexi-panel-padding-spacious: 1.5rem;
+    --nexi-section-gap: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --nexi-page-gutter: 2rem;
+    --nexi-dock-clearance: 0px;
+    --nexi-overlay-clearance: 0px;
+  }
 }
 
 body {
@@ -71,7 +106,20 @@ body {
 
 @layer components {
   .nexi-dashboard-shell {
-    height: min(100dvh, var(--nexi-visible-viewport-height, 100dvh));
+    height: var(--nexi-available-height);
+  }
+
+  .nexi-dashboard-content {
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+
+  .nexi-page-content {
+    padding-inline: var(--nexi-page-gutter);
+    padding-block: var(--nexi-page-padding-top) var(--nexi-page-padding-bottom);
+  }
+
+  .nexi-primary-scroll {
+    scroll-padding-block-end: 1rem;
   }
 
   .nexi-safe-area-header {
@@ -753,8 +801,17 @@ body {
     transform-origin: left center;
   }
 
+  .nexi-financial-value {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
   .nexi-input {
-    min-height: var(--nexi-control-height);
+    min-height: var(--nexi-touch-target);
+    min-inline-size: 0;
+    max-inline-size: 100%;
     font-size: 1rem;
     width: 100%;
     border: 1px solid var(--nexi-border-raised);
@@ -774,7 +831,7 @@ body {
 
   .nexi-safe-page {
     scroll-padding-bottom: calc(
-      var(--nexi-mobile-dock-height) + var(--nexi-safe-bottom) + 28px
+      var(--nexi-dock-clearance) + 1.75rem
     );
   }
 
@@ -807,72 +864,35 @@ body {
   }
 }
 
-/* Quotes owns its mobile header and active-pair composition. */
-@media (max-width: 767px) {
-  .nexi-dashboard-toolbar {
-    display: contents;
-  }
-  .nexi-dashboard-toolbar button {
-    position: absolute;
-    top: 6px;
-    right: 12px;
-    z-index: 1;
-  }
-  .nexi-dashboard-search {
-    margin-top: 56px;
-  }
-  .nexi-dashboard-hero {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 8px;
-  }
-  .nexi-dashboard-title {
-    font-size: 1.5rem;
-    line-height: 1.1;
-    white-space: normal;
-  }
-  .nexi-dashboard-hero > div {
-    padding-top: 0;
-    padding-right: 52px;
-  }
-  .nexi-dashboard-hero .nexi-active-pair {
-    width: 100%;
-    padding: 6px;
-  }
-  .nexi-dashboard-hero .nexi-active-pair button:first-child {
-    min-height: 44px;
-  }
-  /* Keep the supported favorite action operable on phone widths. */
+/* Quotes adapt to the actual available page width, not the viewport. */
+.nexi-quotes-content { container: nexi-quotes / inline-size; }
+.nexi-dashboard-hero > div { flex: 1 1 11rem; min-inline-size: 0; }
+.nexi-dashboard-title { font-size: clamp(1.5rem, 5.6cqi, 3rem); }
+.nexi-dashboard-hero .nexi-active-pair {
+  flex: 1 1 14rem;
+  max-inline-size: min(100%, 22rem);
 }
-
-@media (min-width: 500px) and (max-width: 767px) {
-  .nexi-dashboard-hero {
-    grid-template-columns: minmax(0, 1fr) 220px;
-  }
-  .nexi-dashboard-toolbar button {
-    right: 240px;
-  }
+.nexi-quotes-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
 }
-
-@media (min-width: 500px) and (max-width: 767px) and (max-height: 400px) {
-  .nexi-dashboard-hero {
-    margin-top: 4px;
-  }
-  .nexi-dashboard-hero .nexi-active-pair {
-    padding: 4px;
-  }
-  .nexi-dashboard-hero ~ .nexi-tabs-shell {
-    margin-top: 2px;
-  }
-  .nexi-dashboard-hero ~ section .nexi-market-row {
-    align-items: start;
-  }
+.nexi-quotes-grid.nexi-market-row {
+  min-block-size: calc(var(--nexi-row-height-market) + .75rem);
 }
+.nexi-quotes-desktop-cell { display: none; }
+@container nexi-quotes (min-width: 54rem) {
+  .nexi-dashboard-search { align-self: flex-end; inline-size: min(100%, 27rem); }
+  .nexi-quotes-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(6rem, .7fr) minmax(0, .82fr) minmax(0, .72fr) minmax(0, .72fr);
+    gap: .75rem;
+    padding-inline: 1rem;
+  }
+  .nexi-quotes-grid.nexi-market-row { min-block-size: 4.875rem; border-radius: var(--nexi-radius-md); }
+  .nexi-quotes-mobile-cell { display: none; }
+  .nexi-quotes-desktop-cell { display: block; }
+}
+.nexi-quotes-grid svg { max-inline-size: 100%; max-block-size: 100%; }
 
 @media (max-height: 700px) and (max-width: 767px) {
-  :root {
-    --nexi-mobile-dock-height: 64px;
-  }
-
   .nexi-bottom-nav {
     border-radius: 16px;
   }
@@ -988,15 +1008,34 @@ body {
 /* Wallet in-app browsers shrink the visible area during text entry.
    Keep the focused form usable rather than reserving space for a hidden dock. */
 @media (max-width: 1023px) {
-  .nexi-modal-viewport {
-    max-height: max(0px, calc(var(--nexi-visible-viewport-height, 100dvh) - 76px - env(safe-area-inset-bottom)));
+  :root.nexi-input-focused {
+    --nexi-dock-clearance: 0px;
+    --nexi-overlay-clearance: var(--nexi-safe-bottom);
   }
   :root.nexi-input-focused .nexi-mobile-dock-wrap {
     display: none;
   }
-  :root.nexi-input-focused .nexi-modal-viewport {
-    bottom: 0;
-    max-height: var(--nexi-visible-viewport-height, 100dvh);
+}
+
+/* Portal bounds and actual navigation clearance share a single height owner. */
+.nexi-modal-viewport {
+  height: var(--nexi-overlay-height);
+  max-height: var(--nexi-overlay-height);
+}
+.nexi-modal-frame {
+  padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
+  padding-top: max(0.5rem, var(--nexi-safe-top));
+}
+.nexi-drawer {
+  height: var(--nexi-overlay-height);
+  max-height: var(--nexi-overlay-height);
+  padding-top: max(1rem, var(--nexi-safe-top));
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+}
+@media (min-width: 640px) {
+  .nexi-modal-frame {
+    padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+    padding-top: max(1rem, var(--nexi-safe-top));
   }
 }
 
@@ -1011,7 +1050,7 @@ body {
 
 /* A single responsive owner keeps trading chart frames in sync with viewport overrides. */
 .nexi-trading-page {
-  --nexi-trading-chart-height: clamp(13rem, 36dvh, 18rem);
+  --nexi-trading-chart-height: clamp(13rem, calc(var(--nexi-available-height) * 0.36), 18rem);
 }
 .nexi-trading-page .nexi-trading-plot-shell,
 .nexi-trading-page .nexi-options-chart-frame {
@@ -1019,12 +1058,12 @@ body {
 }
 @media (min-width: 640px) {
   .nexi-trading-page {
-    --nexi-trading-chart-height: 420px;
+    --nexi-trading-chart-height: clamp(13rem, calc(var(--nexi-available-height) * 0.52), 420px);
   }
 }
 @media (min-width: 1280px) {
   .nexi-trading-page {
-    --nexi-trading-chart-height: 500px;
+    --nexi-trading-chart-height: clamp(15rem, calc(var(--nexi-available-height) * 0.6), 500px);
   }
 }
 
@@ -1087,7 +1126,7 @@ body {
     min-width: 44px;
   }
   .nexi-trading-page {
-    --nexi-trading-chart-height: 220px;
+    --nexi-trading-chart-height: clamp(10rem, calc(var(--nexi-available-height) * 0.62), 220px);
   }
   .nexi-trading-page .nexi-options-chart-frame .nexi-trading-chart,
   .nexi-trading-page .nexi-options-chart-frame .nexi-trading-plot-shell {
@@ -1107,24 +1146,83 @@ body {
   }
 }
 
-@media (min-width: 460px) and (max-width: 539px) and (max-height: 500px) and (orientation: landscape) {
-  .nexi-trading-page {
-    grid-template-columns: minmax(0, 1fr) 120px;
-  }
-}
-
-@media (min-width: 540px) and (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
-  .nexi-trading-page {
-    grid-template-columns: minmax(0, 1fr) 160px;
-  }
-}
-
 /* Wallet-browser chrome can leave little vertical room in portrait mode. */
 @media (max-width: 767px) and (max-height: 650px) and (orientation: portrait) {
   .nexi-trading-page {
-    --nexi-trading-chart-height: clamp(180px, 38dvh, 220px);
+    --nexi-trading-chart-height: clamp(180px, calc(var(--nexi-available-height) * 0.38), 220px);
   }
   .nexi-trading-page .nexi-trading-chart-card {
     min-height: 0;
   }
+}
+
+/* Trading composition follows the available workspace rather than the device name.
+   Keep a chart-first reading order; a ticket may share the row only when both fit. */
+.nexi-trading-page {
+  container-type: inline-size;
+  container-name: nexi-trading;
+}
+.nexi-trading-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container nexi-trading (min-width: 64rem) {
+  .nexi-trading-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 25rem);
+    align-items: start;
+  }
+}
+
+/* All Spot pane visibility and order decisions share the workspace's actual width. */
+.nexi-spot-market { display: contents; }
+.nexi-spot-reference-area { grid-template-columns: minmax(0, 1fr); }
+.nexi-depth-panel { container-type: inline-size; container-name: nexi-depth; }
+.nexi-depth-grid { grid-template-columns: minmax(0, 1fr); }
+.nexi-depth-grid > :first-child { border-bottom: 1px solid rgb(255 255 255 / 0.05); }
+@container nexi-depth (min-width: 24rem) {
+  .nexi-depth-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nexi-depth-grid > :first-child {
+    border-bottom: 0;
+    border-inline-end: 1px solid rgb(255 255 255 / 0.05);
+  }
+}
+@container nexi-trading (min-width: 64rem) {
+  .nexi-spot-market {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .nexi-spot-market > * { order: 0; }
+  .nexi-spot-market .nexi-spot-panel { display: block; }
+  .nexi-spot-market .nexi-spot-mobile-switch { display: none; }
+  .nexi-spot-market .nexi-spot-reference-area {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+  .nexi-spot-ticket { order: 0; position: sticky; top: 1rem; }
+  .nexi-options-ticket {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 1rem;
+  }
+  .nexi-options-history { grid-column: 1; }
+}
+
+.nexi-ticket-container {
+  container-type: inline-size;
+  container-name: nexi-ticket;
+}
+.nexi-ticket-field { grid-template-columns: minmax(0, 1fr); }
+@container nexi-ticket (min-width: 22rem) {
+  .nexi-ticket-field {
+    grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+.nexi-market-heading :is(p, span) { overflow-wrap: anywhere; }
+
+/* Detail panels respond to dashboard content width, not outer window width. */
+.nexi-dashboard-content { container-type: inline-size; container-name: nexi-content; }
+@container nexi-content (min-width: 54rem) {
+  .nexi-detail-columns { grid-template-columns: minmax(0, 1fr) minmax(20rem, .72fr); }
 }

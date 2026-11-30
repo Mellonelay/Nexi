@@ -48,15 +48,31 @@
   font-size: 0.6875rem;
   white-space: nowrap;
 }
-@media (min-width: 1024px) {
+.assetContainer {
+  container-type: inline-size;
+  container-name: wallet-assets;
+}
+.assetHeader { display: none; }
+@container wallet-assets (min-width: 40rem) {
+  .assetHeader,
+  .assetRow {
+    grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+  }
+  .assetHeader { display: grid; }
   .assetRow {
     grid-template-areas: "asset available locked total";
-    grid-template-columns: minmax(0, 1fr) repeat(3, minmax(7rem, auto));
     align-items: center;
+    padding-inline: 1rem;
   }
+  .assetLabel { display: none; }
   .assetAvailable,
   .assetLocked,
-  .assetTotal {
-    text-align: right;
+  .assetTotal { text-align: right; }
+  .assetTotal > div { justify-content: flex-end; }
+}
+@container wallet-assets (max-width: 17rem) {
+  .assetRow {
+    grid-template-areas: "asset asset" "total total" "available locked";
   }
+  .assetTotal { text-align: start; }
 }

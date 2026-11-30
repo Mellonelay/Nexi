@@ -11,16 +11,16 @@ export const surfaceVariants = cva(
         row: 'nexi-market-row border-[var(--nexi-border-subtle)]',
       },
       radius: {
-        compact: 'rounded-lg',
-        control: 'rounded-xl',
-        panel: 'rounded-2xl',
-        sheet: 'rounded-[20px]',
+        compact: 'rounded-[var(--nexi-radius-xs)]',
+        control: 'rounded-[var(--nexi-radius-sm)]',
+        panel: 'rounded-[var(--nexi-radius-md)]',
+        sheet: 'rounded-[var(--nexi-radius-lg)]',
       },
       padding: {
         none: '',
         compact: 'p-3',
-        default: 'p-3 sm:p-5',
-        spacious: 'p-5 sm:p-6',
+        default: 'p-[var(--nexi-panel-padding)]',
+        spacious: 'p-[var(--nexi-panel-padding-spacious)]',
       },
     },
     defaultVariants: { tier: 'raised', radius: 'panel', padding: 'default' },
@@ -28,7 +28,7 @@ export const surfaceVariants = cva(
 );
 
 export const controlVariants = cva(
-  'nexi-interactive nexi-ripple inline-flex min-h-[44px] items-center justify-center font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)] disabled:pointer-events-none disabled:opacity-40',
+  'nexi-interactive nexi-ripple inline-flex min-h-[var(--nexi-touch-target)] min-w-0 max-w-full items-center justify-center whitespace-normal break-words font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)] disabled:pointer-events-none disabled:opacity-40',
   {
     variants: {
       intent: {
@@ -39,9 +39,9 @@ export const controlVariants = cva(
         danger: 'border border-rose-300/25 bg-rose-400/10 text-[var(--nexi-negative-soft)]',
       },
       size: {
-        compact: 'min-h-[44px] rounded-lg px-3 text-xs',
-        default: 'rounded-xl px-4 text-sm',
-        icon: 'h-[44px] w-[44px] rounded-xl p-0',
+        compact: 'rounded-[var(--nexi-radius-xs)] px-3 text-[length:var(--nexi-label-size)]',
+        default: 'rounded-[var(--nexi-radius-sm)] px-4 text-[length:var(--nexi-body-size)]',
+        icon: 'h-[var(--nexi-touch-target)] w-[var(--nexi-touch-target)] shrink-0 rounded-[var(--nexi-radius-sm)] p-0',
       },
       selected: {
         true: 'ring-1 ring-inset ring-violet-300/30 shadow-[0_0_24px_rgba(139,92,246,.16)]',

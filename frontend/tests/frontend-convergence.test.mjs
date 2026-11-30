@@ -69,7 +69,7 @@ test('Options fail closed without both configured stake limits', () => {
   assert.equal(binaryOrderReady({ ...input, optionsAccountActive: false, minimumAmount: 5, maximumAmount: 20 }), false);
   assert.equal(binaryOrderReady({ ...input, optionsAvailableBalance: 0, minimumAmount: 5, maximumAmount: 20 }), false);
   assert.equal(binaryOrderReady({ ...input, optionsAvailableBalance: 9.99, minimumAmount: 5, maximumAmount: 20 }), false);
-  assert.doesNotMatch(read('dashboard/binary/page.tsx'), /raw > 1 \? raw \/ 100/);
+  assert.doesNotMatch(read('dashboard/binary/BinaryPageClient.tsx'), /raw > 1 \? raw \/ 100/);
 });
 
 test('chart recreation and pair changes discard rendered history from the prior chart', () => {
@@ -85,8 +85,8 @@ test('chart recreation and pair changes discard rendered history from the prior 
 
 test('chart controls follow the plot and Options keeps five config-driven duration boxes', () => {
   const chart = read('components/TradingChart.tsx');
-  const spot = read('dashboard/spot/page.tsx');
-  const binary = read('dashboard/binary/page.tsx');
+  const spot = read('dashboard/spot/SpotPageClient.tsx');
+  const binary = read('dashboard/binary/BinaryPageClient.tsx');
   assert.ok(chart.indexOf('ref={chartContainerRef}') < chart.indexOf('<ChartIndicatorRail activeIndicators={activeIndicators}'));
   assert.doesNotMatch(spot, /showIndicatorControls={false}/);
   assert.ok(chart.includes('showIndicatorControls = type === "spot"'));
@@ -113,9 +113,11 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   }
   assert.match(read('components/ModalSurface.tsx'), /@radix-ui\/react-dialog/);
   assert.match(read('components/ModalSurface.tsx'), /onCloseAutoFocus/);
-  assert.match(read('components/ModalSurface.tsx'), /76px\+env\(safe-area-inset-bottom\)/);
-  assert.match(read('dashboard/spot/page.tsx'), /socket.on\('disconnect', handleConnectionLoss\)/);
-  assert.match(read('dashboard/spot/page.tsx'), /socket.off\('disconnect', handleConnectionLoss\)/);
+  assert.match(read('components/ModalSurface.tsx'), /nexi-modal-viewport/);
+  assert.match(read('components/BottomNav.tsx'), /--nexi-dock-rendered-height/);
+  assert.match(read('globals.css'), /--nexi-overlay-height: max\(0px, calc\(var\(--nexi-available-height\) - var\(--nexi-overlay-clearance\)\)\)/);
+  assert.match(read('dashboard/spot/SpotPageClient.tsx'), /socket.on\('disconnect', handleConnectionLoss\)/);
+  assert.match(read('dashboard/spot/SpotPageClient.tsx'), /socket.off\('disconnect', handleConnectionLoss\)/);
   assert.match(read('components/BottomNav.tsx'), /grid-cols-5/);
 });
 
@@ -175,7 +177,7 @@ test('market discovery and realtime catalog have one shared provider owner', () 
 
 test('public financial and market copy does not expose implementation-authority jargon', () => {
   const publicSources = [
-    read('dashboard/spot/page.tsx'),
+    read('dashboard/spot/SpotPageClient.tsx'),
     read('dashboard/wallet/page.tsx'),
     read('dashboard/asset/[symbol]/page.tsx'),
   ].join('\n');
@@ -186,7 +188,7 @@ test('public financial and market copy does not expose implementation-authority 
 });
 
 test('Options funding journey preserves intent and preselects the safe wallet transfer', () => {
-  const binary = read('dashboard/binary/page.tsx');
+  const binary = read('dashboard/binary/BinaryPageClient.tsx');
   const wallet = read('dashboard/wallet/page.tsx');
   const transfer = read('dashboard/wallet/components/TransferModal.tsx');
   assert.match(binary, /from: 'options', symbol: normalizedPair, stake: amount, duration: String\(duration\), side: direction/);
@@ -205,7 +207,7 @@ test('Options funding journey preserves intent and preselects the safe wallet tr
 
 
 test('Options restores an existing cookie session before showing a sign-in prompt', () => {
-  const binary = read('dashboard/binary/page.tsx');
+  const binary = read('dashboard/binary/BinaryPageClient.tsx');
   assert.match(binary, /recoverPublicSession\(\)/);
   assert.match(binary, /sessionChecked/);
   assert.match(binary, /Checking trading session/);
@@ -224,11 +226,27 @@ test('Settings uses client navigation for internal support links and determinist
 
 
 test('Options navigation never clears principal-scoped positions without reloading them', () => {
-  const source = read('dashboard/binary/page.tsx');
+  const source = read('dashboard/binary/BinaryPageClient.tsx');
   const routeEffect = source.split('chartPairRef.current = normalizedPair;', 2)[1].split('}, [normalizedPair, searchParams]);', 1)[0];
   assert.doesNotMatch(routeEffect, /setActivePositions\(\[\]\)/);
   assert.doesNotMatch(routeEffect, /setHistory\(\[\]\)/);
   assert.match(source, /if \(previousUserId\.current !== next \|\| previousGeneration\.current !== generation\)/);
   assert.match(source, /setActivePositions\(\[\]\)/);
   assert.match(source, /setHistory\(\[\]\)/);
+});
+
+test('trading route shells and failure boundaries preserve native App Router structure', () => {
+  const shell = read('components/TradingRouteShell.tsx');
+  assert.match(shell, /nexi-trading-page/);
+  assert.match(read('dashboard/(trading)/layout.tsx'), /<TradingRouteShell>/);
+  assert.doesNotMatch(shell, /use client/);
+  for (const [route, client] of [['spot', 'SpotPageClient'], ['binary', 'BinaryPageClient']]) {
+    assert.doesNotMatch(read('dashboard/(trading)/' + route + '/page.tsx'), /use client/);
+    assert.match(read('dashboard/(trading)/' + route + '/page.tsx'), /<Suspense/);
+    assert.match(read('dashboard/(trading)/' + route + '/loading.tsx'), /TradingWorkspaceLoading/);
+    assert.match(read('dashboard/(trading)/' + route + '/error.tsx'), /TradingWorkspaceError/);
+    assert.equal(existsSync(new URL('../app/dashboard/' + route + '/page.tsx', import.meta.url)), false);
+    assert.match(read('dashboard/' + route + '/' + client + '.tsx'), /use client/);
+  }
+  assert.match(read('components/TradingWorkspaceError.tsx'), /verify its status before submitting another/);
 });

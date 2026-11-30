@@ -2,10 +2,11 @@
 
 import { ArrowLeft } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { isSafeNexiRoute, previousSafeRoute } from '../lib/nexi-navigation';
 
 const HISTORY_KEY = 'nexi:dashboard-route-history';
+let restoreRoute: string | null = null;
 
 function readHistory() {
   try {
@@ -33,6 +34,69 @@ export function RouteHistoryTracker() {
   const searchParams = useSearchParams();
   const search = searchParams.toString();
   const route = currentRoute(pathname, search);
+
+  const previousPath = useRef<string | null>(null);
+  const positions = useRef(new Map<string, number>());
+
+  useEffect(() => {
+    const onPop = () => {
+      restoreRoute = currentRoute(window.location.pathname, window.location.search.slice(1));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useLayoutEffect(() => {
+    const main = document.getElementById('nexi-primary-scroll');
+    if (!main) return;
+    const path = pathname;
+    const changed = previousPath.current !== null && previousPath.current !== path;
+    const returning = restoreRoute === route;
+    if (returning) restoreRoute = null;
+    const target = returning ? positions.current.get(path) ?? 0 : 0;
+    previousPath.current = path;
+    let frame = 0;
+    let observer: ResizeObserver | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      if (timer !== undefined) clearTimeout(timer);
+    };
+    const save = () => {
+      const entries = positions.current;
+      entries.delete(path);
+      entries.set(path, main.scrollTop);
+      if (entries.size > 20) entries.delete(entries.keys().next().value!);
+    };
+    if (changed || returning) {
+      const apply = () => {
+        main.scrollTop = target;
+        if (main.scrollTop >= target - 1) stop();
+      };
+      frame = requestAnimationFrame(apply);
+      if (returning && target > 0 && typeof ResizeObserver !== 'undefined') {
+        const content = main.querySelector('.nexi-dashboard-content');
+        if (content) {
+          observer = new ResizeObserver(apply);
+          observer.observe(content);
+          timer = setTimeout(stop, 1500);
+        }
+      }
+    }
+    main.addEventListener('scroll', save, { passive: true });
+    // Do not fight intentional user input while a route is loading.
+    main.addEventListener('pointerdown', stop);
+    main.addEventListener('wheel', stop, { passive: true });
+    main.addEventListener('keydown', stop);
+    return () => {
+      stop();
+      main.removeEventListener('scroll', save);
+      main.removeEventListener('pointerdown', stop);
+      main.removeEventListener('wheel', stop);
+      main.removeEventListener('keydown', stop);
+    };
+  }, [pathname, route]);
 
   useEffect(() => {
     if (!isSafeNexiRoute(route)) return;
@@ -73,7 +137,8 @@ export default function SafeBackButton({
     }
     const result = previousSafeRoute(readHistory(), route, fallback);
     writeHistory(result.history);
-    router.replace(result.target);
+    restoreRoute = result.target;
+    router.replace(result.target, { scroll: false });
   };
 
   return (

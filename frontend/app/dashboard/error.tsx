@@ -5,7 +5,7 @@ export default function DashboardError({ reset }: { error: Error & { digest?: st
     <div className="flex min-h-[40vh] items-center justify-center bg-[#050508] px-6 text-center text-[#F5F7FB]">
       <div role="alert" className="max-w-md rounded-xl border border-[#FF5C7C]/30 bg-[#171022] p-6">
         <h2 className="text-base font-semibold">Workspace temporarily unavailable</h2>
-        <p className="mt-2 text-sm text-[#C3BBD0]">Your account and market data were not changed. Try this section again.</p>
+        <p className="mt-2 text-sm text-[#C3BBD0]">This section could not be displayed. If you submitted a financial action, check its status before retrying.</p>
         <button
           type="button"
           onClick={() => reset()}

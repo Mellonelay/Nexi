@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { BarChart3, Coins, Home, LineChart, Wallet } from "lucide-react";
 import { useLocale } from "../state/LocaleProvider";
@@ -28,6 +29,27 @@ const navTargets = navItems.map((item) => item.href);
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const dockRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const dock = dockRef.current;
+    if (!dock) return;
+    const root = document.documentElement;
+    const measure = () => {
+      const height = String(Math.ceil(dock.getBoundingClientRect().height)) + "px";
+      if (root.style.getPropertyValue("--nexi-dock-rendered-height") !== height) {
+        root.style.setProperty("--nexi-dock-rendered-height", height);
+      }
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(dock);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty("--nexi-dock-rendered-height");
+    };
+  }, []);
   const authenticated = hasAuthSession();
   const { t } = useLocale();
   const configuredTargets = usePublicNavigation("bottom", navTargets);
@@ -37,8 +59,9 @@ export default function BottomNav() {
 
   return (
     <nav
+      ref={dockRef}
       aria-label={t("primary")}
-      className="nexi-mobile-dock-wrap relative z-50 shrink-0 px-3 pb-[calc(4px+env(safe-area-inset-bottom))] pt-1 lg:hidden"
+      className="nexi-mobile-dock-wrap relative z-50 shrink-0 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[calc(4px+env(safe-area-inset-bottom))] pt-1 lg:hidden"
     >
       <div className="nexi-bottom-nav mx-auto grid min-h-[64px] max-w-[420px] grid-cols-5 items-center rounded-[18px] border px-1">
         {configuredItems.map((item) => {

@@ -7,8 +7,8 @@ ROOT=Path(__file__).resolve().parent.parent
 KERNEL=Path('/home/mellonelay1999/.local/share/sentinelx-vm-kernel/sx_kernel.py')
 GRAPH=ROOT/'graphify-out/graph.json'
 DOMAINS={
- 'binary':('Binary terminal settlement, Public/Admin status','backend::src_binary_binary_service_binaryservice',['backend/src/binary/binary.service.ts','backend/src/binary/binary-settlement.scheduler.ts','frontend/app/dashboard/binary/page.tsx']),
- 'margin':('Margin CLOSING, re-entry and durable settlement','backend::src_spot_margin_service_marginservice',['backend/src/spot/margin.service.ts','frontend/app/dashboard/spot/page.tsx']),
+ 'binary':('Binary terminal settlement, Public/Admin status','backend::src_binary_binary_service_binaryservice',['backend/src/binary/binary.service.ts','backend/src/binary/binary-settlement.scheduler.ts','frontend/app/dashboard/binary/BinaryPageClient.tsx']),
+ 'margin':('Margin CLOSING, re-entry and durable settlement','backend::src_spot_margin_service_marginservice',['backend/src/spot/margin.service.ts','frontend/app/dashboard/spot/SpotPageClient.tsx']),
  'spot':('Spot cancellation, fill and market readback','backend::src_spot_spot_service_spotservice',['backend/src/spot/spot.service.ts','backend/src/d1/d1-financial-command.gateway.ts']),
  'wallet':('Wallet account/catalog capability semantics',None,['frontend/app/dashboard/wallet/page.tsx','backend/src/wallet/wallet.service.ts']),
  'convert':('Convert receipt and quote-expiry recovery',None,['backend/src/financial/financial-operations.service.ts']),

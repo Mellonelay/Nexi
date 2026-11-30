@@ -122,7 +122,7 @@ test('Mining logout cancels and removes only the previous principal query scope'
 });
 
 test('binary clears private snapshots when the wallet principal changes', () => {
-  const source = ts.createSourceFile('binary.tsx', readFileSync(new URL('../app/dashboard/binary/page.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile('binary.tsx', readFileSync(new URL('../app/dashboard/binary/BinaryPageClient.tsx', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let sync;
   function visit(node) {
     if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'sync') sync = node.initializer.getText(source);

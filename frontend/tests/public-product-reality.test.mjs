@@ -10,9 +10,9 @@ test('realtime subscriptions own their cleanup handlers', () => {
 
   assert.match(notifications, /socket\.off\(["']connect["'], handleConnect\)/);
   assert.match(market, /socket\??\.off\("connect", handleConnect\)/);
-  assert.match(read('app/dashboard/binary/page.tsx'), /submissionLock\.current/);
-  assert.match(read('app/dashboard/spot/page.tsx'), /orderSubmissionLock\.current/);
-  assert.match(read('app/dashboard/spot/page.tsx'), /marginSubmissionLock\.current = false/);
+  assert.match(read('app/dashboard/binary/BinaryPageClient.tsx'), /submissionLock\.current/);
+  assert.match(read('app/dashboard/spot/SpotPageClient.tsx'), /orderSubmissionLock\.current/);
+  assert.match(read('app/dashboard/spot/SpotPageClient.tsx'), /marginSubmissionLock\.current = false/);
 });
 
 test('mobile controls expose names to assistive technology', () => {
@@ -70,7 +70,7 @@ test('public geometry keeps touch targets stable and critical labels reflow unde
   const variants = read('app/components/nexi-variants.ts');
   const selector = read('app/components/SymbolSelector.tsx');
   const asset = read('app/dashboard/asset/[symbol]/page.tsx');
-  const binary = read('app/dashboard/binary/page.tsx');
+  const binary = read('app/dashboard/binary/BinaryPageClient.tsx');
   const wallet = read('app/dashboard/wallet/page.tsx');
 
   assert.match(header, /h-\[44px\] w-\[44px\]/);
@@ -79,6 +79,6 @@ test('public geometry keeps touch targets stable and critical labels reflow unde
   assert.match(wallet, /Search assets[\s\S]*min-h-\[44px\]/);
   assert.match(selector, /span className="min-w-0 whitespace-normal break-words text-left leading-tight"/);
   assert.match(asset, /h1 className="break-words text-xl[^\n]*sm:text-2xl/);
-  assert.match(binary, /id="binary-heading"[\s\S]{0,160}text-\[clamp\(1\.25rem,5\.6vw,1\.5rem\)\]/);
+  assert.match(binary, /id="binary-heading"[\s\S]{0,160}text-\[length:min\(var\(--nexi-page-heading-size\),1\.5rem\)\]/);
   assert.match(asset, /grid-cols-\[repeat\(auto-fit,minmax\(min\(100%,7rem\),1fr\)\)\]/);
 });

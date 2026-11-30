@@ -375,7 +375,7 @@ export default function MessagesPage() {
   const canSend = Boolean(userId && conversationId && state === 'READY' && !sending && !uploading && !unknownMessageKey && (draft.trim() || attachments.length));
 
   return (
-    <main className="mx-auto flex h-[max(14rem,calc(var(--nexi-visible-viewport-height,100dvh)-9rem))] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--nexi-border-raised)] bg-[var(--nexi-surface-deep)] shadow-[var(--nexi-shadow-panel)]">
+    <section className="mx-auto flex h-full min-h-[14rem] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--nexi-border-raised)] bg-[var(--nexi-surface-deep)] shadow-[var(--nexi-shadow-panel)]">
       <header className="flex min-h-14 min-w-0 items-center gap-2 border-b border-[#2B2037] px-3 py-2 sm:min-h-16 sm:gap-3 sm:px-4 sm:py-3">
         <button type="button" onClick={() => setHistoryOpen(true)} aria-label="Open message history" aria-haspopup="dialog" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"><NexiLogoMark compact /></button>
         <div className="min-w-0 flex-1">
@@ -436,7 +436,7 @@ export default function MessagesPage() {
           </ol> : <p className="py-6 text-sm text-[#8C8299]">Saved messages will appear here.</p>}
         </aside>
       </ModalSurface>
-    </main>
+    </section>
   );
 }
 

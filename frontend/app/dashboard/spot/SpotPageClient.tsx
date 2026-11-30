@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Wallet } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import TradingChartLoading from '../../components/TradingChartLoading';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ModalSurface from '../../components/ModalSurface';
 import SafeBackButton from '../../components/SafeBackButton';
@@ -46,7 +47,7 @@ import {
 
 const RealtimeTradingChart = dynamic(() => import('../../components/RealtimeTradingChart'), {
   ssr: false,
-  loading: () => <div className="min-h-[180px] animate-pulse rounded-2xl bg-[#0B0711] md:min-h-[300px]" />,
+  loading: TradingChartLoading,
 });
 
 type OrderBookRow = { id?: string; price: string; amount: string };
@@ -508,7 +509,7 @@ type SpotWorkspaceProps = {
 function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed, mobileMarketPanel, setMobileMarketPanel}: SpotWorkspaceProps) {
   return (
     <>
-          <div className="nexi-trading-heading order-1 hidden min-w-0 flex-wrap items-end justify-between gap-3 md:flex xl:order-none">
+          <div className="nexi-trading-heading order-1 hidden min-w-0 flex-wrap items-end justify-between gap-3 md:flex">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A78BFA]">Spot trading</p>
               <h1 id="spot-market-heading" className="mt-1 text-2xl font-semibold">{displayPair}</h1>
@@ -517,7 +518,7 @@ function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartIn
             </div>
           </div>
 
-          <div className={`nexi-trading-chart-card nexi-station-card order-2 min-h-[210px] min-w-0 overflow-hidden rounded-xl sm:rounded-2xl xl:block md:min-h-[360px] xl:order-none xl:min-h-[430px] ${mobileMarketPanel === 'CHART' ? 'block' : 'hidden'}`}>
+          <div className={`nexi-spot-panel nexi-trading-chart-card nexi-station-card order-2 min-w-0 overflow-hidden rounded-xl sm:rounded-2xl ${mobileMarketPanel === 'CHART' ? 'block' : 'hidden'}`}>
             <div className="nexi-trading-intervals flex min-w-0 items-center gap-2 border-b border-white/5 px-3 py-2">
               <div className="nexi-scroll-rail flex min-w-0 flex-1 items-center justify-between gap-1 overflow-x-auto" role="group" aria-label="Chart interval">
                 {CHART_INTERVALS.map((value) => (
@@ -530,7 +531,7 @@ function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartIn
             </div>
           </div>
 
-          <div className="order-3 grid min-w-0 grid-cols-3 border-b border-violet-300/20 xl:hidden" role="group" aria-label="Mobile market view">
+          <div className="nexi-spot-mobile-switch order-3 grid min-w-0 grid-cols-3 border-b border-violet-300/20" role="group" aria-label="Mobile market view">
             {([
               ['CHART', 'Chart'],
               ['BOOK', 'Order book'],
@@ -545,13 +546,13 @@ function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartIn
 
 function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, baseSymbol, quoteSymbol}: SpotWorkspaceProps) {
   return (
-            <section className={`nexi-station-card min-w-0 overflow-hidden rounded-2xl xl:block ${mobileMarketPanel === 'BOOK' ? 'block' : 'hidden'}`} aria-labelledby="order-book-heading">
+            <section className={`nexi-depth-panel nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'BOOK' ? 'block' : 'hidden'}`} aria-labelledby="order-book-heading">
               <div className="flex items-center justify-between border-b border-white/5 px-4 py-3">
                 <div><h2 id="order-book-heading" className="font-semibold">Market depth</h2><p className="text-xs leading-4 text-[#8C8299]">Binance Spot reference data · not executable NEXI liquidity</p></div>
                 {bookStatus === 'LIVE' ? <span className="text-xs text-[#8C8299]">Live</span> : bookStatus === 'CONNECTION_LOST' ? <span className="text-xs text-amber-200">Updates paused · last received depth</span> : bookStatus === 'LOADING' ? <span className="text-xs text-[#8C8299]">Loading</span> : bookStatus === 'ERROR' ? <span className="text-xs text-[#8C8299]">Market depth unavailable</span> : bookStatus === 'UNAVAILABLE' ? <span className="text-xs text-amber-200">Unavailable</span> : null}
               </div>
-              <div className="grid min-w-0 grid-cols-1 text-xs min-[430px]:grid-cols-2">
-                <div className="min-w-0 border-b border-white/5 p-3 min-[430px]:border-b-0 min-[430px]:border-r">
+              <div className="nexi-depth-grid grid min-w-0 text-xs">
+                <div className="min-w-0 p-3">
                   <div className="mb-2 flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs text-[#8C8299]"><span>Bid · {quoteSymbol}</span><span>Quantity {baseSymbol}</span></div>
                   {bids.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive flex min-h-11 min-w-0 w-full flex-col justify-center rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5"><span className="min-w-0 break-words text-sm text-[#22D3A6]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
                 </div>
@@ -596,7 +597,7 @@ function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSym
   const statusText = streamStatusText(tradeStatus, 'Live market trades', 'Connection lost · showing last received trades');
   const statusClass = tradeStatus === 'CONNECTION_LOST' || tradeStatus === 'STALE' ? 'text-xs text-amber-200' : 'text-xs text-[#8C8299]';
   return (
-            <section className={`nexi-station-card min-w-0 overflow-hidden rounded-2xl xl:block ${mobileMarketPanel === 'TRADES' ? 'block' : 'hidden'}`} aria-labelledby="recent-trades-heading">
+            <section className={`nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'TRADES' ? 'block' : 'hidden'}`} aria-labelledby="recent-trades-heading">
               <div className="flex items-center justify-between gap-2 border-b border-white/5 px-3 py-3 sm:px-4">
                 <div className="min-w-0"><h2 id="recent-trades-heading" className="font-semibold">Recent trades</h2><p className="text-xs leading-4 text-[#8C8299]">Binance Spot reference trades</p></div>
                 {statusText && <span className={`${statusClass} shrink-0 text-right`}>{statusText}</span>}
@@ -604,7 +605,7 @@ function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSym
               {marketTrades.length > 0
                 ? <>
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1 border-b border-white/5 px-3 py-2 text-xs text-[#8C8299] sm:px-4"><span>Price ({quoteSymbol})</span><span>Amount ({baseSymbol})</span><span className="text-right">Time</span></div>
-                    <div className="max-h-[min(55vh,520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{formatMarketDecimal(trade.price)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-[54px] whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>
+                    <div className="max-h-[min(calc(var(--nexi-available-height)*0.55),520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{formatMarketDecimal(trade.price)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-[54px] whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>
                   </>
                 : <div className="flex min-h-52 items-center justify-center p-6 text-center text-sm text-[#8C8299]" role="status">{recentTradesEmptyText(tradeStatus)}</div>}
             </section>
@@ -613,7 +614,7 @@ function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSym
 
 function SpotReferenceArea(props: SpotWorkspaceProps) {
   return (
-    <div className="order-4 grid min-w-0 gap-4 lg:grid-cols-2 xl:order-none">
+    <div className={`nexi-spot-reference-area order-4 min-w-0 gap-4 ${props.mobileMarketPanel === 'CHART' ? 'hidden' : 'grid'}`}>
       <SpotOrderBook {...props} />
       <SpotRecentTrades {...props} />
     </div>
@@ -622,7 +623,7 @@ function SpotReferenceArea(props: SpotWorkspaceProps) {
 
 function SpotActivityArea({historyTab, setHistoryTab, historyRows, historyStatus, displayPair, onCancelOrder, cancellingOrderId, cancelFeedback, unknownSpotCancelOrderId, recheckSpotCancel}: SpotWorkspaceProps) {
   return (
-          <section className="nexi-station-card order-6 min-w-0 rounded-2xl xl:order-none" aria-label="Spot activity">
+          <section className="nexi-station-card order-6 min-w-0 rounded-2xl" aria-label="Spot activity">
             <div className="grid min-w-0 grid-cols-3 border-b border-white/5" role="group" aria-label="Spot activity">
               {([
                 ['OPEN', 'Open', 'Open orders'],
@@ -666,7 +667,7 @@ function SpotActivityArea({historyTab, setHistoryTab, historyRows, historyStatus
 
 function SpotMarketArea(props: SpotWorkspaceProps) {
   return (
-    <section className="contents xl:block xl:space-y-4" aria-labelledby="spot-market-heading">
+    <section className="nexi-spot-market" aria-labelledby="spot-market-heading">
       <SpotChartArea {...props} />
       <SpotReferenceArea {...props} />
       <SpotActivityArea {...props} />
@@ -676,7 +677,7 @@ function SpotMarketArea(props: SpotWorkspaceProps) {
 
 function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPrice, stopPrice, setStopPrice, amount, setAmount, baseSymbol, tpSlState, configureTpSl, tp, setTp, sl, setSl, total, orderState, feedback, reviewReady, ready, unknownSpotIntentKey, recheckUnknownSpotOrder, availableBalance, openReview}: SpotWorkspaceProps) {
   return (
-        <aside className="nexi-station-card order-5 h-fit min-w-0 overflow-hidden rounded-xl p-3 sm:rounded-2xl sm:p-5 xl:sticky xl:top-20 xl:order-none" aria-labelledby="spot-ticket-heading">
+        <aside className="nexi-spot-ticket nexi-ticket-container nexi-station-card order-5 h-fit min-w-0 overflow-hidden rounded-xl p-3 sm:rounded-2xl sm:p-5" aria-labelledby="spot-ticket-heading">
           <div className="hidden items-start justify-between gap-3 sm:flex">
             <div><p className="text-xs font-semibold uppercase tracking-[.12em] text-[#48C0CC]">Execution ticket</p><h2 id="spot-ticket-heading" className="mt-1 text-xl font-semibold gradient-text">Place a Spot order</h2></div>
             <Wallet className="mt-1 h-5 w-5 shrink-0 text-[#A995FF]" aria-hidden="true" />
@@ -689,14 +690,14 @@ function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPric
           </div>
 
           <div className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5" data-testid="spot-inputs">
-            <label className="grid min-w-0 grid-cols-1 gap-1 text-xs text-[#C3BBD0] min-[430px]:grid-cols-[auto_minmax(0,1fr)] min-[430px]:items-center sm:block"><span>Price (USDT)</span>
-              <input type="number" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} disabled={orderType === 'MARKET'} placeholder={orderType === 'MARKET' ? 'Market price' : '—'} className="min-h-11 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono outline-none focus:border-[#8B5CF6] sm:mt-1" />
+            <label className="nexi-ticket-field grid min-w-0 gap-1 text-xs text-[#C3BBD0]"><span>Price (USDT)</span>
+              <input type="number" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} disabled={orderType === 'MARKET'} placeholder={orderType === 'MARKET' ? 'Market price' : '—'} className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
             </label>
-            {orderType === 'STOP' && <label className="grid min-w-0 grid-cols-1 gap-1 text-xs text-[#C3BBD0] min-[430px]:grid-cols-[auto_minmax(0,1fr)] min-[430px]:items-center sm:block"><span>Stop price (USDT)</span>
-              <input type="number" inputMode="decimal" value={stopPrice} onChange={(event) => setStopPrice(event.target.value)} placeholder="—" className="min-h-11 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono outline-none focus:border-[#8B5CF6] sm:mt-1" />
+            {orderType === 'STOP' && <label className="nexi-ticket-field grid min-w-0 gap-1 text-xs text-[#C3BBD0]"><span>Stop price (USDT)</span>
+              <input type="number" inputMode="decimal" value={stopPrice} onChange={(event) => setStopPrice(event.target.value)} placeholder="—" className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
             </label>}
-            <label className="grid min-w-0 grid-cols-1 gap-1 text-xs text-[#C3BBD0] min-[430px]:grid-cols-[auto_minmax(0,1fr)] min-[430px]:items-center sm:block"><span>Amount ({baseSymbol})</span>
-              <input type="number" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" className="min-h-11 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono outline-none focus:border-[#8B5CF6] sm:mt-1" />
+            <label className="nexi-ticket-field grid min-w-0 gap-1 text-xs text-[#C3BBD0]"><span>Amount ({baseSymbol})</span>
+              <input type="number" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
             </label>
             <div className="grid min-w-0 grid-cols-4 gap-1.5">
               {[25, 50, 75, 100].map((percentage) => <button key={percentage} type="button" disabled aria-label={`${percentage}% allocation requires an available balance`} className="min-h-11 min-w-0 rounded-lg border border-violet-300/10 px-0 text-xs text-[#8C8299] disabled:cursor-not-allowed">{percentage}%</button>)}
@@ -705,14 +706,14 @@ function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPric
               <input type="checkbox" checked={tpSlState !== 'NOT_CONFIGURED'} onChange={(event) => configureTpSl(event.target.checked)} className="h-4 w-4 accent-violet-500" />
               Configure TP/SL
             </label>
-            {tpSlState !== 'NOT_CONFIGURED' && <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+            {tpSlState !== 'NOT_CONFIGURED' && <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
               <label className="min-w-0 text-xs text-[#C3BBD0]">Take profit<input type="number" inputMode="decimal" value={tp} onChange={(event) => setTp(event.target.value)} placeholder="—" className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-violet-300/15 bg-[#0B0711] px-2 text-right font-mono" /></label>
               <label className="min-w-0 text-xs text-[#C3BBD0]">Stop loss<input type="number" inputMode="decimal" value={sl} onChange={(event) => setSl(event.target.value)} placeholder="—" className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-violet-300/15 bg-[#0B0711] px-2 text-right font-mono" /></label>
-              <p className="text-xs text-amber-200/80 sm:col-span-2">Take-profit and stop-loss are not available for this order yet.</p>
+              <p className="col-span-full text-xs text-amber-200/80">Take-profit and stop-loss are not available for this order yet.</p>
             </div>}
           </div>
 
-          <dl className="mt-1.5 grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs min-[430px]:grid-cols-2 lg:grid-cols-4">
+          <dl className="mt-1.5 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
             <div className="min-w-0"><dt className="text-[#8C8299]">Estimated total</dt><dd className="mt-0.5 min-w-0 break-words font-mono tabular-nums">{total === null ? '—' : `${formatMarketDecimal(String(total))} USDT`}</dd></div>
             <div className="min-w-0"><dt className="text-[#8C8299]">Fee</dt><dd className="mt-0.5 break-words font-mono">—</dd></div>
             <div className="min-w-0"><dt className="text-[#8C8299]">Available</dt><dd className="mt-0.5 break-words font-mono">{availableBalance}</dd></div>
@@ -730,7 +731,7 @@ function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPric
 
 function SpotWorkspace(props: SpotWorkspaceProps) {
   return (
-    <div className="nexi-trading-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4 xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start">
+    <div className="nexi-trading-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4">
       <SpotMarketArea {...props} />
       <SpotOrderTicket {...props} />
     </div>
@@ -1299,14 +1300,14 @@ function SpotHeader({
   const changeClass = marketChange !== null && marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]';
   return (
     <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-2 sm:px-4">
-      <div className="flex min-w-0 items-center justify-between gap-2 sm:gap-3">
+      <div className="nexi-market-heading flex min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <div className="min-w-0 flex-1"><SymbolSelector currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
-        {currentPrice !== null && <div className="shrink-0 text-right" aria-label="Current market price">
-          <p className="font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{numberFormatter.format(currentPrice)}</p>
+        <div className="min-w-0 flex-[1_1_10rem]"><SymbolSelector currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
+        {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
+          <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{numberFormatter.format(currentPrice)}</p>
           {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}
         </div>}
-        {priceStatus !== 'LIVE' && priceStatus !== 'LOADING' && <div className="max-w-24 shrink-0 text-right" role="status" aria-label="Market data status">
+        {priceStatus !== 'LIVE' && priceStatus !== 'LOADING' && <div className="max-w-full text-right" role="status" aria-label="Market data status">
           <p className={`text-xs font-semibold uppercase tracking-[0.08em] ${priceStatus === 'ERROR' ? 'text-[#FF9CB0]' : 'text-amber-200'}`}>{priceStatus === 'CLOSED' ? 'Market closed' : priceStatus === 'STALE' ? 'Price delayed' : priceStatus === 'ERROR' ? 'Market data unavailable' : 'Price unavailable'}</p>
         </div>}
       </div>
@@ -1480,7 +1481,7 @@ function SpotPageBody({
   };
 
   return (
-    <main className="nexi-trading-page nexi-page-shell min-h-full w-full min-w-0 overflow-x-clip pb-8 text-[#F8F6FF]">
+    <>
       <SpotHeader
         displayPair={displayPair}
         onSelectSymbol={onSelectSymbol}
@@ -1524,7 +1525,7 @@ function SpotPageBody({
         stopPrice={stopPrice} tpSlState={tpSlState} tp={tp} sl={sl} onClose={() => setConfirmationOpen(false)}
         submitOrder={submitOrder} orderState={orderState}
       />}
-    </main>
+    </>
   );
 }
 

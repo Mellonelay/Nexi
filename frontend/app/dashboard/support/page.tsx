@@ -58,7 +58,7 @@ export default function SupportPage() {
   return (
     <PageShell>
       <PageHeader eyebrow="Help center" title="Help" description="Browse help topics or contact NEXI." />
-      <main className="mx-auto min-w-0 max-w-7xl space-y-3 sm:space-y-5">
+      <section className="mx-auto min-w-0 max-w-7xl space-y-3 sm:space-y-5">
         <Panel>
           <PanelHeading title="Find help" description="Search guidance for common account and product questions." />
           <div className="relative min-w-0">
@@ -112,7 +112,7 @@ export default function SupportPage() {
           )}
           {(contacts.telegramUrl || contacts.email) && <Link href="/dashboard/messages" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-[#A995FF] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]">Message NEXI Support</Link>}
         </Panel>
-      </main>
+      </section>
     </PageShell>
   );
 }

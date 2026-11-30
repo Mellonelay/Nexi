@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-const page = await readFile(new URL('../app/dashboard/spot/page.tsx', import.meta.url), 'utf8');
+const page = await readFile(new URL('../app/dashboard/spot/SpotPageClient.tsx', import.meta.url), 'utf8');
 
 test('reference depth validates provider, symbol and REST snapshot sequence before applying updates', () => {
   assert.ok(page.includes("snapshotUpdateId = String(payload.lastUpdateId"));

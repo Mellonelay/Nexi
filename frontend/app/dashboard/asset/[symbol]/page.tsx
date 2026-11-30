@@ -2,18 +2,14 @@
 
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import TradingChartLoading from '../../../components/TradingChartLoading';
 import { ArrowUpRight, BarChart3, ChevronRight, Info, Star } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 const RealtimeTradingChart = dynamic(() => import('../../../components/RealtimeTradingChart'), {
   ssr: false,
-  loading: () => (
-    <div role="status" aria-live="polite" className="flex h-full w-full items-center justify-center bg-[#0B0711] text-sm text-[#8C8299]">
-      <span className="mr-2 h-4 w-4 rounded-full border-2 border-violet-300/30 border-t-violet-200 motion-safe:animate-spin" aria-hidden="true" />
-      Preparing chart
-    </div>
-  ),
+  loading: TradingChartLoading,
 });
 import { assetDetailsQueryOptions, type AssetDetails } from '../../../lib/public-reference-queries';
 import { useActiveInstrument } from '../../../state/ActivePairProvider';
@@ -230,7 +226,7 @@ function AssetDetailView({
             <div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-[#A995FF]" aria-hidden="true" /><h2 className="font-semibold">Market chart</h2></div>
             <span className="text-xs text-[#8C8299]">{timeframe === '1d' ? '1D' : timeframe}</span>
           </div>
-          <div className="min-w-0 h-[clamp(200px,36svh,400px)] sm:h-[clamp(260px,46svh,560px)] lg:h-[min(62vh,640px)]">
+          <div className="min-w-0 h-[clamp(200px,calc(var(--nexi-available-height)*0.36),400px)] sm:h-[clamp(260px,calc(var(--nexi-available-height)*0.46),560px)] lg:h-[clamp(260px,calc(var(--nexi-available-height)*0.62),640px)]">
             <RealtimeTradingChart
               symbol={normalizePair(instrument.pair)}
               type="spot"

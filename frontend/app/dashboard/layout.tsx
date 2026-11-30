@@ -19,11 +19,11 @@ export default function DashboardLayout({
       <div className="hidden lg:block">
         <Sidebar />
       </div>
-      <main className="min-h-0 min-w-0 flex flex-1 flex-col overflow-x-clip overflow-y-auto">
+      <main id="nexi-primary-scroll" className="nexi-primary-scroll min-h-0 min-w-0 flex flex-1 flex-col overflow-x-clip overflow-y-auto">
         <AppHeader />
         <PublicRouteGate>
           <PublicBanners />
-          <div className="min-h-0 w-full min-w-0 flex-1">{children}</div>
+          <div className="nexi-dashboard-content min-h-0 w-full min-w-0 flex-1">{children}</div>
         </PublicRouteGate>
       </main>
       <BottomNav />

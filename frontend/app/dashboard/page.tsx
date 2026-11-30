@@ -11,7 +11,6 @@ import {
   Search,
   Star,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { LazyMotion, domAnimation, m } from "framer-motion";
 import { MarketPair, useMarketData } from "../hooks/useMarketData";
 import { useFavoriteAssets } from "../hooks/useFavoriteAssets";
@@ -62,7 +61,6 @@ function formatValue(item: MarketPair, value: "price" | "change" | "volume") {
     : item.vol.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
 export default function Dashboard() {
-  const router = useRouter();
   const { activeInstrument, setActiveInstrument } = useActiveInstrument();
   const { t } = useLocale();
   const favorites = useFavoriteAssets();
@@ -112,40 +110,24 @@ export default function Dashboard() {
         normalizePair(item.symbol) === normalizePair(activeInstrument.pair),
     );
 
-  const openAsset = (item: MarketPair) => {
-    const instrument = instrumentFromMarketPair(item);
-    setActiveInstrument(instrument);
-    router.push(
-      `/dashboard/asset/${encodeURIComponent(pairToRouteSymbol(instrument.pair))}`,
-    );
-  };
+  const assetHref = (item: MarketPair) =>
+    `/dashboard/asset/${encodeURIComponent(pairToRouteSymbol(instrumentFromMarketPair(item).pair))}`;
+  const selectAsset = (item: MarketPair) => setActiveInstrument(instrumentFromMarketPair(item));
 
   const selectTab = (tab: Tab) => {
     setRequestedTab(tab);
   };
 
   return (
-    <div className="nexi-page-shell relative min-h-full overflow-hidden pb-0 text-[var(--nexi-text)] md:pb-8">
+    <div className="nexi-page-shell relative min-h-full min-w-0 overflow-x-clip text-[var(--nexi-text)]">
       <div
         aria-hidden="true"
         className="nexi-atmosphere pointer-events-none absolute inset-0"
       />
-      <div className="relative mx-auto flex min-h-full max-w-[1510px] flex-col px-3 pb-2 pt-1.5 md:px-7 md:pb-8 md:pt-5">
-        <header className="nexi-dashboard-toolbar -mx-3 mt-2 flex min-h-[54px] items-center justify-end gap-2 px-3 md:-mx-7 md:min-h-[60px] md:px-7">
-          <label className="nexi-shell-glass hidden h-11 min-w-[320px] max-w-[430px] flex-1 items-center gap-2 rounded-xl border border-[var(--nexi-border-subtle)] px-4 text-sm text-[var(--nexi-text-muted)] md:flex">
-            <Search className="h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">{t("filter")}</span>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search markets, assets, or pairs"
-              className="w-full bg-transparent text-white outline-none placeholder:text-[var(--nexi-text-muted)]"
-            />
-          </label>
-        </header>
-        <section className="nexi-dashboard-hero mt-3 grid min-w-0 grid-cols-1 items-start gap-2 min-[390px]:grid-cols-[minmax(0,1fr)_164px] md:mt-8 md:grid-cols-[minmax(0,1fr)_320px] md:items-end md:gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="nexi-page-content nexi-quotes-content relative mx-auto flex min-h-full min-w-0 max-w-[1510px] flex-col">
+        <section className="nexi-dashboard-hero flex min-w-0 flex-wrap items-center gap-3">
           <div className="min-w-0 pt-1">
-            <h1 className="nexi-dashboard-title break-words text-[clamp(1.875rem,8vw,3rem)] font-semibold leading-[1.02] tracking-[var(--nexi-type-display-tracking)] gradient-text">
+            <h1 className="nexi-dashboard-title break-words font-semibold leading-[1.15] tracking-[var(--nexi-type-display-tracking)] gradient-text">
               Quotes Hub
             </h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 md:mt-3">
@@ -156,17 +138,17 @@ export default function Dashboard() {
           </div>
 
           {activePair && (
-            <section className="nexi-active-pair relative min-h-12 overflow-hidden rounded-xl p-2 md:rounded-[22px] md:p-5">
+            <section className="nexi-active-pair relative min-h-12 min-w-0 overflow-hidden rounded-xl p-2.5 md:rounded-[22px] md:p-4">
               <div className="relative flex min-w-0 items-center gap-1.5 md:gap-3">
-                <button
-                  type="button"
-                  onClick={() => openAsset(activePair)}
+                <Link
+                  href={assetHref(activePair)}
+                  onNavigate={() => selectAsset(activePair)}
                   className="nexi-interactive flex min-w-0 flex-1 items-center gap-2 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)] md:gap-3"
                 >
                   <AssetMark item={activePair} large />
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-0.5 text-[14px] font-semibold leading-none md:gap-1.5 md:text-[1.35rem]">
-                      <span>{instrumentFromMarketPair(activePair).pair}</span>
+                      <span className="min-w-0 break-words">{instrumentFromMarketPair(activePair).pair}</span>
                     </span>
                     <span className="mt-1 inline-flex rounded border border-violet-300/20 bg-violet-500/20 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-[0.06em] text-violet-300 md:mt-2 md:rounded-md md:px-2 md:py-1 md:text-[10px]">
                       {activePair.category === "Crypto" ? "SPOT" : "MARKET"}
@@ -176,7 +158,7 @@ export default function Dashboard() {
                     className="h-4 w-4 shrink-0 text-[var(--nexi-text-secondary)] md:h-5 md:w-5"
                     aria-hidden="true"
                   />
-                </button>
+                </Link>
                 <button
                   type="button"
                   disabled={favorites.status !== "READY" || favorites.saving}
@@ -193,16 +175,18 @@ export default function Dashboard() {
           )}
         </section>
 
-        <label className="nexi-dashboard-search nexi-shell-glass mt-2 flex min-h-11 items-center gap-2 rounded-xl border border-[var(--nexi-border-subtle)] px-3 text-sm md:hidden">
+        <label className="nexi-dashboard-search nexi-shell-glass mt-3 flex min-h-[var(--nexi-touch-target)] min-w-0 items-center gap-2 rounded-xl border border-[var(--nexi-border-subtle)] px-3 text-base">
           <Search
             className="h-4 w-4 shrink-0 text-[var(--nexi-text-muted)]"
             aria-hidden="true"
           />
           <span className="sr-only">{t("filter")}</span>
           <input
+            type="search"
+            inputMode="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search coin, pair, or contract"
+            placeholder="Search markets, assets, or pairs"
             className="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-[var(--nexi-text-muted)]"
           />
         </label>
@@ -255,18 +239,18 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 px-2 text-xs font-medium uppercase tracking-[0.04em] text-[var(--nexi-text-muted)] md:mt-4 md:grid-cols-[minmax(0,1.35fr)_140px_minmax(0,.82fr)_minmax(0,.72fr)_minmax(0,.72fr)] md:gap-3 md:px-4 md:text-[10px]">
-            <span className="md:hidden">Market</span>
-            <span className="hidden md:block">{t("asset")}</span>
-            <span className="text-right md:hidden">Price / 24h</span>
-            <span className="hidden md:block" aria-hidden="true" />
-            <span className="hidden min-w-0 text-right md:block">
+          <div className="nexi-quotes-grid grid min-w-0 gap-2 px-2.5 text-xs font-medium uppercase tracking-[0.04em] text-[var(--nexi-text-muted)]">
+            <span className="nexi-quotes-mobile-cell">Market</span>
+            <span className="nexi-quotes-desktop-cell">{t("asset")}</span>
+            <span className="nexi-quotes-mobile-cell text-right">Price / 24h</span>
+            <span className="nexi-quotes-desktop-cell" aria-hidden="true" />
+            <span className="nexi-quotes-desktop-cell min-w-0 text-right">
               {t("lastPrice")}
             </span>
-            <span className="hidden min-w-0 text-right md:block">
+            <span className="nexi-quotes-desktop-cell min-w-0 text-right">
               {t("change24h")}
             </span>
-            <span className="hidden min-w-0 text-right md:block">
+            <span className="nexi-quotes-desktop-cell min-w-0 text-right">
               {t("volume24h")}
             </span>
           </div>
@@ -294,11 +278,12 @@ export default function Dashboard() {
               </div>
             ) : (
               activeData.map((item) => (
-                <button
+                <Link
                   key={item.symbol}
-                  type="button"
-                  onClick={() => openAsset(item)}
-                  className="nexi-market-row nexi-interactive group grid min-h-[68px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[10px] px-2.5 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)] md:min-h-[78px] md:grid-cols-[minmax(0,1.35fr)_140px_minmax(0,.82fr)_minmax(0,.72fr)_minmax(0,.72fr)] md:gap-3 md:rounded-[18px] md:px-4 md:py-0"
+                  href={assetHref(item)}
+                  prefetch={false}
+                  onNavigate={() => selectAsset(item)}
+                  className="nexi-market-row nexi-quotes-grid nexi-interactive group grid min-w-0 w-full items-center gap-x-3 gap-y-1 rounded-[10px] px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]"
                 >
                   <span className="flex min-w-0 items-center gap-2 md:gap-3">
                     <span className="shrink-0">
@@ -318,44 +303,42 @@ export default function Dashboard() {
                       </span>
                     </span>
                   </span>
-                  <span className="hidden min-w-0 overflow-hidden md:block">
+                  <span className="nexi-quotes-desktop-cell min-w-0 overflow-hidden">
                     <MarketSparkline item={item} compact />
                   </span>
-                  <span className="flex min-w-0 flex-col items-end md:hidden">
-                    <span className="max-w-full break-words text-right font-mono text-sm tabular-nums text-white">
+                  <span className="nexi-quotes-mobile-cell flex min-w-0 flex-col items-end">
+                    <span className="nexi-financial-value text-right font-mono text-sm tabular-nums text-white">
                       {formatValue(item, "price")}
                     </span>
                     <span
-                      className={`mt-1 max-w-full break-words text-right font-mono text-xs tabular-nums ${item.dataState !== "LIVE" ? "text-[var(--nexi-text-muted)]" : item.change !== null && item.change >= 0 ? "text-[var(--nexi-positive)]" : "text-[var(--nexi-negative)]"}`}
+                      className={`mt-1 nexi-financial-value text-right font-mono text-xs tabular-nums ${item.dataState !== "LIVE" ? "text-[var(--nexi-text-muted)]" : item.change !== null && item.change >= 0 ? "text-[var(--nexi-positive)]" : "text-[var(--nexi-negative)]"}`}
                     >
                       {formatValue(item, "change")}
                     </span>
                   </span>
-                  <span className="col-span-2 flex min-w-0 items-center justify-between border-t border-white/[0.04] pt-1 md:hidden">
-                    <span className="h-5 w-20 overflow-hidden">
-                      <span className="block origin-top-left scale-[0.62]">
-                        <MarketSparkline item={item} compact />
-                      </span>
+                  <span className="nexi-quotes-mobile-cell col-span-2 flex min-w-0 items-center justify-between gap-2 border-t border-white/[0.04] pt-1">
+                    <span className="h-5 w-20 shrink-0">
+                      <MarketSparkline item={item} compact />
                     </span>
-                    <span className="min-w-0 max-w-[calc(100%-5.5rem)] break-words text-right font-mono text-xs tabular-nums text-[var(--nexi-text-secondary)]">
+                    <span className="nexi-financial-value min-w-0 flex-1 text-right font-mono text-xs text-[var(--nexi-text-secondary)]">
                       <span className="mr-1 font-sans uppercase text-[var(--nexi-text-muted)]">
                         24h vol
                       </span>
                       {formatValue(item, "volume")}
                     </span>
                   </span>
-                  <span className="hidden min-w-0 text-right font-mono text-sm tabular-nums text-white md:block">
+                  <span className="nexi-quotes-desktop-cell nexi-financial-value text-right font-mono text-sm text-white">
                     {formatValue(item, "price")}
                   </span>
                   <span
-                    className={`hidden min-w-0 text-right font-mono text-sm tabular-nums md:block ${item.dataState !== "LIVE" ? "text-[var(--nexi-text-muted)]" : item.change !== null && item.change >= 0 ? "text-[var(--nexi-positive)]" : "text-[var(--nexi-negative)]"}`}
+                    className={`nexi-quotes-desktop-cell nexi-financial-value text-right font-mono text-sm ${item.dataState !== "LIVE" ? "text-[var(--nexi-text-muted)]" : item.change !== null && item.change >= 0 ? "text-[var(--nexi-positive)]" : "text-[var(--nexi-negative)]"}`}
                   >
                     {formatValue(item, "change")}
                   </span>
-                  <span className="hidden min-w-0 text-right font-mono text-sm tabular-nums text-[var(--nexi-text-secondary)] md:block">
+                  <span className="nexi-quotes-desktop-cell nexi-financial-value text-right font-mono text-sm text-[var(--nexi-text-secondary)]">
                     {formatValue(item, "volume")}
                   </span>
-                </button>
+                </Link>
               ))
             )}
           </div>

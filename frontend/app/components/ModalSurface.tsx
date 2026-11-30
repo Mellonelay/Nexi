@@ -13,11 +13,11 @@ export default function ModalSurface({ open, onClose, title, children, align = '
   align?: 'center' | 'left' | 'right';
 }) {
   const previousFocus = useRef<HTMLElement | null>(null);
-  const bounds = 'nexi-modal-viewport fixed inset-x-0 top-0 bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-0';
+  const bounds = 'nexi-modal-viewport fixed inset-x-0 top-0';
   return <Dialog.Root open={open} onOpenChange={(value) => { if (!value) onClose(); }}>
     <Dialog.Portal>
       <Dialog.Overlay className={`${bounds} z-[80] bg-black/70 backdrop-blur-sm`} />
-      <div className={`${bounds} pointer-events-none z-[81] flex min-h-0 p-2 sm:p-4 ${align === 'left' ? 'items-stretch justify-start' : align === 'right' ? 'items-stretch justify-end' : 'items-center justify-center'}`}>
+      <div className={`${bounds} nexi-modal-frame pointer-events-none z-[81] flex min-h-0 p-2 sm:p-4 ${align === 'left' ? 'items-stretch justify-start' : align === 'right' ? 'items-stretch justify-end' : 'items-center justify-center'}`}>
         <Dialog.Content asChild aria-describedby={undefined}
           onOpenAutoFocus={() => { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }}
           onCloseAutoFocus={(event) => { event.preventDefault(); previousFocus.current?.focus(); }}>

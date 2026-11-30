@@ -10,7 +10,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import ModalSurface from '../../components/ModalSurface';
 import SafeBackButton from '../../components/SafeBackButton';
 import api, { apiBaseUrl, recoverPublicSession } from '../../lib/api';
-import RealtimeTradingChart from '../../components/RealtimeTradingChart';
+import dynamic from 'next/dynamic';
+import TradingChartLoading from '../../components/TradingChartLoading';
 import SymbolSelector from '../../components/SymbolSelector';
 import TimeframeSelector from '../../components/TimeframeSelector';
 import { useMarketData } from '../../hooks/useMarketData';
@@ -32,6 +33,11 @@ import {
   BinaryPositionState,
   normalizeBinaryPositionState,
 } from '../../lib/trading-states';
+
+const RealtimeTradingChart = dynamic(() => import('../../components/RealtimeTradingChart'), {
+  ssr: false,
+  loading: TradingChartLoading,
+});
 
 type Direction = 'LONG' | 'SHORT';
 type BinaryTab = 'TRADE' | 'ACTIVE' | 'HISTORY';
@@ -932,17 +938,17 @@ export default function BinaryPage() {
   };
 
   return (
-    <main className="nexi-trading-page nexi-page-shell min-h-full w-full min-w-0 overflow-x-clip pb-8 text-[#F8F6FF]">
-      <header className="nexi-station-header sticky top-0 z-20 flex min-w-0 items-center justify-between gap-2 border-b px-3 py-3 sm:gap-3 sm:px-4">
+    <>
+      <header className="nexi-market-heading nexi-station-header sticky top-0 z-20 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-3 sm:gap-3 sm:px-4">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <div className="min-w-0 flex-1"><SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push(`/dashboard/binary?symbol=${next}`); }} /></div>
-        {currentPrice !== null && <div className="shrink-0 text-right" aria-label="Current market price"><p className="font-mono text-sm text-[#C3BBD0]">{new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(currentPrice)}</p>{marketChange !== null && <p className={`mt-0.5 font-mono text-xs ${marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}</div>}
+        <div className="min-w-0 flex-[1_1_10rem]"><SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push(`/dashboard/binary?symbol=${next}`); }} /></div>
+        {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm tabular-nums text-[#C3BBD0]">{new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(currentPrice)}</p>{marketChange !== null && <p className={`mt-0.5 font-mono text-xs ${marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}</div>}
       </header>
 
-      <div className="grid min-w-0 gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start">
-        <section className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-1" aria-labelledby="binary-heading">
+      <div className="nexi-trading-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4">
+        <section className="min-w-0 space-y-4" aria-labelledby="binary-heading">
           <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-            <h1 id="binary-heading" className="min-w-0 break-words text-[clamp(1.25rem,5.6vw,1.5rem)] font-semibold leading-[1.3]">Options</h1>
+            <h1 id="binary-heading" className="min-w-0 break-words text-[length:min(var(--nexi-page-heading-size),1.5rem)] font-semibold leading-[1.3]">Options</h1>
             {state !== 'DRAFT' && <span className={`shrink-0 rounded-full border px-3 py-1 font-mono text-xs ${stateTone}`}>{expiredOpenPosition ? 'Settling' : binaryStateLabel(state)}</span>}
           </div>
           <div className="nexi-station-card min-w-0 rounded-2xl p-2">
@@ -952,7 +958,7 @@ export default function BinaryPage() {
 
         </section>
 
-        <aside className="nexi-station-card h-fit min-w-0 overflow-hidden rounded-2xl p-3 sm:p-5 xl:sticky xl:top-20 xl:col-start-2 xl:row-span-2 xl:row-start-1" aria-labelledby="binary-ticket-heading">
+        <aside className="nexi-station-card h-fit min-w-0 overflow-hidden rounded-2xl p-3 sm:p-5 nexi-options-ticket" aria-labelledby="binary-ticket-heading">
           <div className="flex items-center justify-between gap-4 sm:items-start">
             <div>
               <p className="hidden text-xs font-semibold uppercase tracking-[.12em] text-[#48C0CC] sm:block">Position ticket</p>
@@ -971,7 +977,7 @@ export default function BinaryPage() {
             <span id="binary-stake-range" className="mt-1 block text-xs text-[#8C8299]">Stake range: <span className="font-mono tabular-nums text-[#C3BBD0]">{selectedStakeRange ?? 'Unavailable'}</span></span>
           </label>
           {minimumStake !== null && maximumStake !== null && <details className="mt-1 text-xs"><summary className="inline-flex min-h-9 cursor-pointer items-center text-violet-200 underline underline-offset-2">Exact stake limits</summary><span className="block max-w-full overflow-x-auto whitespace-nowrap py-1 font-mono tabular-nums text-[#C3BBD0]">Exact: {formatStakeLimit(minimumStake)}–{formatStakeLimit(maximumStake)} USDT</span></details>}
-          <dl className="mt-3 grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
+          <dl className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-3 gap-y-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Options Wallet</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}</dd></div>
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Payout rate</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{payoutRate === null ? '—' : `${(payoutRate * 100).toFixed(0)}%`}</dd></div>
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Estimated potential return</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]">{potentialReturn === null ? '—' : `${potentialReturn.toFixed(2)} USDT`}</dd></div>
@@ -986,7 +992,7 @@ export default function BinaryPage() {
           {fundingRequired && optionWalletBalance.state === 'POSITIVE' && <button type="button" onClick={() => setFundingOpen(true)} className="mt-3 min-h-11 w-full rounded-xl border border-violet-300/20 text-sm font-semibold text-[#CFC4FF]">Add funds</button>}
         </aside>
 
-        <section className="nexi-station-card min-w-0 rounded-2xl xl:col-start-1 xl:row-start-2" aria-label="Binary activity">
+        <section className="nexi-station-card min-w-0 rounded-2xl nexi-options-history" aria-label="Binary activity">
           <div className="grid grid-cols-3 border-b border-white/5" role="tablist">
             {([['TRADE', 'Trade'], ['ACTIVE', 'Active trades'], ['HISTORY', 'History']] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={`nexi-interactive min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm ${tab === value ? 'border-b-2 border-[#8B5CF6] text-white' : 'text-[#8C8299]'}`}>{label}</button>)}
           </div>
@@ -1028,7 +1034,7 @@ export default function BinaryPage() {
       </ModalSurface>}
 
       {!positionsDenied && selectedResult && <ResultDialog position={selectedResult} now={now} onClose={() => setSelectedResult(null)} />}
-    </main>
+    </>
   );
 }
 

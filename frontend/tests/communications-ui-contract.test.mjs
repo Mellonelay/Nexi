@@ -95,7 +95,7 @@ test('messages reads the current session token for each realtime connection', ()
 
 test('announcements and learn send the active locale to canonical backend content endpoints', () => {
   const announcements = read('./app/dashboard/announcement/page.tsx');
-  const learn = read('./app/dashboard/learn/page.tsx');
+  const learn = read('./app/dashboard/learn/LearnContent.tsx');
   const notifications = read('./app/components/NotificationsPanel.tsx');
   assert.match(announcements, /useLocale/);
   assert.match(announcements, /announcementsQueryOptions\(announcementEndpoint, locale\)/);

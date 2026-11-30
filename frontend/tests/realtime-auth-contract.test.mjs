@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const consumers = [
   "app/dashboard/messages/page.tsx",
-  "app/dashboard/binary/page.tsx",
+  "app/dashboard/binary/BinaryPageClient.tsx",
   "app/components/NotificationsPanel.tsx",
 ];
 

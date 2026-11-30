@@ -66,8 +66,8 @@ function WalletQuantity({ value, unit, className = '' }: { value: unknown; unit?
   const display = formatWalletDisplayQuantity(value);
   const hasExactDetail = display !== exact && exact !== '—';
   return (
-    <span className={'inline-flex min-w-0 flex-wrap items-baseline gap-x-1 ' + className}>
-      <span className="min-w-0 font-mono tabular-nums">{display}</span>
+    <div className={'inline-flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1 ' + className}>
+      <bdi className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] font-mono tabular-nums">{display}</bdi>
       {unit && <span className="shrink-0 font-mono tabular-nums">{unit}</span>}
       {hasExactDetail && (
         <details className={walletAdaptive.walletExact + " min-w-0"}>
@@ -75,7 +75,7 @@ function WalletQuantity({ value, unit, className = '' }: { value: unknown; unit?
           <span className={walletAdaptive.walletExactValue}>Exact: <bdi>{exact}{unit ? ' ' + unit : ''}</bdi></span>
         </details>
       )}
-    </span>
+    </div>
   );
 }
 
@@ -512,7 +512,7 @@ function WalletSummary({ root, state, valuation, authenticated, action, onSelect
         {valuation.unpriced > 0 && <p className="text-xs leading-5 text-[#8C8299]">Excludes {valuation.unpriced} asset{valuation.unpriced === 1 ? '' : 's'} without a current price.</p>}
         <div className="mt-2 min-w-0" aria-label="Estimated wallet portfolio value in USDT">
           <p className="text-xs font-medium text-[#C3BBD0]">Total</p>
-          <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] font-mono text-[clamp(1.25rem,4.8vw,1.75rem)] font-semibold leading-snug tabular-nums text-[#48C0CC]">{total}</p>
+          <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] font-mono text-[length:var(--nexi-balance-size)] font-semibold leading-snug tabular-nums text-[#48C0CC]">{total}</p>
           <dl className="mt-2 grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 border-t border-violet-300/10 pt-2">
             <div className="min-w-0"><dt className="text-xs text-[#C3BBD0]">Available</dt><dd className="mt-0.5 min-w-0 break-words [overflow-wrap:anywhere] font-mono text-base leading-snug tabular-nums text-[#48C0CC]">{available}</dd></div>
             <div className="min-w-0"><dt className="text-xs text-[#C3BBD0]">Locked</dt><dd className="mt-0.5 min-w-0 break-words [overflow-wrap:anywhere] font-mono text-base leading-snug tabular-nums text-[#48C0CC]">{locked}</dd></div>
@@ -554,24 +554,24 @@ function WalletAssetRow({ item, tab }: { item: WalletAsset; tab: Tab }) {
       <div className={'flex min-w-0 items-center gap-2 ' + walletAdaptive.assetIdentity}>
         <AssetIcon item={iconItem} />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold leading-5">{symbol}</span>
-          <span className="block truncate text-xs text-[#8C8299]">{item.displayName}</span>
+          <span className="block break-words text-sm font-semibold leading-5">{symbol}</span>
+          <span className="block break-words text-xs text-[#8C8299]">{item.displayName}</span>
           {item.depositSupported && <span className="mt-0.5 block text-[11px] leading-4 text-[#48C0CC]">Deposit available</span>}
         </span>
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetAvailable}>
-        <span className="block text-[11px] leading-4 text-[#8C8299] lg:hidden">{tab === 'Binary' ? 'Available (aggregate)' : 'Available'}</span>
+        <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>{tab === 'Binary' ? 'Available (aggregate)' : 'Available'}</span>
         {hasBalance ? <WalletQuantity value={item.available} className="text-sm text-[#D9D1E4]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
         {tab === 'Binary' && item.syntheticAvailable !== null && item.syntheticAvailable !== undefined && !/^0+([.]0+)?$/.test(item.syntheticAvailable) && <span className="mt-1 block text-xs text-[#48C0CC]">Synthetic research: {formatWalletDisplayQuantity(item.syntheticAvailable)} {item.name}</span>}
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetLocked}>
-        <span className="block text-[11px] leading-4 text-[#8C8299] lg:hidden">{tab === 'Finance' ? 'Committed' : tab === 'Binary' ? 'Locked (aggregate)' : 'Locked'}</span>
+        <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>{tab === 'Finance' ? 'Committed' : tab === 'Binary' ? 'Locked (aggregate)' : 'Locked'}</span>
         {hasBalance ? <WalletQuantity value={item.locked} className="text-sm text-[#D9D1E4]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
         {tab === 'Binary' && item.syntheticLocked !== null && item.syntheticLocked !== undefined && !/^0+([.]0+)?$/.test(item.syntheticLocked) && <span className="mt-1 block text-xs text-[#48C0CC]">Synthetic research: {formatWalletDisplayQuantity(item.syntheticLocked)} {item.name}</span>}
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetTotal}>
-        <span className="block text-[11px] leading-4 text-[#8C8299] lg:hidden">{tab === 'Binary' ? 'Total (aggregate)' : 'Total'}</span>
-        {hasBalance ? <WalletQuantity value={item.total} unit={symbol} className="text-sm font-semibold leading-5 text-[#F5F7FB] lg:justify-end" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
+        <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>{tab === 'Binary' ? 'Total (aggregate)' : 'Total'}</span>
+        {hasBalance ? <WalletQuantity value={item.total} unit={symbol} className="text-sm font-semibold leading-5 text-[#F5F7FB]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
       </div>
     </div>
   );
@@ -660,8 +660,8 @@ function WalletAssets({ tab, category, onCategoryChange, state, userId, error, v
       ) : visibleAssets.length === 0 ? (
         <DataStatePanel state="UNAVAILABLE" title="No asset data for this filter" message="No matching wallet assets are available right now." />
       ) : (
-        <div className="mt-3 min-w-0">
-          <div className="hidden grid-cols-[minmax(0,1fr)_repeat(3,minmax(7rem,auto))] gap-3 bg-[#171022] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#8C8299] lg:grid">
+        <div className={walletAdaptive.assetContainer + " mt-3 min-w-0"}>
+          <div className={walletAdaptive.assetHeader + " gap-3 bg-[#171022] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#8C8299]"}>
             <span>Asset</span><span className="text-right">{tab === 'Binary' ? 'Available (aggregate)' : 'Available'}</span><span className="text-right">{tab === 'Finance' ? 'Committed' : tab === 'Binary' ? 'Locked (aggregate)' : 'Locked'}</span><span className="text-right">{tab === 'Binary' ? 'Total (aggregate)' : 'Total'}</span>
           </div>
           <div className="mt-1.5 space-y-1.5">{visibleAssets.map((item) => <WalletAssetRow key={item.name} item={item} tab={tab} />)}</div>
