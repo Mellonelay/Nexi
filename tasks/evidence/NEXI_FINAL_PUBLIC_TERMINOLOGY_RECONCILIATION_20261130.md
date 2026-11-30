@@ -20,3 +20,12 @@ No replacement customer-facing wording was added. The exact remaining owner deci
 ## Release path recovery
 
 The four repository `AGENTS.md` files and current project source list were read. Current live `/srv` source copies predate b9. The installed `/usr/local/bin/nexi-run` selects workspace source and shared dependencies; it does not stage sources into the canonical build roots. Project-context search, the current VM wrapper inspection and release evidence found the canonical framework build commands but no exact source-staging/binding command for the current checkout. Do not build stale `/srv` sources or invent a replacement deployment flow. Recover the established source/output binding before the coordinated build.
+
+
+## Integrated checkpoint completion
+
+- Integrated commit: `cfc5790bf5cb4abd6dad88fd284bd3e94bf10981`; the three preserved Public commits remain ancestors.
+- Normal fast-forward publication completed as `mellonelay1999`; remote main was verified at the same SHA.
+- Development Graphify 0.9.112 refreshed once for this code checkpoint. Manifest: 685 entries; graph: 7,534 nodes, 21,547 links, 229 communities; endpoint check: 0 invalid; SHA-256: `246c427f63b21811a32a5b2710dd5d7f29ee86d2ce7aa2ab3e72d39d6c239b3d`.
+- Existing `@nexi-graphify-dev` returned matching graph_stats and resolved the BinaryConfiguration source symbol. The deployment-reference graph was not changed.
+- Coordinated builds, service activation, deployment and browser acceptance have not run. The source checkout to canonical `/srv` build-root binding is not established; prior source copies are stale. Recover that exact existing binding before proceeding.

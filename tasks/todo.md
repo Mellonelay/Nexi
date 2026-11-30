@@ -1,17 +1,17 @@
 # NEXI — active release and acceptance queue
 
-Current authority: owner directive NEXI WORK — Final Integrated Release & Original Product Acceptance, corrected by the 30 Nov UI terminology instruction. Completed FC/FI source, dependency, framework and recorded verification campaigns remain closed; do not restart them. Current Public baseline is clean main at b9d192f24be7e7b7e9d53efac3d4ca6094d0f3c7, retaining the three local Public commits listed in tasks/plan.md. The interruption introduced no edits; the reviewed working diff was empty.
+Current authority: owner directive NEXI WORK — Final Integrated Release & Original Product Acceptance, corrected by the 30 Nov UI terminology instruction. Completed FC/FI source, dependency, framework and recorded verification campaigns remain closed; do not restart them. Integrated source `cfc5790bf5cb4abd6dad88fd284bd3e94bf10981` is clean and published on main; it preserves Public commits `e333be9`, `52bd7fb`, and `b9d192f`.
 
 ## Active execution sequence
 
 - [x] Reconcile the terminology correction: preserve the approved Public UI baseline and do not restore earlier removed technical labels or invent new customer-facing language.
 - [x] Removed the four unapproved provenance copy blocks from the Options PositionList and ResultDialog; retained internal provenance fields, result data, accounting behavior and layout. Wallet Activity renders no provenance label. No replacement copy was introduced; focused source contract passed 8/8.
 - [ ] Owner wording decision: determine whether a material customer disclosure is required for the designated test profile and, only if needed, approve concise wording for Options position/result. No wording is proposed.
-- [ ] Finish one reviewed integrated source/task/evidence checkpoint; preserve existing compatible verification and avoid repeated broad diagnostics.
-- [ ] Refresh only the development Graphify once at the final committed checkpoint; verify revision, manifest, graph hash, structure and MCPC readback. Preserve the deployment-reference graph.
-- [ ] Recover the established source-staging/binding procedure for the canonical `/srv` build roots. Project-context search and live wrapper/release-note review found build commands but no exact current staging invocation; current `/srv` source copies predate b9. Do not build stale source or invent a deployment method.
+- [x] Finish and commit the reviewed integrated source/task/evidence checkpoint as `cfc5790bf5cb4abd6dad88fd284bd3e94bf10981`; preserve existing compatible verification and avoid repeated broad diagnostics.
+- [x] Refresh the development Graphify once for code checkpoint `cfc5790bf5cb4abd6dad88fd284bd3e94bf10981`; verified 685 manifest entries, 7,534 nodes, 21,547 links, 229 communities, zero invalid endpoints, SHA-256 `246c427f63b21811a32a5b2710dd5d7f29ee86d2ce7aa2ab3e72d39d6c239b3d`, and existing MCPC graph_stats plus BinaryConfiguration source readback. Deployment-reference graph preserved.
+- [ ] **Build blocker:** recover the established source-staging/binding procedure for the canonical `/srv` build roots. Project-context search and live wrapper/release-note review found build commands but no exact current staging invocation; current `/srv` source copies predate b9. No build was run. Do not build stale source or invent a deployment method.
 - [ ] Run the owner-authorized coordinated builds in order: Backend → Admin → Public, using existing dependency stores and the verified Webpack/standalone Public workflow once the exact source/output binding is established.
-- [ ] Publish through normal fast-forward using engineering account mellonelay1999; preserve concurrent remote work and coordinate build-triggering CI.
+- [x] Published through guarded normal fast-forward as engineering account `mellonelay1999`; remote main verified at the integrated source commit. The commit used `[skip ci]` to avoid redundant application CI builds.
 - [ ] Prepare reviewed artifacts and recovery state; activate/deploy only within the current release authorization, apply only a required reviewed migration through its canonical mechanism, and verify service/routing/release identity.
 - [ ] Complete the original Admin Options global configuration save and the designated Public 60s/55% natural-settlement journey before unrelated acceptance.
 - [ ] Reconcile remaining authorized 18 journeys, 7 overlays and original 113 criteria with revision-bound evidence.
