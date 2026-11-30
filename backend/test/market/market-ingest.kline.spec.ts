@@ -107,7 +107,8 @@ describe('MarketIngestService Kline publication', () => {
   });
 
   it('publishes provider depth/trade reference events without archive persistence', async () => {
-    const redis = { isAvailable: jest.fn().mockReturnValue(true), publish: jest.fn().mockResolvedValue(undefined) };
+    const pipeline = { publish: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([[null, 1]]) };
+    const redis = { isAvailable: jest.fn().mockReturnValue(true), getClient: jest.fn().mockReturnValue({ pipeline: jest.fn().mockReturnValue(pipeline) }) };
     const service = new MarketIngestService(
       { ingestQuote: jest.fn() } as never,
       { persist: jest.fn(), accumulateQuote: jest.fn(), aggregateFromOneMinute: jest.fn() } as never,
@@ -122,9 +123,10 @@ describe('MarketIngestService Kline publication', () => {
       price: '10', quantity: '0.1', maker: false,
     });
 
-    expect(redis.publish).toHaveBeenCalledTimes(1);
-    expect(redis.publish).toHaveBeenCalledWith('market:reference:v1', expect.stringContaining('"event":"market.reference.trade"'));
-    expect(JSON.parse(redis.publish.mock.calls[0][1])).toMatchObject({ eventTime: 120_000, tradeTime: 119_999 });
+    expect(pipeline.publish).toHaveBeenCalledTimes(1);
+    expect(pipeline.publish).toHaveBeenCalledWith('market:reference:v1', expect.stringContaining('"event":"market.reference.trade"'));
+    expect(JSON.parse(pipeline.publish.mock.calls[0][1])).toMatchObject({ eventTime: 120_000, tradeTime: 119_999 });
+    expect(pipeline.exec).toHaveBeenCalledTimes(1);
   });
 
   it('keeps reference traffic out of the durable SQLite work queue', () => {

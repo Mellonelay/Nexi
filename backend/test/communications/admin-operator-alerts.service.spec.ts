@@ -5,7 +5,7 @@ import { AdminOperatorAlertsService } from "../../src/communications/admin-opera
 describe("AdminOperatorAlertsService", () => {
   let db: Database.Database;
   let service: AdminOperatorAlertsService;
-  const gateway = { notifyOperatorAlertsChanged: jest.fn() };
+  const gateway = { notifyOperatorAlertsChanged: jest.fn(), notifyBinaryPositionsChanged: jest.fn() };
   const prisma: any = {
     $queryRawUnsafe: jest.fn((sql: string, ...params: unknown[]) =>
       db.prepare(sql).all(...params),
@@ -37,6 +37,7 @@ describe("AdminOperatorAlertsService", () => {
     insert.run("evt-binary", "BINARY_POSITION_OPENED", "BINARY_POSITION", "position-1", "2026-11-05T10:03:00.000Z", "PUBLISHED", null);
     insert.run("evt-dead-letter", "UNRECOGNIZED_EVENT", "WORKFLOW", "private-aggregate-1", "2026-11-05T10:04:00.000Z", "DEAD_LETTERED", "DELIVERY_FAILED");
     gateway.notifyOperatorAlertsChanged.mockClear();
+    gateway.notifyBinaryPositionsChanged.mockClear();
     prisma.$queryRawUnsafe.mockClear();
     prisma.atomicBatch.mockClear();
     service = new AdminOperatorAlertsService(prisma, gateway as any);
@@ -51,6 +52,7 @@ describe("AdminOperatorAlertsService", () => {
     expect(db.prepare('SELECT COUNT(*) AS count FROM "AdminOperatorAlert"').get()).toEqual({ count: 5 });
     expect(db.prepare('SELECT COUNT(*) AS count FROM "AdminOperatorAlertSource"').get()).toEqual({ count: 5 });
     expect(gateway.notifyOperatorAlertsChanged).toHaveBeenCalledTimes(1);
+    expect(gateway.notifyBinaryPositionsChanged).toHaveBeenCalledTimes(1);
 
     const failure = db.prepare('SELECT "category","severity","referenceType","referenceId" FROM "AdminOperatorAlert" WHERE "title"=?').get("Event delivery failed");
     expect(failure).toMatchObject({ category: "SYSTEM", severity: "HIGH", referenceType: "WORKFLOW", referenceId: "private-aggregate-1" });

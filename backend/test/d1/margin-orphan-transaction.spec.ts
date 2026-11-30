@@ -9,7 +9,7 @@ const openingKey = "margin-open-old";
 function fixture() {
   const db = new DatabaseSync(":memory:");
   db.exec([
-    'CREATE TABLE "LedgerAccount" ("id" TEXT NOT NULL PRIMARY KEY, "userId" TEXT, "asset" TEXT, "scope" TEXT, "status" TEXT, "available" TEXT, "locked" TEXT, "updatedAt" TEXT)',
+    `CREATE TABLE "LedgerAccount" ("id" TEXT NOT NULL PRIMARY KEY, "userId" TEXT, "asset" TEXT, "scope" TEXT, "status" TEXT, "available" TEXT, "locked" TEXT, "syntheticAvailable" TEXT NOT NULL DEFAULT '0', "syntheticLocked" TEXT NOT NULL DEFAULT '0', "updatedAt" TEXT)`,
     'CREATE TABLE "LedgerPosting" ("id" TEXT NOT NULL PRIMARY KEY, "accountId" TEXT, "asset" TEXT, "kind" TEXT, "amount" TEXT, "availableDelta" TEXT, "lockedDelta" TEXT, "referenceType" TEXT, "referenceId" TEXT, "idempotencyKey" TEXT, "correlationId" TEXT, "economicGroup" TEXT, "createdAt" TEXT, "metadata" TEXT)',
     'CREATE TABLE "LedgerIdempotency" ("id" TEXT NOT NULL PRIMARY KEY, "idempotencyKey" TEXT UNIQUE, "operation" TEXT, "accountId" TEXT, "debitPostingId" TEXT, "creditPostingId" TEXT, "createdAt" TEXT, "updatedAt" TEXT)',
     'CREATE TABLE "Gate2SpotOrder" ("id" TEXT NOT NULL PRIMARY KEY, "userId" TEXT, "idempotencyKey" TEXT, "status" TEXT, "filled" TEXT, "reservedAmount" TEXT, "reserveScope" TEXT)',

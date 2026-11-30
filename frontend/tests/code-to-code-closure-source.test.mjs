@@ -21,13 +21,13 @@ const binaryPositionQueries = read('frontend/app/lib/binary-position-queries.ts'
 const walletPublic = read('frontend/app/dashboard/wallet/page.tsx');
 const walletReadback = [
   'async function readAuthority',
-  'const response = await api.get(endpoint, { signal })',
+  'const response = await api.get<WalletControllerGetActivityResponse>(endpoint, { signal })',
   'walletOverviewQueryOptions(userId, enabled)',
   "readAuthority('/wallet/activity', readActivities, signal)",
   'invalidateWalletAuthority(queryClient, userId)',
 ];
 const walletQueries = read('frontend/app/lib/wallet-queries.ts');
-hasAll(walletQueries, ["api.get('/wallet/overview', { signal })", 'walletQueryKeys.overview(userId)', 'walletQueryKeys.activity(userId)']);
+hasAll(walletQueries, ['WalletControllerGetOverviewResponse', "api.get<WalletControllerGetOverviewResponse>('/wallet/overview', { signal })", 'walletQueryKeys.overview(userId)', 'walletQueryKeys.activity(userId)']);
 const depositPublic = read('frontend/app/dashboard/wallet/components/DepositModal.tsx');
 const withdrawPublic = read('frontend/app/dashboard/wallet/components/WithdrawModal.tsx');
 const transferPublic = read('frontend/app/dashboard/wallet/components/TransferModal.tsx');
@@ -166,7 +166,7 @@ test('A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/
 });
 
 test('A14 Loans: Public apply/repay → D1 ledger/outbox/realtime → Admin/readback is wired', () => {
-  hasAll(read('frontend/app/lib/loans-queries.ts'), ["api.get<unknown>('/loans/plans', { signal })", '/loans/my/']);
+  hasAll(read('frontend/app/lib/loans-queries.ts'), ["api.get<LoansControllerGetPlansResponse>('/loans/plans', { signal })", '/loans/my/']);
   hasAll(loansPublic, [ "api.post<LoanRecord>('/loans/apply'", "api.post<LoanRecord>('/loans/repay'"]);
   hasAll(loansController, ['@Post("apply")', '@Post("repay")']);
   hasAll(loansService, ['this.d1', 'this.redis.publish(', '"nexi:b7:loans"']);

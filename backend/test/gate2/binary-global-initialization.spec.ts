@@ -55,16 +55,28 @@ describe("Binary global policy initialization", () => {
         results: db.prepare(sql).all(...params),
       }),
       batch: async (statements: Array<{ sql: string; params: unknown[] }>) =>
-        db
-          .transaction(() => ({
-            results: statements.map((statement) => ({
-              meta: {
-                changes: db.prepare(statement.sql).run(...statement.params)
-                  .changes,
-              },
-            })),
-          }))
-          .immediate(),
+        db.transaction(() => ({
+          results: statements.map((statement) => ({
+            meta: { changes: db.prepare(statement.sql).run(...statement.params).changes },
+          })),
+        })).immediate(),
+      batchGuardedByFirstRow: async (statements: Array<{ sql: string; params: unknown[] }>) =>
+        db.transaction(() => {
+          const results: Array<{ success: boolean; results: unknown[]; meta: { changes: number } }> = [];
+          for (const [index, statement] of statements.entries()) {
+            const prepared = db.prepare(statement.sql);
+            if (prepared.reader) {
+              const rows = prepared.all(...statement.params);
+              results.push({ success: true, results: rows, meta: { changes: rows.length } });
+              if (index === 0 && rows.length !== 1) return { results: [results[0]] };
+            } else {
+              const effect = prepared.run(...statement.params);
+              results.push({ success: true, results: [], meta: { changes: Number(effect.changes) } });
+              if (index === 0) throw new Error('Guarded checkpoint requires a row-producing statement');
+            }
+          }
+          return { results };
+        }).immediate(),
     };
     gateway = new D1FinancialCommandGateway(bridge as any);
   });
@@ -183,7 +195,7 @@ describe("Binary global policy initialization", () => {
     );
     const current: any = await gateway.getBinaryConfiguration(pairs[0], 60);
     expect(current).toEqual(
-      expect.objectContaining({ version: 3, enabled: false, minStake: "5.25" }),
+      expect.objectContaining({ version: 4, enabled: false, minStake: "5.25" }),
     );
     const rows: any[] = await gateway.listBinaryConfigurations();
     expect(rows).toHaveLength(53 * durations.length);
@@ -197,11 +209,11 @@ describe("Binary global policy initialization", () => {
     ).toBe(true);
     for (const [index, rate] of payoutRates.entries()) {
       expect(rows.filter((row) => row.durationSeconds === durations[index])
-        .every((row) => row.payoutRate === String(rate))).toBe(true);
+        .every((row) => row.payoutRate === rate)).toBe(true);
     }
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get(),
-    ).toEqual({ n: 53 * durations.length * 3 });
+    ).toEqual({ n: 53 * durations.length * 4 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM EventOutbox").get()).toEqual({
       n: 3,
     });

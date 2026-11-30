@@ -90,7 +90,7 @@ describe('CommunicationsGateway authenticated rooms', () => {
     await new Promise<void>((resolve) => setImmediate(resolve));
     expect(next).toHaveBeenCalledWith();
     await ctx.gateway.handleConnection(ctx.socket as never);
-    expect(ctx.joins).toEqual(['auth-user:ADMIN:admin-1', 'admin:communications:messages', 'admin:operator-alerts']);
+    expect(ctx.joins).toEqual(['auth-user:ADMIN:admin-1', 'admin:communications:messages', 'admin:operator-alerts', 'admin:binary-positions']);
   });
 
   it('sends support invalidations to Admin without message content and preserves customer events', () => {

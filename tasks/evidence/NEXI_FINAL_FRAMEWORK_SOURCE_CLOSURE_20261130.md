@@ -39,3 +39,45 @@ Canonical stores were preserved and snapshots retained under `/srv/nexi/{backend
 - `LOCAL_CHECKPOINT_COMMITTED`: pending.
 - `DEVELOPMENT_GRAPH_REFRESHED`: pending; refresh the development-only graph from the exact final commit via the Graphify runbook. Preserve the deployment-reference graph.
 - `TESTED` / `BUILT` / `DEPLOYED` / `RUNTIME_VERIFIED` / `OWNER_ACCEPTED`: not claimed for this candidate.
+
+## Final corrective closure and consolidated verification
+
+### Candidate and causal corrections
+
+Starting checkpoint was f3f965952768688e086de8e79f93283b853534f5. The source correction batch preserved existing application behavior and corrected stale regression test contracts:
+- communications gateway fixture now represents the authorized Admin binary-position room; admin operator-alert fixture includes the current binary invalidation callback;
+- Binary service fixture implements current Prisma unique-user and durable-intent replay lookups; global Binary initialization fixture models the atomic first-row guard and current version/payout projection;
+- market-ingest Redis pipeline mock now represents the current reference-event publish contract;
+- isolated Margin/Deposit SQLite fixtures include current synthetic LedgerAccount partition columns and execute the relevant isolated LedgerAccount migration statements;
+- generated API source assertions now match the canonical Hey API output.
+These repairs address test fixture/source-expectation drift; passing assertions are not being presented as application-code behavior changes.
+
+### Consolidated evidence
+
+- Backend isolated campaign: VERDICT=PASS tests=837, 26 test logs, 138 suites. All seven standard groups and all targeted native/local SQLite suites passed. The previously failing communications, Binary, market-ingestion and SQLite fixture groups are included.
+- Public: Next route type generation plus TypeScript passed; regression suite 100/100 passed after the canonical Hono store update.
+- Admin: direct TypeScript check passed and current focused Query/authorization regressions 35/35 passed. Previously supplied 46/46 Admin result remains historical and is not substituted for current focused proof.
+- Shared API generation check: @hey-api/openapi-ts 0.99.0; generated declarations byte-match docs/contracts/openapi.json.
+- Postman/OpenAPI static contract test: 1/1 passed. It asserts the existing four-request read-only market collection remains an OpenAPI subset; this is not a live API/Postman response test.
+- Prisma 7.10.1 schema validation and generated-client generation passed. No migration was executed.
+- Backend, Admin and Public TypeScript checks passed. git diff --check passed.
+- The Public canonical shared store was updated through npm at /srv/nexi/public/shared for the NPMScan low-risk Hono patch 4.13.13 -> 4.13.23; the source lock was synchronized from that store. Checkout and store package-lock SHA-256: 9ea77841af22810902b48706452970a5fcc936fd2cb8bcfac84ddc3ec24b7559. NPMScan reports target Hono 4.13.23 has no known vulnerability.
+- The compatibility-only npm audit fix --package-lock-only experiment was not retained: it introduced 56 package-version/placement changes without updating installed modules. Those lock-only changes were discarded. Only the canonical Hono patch remains in the candidate.
+
+### Security disposition and boundary
+
+Latest lock-based Public audit for the Hono-patched dependency graph reports 31 package findings: 19 moderate, 12 high, 0 critical. Multiple package rows share transitive causes; this is not 31 independent CVEs. High findings include Zod GHSA-mrhx-c7xc-m3w5 (<4.6.6) reached through the pinned Reown AppKit wallet/Wagmi 2 tree. Moderate findings include uuid <11.1.1 in the MetaMask/Wagmi connector chain, and glob/minimatch advisories under Sentry 10.78.0. npm's suggested remediations require wagmi@3.7.11 and @sentry/nextjs@11.20.0, both major transitions. NPMScan classifies the Web3 transitions as breaking/review-required and the Sentry transition as major; the compatible peer/API stack was not upgraded in this closure. This is a release/security blocker, not a clean audit.
+
+The public @coinbase/cdp-sdk@1.58.0 exact NPMScan check was clean; its audit rows are transitive reports via abitype/Zod, not evidence that the SDK itself is vulnerable. TSESLint's compatible 8.70.1 -> 8.74.0 update was assessed low-risk, but the canonical store's scoped npm update made no changes; no lock-only upgrade was kept. It remains part of the moderate advisory inventory.
+
+No application service was started; all three remained inactive and runtime-masked. No production build, browser acceptance, canonical migration/data write, financial mutation, push or deployment was performed. This candidate is not production-ready and has no owner-acceptance claim.
+
+### Closure state
+
+- FRAMEWORK_FOUNDATIONS_READY: verified for current manifests/stores and generated toolchain; outstanding security majors remain a release limitation.
+- FRAMEWORK_SYNERGY_SOURCE_COMPLETE: retained from the completed integration campaign.
+- INTEGRATED_SOURCE_CORRECTIONS_COMPLETE: current corrective source/tests/contracts are reconciled and reviewed.
+- CONSOLIDATED_VERIFICATION_PASSED: applicable isolated tests/typechecks/contracts passed as listed above; security findings remain explicit.
+- FINAL_LOCAL_CHECKPOINT_COMMITTED: pending until the final reviewed local commit.
+- DEVELOPMENT_GRAPH_CURRENT: pending post-commit development-only Graphify extraction, graph integrity/hash and MCPC readback.
+- BUILT / DEPLOYED / RUNTIME_VERIFIED / OWNER_ACCEPTED: not claimed.

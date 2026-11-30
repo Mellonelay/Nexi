@@ -14,6 +14,8 @@ it('executes claim submission, review and credit against migrated schema with du
       const end = migration.indexOf(');',start);
       db.exec(migration.slice(start,end+2));
     }
+    const provenanceMigration = readFileSync('prisma/migrations-d1/0021_binary_synthetic_funding_provenance.sql','utf8');
+    for (const statement of provenanceMigration.split(';').slice(0,2).map(value => value.trim()).filter(Boolean)) db.exec(statement);
     db.exec('CREATE TABLE User (id TEXT PRIMARY KEY); INSERT INTO User VALUES (\'user\'),(\'admin\'); CREATE TABLE Currency (id INTEGER, symbol TEXT, minDeposit TEXT, maxDeposit TEXT, isActive INTEGER, depositEnabled INTEGER); CREATE TABLE WalletNetwork (id TEXT, currencyId INTEGER, code TEXT, isActive INTEGER, depositEnabled INTEGER); CREATE TABLE DepositAddress (id TEXT PRIMARY KEY, currencyId INTEGER, walletNetworkId TEXT, address TEXT, isActive INTEGER);');
     db.prepare('INSERT INTO Currency VALUES (1,?,?,?,?,?)').run('USDT','1','1000000',1,1);
     db.prepare('INSERT INTO WalletNetwork VALUES (?,1,?,1,1)').run('network','ERC20');

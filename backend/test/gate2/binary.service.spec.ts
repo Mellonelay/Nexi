@@ -11,15 +11,20 @@ describe('Gate 2 Binary authority', () => {
 
   function createService(existing: unknown = null) {
     const position = { id: 'position-1', userId: 'user-1', state: Gate2BinaryState.ACTIVE, stake: '10', pair: 'BTCUSDT' };
+    let acceptedPosition: unknown = null;
     const d1: any = {
       getActiveMarketPair: jest.fn().mockResolvedValue(pair),
       getBinaryConfiguration: jest.fn().mockResolvedValue({ pair: 'BTCUSDT', durationSeconds: 30, payoutRate: '0.85', lossRate: '0', minStake: '1', maxStake: '1000', version: 7, enabled: true }),
       getLiveMarketQuote: jest.fn().mockResolvedValue(quote),
-      openBinaryPosition: jest.fn().mockResolvedValue(existing ?? position),
-      getBinaryPositionForIntent: jest.fn().mockResolvedValue(null),
+      openBinaryPosition: jest.fn().mockImplementation(async () => {
+        acceptedPosition = existing ?? position;
+        return acceptedPosition;
+      }),
+      getBinaryPositionForIntent: jest.fn().mockImplementation(async () => acceptedPosition),
     };
     const gateway = { emitPositionUpdate: jest.fn() };
-    const service = new BinaryService({} as any, gateway as any, {
+    const prisma: any = { user: { findUnique: jest.fn().mockResolvedValue({ binaryResearchDefault: null }) } };
+    const service = new BinaryService(prisma, gateway as any, {
       findBinaryDirective: jest.fn().mockResolvedValue(null),
     } as any, d1);
     return { service, d1, position };

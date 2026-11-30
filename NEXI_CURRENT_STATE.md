@@ -1,22 +1,19 @@
-# NEXI — current source, verification and release checkpoint
+# NEXI - current source, verification and release checkpoint
 
-**Reconciled:** 30 Nov 2026 (Myanmar). Local integration checkpoint of coordinated FC/FI recovery. This document describes the containing source commit; read actual Git HEAD, not a historical hardcoded revision.
+**Reconciled:** 30 Nov 2026 (Myanmar). Starting checkpoint for this corrective closure: f3f965952768688e086de8e79f93283b853534f5. Resolve the final source revision with git rev-parse HEAD; the work remains local and unpushed.
 
 | Layer | Current evidence |
 |---|---|
-| Git | Canonical VM checkout /home/mellonelay1999/workspaces/Nexi. Parent a31f29c55250c787c876137d4dcfb75de8a4b28c. Local checkpoint authorized; no push/deploy. |
-| Source | All 48 Admin Query migrations preserved, private Public Query/session generation, Binary/Wallet contracts, bounded provider HTTP and scheduler/outbox recovery. Compiler defects, ledger Activity identity, audit replay and zero-synthetic-payout defect repaired. |
-| Verification | Three application-source TypeScript checks exit 0; selected 251 tests pass (46 Admin, 98 Public, 106 Backend Jest, 1 Postman contract). Actual local SQLite fixtures, not deployed data. No broad Backend suite, clean-lock install, production build or browser verification in this checkpoint. |
-| Contracts | 254 OpenAPI paths; isolated Swagger JSON equality, isolated Hey API 0.99.0 regenerated declarations byte equality. CI drift gate added; remote CI unrun. |
-| Graph | Development authority /srv/nexi/graph-enrichment/dev/current-run-report.json and @nexi-graphify-dev. Refresh after this clean local commit; accept only matching HEAD and graph hash. Preserved unified @nexi-graphify-live f92ccd4 is a deployment reference, never overwritten by this source refresh. |
-| Knowledge | Existing 20261129-intelligence-v3 reference generation remains authoritative as reference; no corpus rebuild. |
-| Acceptance | FC/FI matrix in tasks/todo.md. Source checkpoint and focused proof do not establish complete independent source closure or product acceptance. Actual mobile Web3/Public and desktop Admin UI-first acceptance after separately authorized release. |
-| Dependency security | Historical Dependabot inventory is not current proof; lock-based dependency alignment and security reconciliation remain. |
+| Source | Existing framework integration and approved product behavior preserved. Corrective delta updated stale Backend test fixtures/assertions, Public source-contract expectations, generated API declarations, and the Public Hono patch. No new financial behavior or schema change. |
+| Backend | Isolated suite: 837/837 tests passed across 138 suites. Backend TypeScript check passed. Test fixtures use isolated SQLite and no canonical data was mutated. |
+| Admin | Direct TypeScript check passed; current focused query/authorization regression set passed 35/35. Historical 46/46 Admin evidence remains attributable to its earlier compatible boundary. |
+| Public | Next route type generation and TypeScript check passed; full applicable Public suite passed 100/100 after updating the installed Hono patch. |
+| Contracts | Hey API generated declarations match docs/contracts/openapi.json; Postman static OpenAPI subset test passed 1/1. The existing collection has four read-only market requests; no live request or remote CI run. |
+| Persistence | Prisma 7 schema validation and client generation passed. No migration was run. |
+| Dependencies/security | Public lock and canonical store lock match; Hono is 4.13.23 in both. Lock-based audit: 31 findings (19 moderate, 12 high, 0 critical). High Zod findings remain through the Wagmi 2 / Reown AppKit wallet dependency chain and require a coordinated compatible major migration. Sentry glob/minimatch advisories require Sentry 11.20.0 major. No security-clearance claim. |
+| Runtime | nexi-api, nexi-admin, nexi-public remained inactive and masked-runtime. |
+| Graph | Development Graphify is to be refreshed after the final local commit and verified through the existing @nexi-graphify-dev MCPC session. The preserved deployment-reference graph remains untouched. |
 
-**Maintenance:** all three application services stopped and runtime-masked; ports 3000–3002 closed at shutdown. Recheck before dependency writes. Canonical store maintenance authorized; no restart or release.
+The current candidate is locally verified at source, test, type and contract level only. No production build, application start, browser acceptance, migration, live financial write, remote push, deployment or owner acceptance was performed. Release remains blocked on the recorded major security chains and the separately authorized build/release/UI acceptance phase.
 
-**Maintenance:** all three application services stopped and runtime-masked; canonical dependency preparation authorized. Recheck before writes; no service restart in this phase.
-
-**Next (owner realignment):** prepare compatible canonical maintenance dependencies and native CLI foundations first; finish one coordinated integrated source campaign, reconcile FC/FI against actual source, commit locally and refresh the development graph. Stop before application tests/builds; consolidated verification/release require separate authorization. Preserve previous recovery and newer execution-intelligence instructions.
-
-**Authority:** root/surface AGENTS.md, docs/README.md, docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md, docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md, docs/contracts/NEXI_API_OPERATION_MAP.md, docs/security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md, frontend/DESIGN.md, tasks/plan.md, tasks/todo.md. Evidence: tasks/evidence/NEXI_FC_FI_RECOVERY_20261130.md.
+**Authority:** current repository/surface instructions, tasks/plan.md, tasks/todo.md, docs/contracts/openapi.json, and docs/operations/NEXI_CAPABILITY_ROUTING.md. Detailed receipts are in tasks/evidence/NEXI_FINAL_FRAMEWORK_SOURCE_CLOSURE_20261130.md.
