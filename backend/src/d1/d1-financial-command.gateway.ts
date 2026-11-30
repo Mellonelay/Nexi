@@ -7247,6 +7247,25 @@ export class D1FinancialCommandGateway {
     const latestRows = await this.listBinaryConfigurationRows();
     if (!latestRows.length)
       throw new BadRequestException("Binary configuration is not initialized");
+    const activePairs = await this.bridge.select<{ symbol: string }>(
+      `SELECT "symbol" FROM "MarketPair" WHERE "status"='ACTIVE' ORDER BY "symbol"`,
+      [],
+    );
+    const eligiblePairs = new Set(
+      activePairs.results.map((row) => String(row.symbol)),
+    );
+    const eligibleRows = latestRows.filter(
+      (row) =>
+        eligiblePairs.has(String(row.pair)) &&
+        supported.includes(Number(row.durationSeconds)),
+    );
+    if (
+      !eligiblePairs.size ||
+      eligibleRows.length !== eligiblePairs.size * supported.length
+    )
+      throw new BadRequestException(
+        "Active Binary pairs must each have all five supported configurations",
+      );
     const previousStored = await this.getSystemConfigValue(
       this.BINARY_GLOBAL_POLICY_KEY,
     );
@@ -7301,14 +7320,14 @@ export class D1FinancialCommandGateway {
         command.expectedVersion,
       ],
     }];
-    for (const current of latestRows) {
+    for (const current of eligibleRows) {
       const setting = durations.find(
         (d) => d.durationSeconds === Number(current.durationSeconds),
       );
       if (!setting) continue;
       const version = Number(current.version ?? 0) + 1;
       statements.push({
-        sql: `INSERT INTO "Gate2BinaryConfiguration" ("id","pair","durationSeconds","payoutRate","lossRate","minStake","maxStake","settlementDelaySeconds","version","enabled","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+        sql: `INSERT INTO "Gate2BinaryConfiguration" ("id","pair","durationSeconds","payoutRate","lossRate","minStake","maxStake","settlementDelaySeconds","version","enabled","createdAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "MarketPair" WHERE "symbol"=? AND "status"='ACTIVE')`,
         params: [
           randomUUID(),
           String(current.pair),
@@ -7320,6 +7339,7 @@ export class D1FinancialCommandGateway {
           Number(current.settlementDelaySeconds ?? 0),
           version,
           current.enabled ? 1 : 0,
+          String(current.pair),
         ],
       });
     }

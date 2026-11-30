@@ -178,7 +178,7 @@ function reconcileActivePositions(snapshot: BinaryPosition[], previous: BinaryPo
 
 type OptionWalletBalance =
   | { state: 'UNAUTHENTICATED' | 'LOADING' | 'UNSUPPORTED' | 'MISSING_ACCOUNT' | 'ERROR' }
-  | { state: 'ZERO' | 'POSITIVE'; available: string; syntheticAvailable?: string; stale?: boolean };
+  | { state: 'ZERO' | 'POSITIVE'; available: string; stale?: boolean };
 
 function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'UNAUTHENTICATED') return 'Sign in to trade';
@@ -187,14 +187,9 @@ function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'MISSING_ACCOUNT') return 'Options account not opened';
   if (balance.state === 'ERROR') return 'Balance unavailable';
   if (balance.state === 'ZERO' || balance.state === 'POSITIVE') {
-    const aggregate = balance.state === 'ZERO'
-      ? balance.available + ' USDT total available'
-      : balance.available + ' USDT total available';
+    const aggregate = balance.available + ' USDT total available';
     const freshness = balance.stale ? ' · Updates delayed; showing the last available balance' : '';
-    const provenance = balance.syntheticAvailable === undefined
-      ? ''
-      : ' · ' + balance.syntheticAvailable + ' USDT synthetic research subset';
-    return aggregate + provenance + freshness;
+    return aggregate + freshness;
   }
   return 'Balance unavailable';
 }
@@ -215,15 +210,13 @@ function readOptionWalletBalance(payload: unknown): OptionWalletBalance {
   if (!usdt?.scopes || typeof usdt.scopes !== 'object') return { state: 'MISSING_ACCOUNT' };
   const options = (usdt.scopes as Record<string, unknown>).BINARY;
   if (!options || typeof options !== 'object') return { state: 'MISSING_ACCOUNT' };
-  const account = options as { accountExists?: unknown; state?: unknown; available?: unknown; syntheticAvailable?: unknown };
+  const account = options as { accountExists?: unknown; state?: unknown; available?: unknown };
   if (account.accountExists !== true) return { state: 'MISSING_ACCOUNT' };
   if (String(account.state).toUpperCase() !== 'ACTIVE') return { state: 'UNSUPPORTED' };
   if (typeof account.available !== 'string' || !/^[0-9]+([.][0-9]+)?$/.test(account.available)) return { state: 'ERROR' };
-  const syntheticAvailable = typeof account.syntheticAvailable === 'string' && /^[0-9]+([.][0-9]+)?$/.test(account.syntheticAvailable)
-    ? account.syntheticAvailable : undefined;
   return /^0+([.]0+)?$/.test(account.available)
-    ? { state: 'ZERO', available: account.available, syntheticAvailable }
-    : { state: 'POSITIVE', available: account.available, syntheticAvailable };
+    ? { state: 'ZERO', available: account.available }
+    : { state: 'POSITIVE', available: account.available };
 }
 
 const FINAL_BINARY_STATES = new Set<BinaryPositionState>(['WIN', 'LOSS', 'ERROR']);

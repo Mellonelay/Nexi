@@ -27,7 +27,11 @@ test('configuration and wallet projections recover on visibility and lifecycle e
   assert.match(source, /nexi:wallet-authority-changed/);
   assert.ok(source.includes("queryKey: ['public', 'binary', 'configuration', userId ?? 'anonymous', sessionGeneration]"));
   assert.ok(source.includes("api.get<BinaryControllerGetConfigResponse>('/binary/config', { signal })"));
-  assert.match(source, /syntheticAvailable/);
+  const labelStart = source.indexOf('function optionWalletBalanceLabel(');
+  const labelEnd = source.indexOf('function walletErrorStatus(', labelStart);
+  const optionBalanceLabel = source.slice(labelStart, labelEnd);
+  assert.match(optionBalanceLabel, /return aggregate \+ freshness/);
+  assert.doesNotMatch(optionBalanceLabel, /provenance/i);
   assert.match(source, /visibilitychange/);
   assert.match(source, /if \(!disposed && document.visibilityState === 'visible'\) handleReconnect\(false\)/);
   assert.match(source, /walletOverviewQueryOptions\(/);

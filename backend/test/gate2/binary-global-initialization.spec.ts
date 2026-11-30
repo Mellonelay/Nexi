@@ -18,6 +18,9 @@ describe("Binary global policy initialization", () => {
         version INTEGER NOT NULL, enabled INTEGER NOT NULL, createdAt TEXT NOT NULL,
         updatedAt TEXT NOT NULL, UNIQUE(pair, durationSeconds, version)
       );
+      CREATE TABLE MarketPair (
+        symbol TEXT PRIMARY KEY, status TEXT NOT NULL
+      );
       CREATE TABLE SystemConfig (
         id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, value TEXT NOT NULL,
         description TEXT, updatedAt TEXT NOT NULL
@@ -34,6 +37,8 @@ describe("Binary global policy initialization", () => {
         createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL
       );
     `);
+    const insertMarketPair = db.prepare('INSERT INTO MarketPair VALUES (?, ?)');
+    for (const pair of pairs) insertMarketPair.run(pair, "ACTIVE");
     const insert = db.prepare(`
       INSERT INTO Gate2BinaryConfiguration VALUES (?, ?, ?, ?, '0', ?, ?, 0, 1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `);
@@ -47,6 +52,13 @@ describe("Binary global policy initialization", () => {
           pair === pairs[0] ? "1" : "2",
           "1000",
         );
+      }
+    }
+    // Legacy configuration rows without a canonical MarketPair remain untouched.
+    const orphanPairs = ["AVAXUSDT", "LINKUSDT", "MATICUSDT"];
+    for (const pair of orphanPairs) {
+      for (const duration of durations) {
+        insert.run(pair + duration, pair, duration, "0.85", "1", "1000");
       }
     }
     const bridge = {
@@ -198,22 +210,26 @@ describe("Binary global policy initialization", () => {
       expect.objectContaining({ version: 4, enabled: false, minStake: "5.25" }),
     );
     const rows: any[] = await gateway.listBinaryConfigurations();
-    expect(rows).toHaveLength(53 * durations.length);
+    const activeRows = rows.filter((row) => pairs.includes(row.pair));
+    expect(activeRows).toHaveLength(53 * durations.length);
     expect(
-      rows
+      activeRows
         .filter((row) => row.durationSeconds === 60)
         .every((row) => row.pairEnabled && !row.enabled),
     ).toBe(true);
     expect(
-      rows.every((row) => row.minStake === "5.25" && row.maxStake === "500"),
+      activeRows.every((row) => row.minStake === "5.25" && row.maxStake === "500"),
     ).toBe(true);
     for (const [index, rate] of payoutRates.entries()) {
-      expect(rows.filter((row) => row.durationSeconds === durations[index])
+      expect(activeRows.filter((row) => row.durationSeconds === durations[index])
         .every((row) => row.payoutRate === rate)).toBe(true);
     }
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get(),
-    ).toEqual({ n: 53 * durations.length * 4 });
+    ).toEqual({ n: 53 * durations.length * 4 + 3 * durations.length });
+    expect(
+      db.prepare("SELECT COUNT(*) AS n, MAX(version) AS maxVersion FROM Gate2BinaryConfiguration WHERE pair IN ('AVAXUSDT','LINKUSDT','MATICUSDT')").get(),
+    ).toEqual({ n: 3 * durations.length, maxVersion: 1 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM EventOutbox").get()).toEqual({
       n: 3,
     });
@@ -224,7 +240,7 @@ describe("Binary global policy initialization", () => {
       WHEN NEW.eventType='BINARY_GLOBAL_CONFIGURATION_UPDATED'
       BEGIN SELECT RAISE(ABORT, 'injected outbox failure'); END;`);
     await expect(gateway.updateBinaryGlobalConfiguration(command("global-rollback-268"))).rejects.toThrow();
-    expect(db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get()).toEqual({ n: 53 * durations.length });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get()).toEqual({ n: 53 * durations.length + 3 * durations.length });
     expect(db.prepare("SELECT COUNT(DISTINCT version) AS n FROM Gate2BinaryConfiguration").get()).toEqual({ n: 1 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM AdminAuditLog").get()).toEqual({ n: 0 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM EventOutbox").get()).toEqual({ n: 0 });
@@ -255,7 +271,7 @@ describe("Binary global policy initialization", () => {
       .toContain("Binary global configuration changed");
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get(),
-    ).toEqual({ n: 53 * durations.length * 2 });
+    ).toEqual({ n: 53 * durations.length * 2 + 3 * durations.length });
     expect(db.prepare("SELECT COUNT(*) AS n FROM AdminAuditLog").get()).toEqual(
       { n: 1 },
     );
