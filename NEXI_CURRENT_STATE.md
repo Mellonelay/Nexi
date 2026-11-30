@@ -1,6 +1,6 @@
 # NEXI - current source, verification and release checkpoint
 
-**Reconciled:** 30 Nov 2026 (Myanmar). Starting checkpoint for this corrective closure: f3f965952768688e086de8e79f93283b853534f5. Resolve the final source revision with git rev-parse HEAD; the work remains local and unpushed.
+**Reconciled:** 30 Nov 2026 (Myanmar). Final candidate revision is the current local Git HEAD and matching development Graphify report; changes remain local and unpushed.
 
 | Layer | Current evidence |
 |---|---|
@@ -12,7 +12,7 @@
 | Persistence | Prisma 7 schema validation and client generation passed. No migration was run. |
 | Dependencies/security | Public lock and canonical store lock match; Hono is 4.13.23 in both. Lock-based audit: 31 findings (19 moderate, 12 high, 0 critical). High Zod findings remain through the Wagmi 2 / Reown AppKit wallet dependency chain and require a coordinated compatible major migration. Sentry glob/minimatch advisories require Sentry 11.20.0 major. No security-clearance claim. |
 | Runtime | nexi-api, nexi-admin, nexi-public remained inactive and masked-runtime. |
-| Graph | Development Graphify is to be refreshed after the final local commit and verified through the existing @nexi-graphify-dev MCPC session. The preserved deployment-reference graph remains untouched. |
+| Graph | Development Graphify refreshed from the exact final local commit; exact revision, SHA-256 and structural counts are in /srv/nexi/graph-enrichment/dev/current-run-report.json and the MCPC readback. Preserved deployment-reference graph unchanged (SHA-256 8ba3a8ceca9157c5ec1307517c4075d4fa6897bda17749286314ee1cd4e98112). |
 
 The current candidate is locally verified at source, test, type and contract level only. No production build, application start, browser acceptance, migration, live financial write, remote push, deployment or owner acceptance was performed. Release remains blocked on the recorded major security chains and the separately authorized build/release/UI acceptance phase.
 

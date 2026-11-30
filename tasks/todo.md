@@ -7,7 +7,7 @@
 - [x] Align canonical Backend/Admin/Public dependency manifests and locks with their owners; prepare required compatible packages and native generation tools (FI01).
 - [x] Complete the outstanding demonstrated source integrations across the FC/FI work together; preserve earlier source and focused evidence.
 - [x] Review the integrated source delta, reconcile operation/API evidence and record the dependency/security limitations.
-- [ ] Create the reviewed local checkpoint and refresh the development graph at that exact revision; record the external Graphify and MCPC receipt.
+- [x] Create the reviewed local checkpoint and refresh/read back the development graph at that exact revision; external Graphify and MCPC receipt recorded.
 
 Consolidated verification is complete for this candidate: Backend isolated tests 837/837, Public tests 100/100, Admin focused regressions 35/35, Backend/Admin/Public TypeScript checks pass, generated OpenAPI declarations match, Postman static contract 1/1, and Prisma validate/generate pass. Builds, migrations, service start, browser acceptance, financial writes, push and deployment remain prohibited.
 
@@ -22,7 +22,7 @@ Consolidated verification is complete for this candidate: Backend isolated tests
 | FC05 | SOURCE_IMPLEMENTED; private identity/session cache lifecycle retained | Mobile wallet and complete cross-route financial lifecycle deferred. |
 | FC06 | SOURCE_RECONCILED | Current active routes/provider capabilities and intentional unsupported/retired operations were inspected. 59 API-map entries remain statically unlocated; this is not treated as proof they are unused or as grounds to invent routes. Verify coverage in the consolidated operation/journey phase. |
 | FC07 | SOURCE_IMPLEMENTED; generated declarations equal OpenAPI and Postman static subset test 1/1 | Four existing Postman market requests remain a read-only subset; no live Postman requests or remote CI run. |
-| FC08 | SOURCE_REVIEWED; consolidated source/type/regression/contract checks passed | Local commit and revision-matched development Graphify receipt are the remaining closure steps. |
+| FC08 | SOURCE_REVIEWED; consolidated source/type/regression/contract checks passed | Closed at the reviewed local checkpoint; current Graphify report matches its exact source revision. |
 | FI01 | FRAMEWORK_FOUNDATIONS_READY; targeted Public Hono security patch aligned to the canonical store | Manifest and source/store lock match. Full clean lock reinstall was not performed. Unresolved wallet and Sentry major security paths are recorded in the final evidence. |
 | FI02 | SOURCE_IMPLEMENTED | Full consolidated API/authorization behavior checks deferred. |
 | FI03 | SOURCE_IMPLEMENTED; existing durable queue/scheduler/recovery owners retained | Runtime readiness, overload, worker recovery and realtime behavior deferred. |
@@ -30,7 +30,7 @@ Consolidated verification is complete for this candidate: Backend isolated tests
 | FI05 | SOURCE_IMPLEMENTED; typed Wallet/Mining/Loans/Binary consumers and private query disposal retained | Mobile/account-switch/reconnect behavior deferred. |
 | FI06 | SOURCE_IMPLEMENTED; generated consumer adoption in Admin/Public; generator equality check passed | Postman static subset test passed; live Postman calls, remote CI and full runtime operation coverage remain separate. |
 | FI07 | SOURCE_REVIEWED with targeted Fallow evidence and direct consumer/source review | Fallow reported inherited complexity/clone families; no broad refactor was justified by this bounded contract correction. |
-| FI08 | LOCAL_CHECKPOINT_AND_DEV_GRAPH_PENDING | Development graph refresh must use the exact final committed source revision. |
+| FI08 | LOCAL_CHECKPOINT_COMMITTED; DEVELOPMENT_GRAPH_REFRESHED | Closed for the exact local source checkpoint; graph report and MCPC readback match. |
 
 ## Other active work
 

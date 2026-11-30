@@ -74,10 +74,11 @@ No application service was started; all three remained inactive and runtime-mask
 
 ### Closure state
 
-- FRAMEWORK_FOUNDATIONS_READY: verified for current manifests/stores and generated toolchain; outstanding security majors remain a release limitation.
+- FRAMEWORK_FOUNDATIONS_READY: verified for aligned manifests/stores and generated toolchain; unresolved wallet and Sentry major security paths remain a release limitation.
 - FRAMEWORK_SYNERGY_SOURCE_COMPLETE: retained from the completed integration campaign.
-- INTEGRATED_SOURCE_CORRECTIONS_COMPLETE: current corrective source/tests/contracts are reconciled and reviewed.
-- CONSOLIDATED_VERIFICATION_PASSED: applicable isolated tests/typechecks/contracts passed as listed above; security findings remain explicit.
-- FINAL_LOCAL_CHECKPOINT_COMMITTED: pending until the final reviewed local commit.
-- DEVELOPMENT_GRAPH_CURRENT: pending post-commit development-only Graphify extraction, graph integrity/hash and MCPC readback.
+- INTEGRATED_SOURCE_CORRECTIONS_COMPLETE: corrective source/tests/contracts reconciled and reviewed.
+- CONSOLIDATED_VERIFICATION_PASSED: applicable isolated suites, typechecks, contracts, Postman subset and Prisma validation/generation passed as listed above.
+- FINAL_LOCAL_CHECKPOINT_COMMITTED: completed; final source checkpoint is the commit recorded by the current development Graphify report.
+- DEVELOPMENT_GRAPH_CURRENT: refreshed from that exact commit; 7,509 nodes, 21,495 edges, 238 communities, all endpoints resolve. Graph SHA-256 3551897e8f1e3faf8ed1cf294364931606d021757da6dec9fdae946a76fae879; exact source commit and report at /srv/nexi/graph-enrichment/dev/current-run-report.json; MCPC readback succeeded.
+- The later task-record reconciliation is an additional documentation-only local commit; the development graph will be refreshed again to that final HEAD before stopping.
 - BUILT / DEPLOYED / RUNTIME_VERIFIED / OWNER_ACCEPTED: not claimed.
