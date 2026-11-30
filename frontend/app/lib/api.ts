@@ -57,10 +57,11 @@ async function recoverPublicSession(rejectedAuthorization?: string) {
       ? navigator.locks.request('nexi-public-auth-refresh', { mode: 'exclusive' }, rotateRefreshToken)
       : rotateRefreshToken();
     refreshPromise = refreshRequest
-      .then((response) => {
+      .then(async (response) => {
+        const resolvedResponse = await response;
         // An earlier refresh must never install credentials after account switch or logout.
         if (getSessionGeneration() !== generation || getAccessTokenPrincipalId() !== principal || getAccessToken() !== token) return false;
-        setAuthSession(response.data, 'refresh');
+        setAuthSession(resolvedResponse.data, 'refresh');
         return true;
       })
       .catch((error: unknown) => {
