@@ -1,17 +1,23 @@
 # NEXI — active release and acceptance plan
 
-## Current owner-authorized sequence — 30 Nov 2026
+## Current release checkpoint — 30 Nov 2026
 
-1. Preserve source base `b9d192f24be7e7b7e9d53efac3d4ca6094d0f3c7` and the three retained Public commits `e333be9`, `52bd7fb`, `b9d192f`. The terminology correction removed four unapproved customer-facing provenance blocks from Options position/result while preserving internal metadata, accounting, layout and all other approved UI. Focused contract: 8/8 passed. No replacement wording was added; any necessary disclosure remains a separate owner decision.
-2. **Complete:** source/task/evidence checkpoint `cfc5790bf5cb4abd6dad88fd284bd3e94bf10981` committed and published by guarded fast-forward as `mellonelay1999`; the development graph was refreshed once for that exact code checkpoint, structurally validated, and read back through the existing MCPC session. Deployment-reference graph preserved.
-3. **Blocked before builds:** recover the established binding from the final checkout to canonical build roots. Current `/srv` source copies predate b9. `nexi-run` uses workspace source and shared dependencies but performs no source staging. Project context, host wrapper and retained release records contain build commands but no exact current staging invocation; do not build stale source or invent a deployment method.
-4. Once source/output binding is established, run the authorized coordinated build sequence Backend → Admin → Public with existing dependency stores and Webpack/standalone Public preparation. Resolve only causal build failures; preserve Sentry major deferral and assess other advisories proportionately.
-5. Prepare reviewed artifacts/recovery state; perform the authorized controlled release and only any required reviewed migration through its canonical protected path. Verify service health, queue lifecycle, routing, exact release identity and relevant logs.
-6. Complete the original Admin Options global configuration journey: 30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%, preserving existing limits, enabled flags, loss rates and delays. Verify all 53 instruments and 265 configurations, versioning and Public propagation through the actual UI/API.
-7. Complete the designated Public 60s/55% position using the authorized internal account and explicitly authorized nonwithdrawable funds, with natural settlement. A natural LOSS is valid. Verify reservation, balance readbacks, Admin ongoing/history, Wallet/Activity, ledger and realtime versus polling evidence. No real-money action, withdrawal, external transfer, direct balance modification or forced outcome.
-8. Then reconcile remaining authorized 18 journeys, 7 overlays and original 113 cases with revision-bound evidence.
+- Integrated source: `d2378a85e759ad4df989fa9d0419285011ac8cf1`, clean local `main`; remote `origin/main` was `d87b739ac741f47009d24e52433695f5ac180c4b` at last fetch. The reviewed source commit is not yet published.
+- Canonical Backend, Admin, and Public builds completed successfully in order from the verified workspace source and their separate canonical dependency stores. Exact build roots and artifact fingerprints are recorded in `tasks/evidence/NEXI_INTEGRATED_RELEASE_20261130.md`.
+- The Public 502 was caused by the authorized inactive/masked `nexi-public.service`; after activation it listens on port 3000. Public, Admin, and API external checks currently return 200 after redirects/readiness. No 502 reproduced.
+- Migration 0021 was applied by the canonical guarded runner after builds, under the owner's explicit recovery-space waiver. Post-migration schema/journal readback confirmed all four columns and migration 0021.
+- Development Graphify was refreshed and MCPC-read back for `d2378a85`; the deployment-reference graph remains separate and untouched.
+- **Runtime observation:** API, Admin, and Public units are active. API readiness reports SQLite and Redis ready. Runtime logs show a rapidly increasing market-reference queue drop counter (31,804 trades/2,593 depth events by 13:43:55 UTC), plus intermittent external provider disconnects. This requires bounded operational review before claiming market-dependent acceptance.
 
-Reuse historical verification only where source and environment still match: Backend 837/837, Public 100/100 plus 182/182 UI closure, Admin 35/35, Postman 1/1, Ledger 61/61, typechecks, Prisma and API declarations. No broad reruns without contradictory evidence.
+## Remaining sequence
+
+1. [ ] Complete targeted release evidence and active task-record reconciliation; publish `d2378a85` plus docs using authenticated engineering identity and normal fast-forward (`[skip ci]` to avoid duplicate builds); verify remote identity.
+2. [ ] Inspect current worker/queue and market-ingestion health with read-only evidence; resolve only a demonstrated release-blocking fault.
+3. [ ] Complete the original Admin Binary configuration save in the authenticated Admin UI (30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%; preserve limits, enabled states, loss rates, delays); verify atomic 53-instrument/265-row persistence and Public propagation.
+4. [ ] Complete the designated Public 60s/55% test-position journey using the authorized internal profile and natural market settlement. Do not force an outcome, use real money, transfer externally, withdraw, or alter balances directly. Preserve established customer-facing terminology and UI.
+5. [ ] Continue remaining authorized 18 journeys, seven overlays, and 113-case acceptance with revision-bound evidence.
+
+Prior regression/type/contract/Prisma results remain valid only at their recorded source revisions; no broad reruns are requested.
 
 ## Historical FC/FI plan (preserved from the existing task record)
 

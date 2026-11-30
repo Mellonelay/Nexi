@@ -1,22 +1,22 @@
 # NEXI — active release and acceptance queue
 
-Current authority: owner directive NEXI WORK — Final Integrated Release & Original Product Acceptance, corrected by the 30 Nov UI terminology instruction. Completed FC/FI source, dependency, framework and recorded verification campaigns remain closed; do not restart them. Integrated source `cfc5790bf5cb4abd6dad88fd284bd3e94bf10981` is clean and published on main; it preserves Public commits `e333be9`, `52bd7fb`, and `b9d192f`.
+Authority: the owner's final integrated release directive, latest terminology correction, and current live evidence. Do not restart completed source/framework/test campaigns or alter approved customer-facing terminology.
 
-## Active execution sequence
+## Active sequence
 
-- [x] Reconcile the terminology correction: preserve the approved Public UI baseline and do not restore earlier removed technical labels or invent new customer-facing language.
-- [x] Removed the four unapproved provenance copy blocks from the Options PositionList and ResultDialog; retained internal provenance fields, result data, accounting behavior and layout. Wallet Activity renders no provenance label. No replacement copy was introduced; focused source contract passed 8/8.
-- [ ] Owner wording decision: determine whether a material customer disclosure is required for the designated test profile and, only if needed, approve concise wording for Options position/result. No wording is proposed.
-- [x] Finish and commit the reviewed integrated source/task/evidence checkpoint as `cfc5790bf5cb4abd6dad88fd284bd3e94bf10981`; preserve existing compatible verification and avoid repeated broad diagnostics.
-- [x] Refresh the development Graphify once for code checkpoint `cfc5790bf5cb4abd6dad88fd284bd3e94bf10981`; verified 685 manifest entries, 7,534 nodes, 21,547 links, 229 communities, zero invalid endpoints, SHA-256 `246c427f63b21811a32a5b2710dd5d7f29ee86d2ce7aa2ab3e72d39d6c239b3d`, and existing MCPC graph_stats plus BinaryConfiguration source readback. Deployment-reference graph preserved.
-- [ ] **Build blocker:** recover the established source-staging/binding procedure for the canonical `/srv` build roots. Project-context search and live wrapper/release-note review found build commands but no exact current staging invocation; current `/srv` source copies predate b9. No build was run. Do not build stale source or invent a deployment method.
-- [ ] Run the owner-authorized coordinated builds in order: Backend → Admin → Public, using existing dependency stores and the verified Webpack/standalone Public workflow once the exact source/output binding is established.
-- [x] Published through guarded normal fast-forward as engineering account `mellonelay1999`; remote main verified at the integrated source commit. The commit used `[skip ci]` to avoid redundant application CI builds.
-- [ ] Prepare reviewed artifacts and recovery state; activate/deploy only within the current release authorization, apply only a required reviewed migration through its canonical mechanism, and verify service/routing/release identity.
-- [ ] Complete the original Admin Options global configuration save and the designated Public 60s/55% natural-settlement journey before unrelated acceptance.
-- [ ] Reconcile remaining authorized 18 journeys, 7 overlays and original 113 criteria with revision-bound evidence.
+- [x] Commit the integrated source correction and Admin generated route tree as `d2378a85e759ad4df989fa9d0419285011ac8cf1`; clean local worktree at last read.
+- [x] Build Backend → Admin → Public from canonical roots with the existing separate dependency stores; all three builds succeeded. Exact commands, roots, output identities, and limitations are in `tasks/evidence/NEXI_INTEGRATED_RELEASE_20261130.md`.
+- [x] Apply required SQLite migration 0021 after the builds using the guarded migration runner and owner-authorized recovery-space waiver; verify schema and migration journal.
+- [x] Activate the three NEXI services under the current owner authorization. Public upstream is listening on port 3000; Public, Admin, and API health checks return 200.
+- [x] Refresh and structurally validate development Graphify for `d2378a85`; existing development MCPC readback matches. Preserve the separate deployment-reference graph.
+- [ ] Publish the reviewed source and reconciled records with a normal fast-forward push as `mellonelay1999`; verify remote commit. No force push.
+- [ ] Review the increasing market-reference queue drops and provider reconnects using bounded live evidence before market-dependent acceptance.
+- [ ] Complete actual Admin UI Binary payout save/persistence/propagation for 30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%, preserving existing non-payout settings.
+- [ ] Complete the designated Public 60s/55% position with the authorized internal test profile and natural settlement; verify reservation, balances, Admin ongoing/history, wallet/activity, ledger and delivery versus polling evidence.
+- [ ] Continue remaining authorized acceptance: 18 journeys, seven overlays, 113-case matrix.
 
-Preserved verification: Backend 837/837; Public 100/100 plus the later 182/182 UI closure; focused Admin 35/35; Postman 1/1; Ledger correction 61/61; recorded application typechecks and Prisma/API declaration checks. These are historical proof at their recorded source revisions, not proof of the current integrated build, deployment, runtime or browser behavior. Existing Public security limitations remain recorded; no security-clearance claim.
+Preserved historical verification: Backend 837/837, Public 100/100 and later 182/182, Admin 35/35, Postman 1/1, Ledger 61/61, plus recorded typecheck, Prisma and API declaration checks. Do not add overlapping counts or present historical tests as current runtime/browser proof.
+
 ## FC/FI coverage
 
 | ID | Source disposition | Remaining proof boundary |
