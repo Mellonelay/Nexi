@@ -443,10 +443,10 @@ export function marketCandleLineageLabel(
 ): string | null {
   if (!source || isFinal !== false) return null;
   if (source.endsWith(":quote-aggregation"))
-    return "Estimated candle · updating";
+    return "Quote-sampled candle · provisional";
   if (source.startsWith("derived:"))
-    return "Aggregated price · updating";
-  return "Current candle · updating";
+    return "Aggregated from provider candles · provisional";
+  return "Current candle · provisional";
 }
 
 export function streamStatusAt(

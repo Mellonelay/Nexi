@@ -22,7 +22,7 @@ import DepositModal from './components/DepositModal';
 import TransferModal from './components/TransferModal';
 import WithdrawModal from './components/WithdrawModal';
 import ConvertModal from './components/ConvertModal';
-import { DataStatePanel, PageShell, Panel, PanelHeading, SecondaryButton, StatusBadge, TabButton } from '../../components/PagePrimitives';
+import { DataStatePanel, PageShell, Panel, PanelHeading, SecondaryButton, StatusBadge, SegmentedButton } from '../../components/PagePrimitives';
 import WalletDashboardLayout from './components/WalletDashboardLayout';
 import walletAdaptive from './wallet-adaptive.module.css';
 
@@ -602,7 +602,7 @@ function WalletAccountTabs({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: 
     if (previousTab.current === tab) return;
     previousTab.current = tab;
     const rail = railRef.current;
-    const active = rail?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const active = rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!rail || !active) return;
     const railBounds = rail.getBoundingClientRect();
     const selectedBounds = active.getBoundingClientRect();
@@ -615,10 +615,10 @@ function WalletAccountTabs({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: 
   }, [tab]);
 
   return (
-    <section aria-label="Wallet account tabs">
+    <section aria-label="Wallet account scopes">
       <Panel className="p-1.5 sm:p-2">
-        <div ref={railRef} className="nexi-scroll-rail flex min-w-0 gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Wallet account tabs">
-          {tabs.map((item) => <TabButton key={item} active={tab === item} onClick={() => onTabChange(item)}>{item === 'Binary' ? 'Options' : item}</TabButton>)}
+        <div ref={railRef} className="nexi-scroll-rail flex min-w-0 gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Wallet account scopes">
+          {tabs.map((item) => <SegmentedButton key={item} active={tab === item} onClick={() => onTabChange(item)}>{item === 'Binary' ? 'Options' : item}</SegmentedButton>)}
         </div>
       </Panel>
     </section>

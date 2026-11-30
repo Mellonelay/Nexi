@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { LifeBuoy, Mail, Search, Send } from 'lucide-react';
 import Link from 'next/link';
 import { supportContactsQueryOptions } from '../../lib/public-reference-queries';
-import { inputClass, PageHeader, PageShell, Panel, PanelHeading, TabButton } from '../../components/PagePrimitives';
+import { inputClass, PageHeader, PageShell, Panel, PanelHeading, SegmentedButton } from '../../components/PagePrimitives';
 
 type SupportContacts = { telegramUrl: string | null; email: string | null };
 
@@ -65,8 +65,8 @@ export default function SupportPage() {
             <Search size={17} className="absolute left-3 top-3 text-[#8C8299]" />
             <input className={`${inputClass} pl-10`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search help topics" aria-label="Search help topics" />
           </div>
-          <div className="nexi-scroll-rail mt-3 flex min-w-0 gap-2 overflow-x-auto pb-1 sm:mt-4" role="tablist" aria-label="Support categories">
-            {categories.map((item) => <TabButton key={item} active={category === item} onClick={() => setCategory(item)}>{item}</TabButton>)}
+          <div className="nexi-scroll-rail mt-3 flex min-w-0 gap-2 overflow-x-auto pb-1 sm:mt-4" role="group" aria-label="Support categories">
+            {categories.map((item) => <SegmentedButton key={item} active={category === item} onClick={() => setCategory(item)}>{item}</SegmentedButton>)}
           </div>
           <div className="mt-3 space-y-2 sm:mt-5 sm:space-y-3">
             {filtered.length ? filtered.map((topic) => (

@@ -50,7 +50,7 @@ test('API authorization uses credentials and recovers through the HttpOnly cooki
   assert.match(api, /['"]\/auth\/refresh['"]/);
   assert.match(api, /withCredentials:\s*true/);
   assert.doesNotMatch(api, /getRefreshToken|refreshToken\s*\}/);
-  assert.match(api, /setAuthSession\(response\.data\)/);
+  assert.match(api, /setAuthSession\(response\.data,\s*['"]refresh['"]\)/);
   assert.match(api, /config\._nexiAuthRetry/);
 });
 

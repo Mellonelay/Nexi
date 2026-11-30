@@ -36,7 +36,7 @@ const stateTone: Record<string, string> = {
 
 export function PageShell({ children }: { children: ReactNode }) {
   return (
-    <div className="nexi-page-shell relative min-h-full min-w-0 overflow-x-clip text-[#F8F6FF]">
+    <div className="nexi-page-shell relative min-h-full min-w-0 text-[#F8F6FF]">
       <div aria-hidden="true" className="nexi-atmosphere pointer-events-none absolute inset-0" />
       <div className="nexi-page-content relative min-w-0 [&>section]:min-w-0 [&>section>*]:min-w-0">
         {children}
@@ -52,7 +52,7 @@ export function PageHeader({ eyebrow, title, description, action }: {
   action?: ReactNode;
 }) {
   return (
-    <header className="nexi-station-header mx-auto mb-3 flex min-w-0 max-w-7xl flex-col gap-2 rounded-2xl border px-3 py-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-5 sm:py-4">
+    <header className="nexi-station-header nexi-page-header mx-auto flex min-w-0 max-w-7xl flex-col gap-2 rounded-2xl border px-3 py-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-5 sm:py-4">
       <div className="min-w-0 flex-1">
         {eyebrow && <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#48C0CC] sm:mb-2">{eyebrow}</p>}
         <h1 className="break-words text-[length:var(--nexi-page-heading-size)] leading-[1.3] font-semibold tracking-tight gradient-text">{title}</h1>
@@ -94,24 +94,11 @@ export function DataStatePanel({ state, title = 'Data is not available right now
 }
 
 export function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return <div className="nexi-execution-surface min-w-0 rounded-xl border border-[var(--nexi-border-subtle)] p-4"><p className="text-xs uppercase tracking-[0.12em] text-[#8C8299]">{label}</p><p className="nexi-data nexi-financial-value mt-1 whitespace-normal font-mono text-base leading-snug text-[#48C0CC] sm:mt-2 sm:text-lg">{value}</p>{hint && <p className="mt-1 break-words text-xs leading-5 text-[#8C8299]">{hint}</p>}</div>;
+  return <div className="nexi-execution-surface min-w-0 rounded-xl border border-[var(--nexi-border-subtle)] p-4"><p className="text-xs uppercase tracking-[0.12em] text-[#8C8299]">{label}</p><p className="nexi-data nexi-financial-value mt-1 whitespace-normal font-mono text-[length:var(--nexi-financial-size)] leading-snug text-[#48C0CC] sm:mt-2">{value}</p>{hint && <p className="mt-1 break-words text-xs leading-5 text-[#8C8299]">{hint}</p>}</div>;
 }
 
-export function TabButton({ active, children, onClick }: { active: boolean; children: ReactNode; onClick: () => void }) {
-  const onKeyDown = (event: import('react').KeyboardEvent<HTMLButtonElement>) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    const list = event.currentTarget.closest('[role="tablist"]');
-    if (!list) return;
-    const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('button[role="tab"]:not(:disabled)'));
-    const current = tabs.indexOf(event.currentTarget);
-    if (current < 0 || tabs.length === 0) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
-      : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-    tabs[next].focus();
-    tabs[next].click();
-  };
-  return <button type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1} onClick={onClick} onKeyDown={onKeyDown} className={cn(controlVariants({ intent: active ? 'primary' : 'secondary', size: 'compact', selected: active }), 'nexi-tab-control shrink-0')}>{children}</button>;
+export function SegmentedButton({ active, children, onClick }: { active: boolean; children: ReactNode; onClick: () => void }) {
+  return <button type="button" aria-pressed={active} onClick={onClick} className={cn(controlVariants({ intent: active ? 'primary' : 'secondary', size: 'compact', selected: active }), 'nexi-tab-control shrink-0')}>{children}</button>;
 }
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {

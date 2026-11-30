@@ -24,7 +24,7 @@
   --nexi-section-heading-size: clamp(1rem, 2.6vw, 1.25rem);
   --nexi-body-size: 0.875rem;
   --nexi-label-size: 0.75rem;
-  --nexi-financial-size: 0.875rem;
+  --nexi-financial-size: clamp(1rem, 2.2vw, 1.125rem);
   --nexi-touch-target: max(var(--nexi-control-height), 2.75rem);
   --nexi-panel-padding: 0.75rem;
   --nexi-panel-padding-spacious: 1rem;
@@ -75,7 +75,7 @@ body {
     linear-gradient(180deg, #050508 0%, #0b0a0e 54%, #050508 100%);
   background-attachment: fixed;
   color: var(--nexi-text);
-  overflow-x: hidden;
+
 }
 
 .gradient-text {
@@ -116,6 +116,10 @@ body {
   .nexi-page-content {
     padding-inline: var(--nexi-page-gutter);
     padding-block: var(--nexi-page-padding-top) var(--nexi-page-padding-bottom);
+  }
+
+  .nexi-page-header {
+    margin-block-end: var(--nexi-section-gap);
   }
 
   .nexi-primary-scroll {

@@ -47,13 +47,14 @@ export function RouteHistoryTracker() {
   }, []);
 
   useLayoutEffect(() => {
+    const restoreTarget = restoreRoute;
+    restoreRoute = null;
+    const returning = restoreTarget === route;
     const main = document.getElementById('nexi-primary-scroll');
     if (!main) return;
     const path = pathname;
     const changed = previousPath.current !== null && previousPath.current !== path;
-    const returning = restoreRoute === route;
-    if (returning) restoreRoute = null;
-    const target = returning ? positions.current.get(path) ?? 0 : 0;
+    const target = returning ? positions.current.get(route) ?? 0 : 0;
     previousPath.current = path;
     let frame = 0;
     let observer: ResizeObserver | undefined;
@@ -65,8 +66,8 @@ export function RouteHistoryTracker() {
     };
     const save = () => {
       const entries = positions.current;
-      entries.delete(path);
-      entries.set(path, main.scrollTop);
+      entries.delete(route);
+      entries.set(route, main.scrollTop);
       if (entries.size > 20) entries.delete(entries.keys().next().value!);
     };
     if (changed || returning) {

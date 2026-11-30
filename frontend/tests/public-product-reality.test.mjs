@@ -68,13 +68,17 @@ test('public product copy does not expose raw market-state enums', () => {
 test('public geometry keeps touch targets stable and critical labels reflow under text enlargement', () => {
   const header = read('app/components/AppHeader.tsx');
   const variants = read('app/components/nexi-variants.ts');
+  const globalCss = read('app/globals.css');
+  const tokens = read('app/styles/nexi-tokens.generated.css');
   const selector = read('app/components/SymbolSelector.tsx');
   const asset = read('app/dashboard/asset/[symbol]/page.tsx');
   const binary = read('app/dashboard/binary/BinaryPageClient.tsx');
   const wallet = read('app/dashboard/wallet/page.tsx');
 
   assert.match(header, /h-\[44px\] w-\[44px\]/);
-  assert.match(variants, /compact:\s*'min-h-\[44px\]/);
+  assert.match(tokens, /--nexi-control-height:\s*44px/);
+  assert.match(globalCss, /--nexi-touch-target:\s*max\(var\(--nexi-control-height\),\s*2\.75rem\)/);
+  assert.match(variants, /min-h-\[var\(--nexi-touch-target\)\]/);
   assert.match(wallet, /View activity[\s\S]*min-h-\[44px\]/);
   assert.match(wallet, /Search assets[\s\S]*min-h-\[44px\]/);
   assert.match(selector, /span className="min-w-0 whitespace-normal break-words text-left leading-tight"/);
