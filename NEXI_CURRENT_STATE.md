@@ -1,20 +1,22 @@
 # NEXI — current source, release and acceptance state
 
-## Active continuation — 30 Nov 2026
+## Active continuation — 1 Dec 2026 (Myanmar time)
 
-**Source:** `d2378a85e759ad4df989fa9d0419285011ac8cf1`, clean local main at last check. `origin/main` was `d87b739ac741f47009d24e52433695f5ac180c4b`; source publication remains outstanding. This checkpoint preserves the prior integrated changes and adds the targeted build-path/migration-runner correction and generated Admin route tree. No broad reset occurred.
+**Source:** Local main contains focused source correction commit ee158596f7cb083aa3b211da5b03a4a473b6bfb1, based on bc73febe94535004b4ba79b09b73ade123834db1. The Public/Admin/Backend package spans 22 files. Focused regression checks passed: Backend 7/7, Public convergence 16/16; git diff --check passed. This is source and focused-test proof only.
 
-**Build:** Backend built from `/srv/nexi/backend` into `/srv/nexi/backend/dist` with Node 24.22.0 and 4,608 MiB V8 old-space. Admin built from workspace `Admin/` into `/srv/nexi/admin/current` as the engineering user. Public built from `/srv/nexi/public/current` with Node 24.21.0 using Next Webpack, then standalone asset preparation. Separate stores remain `/srv/nexi/{backend,admin,public}/shared/node_modules`; no dependency install was run. Full artifact fingerprints and warnings are in `tasks/evidence/NEXI_INTEGRATED_RELEASE_20261130.md`.
+**Source behavior in scope:** Public wallet totals/assets/activity and market candles are emitted only from current authoritative reads; stale snapshots and old candles are withheld. Auth/session refresh and wallet-selector source corrections are included but await browser proof. Admin Binary Ongoing reads Binary positions; incoming positions create durable operator alerts with refresh recovery; per-position WIN/LOSS choices remain operator-triggered. Binary global payout policy updates use one guarded four-statement transaction with atomic materialization/audit/Outbox behavior.
 
-**Migration:** After all builds succeeded, canonical `nexi_sqlite_release_migrate.py` applied migration 0021 using the owner's explicit recovery-space waiver. Read-only schema and journal checks confirmed all four new fields and migration 0021. No database reset, VACUUM, direct balance update, or deletion was performed. The earlier oversized backup attempt left a partial unused artifact; it was not treated as a valid backup.
+**Previous release:** Existing Backend/Admin/Public build identities, migration 0021 readback, service activation, and health evidence belong to source d2378a85e759ad4df989fa9d0419285011ac8cf1. They do not prove this newer source. Migration 0021 was already applied and no schema change is in this delta; do not repeat it.
 
-**Runtime/Public health:** The initial Public 502 was explained by the intentionally stopped/masked Public systemd unit and absent port-3000 listener. Following authorized activation, all three units are active. Public resolves through Nginx to `/dashboard` with HTTP 200; Admin resolves to `/overview` with 200; API `/readyz` returns 200 and reports database/Redis ready. Next server listens on 0.0.0.0:3000. Thus the observed 502 is currently resolved.
+**Live VM at last point-of-use read:** all three NEXI units active; memory 7.8 GiB total / 2.9 GiB available; swap 1.8/4 GiB used; root filesystem 6.6 GiB free. Backend canonical source root differs from workspace at four tracked paths; all 413 tracked Backend inputs will be copied with a bounded manifest while preserving runtime-only files, dependency store/symlink, output and data. Public source sync must likewise preserve environment and its application dependency symlink. Build order is Backend → Admin → Public, with one heavy build at a time.
 
-**Operational limitation:** API logs show market-reference queue drops increasing to 31,804 trade and 2,593 depth events by 13:43:55 UTC, with intermittent provider disconnects and MOEX/Gate request failures. This is not a Public HTTP outage, but requires bounded queue/worker review before claiming market-dependent acceptance. Do not infer event delivery from page refresh or polling.
+**Runtime authority:** Effective Backend systemd and the most recent successful Backend build use Node 24.22.0; the prior build used a 4,608 MiB old-space limit. Admin and Public use Node 24.21.0. Canonical dependency stores remain independent at /srv/nexi/{backend,admin,public}/shared/node_modules; no install or upgrade is planned.
 
-**Development graph:** Refreshed for exact `d2378a85` source using Graphify 0.9.112; 685 manifest entries, 7,536 nodes, 21,552 links, 237 communities, zero invalid endpoints; SHA-256 `02f4231e718c82424f1e08330b160a19e0857e3bd533f1043e93ca5356faad8d`. MCPC statistics readback matched. Separate deployment-reference graph untouched.
+**Graph:** Development Graphify currently refers to d2378a85, so it is topology-only for changed files. Refresh once at the final clean committed checkpoint, verify revision/manifest/hash/structure and MCPC readback, and preserve the separate deployment-reference graph.
 
-**Next:** publish reviewed source and current records by normal fast-forward; review the live market queue/drop behavior; finish the actual Admin Binary configuration journey followed by Public natural-settlement Options acceptance. Existing customer-facing terminology/design, financial authority, and test-fund restrictions remain as instructed. Historical test evidence is revision-bound and is not substituted for current runtime/browser acceptance.
+**Next:** reconcile records and commit; refresh graph; verify remote identity and fast-forward publication; perform guarded source synchronization and serial builds; activate the authorized release and verify health; complete the original authenticated Admin configuration and Public Options acceptance journey. No browser acceptance, current-candidate build, or current-candidate runtime proof is claimed yet.
+
+## Historical checkpoint retained from the prior committed state
 
 ## Historical checkpoint retained from the prior committed state
 

@@ -1,23 +1,22 @@
 # NEXI — active release and acceptance queue
 
-Authority: the owner's final integrated release directive, latest terminology correction, and current live evidence. Do not restart completed source/framework/test campaigns or alter approved customer-facing terminology.
+Authority: latest owner direction, current VM repository rules, and live source/runtime evidence. This queue resumes the final integrated release and the original Admin-to-Public Binary acceptance.
 
 ## Active sequence
 
-- [x] Commit the integrated source correction and Admin generated route tree as `d2378a85e759ad4df989fa9d0419285011ac8cf1`; clean local worktree at last read.
-- [x] Build Backend → Admin → Public from canonical roots with the existing separate dependency stores; all three builds succeeded. Exact commands, roots, output identities, and limitations are in `tasks/evidence/NEXI_INTEGRATED_RELEASE_20261130.md`.
-- [x] Apply required SQLite migration 0021 after the builds using the guarded migration runner and owner-authorized recovery-space waiver; verify schema and migration journal.
-- [x] Activate the three NEXI services under the current owner authorization. Public upstream is listening on port 3000; Public, Admin, and API health checks return 200.
-- [x] Refresh and structurally validate development Graphify for `d2378a85`; existing development MCPC readback matches. Preserve the separate deployment-reference graph.
-- [ ] Publish the reviewed source and reconciled records with a normal fast-forward push as `mellonelay1999`; verify remote commit. No force push.
-- [ ] Review the increasing market-reference queue drops and provider reconnects using bounded live evidence before market-dependent acceptance.
-- [ ] Complete actual Admin UI Binary payout save/persistence/propagation for 30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%, preserving existing non-payout settings.
-- [ ] Complete the designated Public 60s/55% position with the authorized internal test profile and natural settlement; verify reservation, balances, Admin ongoing/history, wallet/activity, ledger and delivery versus polling evidence.
-- [ ] Continue remaining authorized acceptance: 18 journeys, seven overlays, 113-case matrix.
+- [x] Correct the 22-file Public/Admin/Backend source package and reconcile affected regression assertions; local source commit ee158596f7cb083aa3b211da5b03a4a473b6bfb1.
+- [x] Focused changed-scope checks: Backend 7/7; Public convergence 16/16; git diff --check.
+- [ ] Reconcile plan, queue, current-state and evidence records, then commit them locally.
+- [ ] Refresh development Graphify once for the final checkpoint; verify source revision, manifest, graph hash/structural integrity and MCPC readback. Preserve deployment-reference graph.
+- [ ] Verify authenticated mellonelay1999 GitHub identity and remote main; publish using fast-forward only, preserving legitimate concurrent commits.
+- [ ] Stop the three NEXI services for the authorized build window, sync tracked Backend/Public inputs to canonical roots without deleting runtime-only files, and build Backend → Admin → Public serially from established roots and stores.
+- [ ] Verify artifact identities, activate the reviewed release under existing authorization, and check readiness, worker/queue lifecycle, Admin, Public, Nginx and relevant logs.
+- [ ] Perform actual Admin Binary settings save and persistence/readback, then the authorized Public 60-second/55% UI position with natural settlement.
+- [ ] Continue remaining 18 journeys, seven overlays, and 113-case matrix. Reuse historical evidence only when revision/environment and claim scope still match.
 
-Preserved historical verification: Backend 837/837, Public 100/100 and later 182/182, Admin 35/35, Postman 1/1, Ledger 61/61, plus recorded typecheck, Prisma and API declaration checks. Do not add overlapping counts or present historical tests as current runtime/browser proof.
+No dependency reinstall, database migration, broad suite rerun, or direct balance change is currently required by this source delta. The previous release's migration-0021 and build receipts remain bound to source d2378a85; they do not prove the current candidate build or runtime.
 
-## FC/FI coverage
+## Prior FC/FI implementation coverage (historical, revision-bound)
 
 | ID | Source disposition | Remaining proof boundary |
 |---|---|---|
@@ -38,15 +37,9 @@ Preserved historical verification: Backend 837/837, Public 100/100 and later 182
 | FI07 | SOURCE_REVIEWED with targeted Fallow evidence and direct consumer/source review | Fallow reported inherited complexity/clone families; no broad refactor was justified by this bounded contract correction. |
 | FI08 | LOCAL_CHECKPOINT_COMMITTED; DEVELOPMENT_GRAPH_REFRESHED | Closed for the exact local source checkpoint; graph report and MCPC readback match. |
 
-## Other active work
+## Historical campaign dispositions
 
-- [x] FC01 scope reconciliation and preservation of approved Admin cleanup.
-- [x] Historical Public mobile design/source reconciliation and 21-route Admin cleanup (recorded earlier commits; not current product acceptance).
-- [x] Canonical dependency lock alignment and Prisma client generation completed; current Public lock audit has transitive advisories recorded in the 30 Nov source-closure receipt. No major Web3 upgrade applied.
-- [x] Reconcile current FC/FI source coverage and preserve previous repair batches; behavioral gaps remain explicitly assigned to the authorized verification phase.
-- [x] Complete authorized consolidated verification against the exact candidate: 837 Backend tests, 100 Public tests, 35 focused Admin regressions, three surface typechecks, API declaration equality, Postman static contract, Prisma validation/generation, and dependency audit. Production builds remain deferred.
-- [ ] Separately authorized release using canonical VM workflow; record exact release identity.
-- [ ] Actual authenticated Public mobile Web3 wallet DApp-browser and Admin desktop UI-first acceptance, 18 journeys, 7 overlays and original 113 cases; preserve historical results with revision-bound evidence.
+The following records describe completed work at earlier source revisions. They are retained as evidence and do not replace the active sequence above.
 
 Historical Backend-wide Jest receipt (136 suites/819 tests) is not current candidate proof. No new duplicate tracker.
 
@@ -54,4 +47,4 @@ Historical Backend-wide Jest receipt (136 suites/819 tests) is not current candi
 - [x] Consolidate duplicate SQLite Ledger statement construction through the existing transaction builder; focused D1 gateway verification passed 61/61.
 - [x] Refresh development Graphify for the changed financial source and verify its revision, hashes, endpoints, and MCPC statistics.
 - [x] Commit the focused correction and assessment record locally.
-- [x] Reconciled the former stale publication record against the current b9d192f checkpoint; the three Public commits remain unpublished pending the current authorized final release sequence.
+- The Public source commits and subsequent integration history are preserved in Git; current publication status must be checked against live remote main before push.
