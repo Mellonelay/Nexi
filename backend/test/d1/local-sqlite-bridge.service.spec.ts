@@ -74,6 +74,19 @@ describe('LocalSqliteBridgeService transactional equivalence', () => {
       .toEqual([{ id: 'fenced-write-accepted' }]);
   });
 
+  it('accepts a single CTE-prefixed data statement inside the bounded batch', async () => {
+    const result = await bridge.batch([
+      {
+        sql: 'WITH input(id) AS (SELECT ?) INSERT INTO Audit(id) SELECT id FROM input RETURNING id',
+        params: ['cte-write'],
+      },
+    ]);
+    expect(result.results).toHaveLength(1);
+    expect(result.results[0].results).toEqual([{ id: 'cte-write' }]);
+    expect((await bridge.select<{ id: string }>('SELECT id FROM Audit')).results)
+      .toEqual([{ id: 'cte-write' }]);
+  });
+
   it('returns rows and preserves transaction ordering and effects', async () => {
     expect(bridge.isEnabled()).toBe(true);
     expect(await bridge.health()).toBe(true);

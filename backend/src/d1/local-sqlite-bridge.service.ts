@@ -78,8 +78,10 @@ export class LocalSqliteBridgeService implements OnModuleDestroy {
     for (const entry of statements) {
       const sql = entry?.sql?.trim() ?? '';
       const params = entry?.params ?? [];
+      // SQLite permits a single SELECT or DML statement to start with WITH;
+      // prepare() below validates the complete CTE and statement grammar.
       if (!sql || sql.length > 16_384 || sql.includes(';')
-        || !/^(SELECT|INSERT|UPDATE|DELETE|REPLACE)\b/i.test(sql)) {
+        || !/^(SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH)\b/i.test(sql)) {
         throw new Error('Local SQLite batch accepts only one bounded data statement per item');
       }
       if (!Array.isArray(params) || params.length > 128 ||

@@ -6,9 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock3, History, RefreshCw, WalletCards } from 'lucide-react';
-import api from '../../lib/api';
+import api, { recoverPublicSession } from '../../lib/api';
 import type { WalletControllerGetActivityResponse } from '../../../../shared/contracts/generated';
-import { authorizationFailure, authorizationFailureMessage } from '../../lib/query-error-state';
+import { authorizationFailure } from '../../lib/query-error-state';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { invalidateWalletAuthority, walletOverviewQueryOptions, walletQueryKeys } from '../../lib/wallet-queries';
 import { walletConversionPairsQueryOptions, walletDepositDestinationsQueryOptions } from '../../lib/wallet-reference-queries';
@@ -334,14 +334,13 @@ function activityTimestamp(value: unknown): string | null {
   return date.toISOString();
 }
 
-function WalletActivityHistory({ state, activities, error }: { state: ReadState; activities: Activity[]; error: string }) {
+function WalletActivityHistory({ state, activities }: { state: ReadState; activities: Activity[] }) {
   return (
     <div id="wallet-activity">
       <Panel className="p-3 sm:p-4">
         <PanelHeading title="Recent activity" action={<History size={18} className="text-[#8C8299]" />} />
-        {state === 'ERROR' && error && <p role="status" className="mb-2 text-xs text-amber-200">{error}</p>}
         {state !== 'LIVE' ? (
-          <DataStatePanel state={state} title="Activity unavailable" message="Activity could not be loaded. Refresh to try again." />
+          <div className="min-h-12" aria-busy={state === 'LOADING'} />
         ) : activities.length === 0 ? (
           <DataStatePanel state="EMPTY" title="No wallet activity yet" message="Your wallet activity will appear here." />
         ) : (
@@ -357,7 +356,7 @@ function WalletActivityHistory({ state, activities, error }: { state: ReadState;
                     <div className="min-w-0">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <h3 className="min-w-0 text-sm font-semibold text-[#F2ECFA]">{activityTypeLabel(item.type)} · {text(item.asset)}</h3>
-                        {status ? <StatusBadge state={status} /> : <span className="rounded-full border border-slate-300/20 px-2 py-1 text-xs text-[#C3BBD0]">Status unavailable</span>}
+                        {status && <StatusBadge state={status} />}
                       </div>
                       <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#8C8299]">
                         <LocalDateTime value={timestamp} format="activity" />
@@ -380,14 +379,22 @@ function useWalletSession() {
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   useEffect(() => {
+    let disposed = false;
     const sync = () => {
       setUserId(sessionPrincipalId());
       setSessionGeneration(getSessionGeneration());
-      setSessionChecked(true);
     };
     sync();
+    void recoverPublicSession().finally(() => {
+      if (disposed) return;
+      sync();
+      setSessionChecked(true);
+    });
     window.addEventListener('nexi:wallet-session', sync);
-    return () => window.removeEventListener('nexi:wallet-session', sync);
+    return () => {
+      disposed = true;
+      window.removeEventListener('nexi:wallet-session', sync);
+    };
   }, []);
 
   return { userId, sessionChecked, sessionGeneration };
@@ -444,13 +451,6 @@ function useWalletAuthority() {
     payload: state !== 'LIVE' ? null : wallet.data ?? null,
     activities: activityState !== 'LIVE' ? [] : activity.data ?? [],
     activityState,
-    activityError: authorizationFailureMessage(activity.error, 'Activity') ?? '',
-    error: !userId
-      ? 'Connect and verify a wallet to load private wallet data.'
-      : walletDenied ? authorizationFailureMessage(wallet.error, 'Wallet') ?? 'Wallet access denied.'
-      : state === 'STALE' || state === 'ERROR'
-        ? 'Wallet data is temporarily unavailable. Refresh to try again.'
-        : '',
     loadWallet,
   };
 }
@@ -494,7 +494,6 @@ function WalletSummary({ root, state, valuation, authenticated, action, onSelect
 
         </div>
         <p className="mt-1 text-xs leading-5 text-[#8C8299]">Estimated value · USDT.</p>
-        {!balancesAvailable && <p role="status" className="mt-2 text-xs leading-5 text-[#8C8299]">Balance data is temporarily unavailable.</p>}
         {balancesAvailable && valuation.unpriced > 0 && <p className="text-xs leading-5 text-[#8C8299]">Excludes {valuation.unpriced} asset{valuation.unpriced === 1 ? '' : 's'} without a current price.</p>}
         <div className="mt-2 min-w-0" aria-label="Estimated wallet portfolio value in USDT">
           <p className="text-xs font-medium text-[#C3BBD0]">Total</p>
@@ -615,7 +614,7 @@ function WalletAccountPanel({ tab }: { tab: Tab }) {
   return <Panel className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4"><div><p className="text-sm font-semibold">Finance commitments and loans</p><p className="mt-1 text-xs text-[#8C8299]">Committed or locked funds are not available to transfer. Loan balances and repayment terms remain tied to loan records.</p></div><Link href="/dashboard/loans" className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF] hover:bg-[#2A1742]">Review loan obligations</Link></Panel>;
 }
 
-function WalletAssets({ tab, category, onCategoryChange, state, userId, error, visibleAssets, marketCatalogUnavailable, depositCatalogUnavailable, search, onSearchChange }: { tab: Tab; category: Category; onCategoryChange: (category: Category) => void; state: ReadState; userId: string | null; error: string; visibleAssets: WalletAsset[]; marketCatalogUnavailable: boolean; depositCatalogUnavailable: boolean; search: string; onSearchChange: (value: string) => void }) {
+function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, search, onSearchChange }: { tab: Tab; category: Category; onCategoryChange: (category: Category) => void; state: ReadState; visibleAssets: WalletAsset[]; search: string; onSearchChange: (value: string) => void }) {
   const includesMarketOnly = tab === 'Overview' && visibleAssets.some((asset) => !asset.accountExists);
   return (
     <Panel className="p-3 sm:p-4">
@@ -634,15 +633,8 @@ function WalletAssets({ tab, category, onCategoryChange, state, userId, error, v
         </label>
       </div>
       {includesMarketOnly && <p className="mt-2 text-xs leading-5 text-[#8C8299]">A dash means no balance is available.</p>}
-      {tab === 'Overview' && marketCatalogUnavailable && (
-        <p role="status" className="mt-2 text-xs text-amber-200">Market prices are unavailable; wallet balances are still shown.</p>
-      )}
-      {tab === 'Funding' && depositCatalogUnavailable && (
-        <p role="status" className="mt-2 text-xs text-amber-200">Deposit options are unavailable right now.</p>
-      )}
-      {state === 'ERROR' && error && <p role="status" className="mt-2 text-xs text-amber-200">{error}</p>}
       {state !== 'LIVE' ? (
-        <DataStatePanel state={state} title={userId ? 'Wallet data unavailable' : 'Wallet is locked'} message={error || 'No authenticated wallet session is available.'} />
+        <div className="mt-3 min-h-20" aria-busy={state === 'LOADING'} />
       ) : visibleAssets.length === 0 ? (
         <DataStatePanel state="UNAVAILABLE" title="No asset data for this filter" message="No matching wallet assets are available right now." />
       ) : (
@@ -661,7 +653,7 @@ export default function WalletPage() {
   const [tab, setTab] = useState<Tab>('Overview');
   const [category, setCategory] = useState<Category>('All');
   const [assetSearch, setAssetSearch] = useState('');
-  const { userId, sessionChecked, state, payload, activities, activityState, activityError, error, loadWallet } = useWalletAuthority();
+  const { userId, sessionChecked, state, payload, activities, activityState, loadWallet } = useWalletAuthority();
   const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketError } = useMarketData();
   const [action, setAction] = useState<Action | null>(null);
   const [currency, setCurrency] = useState('');
@@ -761,8 +753,8 @@ export default function WalletPage() {
       <WalletAccountTabs tab={tab} onTabChange={setTab} />
       <section className="min-w-0"><div className="min-w-0 space-y-3">
         <WalletAccountPanel tab={tab} />
-        <WalletAssets tab={tab} category={category} onCategoryChange={setCategory} state={state} userId={userId} error={error} visibleAssets={visibleAssets} marketCatalogUnavailable={marketError} depositCatalogUnavailable={depositCatalogError} search={assetSearch} onSearchChange={setAssetSearch} />
-        <WalletActivityHistory state={activityState} activities={activities} error={activityError} />
+        <WalletAssets tab={tab} category={category} onCategoryChange={setCategory} state={state} visibleAssets={visibleAssets} search={assetSearch} onSearchChange={setAssetSearch} />
+        <WalletActivityHistory state={activityState} activities={activities} />
       </div></section>
       <DepositModal isOpen={action === 'Deposit'} onClose={() => setAction(null)} currencies={currencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
       <WithdrawModal isOpen={action === 'Withdraw'} onClose={() => setAction(null)} currencies={currencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />

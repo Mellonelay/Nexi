@@ -182,7 +182,7 @@ function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'LOADING') return 'Loading…';
   if (balance.state === 'UNSUPPORTED') return 'Unavailable for this account';
   if (balance.state === 'MISSING_ACCOUNT') return 'Options account not opened';
-  if (balance.state === 'ERROR') return 'Balance unavailable';
+  if (balance.state === 'ERROR') return '—';
   if (balance.state === 'ZERO' || balance.state === 'POSITIVE') {
     return balance.available + ' USDT total available';
   }
