@@ -9,7 +9,7 @@
 - [x] Review the integrated source delta, reconcile operation/API evidence and record the dependency/security limitations.
 - [x] Create the reviewed local checkpoint and refresh/read back the development graph at that exact revision; external Graphify and MCPC receipt recorded.
 
-Consolidated verification is complete for this candidate: Backend isolated tests 837/837, Public tests 100/100, Admin focused regressions 35/35, Backend/Admin/Public TypeScript checks pass, generated OpenAPI declarations match, Postman static contract 1/1, and Prisma validate/generate pass. Production builds, migrations, service start, browser acceptance, financial writes and deployment remain prohibited. The owner authorized a normal fast-forward Git push with build-triggering workflows suppressed. The reviewed push was attempted but could not authenticate; remote main remains at f92ccd4173c71fcc65d07fc6131fdd18031e0f63.
+Consolidated verification is complete for this candidate: Backend isolated tests 837/837, Public tests 100/100, Admin focused regressions 35/35, Backend/Admin/Public TypeScript checks pass, generated OpenAPI declarations match, Postman static contract 1/1, and Prisma validate/generate pass. Production builds, migrations, service start, browser acceptance, financial writes and deployment remain prohibited. The owner authorized a normal fast-forward Git push with build-triggering workflows suppressed. The reviewed history was successfully published as engineering account mellonelay1999; git ls-remote verified 741cf72e13811984a0dfc1dbf593adb0f5fea933. popsql[bot] subsequently advanced main to ec32b05c3fe18a7a02f389ebaffcba24646fa4e7; its migration index change is preserved locally via fast-forward. Final documentation reconciliation is being committed and published normally.
 
 ## FC/FI coverage
 
@@ -48,4 +48,4 @@ Historical Backend-wide Jest receipt (136 suites/819 tests) is not current candi
 - [x] Consolidate duplicate SQLite Ledger statement construction through the existing transaction builder; focused D1 gateway verification passed 61/61.
 - [x] Refresh development Graphify for the changed financial source and verify its revision, hashes, endpoints, and MCPC statistics.
 - [x] Commit the focused correction and assessment record locally.
-- [ ] Publish local main through a normal fast-forward after valid Git write credentials are available on the canonical VM; the current push is blocked by missing HTTPS/SSH authentication, with remote still at f92ccd4173c71fcc65d07fc6131fdd18031e0f63.
+- [ ] Publish the reviewed history through normal fast-forward at 741cf72e13811984a0dfc1dbf593adb0f5fea933 and verify it with git ls-remote; preserve the subsequent popsql[bot] migration-index update by fast-forwarding local main to ec32b05c3fe18a7a02f389ebaffcba24646fa4e7. The final record update is documented in this follow-up commit.
