@@ -9,7 +9,7 @@
 - [x] Review the integrated source delta, reconcile operation/API evidence and record the dependency/security limitations.
 - [x] Create the reviewed local checkpoint and refresh/read back the development graph at that exact revision; external Graphify and MCPC receipt recorded.
 
-Consolidated verification is complete for this candidate: Backend isolated tests 837/837, Public tests 100/100, Admin focused regressions 35/35, Backend/Admin/Public TypeScript checks pass, generated OpenAPI declarations match, Postman static contract 1/1, and Prisma validate/generate pass. Builds, migrations, service start, browser acceptance, financial writes, push and deployment remain prohibited.
+Consolidated verification is complete for this candidate: Backend isolated tests 837/837, Public tests 100/100, Admin focused regressions 35/35, Backend/Admin/Public TypeScript checks pass, generated OpenAPI declarations match, Postman static contract 1/1, and Prisma validate/generate pass. Production builds, migrations, service start, browser acceptance, financial writes and deployment remain prohibited. The current owner instruction authorizes a normal fast-forward Git push after suppressing build-triggering workflows.
 
 ## FC/FI coverage
 
@@ -43,3 +43,7 @@ Consolidated verification is complete for this candidate: Backend isolated tests
 - [ ] Actual authenticated Public mobile Web3 wallet DApp-browser and Admin desktop UI-first acceptance, 18 journeys, 7 overlays and original 113 cases; preserve historical results with revision-bound evidence.
 
 Historical Backend-wide Jest receipt (136 suites/819 tests) is not current candidate proof. No new duplicate tracker.
+
+- [x] Complete the bounded Doctor/Fallow/CodeScene/Knowledge/Graphify assessment; disposition false positives and retained complexity in tasks/evidence/NEXI_ADVANCED_FRAMEWORK_ASSESSMENT_20261130.md.
+- [x] Consolidate duplicate SQLite Ledger statement construction through the existing transaction builder; focused D1 gateway verification passed 61/61.
+- [ ] Refresh development Graphify for the changed financial source, commit reviewed records, perform the authorized normal fast-forward push with the build hold respected, and verify the remote revision.

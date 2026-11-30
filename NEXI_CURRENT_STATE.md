@@ -1,6 +1,6 @@
 # NEXI - current source, verification and release checkpoint
 
-**Reconciled:** 30 Nov 2026 (Myanmar). Final candidate revision is the current local Git HEAD and matching development Graphify report; changes remain local and unpushed.
+**Reconciled:** 30 Nov 2026 (Myanmar). Verified corrective candidate at entry: 5c0e4e21d15077e9094ee72cbf0c843e441ffce4; the advanced assessment added one focused Ledger statement-builder correction. Final commit, development Graphify refresh and fast-forward publication are recorded in the assessment receipt.
 
 | Layer | Current evidence |
 |---|---|
@@ -14,6 +14,6 @@
 | Runtime | nexi-api, nexi-admin, nexi-public remained inactive and masked-runtime. |
 | Graph | Development Graphify refreshed from the exact final local commit; exact revision, SHA-256 and structural counts are in /srv/nexi/graph-enrichment/dev/current-run-report.json and the MCPC readback. Preserved deployment-reference graph unchanged (SHA-256 8ba3a8ceca9157c5ec1307517c4075d4fa6897bda17749286314ee1cd4e98112). |
 
-The current candidate is locally verified at source, test, type and contract level only. No production build, application start, browser acceptance, migration, live financial write, remote push, deployment or owner acceptance was performed. Release remains blocked on the recorded major security chains and the separately authorized build/release/UI acceptance phase.
+The existing consolidated proof remains 837 Backend, 100 Public, 35 focused Admin and 1 Postman contract test. After the single Ledger builder consolidation, the affected D1 gateway suite passed 61/61 using only mocks/in-memory SQLite. No production build, service start, browser acceptance, migration, live financial write or deployment was performed. Release remains blocked on the recorded major security chains and the separately authorized build/release/UI acceptance phase.
 
 **Authority:** current repository/surface instructions, tasks/plan.md, tasks/todo.md, docs/contracts/openapi.json, and docs/operations/NEXI_CAPABILITY_ROUTING.md. Detailed receipts are in tasks/evidence/NEXI_FINAL_FRAMEWORK_SOURCE_CLOSURE_20261130.md.

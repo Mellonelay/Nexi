@@ -11574,116 +11574,18 @@ export class D1FinancialCommandGateway {
     if (account.status !== "ACTIVE" || account.asset !== asset) {
       throw new BadRequestException("Ledger account is unavailable");
     }
-    const available = this.nonNegativeDecimal(account.available);
-    const locked = this.nonNegativeDecimal(account.locked);
-    const availableDelta = this.resolveDelta(delta.availableDelta, amount);
-    const lockedDelta = this.resolveDelta(delta.lockedDelta, amount);
-    const nextAvailable = available.plus(availableDelta);
-    const nextLocked = locked.plus(lockedDelta);
-    if (nextAvailable.isNegative() || nextLocked.isNegative()) {
-      throw new BadRequestException(
-        "Ledger account cannot satisfy the requested mutation",
-      );
-    }
-
     const correlationId = command.correlationId ?? command.idempotencyKey;
     const id = randomUUID();
     const postingId = randomUUID();
-    const statements: D1BridgeBatchStatement[] = [
-      {
-        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id", "idempotencyKey", "operation", "accountId", "createdAt", "updatedAt")
-          SELECT ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-          WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey" = ?)
-            AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id" = ? AND "asset" = ? AND "status" = 'ACTIVE' AND "available" = ? AND "locked" = ?)`,
-        params: [
-          id,
-          command.idempotencyKey,
-          operation,
-          command.accountId,
-          command.idempotencyKey,
-          command.accountId,
-          asset,
-          account.available,
-          account.locked,
-        ],
-      },
-      {
-        sql: `UPDATE "LedgerAccount"
-          SET "available" = ?, "locked" = ?, "updatedAt" = CURRENT_TIMESTAMP
-          WHERE "id" = ? AND "asset" = ? AND "status" = 'ACTIVE'
-            AND "available" = ? AND "locked" = ?
-            AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id" = ? AND "idempotencyKey" = ? AND "debitPostingId" IS NULL)`,
-        params: [
-          nextAvailable.toString(),
-          nextLocked.toString(),
-          command.accountId,
-          asset,
-          account.available,
-          account.locked,
-          id,
-          command.idempotencyKey,
-        ],
-      },
-      this.rollbackIfNoChanges(command.idempotencyKey, operation),
-      {
-        sql: `INSERT INTO "LedgerPosting" ("id", "accountId", "asset", "kind", "amount", "availableDelta", "lockedDelta", "referenceType", "referenceId", "idempotencyKey", "correlationId", "economicGroup", "createdAt", "metadata")
-          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?
-          WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id" = ? AND "idempotencyKey" = ? AND "debitPostingId" IS NULL)`,
-        params: [
-          postingId,
-          command.accountId,
-          asset,
-          operation,
-          amount.toString(),
-          availableDelta.toString(),
-          lockedDelta.toString(),
-          command.referenceType,
-          command.referenceId,
-          command.idempotencyKey,
-          correlationId,
-          command.economicGroup ?? null,
-          command.metadata ? JSON.stringify(command.metadata) : null,
-          id,
-          command.idempotencyKey,
-        ],
-      },
-      {
-        sql: `UPDATE "LedgerIdempotency"
-          SET "debitPostingId" = ?, "updatedAt" = CURRENT_TIMESTAMP
-          WHERE "id" = ? AND "idempotencyKey" = ? AND "debitPostingId" IS NULL
-            AND EXISTS (SELECT 1 FROM "LedgerPosting" WHERE "id" = ?)`,
-        params: [postingId, id, command.idempotencyKey, postingId],
-      },
-      this.auditStatement(
-        command.accountId,
-        postingId,
-        `${operation}_POSTED`,
-        command.idempotencyKey,
-        correlationId,
-        command.referenceType,
-        command.referenceId,
-      ),
-      {
-        sql: `INSERT OR IGNORE INTO "Activity" ("id", "userId", "type", "status", "referenceType", "referenceId", "idempotencyKey", "ledgerCorrelationId", "ledgerPostingId", "asset", "amount", "details", "createdAt")
-          SELECT ?, ?, ?, 'COMPLETED', ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP
-          WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id" = ? AND "debitPostingId" = ?)`,
-        params: [
-          randomUUID(),
-          account.userId,
-          command.referenceType,
-          command.referenceType,
-          command.referenceId,
-          command.idempotencyKey,
-          correlationId,
-          postingId,
-          asset,
-          amount.toString(),
-          command.metadata ? JSON.stringify(command.metadata) : null,
-          id,
-          postingId,
-        ],
-      },
-    ];
+    const { statements } = this.buildLedgerMutationStatements(
+      command,
+      operation,
+      delta,
+      account,
+      amount,
+      id,
+      postingId,
+    );
 
     if (guard) {
       statements[0].sql = `${statements[0].sql} AND (${guard.sql})`;

@@ -1,0 +1,33 @@
+# NEXI advanced framework assessment — 30 Nov 2026
+
+## Authority and scope
+
+Assessment resumed against canonical local main at 5c0e4e21d15077e9094ee72cbf0c843e441ffce4, clean before this assessment correction. At entry, local main was nine commits ahead of live origin/main f92ccd4173c71fcc65d07fc6131fdd18031e0f63. This review did not restart FC/FI implementation, run the earlier 973-test campaign, alter security/dependency policy, start services, build, migrate, deploy, mutate financial data or use the browser.
+
+Runbooks applied: docs/operations/NEXI_FALLOW_COMPLETE_CLI_ANALYSIS_MCP_RUNBOOK_20261119.md, docs/operations/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119.md, docs/operations/NEXI_CAPABILITY_ROUTING.md, and the revision-aware dual-Graphify workflow in docs/operations/NEXI_GRAPHIFY_CLOUD_CLI_MCPC_RUNBOOK_20261116.md.
+
+## Findings and dispositions
+
+| System | Executed evidence | Assessment |
+|---|---|---|
+| NestJS Doctor 0.9.10 | Changed-scope JSON scan over the 50-file fallback scope; score 87/100, label Good. Doctor could not create its comparison worktree under .git/worktrees, so changed-scope comparison against origin/main degraded to file scope. | security/no-raw-entity-in-response on GET /admin/me is a false positive: the guarded controller delegates to AdminService.getAdminIdentity, which selects only id/email/role from Prisma and returns an explicit allowlisted identity/permission projection; the SQLite path constructs the same projection. Several no-async-without-await warnings identify Promise-forwarding service wrappers, not lost awaits or unhandled work. No confirmed NestJS correctness or authorization defect found. |
+| Fallow CLI 3.42.0 and MCP | architecture --cycles: zero cycles/issues. Changed boundary analysis: zero boundary/cycle/dependency violations. Dead-code pass: 1,000 static findings (9 files, 14 exports, 947 types, 29 class members, 1 duplicate export); unused dependencies and unresolved imports were zero. Duplication scan: 143 groups, 68 families, 4.44% duplicated lines. Health/hotspot and targeted file/clone traces completed. | Dead-code findings are not safe deletion candidates: test-runner .mjs files, generated OpenAPI declarations/types, dynamic/framework entrypoints and provider contracts account for representative warnings. The clone at dup:e5749436 was real duplication in the single Ledger posting-statement owner (execute() and buildLedgerMutationStatements()). Corrected by reusing the existing builder; the post-edit trace reports no group at that fingerprint. The full audit against origin/main could not create a temporary worktree due .git/worktrees permission. Fallow warned that no root node_modules was present, reducing package/framework metadata coverage; canonical dependencies remain in the three surface stores. |
+| CodeScene MCP 1.5.20 | File health reviews completed for backend/src/admin/admin.service.ts and backend/src/d1/d1-financial-command.gateway.ts. Change-set review was attempted once and failed while resolving an Admin image path absent from origin/main. | Reviews identify maintainability debt: AdminService has 99 functions and complex/long configuration and lifecycle methods; the financial gateway has 154 functions and complex command handlers including paired transfer. These metrics do not establish a behavior defect or prove regression versus origin/main. Broad refactoring is not justified in this bounded closure. |
+| Knowledge MCPC 20261129-intelligence-v3 | Retrieved framework authority, NestJS API-contract, Prisma/SQLite persistence and financial-authority passages, including source-bound references in 20_FRAMEWORKS/03, /04, /06 and 00_ROOT/04. | The knowledge confirms Nest guards/DTO projections own the API boundary and SQLite Ledger/transaction/idempotency remain authoritative. The correction reuses the existing transaction statement builder; it does not add persistence or policy owners. |
+| Development Graphify 0.9.112 | At the pre-correction HEAD, MCPC matched 7,509 nodes, 21,495 edges, 238 communities, 95% extracted / 5% inferred / 0% ambiguous. Directed queries identified AdminController.getAdminIdentity → AdminService.getAdminIdentity → SQLite/Prisma and the financial gateway's execute, pairedTransfer, and existing statement builder. | Graph evidence agreed with inspected source. Since financial source changed, refresh the development graph after the reviewed source checkpoint and verify its revision/hash/symbol readback. Preserve the separate deployment-reference graph. |
+
+## Confirmed correction
+
+D1FinancialCommandGateway.execute() now delegates idempotency, account-transition, LedgerPosting, audit and Activity statement construction to existing buildLedgerMutationStatements(), then retains its existing guard and Outbox handling. This removes the duplicated SQL-building block (about 98 lines / 4,201 bytes) without changing the transaction bridge, statement order, amount representation, guards, idempotency key, audit, Activity, outbox or authoritative readback.
+
+Focused verification ran only backend/test/d1/d1-financial-command.gateway.spec.ts: 1 suite, 61 tests passed. The suite uses a mocked command bridge and in-memory SQLite syntax fixtures; it does not connect to canonical financial data. This targeted rerun validates the correction and is not added as new unique coverage to the existing 973 recorded passes.
+
+## Retained debt and limits
+
+No broad refactor, dependency change, Sentry migration, frontend redesign, or deletion based on static unreachability was performed. AdminService and the financial gateway remain maintainability hotspots; decomposing their financial/control-flow owners needs a separately scoped source review. Fallow's full audit and CodeScene's branch-level comparison could not complete against the current base for the permission/path reasons above. Therefore this review does not claim a complete comparative quality gate or attribute every hotspot to the nine unpushed commits.
+
+## Repository publication boundary
+
+The recovery workflow would build Backend, Admin and Public on a normal main push. To preserve the current no-build hold, the reviewed assessment commit will contain GitHub's documented workflow-skip marker [skip ci]; no CI builds are to be initiated by this publication. The repository GitHub connector cannot read classic branch-protection settings (403); the repository rulesets endpoint returned an empty list. A normal fast-forward push will be attempted only after the source checkpoint, Graphify refresh and records are reconciled. If the remote advances or Git rejects the fast-forward, stop without force-push.
+
+Publication and final remote identity are pending at this evidence revision.
