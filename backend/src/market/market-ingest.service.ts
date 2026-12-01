@@ -33,6 +33,8 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
   private droppedReferenceDepth = 0;
   private failedReferencePublications = 0;
   private lastReferenceFailureLogAt = 0;
+  private lastReferenceBatchDurationMs = 0;
+  private maxObservedReferenceQueueLength = 0;
   private providerStartRetryTimer?: NodeJS.Timeout;
   private providerStartAttempt = 0;
   private destroyed = false;
@@ -197,6 +199,7 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
       this.logReferenceQueueSaturation();
     }
     this.referenceQueue.push(event);
+    this.maxObservedReferenceQueueLength = Math.max(this.maxObservedReferenceQueueLength, this.referenceQueue.length);
     this.drainReferenceQueue();
   }
 
@@ -204,7 +207,7 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     if (Date.now() - this.lastReferenceSaturationLogAt <= 60_000) return;
     this.lastReferenceSaturationLogAt = Date.now();
     this.logger.warn(
-      `Market reference queue saturated; dropped ${this.droppedReferenceTrades} trade and ${this.droppedReferenceDepth} depth events since process start.`,
+      `Market reference queue saturated; dropped ${this.droppedReferenceTrades} trade and ${this.droppedReferenceDepth} depth events since process start; current depth ${this.referenceQueue.length}/${MarketIngestService.MAX_REFERENCE_QUEUE_LENGTH}, peak ${this.maxObservedReferenceQueueLength}, last Valkey batch ${this.lastReferenceBatchDurationMs}ms.`,
     );
   }
 
@@ -229,7 +232,12 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
       if (batch.length === 0) continue;
       try {
         // Reference events only go to Valkey; they never wait behind SQLite work.
-        await this.publishReferenceMarketEvents(batch);
+        const startedAt = performance.now();
+        try {
+          await this.publishReferenceMarketEvents(batch);
+        } finally {
+          this.lastReferenceBatchDurationMs = Math.round(performance.now() - startedAt);
+        }
       } catch (error) {
         this.recordReferencePublicationFailure(
           error instanceof Error ? error.message : 'unknown error',

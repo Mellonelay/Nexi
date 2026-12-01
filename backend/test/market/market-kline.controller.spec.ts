@@ -24,6 +24,46 @@ describe('MarketKlineController', () => {
     expect(klines.list).toHaveBeenCalledTimes(2);
   });
 
+  it('recovers a stale nonempty market window from authoritative provider history', async () => {
+    const stale = { observedAt: new Date(Date.now() - 180_000).toISOString(), close: '10' };
+    const fresh = { observedAt: new Date().toISOString(), close: '11' };
+    const klines = {
+      list: jest.fn().mockResolvedValueOnce([stale]).mockResolvedValueOnce([stale, fresh]),
+      persist: jest.fn().mockResolvedValue(fresh),
+    };
+    const providers = { fetchHistory: jest.fn().mockResolvedValue([fresh]) };
+    const service = new MarketKlineQueryService(klines as never, providers as never);
+
+    const result = await service.list({ symbol: 'BTCUSDT', interval: '1m', limit: 40 } as never);
+
+    expect(result.dataState).toBe('LIVE');
+    expect(result.candles).toHaveLength(2);
+    expect(providers.fetchHistory).toHaveBeenCalledWith('BTCUSDT', '1m', 40);
+    expect(klines.persist).toHaveBeenCalledWith(fresh);
+  });
+
+  it('throttles provider probes for repeatedly stale windows without changing stale status', async () => {
+    const stale = { observedAt: new Date(Date.now() - 180_000).toISOString(), close: '10' };
+    const klines = { list: jest.fn().mockResolvedValue([stale]), persist: jest.fn() };
+    const providers = { fetchHistory: jest.fn().mockResolvedValue([]) };
+    const service = new MarketKlineQueryService(klines as never, providers as never);
+
+    expect((await service.list({ symbol: 'BTCUSDT', interval: '1m', limit: 40 } as never)).dataState).toBe('STALE');
+    expect((await service.list({ symbol: 'BTCUSDT', interval: '1m', limit: 40 } as never)).dataState).toBe('STALE');
+    expect(providers.fetchHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it('never writes provider history for an explicitly bounded historical range', async () => {
+    const stale = { observedAt: new Date('2024-01-01').toISOString() };
+    const klines = { list: jest.fn().mockResolvedValue([stale]), persist: jest.fn() };
+    const providers = { fetchHistory: jest.fn() };
+    const service = new MarketKlineQueryService(klines as never, providers as never);
+
+    await service.list({ symbol: 'BTCUSDT', interval: '1m', limit: 40, from: '2024-01-01T00:00:00Z' } as never);
+    expect(providers.fetchHistory).not.toHaveBeenCalled();
+    expect(klines.persist).not.toHaveBeenCalled();
+  });
+
   it('treats a higher-timeframe aggregate updated within the 1m cadence as live', async () => {
     const now = Date.parse('2026-09-14T12:34:00.000Z');
     jest.spyOn(Date, 'now').mockReturnValue(now);
