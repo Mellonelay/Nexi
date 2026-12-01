@@ -2,7 +2,7 @@
 
 Authority: current owner direction, repository instructions and live VM evidence.
 
-## Active checkpoint — 1 Dec 2026, 12:25 Yangon / 05:55 UTC
+## Active checkpoint — 1 Dec 2026, 12:28 Yangon / 05:58 UTC
 
 - [x] Application release source was pushed as aligned `main` = `origin/main` = `d59e6fbefd221355ab50959003d57061cba9136f`; subsequent docs-only updates record the receipt. Preserve the pre-existing unstaged `D index.popsql`.
 - [x] Hash-manifest synchronize Backend 413, Admin 116, Public 310 tracked inputs into canonical `/srv/nexi` roots; archive confirmed retired Admin inputs; preserve dependencies, configs, runtime output and the single SQLite authority.
@@ -11,7 +11,7 @@ Authority: current owner direction, repository instructions and live VM evidence
 - [x] Reconcile source/artifact/runtime markers to `d59e6fbefd221355ab50959003d57061cba9136f`; start and read back Backend → Admin → Public. All active, 0 restarts; API ready/live, Admin overview/static assets, Public Binary route return 200 through local Nginx TLS host routing.
 - [x] Confirm SQLite remains the one Backend authority `/var/lib/nexi/sqlite/nexi-staging.sqlite`; no DB copy/migration or financial operation.
 - [ ] Product acceptance remains outstanding: authenticated mobile rendering; Binary Ongoing row/notification and natural-settlement cross-surface reconciliation; refresh/401 cause; remaining approved journeys/overlays. Do not replay completed financial activity.
-- [ ] Market-data source issue remains open: queue drops and MOEX failures persisted after restart (4,709 trade / 621 depth drops by 05:49:22 UTC; MOEX fetch failures through 05:51:40 UTC). Continue with bounded instrumentation/root-cause work.
+- [ ] Market-data source issue remains open: queue drops and MOEX failures persisted after restart (2,790 trade / 252 depth drops by 05:58:02 UTC; MOEX fetch failures through 05:58:10 UTC). Continue with bounded instrumentation/root-cause work.
 - [ ] Dependency advisory applicability still needs NPMScan/GitHub alert reconciliation. No dependencies were changed in this release.
 
 Evidence is in `tasks/evidence/NEXI_STAGING_RELEASE_CONTINUATION_20261201.md`. This release is source-pushed, built, activated and host-route verified in staging; it is not authenticated product acceptance or a separate production authority cutover.

@@ -1,6 +1,6 @@
 # NEXI staging release continuation — 1 Dec 2026
 
-Observed: 2026-12-01 05:52:02 UTC / 12:25:00 Asia/Yangon.
+Observed: 2026-12-01 05:58:20 UTC / 12:28:20 Asia/Yangon.
 
 ## Source and synchronization
 
@@ -35,13 +35,13 @@ Backend uses the one database `/var/lib/nexi/sqlite/nexi-staging.sqlite` (6,273,
 
 ## Operating instructions
 
-All four checkout `AGENTS.md` files are SHA-256 matched to their canonical `/srv/nexi` locations at this checkpoint.
+All four checkout `AGENTS.md` files are SHA-256 matched to their canonical `/srv/nexi` locations at this checkpoint. RAM readback at 05:58 UTC showed 4.6 GiB available; no unnecessary high-RAM process was terminated because the large renderer belongs to the persistent signed-in profile and the remaining large processes support the running services, build, or project tools.
 
 ## Open proof boundaries
 
 - The first Admin artifact was superseded by the corrected artifact; its static routes now return 200.
 - Authenticated mobile rendering and financial product journeys were not attempted; this is build/runtime proof only.
-- Market feed remains unresolved. API PID 643863's last queue warning (05:49:22 UTC) reported 4,709 dropped reference trades and 621 dropped depth events since that process started. After the following API restart, MOEX USD/RUB fetch errors were still logged through 05:51:40 UTC. Current API logs do not identify queue ingress/age, processing latency, socket fanout, or MOEX failure phase.
+- Market feed remains unresolved. API current API PID 645302's warning at 05:58:02 UTC reported 2,790 dropped reference trades and 252 dropped depth events since that process started. MOEX USD/RUB fetch errors were still logged through 05:58:10 UTC. Current API logs do not identify queue ingress/age, processing latency, socket fanout, or MOEX failure phase.
 - Historical lockfile advisories still require current applicability reconciliation; no dependency changes were made.
 - No application test suite was rerun. Sentry uploads were skipped.
 
