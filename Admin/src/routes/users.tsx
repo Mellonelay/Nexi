@@ -614,10 +614,10 @@ function Inner() {
                   id: "entitlements",
                   title: "Product access flags (not holdings)",
                   fields: [
-                    { label: "Spot", value: <BoolPill on={selected.entitlements.spot} /> },
-                    { label: "Binary", value: <BoolPill on={selected.entitlements.binary} /> },
-                    { label: "Mining access", value: <BoolPill on={selected.entitlements.mining} /> },
-                    { label: "Loans access", value: <BoolPill on={selected.entitlements.loans} /> },
+                    { label: "Spot", value: selected.entitlementAuthority?.spot ? <BoolPill on={selected.entitlements.spot} /> : "Not reported" },
+                    { label: "Binary", value: selected.entitlementAuthority?.binary ? <BoolPill on={selected.entitlements.binary} /> : "Not reported" },
+                    { label: "Mining access", value: selected.entitlementAuthority?.mining ? <BoolPill on={selected.entitlements.mining} /> : "Not reported" },
+                    { label: "Loans access", value: selected.entitlementAuthority?.loans ? <BoolPill on={selected.entitlements.loans} /> : "Not reported" },
                   ],
                 },
                 {
@@ -1119,7 +1119,9 @@ function EntitlementsForm({
                 <div className="flex flex-col">
                   <span className="text-sm capitalize text-foreground">{k}</span>
                   <span className="text-[10px] text-muted-foreground">
-                    Currently {user.entitlements[k] ? "enabled" : "disabled"}
+                    Currently {user.entitlementAuthority?.[k]
+                      ? (user.entitlements[k] ? "enabled" : "disabled")
+                      : "not reported by Backend"}
                   </span>
                 </div>
                 <Switch

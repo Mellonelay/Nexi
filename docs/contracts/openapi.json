@@ -7003,6 +7003,71 @@
         ]
       }
     },
+    "/admin/admins/{id}/role": {
+      "patch": {
+        "operationId": "AdminController_changeAdminRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAdminRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted role-change audit receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "auditId",
+                    "replayed"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "auditId": {
+                      "type": "string"
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale or reused Admin role command"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Governed Admin role assignment with audit and session invalidation",
+        "tags": [
+          "Admin Control Plane"
+        ]
+      }
+    },
     "/admin/audit": {
       "get": {
         "operationId": "AdminController_listAdminAudit",
@@ -10614,19 +10679,11 @@
                   "type": "object",
                   "required": [
                     "version",
-                    "minStake",
-                    "maxStake",
                     "durations"
                   ],
                   "properties": {
                     "version": {
                       "type": "integer"
-                    },
-                    "minStake": {
-                      "type": "string"
-                    },
-                    "maxStake": {
-                      "type": "string"
                     },
                     "durations": {
                       "type": "array",
@@ -10635,6 +10692,8 @@
                         "required": [
                           "durationSeconds",
                           "payoutRate",
+                          "minStake",
+                          "maxStake",
                           "enabled"
                         ],
                         "properties": {
@@ -10643,6 +10702,12 @@
                           },
                           "payoutRate": {
                             "type": "number"
+                          },
+                          "minStake": {
+                            "type": "string"
+                          },
+                          "maxStake": {
+                            "type": "string"
                           },
                           "enabled": {
                             "type": "boolean"
@@ -10687,8 +10752,6 @@
                   "type": "object",
                   "required": [
                     "version",
-                    "minStake",
-                    "maxStake",
                     "durations",
                     "auditId",
                     "replayed"
@@ -10697,12 +10760,6 @@
                     "version": {
                       "type": "integer"
                     },
-                    "minStake": {
-                      "type": "string"
-                    },
-                    "maxStake": {
-                      "type": "string"
-                    },
                     "durations": {
                       "type": "array",
                       "items": {
@@ -10710,6 +10767,8 @@
                         "required": [
                           "durationSeconds",
                           "payoutRate",
+                          "minStake",
+                          "maxStake",
                           "enabled"
                         ],
                         "properties": {
@@ -10718,6 +10777,12 @@
                           },
                           "payoutRate": {
                             "type": "number"
+                          },
+                          "minStake": {
+                            "type": "string"
+                          },
+                          "maxStake": {
+                            "type": "string"
                           },
                           "enabled": {
                             "type": "boolean"
@@ -15699,6 +15764,33 @@
           "idempotencyKey"
         ]
       },
+      "ChangeAdminRoleDto": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string"
+          },
+          "expectedRoleId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 500
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "roleId",
+          "expectedRoleId",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
       "AdminIncidentAcknowledgeDto": {
         "type": "object",
         "properties": {
@@ -16833,11 +16925,21 @@
         "type": "object",
         "properties": {
           "durationSeconds": {
-            "type": "number"
+            "type": "number",
+            "minimum": 1,
+            "maximum": 86400
           },
           "payoutRate": {
             "type": "number",
             "minimum": 1
+          },
+          "minStake": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$"
+          },
+          "maxStake": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$"
           },
           "enabled": {
             "type": "boolean"
@@ -16846,6 +16948,8 @@
         "required": [
           "durationSeconds",
           "payoutRate",
+          "minStake",
+          "maxStake",
           "enabled"
         ]
       },
@@ -16856,17 +16960,9 @@
             "type": "integer",
             "minimum": 0
           },
-          "minStake": {
-            "type": "string",
-            "pattern": "^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$"
-          },
-          "maxStake": {
-            "type": "string",
-            "pattern": "^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$"
-          },
           "durations": {
-            "minItems": 5,
-            "maxItems": 5,
+            "minItems": 1,
+            "maxItems": 64,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BinaryGlobalDurationDto"
@@ -16885,8 +16981,6 @@
         },
         "required": [
           "expectedVersion",
-          "minStake",
-          "maxStake",
           "durations",
           "reason",
           "idempotencyKey"

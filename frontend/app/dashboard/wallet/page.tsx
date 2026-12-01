@@ -30,7 +30,7 @@ type Tab = 'Overview' | 'Funding' | 'Spot' | 'Margin' | 'Binary' | 'Finance';
 type Action = 'Deposit' | 'Withdraw' | 'Transfer' | 'Convert';
 type Category = 'All' | AssetCategory;
 type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; syntheticAvailable?: string | null; syntheticLocked?: string | null; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
-type Activity = { id: string; ledgerId?: string; type: unknown; asset: unknown; amount: unknown; status: unknown; createdAt: unknown; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string };
+type Activity = { id: string; ledgerId?: string; type: unknown; asset: unknown; amount: unknown; status: unknown; createdAt: unknown; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string } };
 
 const tabs: Tab[] = ['Overview', 'Funding', 'Spot', 'Margin', 'Binary', 'Finance'];
 const assetCategories: Category[] = ['All', 'Crypto', 'Stocks', 'Metals', 'Forex'];
@@ -265,6 +265,12 @@ function readActivities(payload: unknown): Activity[] {
     } else {
       details = record(item.details);
     }
+    const conversion = item.type === 'CONVERSION'
+      && typeof details.toAsset === 'string' && /^[A-Z0-9]{2,24}$/.test(details.toAsset)
+      && typeof details.outputAmount === 'string'
+      && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(details.outputAmount)
+      ? { toAsset: details.toAsset, outputAmount: details.outputAmount }
+      : undefined;
     const isBinarySettlement = item.type === 'BINARY_SETTLEMENT' || item.type === 'BINARY_PAYOUT';
     const fundingProvenance = isBinarySettlement
       && ['STANDARD', 'MIXED', 'SYNTHETIC'].includes(String(details.fundingProvenance))
@@ -279,6 +285,7 @@ function readActivities(payload: unknown): Activity[] {
       id, ...(ledgerId ? { ledgerId } : {}), type: item.type, asset: item.asset, amount: item.amount, status: item.status, createdAt: item.createdAt,
       ...(fundingProvenance ? { fundingProvenance, syntheticStake: typeof details.syntheticStake === 'string' ? details.syntheticStake : undefined } : {}),
       ...(simulatedOutcome ? { simulatedOutcome: true, ...(simulationMode ? { simulationMode } : {}) } : {}),
+      ...(conversion ? { conversion } : {}),
     }];
   });
   if (activities.length !== source.length) throw new Error('Wallet activity rows are missing their Activity identifier.');
@@ -358,6 +365,11 @@ function WalletActivityHistory({ state, activities }: { state: ReadState; activi
                         <h3 className="min-w-0 text-sm font-semibold text-[#F2ECFA]">{activityTypeLabel(item.type)} · {text(item.asset)}</h3>
                         {status && <StatusBadge state={status} />}
                       </div>
+                      {item.conversion && (
+                        <p className="mt-1 min-w-0 break-words text-xs text-[#C3BBD0]">
+                          Received <span className="font-mono tabular-nums">{item.conversion.outputAmount} {item.conversion.toAsset}</span>
+                        </p>
+                      )}
                       <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#8C8299]">
                         <LocalDateTime value={timestamp} format="activity" />
                       </time>

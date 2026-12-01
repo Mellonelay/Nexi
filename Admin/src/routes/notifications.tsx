@@ -202,6 +202,16 @@ function OperatorAlerts() {
   const refreshAlerts = q.refresh;
 
   useEffect(() => provider.subscribeToOperatorAlerts?.(refreshAlerts), [provider, refreshAlerts]);
+  // Socket.IO notifications are best effort. Periodic authoritative HTTP
+  // readback keeps the operator queue discoverable after missed notifications,
+  // worker restarts, or temporary network loss.
+  useEffect(() => {
+    const poll = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') refreshAlerts();
+    };
+    const timer = window.setInterval(poll, 15_000);
+    return () => window.clearInterval(timer);
+  }, [refreshAlerts]);
 
   const categories = q.data?.categories ?? [];
   const disabled = q.data?.disabledCategories ?? [];

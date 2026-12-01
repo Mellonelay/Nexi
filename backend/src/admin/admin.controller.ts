@@ -60,6 +60,7 @@ import {
   UpdateBinaryGlobalConfigurationDto,
   UpdateMarginConfigurationDto,
   UpdateSystemConfigDto,
+  ChangeAdminRoleDto,
   CreateGovernanceCommandDto,
   GovernanceDecisionDto,
   UpdateFeatureFlagDto,
@@ -284,6 +285,27 @@ export class AdminController {
   @RequireAdminPermission("admins.view")
   getAdminAccount(@Param("id", ParseUUIDPipe) id: string) {
     return this.adminService.getAdminAccount(id);
+  }
+
+  @Patch("admins/:id/role")
+  @ApiOperation({ summary: "Governed Admin role assignment with audit and session invalidation" })
+  @ApiOkResponse({ description: "Persisted role-change audit receipt", schema: {
+    type: "object", required: ["ok", "auditId", "replayed"],
+    properties: { ok: { type: "boolean" }, auditId: { type: "string" },
+      replayed: { type: "boolean" } },
+  } })
+  @ApiConflictResponse({ description: "Stale or reused Admin role command" })
+  @RequireAdminPermission("roles.edit")
+  changeAdminRole(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: ChangeAdminRoleDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.adminService.changeAdminRoleGoverned({
+      userId: id, roleId: body.roleId, expectedRoleId: body.expectedRoleId,
+      reason: body.reason, idempotencyKey: body.idempotencyKey,
+      adminId: request.user.userId,
+    });
   }
 
   @Get("audit")

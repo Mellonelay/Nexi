@@ -22,6 +22,7 @@ const RULES: Record<string, Rule> = {
   WITHDRAWAL_REJECTED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal rejected" },
   WITHDRAWAL_FAILED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal failed" },
   BINARY_POSITION_OPENED: { category: "TRADING", permission: "binary.view", title: "Binary position opened" },
+  BINARY_GLOBAL_CONFIGURATION_UPDATED: { category: "TRADING", permission: "binary.view", title: "Options configuration updated" },
   BINARY_POSITION_SETTLED: { category: "TRADING", permission: "binary.view", title: "Binary position settled" },
   SPOT_TRADE_EXECUTED: { category: "TRADING", permission: "spot.view", title: "Spot trade executed" },
   MARGIN_POSITION_OPENED: { category: "TRADING", permission: "spot.view", title: "Margin position opened" },
@@ -43,7 +44,7 @@ type AlertRow = { id: string; sourceEventId: string; category: Category; severit
 export class AdminOperatorAlertsService {
   constructor(private readonly prisma: D1PrismaService, private readonly gateway: CommunicationsGateway) {}
 
-  @Cron(CronExpression.EVERY_10_SECONDS)
+  @Cron(CronExpression.EVERY_10_SECONDS, { waitForCompletion: true })
   async materializeCommittedEvents() {
     const names = Object.keys(RULES);
     const rows = await this.prisma.$queryRawUnsafe<EventRow[]>(
@@ -66,7 +67,9 @@ export class AdminOperatorAlertsService {
       }, event.lastErrorCode ?? undefined);
     }
     if (rows.length || deadLetters.length) this.gateway.notifyOperatorAlertsChanged();
-    if (rows.some((event) => event.eventType === "BINARY_POSITION_OPENED" || event.eventType === "BINARY_POSITION_SETTLED")) {
+    if (rows.some((event) => event.eventType === "BINARY_POSITION_OPENED" ||
+      event.eventType === "BINARY_POSITION_SETTLED" ||
+      event.eventType === "BINARY_GLOBAL_CONFIGURATION_UPDATED")) {
       this.gateway.notifyBinaryPositionsChanged();
     }
     return { events: rows.length, deadLetters: deadLetters.length };

@@ -58,6 +58,24 @@ describe("AdminOperatorAlertsService", () => {
     expect(failure).toMatchObject({ category: "SYSTEM", severity: "HIGH", referenceType: "WORKFLOW", referenceId: "private-aggregate-1" });
   });
 
+  it("materializes global Options configuration changes and invalidates Admin Binary reads", async () => {
+    db.prepare('INSERT INTO "EventOutbox" ("id","eventType","aggregateType","aggregateId","createdAt","state","lastErrorCode") VALUES (?,?,?,?,?,?,?)')
+      .run("evt-policy", "BINARY_GLOBAL_CONFIGURATION_UPDATED", "BinaryGlobalConfiguration",
+        "version-2", "2026-12-01T15:00:00.000Z", "PUBLISHED", null);
+    await service.materializeCommittedEvents();
+    await service.materializeCommittedEvents();
+    const policy = db.prepare('SELECT "title","referenceType","referenceId" FROM "AdminOperatorAlert" WHERE "sourceEventId"=?')
+      .get("evt-policy");
+    expect(policy).toEqual({
+      title: "Options configuration updated",
+      referenceType: "BinaryGlobalConfiguration",
+      referenceId: "version-2",
+    });
+    expect(gateway.notifyBinaryPositionsChanged).toHaveBeenCalledTimes(1);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM "AdminOperatorAlert" WHERE "sourceEventId"=?').get("evt-policy"))
+      .toEqual({ n: 1 });
+  });
+
   it("limits alerts and read state by the operator role, then applies category preferences", async () => {
     await service.materializeCommittedEvents();
     const first = await service.list("admin-1");

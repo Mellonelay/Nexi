@@ -1199,11 +1199,13 @@ export class D1FinancialCommandGateway {
     );
     if (!storedPolicy) return row;
     const policy = JSON.parse(storedPolicy) as {
-      minStake: string;
-      maxStake: string;
+      minStake?: string;
+      maxStake?: string;
       durations: Array<{
         durationSeconds: number;
         payoutRate: number;
+        minStake?: string;
+        maxStake?: string;
         enabled: boolean;
       }>;
     };
@@ -1214,8 +1216,8 @@ export class D1FinancialCommandGateway {
       ...row,
       pairEnabled: Boolean(row.enabled),
       payoutRate: duration?.payoutRate ?? row.payoutRate,
-      minStake: policy.minStake,
-      maxStake: policy.maxStake,
+      minStake: duration?.minStake ?? policy.minStake ?? row.minStake,
+      maxStake: duration?.maxStake ?? policy.maxStake ?? row.maxStake,
       enabled: Boolean(row.enabled) && Boolean(duration?.enabled),
     };
   }
@@ -4803,6 +4805,83 @@ export class D1FinancialCommandGateway {
     return row;
   }
 
+  // Operator role changes are a guarded governance command, unlike the
+  // privileged bootstrap-only assignAdminRole helper above.
+  async changeAdminRoleGoverned(command: {
+    userId: string; roleId: string; expectedRoleId: string;
+    adminId: string; reason: string; idempotencyKey: string;
+  }): Promise<{ ok: true; auditId: string; replayed: boolean }> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    if (command.userId === command.adminId)
+      throw new BadRequestException("Operators cannot change their own role");
+    const payload = {
+      roleId: command.roleId, expectedRoleId: command.expectedRoleId,
+    };
+    const prior = await this.bridge.select<{
+      id: string; adminId: string; target: string; details: string;
+    }>(
+      `SELECT "id","adminId","target","details" FROM "AdminAuditLog"
+       WHERE "action"='ADMIN_ROLE_CHANGED' AND json_valid("details")
+         AND json_extract("details",'$.idempotencyKey')=?
+       ORDER BY "createdAt" DESC LIMIT 2`, [command.idempotencyKey],
+    );
+    if (prior.results.length > 1)
+      throw new ConflictException("Ambiguous Admin role command receipt");
+    if (prior.results[0]) {
+      let details: Record<string, unknown>;
+      try { details = JSON.parse(prior.results[0].details); }
+      catch { throw new ConflictException("Invalid Admin role command receipt"); }
+      if (prior.results[0].adminId !== command.adminId ||
+          prior.results[0].target !== command.userId ||
+          details.reason !== command.reason ||
+          JSON.stringify(details.payload) !== JSON.stringify(payload))
+        throw new ConflictException("Admin role idempotency key belongs to another request");
+      return { ok: true, auditId: prior.results[0].id, replayed: true };
+    }
+    const auditId = randomUUID();
+    // The first guarded statement is the CAS fence. Subsequent session
+    // revocation and audit are applied only if it returned one updated row.
+    // The last super_admin cannot be demoted by this endpoint.
+    const result = await this.guardedFinancialBatch([
+      {
+        sql: `INSERT INTO "AdminRoleAssignment"
+          ("id","userId","roleId","assignedBy","createdAt","updatedAt")
+          SELECT ?,u."id",?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
+          FROM "User" u LEFT JOIN "AdminRoleAssignment" current ON current."userId"=u."id"
+          WHERE u."id"=? AND u."role"='ADMIN'
+            AND COALESCE(current."roleId",'unassigned')=?
+            AND (current."roleId" IS NULL OR current."roleId"<>'super_admin'
+              OR (SELECT COUNT(*) FROM "AdminRoleAssignment" a
+                  JOIN "User" live ON live."id"=a."userId"
+                  WHERE a."roleId"='super_admin' AND live."role"='ADMIN')>1)
+          ON CONFLICT("userId") DO UPDATE SET
+            "roleId"=excluded."roleId", "assignedBy"=excluded."assignedBy",
+            "updatedAt"=CURRENT_TIMESTAMP
+          WHERE "AdminRoleAssignment"."roleId"=?
+          RETURNING "userId"`,
+        params: [
+          randomUUID(), command.roleId, command.adminId,
+          command.userId, command.expectedRoleId, command.expectedRoleId,
+        ],
+      },
+      {
+        sql: `UPDATE "AuthSession" SET "revokedAt"=CURRENT_TIMESTAMP,
+          "revokeReason"='SECURITY_ACTION' WHERE "userId"=?
+          AND "surface"='ADMIN' AND "revokedAt" IS NULL`,
+        params: [command.userId],
+      },
+      {
+        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
+          VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)`,
+        params: [auditId, command.adminId, 'ADMIN_ROLE_CHANGED', command.userId,
+          JSON.stringify({ reason: command.reason, idempotencyKey: command.idempotencyKey, payload })],
+      },
+    ]);
+    if ((result.results[0]?.results ?? []).length !== 1)
+      throw new ConflictException("Admin role changed or last super-admin protection applies; reload");
+    return { ok: true, auditId, replayed: false };
+  }
+
   async updateUserPassword(
     userId: string,
     passwordHash: string,
@@ -7154,7 +7233,16 @@ export class D1FinancialCommandGateway {
       try {
         const policy = JSON.parse(stored) as Record<string, unknown>;
         if (Number.isInteger(policy.version) && Array.isArray(policy.durations))
-          return policy;
+          return {
+            version: policy.version,
+            durations: (policy.durations as Array<Record<string, unknown>>).map((duration) => ({
+              durationSeconds: duration.durationSeconds,
+              payoutRate: duration.payoutRate,
+              minStake: duration.minStake ?? policy.minStake ?? "",
+              maxStake: duration.maxStake ?? policy.maxStake ?? "",
+              enabled: duration.enabled,
+            })),
+          };
       } catch {
         throw new BadRequestException("Stored Binary global policy is invalid");
       }
@@ -7162,24 +7250,29 @@ export class D1FinancialCommandGateway {
     }
     // No legacy value is a global policy until an operator explicitly saves it.
     // The blank draft is never persisted or used for trade pricing.
+    // Populate the unsaved draft from existing canonical rows rather than
+    // imposing a new fixed list. Legacy pair-level rates are not represented
+    // as shared terms until an operator explicitly confirms a policy.
+    const rows = await this.listBinaryConfigurationRows();
     return {
       version: 0,
-      minStake: "",
-      maxStake: "",
-      durations: [30, 60, 180, 280, 420].map((durationSeconds) => ({
-        durationSeconds,
-        payoutRate: 0,
-        enabled: false,
-      })),
+      durations: [...new Set(rows.map((row) => Number(row.durationSeconds)))]
+        .filter((seconds) => Number.isSafeInteger(seconds) && seconds > 0)
+        .sort((a, b) => a - b)
+        .map((durationSeconds) => ({
+          durationSeconds, payoutRate: 0, minStake: "", maxStake: "", enabled: false,
+        })),
     };
   }
 
   async updateBinaryGlobalConfiguration(command: {
-    minStake: string;
-    maxStake: string;
+    minStake?: string; // legacy clients only; per-duration limits take precedence
+    maxStake?: string;
     durations: Array<{
       durationSeconds: number;
       payoutRate: number;
+      minStake?: string;
+      maxStake?: string;
       enabled: boolean;
     }>;
     adminId: string;
@@ -7190,44 +7283,43 @@ export class D1FinancialCommandGateway {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     if (!Number.isInteger(command.expectedVersion) || command.expectedVersion < 0)
       throw new BadRequestException("Expected Binary global configuration version is invalid");
-    const supported = [30, 60, 180, 280, 420];
+    // Duration values are policy data, not application constants. Old
+    // configuration versions remain available for positions already opened.
     const durations = [...command.durations]
       .sort((a, b) => a.durationSeconds - b.durationSeconds)
       .map((duration) => ({
         durationSeconds: Number(duration.durationSeconds),
         payoutRate: Number(duration.payoutRate),
+        minStake: String(duration.minStake ?? command.minStake ?? ""),
+        maxStake: String(duration.maxStake ?? command.maxStake ?? ""),
         enabled: Boolean(duration.enabled),
       }));
     if (
-      durations.length !== supported.length ||
-      durations.some((d, i) => d.durationSeconds !== supported[i])
+      durations.length < 1 ||
+      durations.length > 64 ||
+      new Set(durations.map((d) => d.durationSeconds)).size !== durations.length ||
+      durations.some((d) => !Number.isSafeInteger(d.durationSeconds) || d.durationSeconds < 1 || d.durationSeconds > 86400)
     )
       throw new BadRequestException(
-        "Exactly the five supported Binary durations are required",
+        "Provide 1 to 64 distinct valid Binary durations between 1 and 86400 seconds",
       );
     const positiveDecimal = /^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/;
-    if (
-      !positiveDecimal.test(command.minStake) ||
-      !positiveDecimal.test(command.maxStake)
-    )
-      throw new BadRequestException("Binary stake limits are invalid");
-    const minimum = new Prisma.Decimal(command.minStake);
-    const maximum = new Prisma.Decimal(command.maxStake);
-    if (
-      !minimum.isFinite() ||
-      !maximum.isFinite() ||
-      minimum.lte(0) ||
-      maximum.lt(minimum)
-    )
-      throw new BadRequestException("Binary stake limits are invalid");
+    for (const duration of durations) {
+      if (!positiveDecimal.test(duration.minStake) ||
+          !positiveDecimal.test(duration.maxStake))
+        throw new BadRequestException("Binary duration stake limits are invalid");
+      const minimum = new Prisma.Decimal(duration.minStake);
+      const maximum = new Prisma.Decimal(duration.maxStake);
+      if (!minimum.isFinite() || !maximum.isFinite() ||
+          minimum.lte(0) || maximum.lt(minimum))
+        throw new BadRequestException("Binary duration stake limits are invalid");
+    }
     if (
       durations.some((d) => !Number.isFinite(d.payoutRate) || d.payoutRate <= 0)
     )
       throw new BadRequestException("Binary payout rates are invalid");
     const payload = {
       expectedVersion: command.expectedVersion,
-      minStake: command.minStake,
-      maxStake: command.maxStake,
       durations,
     };
     const prior = await this.bridge.select<{
@@ -7276,18 +7368,15 @@ export class D1FinancialCommandGateway {
     const eligiblePairs = new Set(
       activePairs.results.map((row) => String(row.symbol)),
     );
-    const eligibleRows = latestRows.filter(
-      (row) =>
-        eligiblePairs.has(String(row.pair)) &&
-        supported.includes(Number(row.durationSeconds)),
-    );
-    if (
-      !eligiblePairs.size ||
-      eligibleRows.length !== eligiblePairs.size * supported.length
-    )
-      throw new BadRequestException(
-        "Active Binary pairs must each have all five supported configurations",
-      );
+    const eligibleRows = latestRows.filter((row) => eligiblePairs.has(String(row.pair)));
+    const existingByPair = new Map<string, Map<number, Record<string, unknown>>>();
+    for (const row of eligibleRows) {
+      const pair = String(row.pair);
+      if (!existingByPair.has(pair)) existingByPair.set(pair, new Map());
+      existingByPair.get(pair)!.set(Number(row.durationSeconds), row);
+    }
+    if (!eligiblePairs.size || [...eligiblePairs].some((pair) => !existingByPair.get(pair)?.size))
+      throw new BadRequestException("Active Binary pairs require an existing configuration template");
     const previousStored = await this.getSystemConfigValue(
       this.BINARY_GLOBAL_POLICY_KEY,
     );
@@ -7312,35 +7401,50 @@ export class D1FinancialCommandGateway {
       });
     const policy = {
       version: command.expectedVersion + 1,
-      minStake: command.minStake,
-      maxStake: command.maxStake,
       durations,
     };
-    const materializedRows = eligibleRows.map((current) => {
-      const setting = durations.find(
-        (duration) => duration.durationSeconds === Number(current.durationSeconds),
-      );
-      if (!setting)
-        throw new BadRequestException(
-          "No supported Binary configuration can be materialized",
-        );
-      return {
-        id: randomUUID(),
-        pair: String(current.pair),
-        durationSeconds: Number(current.durationSeconds),
-        payoutRate: String(setting.payoutRate),
-        lossRate: String(current.lossRate ?? "0"),
-        minStake: command.minStake,
-        maxStake: command.maxStake,
-        settlementDelaySeconds: Number(current.settlementDelaySeconds ?? 0),
-        version: Number(current.version ?? 0) + 1,
-        enabled: current.enabled ? 1 : 0,
-      };
+    // Materialize every requested duration for every active pair atomically.
+    // New terms inherit only immutable pair metadata from a prior term;
+    // pricing/availability come exclusively from the operator's policy.
+    const materializedRows = [...eligiblePairs].sort().flatMap((pair) => {
+      const byDuration = existingByPair.get(pair)!;
+      const template = [...byDuration.values()][0]!;
+      const requested = durations.map((setting) => {
+        const current = byDuration.get(setting.durationSeconds);
+        const source = current ?? template;
+        return {
+          id: randomUUID(), pair,
+          durationSeconds: setting.durationSeconds,
+          payoutRate: String(setting.payoutRate),
+          lossRate: String(source.lossRate ?? "0"),
+          minStake: setting.minStake,
+          maxStake: setting.maxStake,
+          settlementDelaySeconds: Number(source.settlementDelaySeconds ?? 0),
+          version: current ? Number(current.version ?? 0) + 1 : 1,
+          // A pair's existing maintenance state survives policy edits.
+          // A newly introduced duration is enabled per pair by default,
+          // but global duration availability is separately enforced.
+          enabled: current ? (current.enabled ? 1 : 0) : 1,
+        };
+      });
+      const retained = new Set(durations.map((term) => term.durationSeconds));
+      const retired = [...byDuration.values()]
+        .filter((row) => !retained.has(Number(row.durationSeconds)))
+        .map((row) => ({
+          id: randomUUID(), pair,
+          durationSeconds: Number(row.durationSeconds),
+          payoutRate: String(row.payoutRate),
+          lossRate: String(row.lossRate ?? "0"),
+          minStake: String(row.minStake),
+          maxStake: String(row.maxStake),
+          settlementDelaySeconds: Number(row.settlementDelaySeconds ?? 0),
+          version: Number(row.version ?? 0) + 1,
+          enabled: 0,
+        }));
+      return [...requested, ...retired];
     });
-    if (materializedRows.length !== eligiblePairs.size * supported.length)
-      throw new BadRequestException(
-        "Active Binary pairs must each have all five supported configurations",
-      );
+    if (materializedRows.length < eligiblePairs.size * durations.length)
+      throw new BadRequestException("Binary global policy could not materialize all active pairs");
     const materializedRowsJson = JSON.stringify(materializedRows);
     const auditId = randomUUID();
     // The active pair set is rechecked inside the same BEGIN IMMEDIATE batch as the
@@ -7476,26 +7580,29 @@ export class D1FinancialCommandGateway {
     );
     if (!stored) return rows;
     const policy = JSON.parse(stored) as {
-      minStake: string;
-      maxStake: string;
+      minStake?: string;
+      maxStake?: string;
       durations: Array<{
         durationSeconds: number;
         payoutRate: number;
+        minStake?: string;
+        maxStake?: string;
         enabled: boolean;
       }>;
     };
-    return rows.map((row) => {
+    return rows.flatMap((row) => {
       const duration = policy.durations.find(
         (item) => item.durationSeconds === Number(row.durationSeconds),
       );
-      return {
+      if (!duration) return []; // retired term, historic versions stay in SQLite
+      return [{
         ...row,
         pairEnabled: Boolean(row.enabled),
-        payoutRate: duration?.payoutRate ?? row.payoutRate,
-        minStake: policy.minStake,
-        maxStake: policy.maxStake,
-        enabled: Boolean(row.enabled) && Boolean(duration?.enabled),
-      };
+        payoutRate: duration.payoutRate,
+        minStake: duration.minStake ?? policy.minStake ?? row.minStake,
+        maxStake: duration.maxStake ?? policy.maxStake ?? row.maxStake,
+        enabled: Boolean(row.enabled) && Boolean(duration.enabled),
+      }];
     });
   }
 

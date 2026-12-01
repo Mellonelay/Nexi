@@ -109,11 +109,11 @@ describe("Binary global policy initialization", () => {
   function command(key = "global-init-123") {
     return {
       expectedVersion: 0,
-      minStake: "5.25",
-      maxStake: "500",
       durations: durations.map((durationSeconds, index) => ({
         durationSeconds,
         payoutRate: payoutRates[index],
+        minStake: durationSeconds === 60 ? "1000" : "5.25",
+        maxStake: durationSeconds === 60 ? "10000" : "500",
         enabled: durationSeconds !== 60,
       })),
       adminId: "admin-1",
@@ -125,11 +125,11 @@ describe("Binary global policy initialization", () => {
   it("returns an empty operator draft despite conflicting legacy values", async () => {
     await expect(gateway.getBinaryGlobalConfiguration()).resolves.toEqual({
       version: 0,
-      minStake: "",
-      maxStake: "",
       durations: durations.map((durationSeconds) => ({
         durationSeconds,
         payoutRate: 0,
+        minStake: "",
+        maxStake: "",
         enabled: false,
       })),
     });
@@ -144,8 +144,9 @@ describe("Binary global policy initialization", () => {
     expect(saved).toEqual(
       expect.objectContaining({
         version: 1,
-        minStake: "5.25",
-        maxStake: "500",
+        durations: expect.arrayContaining([
+          expect.objectContaining({ durationSeconds: 60, minStake: "1000", maxStake: "10000" }),
+        ]),
       }),
     );
     expect(saved.auditId).toEqual(expect.any(String));
@@ -185,7 +186,10 @@ describe("Binary global policy initialization", () => {
     expect(competingUpdates.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     expect(competingUpdates.filter((result) => result.status === "rejected")).toHaveLength(1);
     await expect(
-      gateway.updateBinaryGlobalConfiguration({ ...input, minStake: "6" }),
+      gateway.updateBinaryGlobalConfiguration({
+        ...input, durations: input.durations.map((term) =>
+          term.durationSeconds === 30 ? { ...term, minStake: "6" } : term),
+      }),
     ).rejects.toThrow();
     await expect(
       gateway.updateBinaryGlobalConfiguration({ ...input, expectedVersion: 1 }),
@@ -194,7 +198,8 @@ describe("Binary global policy initialization", () => {
       gateway.updateBinaryGlobalConfiguration({
         ...input,
         idempotencyKey: "stale-policy-456",
-        minStake: "7",
+        durations: input.durations.map((term) =>
+          term.durationSeconds === 60 ? { ...term, minStake: "7" } : term),
       }),
     ).rejects.toThrow("Binary global configuration changed");
 
@@ -213,7 +218,7 @@ describe("Binary global policy initialization", () => {
     );
     const current: any = await gateway.getBinaryConfiguration(pairs[0], 60);
     expect(current).toEqual(
-      expect.objectContaining({ version: 4, enabled: false, minStake: "5.25" }),
+      expect.objectContaining({ version: 4, enabled: false, minStake: "1000", maxStake: "10000" }),
     );
     const rows: any[] = await gateway.listBinaryConfigurations();
     const activeRows = rows.filter((row) => pairs.includes(row.pair));
@@ -224,7 +229,9 @@ describe("Binary global policy initialization", () => {
         .every((row) => row.pairEnabled && !row.enabled),
     ).toBe(true);
     expect(
-      activeRows.every((row) => row.minStake === "5.25" && row.maxStake === "500"),
+      activeRows.every((row) => row.durationSeconds === 60
+        ? row.minStake === "1000" && row.maxStake === "10000"
+        : row.minStake === "5.25" && row.maxStake === "500"),
     ).toBe(true);
     for (const [index, rate] of payoutRates.entries()) {
       expect(activeRows.filter((row) => row.durationSeconds === durations[index])
@@ -239,6 +246,87 @@ describe("Binary global policy initialization", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM EventOutbox").get()).toEqual({
       n: 3,
     });
+  });
+
+  it("atomically adds 480s at 300% to all active pairs and keeps historic terms", async () => {
+    const original = command("six-duration-global");
+    const terms = [...original.durations, {
+      durationSeconds: 480, payoutRate: 3, minStake: "1", maxStake: "1000", enabled: true,
+    }];
+    const saved: any = await gateway.updateBinaryGlobalConfiguration({
+      ...original, durations: terms,
+    });
+    expect(saved.version).toBe(1);
+    expect(saved.durations).toHaveLength(6);
+    expect(guardedBatchSizes).toEqual([4]);
+    const newest: any = await gateway.getBinaryConfiguration(pairs[0], 480);
+    expect(newest).toMatchObject({
+      durationSeconds: 480, version: 1, enabled: true, payoutRate: 3,
+      minStake: "1", maxStake: "1000",
+    });
+    expect(await gateway.getBinaryConfiguration(pairs[0], 420, 1))
+      .toMatchObject({ version: 1, payoutRate: "0.85" });
+    const rows = await gateway.listBinaryConfigurations();
+    expect(rows.filter((row) => row.durationSeconds === 480)).toHaveLength(53);
+    expect(rows.filter((row) => row.durationSeconds === 480)
+      .every((row) => row.enabled && row.payoutRate === 3)).toBe(true);
+    const second: any = await gateway.updateBinaryGlobalConfiguration({
+      ...original, expectedVersion: 1, idempotencyKey: "six-duration-global-update",
+      durations: terms.map((item) => item.durationSeconds === 480
+        ? { ...item, payoutRate: 2.5 } : item),
+    });
+    expect(second.version).toBe(2);
+    expect(await gateway.getBinaryConfiguration(pairs[0], 480, 1))
+      .toMatchObject({ version: 1, payoutRate: "3" });
+    expect(await gateway.getBinaryConfiguration(pairs[0], 480))
+      .toMatchObject({ version: 2, payoutRate: 2.5 });
+    const retired = await gateway.updateBinaryGlobalConfiguration({
+      ...original, expectedVersion: 2, idempotencyKey: "drop-duration-attempt",
+    });
+    expect(retired.version).toBe(3);
+    expect(await gateway.getBinaryConfiguration(pairs[0], 480)).toBeNull();
+    expect(await gateway.getBinaryConfiguration(pairs[0], 480, 1))
+      .toMatchObject({ payoutRate: "3", version: 1 });
+    expect((await gateway.listBinaryConfigurations())
+      .filter((row) => row.durationSeconds === 480)).toHaveLength(0);
+  });
+
+  it("rejects duplicate or invalid new durations before financial mutation", async () => {
+    const input = command("invalid-duration");
+    await expect(gateway.updateBinaryGlobalConfiguration({
+      ...input, durations: [...input.durations, { durationSeconds: 480, payoutRate: 3, minStake: "1", maxStake: "1000", enabled: true },
+        { durationSeconds: 480, payoutRate: 1, minStake: "1", maxStake: "1000", enabled: true }],
+    })).rejects.toThrow();
+    await expect(gateway.updateBinaryGlobalConfiguration({
+      ...input, durations: [...input.durations, { durationSeconds: 86401, payoutRate: 3, minStake: "1", maxStake: "1000", enabled: true }],
+    })).rejects.toThrow();
+    expect(db.prepare("SELECT COUNT(*) AS n FROM SystemConfig").get()).toEqual({ n: 0 });
+  });
+
+  it("accepts a single arbitrary duration with independent stake limits", async () => {
+    const input = command("single-duration-custom");
+    const saved: any = await gateway.updateBinaryGlobalConfiguration({
+      ...input,
+      durations: [{ durationSeconds: 480, payoutRate: 3,
+        minStake: "1000", maxStake: "10000", enabled: true }],
+    });
+    expect(saved.durations).toHaveLength(1);
+    const rows = await gateway.listBinaryConfigurations();
+    expect(rows).toHaveLength(53);
+    expect(rows.every((row) => row.durationSeconds === 480 && row.payoutRate === 3 &&
+      row.minStake === "1000" && row.maxStake === "10000")).toBe(true);
+    expect(await gateway.getBinaryConfiguration(pairs[0], 30)).toBeNull();
+    expect(await gateway.getBinaryConfiguration(pairs[0], 30, 1))
+      .toMatchObject({ payoutRate: "0.4" });
+  });
+
+  it("rejects one duration with inverted stake limits without SQL mutations", async () => {
+    const input = command("invalid-stake-range");
+    await expect(gateway.updateBinaryGlobalConfiguration({
+      ...input, durations: input.durations.map((term) =>
+        term.durationSeconds === 60 ? { ...term, minStake: "10001" } : term),
+    })).rejects.toThrow("stake limits");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM SystemConfig").get()).toEqual({ n: 0 });
   });
 
   it("rolls back the four-statement 53-pair batch on a late outbox failure", async () => {
@@ -257,14 +345,15 @@ describe("Binary global policy initialization", () => {
     await expect(
       gateway.updateBinaryGlobalConfiguration({
         ...input,
-        durations: input.durations.slice(0, 4),
+        durations: [],
       }),
     ).rejects.toThrow();
     const results = await Promise.allSettled([
       gateway.updateBinaryGlobalConfiguration(input),
       gateway.updateBinaryGlobalConfiguration({
         ...input,
-        minStake: "7",
+        durations: input.durations.map((term) =>
+          term.durationSeconds === 60 ? { ...term, minStake: "7" } : term),
         idempotencyKey: "global-init-456",
       }),
     ]);

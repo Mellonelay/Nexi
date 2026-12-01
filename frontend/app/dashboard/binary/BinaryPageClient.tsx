@@ -20,6 +20,7 @@ import { getAccessToken, getSessionGeneration } from '../../lib/auth-session';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { walletOverviewQueryOptions } from '../../lib/wallet-queries';
 import { binaryPositionQueryKeys, binaryPositionQueryOptions, updateBinaryPositionSnapshot, type BinaryPositionSnapshot } from '../../lib/binary-position-queries';
+import { binaryPotentialReturn, binaryPayoutPercent } from '../../lib/binary-payout';
 import { normalizePair } from '../../state/active-instrument';
 import { findAsset } from '../../lib/asset-registry';
 import { finiteMarketNumber } from '../../lib/market-data';
@@ -57,7 +58,7 @@ type ReviewedBinaryTerms = {
   stake: string;
   durationSeconds: number;
   payoutRate: number;
-  potentialReturn: number;
+  potentialReturn: string;
   configurationVersion: number;
   referencePrice: number;
 };
@@ -249,7 +250,7 @@ export default function BinaryPage() {
   const [interval, setInterval] = useState('1m');
   const [duration, setDuration] = useState(() => {
     const requested = Number(searchParams.get('duration'));
-    return Number.isInteger(requested) && requested > 0 && requested <= 3600 ? requested : 60;
+    return Number.isSafeInteger(requested) && requested > 0 ? requested : 60;
   });
   const [amount, setAmount] = useState('');
   const [direction, setDirection] = useState<Direction>('LONG');
@@ -356,7 +357,7 @@ export default function BinaryPage() {
     const requestedStake = searchParams.get('stake');
     setAmount(searchParams.get('symbol') && normalizePair(searchParams.get('symbol')!) === normalizedPair && requestedStake && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(requestedStake) && Number(requestedStake) > 0 ? requestedStake : '');
     const requestedDuration = Number(searchParams.get('duration'));
-    if (Number.isInteger(requestedDuration) && requestedDuration > 0 && requestedDuration <= 3600) setDuration(requestedDuration);
+    if (Number.isSafeInteger(requestedDuration) && requestedDuration > 0) setDuration(requestedDuration);
     setDirection(searchParams.get('side') === 'SHORT' ? 'SHORT' : 'LONG');
     setTab('TRADE');
     setState('DRAFT');
@@ -621,8 +622,7 @@ export default function BinaryPage() {
   const maximumStakeDisplay = formatStakeDisplayLimit(maximumStake);
   const selectedStakeRange = formatStakeRange(minimumStake, maximumStake);
   const stake = toPositive(amount);
-  const estimatedReturn = stake !== null && payoutRate !== null ? stake * (1 + payoutRate) : null;
-  const potentialReturn = estimatedReturn !== null && Number.isFinite(estimatedReturn) ? estimatedReturn : null;
+  const potentialReturn = payoutRate !== null ? binaryPotentialReturn(amount, payoutRate) : null;
   const ready = binaryOrderReady({
     authenticated: Boolean(userId),
     backendConfigured: submissionConfigured,
@@ -942,7 +942,7 @@ export default function BinaryPage() {
             <Wallet className="hidden h-5 w-5 shrink-0 text-[#A995FF] sm:mt-1 sm:block" aria-hidden="true" />
           </div>
           <div className="mt-2 grid min-w-0 gap-1 sm:mt-4 sm:gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr))' }} role="group" aria-label="Expiry duration">
-            {durationOptions.map((option) => <button key={option.seconds} type="button" aria-pressed={duration === option.seconds} aria-label={`${formatDuration(option.seconds)} expiry`} disabled={!option.enabled} onClick={() => setDuration(option.seconds)} className={`nexi-interactive nexi-ripple group min-h-[56px] min-w-0 rounded-lg border px-1.5 py-2 text-center transition sm:min-h-[84px] sm:rounded-xl sm:px-2 sm:py-2.5 ${duration === option.seconds ? 'border-[#8B5CF6] bg-[linear-gradient(145deg,rgba(109,65,255,.22),rgba(26,16,36,.92))] text-white shadow-[0_0_22px_rgba(109,65,255,.14)]' : 'border-violet-300/10 bg-[#0B0711]/70 text-[#8C8299] hover:border-violet-300/25'} disabled:cursor-not-allowed disabled:opacity-55`}><span className="block text-center text-xs font-semibold tabular-nums">{formatDuration(option.seconds)}</span><span className="mt-1 block font-mono text-xs text-[#F5F7FB] sm:mt-2 sm:text-base">{option.rate === null ? '—' : `${(option.rate * 100).toFixed(0)}%`}</span></button>)}
+            {durationOptions.map((option) => <button key={option.seconds} type="button" aria-pressed={duration === option.seconds} aria-label={`${formatDuration(option.seconds)} expiry`} disabled={!option.enabled} onClick={() => setDuration(option.seconds)} className={`nexi-interactive nexi-ripple group min-h-[56px] min-w-0 rounded-lg border px-1.5 py-2 text-center transition sm:min-h-[84px] sm:rounded-xl sm:px-2 sm:py-2.5 ${duration === option.seconds ? 'border-[#8B5CF6] bg-[linear-gradient(145deg,rgba(109,65,255,.22),rgba(26,16,36,.92))] text-white shadow-[0_0_22px_rgba(109,65,255,.14)]' : 'border-violet-300/10 bg-[#0B0711]/70 text-[#8C8299] hover:border-violet-300/25'} disabled:cursor-not-allowed disabled:opacity-55`}><span className="block text-center text-xs font-semibold tabular-nums">{formatDuration(option.seconds)}</span><span className="mt-1 block font-mono text-xs text-[#F5F7FB] sm:mt-2 sm:text-base">{option.rate === null ? '—' : `${(binaryPayoutPercent(option.rate) ?? '—')}%`}</span></button>)}
           </div>
           <div className="mt-2 rounded-xl border border-violet-300/10 bg-[#0B0711]/75 px-3 py-2 text-xs leading-5 text-[#AFA4BC] sm:mt-3 sm:py-2.5">{availabilityCopy}</div>
           <label className="mt-4 block text-xs text-[#C3BBD0]">Stake (USDT)
@@ -952,8 +952,8 @@ export default function BinaryPage() {
           {minimumStake !== null && maximumStake !== null && <details className="mt-1 text-xs"><summary className="inline-flex min-h-9 cursor-pointer items-center text-violet-200 underline underline-offset-2">Exact stake limits</summary><span className="block max-w-full overflow-x-auto whitespace-nowrap py-1 font-mono tabular-nums text-[#C3BBD0]">Exact: {formatStakeLimit(minimumStake)}–{formatStakeLimit(maximumStake)} USDT</span></details>}
           <dl className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-3 gap-y-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Options Wallet</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}</dd></div>
-            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Payout rate</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{payoutRate === null ? '—' : `${(payoutRate * 100).toFixed(0)}%`}</dd></div>
-            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Estimated potential return</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]">{potentialReturn === null ? '—' : `${potentialReturn.toFixed(2)} USDT`}</dd></div>
+            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Payout rate</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{payoutRate === null ? '—' : `${(binaryPayoutPercent(payoutRate) ?? '—')}%`}</dd></div>
+            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Estimated potential return</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]">{potentialReturn === null ? '—' : `${potentialReturn} USDT`}</dd></div>
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Duration</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{selectedDuration ? formatDuration(duration) : '—'}</dd></div>
           </dl>
           {feedback && <p role="status" className="mt-3 text-sm text-[#C3BBD0]">{feedback}</p>}
@@ -998,9 +998,9 @@ export default function BinaryPage() {
             <Row label="Pair" value={reviewedTerms?.pair.replace(/USDT$/, '/USDT') ?? '—'} />
             <Row label="Stake" value={reviewedTerms ? reviewedTerms.stake + ' USDT' : '—'} />
             <Row label="Duration" value={reviewedTerms ? reviewedTerms.durationSeconds + 's' : '—'} />
-            <Row label="Payout rate" value={reviewedTerms ? (reviewedTerms.payoutRate * 100).toFixed(0) + '%' : '—'} />
+            <Row label="Payout rate" value={reviewedTerms ? (binaryPayoutPercent(reviewedTerms.payoutRate) ?? '—') + '%' : '—'} />
             <Row label="Reference price at review" value={reviewedTerms ? new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(reviewedTerms.referencePrice) : '—'} />
-            <Row label="Potential return" value={reviewedTerms ? reviewedTerms.potentialReturn.toFixed(2) + ' USDT' : '—'} />
+            <Row label="Potential return" value={reviewedTerms ? reviewedTerms.potentialReturn + ' USDT' : '—'} />
           </dl>
           <div className="mt-5 grid grid-cols-2 gap-3"><button type="button" onClick={() => { setConfirmationOpen(false); setState('DRAFT'); }} className="min-h-12 rounded-xl border border-violet-300/15">Back</button><button type="button" onClick={submitPosition} disabled={state === 'SUBMITTING' || reviewedTerms === null} className="min-h-12 rounded-xl bg-[#7C3AED] font-semibold disabled:opacity-50">{state === 'SUBMITTING' ? 'Submitting…' : 'Confirm'}</button></div>
         </div>

@@ -592,6 +592,13 @@ export type AdminSendMessageDto = {
     idempotencyKey: string;
 };
 
+export type ChangeAdminRoleDto = {
+    roleId: string;
+    expectedRoleId: string;
+    reason: string;
+    idempotencyKey: string;
+};
+
 export type AdminIncidentAcknowledgeDto = {
     reason: string;
     idempotencyKey: string;
@@ -856,20 +863,14 @@ export type LoanAdminDecisionDto = {
 export type BinaryGlobalDurationDto = {
     durationSeconds: number;
     payoutRate: number;
+    minStake: string;
+    maxStake: string;
     enabled: boolean;
 };
 
 export type UpdateBinaryGlobalConfigurationDto = {
     expectedVersion: number;
-    minStake: string;
-    maxStake: string;
-    durations: [
-        BinaryGlobalDurationDto,
-        BinaryGlobalDurationDto,
-        BinaryGlobalDurationDto,
-        BinaryGlobalDurationDto,
-        BinaryGlobalDurationDto
-    ];
+    durations: Array<BinaryGlobalDurationDto>;
     reason: string;
     idempotencyKey: string;
 };
@@ -3970,6 +3971,35 @@ export type AdminControllerGetAdminAccountResponses = {
 
 export type AdminControllerGetAdminAccountResponse = AdminControllerGetAdminAccountResponses[keyof AdminControllerGetAdminAccountResponses];
 
+export type AdminControllerChangeAdminRoleData = {
+    body: ChangeAdminRoleDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/admins/{id}/role';
+};
+
+export type AdminControllerChangeAdminRoleErrors = {
+    /**
+     * Stale or reused Admin role command
+     */
+    409: unknown;
+};
+
+export type AdminControllerChangeAdminRoleResponses = {
+    /**
+     * Persisted role-change audit receipt
+     */
+    200: {
+        ok: boolean;
+        auditId: string;
+        replayed: boolean;
+    };
+};
+
+export type AdminControllerChangeAdminRoleResponse = AdminControllerChangeAdminRoleResponses[keyof AdminControllerChangeAdminRoleResponses];
+
 export type AdminControllerListAdminAuditData = {
     body?: never;
     path?: never;
@@ -5574,11 +5604,11 @@ export type AdminControllerGetBinaryGlobalConfigurationResponses = {
      */
     200: {
         version: number;
-        minStake: string;
-        maxStake: string;
         durations: Array<{
             durationSeconds: number;
             payoutRate: number;
+            minStake: string;
+            maxStake: string;
             enabled: boolean;
         }>;
     };
@@ -5612,11 +5642,11 @@ export type AdminControllerUpdateBinaryGlobalConfigurationResponses = {
      */
     201: {
         version: number;
-        minStake: string;
-        maxStake: string;
         durations: Array<{
             durationSeconds: number;
             payoutRate: number;
+            minStake: string;
+            maxStake: string;
             enabled: boolean;
         }>;
         auditId: string;

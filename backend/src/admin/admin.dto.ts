@@ -20,6 +20,7 @@ import {
   IsIn,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
+import { ADMIN_ROLE_DEFINITIONS } from "./admin-rbac";
 
 export class UpdateSystemConfigDto {
   @IsString()
@@ -43,6 +44,17 @@ export class UpdateSystemConfigDto {
   @IsString()
   @Length(8, 128)
   idempotencyKey!: string;
+}
+
+export class ChangeAdminRoleDto {
+  @IsIn(Object.keys(ADMIN_ROLE_DEFINITIONS))
+  roleId!: string;
+
+  @IsIn(["unassigned", ...Object.keys(ADMIN_ROLE_DEFINITIONS)])
+  expectedRoleId!: string;
+
+  @IsString() @Length(6, 500) reason!: string;
+  @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 
 export class UpdateUserControlDto {
@@ -163,17 +175,17 @@ export class UpdatePayoutDto {
 }
 
 export class BinaryGlobalDurationDto {
-  @Type(() => Number) @IsInt() @IsIn([30, 60, 180, 280, 420]) durationSeconds!: number;
+  @Type(() => Number) @IsInt() @Min(1) @Max(86400) durationSeconds!: number;
   @Type(() => Number) @IsNumber() @IsPositive() payoutRate!: number;
+  @IsString() @Matches(/^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$/) minStake!: string;
+  @IsString() @Matches(/^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$/) maxStake!: string;
   @IsBoolean() enabled!: boolean;
 }
 
 export class UpdateBinaryGlobalConfigurationDto {
   @ApiProperty({ type: "integer", minimum: 0 })
   @Type(() => Number) @IsInt() @Min(0) expectedVersion!: number;
-  @IsString() @Matches(/^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$/) minStake!: string;
-  @IsString() @Matches(/^(?:0|[1-9][0-9]*)(?:[.][0-9]{1,18})?$/) maxStake!: string;
-  @IsArray() @ArrayMinSize(5) @ArrayMaxSize(5) @ValidateNested({ each: true }) @Type(() => BinaryGlobalDurationDto) durations!: BinaryGlobalDurationDto[];
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(64) @ValidateNested({ each: true }) @Type(() => BinaryGlobalDurationDto) durations!: BinaryGlobalDurationDto[];
   @IsString() @Length(3, 500) reason!: string;
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }

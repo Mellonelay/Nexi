@@ -296,7 +296,7 @@ function Inner() {
             }
             const result =
               pending.kind === "role"
-                ? await provider.setAdminRole!(pending.admin.id, pending.value as RoleId, ctx)
+                ? await provider.setAdminRole!(pending.admin.id, pending.value as RoleId, pending.admin.role, ctx)
                 : await provider.setAdminStatus(
                     pending.admin.id,
                     pending.value as "active" | "suspended",

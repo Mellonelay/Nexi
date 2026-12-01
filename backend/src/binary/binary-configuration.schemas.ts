@@ -85,19 +85,11 @@ export const binaryGlobalConfigurationSchema: SchemaObject = {
   "type": "object",
   "required": [
     "version",
-    "minStake",
-    "maxStake",
     "durations"
   ],
   "properties": {
     "version": {
       "type": "integer"
-    },
-    "minStake": {
-      "type": "string"
-    },
-    "maxStake": {
-      "type": "string"
     },
     "durations": {
       "type": "array",
@@ -106,6 +98,8 @@ export const binaryGlobalConfigurationSchema: SchemaObject = {
         "required": [
           "durationSeconds",
           "payoutRate",
+          "minStake",
+          "maxStake",
           "enabled"
         ],
         "properties": {
@@ -115,6 +109,8 @@ export const binaryGlobalConfigurationSchema: SchemaObject = {
           "payoutRate": {
             "type": "number"
           },
+          "minStake": { "type": "string" },
+          "maxStake": { "type": "string" },
           "enabled": {
             "type": "boolean"
           }
@@ -128,8 +124,6 @@ export const binaryGlobalConfigurationUpdateSchema: SchemaObject = {
   "type": "object",
   "required": [
     "version",
-    "minStake",
-    "maxStake",
     "durations",
     "auditId",
     "replayed"
@@ -138,12 +132,6 @@ export const binaryGlobalConfigurationUpdateSchema: SchemaObject = {
     "version": {
       "type": "integer"
     },
-    "minStake": {
-      "type": "string"
-    },
-    "maxStake": {
-      "type": "string"
-    },
     "durations": {
       "type": "array",
       "items": {
@@ -151,6 +139,8 @@ export const binaryGlobalConfigurationUpdateSchema: SchemaObject = {
         "required": [
           "durationSeconds",
           "payoutRate",
+          "minStake",
+          "maxStake",
           "enabled"
         ],
         "properties": {
@@ -160,6 +150,8 @@ export const binaryGlobalConfigurationUpdateSchema: SchemaObject = {
           "payoutRate": {
             "type": "number"
           },
+          "minStake": { "type": "string" },
+          "maxStake": { "type": "string" },
           "enabled": {
             "type": "boolean"
           }

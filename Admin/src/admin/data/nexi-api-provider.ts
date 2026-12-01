@@ -785,10 +785,16 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       createdAt: stringValue(row.createdAt, new Date(0).toISOString()),
       lastLoginAt: stringValue(row.lastLoginAt, new Date(0).toISOString()),
       entitlements: {
-        spot: row.spotEnabled !== false,
-        binary: row.binaryEnabled !== false,
-        mining: row.miningEnabled === true,
-        loans: row.loansEnabled === true,
+        spot: row.spotEnabled === true || row.spotEnabled === 1,
+        binary: row.binaryEnabled === true || row.binaryEnabled === 1,
+        mining: row.miningEnabled === true || row.miningEnabled === 1,
+        loans: row.loansEnabled === true || row.loansEnabled === 1,
+      },
+      entitlementAuthority: {
+        spot: [true, false, 0, 1].includes(row.spotEnabled as number),
+        binary: [true, false, 0, 1].includes(row.binaryEnabled as number),
+        mining: [true, false, 0, 1].includes(row.miningEnabled as number),
+        loans: [true, false, 0, 1].includes(row.loansEnabled as number),
       },
       restrictions: Array.isArray(row.restrictions)
         ? row.restrictions.filter((v): v is string => typeof v === "string")
@@ -1484,8 +1490,6 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       ctx.actor,
       ctx.reason,
       String(config.expectedVersion),
-      config.minStake,
-      config.maxStake,
       JSON.stringify(config.durations),
     ]);
     return this.requestMutation(
@@ -2876,6 +2880,16 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       },
     ];
   }
+  setAdminRole(id: string, role: RoleId, expectedRoleId: RoleId | "unassigned", ctx: ConsequentialContext) {
+    return this.requestMutation(
+      `/admin/admins/${encodeURIComponent(id)}/role`,
+      ctx,
+      { roleId: role, expectedRoleId },
+      [id, expectedRoleId, role],
+      "PATCH",
+    );
+  }
+
   setAdminStatus() {
     return this.unsupportedAuthority(
       "setAdminStatus",

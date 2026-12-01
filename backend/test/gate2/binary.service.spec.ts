@@ -214,6 +214,27 @@ describe('D1 binary settlement sandbox directive', () => {
     }
   });
 
+  it.each([
+    { mode: 'forced_win', result: 'WIN', payout: '4', profit: '3' },
+    { mode: 'forced_loss', result: 'LOSS', payout: '0', profit: '-1' },
+  ])('uses the accepted 480s 300% configuration for $mode settlement', async ({ mode, result, payout, profit }) => {
+    const { service, d1 } = createD1Service({
+      commandId: 'admin-480-control', mode, result,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    d1.getBinaryPosition.mockResolvedValueOnce({
+      ...rawPosition, stake: '1', syntheticStake: '1', durationSeconds: 480,
+    });
+    d1.getBinaryConfiguration.mockResolvedValueOnce({
+      ...config, durationSeconds: 480, payoutRate: '3', version: 1,
+    });
+    await service.settlePosition('position-d1-1');
+    expect(d1.getBinaryConfiguration).toHaveBeenCalledWith('BTCUSDT', 480, 7);
+    expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(expect.objectContaining({
+      state: result, stake: '1', payout, realizedProfit: profit,
+    }));
+  });
+
   it('serves scoped simulation candles on active positions without changing market data', async () => {
     const directive = {
       commandId: 'active-command',

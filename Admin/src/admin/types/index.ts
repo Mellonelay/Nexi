@@ -171,6 +171,8 @@ export interface User {
   createdAt: string;
   lastLoginAt: string;
   entitlements: { spot: boolean; binary: boolean; mining: boolean; loans: boolean };
+  /** Indicates which access flags the Backend actually returned. */
+  entitlementAuthority?: { spot: boolean; binary: boolean; mining: boolean; loans: boolean };
   restrictions: string[];
   binaryResearchDefault?: "NORMAL" | "WIN" | "LOSS";
 }
@@ -383,13 +385,13 @@ export interface SpotOrder {
 export interface BinaryGlobalDurationSetting {
   durationSeconds: number;
   payoutRate: number;
+  minStake: string;
+  maxStake: string;
   enabled: boolean;
 }
 
 export interface BinaryGlobalConfiguration {
   version: number;
-  minStake: string;
-  maxStake: string;
   durations: BinaryGlobalDurationSetting[];
 }
 

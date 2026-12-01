@@ -297,6 +297,23 @@ export class AdminService {
     return this.d1.assignAdminRole({ userId, roleId, assignedBy });
   }
 
+  async changeAdminRoleGoverned(input: {
+    userId: string; roleId: string; expectedRoleId: string;
+    adminId: string; reason: string; idempotencyKey: string;
+  }) {
+    if (!Object.prototype.hasOwnProperty.call(ADMIN_ROLE_DEFINITIONS, input.roleId) ||
+        input.roleId === input.expectedRoleId)
+      throw new BadRequestException("Choose a different valid Admin role");
+    if (!this.d1?.isEnabled())
+      throw new ServiceUnavailableException("Admin role authority is unavailable");
+    const result = await this.d1.changeAdminRoleGoverned(input);
+    if (!result.replayed) this.authSecurityEvents?.emit({
+      type: "LOGOUT_ALL", occurredAt: new Date(),
+      userId: input.userId, surface: "ADMIN", reason: "SECURITY_ACTION",
+    });
+    return result;
+  }
+
   private toAdminAccountProjection(user: AdminAccountRecord) {
     const assignment = user.adminRoleAssignment;
     const mfaState = user.mfa?.enabled ? "enabled" : "disabled";
@@ -3309,11 +3326,11 @@ export class AdminService {
   async updateBinaryGlobalConfiguration(
     input: {
       expectedVersion: number;
-      minStake: string;
-      maxStake: string;
       durations: Array<{
         durationSeconds: number;
         payoutRate: number;
+        minStake: string;
+        maxStake: string;
         enabled: boolean;
       }>;
       reason: string;
@@ -3329,27 +3346,19 @@ export class AdminService {
       throw new BadRequestException(
         "Binary configuration changes require a reason and original request key",
       );
-    let minStake: Prisma.Decimal;
-    let maxStake: Prisma.Decimal;
-    try {
-      minStake = new Prisma.Decimal(input.minStake);
-      maxStake = new Prisma.Decimal(input.maxStake);
-    } catch {
-      throw new BadRequestException("Binary stake limits are invalid");
+    // Validate exact per-duration limits; no shared stake bounds are imposed.
+    for (const duration of input.durations) {
+      try {
+        const minimum = new Prisma.Decimal(duration.minStake);
+        const maximum = new Prisma.Decimal(duration.maxStake);
+        if (!minimum.isFinite() || !maximum.isFinite() ||
+            minimum.lte(0) || maximum.lt(minimum))
+          throw new Error("invalid range");
+      } catch {
+        throw new BadRequestException("Binary duration stake limits are invalid");
+      }
     }
-    if (
-      !minStake.isFinite() ||
-      !maxStake.isFinite() ||
-      minStake.lte(0) ||
-      maxStake.lt(minStake)
-    )
-      throw new BadRequestException("Binary stake limits are invalid");
-    return this.d1.updateBinaryGlobalConfiguration({
-      ...input,
-      minStake: minStake.toString(),
-      maxStake: maxStake.toString(),
-      adminId,
-    });
+    return this.d1.updateBinaryGlobalConfiguration({ ...input, adminId });
   }
 
   async getBinaryConfigurations(pair?: string) {

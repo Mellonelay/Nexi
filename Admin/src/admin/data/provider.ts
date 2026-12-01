@@ -601,7 +601,7 @@ export interface AdminDataProvider {
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
   /** Optional until the live provider contract is connected. */
-  setAdminRole?(id: string, role: RoleId, ctx: ConsequentialContext): Promise<MutationResult>;
+  setAdminRole?(id: string, role: RoleId, expectedRoleId: RoleId | "unassigned", ctx: ConsequentialContext): Promise<MutationResult>;
 
   /** Governance — role permission matrix */
   listRoleDefinitions(): Promise<
