@@ -4,7 +4,7 @@ Authority: current owner direction, repository instructions and live VM evidence
 
 ## Active checkpoint — 1 Dec 2026, 12:25 Yangon / 05:55 UTC
 
-- [x] Application release source was pushed as aligned `main` = `origin/main` = `d59e6fbefd221355ab50959003d57061cba9136f`; the follow-up records are docs-only. Preserve the pre-existing unstaged `D index.popsql`.
+- [x] Application release source was pushed as aligned `main` = `origin/main` = `d59e6fbefd221355ab50959003d57061cba9136f`; docs-only follow-up `{docs}` records the receipt. Preserve the pre-existing unstaged `D index.popsql`.
 - [x] Hash-manifest synchronize Backend 413, Admin 116, Public 310 tracked inputs into canonical `/srv/nexi` roots; archive confirmed retired Admin inputs; preserve dependencies, configs, runtime output and the single SQLite authority.
 - [x] Build Backend → Admin → Public. Backend artifact SHA-256 `6f952e2ecb6acfe7a9b6535ecfb85fc703d13d848c3d2bc5cdf687fad1b041f1`; Admin artifact SHA-256 `6d9a72861ad4273569ed26fcf7363c1d8c3133ded9b945342884c3d97fe59f54`; Public Next 16.4.5 BUILD_ID/release SHA `d59e6fbefd221355ab50959003d57061cba9136f`, standalone server SHA-256 `732a7e73368e0e0aac0860942b23ad30fa10cc11595a6e340e4c60704c94015d`.
 - [x] Fix and push Admin Nitro `publicDir` collision. Corrected build writes `.nitro/public`; API routes and Admin favicon/robots read back 200.
