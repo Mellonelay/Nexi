@@ -2,23 +2,22 @@
 
 Authority: current owner direction, repository instructions and live VM evidence.
 
-## Active checkpoint — 1 Dec 2026 (Myanmar time)
+## Active checkpoint — 1 Dec 2026, 09:52 Yangon
 
-- [x] Reconciled the Public Binary configuration review race: cached configuration remains usable during background refresh; stale/error/expired configuration is still rejected, and Backend version fencing remains authoritative. Commit: 1ee94a7fddab4b972899b2157ed319fa44ff2b83 (parent f65d41a3afc7795bba7d02dfeb8ea561de4b2acc).
-- [x] Affected Public regression: 9/9 passed; git diff --check passed before source commit.
-- [ ] Reconcile current release/evidence records and commit documentation.
-- [ ] Refresh development Graphify once for the completed local checkpoint; validate revision, manifest, graph hash/structure and MCPC readback. Keep deployment-reference graph unchanged.
-- [ ] Verify engineering Git identity and remote main, then publish with fast-forward only.
-- [ ] Sync only tracked Public source and shared contract inputs to /srv/nexi/public/current; preserve .env.local, dependency symlink and runtime output. Build Public using the canonical Node 24.21.0 environment and established Next.js Webpack/standalone commands.
-- [ ] Activate/reload the authorized Public release and verify exact build identity, API/Admin/Public health, Nginx routing and relevant logs. Backend/Admin source and artifacts have not changed since their recorded f65d41a build; do not rebuild them.
-- [ ] Complete actual Admin Binary Ongoing visibility and alert proof with a new Public UI position, then observe natural settlement and reconcile UI, wallet, activity, Admin history and ledger. Never force the outcome.
-- [ ] Complete remaining authorized acceptance journeys/overlays and update the 113-case matrix with revision-bound evidence.
+- [x] Source authority confirmed at `0dc5b5258724decb1d1f7e6b8ce03ac3b35b8ca6`; integrated `1ee94a7` Public correction included. Canonical Backend build source matched all 413 tracked files; no dependency reinstall or migration.
+- [x] Backend built with Node 24.21.0; exit 0; `/srv/nexi/backend/dist/src/main.js` SHA-256 `6f952e2ecb6acfe7a9b6535ecfb85fc703d13d848c3d2bc5cdf687fad1b041f1`.
+- [x] Admin built with Node 24.21.0 / pnpm 12.14.0; Vite/Nitro exit 0; `/srv/nexi/admin/current/server/index.mjs` SHA-256 `147228a1ed1d022eeefbae95192d9c019ee10010aa132a0d84c93a199a62e817`.
+- [x] Public Binary source synchronized by matching SHA-256; Next 16.4.5 Webpack + standalone preparation exit 0; BUILD_ID `wkMNxDYFKKA6EMJuf1eSW`; Binary route output SHA-256 `1f85ed3047acc0e18c54733b67c351a9f3e0efffb943bb21e5ad2742b6517c32`.
+- [x] Started services Backend → Admin → Public. Local and external API `/readyz` and `/ops/live`, Admin `/overview`, and Public `/dashboard` plus `/dashboard/binary` returned 200. Public external HTML embeds current BUILD_ID `wkMNxDYFKKA6EMJuf1eSW`; Admin external HTML references the new build assets.
+- [ ] Authenticated mobile browser proof: 390×844 read-only route request returned 200 without horizontal overflow, but the current browser session showed sign-in text; Binary content was not rendered. No login, wallet signature, or financial action attempted.
+- [ ] Prove Admin Binary Ongoing active-row and operator alert before expiry; observe natural settlement and reconcile Admin history, Public result, Wallet, Activity, and ledger. Do not repeat the completed natural-loss transaction.
+- [ ] Trace the reported refresh/401 cause from current authenticated runtime evidence; the prior screenshot is symptom evidence only.
+- [ ] Triage current market-ingest/MOEX warnings read-only before proposing remediation.
+- [ ] Continue remaining approved 18 journeys, seven overlays, and 113-case matrix with revision-bound evidence.
 
 ## Current live boundary
 
-Workspace main is 1ee94a7fddab4b972899b2157ed319fa44ff2b83, one commit ahead of origin/main (f65d41a3afc7795bba7d02dfeb8ea561de4b2acc). The canonical Public service is active and still serves the prior f65d41a artifact (BUILD_ID hPeKFUbgcugRWLyUHctkN; standalone server.js SHA-256 1b2555d6d85e9e4d392cd5640bce5674ea5f264824a90af7e47194cb865e5f51). Canonical Public root ownership/mode is mellonelay1999:mellonelay1999 755; node_modules points to /srv/nexi/public/shared/node_modules; .next is 1.7 GiB. Last live resource read: 3.7 GiB memory available, 1.9/4 GiB swap used, 6.7 GiB filesystem free. These are point-in-time observations.
-
-The Admin UI saved the requested policy (30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%) while preserving the existing stake limits and other policy fields. One 1 USDT, 60-second, 55% Public LONG position was submitted through the UI and naturally settled LOSS; the UI showed the result, Activity showed settlement completion, and Admin Notifications contained opened/settled records. This does not yet prove an active Ongoing row or event transport. The targeted acceptance gap is recorded in tasks/evidence/NEXI_PUBLIC_BINARY_REFRESH_FIX_20261201.md.
+Application source base: `0dc5b5258724decb1d1f7e6b8ce03ac3b35b8ca6` (GitHub/main matched at release start); this release pass updated the canonical staging Public source file and artifacts plus the three rolling docs and dated release receipt. Application source in the repository and dependency files were not changed. Backend artifact SHA-256 `6f952e2e…`; Admin artifact SHA-256 `147228a1…`; Public BUILD_ID `wkMNxDYFKKA6EMJuf1eSW`. Detailed identities, external host readbacks, build warnings, service health, and browser limitation are recorded in `NEXI_CURRENT_STATE.md` and `tasks/evidence/NEXI_STAGING_RELEASE_20261201.md`. API unit still runs Node 24.22.0 although builds used canonical 24.21.0. No application test suite was rerun, no migration or financial write occurred, and production cutover was not claimed. The approved Deep Liquid Violet design authority remains `frontend/DESIGN.md`.
 
 ## Prior FC/FI implementation coverage (historical, revision-bound)
 

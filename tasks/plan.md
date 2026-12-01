@@ -1,26 +1,26 @@
 # NEXI — active release and acceptance plan
 
-## Current checkpoint — 1 Dec 2026 (Myanmar time)
+## Current checkpoint — 1 Dec 2026, 09:52 Yangon
 
-- Current local source commit: 1ee94a7fddab4b972899b2157ed319fa44ff2b83; parent f65d41a3afc7795bba7d02dfeb8ea561de4b2acc; remote main is still the parent.
-- Targeted Public Binary configuration review fix: allow cached valid configuration during background refresh; continue rejecting stale, failed or expired config, with Backend version checks authoritative.
-- Affected Public regression passed 9/9. git diff --check passed before commit. This is not broad application verification.
-- The canonical Public app is active on the prior f65d41a artifact. The current Public source delta has not yet been synced, built, or activated.
-- Admin settings were saved and persisted through the actual UI. One Public UI 60-second/55%, 1 USDT LONG settled naturally as LOSS; Public result and Activity plus Admin notification records were observed. Active Ongoing-row proof and ledger reconciliation remain.
-- Backend/Admin have no source changes after their recorded f65d41a release artifacts. Build only Public.
-- No dependency install, schema migration, or database recovery operation is part of this source delta.
+- Application source base: `0dc5b5258724decb1d1f7e6b8ce03ac3b35b8ca6`, which includes Public correction `1ee94a7`; GitHub/main matched at release start. The release receipt and rolling task updates are a documentation-only follow-up.
+- The stale-value, Binary operator-control, market-candle, and refresh-client statements below are source-reviewed; they are not current browser/runtime acceptance. Earlier report references to dirty `bc73febe`, graph `d2378a85`, or `1ee94a7` as the branch tip have been superseded.
+- Visual authority is `frontend/DESIGN.md`; the approved Deep Liquid Violet system and selected Stitch references remain unchanged.
+- Backend, Admin, and Public were rebuilt from the integrated `0dc5b52` source and started on the staging VM in Backend → Admin → Public order. Public BUILD_ID is `wkMNxDYFKKA6EMJuf1eSW`; exact hashes and runtime readbacks are in `NEXI_CURRENT_STATE.md`.
+- The source correction `1ee94a7` is now present in the rebuilt Public artifact. The API unit still runs Node 24.22.0 while the documented canonical build runtime is 24.21.0; the service unit was preserved.
+- The large trade/depth drop counters (361,776 / 25,360) came from the stopped pre-release process and reset on restart. The fresh process logged an initial 0 trade / 1 depth event drop and an MOEX USD/RUB fetch failure; ongoing ingest has not been assessed. Triage current behavior separately; no causal diagnosis or remediation is claimed.
+- Prior evidence includes one naturally settled Public Binary LOSS with Public result/Activity and Admin notifications. Do not repeat. Active Ongoing-row/alert-before-expiry and complete cross-surface settlement/ledger readback remain unproven.
+- This release phase rebuilt and activated the staging VM artifacts and reconciled the rolling docs. No application test suite, migration, financial write, or authenticated browser acceptance was performed.
 
 ## Remaining sequence
 
-1. [x] Correct Public configuration behavior and focused regression assertions.
-2. [ ] Reconcile task/evidence records and commit locally.
-3. [ ] Refresh and verify the development Graphify at the completed local checkpoint; preserve deployment-reference graph.
-4. [ ] Verify authenticated Git identity and remote main; fast-forward publish without force.
-5. [ ] Check current resource headroom, sync tracked Public/shared-contract inputs into the canonical root without deleting runtime files, and verify source hashes.
-6. [ ] Build Public only from /srv/nexi/public/current with its established dependency store and Node 24.21.0 commands; verify standalone artifact and release identity.
-7. [ ] Activate the authorized Public release; verify API/Admin/Public health, Nginx routing, deployed identity and relevant logs.
-8. [ ] Complete Admin Binary Ongoing active-row/alert proof and Public natural settlement/readback, including balance, Activity, Admin History and Ledger consistency.
-9. [ ] Continue the remaining authorized 18 journeys, seven overlays and 113-case acceptance matrix with exact revision-bound evidence.
+1. [x] Reconcile source/runtime/history and correct rolling state, plan, and queue at the live `0dc5b52` checkpoint. Preserve dated evidence receipts.
+2. [x] Reuse the existing dev Graphify result verified at source HEAD `0dc5b525`; deployment-reference graph remains unchanged. If a docs-only commit changes HEAD, refresh only if the repository runbook requires an exact full-tree revision.
+3. [x] Build Backend, Admin, and Public serially from the integrated source, preserving canonical dependency stores and runtime files; record artifact hashes/BUILD_ID.
+4. [x] Activate staging services Backend → Admin → Public and read back health/routes. Authenticated mobile browser acceptance is still open; the current profile reached sign-in content.
+5. [ ] Complete Admin Binary Ongoing active-row and operator-alert proof before expiry; observe natural settlement and reconcile Public/Admin/Wallet/Activity/Ledger readbacks. Never force or repeat completed financial transactions.
+6. [ ] Capture current browser evidence for wallet chooser, auth refresh/401 behavior, and stale/unavailable customer messaging.
+7. [ ] Triage market-ingest drops and MOEX fetch failures with bounded read-only evidence before any source/runtime remedy.
+8. [ ] Continue the remaining 18 journeys, seven overlays, and 113-case matrix, keeping source, test, build, deploy, runtime, browser, and acceptance proof grades distinct.
 
 ## Historical FC/FI plan (preserved from the existing task record)
 
