@@ -1,8 +1,17 @@
 # NEXI — current source, release and acceptance state
 
-## Latest release continuation — 1 Dec 2026, 12:28 Yangon / 05:58 UTC
+## Current source-only checkpoint — 1 Dec 2026
 
-This section supersedes the older 11:46 and 10:00 release-state snapshots below for source, artifact, service, and route identity. It does not replace the separately listed product-acceptance and market-data proof gaps. Full evidence: `tasks/evidence/NEXI_STAGING_RELEASE_CONTINUATION_20261201.md`.
+- **Source/GitHub:** `main` and `origin/main` aligned at `e27cb757823b3a65cb1122d658a656a20e23b8d2` (39cb7bb market; ff8aff7 Admin/Public; 669c1a4 lockfiles; 697d544 reconnect; e27cb75 Kline interior gaps). Proof: SOURCE_IMPLEMENTED/PUSHED and focused application checks, not release activation.
+- **Runtime:** `nexi-api`, `nexi-admin`, `nexi-public` are inactive as observed; the last activated staging artifacts belong to older source `d59e6fb`.
+- **Installation gap:** canonical Backend installed cross-spawn 7.0.6, engine.io 6.6.11, glob 13.0.6 versus source locks 7.1.1, 6.6.13, 13.0.7. Public/Admin installed cross-spawn 7.0.6 versus locked 7.1.1. Canonical stores remain separate, untouched.
+- **Source parity:** six changed checkout-vs-runtime file hashes differ. Existing OpenAPI snapshot has 254 paths, 280 operations, and generated declaration files; it is not a full generated SDK.
+- **Open scope:** incomplete closed-Kline drop/replay recovery, MOEX fetch cause, nine GitHub dependency alerts (glob/minimatch/zod/uuid), authenticated Binary ongoing and operator alert, natural settlement reconciled across Public/Admin/Wallet/Activity/Ledger, prior 1-USDT LONG mismatch, 401/refresh, 18 journeys/seven overlays/113 frozen criteria. Source readback does not prove runtime completeness.
+- **Release gate:** finish bounded source contracts, then reconcile all three distinct dependency stores and tracked-source hashes in canonical /srv/nexi; serial Backend → Admin → Public build and source/artifact/runtime proofs. Preserve existing owner dirty work and avoid duplicate financial transactions.
+
+## Previous activated staging release — 1 Dec 2026, 12:28 Yangon / 05:58 UTC
+
+This section is a historical snapshot of the last activated staging artifacts, not the latest Git or service state. The newer source-only checkpoint above governs current source and service identity. Full evidence: `tasks/evidence/NEXI_STAGING_RELEASE_CONTINUATION_20261201.md`.
 
 - Application release source `d59e6fbefd221355ab50959003d57061cba9136f` was the aligned `main`/`origin/main` revision used for the builds. Subsequent docs-only updates are pushed to `main` and do not change the built applications; the pre-existing deletion of `index.popsql` remains preserved and unstaged.
 - The three canonical source roots were synchronized from the engineering checkout using tracked-file SHA-256 manifests before building. Backend: 413 files / manifest `a435739a1de657ca9b89d78a6048c9ae89be1e351cb6bbacb3caadcd6061c678`; Admin: 116 / `e78fb94b533a08e0db161e764dc1cf74d4d7d2d4f2bdd0eda9ce96d3cff79c73`; Public: 310 / `8dba5b3769d2fa9391374d227687aec95152e7560f4e5f01b5fd6b7f42c0c3b6`. The retired Admin-only files were archived before removal. No broad delete, dependency reinstall, SQLite copy, or migration occurred.

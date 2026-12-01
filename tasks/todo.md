@@ -2,7 +2,17 @@
 
 Authority: current owner direction, repository instructions and live VM evidence.
 
-## Active checkpoint — 1 Dec 2026, 12:28 Yangon / 05:58 UTC
+## Active source-first checkpoint — 1 Dec 2026
+
+- [x] NEXI source + GitHub main aligned at e27cb75; tracked packages: market-recovery/readback, Admin principal fencing, Public reconnect, cross-spawn lock updates. Source-level focused checks passed; deployment is separate.
+- [x] SentinelX and RDC parallel source work used Knowledge MCPC and revision-fitting Graphify DEV. Services API/Admin/Public intentionally inactive; original owner dirty changes preserved.
+- [ ] Complete actual pending source fixes: closed-Kline ingestion loss/recovery and MOEX cause; document exact provider and realtime contracts. Do not substitute a second financial/outbox/Redis system.
+- [ ] Reconcile nine GitHub security alerts and canonical installed-store drift (Backend cross-spawn, engine.io, glob; Public/Admin cross-spawn). No blind major upgrades.
+- [ ] On full bounded source closure, synchronize hash-checked source and pinned dependencies to canonical /srv/nexi roots and serially build Backend → Admin → Public. Reconcile database schema with exact deployed source, then perform authorized runtime activation.
+- [ ] Perform authenticated Admin Binary ongoing/operator alert, Public Wallet/Activity/Ledger natural settlement and 1-USDT mismatch reconciliation, 401/session, and 18 journeys/7 overlays/113 criteria. Do not repeat completed economic operations.
+- [ ] Keep same active task queue, current status page, source-bound evidence, single Git writer and independent proof classes.
+
+## Prior activated staging checkpoint — 1 Dec 2026, 12:28 Yangon / 05:58 UTC
 
 - [x] Application release source was pushed as aligned `main` = `origin/main` = `d59e6fbefd221355ab50959003d57061cba9136f`; subsequent docs-only updates record the receipt. Preserve the pre-existing unstaged `D index.popsql`.
 - [x] Hash-manifest synchronize Backend 413, Admin 116, Public 310 tracked inputs into canonical `/srv/nexi` roots; archive confirmed retired Admin inputs; preserve dependencies, configs, runtime output and the single SQLite authority.
