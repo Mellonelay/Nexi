@@ -57,7 +57,7 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
       transports: ['polling', 'websocket'],
       tryAllTransports: true,
       reconnection: true,
-      reconnectionAttempts: 8,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 500,
       reconnectionDelayMax: 8_000,
     });

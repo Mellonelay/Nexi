@@ -27,3 +27,19 @@ test('market discovery is projected from the canonical 53-asset registry', () =>
   assert.match(hook, /market_tick/);
   assert.doesNotMatch(hook, /const crypto = \[/);
 });
+
+test('market, Binary and communications sockets keep recovering after extended outages', () => {
+  const consumers = [
+    'app/hooks/useRealtimeMarket.ts',
+    'app/hooks/useMarketData.ts',
+    'app/dashboard/binary/BinaryPageClient.tsx',
+    'app/dashboard/messages/page.tsx',
+    'app/dashboard/spot/SpotPageClient.tsx',
+    'app/components/NotificationsPanel.tsx',
+  ];
+  for (const owner of consumers) {
+    const source = read(owner);
+    assert.match(source, /reconnectionAttempts:\s*Infinity/, owner);
+    assert.match(source, /reconnectionDelayMax:\s*8_000/, owner);
+  }
+});

@@ -159,7 +159,7 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
         transports: ["polling", "websocket"],
         tryAllTransports: true,
         reconnection: true,
-        reconnectionAttempts: 8,
+        reconnectionAttempts: Infinity,
         reconnectionDelay: 500,
         reconnectionDelayMax: 8_000,
       });

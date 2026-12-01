@@ -426,7 +426,7 @@ export default function BinaryPage() {
       auth: (callback) => callback({ token: getAccessToken() }),
       transports: ['websocket'],
       reconnection: true,
-      reconnectionAttempts: 8,
+      reconnectionAttempts: Infinity,
       reconnectionDelayMax: 8_000,
     });
     const handleReconnect = (refreshQueries = true) => {

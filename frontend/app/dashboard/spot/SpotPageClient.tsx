@@ -250,7 +250,7 @@ function useSpotMarketFeed({
 
     const socket = io(`${apiBaseUrl}/market`, {
       transports: ['polling', 'websocket'], tryAllTransports: true, reconnection: true,
-      reconnectionAttempts: 8, reconnectionDelay: 500, reconnectionDelayMax: 8_000,
+      reconnectionAttempts: Infinity, reconnectionDelay: 500, reconnectionDelayMax: 8_000,
     });
     const validEvent = (event: Record<string, unknown>, kind: 'depth' | 'trade') => {
       const eventTime = Number(event.eventTime);
