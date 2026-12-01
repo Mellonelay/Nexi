@@ -1,20 +1,24 @@
 # NEXI — active release and acceptance queue
 
-Authority: latest owner direction, current VM repository rules, and live source/runtime evidence. This queue resumes the final integrated release and the original Admin-to-Public Binary acceptance.
+Authority: current owner direction, repository instructions and live VM evidence.
 
-## Active sequence
+## Active checkpoint — 1 Dec 2026 (Myanmar time)
 
-- [x] Correct the 22-file Public/Admin/Backend source package and reconcile affected regression assertions; local source commit ee158596f7cb083aa3b211da5b03a4a473b6bfb1.
-- [x] Focused changed-scope checks: Backend 7/7; Public convergence 16/16; git diff --check.
-- [ ] Reconcile plan, queue, current-state and evidence records, then commit them locally.
-- [ ] Refresh development Graphify once for the final checkpoint; verify source revision, manifest, graph hash/structural integrity and MCPC readback. Preserve deployment-reference graph.
-- [ ] Verify authenticated mellonelay1999 GitHub identity and remote main; publish using fast-forward only, preserving legitimate concurrent commits.
-- [ ] Stop the three NEXI services for the authorized build window, sync tracked Backend/Public inputs to canonical roots without deleting runtime-only files, and build Backend → Admin → Public serially from established roots and stores.
-- [ ] Verify artifact identities, activate the reviewed release under existing authorization, and check readiness, worker/queue lifecycle, Admin, Public, Nginx and relevant logs.
-- [ ] Perform actual Admin Binary settings save and persistence/readback, then the authorized Public 60-second/55% UI position with natural settlement.
-- [ ] Continue remaining 18 journeys, seven overlays, and 113-case matrix. Reuse historical evidence only when revision/environment and claim scope still match.
+- [x] Reconciled the Public Binary configuration review race: cached configuration remains usable during background refresh; stale/error/expired configuration is still rejected, and Backend version fencing remains authoritative. Commit: 1ee94a7fddab4b972899b2157ed319fa44ff2b83 (parent f65d41a3afc7795bba7d02dfeb8ea561de4b2acc).
+- [x] Affected Public regression: 9/9 passed; git diff --check passed before source commit.
+- [ ] Reconcile current release/evidence records and commit documentation.
+- [ ] Refresh development Graphify once for the completed local checkpoint; validate revision, manifest, graph hash/structure and MCPC readback. Keep deployment-reference graph unchanged.
+- [ ] Verify engineering Git identity and remote main, then publish with fast-forward only.
+- [ ] Sync only tracked Public source and shared contract inputs to /srv/nexi/public/current; preserve .env.local, dependency symlink and runtime output. Build Public using the canonical Node 24.21.0 environment and established Next.js Webpack/standalone commands.
+- [ ] Activate/reload the authorized Public release and verify exact build identity, API/Admin/Public health, Nginx routing and relevant logs. Backend/Admin source and artifacts have not changed since their recorded f65d41a build; do not rebuild them.
+- [ ] Complete actual Admin Binary Ongoing visibility and alert proof with a new Public UI position, then observe natural settlement and reconcile UI, wallet, activity, Admin history and ledger. Never force the outcome.
+- [ ] Complete remaining authorized acceptance journeys/overlays and update the 113-case matrix with revision-bound evidence.
 
-No dependency reinstall, database migration, broad suite rerun, or direct balance change is currently required by this source delta. The previous release's migration-0021 and build receipts remain bound to source d2378a85; they do not prove the current candidate build or runtime.
+## Current live boundary
+
+Workspace main is 1ee94a7fddab4b972899b2157ed319fa44ff2b83, one commit ahead of origin/main (f65d41a3afc7795bba7d02dfeb8ea561de4b2acc). The canonical Public service is active and still serves the prior f65d41a artifact (BUILD_ID hPeKFUbgcugRWLyUHctkN; standalone server.js SHA-256 1b2555d6d85e9e4d392cd5640bce5674ea5f264824a90af7e47194cb865e5f51). Canonical Public root ownership/mode is mellonelay1999:mellonelay1999 755; node_modules points to /srv/nexi/public/shared/node_modules; .next is 1.7 GiB. Last live resource read: 3.7 GiB memory available, 1.9/4 GiB swap used, 6.7 GiB filesystem free. These are point-in-time observations.
+
+The Admin UI saved the requested policy (30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%) while preserving the existing stake limits and other policy fields. One 1 USDT, 60-second, 55% Public LONG position was submitted through the UI and naturally settled LOSS; the UI showed the result, Activity showed settlement completion, and Admin Notifications contained opened/settled records. This does not yet prove an active Ongoing row or event transport. The targeted acceptance gap is recorded in tasks/evidence/NEXI_PUBLIC_BINARY_REFRESH_FIX_20261201.md.
 
 ## Prior FC/FI implementation coverage (historical, revision-bound)
 

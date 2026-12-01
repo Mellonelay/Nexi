@@ -1,35 +1,28 @@
 # NEXI — active release and acceptance plan
 
-## Current source and release checkpoint — 1 Dec 2026 (Myanmar time)
+## Current checkpoint — 1 Dec 2026 (Myanmar time)
 
-- Integrated source correction committed on main as ee158596f7cb083aa3b211da5b03a4a473b6bfb1, based on source checkpoint bc73febe94535004b4ba79b09b73ade123834db1. The commit contains the 22-file Public/Admin/Backend source and focused regression correction package.
-- Focused verification at that source: Backend Binary global-policy and operator-alert tests 7/7 passed; Public convergence source tests 16/16 passed; git diff --check passed. These are affected-scope checks, not broad suite, build, runtime, or browser acceptance.
-- Public source gates wallet totals/assets/activity on fresh authoritative reads and market candles on LIVE market data; it does not render prior wallet snapshots or old candles as current. Neutral unavailable states remain for recovery. Wallet connection/session refresh and selector source changes are included; runtime auth recovery is still pending browser evidence.
-- Admin Binary Ongoing uses Binary positions only. Incoming Binary positions create durable operator alerts; periodic refresh is a recovery path. WIN/LOSS remains an explicit operator choice in the consequential position action flow, not an automatic dialog on each incoming position.
-- Global Binary policy materialization is bounded to a guarded four-statement SQLite transaction, with active pair-set and expected-version fencing, bulk materialization, audit, and Outbox. The focused test checks statement ceiling and rollback.
-- Earlier integrated release evidence applies to source d2378a85e759ad4df989fa9d0419285011ac8cf1 only. At the latest live read, all three services were active; available memory was 2.9 GiB, swap use 1.8 GiB, and root free space 6.6 GiB. The three units will be stopped only for the already authorized source-sync/build window.
-- Effective Backend runtime and last successful canonical Backend build use Node 24.22.0 (the successful prior build used --max-old-space-size=4608); Admin/Public use the established Node 24.21.0. Separate dependency stores remain canonical. No dependency reinstall is planned.
-- Migration 0021 and its four columns were already applied and read back in the prior d2378a85 release. This source delta adds no schema migration; do not rerun it.
-- Development graph is stale at d2378a85; refresh it once after the final source/evidence checkpoint and verify manifest, graph identity/integrity, and MCPC readback. Preserve the separate deployment-reference graph.
-- The Public 502 reported earlier was observed while its service was stopped. A prior d2378a85 release receipt recorded successful service health after activation. Current source has not yet been built or activated; the 502 is not being claimed fixed for this source revision.
+- Current local source commit: 1ee94a7fddab4b972899b2157ed319fa44ff2b83; parent f65d41a3afc7795bba7d02dfeb8ea561de4b2acc; remote main is still the parent.
+- Targeted Public Binary configuration review fix: allow cached valid configuration during background refresh; continue rejecting stale, failed or expired config, with Backend version checks authoritative.
+- Affected Public regression passed 9/9. git diff --check passed before commit. This is not broad application verification.
+- The canonical Public app is active on the prior f65d41a artifact. The current Public source delta has not yet been synced, built, or activated.
+- Admin settings were saved and persisted through the actual UI. One Public UI 60-second/55%, 1 USDT LONG settled naturally as LOSS; Public result and Activity plus Admin notification records were observed. Active Ongoing-row proof and ledger reconciliation remain.
+- Backend/Admin have no source changes after their recorded f65d41a release artifacts. Build only Public.
+- No dependency install, schema migration, or database recovery operation is part of this source delta.
 
-## Remaining execution order
+## Remaining sequence
 
-1. [x] Reconcile affected source and regression assertions and commit the source package locally.
-2. [ ] Reconcile active plan/TODO/current-state and evidence receipt; commit the records locally.
-3. [ ] Refresh development Graphify once at the final clean checkpoint and verify revision, manifest, graph hash/structure, and MCPC readback.
-4. [ ] Verify authenticated engineering Git identity and current remote main; publish through normal fast-forward, preserving concurrent remote commits.
-5. [ ] Synchronize only tracked current Backend/Public source into canonical roots, preserving runtime files, environment, dependency symlinks, outputs, and recovery artifacts. Build Backend → Admin → Public with established roots and stores, one heavy build at a time.
-6. [ ] Record exact source/dependency/artifact identities and perform directly affected verification only.
-7. [ ] Activate the authorized release and verify API readiness, worker/queue lifecycle, Admin, Public, Nginx routing, release identity, and relevant logs.
-8. [ ] Complete original Admin Binary UI save (30s 40%, 60s 55%, 180s 65%, 280s 75%, 420s 85%), verify persistence/version and all 53 instruments × 5 durations while preserving other settings.
-9. [ ] Complete the designated Public 60-second/55% UI position using the authorized internal profile and natural settlement; verify actual Admin/Public/Wallet/Activity/Ledger readbacks and distinguish event delivery from refresh/polling.
-10. [ ] Continue remaining authorized 18 journeys, seven overlays, and 113-case matrix with revision-bound evidence.
-
-Sections below the historical FC/FI heading retain earlier campaign scope and evidence. Their older status descriptions do not override this current checkpoint.
+1. [x] Correct Public configuration behavior and focused regression assertions.
+2. [ ] Reconcile task/evidence records and commit locally.
+3. [ ] Refresh and verify the development Graphify at the completed local checkpoint; preserve deployment-reference graph.
+4. [ ] Verify authenticated Git identity and remote main; fast-forward publish without force.
+5. [ ] Check current resource headroom, sync tracked Public/shared-contract inputs into the canonical root without deleting runtime files, and verify source hashes.
+6. [ ] Build Public only from /srv/nexi/public/current with its established dependency store and Node 24.21.0 commands; verify standalone artifact and release identity.
+7. [ ] Activate the authorized Public release; verify API/Admin/Public health, Nginx routing, deployed identity and relevant logs.
+8. [ ] Complete Admin Binary Ongoing active-row/alert proof and Public natural settlement/readback, including balance, Activity, Admin History and Ledger consistency.
+9. [ ] Continue the remaining authorized 18 journeys, seven overlays and 113-case acceptance matrix with exact revision-bound evidence.
 
 ## Historical FC/FI plan (preserved from the existing task record)
-
 
 ## Historical 30 Nov 2026 source campaign progress (superseded by the corrective closure authority above)
 
