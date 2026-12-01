@@ -4,9 +4,10 @@ Authority: current owner direction, repository instructions and live VM evidence
 
 ## Active source-first checkpoint — 1 Dec 2026
 
-- [x] NEXI source + GitHub main aligned at e27cb75; tracked packages: market-recovery/readback, Admin principal fencing, Public reconnect, cross-spawn lock updates. Source-level focused checks passed; deployment is separate.
+- [x] NEXI source + GitHub main last aligned at bd1d0c3 before the current uncommitted source work; tracked packages: market-recovery/readback, Admin principal fencing, Public reconnect, cross-spawn lock updates. Source-level focused checks passed; deployment is separate.
 - [x] SentinelX and RDC parallel source work used Knowledge MCPC and revision-fitting Graphify DEV. Services API/Admin/Public intentionally inactive; original owner dirty changes preserved.
-- [ ] Complete actual pending source fixes: closed-Kline ingestion loss/recovery and MOEX cause; document exact provider and realtime contracts. Do not substitute a second financial/outbox/Redis system.
+- [x] Parallel source-only integration slice: Binance bounded Kline recovery and same-provider derivation, MOEX-only pinned CA configuration, Public market REST reconnect, Admin communications auth and scoped Query stability, and market pressure telemetry. Untested/undeployed; see tasks/evidence/NEXI_FRAMEWORK_PARALLEL_SOURCE_20261201.md.
+- [ ] Finish bounded source closure: closed-Kline arbitrary-crash recovery limit, provider contract gaps and remaining dependency advisories. No duplicate financial/market platform.
 - [ ] Reconcile nine GitHub security alerts and canonical installed-store drift (Backend cross-spawn, engine.io, glob; Public/Admin cross-spawn). No blind major upgrades.
 - [ ] On full bounded source closure, synchronize hash-checked source and pinned dependencies to canonical /srv/nexi roots and serially build Backend → Admin → Public. Reconcile database schema with exact deployed source, then perform authorized runtime activation.
 - [ ] Perform authenticated Admin Binary ongoing/operator alert, Public Wallet/Activity/Ledger natural settlement and 1-USDT mismatch reconciliation, 401/session, and 18 journeys/7 overlays/113 criteria. Do not repeat completed economic operations.

@@ -1,10 +1,17 @@
 import { requestMarketProvider } from './market-provider-http';
+import { X509Certificate } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { get as httpsGet } from 'node:https';
+import { rootCertificates } from 'node:tls';
 import { Injectable, Logger } from '@nestjs/common';
 import type { MarketKlineInput, MarketKlineInterval } from './market-kline.contract';
 import type { MarketProviderAdapter, MarketProviderEvent, MarketProviderRuntimeSymbol, ProviderQuoteEvent } from './market-provider.adapter';
 
 const MOEX_SYMBOL = 'USD000UTSTOM';
 const MOEX_BASE = 'https://iss.moex.com';
+// The independently obtained NCA root currently trusted by MOEX.
+// Rotation requires deliberate fingerprint review, never a TLS bypass.
+const MOEX_CA_FINGERPRINT256 = 'D2:6D:2D:02:31:B7:C3:9F:92:CC:73:85:12:BA:54:10:35:19:E4:40:5D:68:B5:BD:70:3E:97:88:CA:8E:CF:31';
 const CORE_INTERVALS = new Set<MarketKlineInterval>(['1m', '5m', '15m', '30m', '1h', '4h', '1d']);
 const MOEX_TRADING_STATUSES = new Set(['N', 'O', 'C', 'F', 'B', 'T', 'I', 'S', 'A', 'a', 'b', 'p', 'P']);
 const MOEX_CLOSED_STATUSES = new Set(['N', 'C', 'B']);
@@ -147,9 +154,56 @@ export class MoexUsdRubAdapter implements MarketProviderAdapter {
   }
 
   private async request<T>(url: URL): Promise<T> {
+    // Only MOEX receives this optional operator-approved CA. Never disable
+    // peer/hostname verification or alter trust for other market providers.
+    const caPath = process.env.MOEX_CA_BUNDLE_PATH?.trim();
+    if (caPath) return this.requestWithScopedCa<T>(url, caPath);
     return requestMarketProvider(url, {}, 10_000, async (response) => {
       if (!response.ok) throw new Error(`MOEX ISS ${response.status}`);
       return await response.json() as T;
+    });
+  }
+
+  private async requestWithScopedCa<T>(url: URL, caPath: string): Promise<T> {
+    // Reading a configured file must fail closed (including missing/invalid PEM).
+    // Explicit 'ca' replaces Node defaults, so retain default CAs as well.
+    const additionalCa = readFileSync(caPath, 'utf8');
+    if (!additionalCa.includes('-----BEGIN CERTIFICATE-----')) {
+      throw new Error('MOEX_CA_BUNDLE_PATH must contain PEM CA certificates');
+    }
+    const root = new X509Certificate(additionalCa);
+    if (root.fingerprint256.toUpperCase() !== MOEX_CA_FINGERPRINT256) {
+      throw new Error('MOEX CA root fingerprint does not match approved certificate');
+    }
+    const ca = [...rootCertificates, additionalCa];
+    return new Promise<T>((resolve, reject) => {
+      const request = httpsGet(url, { ca, rejectUnauthorized: true, timeout: 10_000 }, (response) => {
+        if ((response.statusCode ?? 0) < 200 || (response.statusCode ?? 0) >= 300) {
+          response.resume();
+          reject(new Error(`MOEX ISS ${response.statusCode ?? 'unknown'}`));
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let bytes = 0;
+        response.on('data', (chunk: Buffer) => {
+          bytes += chunk.length;
+          if (bytes > 4 * 1024 * 1024) {
+            request.destroy(new Error('MOEX ISS response exceeds 4 MiB'));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.on('end', () => {
+          try {
+            resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')) as T);
+          } catch (error) {
+            reject(error);
+          }
+        });
+        response.on('error', reject);
+      });
+      request.on('timeout', () => request.destroy(new Error('MOEX ISS request timed out')));
+      request.on('error', reject);
     });
   }
 }

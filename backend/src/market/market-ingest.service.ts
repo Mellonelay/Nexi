@@ -22,6 +22,13 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
   private readonly latestDepthUpdateIdBySource = new Map<string, number>();
   private readonly activeDrains = new Set<Promise<void>>();
   private readonly activeReferenceDrains = new Set<Promise<void>>();
+  // Closed Binance 1m history is recoverable from its authoritative provider.
+  // A single bounded background worker repairs observable persisted gaps;
+  // reference events and financial commands never depend on this worker.
+  private readonly pendingKlineRecovery = new Set<string>();
+  private readonly forcedKlineRecovery = new Set<string>();
+  private readonly lastKlineRecoveryAt = new Map<string, number>();
+  private klineRecoveryActive = false;
   private activeWorkers = 0;
   private activeReferenceWorkers = 0;
   private lastSaturationLogAt = 0;
@@ -35,6 +42,11 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
   private lastReferenceFailureLogAt = 0;
   private lastReferenceBatchDurationMs = 0;
   private maxObservedReferenceQueueLength = 0;
+  private readonly referenceEnqueuedAt = new WeakMap<ProviderDepthEvent | ProviderTradeEvent, number>();
+  private referenceIngressTrades = 0;
+  private referenceIngressDepth = 0;
+  private referencePublished = 0;
+  private maxReferenceQueueWaitMs = 0;
   private providerStartRetryTimer?: NodeJS.Timeout;
   private providerStartAttempt = 0;
   private destroyed = false;
@@ -58,6 +70,8 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     this.stopping = true;
+    this.pendingKlineRecovery.clear();
+    this.forcedKlineRecovery.clear();
     if (this.providerStartRetryTimer) clearTimeout(this.providerStartRetryTimer);
     this.providerStartRetryTimer = undefined;
     this.logger.log('Market shutdown: stopping providers and draining queued events.');
@@ -146,7 +160,12 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
         // Keep closed provider candles through a bounded overload reserve.
       } else {
         if (event.kind === 'ticker') this.droppedDurableTickers += 1;
-        else if (event.kind === 'kline' && event.closed) this.droppedDurableClosedKlines += 1;
+        else if (event.kind === 'kline' && event.closed) {
+          this.droppedDurableClosedKlines += 1;
+          if (event.provider === 'binance-spot' && event.interval === '1m') {
+            this.scheduleClosedKlineRecovery(event.symbol, true);
+          }
+        }
         else if (event.kind === 'kline') this.droppedDurableOpenKlines += 1;
         this.logDurableQueueSaturation();
         return;
@@ -182,6 +201,8 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
         this.referenceQueue.splice(existing, 1);
       }
     }
+    if (event.kind === 'trade') this.referenceIngressTrades += 1;
+    else this.referenceIngressDepth += 1;
     if (this.referenceQueue.length >= MarketIngestService.MAX_REFERENCE_QUEUE_LENGTH) {
       const depthIndex = this.referenceQueue.findIndex((queued) => queued.kind === 'depth');
       if (event.kind === 'trade') {
@@ -198,6 +219,7 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
       }
       this.logReferenceQueueSaturation();
     }
+    this.referenceEnqueuedAt.set(event, performance.now());
     this.referenceQueue.push(event);
     this.maxObservedReferenceQueueLength = Math.max(this.maxObservedReferenceQueueLength, this.referenceQueue.length);
     this.drainReferenceQueue();
@@ -207,7 +229,7 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     if (Date.now() - this.lastReferenceSaturationLogAt <= 60_000) return;
     this.lastReferenceSaturationLogAt = Date.now();
     this.logger.warn(
-      `Market reference queue saturated; dropped ${this.droppedReferenceTrades} trade and ${this.droppedReferenceDepth} depth events since process start; current depth ${this.referenceQueue.length}/${MarketIngestService.MAX_REFERENCE_QUEUE_LENGTH}, peak ${this.maxObservedReferenceQueueLength}, last Valkey batch ${this.lastReferenceBatchDurationMs}ms.`,
+      `Market reference queue saturated; ingress trades=${this.referenceIngressTrades}, depth=${this.referenceIngressDepth}, published=${this.referencePublished}, dropped trades=${this.droppedReferenceTrades}, depth=${this.droppedReferenceDepth}; current depth ${this.referenceQueue.length}/${MarketIngestService.MAX_REFERENCE_QUEUE_LENGTH}, peak ${this.maxObservedReferenceQueueLength}, max queue wait ${Math.round(this.maxReferenceQueueWaitMs)}ms, last Valkey batch ${this.lastReferenceBatchDurationMs}ms.`,
     );
   }
 
@@ -230,6 +252,13 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     while (!this.destroyed && this.referenceQueue.length > 0) {
       const batch = this.referenceQueue.splice(0, MarketIngestService.MAX_REFERENCE_BATCH_SIZE);
       if (batch.length === 0) continue;
+      const drainedAt = performance.now();
+      for (const event of batch) {
+        const queuedAt = this.referenceEnqueuedAt.get(event);
+        if (queuedAt !== undefined) {
+          this.maxReferenceQueueWaitMs = Math.max(this.maxReferenceQueueWaitMs, drainedAt - queuedAt);
+        }
+      }
       try {
         // Reference events only go to Valkey; they never wait behind SQLite work.
         const startedAt = performance.now();
@@ -321,6 +350,7 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
         if (event.interval === '1m' && event.closed) {
           const derived = await this.marketKlines.aggregateFromOneMinute(event.symbol, new Date(event.openTime));
           for (const candle of derived) await this.publishMarketKlineEvent(candle);
+          if (event.provider === 'binance-spot') this.scheduleClosedKlineRecovery(event.symbol);
         }
       } else if (event.kind === 'depth' || event.kind === 'trade') {
         // Reference depth/trade events are realtime-only. D1 remains the durable
@@ -329,7 +359,71 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
         await this.publishReferenceMarketEvent(event);
       }
     } catch (error) {
+      if (event.kind === 'kline' && event.closed && event.interval === '1m'
+        && event.provider === 'binance-spot') {
+        this.scheduleClosedKlineRecovery(event.symbol, true);
+      }
       this.logger.warn(`Market provider payload rejected: ${error instanceof Error ? error.message : 'invalid payload'}`);
+    }
+  }
+
+  private scheduleClosedKlineRecovery(symbol: string, forced = false): void {
+    if (this.destroyed || this.stopping) return;
+    // A known lost or rejected finalized candle needs history even if the
+    // current persisted window has not yet exposed an interior gap.
+    if (forced) this.forcedKlineRecovery.add(symbol);
+    const lastAttempt = this.lastKlineRecoveryAt.get(symbol) ?? 0;
+    if (Date.now() - lastAttempt < 60_000 || this.pendingKlineRecovery.has(symbol)) return;
+    // Bound deferred work during a large market reconnect.
+    if (this.pendingKlineRecovery.size >= 128) {
+      this.logger.warn('Closed Kline recovery queue at capacity; REST history remains authoritative on demand.');
+      return;
+    }
+    this.pendingKlineRecovery.add(symbol);
+    const task = this.drainClosedKlineRecovery();
+    this.activeDrains.add(task);
+    void task.finally(() => { this.activeDrains.delete(task); });
+  }
+
+  private async drainClosedKlineRecovery(): Promise<void> {
+    if (this.klineRecoveryActive || this.stopping || this.destroyed) return;
+    this.klineRecoveryActive = true;
+    try {
+      while (!this.stopping && !this.destroyed && this.pendingKlineRecovery.size > 0) {
+        const symbol = this.pendingKlineRecovery.values().next().value as string;
+        this.pendingKlineRecovery.delete(symbol);
+        const forced = this.forcedKlineRecovery.delete(symbol);
+        this.lastKlineRecoveryAt.set(symbol, Date.now());
+        try {
+          const candles = await this.marketKlines.list(symbol, '1m', 120);
+          const adjacentGap = candles.some((candle, index) => index > 0
+            && candles[index - 1].provider === 'binance-spot'
+            && candle.provider === 'binance-spot'
+            && candle.isFinal !== false && candles[index - 1].isFinal !== false
+            && candle.time - candles[index - 1].time > 60);
+          if (!forced && !adjacentGap) continue;
+          const history = await this.providers.fetchHistory(symbol, '1m', 120);
+          for (const candle of history) {
+            if (this.stopping || this.destroyed) break;
+            // Do not substitute another exchange's candles for Binance's
+            // persisted primary-price lineage during historical recovery.
+            if (candle.provider !== 'binance-spot' || candle.interval !== '1m') continue;
+            await this.marketKlines.persist(candle);
+          }
+          const refreshed = await this.marketKlines.list(symbol, '1m', 120);
+          if (refreshed.some((candle, index) => index > 0
+            && refreshed[index - 1].provider === 'binance-spot'
+            && candle.provider === 'binance-spot'
+            && candle.isFinal !== false && refreshed[index - 1].isFinal !== false
+            && candle.time - refreshed[index - 1].time > 60)) {
+            this.logger.warn(`Closed Binance 1m gap still unresolved for ${symbol}; REST history must remain STALE.`);
+          }
+        } catch (error) {
+          this.logger.warn(`Closed Kline recovery failed for ${symbol}: ${error instanceof Error ? error.message : 'unknown error'}`);
+        }
+      }
+    } finally {
+      this.klineRecoveryActive = false;
     }
   }
 
@@ -352,6 +446,7 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     const payload = payloads.length === 1 ? payloads[0]
       : { version: 'v1' as const, event: 'market.reference.batch' as const, events: payloads };
     await this.redis.publish(MARKET_REFERENCE_CHANNEL, JSON.stringify(payload));
+    this.referencePublished += events.length;
   }
 
   private async publishMarketKlineEvent(candle: {

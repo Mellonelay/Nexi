@@ -21,6 +21,12 @@ For the original 72-hour raw quote retention, current eligibility and 1,000-row 
 ## Transport security
 Aiven Valkey uses TLS (\`rediss://\`, certificate validation) with \`maxmemory-policy=noeviction\` where currently configured. The historical November 15 Aiven allowed CIDRs \`0.0.0.0/0\` and \`::/0\` were an explicit network-access exposure candidate; verify current provider configuration before claiming it persists or changing it. With noeviction, memory exhaustion can reject writes; watch queue backlog, stalled/failed jobs, pending journal age, reconnects, latency and used memory. Never run FLUSH/KEYS * or queue obliterate/clean as 'documentation maintenance'.
 
+## MOEX certificate trust (Backend scoped)
+
+MOEX transitioned API TLS to the Russian national CA in 2026. Current VM reached TCP/443 but ordinary HTTPS failed verification. The Backend MOEX adapter now accepts optional MOEX_CA_BUNDLE_PATH to load a PEM CA solely for MOEX ISS requests; hostname and certificate verification remain mandatory. Root fingerprint SHA-256: D2:6D:2D:02:31:B7:C3:9F:92:CC:73:85:12:BA:54:10:35:19:E4:40:5D:68:B5:BD:70:3E:97:88:CA:8E:CF:31.
+
+Source-only 1 Dec checkpoint: public root PEM was obtained from the published government certificate location, its fingerprint checked, and written to /srv/nexi/backend/shared/certificates/moex-russian-trusted-root.pem. The path is configured in /etc/nexi/backend.env; system-wide CA trust was not modified. Services remain stopped; no activated build, request or market-provider readback is claimed. Rotation requires a fingerprint review. See tasks/evidence/NEXI_MOEX_TLS_CA_DIAGNOSIS_20261201.md and official https://www.moex.com/n103531 and https://www.gosuslugi.ru/crt.
+
 ## Migration and release gate
 Source migrator: \`backend/scripts/nexi_sqlite_release_migrate.py\`. Default read-only dry-run; applying schema changes requires independently approved quiescence, a verified consistent recovery copy and schema checks. No migration is authorized by this runbook.
 Authorized build/release must separately verify source/remote synchronization, actual artifacts under three canonical outputs, process and Sentry release identity, negative authorization/idempotency and product acceptance. No source-only or Postman GET pass proves a deployed economic lifecycle. The November 17 running release is not evidence that November 18 market source was deployed.

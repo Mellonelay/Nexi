@@ -357,6 +357,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
 
   private ensureCommunicationsSocket(): void {
     if (this.communicationsSocket) return;
+    let socketAuthRefreshAttempted = false;
     const socket = io(`${this.config.baseUrl.replace(/\/$/, "")}/communications`, {
       auth: (callback) => {
         void this.config
@@ -382,8 +383,27 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     socket.on("operator-alerts.changed", notifyCommunications);
     socket.on("binary-positions.changed", notifyBinaryPositions);
     socket.on("connect", () => {
+      socketAuthRefreshAttempted = false;
       notifyCommunications();
       notifyBinaryPositions();
+    });
+    socket.on("connect_error", (error) => {
+      // Namespace middleware uses Unauthorized for expired/invalid JWTs.
+      // Socket.IO will not automatically retry middleware-denied connects.
+      // Rotate once through the existing identity-fenced HTTP refresh owner;
+      // never loop on revoked credentials or insufficient permissions.
+      if (error.message !== "Unauthorized" || socketAuthRefreshAttempted ||
+          !this.config.getRefreshToken || !this.config.setTokens) return;
+      socketAuthRefreshAttempted = true;
+      void this.refreshAccessToken().then(() => {
+        if (this.communicationsSocket === socket &&
+            (this.communicationsListeners.size > 0 || this.binaryPositionListeners.size > 0)) {
+          socket.connect();
+        }
+      }).catch(() => {
+        // Revoked/changed sessions remain disconnected; next authenticated
+        // navigation or explicit login owns recovery, never a tight retry.
+      });
     });
     this.communicationsSocket = socket;
   }

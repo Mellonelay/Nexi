@@ -69,7 +69,8 @@ function Inner() {
   const session = useAdminSession();
   const queryClient = useQueryClient();
   const canView = session.can("binary.view");
-  const queryScope = adminQueryScope(session);
+  // Stable scope identity avoids needless Query refetches/socket resubscriptions on rerenders.
+  const queryScope = useMemo(() => adminQueryScope(session), [session]);
   const pairsKey = useMemo(() => binaryQueryKey("pairs", queryScope), [queryScope]);
   const positionsKey = useMemo(() => binaryQueryKey("positions", queryScope), [queryScope]);
   const pairsQ = useQuery({

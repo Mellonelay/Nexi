@@ -31,7 +31,8 @@ function isAuthorizationError(error: unknown): boolean {
 
 function Page() {
   const session = useAdminSession();
-  const queryScope = adminQueryScope(session);
+  // Stable scope identity avoids needless Query refetches/socket resubscriptions on rerenders.
+  const queryScope = useMemo(() => adminQueryScope(session), [session]);
   return (
     <RouteGuard permission="maintenance.view">
       <Inner key={JSON.stringify(queryScope)} queryScope={queryScope} />

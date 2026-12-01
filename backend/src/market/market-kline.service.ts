@@ -254,7 +254,11 @@ export class MarketKlineService {
             typeof row.provider !== "string" ||
             row.provider !== rows[0].provider ||
             typeof row.source !== "string" ||
-            row.source !== rows[0].source ||
+            (row.source !== rows[0].source && !(
+              row.provider === "binance-spot" &&
+              ["websocket:kline", "binance:rest:kline"].includes(row.source) &&
+              ["websocket:kline", "binance:rest:kline"].includes(rows[0].source)
+            )) ||
             row.source.endsWith(":quote-aggregation") ||
             !row.closeTime ||
             row.closeTime.getTime() < row.openTime.getTime() + 59_999 ||

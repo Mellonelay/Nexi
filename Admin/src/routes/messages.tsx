@@ -26,7 +26,8 @@ function adminMessagesQueryKey(resource: MessageQueryResource, scope: AdminQuery
 
 function Page() {
   const session = useAdminSession();
-  const queryScope = adminQueryScope(session);
+  // Stable scope identity avoids needless Query refetches/socket resubscriptions on rerenders.
+  const queryScope = useMemo(() => adminQueryScope(session), [session]);
   return (
     <RouteGuard permission="messages.view">
       <Inner key={queryScope.join("\u001f")} queryScope={queryScope} />

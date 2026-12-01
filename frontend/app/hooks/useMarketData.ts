@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, createElement, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { io } from 'socket.io-client';
 import { apiBaseUrl } from '../lib/api';
 import { applyMarketSnapshot, applyMarketTick, marketCatalog } from '../lib/market-catalog';
@@ -21,6 +21,8 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
   const [prices, setPrices] = useState(() => marketCatalog());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  // REST is the authoritative recovery path after a missed market socket interval.
+  const refreshMarketRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -29,7 +31,11 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
       if (pending) return;
       pending = true;
       try {
-        const response = await fetch('/api/market/prices', { cache: 'no-store', signal: controller.signal });
+        const response = await fetch('/api/market/prices', {
+          cache: 'no-store',
+          // A hung request must not leave the 15-second polling owner pending forever.
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]),
+        });
         if (!response.ok) throw new Error('Market prices unavailable');
         const data: unknown = await response.json();
         if (!controller.signal.aborted) {
@@ -46,9 +52,14 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
         if (!controller.signal.aborted) setLoading(false);
       }
     };
+    refreshMarketRef.current = () => { void refresh(); };
     void refresh();
     const timer = window.setInterval(refresh, 15_000);
-    return () => { controller.abort(); window.clearInterval(timer); };
+    return () => {
+      controller.abort();
+      refreshMarketRef.current = null;
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -68,9 +79,16 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
     const handleTick = (payload: unknown) => {
       setPrices((current) => applyMarketTick(current, payload));
     };
+    const handleConnect = () => {
+      // Reconcile any missed interval with persisted Backend state; never
+      // assume Socket.IO connection recovery replays all market events.
+      refreshMarketRef.current?.();
+    };
+    socket.on('connect', handleConnect);
     socket.on('market_snapshot', handleSnapshot);
     socket.on('market_tick', handleTick);
     return () => {
+      socket.off('connect', handleConnect);
       socket.off('market_snapshot', handleSnapshot);
       socket.off('market_tick', handleTick);
       socket.disconnect();
