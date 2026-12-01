@@ -40,8 +40,11 @@ describe('D1 Binary configuration reads', () => {
     });
 
     const [sql] = gateway.bridge.select.mock.calls[0];
-    expect(sql).toContain('AVG("payoutRate")');
-    expect(sql).toContain('FROM "Gate2BinaryConfiguration"');
+    expect(sql).toContain('AVG(CAST("payoutRate" AS REAL))');
+    expect(sql).toContain('ROW_NUMBER() OVER (PARTITION BY c."pair",c."durationSeconds" ORDER BY c."version" DESC)');
+    expect(sql).toContain('INNER JOIN "MarketPair"');
+    expect(sql).toContain("p.\"status\"='ACTIVE'");
+    expect(sql).toContain('"row_num"=1 AND "enabled"=1');
     expect(sql).not.toContain('"BinaryTimeframe"');
   });
 

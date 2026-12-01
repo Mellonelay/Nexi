@@ -4540,7 +4540,7 @@ export class D1FinancialCommandGateway {
   async getAdminStats(): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT (SELECT COALESCE(SUM("amount"),0) FROM "BinaryOptionPosition") AS "totalVolume", (SELECT COUNT(*) FROM "User") AS "activeUsers", (SELECT COALESCE(AVG("payoutRate"),0) FROM "Gate2BinaryConfiguration" WHERE "enabled"=1) AS "globalPayoutRate"`,
+      `SELECT (SELECT COALESCE(SUM("amount"),0) FROM "BinaryOptionPosition") AS "totalVolume", (SELECT COUNT(*) FROM "User") AS "activeUsers", (SELECT COALESCE(AVG(CAST("payoutRate" AS REAL)),0) FROM (SELECT c."payoutRate",c."enabled",ROW_NUMBER() OVER (PARTITION BY c."pair",c."durationSeconds" ORDER BY c."version" DESC) AS "row_num" FROM "Gate2BinaryConfiguration" c INNER JOIN "MarketPair" p ON p."symbol"=c."pair" AND p."status"='ACTIVE') WHERE "row_num"=1 AND "enabled"=1) AS "globalPayoutRate"`,
       [],
     );
     return (
