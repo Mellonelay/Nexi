@@ -2,7 +2,21 @@
 
 Authority: current owner direction, repository instructions and live VM evidence.
 
-## Active checkpoint — 1 Dec 2026, 11:46 Yangon
+## Active checkpoint — 1 Dec 2026, 12:25 Yangon / 05:55 UTC
+
+- [x] Application release source was pushed as aligned `main` = `origin/main` = `d59e6fbefd221355ab50959003d57061cba9136f`; the follow-up records are docs-only. Preserve the pre-existing unstaged `D index.popsql`.
+- [x] Hash-manifest synchronize Backend 413, Admin 116, Public 310 tracked inputs into canonical `/srv/nexi` roots; archive confirmed retired Admin inputs; preserve dependencies, configs, runtime output and the single SQLite authority.
+- [x] Build Backend → Admin → Public. Backend artifact SHA-256 `6f952e2ecb6acfe7a9b6535ecfb85fc703d13d848c3d2bc5cdf687fad1b041f1`; Admin artifact SHA-256 `6d9a72861ad4273569ed26fcf7363c1d8c3133ded9b945342884c3d97fe59f54`; Public Next 16.4.5 BUILD_ID/release SHA `d59e6fbefd221355ab50959003d57061cba9136f`, standalone server SHA-256 `732a7e73368e0e0aac0860942b23ad30fa10cc11595a6e340e4c60704c94015d`.
+- [x] Fix and push Admin Nitro `publicDir` collision. Corrected build writes `.nitro/public`; API routes and Admin favicon/robots read back 200.
+- [x] Reconcile source/artifact/runtime markers to `d59e6fbefd221355ab50959003d57061cba9136f`; start and read back Backend → Admin → Public. All active, 0 restarts; API ready/live, Admin overview/static assets, Public Binary route return 200 through local Nginx TLS host routing.
+- [x] Confirm SQLite remains the one Backend authority `/var/lib/nexi/sqlite/nexi-staging.sqlite`; no DB copy/migration or financial operation.
+- [ ] Product acceptance remains outstanding: authenticated mobile rendering; Binary Ongoing row/notification and natural-settlement cross-surface reconciliation; refresh/401 cause; remaining approved journeys/overlays. Do not replay completed financial activity.
+- [ ] Market-data source issue remains open: queue drops and MOEX failures persisted after restart (4,709 trade / 621 depth drops by 05:49:22 UTC; MOEX fetch failures through 05:51:40 UTC). Continue with bounded instrumentation/root-cause work.
+- [ ] Dependency advisory applicability still needs NPMScan/GitHub alert reconciliation. No dependencies were changed in this release.
+
+Evidence is in `tasks/evidence/NEXI_STAGING_RELEASE_CONTINUATION_20261201.md`. This release is source-pushed, built, activated and host-route verified in staging; it is not authenticated product acceptance or a separate production authority cutover.
+
+## Prior checkpoint — 1 Dec 2026, 11:46 Yangon (superseded)
 
 - [x] Source authority confirmed at `0dc5b5258724decb1d1f7e6b8ce03ac3b35b8ca6`; integrated `1ee94a7` Public correction included. Canonical Backend build source matched all 413 tracked files; no dependency reinstall or migration.
 - [x] Backend built with Node 24.21.0; exit 0; `/srv/nexi/backend/dist/src/main.js` SHA-256 `6f952e2ecb6acfe7a9b6535ecfb85fc703d13d848c3d2bc5cdf687fad1b041f1`.
@@ -16,7 +30,7 @@ Authority: current owner direction, repository instructions and live VM evidence
 - [ ] Reconcile NPMScan exact-lock advisories with GitHub alerts; lockfile scan at source `0dc5b52` found Backend 4 packages/6 unique advisories, Public 6/6, Admin 3/4, including an Admin CRITICAL `cross-spawn@7.0.6` and Backend HIGH `engine.io@6.6.11`. No dependencies changed.
 - [ ] Continue remaining approved 18 journeys, seven overlays, and 113-case matrix with revision-bound evidence.
 
-## Current live boundary
+## Prior live boundary — superseded by active checkpoint above
 
 Application source base: `0dc5b5258724decb1d1f7e6b8ce03ac3b35b8ca6` (GitHub/main matched at release start); this release pass updated the canonical staging Public source file and artifacts plus the three rolling docs and dated release receipt. Application source in the repository and dependency files were not changed. Backend artifact SHA-256 `6f952e2e…`; Admin artifact SHA-256 `147228a1…`; Public BUILD_ID `wkMNxDYFKKA6EMJuf1eSW`. Detailed identities, external host readbacks, build warnings, service health, and browser limitation are recorded in `NEXI_CURRENT_STATE.md` and `tasks/evidence/NEXI_STAGING_RELEASE_20261201.md`. API unit still runs Node 24.22.0 although builds used canonical 24.21.0. No application test suite was rerun, no migration or financial write occurred, and production cutover was not claimed. The approved Deep Liquid Violet design authority remains `frontend/DESIGN.md`.
 

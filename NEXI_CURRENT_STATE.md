@@ -1,6 +1,22 @@
 # NEXI — current source, release and acceptance state
 
-## Active continuation — 1 Dec 2026, 11:46 Yangon
+## Latest release continuation — 1 Dec 2026, 12:25 Yangon / 05:55 UTC
+
+This section supersedes the older 11:46 and 10:00 release-state snapshots below for source, artifact, service, and route identity. It does not replace the separately listed product-acceptance and market-data proof gaps. Full evidence: `tasks/evidence/NEXI_STAGING_RELEASE_CONTINUATION_20261201.md`.
+
+- Application release source `d59e6fbefd221355ab50959003d57061cba9136f` was the aligned `main`/`origin/main` revision used for the builds. The later docs-only continuation records the release evidence; the pre-existing deletion of `index.popsql` remains preserved and unstaged.
+- The three canonical source roots were synchronized from the engineering checkout using tracked-file SHA-256 manifests before building. Backend: 413 files / manifest `a435739a1de657ca9b89d78a6048c9ae89be1e351cb6bbacb3caadcd6061c678`; Admin: 116 / `e78fb94b533a08e0db161e764dc1cf74d4d7d2d4f2bdd0eda9ce96d3cff79c73`; Public: 310 / `8dba5b3769d2fa9391374d227687aec95152e7560f4e5f01b5fd6b7f42c0c3b6`. The retired Admin-only files were archived before removal. No broad delete, dependency reinstall, SQLite copy, or migration occurred.
+- Backend → Admin → Public builds completed. Admin’s first artifact exposed a real Vite/Nitro output/source collision: `/favicon.ico` returned 404 after build. The source config now sends Nitro output to `.nitro/public`, avoiding collision with tracked `Admin/public`; its corrected rebuild includes both assets. Change is committed and pushed in `d59e6fbefd221355ab50959003d57061cba9136f`.
+- Artifact identities: Backend `dist/src/main.js` SHA-256 `6f952e2ecb6acfe7a9b6535ecfb85fc703d13d848c3d2bc5cdf687fad1b041f1`; Admin `server/index.mjs` SHA-256 `6d9a72861ad4273569ed26fcf7363c1d8c3133ded9b945342884c3d97fe59f54`; Public Next 16.4.5 BUILD_ID and release marker `d59e6fbefd221355ab50959003d57061cba9136f`, standalone `server.js` SHA-256 `732a7e73368e0e0aac0860942b23ad30fa10cc11595a6e340e4c60704c94015d`. Source and release markers now identify `d59e6fbefd221355ab50959003d57061cba9136f`.
+- All three services are active with zero restarts. Local TLS/host-header readbacks through Nginx: API `/readyz` 200 and `/ops/live` 200; Admin `/overview`, `/favicon.ico`, `/robots.txt` 200; Public `/dashboard/binary` 200. `/readyz` reports database=true, redis=true, authority=SQLite. Root `/` routes redirect (Public 307; Admin 307 to `/overview`), as configured.
+- SQLite remains one Backend-owned file at `/var/lib/nexi/sqlite/nexi-staging.sqlite` (6,273,589,248 bytes at observation); it was not copied among Backend/Admin/Public or replaced. Runtime startup/retention can update it; no migration or financial write was performed by this release work.
+- RAM readback showed 4.7 GiB available. The top Chromium renderer belongs to the persistent authenticated acceptance profile; the Graphify sessions also serve requested project context, so no process was terminated.
+- Public framework wiring used the existing separate Next.js origin and existing `NEXT_TURBOPACK_ROOT=/srv/nexi/public` build boundary; NestJS remains API/financial authority. No same-origin topology migration was made.
+- Market feed remains the known open issue: after API restart at 05:38:03 UTC, logs reported 4,709 dropped reference trades and 621 depth events by 05:49:22 UTC; MOEX USD/RUB fetch failures continued through 05:51:40 UTC. Provider startup connected to Binance Spot, BiQuote, Yahoo and Gate; queue drops and MOEX errors are still separate symptoms requiring bounded diagnosis. Source review confirms Public suppresses non-LIVE values, but authenticated rendered freshness behavior was not established by these route probes.
+- Sentry uploads were skipped because the build environment had no Sentry auth token. No security clearance, authenticated mobile acceptance, or full financial lifecycle acceptance is claimed. Existing screenshots showed unauthenticated content; no login, wallet signature, or financial action was attempted.
+- No application test suite was run. The three requested production-style artifacts are built and running in the VM staging deployment, but this does not claim a separate production authority cutover or completion of the outstanding authenticated acceptance campaign.
+
+## Prior continuation snapshot — 1 Dec 2026, 11:46 Yangon (superseded for release identity)
 
 ### Source and authority checkpoint
 
