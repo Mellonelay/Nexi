@@ -54,6 +54,15 @@ test('product interaction feedback is progressive and accessibility-aware', () =
   assert.match(globals, /prefers-reduced-transparency: reduce/);
 });
 
+test('Public root runtime does not send unauthenticated user-identity heartbeats', () => {
+  const runtime = read('app/components/RootClientRuntime.tsx');
+  // Backend EventsGateway only accepts client.data.authenticatedUser, never a
+  // userId claimed by an untrusted socket payload. Authenticated feature
+  // namespaces establish their own socket sessions.
+  assert.doesNotMatch(runtime, /socket\.emit\(['"]heartbeat['"]/);
+  assert.doesNotMatch(runtime, /io\(apiUrl/);
+});
+
 test('public product copy does not expose raw market-state enums', () => {
   const primitives = read('app/components/PagePrimitives.tsx');
   const account = read('app/components/AccountIdentityHeader.tsx');

@@ -39,6 +39,69 @@ async function loadLiveProvider({ socketModuleUrl } = {}) {
   return import(`data:text/javascript;base64,${Buffer.from(executable).toString("base64")}`);
 }
 
+
+test("Admin session refresh refuses to restore tokens after operator logout", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  let accessToken = "expired-operator-a";
+  let refreshToken = "refresh-operator-a";
+  let tokenWrites = 0;
+  let resolveRefresh;
+  const refreshStarted = Promise.withResolvers();
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => accessToken,
+    getRefreshToken: async () => refreshToken,
+    setTokens: (access, refresh) => { tokenWrites++; accessToken = access; refreshToken = refresh; },
+  });
+  let protectedRequests = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (String(url).endsWith("/admin/auth/refresh")) {
+      refreshStarted.resolve();
+      return new Promise((resolve) => { resolveRefresh = resolve; });
+    }
+    protectedRequests++;
+    return Response.json({ message: "Expired" }, { status: 401 });
+  });
+  const request = provider.listUsers();
+  await refreshStarted.promise;
+  // Session storage was cleared by the Admin login boundary while refresh was pending.
+  accessToken = "";
+  refreshToken = "";
+  resolveRefresh(Response.json({ access_token: "old-operator-token", refresh_token: "old-operator-refresh" }));
+  await assert.rejects(request, /session changed during refresh/i);
+  assert.equal(tokenWrites, 0);
+  assert.equal(accessToken, "");
+  assert.equal(refreshToken, "");
+  assert.equal(protectedRequests, 1);
+});
+
+test("Admin late 401 from an old operator is never refreshed under a different login", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  let accessToken = "operator-a";
+  let refreshToken = "refresh-a";
+  let finishFirst;
+  const firstStarted = Promise.withResolvers();
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => accessToken,
+    getRefreshToken: async () => refreshToken,
+    setTokens: () => { throw Error("must not refresh"); },
+  });
+  let refreshes = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (String(url).endsWith("/admin/auth/refresh")) { refreshes++; throw Error("must not refresh"); }
+    firstStarted.resolve();
+    return new Promise((resolve) => { finishFirst = resolve; });
+  });
+  const request = provider.listUsers();
+  await firstStarted.promise;
+  accessToken = "operator-b";
+  refreshToken = "refresh-b";
+  finishFirst(Response.json({ message: "Expired" }, { status: 401 }));
+  await assert.rejects(request, /Expired|401/i);
+  assert.equal(refreshes, 0);
+});
+
 test("client mapping preserves authoritative wallet and KYC data without inventing lifecycle or verification state", async (t) => {
   const { NexiAdminApiProvider } = await loadLiveProvider();
   t.mock.method(globalThis, "fetch", async () =>
@@ -205,10 +268,10 @@ test("live provider rotates Admin tokens and retries writes and binary downloads
     if (path.endsWith("/admin/auth/refresh")) {
       refreshes += 1;
       assert.deepEqual(JSON.parse(init.body), { refreshToken });
-      accessToken = `access-token-${refreshes + 1}`;
-      refreshToken = `refresh-token-${refreshes + 1}`;
-      acceptedAccessToken = accessToken;
-      return Response.json({ access_token: accessToken, refresh_token: refreshToken, user: {} });
+      const newAccessToken = `access-token-${refreshes + 1}`;
+      const newRefreshToken = `refresh-token-${refreshes + 1}`;
+      acceptedAccessToken = newAccessToken;
+      return Response.json({ access_token: newAccessToken, refresh_token: newRefreshToken, user: {} });
     }
     if (path.endsWith("/admin/sessions/session-1/revoke")) {
       writes.push({ authorization: init.headers.Authorization, body: init.body });

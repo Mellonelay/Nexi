@@ -438,6 +438,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     if (!this.refreshPromise) {
       this.refreshPromise = (async () => {
         const refreshToken = await this.config.getRefreshToken!();
+        const accessToken = await this.config.getToken();
         if (!refreshToken.trim()) throw new NexiAdminApiError(401, "Admin session has expired");
         const response = await fetch(
           `${this.config.baseUrl.replace(/\/$/, "")}/admin/auth/refresh`,
@@ -474,6 +475,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         if (typeof result.access_token !== "string" || typeof result.refresh_token !== "string") {
           throw new NexiAdminApiError(502, "Admin session refresh returned invalid tokens");
         }
+        // Logout or operator switch during an in-flight refresh must not resurrect
+        // the old session, even if that response eventually succeeds.
+        if (await this.config.getRefreshToken!() !== refreshToken ||
+            await this.config.getToken() !== accessToken) {
+          throw new NexiAdminApiError(401, "Admin session changed during refresh");
+        }
         this.config.setTokens!(result.access_token, result.refresh_token);
         return result.access_token;
       })().finally(() => {
@@ -499,6 +506,9 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     const token = await this.config.getToken();
     if (!token.trim()) throw new NexiAdminApiError(401, "Admin session token is unavailable");
     const response = await fetchWithToken(token);
+    // A rejected request from a prior operator must never refresh/replay
+    // against the credentials currently in storage.
+    if (await this.config.getToken() !== token) return response;
     if (response.status !== 401 || !this.config.getRefreshToken || !this.config.setTokens)
       return response;
     const refreshToken = await this.config.getRefreshToken();
