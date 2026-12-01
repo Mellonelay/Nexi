@@ -3812,11 +3812,33 @@ export class D1FinancialCommandGateway {
     const changes = Number(
       (result.results[0] as BatchResult | undefined)?.meta?.changes ?? 0,
     );
-    return {
-      messageId: command.messageId,
-      replayed: changes === 0,
-      state: "RECEIVED",
-    };
+    if (changes === 0) {
+      // Both messageId and (queue,idempotencyKey) are unique. An ignored
+      // INSERT must prove it refers to the same immutable event, not silently
+      // acknowledge a different payload behind a reused key.
+      const existing = await this.bridge.select<{
+        messageId: string; queue: string; eventType: string; eventVersion: number;
+        idempotencyKey: string; correlationId: string; payload: string; state: string;
+      }>(
+        'SELECT "messageId","queue","eventType","eventVersion","idempotencyKey","correlationId","payload","state" FROM "EventInbox" WHERE "messageId"=? OR ("queue"=? AND "idempotencyKey"=?)',
+        [command.messageId, command.queue, command.idempotencyKey],
+      );
+      const canonical = (value: unknown): string => JSON.stringify(value, (_key, v) =>
+        v && typeof v === "object" && !Array.isArray(v)
+          ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
+      const row = existing.results[0];
+      if (existing.results.length !== 1 || !row ||
+          row.queue !== command.queue ||
+          row.eventType !== command.eventType ||
+          row.eventVersion !== command.eventVersion ||
+          row.idempotencyKey !== command.idempotencyKey ||
+          row.correlationId !== command.correlationId ||
+          canonical(JSON.parse(row.payload)) !== canonical(command.payload)) {
+        throw new ConflictException("Event Inbox idempotency identity conflicts with an existing event");
+      }
+      return { messageId: row.messageId, replayed: true, state: row.state };
+    }
+    return { messageId: command.messageId, replayed: false, state: "RECEIVED" };
   }
 
   private adminSessionMutationAuditId(

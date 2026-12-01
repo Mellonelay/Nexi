@@ -72,9 +72,33 @@ export class MarketKlineQueryService {
       this.lastHistoryAttemptAt.set(recoveryKey, now);
       try {
         const history = await this.providers.fetchHistory(symbol, query.interval, query.limit);
-        for (const candle of history) await this.klines.persist(candle);
-        if (history.length > 0) {
+        let recovered = 0;
+        for (const candle of history) {
+          // A REST response can include its current unfinished Binance minute.
+          // Do not let a provisional historical read replace the live candle
+          // or make an incomplete bar look like finalized SQLite truth.
+          if (candle.provider === 'binance-spot' && candle.interval === '1m' &&
+              (!candle.closeTime || candle.closeTime.getTime() >= Date.now())) continue;
+          await this.klines.persist(candle);
+          recovered += 1;
+        }
+        if (recovered > 0) {
+          const previous = candles;
           candles = await this.klines.list(symbol, query.interval, query.limit);
+          if (query.interval === '1m') {
+            const before = new Map(previous.map((candle) => [candle.time, JSON.stringify([
+              candle.open, candle.high, candle.low, candle.close, candle.volume, candle.provider, candle.source,
+            ])]));
+            const changedBuckets = new Set(candles.filter((candle) => candle.isFinal &&
+              before.get(candle.time) !== JSON.stringify([
+                candle.open, candle.high, candle.low, candle.close, candle.volume, candle.provider, candle.source,
+              ])).map((candle) => Math.floor(candle.time / 300)));
+            if (changedBuckets.size > 0) {
+              await this.klines.reconcileRecoveredOneMinuteBuckets(symbol,
+                candles.filter((candle) => candle.isFinal && changedBuckets.has(Math.floor(candle.time / 300)))
+                  .map((candle) => new Date(candle.time * 1_000)));
+            }
+          }
         }
       } catch (error) {
         this.logger.warn(

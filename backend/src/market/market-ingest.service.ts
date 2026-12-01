@@ -408,9 +408,27 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
             // Do not substitute another exchange's candles for Binance's
             // persisted primary-price lineage during historical recovery.
             if (candle.provider !== 'binance-spot' || candle.interval !== '1m') continue;
+            // Binance REST includes the still-open current minute. Only closed
+            // minutes are authoritative for recovery; a partial bar must not
+            // replace the live provider candle or be treated as finalized.
+            if (!candle.closeTime || candle.closeTime.getTime() >= Date.now()) continue;
             await this.marketKlines.persist(candle);
           }
           const refreshed = await this.marketKlines.list(symbol, '1m', 120);
+          const before = new Map(candles.map((candle) => [candle.time, JSON.stringify([
+            candle.open, candle.high, candle.low, candle.close, candle.volume, candle.provider, candle.source,
+          ])]));
+          const changedMinutes = refreshed.filter((candle) => candle.isFinal &&
+            before.get(candle.time) !== JSON.stringify([
+              candle.open, candle.high, candle.low, candle.close, candle.volume, candle.provider, candle.source,
+            ]));
+          if (changedMinutes.length > 0) {
+            await this.marketKlines.reconcileRecoveredOneMinuteBuckets(
+              symbol, refreshed.filter((candle) => candle.isFinal &&
+                changedMinutes.some((changed) => Math.floor(changed.time / 300) === Math.floor(candle.time / 300)))
+                .map((candle) => new Date(candle.time * 1_000)),
+            );
+          }
           if (refreshed.some((candle, index) => index > 0
             && refreshed[index - 1].provider === 'binance-spot'
             && candle.provider === 'binance-spot'

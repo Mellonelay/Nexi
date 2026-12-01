@@ -304,6 +304,27 @@ export class MarketKlineService {
   }
 
   /**
+   * Recalculate completed derived buckets after repairing a bounded Binance
+   * 1m history window. One representative closed minute per affected 5m
+   * bucket is enough to recompute that bucket and its wider ancestors.
+   * The existing aggregation policy still enforces contiguous 1m provenance.
+   */
+  async reconcileRecoveredOneMinuteBuckets(symbol: string, minutes: Date[]): Promise<void> {
+    const anchors = new Map<number, number>();
+    for (const minute of minutes) {
+      const time = minute.getTime();
+      if (!Number.isFinite(time)) continue;
+      const bucket = Math.floor(time / (5 * 60_000));
+      anchors.set(bucket, Math.max(anchors.get(bucket) ?? -Infinity, time));
+    }
+    // Limit a recovery burst to the last 120 minutes; request-time wider
+    // history remains the authoritative path for older intervals.
+    for (const time of [...anchors.values()].sort((a, b) => a - b).slice(-24)) {
+      await this.aggregateFromOneMinute(symbol, new Date(time));
+    }
+  }
+
+  /**
    * Builds the active one-minute OHLC candle from already-authoritative
    * provider quotes. Volume remains null because a ticker's 24h volume is not
    * a candle volume and must not be presented as one.

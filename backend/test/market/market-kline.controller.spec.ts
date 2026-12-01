@@ -60,6 +60,8 @@ describe('MarketKlineController', () => {
       time: Math.floor((minute + offset * 60_000) / 1000),
       observedAt: new Date(now - 2_000).toISOString(),
       provider: 'binance-spot',
+      interval: '1m',
+      closeTime: new Date(minute + offset * 60_000 + 59_999),
       isFinal: true,
       close: '100',
     });
@@ -68,6 +70,7 @@ describe('MarketKlineController', () => {
     const klines = {
       list: jest.fn().mockResolvedValueOnce(existing).mockResolvedValueOnce([at(-3), recovered, at(-1)]),
       persist: jest.fn(),
+      reconcileRecoveredOneMinuteBuckets: jest.fn().mockResolvedValue(undefined),
     };
     const providers = { fetchHistory: jest.fn().mockResolvedValue([recovered]) };
     const service = new MarketKlineQueryService(klines as never, providers as never);
@@ -75,7 +78,29 @@ describe('MarketKlineController', () => {
 
     expect(providers.fetchHistory).toHaveBeenCalledWith('BTCUSDT', '1m', 40);
     expect(klines.persist).toHaveBeenCalledWith(recovered);
+    expect(klines.reconcileRecoveredOneMinuteBuckets).toHaveBeenCalledTimes(1);
     expect(result.dataState).toBe('LIVE');
+  });
+
+  it('does not persist or reaggregate an unfinished Binance REST minute', async () => {
+    const now = Date.now();
+    const openTime = Math.floor(now / 60_000) * 60_000;
+    const partial = {
+      symbol: 'BTCUSDT', interval: '1m', provider: 'binance-spot',
+      openTime: new Date(openTime), closeTime: new Date(openTime + 59_999),
+      source: 'binance:rest:kline', observedAt: new Date(now),
+    };
+    const klines = {
+      list: jest.fn().mockResolvedValue([]),
+      persist: jest.fn(),
+      reconcileRecoveredOneMinuteBuckets: jest.fn(),
+    };
+    const providers = { fetchHistory: jest.fn().mockResolvedValue([partial]) };
+    const queryService = new MarketKlineQueryService(klines as never, providers as never);
+    const result = await queryService.list({ symbol: 'BTCUSDT', interval: '1m', limit: 40 } as never);
+    expect(result.dataState).toBe('UNAVAILABLE');
+    expect(klines.persist).not.toHaveBeenCalled();
+    expect(klines.reconcileRecoveredOneMinuteBuckets).not.toHaveBeenCalled();
   });
 
   it('reports an unresolved Binance 1m interior gap as STALE without inventing candles', async () => {

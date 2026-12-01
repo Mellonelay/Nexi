@@ -10,7 +10,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
 
   onModuleInit(): void {
-    this.client = this.createClient();
+    this.client = this.createClient('producer');
     void this.client.connect().then(() => this.client?.ping()).then(() => {
       this.clientReady = true;
       this.logger.log('Connected to Redis');
@@ -37,7 +37,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async createSubscriber(): Promise<Redis> {
-    const subscriber = this.createClient();
+    const subscriber = this.createClient('subscriber');
     this.subscribers.add(subscriber);
     try {
       await subscriber.connect();
@@ -121,14 +121,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private createClient(): Redis {
+  private createClient(role: 'producer' | 'subscriber'): Redis {
     const { redisUrl } = resolveRuntimeConfig();
     const client = new Redis(redisUrl, {
       lazyConnect: true,
       connectTimeout: 15_000,
-      // Long-lived readiness/subscriber clients must survive transient TLS
-      // reconnects without flushing queued commands and crashing NestJS.
-      maxRetriesPerRequest: null,
+      // Producers must fail individual requests promptly during Valkey loss;
+      // the bounded market queue / durable SQLite job journal owns recovery.
+      // Subscribers, in contrast, retain their long-lived reconnect behavior.
+      maxRetriesPerRequest: role === 'producer' ? 1 : null,
+      enableOfflineQueue: role === 'subscriber',
       retryStrategy: (attempt) => Math.min(attempt * 100, 2_000),
     });
     client.on('ready', () => {

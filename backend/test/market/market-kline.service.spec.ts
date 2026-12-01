@@ -51,6 +51,18 @@ describe("MarketKlineService quote aggregation", () => {
     return { service: new MarketKlineService(prisma), prisma };
   };
 
+  it("reconciles bounded recovered 1m bucket anchors without repeating a 5m bucket", async () => {
+    const { service } = createService();
+    const aggregate = jest.spyOn(service, "aggregateFromOneMinute").mockResolvedValue([]);
+    const date = (minute: number) => new Date(Date.UTC(2026, 9, 10, 12, minute));
+    await service.reconcileRecoveredOneMinuteBuckets("BTCUSDT", [
+      date(30), date(31), date(32), date(34), date(35), date(39),
+    ]);
+    expect(aggregate).toHaveBeenCalledTimes(2);
+    expect(aggregate).toHaveBeenNthCalledWith(1, "BTCUSDT", date(34));
+    expect(aggregate).toHaveBeenNthCalledWith(2, "BTCUSDT", date(39));
+  });
+
   it("reuses one indexed daily candle read across all six derived intervals", async () => {
     const candle = (minute: number, price: string) => ({
       openTime: new Date(
