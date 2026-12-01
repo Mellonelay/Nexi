@@ -30,7 +30,7 @@ def pick_node() -> str:
         if not Path(override).is_file():
             raise RuntimeError("NEXI_NODE_BIN must point to an existing Node executable")
         return override
-    pinned = Path("/opt/nexi/runtime/node-v24.21.0/bin/node")
+    pinned = Path("/opt/nexi/runtime/node-v24.22.0/bin/node")
     return str(pinned) if pinned.is_file() else (shutil.which("node") or "")
 
 
@@ -85,7 +85,7 @@ def run_job(job: tuple[str, list[str], int], node_env: dict[str, str], outdir: P
     skipped = re.search(r"(\d+) skipped", tests.group(1)) if tests else None
     ok = code == 0 and suites is not None and int(suites.group(1)) == expected_suites and (
         int(suites.group(2)) == expected_suites
-    ) and passed is not None
+    ) and passed is not None and skipped is None
     return {
         "name": label, "ok": bool(ok), "code": code, "seconds": round(time.monotonic() - start, 2),
         "suites": expected_suites if ok else 0,
