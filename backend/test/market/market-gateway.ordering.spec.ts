@@ -101,6 +101,38 @@ describe('MarketGateway ordering and deduplication', () => {
     expect(redis.releaseSubscriber).toHaveBeenCalledWith(subscriber);
   });
 
+  it('unpacks bounded reference batches into unchanged per-event Socket.IO messages', async () => {
+    let onMessage: ((channel: string, message: string) => void) | undefined;
+    const subscriber = {
+      subscribe: jest.fn().mockResolvedValue(3),
+      on: jest.fn((event: string, handler: (channel: string, message: string) => void) => {
+        if (event === 'message') onMessage = handler;
+      }),
+    };
+    const redis = { createSubscriber: jest.fn().mockResolvedValue(subscriber),
+      releaseSubscriber: jest.fn().mockResolvedValue(undefined),
+      isAvailable: jest.fn().mockReturnValue(true) };
+    const gateway = new MarketGateway(redis as any, { getPrices: jest.fn() } as any);
+    const emit = jest.fn();
+    (gateway as any).server = { emit };
+    await gateway.onModuleInit();
+    const trade = { version: 'v1', event: 'market.reference.trade', kind: 'trade',
+      symbol: 'BTCUSDT', provider: 'binance-spot', source: 'websocket',
+      providerInstrument: 'BTCUSDT', eventTime: 1000, tradeTime: 999,
+      tradeId: 8, price: '10', quantity: '1', maker: false };
+    const depth = { version: 'v1', event: 'market.reference.depth', kind: 'depth',
+      symbol: 'BTCUSDT', provider: 'binance-spot', source: 'websocket',
+      providerInstrument: 'BTCUSDT', eventTime: 1001, updateId: 9,
+      bids: [['10', '1']], asks: [['11', '1']] };
+    onMessage!('market:reference:v1', JSON.stringify({
+      version: 'v1', event: 'market.reference.batch', events: [trade, depth],
+    }));
+    expect(emit).toHaveBeenCalledTimes(2);
+    expect(emit).toHaveBeenNthCalledWith(1, 'market.reference.trade', trade);
+    expect(emit).toHaveBeenNthCalledWith(2, 'market.reference.depth', depth);
+    await gateway.onModuleDestroy();
+  });
+
   it('retries an initial Valkey subscription failure without a process restart', async () => {
     jest.useFakeTimers();
     try {

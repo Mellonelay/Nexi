@@ -335,27 +335,15 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
       this.recordReferencePublicationFailure('Valkey unavailable', events.length);
       return;
     }
-    const pipeline = this.redis.getClient().pipeline();
-    for (const event of events) {
-      const payload = event.kind === 'depth'
-        ? { version: 'v1' as const, event: 'market.reference.depth' as const, ...event }
-        : { version: 'v1' as const, event: 'market.reference.trade' as const, ...event };
-      pipeline.publish(MARKET_REFERENCE_CHANNEL, JSON.stringify(payload));
-    }
-
-    const results = await pipeline.exec();
-    if (!results) {
-      this.recordReferencePublicationFailure('Valkey pipeline returned no command results', events.length);
-      return;
-    }
-    for (let index = 0; index < events.length; index += 1) {
-      const result = results[index];
-      if (!result) {
-        this.recordReferencePublicationFailure('Valkey pipeline omitted a command result');
-      } else if (result[0]) {
-        this.recordReferencePublicationFailure(result[0].message);
-      }
-    }
+    const payloads = events.map((event) => event.kind === 'depth'
+      ? { version: 'v1' as const, event: 'market.reference.depth' as const, ...event }
+      : { version: 'v1' as const, event: 'market.reference.trade' as const, ...event });
+    // A single Valkey PUBLISH per bounded batch replaces N per-event PUBLISH
+    // commands. The gateway unwraps to the unchanged per-event Socket.IO
+    // contract. The single-event form remains backward compatible.
+    const payload = payloads.length === 1 ? payloads[0]
+      : { version: 'v1' as const, event: 'market.reference.batch' as const, events: payloads };
+    await this.redis.publish(MARKET_REFERENCE_CHANNEL, JSON.stringify(payload));
   }
 
   private async publishMarketKlineEvent(candle: {

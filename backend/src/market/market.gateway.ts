@@ -68,7 +68,7 @@ export class MarketGateway implements OnGatewayConnection, OnGatewayDisconnect, 
           } else if (channel === MARKET_KLINES_CHANNEL) {
             this.broadcastMarketKline(JSON.parse(message) as MarketKlineRealtimeEvent);
           } else if (channel === MARKET_REFERENCE_CHANNEL) {
-            this.broadcastMarketReference(JSON.parse(message) as MarketReferenceEvent);
+            this.forwardMarketReference(JSON.parse(message) as unknown);
           }
         } catch (error) {
           this.logger.warn(`Ignoring malformed market event: ${error instanceof Error ? error.message : 'invalid JSON'}`);
@@ -152,6 +152,30 @@ export class MarketGateway implements OnGatewayConnection, OnGatewayDisconnect, 
       sessionState: event.quote.sessionState,
       reason: event.quote.reason,
     });
+  }
+
+  private forwardMarketReference(value: unknown): void {
+    if (!value || typeof value !== 'object') return;
+    const payload = value as Record<string, unknown>;
+    if (payload.event === 'market.reference.batch') {
+      // The producer's bounded batch limit is 32. Do not expand arbitrary
+      // envelopes from the transport into unbounded Socket.IO work.
+      if (payload.version !== 'v1' || !Array.isArray(payload.events)
+        || payload.events.length === 0 || payload.events.length > 32) return;
+      for (const event of payload.events) this.forwardSingleReference(event);
+    } else {
+      this.forwardSingleReference(payload);
+    }
+  }
+
+  private forwardSingleReference(value: unknown): void {
+    if (!value || typeof value !== 'object') return;
+    const event = value as Record<string, unknown>;
+    if (event.version !== 'v1') return;
+    if (event.event === 'market.reference.trade' && event.kind !== 'trade') return;
+    if (event.event === 'market.reference.depth' && event.kind !== 'depth') return;
+    if (event.event !== 'market.reference.trade' && event.event !== 'market.reference.depth') return;
+    this.broadcastMarketReference(event as MarketReferenceEvent);
   }
 
   private broadcastMarketReference(event: MarketReferenceEvent): void {
