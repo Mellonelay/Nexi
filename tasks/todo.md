@@ -4,10 +4,11 @@ Authority: current owner direction, repository instructions and live VM evidence
 
 ## Active source-first checkpoint — 1 Dec 2026
 
-- [x] NEXI source + GitHub main last aligned at bd1d0c3 before the current uncommitted source work; tracked packages: market-recovery/readback, Admin principal fencing, Public reconnect, cross-spawn lock updates. Source-level focused checks passed; deployment is separate.
+- [x] Canonical framework source checkpoint 71cb2ca extends the prior market-recovery, Admin principal fencing, Public reconnect and contract packages. Previous bd1d0c3 remote alignment is historical; publication and deployment identities must be checked separately.
 - [x] SentinelX and RDC parallel source work used Knowledge MCPC and revision-fitting Graphify DEV. Services API/Admin/Public intentionally inactive; original owner dirty changes preserved.
 - [x] Parallel source-only integration slice: Binance bounded Kline recovery and same-provider derivation, MOEX-only pinned CA configuration, Public market REST reconnect, Admin communications auth and scoped Query stability, and market pressure telemetry. Untested/undeployed; see tasks/evidence/NEXI_FRAMEWORK_PARALLEL_SOURCE_20261201.md.
-- [ ] Finish bounded source closure: closed-Kline arbitrary-crash recovery limit, provider contract gaps and remaining dependency advisories. No duplicate financial/market platform.
+- [x] Source-closure checkpoint 71cb2ca: bounded Binance derived-bar reconciliation and finalized-bar filtering, EventInbox duplicate conflict fencing, Valkey producer/subscriber retry separation, Admin source assertion alignment. Backend 855 tests and cross-surface checks/typechecks passed. No runtime deployment.
+- [ ] Remaining operational evidence: real market queue drops, MOEX TLS, provider freshness, history accuracy and authenticated Admin/Public financial readback. No new provider settlement authority or duplicate platform.
 - [ ] Reconcile nine GitHub security alerts and canonical installed-store drift (Backend cross-spawn, engine.io, glob; Public/Admin cross-spawn). No blind major upgrades.
 - [ ] On full bounded source closure, synchronize hash-checked source and pinned dependencies to canonical /srv/nexi roots and serially build Backend → Admin → Public. Reconcile database schema with exact deployed source, then perform authorized runtime activation.
 - [ ] Perform authenticated Admin Binary ongoing/operator alert, Public Wallet/Activity/Ledger natural settlement and 1-USDT mismatch reconciliation, 401/session, and 18 journeys/7 overlays/113 criteria. Do not repeat completed economic operations.

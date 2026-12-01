@@ -15,3 +15,16 @@ Proof state: SOURCE_EDITED / NOT_TESTED. Owner explicitly deferred tests until f
 Open: Binance history is bounded and provider-dependent, so not complete crash durability; nine package security alerts not all remediated and require supported dependency major upgrades; source/runtime file and installed dependency store drift; broader cross-surface contracts and authenticated acceptance after source closure.
 
 Use tasks/todo.md for the single active work queue; this is a dated receipt only.
+
+## Source closure continuation (71cb2cabc51dce0eab416cb5cad6bb9e5c6b148f)
+
+This continuation retains existing NestJS/SQLite/Valkey/Socket.IO/Next.js/TanStack ownership. No second outbox or market platform was installed.
+
+- MarketKlineService batches affected completed Binance minute history by 5-minute bucket (at most 24 groups) and reaggregates touched derived candles on gap recovery. Both recovery entrypoints skip the still-open Binance REST candle.
+- D1FinancialCommandGateway now rejects an EventInbox message/key collision with mismatched type, event version, correlation or canonical JSON payload; valid immutable replays are accepted.
+- RedisService publisher connections now fail individual requests promptly instead of indefinitely buffering during Valkey loss; long-lived subscriber reconnection remains in place. BullMQ worker/durable journal policies are unchanged.
+- Admin source-assertion test was aligned with the one-time Socket.IO auth-refresh reset while still checking protected-query invalidation.
+
+Source-level proof at this revision: Backend isolated broad suite 855 passing tests using Node 24.22.0, receipt /tmp/nexi-synergy-closure/20261201T130408Z-all/summary.json. Backend TypeScript check, Admin 28 provider tests, 6 navigation tests and Admin typecheck, Public Spot/standalone tests and Public typecheck, generated OpenAPI contract parity and Postman static subset all passed. Fallow change scan reported no new dead-code/boundary issues. These are SOURCE/TESTED, not DEPLOYED or authenticated acceptance.
+
+Application services remain stopped. No new canonical source sync, release build, DB migration, finance operation, browser acceptance or runtime activation occurred. Production reference-market drops and MOEX trust require measured post-activation verification. No raw market-tick durability or historic REST reconstruction beyond the bounded window is claimed.
