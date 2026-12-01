@@ -85,7 +85,9 @@ describe('D1 Binary configuration reads', () => {
     await expect(gateway.listBinaryConfigurations()).resolves.toEqual([row]);
 
     const [sql] = gateway.bridge.select.mock.calls[0];
-    expect(sql).toContain('ROW_NUMBER() OVER (PARTITION BY "pair","durationSeconds" ORDER BY "version" DESC)');
+    expect(sql).toContain('ROW_NUMBER() OVER (PARTITION BY c."pair",c."durationSeconds" ORDER BY c."version" DESC)');
+    expect(sql).toContain('INNER JOIN "MarketPair"');
+    expect(sql).toContain("p.\"status\"='ACTIVE'");
     expect(sql).not.toContain('WHERE "enabled"=1');
   });
 });

@@ -7440,7 +7440,7 @@ export class D1FinancialCommandGateway {
     Record<string, unknown>[]
   > {
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "id","pair","durationSeconds","payoutRate","lossRate","minStake","maxStake","settlementDelaySeconds","version","enabled","createdAt","updatedAt" FROM (SELECT *,ROW_NUMBER() OVER (PARTITION BY "pair","durationSeconds" ORDER BY "version" DESC) AS row_num FROM "Gate2BinaryConfiguration") WHERE row_num=1 ORDER BY "pair" ASC,"durationSeconds" ASC`,
+      `SELECT "id","pair","durationSeconds","payoutRate","lossRate","minStake","maxStake","settlementDelaySeconds","version","enabled","createdAt","updatedAt" FROM (SELECT c.*,ROW_NUMBER() OVER (PARTITION BY c."pair",c."durationSeconds" ORDER BY c."version" DESC) AS row_num FROM "Gate2BinaryConfiguration" c INNER JOIN "MarketPair" p ON p."symbol"=c."pair" AND p."status"='ACTIVE') WHERE row_num=1 ORDER BY "pair" ASC,"durationSeconds" ASC`,
       [],
     );
     return result.results;
