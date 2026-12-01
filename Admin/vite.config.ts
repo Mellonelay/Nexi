@@ -17,7 +17,7 @@ const adminNitroConfig = {
   output: {
     dir: adminBuildDir,
     serverDir: `${adminOutputDir}/server`,
-    publicDir: `${adminOutputDir}/public`,
+    publicDir: `${adminBuildDir}/public`,
   },
 };
 
