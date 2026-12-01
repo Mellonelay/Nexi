@@ -5,7 +5,7 @@ Observed: 2026-12-01 05:52:02 UTC / 12:25:00 Asia/Yangon.
 ## Source and synchronization
 
 - Engineering repository: `/home/mellonelay1999/workspaces/Nexi`, branch `main`. Application release source: `d59e6fbefd221355ab50959003d57061cba9136f` (commit and push verified).
-- Worktree at application source release: only the pre-existing unstaged deletion `index.popsql`, preserved. Documentation-only follow-up `2800599ab735f0fce236532c2f5a07c1d8d862e5` is the current `main`/`origin/main`; it does not change the built applications.
+- Worktree at application source release: only the pre-existing unstaged deletion `index.popsql`, preserved. Subsequent docs-only follow-ups record the runtime evidence on `main`; they do not change the built applications.
 - Manifest results before the builds: Backend 413 tracked files, SHA-256 `a435739a1de657ca9b89d78a6048c9ae89be1e351cb6bbacb3caadcd6061c678`; Admin 116, `e78fb94b533a08e0db161e764dc1cf74d4d7d2d4f2bdd0eda9ce96d3cff79c73`; Public 310, `8dba5b3769d2fa9391374d227687aec95152e7560f4e5f01b5fd6b7f42c0c3b6`. No tracked-input mismatch at that synchronization checkpoint. Confirmed retired Admin-only inputs were archived before removal.
 - Shared dependency stores, environment files, runtime config, logs, release output and SQLite were not copied or broadly deleted.
 
