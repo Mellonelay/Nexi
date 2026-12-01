@@ -26,10 +26,10 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Initialize CodeQL query test environment
         id: init
-        uses: github/codeql-action/init@v4
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           languages: javascript-typescript
       - name: Install custom query test dependencies
@@ -56,20 +56,20 @@ jobs:
           - python
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Initialize CodeQL security, quality and NEXI architecture rules
-        uses: github/codeql-action/init@v4
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           languages: ${{ matrix.language }}
           queries: ${{ matrix.language == 'javascript-typescript' && 'security-and-quality,./.github/codeql/queries/RetiredCloudflareRuntime.ql,./.github/codeql/queries/ClientDatabaseRuntime.ql' || 'security-and-quality' }}
       - name: Analyze and upload SARIF
-        uses: github/codeql-action/analyze@v4
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: nexi/${{ matrix.language }}
           output: codeql-results
       - name: Save CodeQL SARIF evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: nexi-codeql-sarif-${{ matrix.language }}
           path: codeql-results/

@@ -12,19 +12,18 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "frontend/**"
+      - "Admin/**"
       - ".github/workflows/react-doctor.yml"
   # Scans `main` on every push to track the health-score trend and catch regressions that slipped past PR review.
   push:
     branches: ["main"]
     paths:
       - "frontend/**"
+      - "Admin/**"
       - ".github/workflows/react-doctor.yml"
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
-  statuses: write
 
 # Cancels any in-flight scan for the same PR (or branch, on push) the moment a new commit arrives, so reviewers only ever see the latest run.
 concurrency:
@@ -34,15 +33,24 @@ concurrency:
 jobs:
   react-doctor:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: [frontend, Admin]
     steps:
       # fetch-depth: 0 gives React Doctor the full git history it needs to find the merge base with the target branch. Without it a shallow checkout has no merge base, so PR runs can't compare against the base and fall back to reporting every issue in the changed files (pre-existing ones included) instead of only the ones the PR introduced.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
 
       - uses: millionco/react-doctor@695e46eee203a5d1855020191aa7e9c010a1250e # v2
         with:
-          directory: frontend
+          directory: ${{ matrix.directory }}
+          version: '0.9.23'
+          scope: full
+          comment: false
+          review-comments: false
+          commit-status: false
         # Advisory by default: React Doctor reports findings on every PR — a
         # sticky summary comment, inline review comments, and a commit status
         # with the health score — but never fails the check, so it won't red-X
