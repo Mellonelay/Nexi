@@ -1,6 +1,6 @@
 # NEXI staging release receipt — 1 Dec 2026
 
-Observed at 2026-12-01 09:56 Yangon (03:26 UTC), SentinelX host `mellonelay`.
+Observed at 2026-12-01 10:00 Yangon (03:30 UTC), SentinelX host `mellonelay`.
 
 ## Source and scope
 
@@ -38,7 +38,7 @@ This is a staging VM build/activation record. It does not claim production cutov
 - Public emitted the existing optional MetaMask SDK peer-resolution warning for `@react-native-async-storage/async-storage`, plus 27 external shared-dependency trace notices. Standalone preparation completed, its Next runtime was present, and the service started and served the checked routes.
 - Backend's existing systemd unit runs Node 24.22.0 although the documented build runtime is 24.21.0. The unit was not changed.
 - The repository-level NPMScan GitHub audit could not infer this multi-app repo because there is no root `package.json`. NPMScan was then run against the exact Backend, Public, and Admin lockfiles at `0dc5b52`: Backend 348 parsed packages, 4 affected packages/6 unique advisories; Public 665/6/6; Admin 564/3/4. Findings include Backend `engine.io@6.6.11` HIGH (`GHSA-v775-f652-7rv6`, fixed 6.6.12), Admin `cross-spawn@7.0.6` CRITICAL (`GHSA-ghv9-86vm-4v8m`, fixed 7.1.0), and Public `zod@3.25.76` HIGH (`GHSA-mrhx-c7xc-m3w5`, fixed version reported as 4.6.6). Lock scans include transitive and development entries; runtime reachability and exploitation have not been assessed. The NPMScan results and GitHub alert counts are different scopes; the push of `27095c5` reported 7 GitHub dependency alerts (2 high, 5 moderate). No packages changed; no security clearance is claimed.
-- Fresh API logs after restart showed the queue warning increasing to 11,916 dropped trade and 795 dropped depth events at 03:25:23 UTC. MOEX USD/RUB fetch failures continued through 03:25:51 UTC. This is a current market-data reliability concern; cause/remediation were not established in this bounded release pass.
+- Fresh API logs after restart showed 15,354 dropped trade and 1,007 dropped depth events at 03:29:31 UTC; MOEX USD/RUB fetch failures continued through 03:30:03 UTC. Source readback confirms one ordered reference worker, a 256-event queue cap, 32-event batches, depth coalescing, and intentional drop/eviction when saturated. The actual ingress-versus-Valkey drain bottleneck remains unmeasured; this is a current market-data reliability concern.
 
 ## Remaining acceptance
 
