@@ -18,8 +18,15 @@ export class MiningService {
   ) {}
 
   private async publish(type: string, referenceId: string, payload: Record<string, unknown>): Promise<void> {
+    // The SQLite financial gateway has already committed the event to its
+    // durable Outbox. This legacy best-effort notification cannot reverse
+    // a completed mining accrual, redemption, or cancellation.
     if (!this.redis?.isAvailable()) return;
-    await this.redis.publish('nexi:b7:mining', JSON.stringify({ type, referenceId, occurredAt: new Date().toISOString(), payload }));
+    try {
+      await this.redis.publish('nexi:b7:mining', JSON.stringify({ type, referenceId, occurredAt: new Date().toISOString(), payload }));
+    } catch (error) {
+      this.logger.warn(`Mining notification delivery failed after durable commit (${type}); Outbox remains authoritative: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
   }
 
   private decimal(value: string, label: string): Prisma.Decimal {

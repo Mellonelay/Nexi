@@ -11,6 +11,7 @@ describe('Admin role authority', () => {
       expect(hasAdminPermission(AdminRoleId.super_admin, permission)).toBe(true);
     }
     expect(hasAdminPermission(undefined, 'audit.view')).toBe(false);
+    expect(hasAdminPermission('retired_unknown_role' as AdminRoleId, 'audit.view')).toBe(false);
   });
 
   it('does not grant mutation permissions to read-only operators', () => {

@@ -103,6 +103,14 @@ describe("AdminOperatorAlertsService", () => {
     expect(afterPreference.unreadCount).toBe(2);
   });
 
+  it("fails closed when a stored operator role is no longer recognized", async () => {
+    await service.materializeCommittedEvents();
+    prisma.adminRoleAssignment.findUnique.mockResolvedValueOnce({ roleId: "retired_unknown_role" });
+    const result = await service.list("admin-1");
+    expect(result.items).toEqual([]);
+    expect(result.unreadCount).toBe(0);
+  });
+
   it("rejects category values outside the supported preference set", async () => {
     await expect(service.updatePreferences("admin-1", ["CUSTOMERS"])).rejects.toThrow("Invalid operator alert categories");
   });

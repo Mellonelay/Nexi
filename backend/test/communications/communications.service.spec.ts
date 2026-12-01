@@ -129,6 +129,24 @@ describe('CommunicationsService', () => {
     expect(prisma.supportTicket.findUnique).toHaveBeenCalledWith(expect.objectContaining({ include: { replies: true } }));
   });
 
+  it('records a support ticket outbox before best-effort Redis and retains success when Redis fails', async () => {
+    const ticket = { id: 'ticket-1', userId: 'user-1', replies: [{ id: 'reply-1' }] };
+    const order: string[] = [];
+    const db: any = {
+      atomicBatch: jest.fn(async () => { order.push('ticket'); }),
+      supportTicket: { findUnique: jest.fn(async () => ticket) },
+    };
+    const durableOutbox = { recordEvent: jest.fn(async () => { order.push('outbox'); }) };
+    const redisFailure = { isAvailable: jest.fn().mockReturnValue(true),
+      publish: jest.fn(async () => { order.push('notification'); throw new Error('Redis disconnected'); }) };
+    const service = new CommunicationsService(db, durableOutbox as any, d1Communications as any, redisFailure as any);
+    await expect(service.createTicket('user-1', 'Help', 'Body', 'key-1')).resolves.toBe(ticket);
+    expect(order).toEqual(['ticket', 'outbox', 'notification']);
+    expect(durableOutbox.recordEvent).toHaveBeenCalledWith(expect.objectContaining({
+      aggregateType: 'SUPPORT_TICKET', eventType: 'SUPPORT_TICKET_OPENED',
+    }));
+  });
+
   it('assigns monotonic sequence inside the deterministic persistent conversation', async () => {
     const priorOutboxCalls = outbox.recordEvent.mock.calls.length;
     const conversationId = 'conversation:user-1:user-2';

@@ -118,15 +118,20 @@ export class CommunicationsService {
     payload: Record<string, unknown>,
   ) {
     if (!this.redis.isAvailable()) return;
-    await this.redis.publish(
-      "nexi:b8:communications",
-      JSON.stringify({
-        type,
-        referenceId,
-        occurredAt: new Date().toISOString(),
-        payload,
-      }),
-    );
+    try {
+      await this.redis.publish(
+        "nexi:b8:communications",
+        JSON.stringify({
+          type,
+          referenceId,
+          occurredAt: new Date().toISOString(),
+          payload,
+        }),
+      );
+    } catch {
+      // This Pub/Sub invalidation is best effort. The durable EventOutbox and
+      // REST readback, not Redis notification delivery, establish command truth.
+    }
   }
 
   async createTicket(
@@ -153,7 +158,6 @@ export class CommunicationsService {
       include: { replies: true },
     });
     if (!ticket) throw new BadRequestException("Support ticket was not materialized");
-    await this.publishRealtimeEvent("SUPPORT_TICKET_OPENED", ticket.id, { userId });
     await this.durableEvent(
       "support-ticket:" + ticket.id + ":" + key,
       "SUPPORT_TICKET",
@@ -161,6 +165,7 @@ export class CommunicationsService {
       "SUPPORT_TICKET_OPENED",
       { userId },
     );
+    await this.publishRealtimeEvent("SUPPORT_TICKET_OPENED", ticket.id, { userId });
     return ticket;
   }
 
@@ -215,10 +220,6 @@ export class CommunicationsService {
         status: role === Role.ADMIN ? "PENDING_USER" : "OPEN",
       },
     });
-    await this.publishRealtimeEvent("SUPPORT_TICKET_REPLIED", ticketId, {
-      replyId,
-      userId: ticket.userId,
-    });
     await this.durableEvent(
       "support-reply:" + replyId,
       "SUPPORT_TICKET",
@@ -226,6 +227,10 @@ export class CommunicationsService {
       "SUPPORT_TICKET_REPLIED",
       { replyId, userId },
     );
+    await this.publishRealtimeEvent("SUPPORT_TICKET_REPLIED", ticketId, {
+      replyId,
+      userId: ticket.userId,
+    });
     return reply;
   }
 
@@ -238,10 +243,6 @@ export class CommunicationsService {
       where: { id: ticketId },
       data: { assignedToId, updatedAt: new Date() },
     });
-    await this.publishRealtimeEvent("SUPPORT_TICKET_ASSIGNED", ticketId, {
-      userId: ticket.userId,
-      assignedToId,
-    });
     await this.durableEvent(
       "support-assign:" + ticketId + ":" + assignedToId,
       "SUPPORT_TICKET",
@@ -249,6 +250,10 @@ export class CommunicationsService {
       "SUPPORT_TICKET_ASSIGNED",
       { assignedToId },
     );
+    await this.publishRealtimeEvent("SUPPORT_TICKET_ASSIGNED", ticketId, {
+      userId: ticket.userId,
+      assignedToId,
+    });
     return updated;
   }
 

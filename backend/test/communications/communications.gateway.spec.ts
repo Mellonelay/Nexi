@@ -54,6 +54,36 @@ describe('CommunicationsGateway authenticated rooms', () => {
     }
   });
 
+  it('recreates a terminated communications subscriber without duplicating the previous connection', async () => {
+    jest.useFakeTimers();
+    try {
+      const subscriberA = { subscribe: jest.fn().mockResolvedValue(1), on: jest.fn() };
+      const subscriberB = { subscribe: jest.fn().mockResolvedValue(1), on: jest.fn() };
+      const redis = {
+        isAvailable: jest.fn().mockReturnValue(true),
+        createSubscriber: jest.fn().mockResolvedValueOnce(subscriberA).mockResolvedValueOnce(subscriberB),
+        releaseSubscriber: jest.fn().mockResolvedValue(undefined),
+      };
+      const securityEvents = { on: jest.fn(() => jest.fn()) };
+      const gateway = new CommunicationsGateway({} as never, {} as never, {} as never, redis as never, {} as never, securityEvents as never);
+      await gateway.onModuleInit();
+      const terminal = subscriberA.on.mock.calls.find(([name]) => name === 'end')?.[1];
+      expect(terminal).toEqual(expect.any(Function));
+      terminal();
+      expect(redis.releaseSubscriber).toHaveBeenCalledWith(subscriberA);
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(redis.createSubscriber).toHaveBeenCalledTimes(2);
+      expect(subscriberB.subscribe).toHaveBeenCalledWith('nexi:b8:communications');
+      terminal(); // The obsolete connection cannot schedule another reconnect.
+      await jest.advanceTimersByTimeAsync(30000);
+      expect(redis.createSubscriber).toHaveBeenCalledTimes(2);
+      await gateway.onModuleDestroy();
+      expect(redis.releaseSubscriber).toHaveBeenCalledWith(subscriberB);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('accepts a validated Public user and joins only that user room', async () => {
     const ctx = makeGateway();
     ctx.jwt.verifyAsync.mockResolvedValue({ sub: 'customer-1', role: Role.USER, surface: 'PUBLIC' });

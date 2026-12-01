@@ -593,7 +593,7 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
             {durations.map((setting, index) => {
               const duration = setting.durationSeconds;
               return (
-                <div key={index} className="space-y-3 rounded-md border border-border/60 p-3">
+                <div key={duration} className="space-y-3 rounded-md border border-border/60 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-medium">Options term {index + 1}</h3>
                     <Button type="button" size="sm" variant="outline"

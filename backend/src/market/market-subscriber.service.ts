@@ -44,6 +44,14 @@ export class MarketSubscriberService implements OnModuleInit, OnModuleDestroy {
           this.binaryGateway.server?.emit('market_tick_binary', message);
         }
       });
+      // Normal ioredis reconnects are automatic; a terminal end is not.
+      subscriber.on('end', () => {
+        if (this.destroyed || this.subscriber !== subscriber) return;
+        this.subscriber = undefined;
+        void this.redisService.releaseSubscriber(subscriber).catch(() => undefined);
+        this.logger.warn('Market tick subscriber ended; retry scheduled.');
+        this.scheduleSubscriberRetry();
+      });
       this.logger.log(`Subscribed to ${MARKET_TICKS_CHANNEL}. Count: ${count}`);
       if (!this.heartbeatTimer) {
         this.heartbeatTimer = setInterval(() => {

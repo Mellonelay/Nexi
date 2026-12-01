@@ -87,6 +87,15 @@ export class CommunicationsGateway implements OnGatewayInit, OnModuleInit, OnMod
       this.subscriber = subscriber;
       this.subscriberRetryAttempt = 0;
       subscriber.on('message', (_channel, message) => this.broadcast(message));
+      // ioredis reconnects transiently, but terminal end is not recoverable.
+      // A stale subscriber must not prevent the existing bounded retry path.
+      subscriber.on('end', () => {
+        if (this.destroyed || this.subscriber !== subscriber) return;
+        this.subscriber = undefined;
+        void this.redis.releaseSubscriber(subscriber).catch(() => undefined);
+        this.logger.warn('Communications Redis subscription ended; retry scheduled.');
+        this.scheduleSubscriberRetry();
+      });
     } catch {
       if (subscriber) await this.redis.releaseSubscriber(subscriber).catch(() => undefined);
       this.subscriber = undefined;

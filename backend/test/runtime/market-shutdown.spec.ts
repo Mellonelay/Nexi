@@ -62,6 +62,31 @@ describe('MarketSubscriberService shutdown', () => {
     expect(releaseSubscriber).toHaveBeenCalledWith(subscriber);
   });
 
+  it('recovers a terminal subscriber end without duplicating a previous stream', async () => {
+    jest.useFakeTimers();
+    const first = { subscribe: jest.fn().mockResolvedValue(1), on: jest.fn() };
+    const replacement = { subscribe: jest.fn().mockResolvedValue(1), on: jest.fn() };
+    const createSubscriber = jest.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(replacement);
+    const releaseSubscriber = jest.fn().mockResolvedValue(undefined);
+    const service = new MarketSubscriberService(
+      { createSubscriber, releaseSubscriber, isAvailable: jest.fn().mockReturnValue(true) } as any,
+      { server: { emit: jest.fn() } } as any,
+    );
+    await service.onModuleInit();
+    const end = first.on.mock.calls.find(([name]) => name === 'end')?.[1];
+    expect(end).toEqual(expect.any(Function));
+    end();
+    expect(releaseSubscriber).toHaveBeenCalledWith(first);
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(createSubscriber).toHaveBeenCalledTimes(2);
+    expect(replacement.subscribe).toHaveBeenCalledWith('market:ticks');
+    end(); // Stale end from the old subscriber must not schedule more work.
+    await jest.advanceTimersByTimeAsync(35_000);
+    expect(createSubscriber).toHaveBeenCalledTimes(2);
+    await service.onModuleDestroy();
+    expect(releaseSubscriber).toHaveBeenCalledWith(replacement);
+  });
+
   it('does not reopen Redis after shutdown while a retry is pending', async () => {
     jest.useFakeTimers();
     const createSubscriber = jest.fn().mockRejectedValue(new Error('down'));

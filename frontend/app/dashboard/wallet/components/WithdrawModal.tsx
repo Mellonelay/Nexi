@@ -46,6 +46,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   const [securityPassword, setSecurityPassword] = useState('');
   const [mfaToken, setMfaToken] = useState('');
   const [security, setSecurity] = useState<SecurityState | null>(null);
+  const [securityError, setSecurityError] = useState(false);
   const [capabilities, setCapabilities] = useState<WithdrawalCapability[]>([]);
   const [capabilitiesLoading, setCapabilitiesLoading] = useState(false);
   const [capabilitiesError, setCapabilitiesError] = useState(false);
@@ -71,6 +72,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
     if (!isOpen) return;
     let active = true;
     setSecurity(null);
+    setSecurityError(false);
     setReviewOpen(false);
     setCapabilities([]);
     setCapabilitiesLoading(true);
@@ -81,7 +83,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
       .finally(() => { if (active) setCapabilitiesLoading(false); });
     void api.get<SecurityState>('/auth/security/status')
       .then((response) => { if (active) setSecurity(response.data); })
-      .catch(() => { if (active) setSecurity(null); });
+      .catch(() => { if (active) { setSecurity(null); setSecurityError(true); } });
     return () => { active = false; };
   }, [isOpen]);
 
@@ -211,6 +213,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         <button type="button" onClick={close} aria-label="Close withdrawal dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22} /></button>
       </div>
       <form onSubmit={submit} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:space-y-4 sm:p-6">
+        {securityError && <p role="alert" className="text-sm text-amber-200">Withdrawal security verification is unavailable. Close and reopen Withdraw to retry before submitting a request.</p>}
         {capabilitiesLoading && <p role="status" className="text-sm text-[#C3BBD0]">Loading withdrawal availability…</p>}
         {capabilitiesError && <p role="alert" className="text-sm text-amber-200">Withdrawal fees and limits are unavailable. Submission is disabled until configuration loads.</p>}
         {!capabilitiesLoading && !capabilitiesError && selectableAssets.length === 0 && <p role="status" className="text-sm text-amber-200">No withdrawal networks are currently enabled.</p>}
