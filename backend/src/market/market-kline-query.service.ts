@@ -14,6 +14,24 @@ export class MarketKlineQueryService {
     private readonly providers: MarketProviderRouterService,
   ) {}
 
+  // Binance spot publishes each 1m bucket, including empty-trade minutes.
+  // Detect missing *interior* finalized bars, not ordinary market-session
+  // closures in FX, metals or equities supplied by other providers.
+  private hasRecentBinanceOneMinuteGap(candles: Array<{
+    time?: number; provider?: string; isFinal?: boolean;
+  }>): boolean {
+    const tail = candles.slice(-120);
+    for (let index = 1; index < tail.length; index++) {
+      const previous = tail[index - 1];
+      const next = tail[index];
+      if (previous?.provider !== 'binance-spot' || next?.provider !== 'binance-spot') continue;
+      if (previous.isFinal === false || next.isFinal === false) continue;
+      if (!Number.isSafeInteger(previous.time) || !Number.isSafeInteger(next.time)) continue;
+      if ((next.time as number) - (previous.time as number) > 60) return true;
+    }
+    return false;
+  }
+
   async list(query: MarketKlineQueryDto) {
     const symbol = query.symbol.replaceAll('/', '').toUpperCase();
     let candles = await this.klines.list(
@@ -46,7 +64,9 @@ export class MarketKlineQueryService {
     // Historical/fixed-range queries remain read-only database projections.
     const recoveryKey = `${symbol}:${query.interval}`;
     const now = Date.now();
-    const needsRecovery = candles.length === 0 || (newest > 0 && now - newest > staleAfterMs);
+    const gapDetected = !query.from && !query.to && query.interval === '1m' && this.hasRecentBinanceOneMinuteGap(candles);
+    const needsRecovery = candles.length === 0 || gapDetected ||
+      (newest > 0 && now - newest > staleAfterMs);
     const lastAttempt = this.lastHistoryAttemptAt.get(recoveryKey) ?? -Infinity;
     if (!query.from && !query.to && needsRecovery && now - lastAttempt >= 60_000) {
       this.lastHistoryAttemptAt.set(recoveryKey, now);
@@ -66,10 +86,11 @@ export class MarketKlineQueryService {
     const refreshedNewest = candles.at(-1)?.observedAt
       ? new Date(candles.at(-1)!.observedAt).getTime()
       : 0;
+    const unresolvedGap = !query.from && !query.to && query.interval === '1m' && this.hasRecentBinanceOneMinuteGap(candles);
     const dataState =
       candles.length === 0
         ? 'UNAVAILABLE'
-        : Date.now() - refreshedNewest <= staleAfterMs
+        : !unresolvedGap && Date.now() - refreshedNewest <= staleAfterMs
           ? 'LIVE'
           : 'STALE';
 

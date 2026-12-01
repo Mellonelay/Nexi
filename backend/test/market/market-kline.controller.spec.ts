@@ -53,6 +53,63 @@ describe('MarketKlineController', () => {
     expect(providers.fetchHistory).toHaveBeenCalledTimes(1);
   });
 
+  it('repairs a missing interior finalized Binance minute even when the newest row is LIVE', async () => {
+    const now = Date.now();
+    const minute = Math.floor(now / 60_000) * 60_000;
+    const at = (offset: number) => ({
+      time: Math.floor((minute + offset * 60_000) / 1000),
+      observedAt: new Date(now - 2_000).toISOString(),
+      provider: 'binance-spot',
+      isFinal: true,
+      close: '100',
+    });
+    const existing = [at(-3), at(-1)];
+    const recovered = at(-2);
+    const klines = {
+      list: jest.fn().mockResolvedValueOnce(existing).mockResolvedValueOnce([at(-3), recovered, at(-1)]),
+      persist: jest.fn(),
+    };
+    const providers = { fetchHistory: jest.fn().mockResolvedValue([recovered]) };
+    const service = new MarketKlineQueryService(klines as never, providers as never);
+    const result = await service.list({ symbol: 'BTCUSDT', interval: '1m', limit: 40 } as never);
+
+    expect(providers.fetchHistory).toHaveBeenCalledWith('BTCUSDT', '1m', 40);
+    expect(klines.persist).toHaveBeenCalledWith(recovered);
+    expect(result.dataState).toBe('LIVE');
+  });
+
+  it('reports an unresolved Binance 1m interior gap as STALE without inventing candles', async () => {
+    const now = Date.now();
+    const minute = Math.floor(now / 60_000) * 60_000;
+    const at = (offset: number) => ({
+      time: Math.floor((minute + offset * 60_000) / 1000),
+      observedAt: new Date(now - 2_000).toISOString(),
+      provider: 'binance-spot', isFinal: true,
+    });
+    const klines = { list: jest.fn().mockResolvedValue([at(-3), at(-1)]), persist: jest.fn() };
+    const providers = { fetchHistory: jest.fn().mockResolvedValue([]) };
+    const service = new MarketKlineQueryService(klines as never, providers as never);
+    const result = await service.list({ symbol: 'BTCUSDT', interval: '1m', limit: 40 } as never);
+    expect(providers.fetchHistory).toHaveBeenCalledTimes(1);
+    expect(result.dataState).toBe('STALE');
+  });
+
+  it('does not interpret session closures for other providers as missing Binance candles', async () => {
+    const now = Date.now();
+    const minute = Math.floor(now / 60_000) * 60_000;
+    const at = (offset: number) => ({
+      time: Math.floor((minute + offset * 60_000) / 1000),
+      observedAt: new Date(now - 2_000).toISOString(),
+      provider: 'biquote', isFinal: true,
+    });
+    const klines = { list: jest.fn().mockResolvedValue([at(-3), at(-1)]), persist: jest.fn() };
+    const providers = { fetchHistory: jest.fn() };
+    const service = new MarketKlineQueryService(klines as never, providers as never);
+    const result = await service.list({ symbol: 'XAUUSD', interval: '1m', limit: 40 } as never);
+    expect(providers.fetchHistory).not.toHaveBeenCalled();
+    expect(result.dataState).toBe('LIVE');
+  });
+
   it('never writes provider history for an explicitly bounded historical range', async () => {
     const stale = { observedAt: new Date('2024-01-01').toISOString() };
     const klines = { list: jest.fn().mockResolvedValue([stale]), persist: jest.fn() };
