@@ -302,14 +302,13 @@ export default function BinaryPage() {
       return { configurations, durations };
     },
     enabled: Boolean(apiBaseUrl),
-    staleTime: 15_000,
+    staleTime: 30_000,
     refetchInterval: 15_000,
     refetchIntervalInBackground: false,
     retry: false,
   });
   const binaryConfigurationAvailable = !binaryConfigurationQuery.isError
     && !binaryConfigurationQuery.isPending
-    && !binaryConfigurationQuery.isFetching
     && !binaryConfigurationQuery.isStale;
   const binaryConfigurations = binaryConfigurationAvailable ? binaryConfigurationQuery.data?.configurations ?? [] : [];
   const binaryDurations = binaryConfigurationAvailable ? binaryConfigurationQuery.data?.durations ?? [] : [];

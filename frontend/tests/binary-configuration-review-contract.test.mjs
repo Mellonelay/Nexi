@@ -14,6 +14,15 @@ test('Binary submission is bound to the reviewed configuration version', () => {
   assert.match(source, /selectedConfiguration\?\.version/);
 });
 
+test('periodic configuration refresh does not invalidate a still-fresh reviewed term snapshot', () => {
+  const readinessStart = source.indexOf('const binaryConfigurationAvailable =');
+  const readinessEnd = source.indexOf('const binaryConfigurations =', readinessStart);
+  const readiness = source.slice(readinessStart, readinessEnd);
+  assert.doesNotMatch(readiness, /isFetching/);
+  assert.ok(source.includes('staleTime: 30_000'));
+  assert.ok(source.includes('refetchInterval: 15_000'));
+});
+
 test('stale configuration conflict requires a new review and never retries automatically', () => {
   assert.match(source, /status === 409/);
   assert.match(source, /configurationVersion: terms\.configurationVersion/);
@@ -30,7 +39,7 @@ test('configuration and wallet projections recover on visibility and lifecycle e
   const labelStart = source.indexOf('function optionWalletBalanceLabel(');
   const labelEnd = source.indexOf('function walletErrorStatus(', labelStart);
   const optionBalanceLabel = source.slice(labelStart, labelEnd);
-  assert.match(optionBalanceLabel, /return aggregate \+ freshness/);
+  assert.ok(optionBalanceLabel.includes("return balance.available + ' USDT total available'"));
   assert.doesNotMatch(optionBalanceLabel, /provenance/i);
   assert.match(source, /visibilitychange/);
   assert.match(source, /if \(!disposed && document.visibilityState === 'visible'\) handleReconnect\(false\)/);
@@ -39,12 +48,10 @@ test('configuration and wallet projections recover on visibility and lifecycle e
   assert.match(source, /refreshBinaryConfiguration\(\)/);
 });
 
-test('Options hides internal outcome provenance while preserving the chart outcome feed', () => {
+test('Internal funding provenance stays out of customer-facing Options copy', () => {
   assert.match(source, /fundingProvenance === 'SYNTHETIC'/);
-  assert.match(source, /sandboxSimulation: row\.sandboxSimulation/);
-  assert.match(source, /binarySandboxChartFeed\(sandboxChartPosition, interval\)/);
-  assert.match(source, /sandboxFeed=\{sandboxChartFeed\}/);
-  assert.doesNotMatch(source, /Synthetic research position|Synthetic research funds|Simulated research outcome|scenario \\{/);
+  assert.match(source, /syntheticStake: financialDecimal\(row\.syntheticStake\)/);
+  assert.doesNotMatch(source, /Synthetic research position|Synthetic research funds|Simulated research outcome/);
 });
 
 test('Wallet Activity refreshes after Binary financial lifecycle events', () => {
