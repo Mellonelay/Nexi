@@ -5,6 +5,9 @@
 **Status:** Market queue/Kline/Public recovery source decisions **partially implemented and committed** as `8d32b95a71ef`; further performance/retention/provider recommendations are conditional, and **no production build/deploy** is authorized by this ADR.
 **Decision owner:** NEXI owner.
 **Applies to:** Backend, Public, Admin, SQLite, BullMQ/Valkey, Socket.IO, provider ingestion, monitoring and release operations.
+
+**Current source/runtime reconciliation — 2026-12-01:** The bounded ticker/Kline lane and best-effort reference trade/depth lane are implemented in the current source. Market event channels use Valkey Pub/Sub; the NestJS MarketGateway emits through Socket.IO, whose Redis Streams adapter is for cross-instance transport. Public chart reconnect/overflow recovery re-anchors from REST history; exact missed market-event replay remains unavailable. The current staging API logs cumulative reference drops and repeated MOEX USD/RUB fetch failures; see the current-state checkpoint and post-release observation below. Do not read this dated ADR's original recommendation/status as current release authorization or runtime proof.
+
 **Evidence:** Historical research is preserved at Git commit ed2496efaa63 under docs/research/NEXI_BACKEND_ARCHITECTURE_PERFORMANCE_RESOURCE_STUDY_20261118.md; it is not a current measurement.
 **Observed source revision:** 99ba7024a897181ca479cf37b31a24846019c0a6 (main; origin/main at capture).
 **Scope of this ADR:** measurement, architecture and implementation plan only. No application source or runtime configuration changed in this study.
@@ -26,11 +29,11 @@ The decision is supported by actual evidence: all three NEXI application service
 | Flow | Producer | Authority / durable owner | Transport and consumer | Contract to preserve |
 |---|---|---|---|---|
 | Economic command | Public wallet/trading/finance client or authorized Admin action | NestJS domain policy and SQLite command gateway; LedgerAccount/LedgerPosting plus transaction journal | EventOutbox/EventInbox and LocalDurableJob in SQLite; BullMQ on Valkey wakes workers; REST reads and Socket.IO project results | Idempotent original intent, transactional balance and posting invariants, audit, replay safety; delivery is at least once and cannot create a second financial effect. |
-| Reference quote | Binance, BiQuote, MOEX, Yahoo and currently active market adapters | Provider normalization, freshness/source policy, MarketQuoteLatest and bounded MarketQuoteSnapshot in SQLite | Redis pub/sub/Streams to NestJS MarketGateway; REST snapshot and Socket.IO market events to Public/Admin | Carry provider, observedAt/receivedAt, price type, market/session state and sequence. Stale, closed and unavailable are explicit states. Display price is not settlement authority. |
+| Reference quote | Binance, BiQuote, MOEX, Yahoo and currently active market adapters | Provider normalization, freshness/source policy, MarketQuoteLatest and bounded MarketQuoteSnapshot in SQLite | Valkey Pub/Sub channels to NestJS MarketGateway; REST snapshot and Socket.IO market events to Public/Admin |
 | Candle/Kline | Provider history and provider stream/1m aggregation | MarketKline in SQLite keyed by pair/interval/openTime | REST chart history and Socket.IO Kline event to Public/Admin | Preserve UTC open/close time, open-candle versus closed-candle state, dedupe and gap recovery for seven supported intervals. |
-| Trade/depth reference | Provider trade/depth streams | Current implementation keeps these as best-effort reference events; no financial posting authority | Bounded in-memory event queue and Redis publish to realtime subscribers | Count every coalesce/drop by event type/provider. Never describe this stream as durable or as exchange execution evidence. |
+| Trade/depth reference | Provider trade/depth streams | Best-effort reference events only; no financial posting authority or exact replay guarantee | Bounded in-memory event queue → Valkey Pub/Sub → MarketGateway → Socket.IO subscribers |
 | Async business event | Committed SQLite Outbox | EventOutbox/EventInbox and local durable-job/workflow journal | BullMQ/Valkey transport; one worker per configured queue | SQLite decides accepted/pending/retry/completed state. Valkey failure may delay work but must not discard intent. |
-| Socket projection | Backend post-commit events | Durable database/read model remains authoritative | Socket.IO Redis Streams and Public/Admin clients | Sequence checks, reconnect, snapshot resync, and no UI success claim without REST/persisted receipt. |
+| Socket projection | Backend post-commit events | Durable database/read model remains authoritative | Socket.IO Redis Streams adapter and Public/Admin clients | Cross-instance broadcast. REST snapshot/history recovery is used by clients; this is not a durable market-event replay contract. |
 
 The current API Module layout and producer/consumer boundaries are documented in source. Historical D1-prefixed names do not mean Cloudflare D1 is active. The system architecture note dated 2026-11-17 is reference, not current runtime proof.
 
@@ -55,7 +58,7 @@ Market optimization must not add a second financial database writer, depend on c
 3. Split the in-process event handling into explicit bounded lanes: latest quote/ticker, closed/open Kline, and best-effort trade/depth. Preserve latest ticker state through keyed coalescing. Do not put chart Kline or required quote updates behind a queue policy that silently drops old events.
 4. Count accepted, coalesced, rejected, stale, delayed, dropped and retried events by bounded dimensions (provider, symbol from the fixed 53-symbol set, event class). Do not tag user IDs, wallet addresses, full payloads, credentials or arbitrary labels.
 5. Keep SQLite snapshots at the existing approved 72-hour raw quote horizon and keep the latest quote lineage. Keep candles durable until the owner approves a historical horizon. Measure writes per event first; any future sampling/throttling must state how latest lineage and candle close semantics remain correct.
-6. Keep public fan-out through the existing Socket.IO/Redis Streams layer with sequence-gap metrics and REST snapshot recovery. Separate reference-data health from API liveness and financial readiness.
+6. Keep public fan-out through the existing Socket.IO adapter and Valkey channels. Public chart clients re-anchor to REST history after reconnect/overflow; exact missed market-event replay remains deferred. Add bounded sequence/freshness diagnostics before considering another transport. Separate reference-data health from API liveness and financial readiness.
 7. Continue source-policy filtering: current startup-reported adapters are Binance Spot, MOEX, BiQuote, Yahoo and Gate. Current source policy and DB mappings are not equivalent to “live and fresh”; maintain a current capability report for the supported 53 instruments.
 
 ### Runtime and resource boundaries
@@ -139,3 +142,14 @@ No customer-facing trading or wallet API change is required to add internal reso
 - **Not recommended now:** Nest adapter migration, framework/library upgrade, new paid database/service, weakening durability, market-data-as-financial-authority, deleting historical candles, or broad source redesign.
 
 This ADR is a recommendation based on current measured evidence. It is not authorization to change Aiven policy, source, persistence, providers, services or production release.
+
+
+## 2026-12-01 live market observation
+
+Read-only staging snapshot, not a source correctness or production-acceptance claim:
+
+- API process start: 03:15:28 UTC. At 05:16:03 UTC, saturation logs reported 133,493 trade and 6,281 depth events dropped since process start.
+- MOEX USD/RUB quote polling continued to log generic fetch failures every 30 seconds through 05:16:21 UTC.
+- The inspected interval had no Market reference delivery failed warning. Queue ingress rate/age, Valkey pipeline latency, socket fanout and MOEX DNS/TLS/connect/timeout phase were not measured.
+- This points to the original ADR’s first action: measure the current pipeline and provider health, then apply the smallest source correction supported by those measurements. It does not justify changing SQLite authority, copying the database, increasing worker concurrency, enlarging the queue or switching providers by assumption.
+- The latest observation and release/source-sync qualification are kept in NEXI_CURRENT_STATE.md and tasks/evidence/NEXI_STAGING_RELEASE_20261201.md.

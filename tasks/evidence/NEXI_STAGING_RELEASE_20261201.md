@@ -45,3 +45,15 @@ This is a staging VM build/activation record. It does not claim production cutov
 - Reopen an authenticated Public mobile session and verify Binary content and wallet/auth refresh behavior without repeating a financial action.
 - Prove Admin Binary Ongoing row visibility and pre-expiry operator notification; observe natural settlement and reconcile Admin history, Public result, Wallet, Activity, and ledger using the existing transaction identity.
 - Continue the remaining approved 18 journeys, seven overlays, and 113-case acceptance matrix. Preserve existing natural-loss evidence; do not force outcomes or replay completed transactions.
+
+
+## Post-release observation — 1 Dec 2026, 11:46 Yangon
+
+Read-only follow-up; this does not alter the 10:00 build artifact receipt.
+
+- At 05:16:03 UTC the running API had logged cumulative best-effort reference-feed drops of 133,493 trades and 6,281 depth events since its 03:15:28 UTC start.
+- The MOEX USD/RUB adapter continued logging generic fetch failures every 30 seconds through 05:16:21 UTC.
+- The inspected interval contained no Market reference delivery failed warning. This does not prove subscriber delivery or client freshness.
+- Source confirms an in-memory 256-event reference queue, one ordered worker publishing batches up to 32 to Valkey Pub/Sub, then Socket.IO broadcast. Depth updates coalesce; queue saturation intentionally evicts/drops reference events. Quote/Kline storage and financial SQLite authority are separate.
+- Current evidence does not distinguish provider ingress bursts from Valkey pipeline latency or downstream fanout. It also does not expose the MOEX DNS/TLS/connect/timeout phase or verify the active fallback/current quote freshness. Do not change worker concurrency, queue capacity, retry or provider selection until these are measured.
+- Next bounded investigation: add/read low-cardinality ingress and drain metrics, queue age/high-water, pipeline duration/result counts, gateway subscriber/client counts and quote freshness; separately capture MOEX request phase and active configured provider policy. No source fix, build, service action, SQLite copy or migration occurred in this follow-up.

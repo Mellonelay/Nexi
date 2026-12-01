@@ -2,7 +2,7 @@
 
 Authority: current owner direction, repository instructions and live VM evidence.
 
-## Active checkpoint — 1 Dec 2026, 10:00 Yangon
+## Active checkpoint — 1 Dec 2026, 11:46 Yangon
 
 - [x] Source authority confirmed at `0dc5b5258724decb1d1f7e6b8ce03ac3b35b8ca6`; integrated `1ee94a7` Public correction included. Canonical Backend build source matched all 413 tracked files; no dependency reinstall or migration.
 - [x] Backend built with Node 24.21.0; exit 0; `/srv/nexi/backend/dist/src/main.js` SHA-256 `6f952e2ecb6acfe7a9b6535ecfb85fc703d13d848c3d2bc5cdf687fad1b041f1`.
@@ -12,7 +12,7 @@ Authority: current owner direction, repository instructions and live VM evidence
 - [ ] Authenticated mobile browser proof: 390×844 read-only route request returned 200 without horizontal overflow, but the current browser session showed sign-in text; Binary content was not rendered. No login, wallet signature, or financial action attempted.
 - [ ] Prove Admin Binary Ongoing active-row and operator alert before expiry; observe natural settlement and reconcile Admin history, Public result, Wallet, Activity, and ledger. Do not repeat the completed natural-loss transaction.
 - [ ] Trace the reported refresh/401 cause from current authenticated runtime evidence; the prior screenshot is symptom evidence only.
-- [ ] Triage current market-ingest/MOEX warnings: 15,354 trade and 1,007 depth events dropped by 03:29:31 UTC; repeated MOEX fetch failures through 03:30:03 UTC. Source confirms bounded single-worker queue/drop policy; measure ingress vs Valkey drain before remediation.
+- [ ] Triage current market-ingest/MOEX warnings: 133,493 reference trades and 6,281 depth events dropped by 05:16:03 UTC; MOEX USD/RUB fetch errors continued through 05:16:21 UTC. The feed is best-effort Valkey Pub/Sub -> Socket.IO; no Valkey publication-failure warning appeared in the checked log window. Queue ingress/age, pipeline latency, socket fanout and MOEX failure phase remain unmeasured; instrument those before choosing a source fix.
 - [ ] Reconcile NPMScan exact-lock advisories with GitHub alerts; lockfile scan at source `0dc5b52` found Backend 4 packages/6 unique advisories, Public 6/6, Admin 3/4, including an Admin CRITICAL `cross-spawn@7.0.6` and Backend HIGH `engine.io@6.6.11`. No dependencies changed.
 - [ ] Continue remaining approved 18 journeys, seven overlays, and 113-case matrix with revision-bound evidence.
 
