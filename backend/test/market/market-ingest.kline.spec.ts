@@ -151,6 +151,40 @@ describe('MarketIngestService Kline publication', () => {
     expect(payload.events[1]).toMatchObject({ event: 'market.reference.depth', updateId: 9 });
   });
 
+  it('drains a bounded burst in ordered Valkey batches rather than one command per trade', async () => {
+    let releaseFirst!: () => void;
+    const first = new Promise<number>((resolve) => { releaseFirst = () => resolve(1); });
+    const publish = jest.fn()
+      .mockImplementationOnce(() => first)
+      .mockResolvedValue(1);
+    const service = new MarketIngestService(
+      { ingestQuote: jest.fn() } as never,
+      { persist: jest.fn() } as never,
+      { ensureReconciled: jest.fn() } as never,
+      { start: jest.fn(), stop: jest.fn() } as never,
+      { isAvailable: jest.fn().mockReturnValue(true), publish } as never,
+    );
+    for (let id = 1; id <= 200; id += 1) {
+      (service as any).enqueue({
+        kind: 'trade', symbol: 'BTCUSDT', provider: 'binance-spot', source: 'websocket',
+        providerInstrument: 'BTCUSDT', eventTime: id + 1000, tradeTime: id + 999,
+        tradeId: id, price: '10', quantity: '1', maker: false,
+      });
+    }
+    expect((service as any).referenceQueue).toHaveLength(199);
+    releaseFirst();
+    await Promise.all([...((service as any).activeReferenceDrains as Set<Promise<void>>)]);
+    const receivedIds = publish.mock.calls.flatMap(([, wire]) => {
+      const decoded = JSON.parse(wire);
+      const events = decoded.event === 'market.reference.batch' ? decoded.events : [decoded];
+      expect(events.length).toBeLessThanOrEqual(32);
+      return events.map((event: { tradeId: number }) => event.tradeId);
+    });
+    expect(receivedIds).toEqual(Array.from({ length: 200 }, (_, index) => index + 1));
+    expect(publish).toHaveBeenCalledTimes(8);
+    expect((service as any).droppedReferenceTrades).toBe(0);
+  });
+
   it('keeps reference traffic out of the durable SQLite work queue', () => {
     const service = new MarketIngestService(
       { ingestQuote: jest.fn() } as never,
