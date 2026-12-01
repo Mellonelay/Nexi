@@ -93,6 +93,7 @@ jobs:
         uses: RoloBits/nestjs-doctor@bfc83dafb95b59d45d879d8756f01c1cf89054ab # v1
         with:
           directory: backend
+          version: '0.9.10'
           scope: full
           blocking: none
           comment: false
@@ -157,6 +158,19 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --legacy-peer-deps
+        id: install
+      - name: Capture lint and dependency audit baseline
+        id: quality
+        continue-on-error: true
+        run: python3 ../.github/scripts/ci-quality-baseline.py backend
+      - name: Publish quality baseline
+        if: always() && steps.install.outcome == 'success'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-backend-quality-baseline
+          path: ${{ runner.temp }}/nexi-quality-backend/
+          if-no-files-found: warn
+          retention-days: 14
       - run: npx --no-install prisma generate
       - name: Canonical Backend regression (isolated SQLite)
         env:
@@ -207,6 +221,11 @@ jobs:
           test ! -f src/d1/d1-remote-database.ts
           ./node_modules/.bin/tsc --noEmit -p tsconfig.build.json
       - run: npm run build
+      - name: Enforce diagnostic report integrity
+        if: always() && steps.install.outcome == 'success'
+        env:
+          QUALITY_OUTCOME: ${{ steps.quality.outcome }}
+        run: test "$QUALITY_OUTCOME" = success
   frontend:
     needs: detect
     if: needs.detect.outputs.frontend == 'true'
@@ -222,6 +241,19 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+        id: install
+      - name: Capture lint and dependency audit baseline
+        id: quality
+        continue-on-error: true
+        run: python3 ../.github/scripts/ci-quality-baseline.py frontend
+      - name: Publish quality baseline
+        if: always() && steps.install.outcome == 'success'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-frontend-quality-baseline
+          path: ${{ runner.temp }}/nexi-quality-frontend/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Public regression
         shell: bash
         run: |
@@ -240,6 +272,11 @@ jobs:
           retention-days: 14
       - run: npm run typecheck
       - run: npm run build
+      - name: Enforce diagnostic report integrity
+        if: always() && steps.install.outcome == 'success'
+        env:
+          QUALITY_OUTCOME: ${{ steps.quality.outcome }}
+        run: test "$QUALITY_OUTCOME" = success
   admin:
     needs: detect
     if: needs.detect.outputs.admin == 'true'
@@ -259,6 +296,19 @@ jobs:
           cache: pnpm
           cache-dependency-path: Admin/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --ignore-scripts
+        id: install
+      - name: Capture lint and dependency audit baseline
+        id: quality
+        continue-on-error: true
+        run: python3 ../.github/scripts/ci-quality-baseline.py Admin
+      - name: Publish quality baseline
+        if: always() && steps.install.outcome == 'success'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-admin-quality-baseline
+          path: ${{ runner.temp }}/nexi-quality-Admin/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Admin regression
         shell: bash
         run: |
@@ -277,6 +327,11 @@ jobs:
           retention-days: 14
       - run: pnpm run typecheck
       - run: pnpm run build
+      - name: Enforce diagnostic report integrity
+        if: always() && steps.install.outcome == 'success'
+        env:
+          QUALITY_OUTCOME: ${{ steps.quality.outcome }}
+        run: test "$QUALITY_OUTCOME" = success
 
   source-gate:
     name: NEXI source gate
