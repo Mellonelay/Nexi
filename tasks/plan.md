@@ -1,15 +1,15 @@
 # NEXI — active release and acceptance plan
 
-## Current checkpoint — 1 Dec 2026, 09:52 Yangon
+## Current checkpoint — 1 Dec 2026, 09:56 Yangon
 
 - Application source base: `0dc5b5258724decb1d1f7e6b8ce03ac3b35b8ca6`, which includes Public correction `1ee94a7`; GitHub/main matched at release start. The release receipt and rolling task updates are a documentation-only follow-up.
 - The stale-value, Binary operator-control, market-candle, and refresh-client statements below are source-reviewed; they are not current browser/runtime acceptance. Earlier report references to dirty `bc73febe`, graph `d2378a85`, or `1ee94a7` as the branch tip have been superseded.
 - Visual authority is `frontend/DESIGN.md`; the approved Deep Liquid Violet system and selected Stitch references remain unchanged.
 - Backend, Admin, and Public were rebuilt from the integrated `0dc5b52` source and started on the staging VM in Backend → Admin → Public order. Public BUILD_ID is `wkMNxDYFKKA6EMJuf1eSW`; exact hashes and runtime readbacks are in `NEXI_CURRENT_STATE.md`.
 - The source correction `1ee94a7` is now present in the rebuilt Public artifact. The API unit still runs Node 24.22.0 while the documented canonical build runtime is 24.21.0; the service unit was preserved.
-- The large trade/depth drop counters (361,776 / 25,360) came from the stopped pre-release process and reset on restart. The fresh process logged an initial 0 trade / 1 depth event drop and an MOEX USD/RUB fetch failure; ongoing ingest has not been assessed. Triage current behavior separately; no causal diagnosis or remediation is claimed.
+- Current API process (started 03:15:28 UTC) logged 11,916 dropped trade and 795 dropped depth events by 03:25:23 UTC, with recurring MOEX USD/RUB fetch failures through 03:25:51 UTC. This is a fresh operational reliability signal; cause/remedy not established.
 - Prior evidence includes one naturally settled Public Binary LOSS with Public result/Activity and Admin notifications. Do not repeat. Active Ongoing-row/alert-before-expiry and complete cross-surface settlement/ledger readback remain unproven.
-- This release phase rebuilt and activated the staging VM artifacts and reconciled the rolling docs. No application test suite, migration, financial write, or authenticated browser acceptance was performed.
+- This release phase rebuilt and activated the staging VM artifacts and reconciled the rolling docs. No application test suite, migration, financial write, or authenticated browser acceptance was performed. NPMScan and GitHub also surfaced new dependency advisories described in the release receipt; they were not remediated in this release.
 
 ## Remaining sequence
 
