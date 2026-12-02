@@ -63,10 +63,16 @@ export class MarketSeederService implements OnModuleInit {
       const rows = await this.binanceSpot.fetchKlines(symbol, '1m', 240);
       for (const row of rows) {
         if (!Array.isArray(row) || row.length < 11) continue;
+        const closeMs = Number(row[6]);
+        const openMs = Number(row[0]);
+        // Binance REST includes the current, unfinished 1m candle. A scheduled
+        // closeTime is not proof that the finalized bar has been published.
+        if (!Number.isFinite(openMs) || !Number.isFinite(closeMs) ||
+            openMs <= 0 || closeMs < openMs || closeMs >= Date.now()) continue;
         await this.marketKlines.persist({
-          symbol, interval: '1m', openTime: new Date(Number(row[0])), closeTime: new Date(Number(row[6])),
+          symbol, interval: '1m', openTime: new Date(openMs), closeTime: new Date(closeMs),
           open: String(row[1]), high: String(row[2]), low: String(row[3]), close: String(row[4]), volume: String(row[5]),
-          provider: 'binance-spot', source: 'rest:klines', observedAt: new Date(Number(row[6])),
+          provider: 'binance-spot', source: 'binance:rest:kline', observedAt: new Date(closeMs),
         });
       }
     }

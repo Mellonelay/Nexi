@@ -87,7 +87,16 @@ export class MarginService {
       if (!await this.d1.matchSpotOrder({ pair: pair.symbol })) break;
     }
     const filled: any = await this.d1.getSpotOrder(userId, String(reservation.order.id));
-    const entryPrice = String(filled?.price ?? reservation.order.price);
+    // A submitted limit price is not the executed entry price. Use the
+    // authoritative trade-weighted fill whenever any quantity matched.
+    const filledQuantity = new Prisma.Decimal(String(filled?.filled ?? '0'));
+    // A reported FILLED state must never open a zero-quantity financial position.
+    if (!filledQuantity.isFinite() || filledQuantity.lt(0) || (filled?.status === 'FILLED' && !filledQuantity.gt(0))) {
+      throw new BadRequestException('Margin entry has an invalid executed quantity');
+    }
+    const entryPrice = filledQuantity.gt(0)
+      ? await this.d1.getSpotOrderExecutionPrice(String(reservation.order.id))
+      : String(filled?.price ?? reservation.order.price);
     return this.d1.createMarginPosition({
       positionId: crypto.randomUUID(), accountId: account.id, userId,
       direction: input.direction, leverage, collateral: collateral.toString(),

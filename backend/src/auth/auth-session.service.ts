@@ -113,6 +113,10 @@ export class AuthSessionService {
     if (current.revokedAt) {
       if (current.revokeReason === 'ROTATED') await this.d1.revokeAllAuthSessions(current.userId, surface, now.toISOString());
       this.securityEvents.emit({ type: current.revokeReason === 'ROTATED' ? 'REFRESH_REUSE_DETECTED' : 'REFRESH_REJECTED', occurredAt: now, userId: current.userId, sessionId: current.id, surface, reason: current.revokeReason ?? 'REVOKED' });
+      // Reuse revokes every active session on this surface, not just the stale
+      // predecessor. Disconnect successor sockets only after the durable revoke.
+      if (current.revokeReason === 'ROTATED')
+        this.securityEvents.emit({ type: 'LOGOUT_ALL', occurredAt: now, userId: current.userId, surface, reason: 'REFRESH_REUSE_DETECTED' });
       throw new UnauthorizedException(current.revokeReason === 'ROTATED' ? 'Refresh token reuse detected' : 'Refresh token is revoked');
     }
     const policy = d1PolicyRecord(current);
@@ -129,6 +133,7 @@ export class AuthSessionService {
       createdAt: now.toISOString(), lastUsedAt: now.toISOString(), absoluteExpiresAt: current.absoluteExpiresAt, idleExpiresAt: nextIdleExpiry(now, policy.absoluteExpiresAt).toISOString(),
       userAgentHash: current.userAgentHash, ipHash: current.ipHash,
     }, now.toISOString());
+    this.securityEvents.emit({ type: 'REFRESH_ROTATED', occurredAt: now, userId: current.userId, sessionId: current.id, surface, reason: 'ROTATED' });
     this.securityEvents.emit({ type: 'REFRESH_SUCCEEDED', occurredAt: now, userId: successor.userId, sessionId: successor.id, surface });
     return { sessionId: successor.id, userId: successor.userId, surface, tokenFamilyId: successor.tokenFamilyId, refreshToken: generated.token };
   }

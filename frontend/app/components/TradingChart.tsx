@@ -325,7 +325,10 @@ export default function TradingChart({
       && samePrefix(previous.slice(0, -1), chartCandles.slice(0, -2));
     const slidingWindow = sameKey && previous.length === chartCandles.length && previous.length >= 3
       && samePrefix(previous.slice(1, -1), chartCandles.slice(0, -2));
-    const incremental = Boolean((replacingLatest || appendingLatest || slidingWindow) && nextLatest?.volume !== undefined);
+    // An append/update cannot evict the oldest bar retained by the chart
+    // library. Once the 500-candle input window slides, replace every series
+    // so plotted price, volume and indicator histories remain bounded.
+    const incremental = Boolean((replacingLatest || appendingLatest) && nextLatest?.volume !== undefined);
     const indicatorSeries = [
       [ma20SeriesRef.current, maData],
       [ema20SeriesRef.current, ema20Data],
@@ -335,7 +338,7 @@ export default function TradingChart({
     ] as const;
 
     if (incremental && nextLatest) {
-      if ((appendingLatest || slidingWindow) && previousLatest) {
+      if (appendingLatest && previousLatest) {
         const previousCandle = candleData.find((candle) => Number(candle.time) === previousLatest.time);
         const previousVolume = volumeData.find((volume) => Number(volume.time) === previousLatest.time);
         if (previousCandle) candleSeries.update(previousCandle);
@@ -353,6 +356,14 @@ export default function TradingChart({
         if (series && latestPoint) series.update(latestPoint);
       }
     } else {
+      // Preserve the user's viewport through a full bounded-window reset.
+      // At the live right edge preserve the existing scroll offset instead
+      // of snapping a chart the user has deliberately panned into history.
+      const timeScale = chartRef.current?.timeScale();
+      const wasSliding = slidingWindow && previousLatest !== undefined;
+      const visibleRange = wasSliding ? timeScale?.getVisibleRange() : null;
+      const rightOffset = wasSliding ? timeScale?.scrollPosition() : null;
+      const atLiveEdge = visibleRange && previousLatest && Number(visibleRange.to) >= previousLatest.time;
       candleSeries.setData(candleData);
       volumeSeries.setData(volumeData);
       ma20SeriesRef.current?.setData(maData);
@@ -360,6 +371,11 @@ export default function TradingChart({
       ema50SeriesRef.current?.setData(ema50Data);
       bollUpperSeriesRef.current?.setData(bollUpperData);
       bollLowerSeriesRef.current?.setData(bollLowerData);
+      if (atLiveEdge && rightOffset !== null && rightOffset !== undefined) {
+        timeScale?.scrollToPosition(rightOffset, false);
+      } else if (visibleRange) {
+        timeScale?.setVisibleRange(visibleRange);
+      }
     }
 
     if (chartCandles.length > 0 && fittedKeyRef.current !== key) {

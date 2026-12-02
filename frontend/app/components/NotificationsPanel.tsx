@@ -13,6 +13,7 @@ import {
 import ModalSurface from "./ModalSurface";
 import { cn } from "../lib/cn";
 import { io } from "socket.io-client";
+import { bindPublicSocketSessionRecovery } from "../lib/socket-session-recovery";
 import api, { apiBaseUrl } from "../lib/api";
 import { getAccessToken, getAccessTokenPrincipalId } from "../lib/auth-session";
 
@@ -273,6 +274,7 @@ export function NotificationsPanel({
       reconnectionDelay: 500,
       reconnectionDelayMax: 8_000,
     });
+    const unbindSocketSession = bindPublicSocketSessionRecovery(socket, principalId);
     const handleConnect = () => {
       if (getAccessTokenPrincipalId() !== principalId) return;
       // Close the gap between the first REST read and the socket joining its room.
@@ -293,6 +295,7 @@ export function NotificationsPanel({
     socket.on("connect", handleConnect);
     socket.on("communications.event", handleEvent);
     return () => {
+      unbindSocketSession();
       socket.off("connect", handleConnect);
       socket.off("communications.event", handleEvent);
       socket.disconnect();

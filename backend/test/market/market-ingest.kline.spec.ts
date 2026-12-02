@@ -51,7 +51,7 @@ describe('MarketIngestService Kline publication', () => {
     const candle = {
       symbol: 'BTCUSDT', interval: '1m', time: 1_000, closeTime: '1970-01-01T00:01:00.999Z',
       open: '10', high: '12', low: '9', close: '11', volume: '3', provider: 'fixture',
-      source: 'websocket:kline', observedAt: '1970-01-01T00:01:01.000Z', receivedAt: '1970-01-01T00:01:01.001Z', sequence: 61_002, isFinal: true,
+      source: 'websocket:kline', observedAt: '1970-01-01T00:01:01.000Z', receivedAt: '1970-01-01T00:01:01.001Z', sequence: 61_002, isFinal: false,
     };
     const redis = { isAvailable: jest.fn().mockReturnValue(true), publish: jest.fn().mockResolvedValue(undefined) };
     const marketKlines = { persist: jest.fn().mockResolvedValue(candle), accumulateQuote: jest.fn(), aggregateFromOneMinute: jest.fn().mockResolvedValue([]) };
@@ -70,7 +70,12 @@ describe('MarketIngestService Kline publication', () => {
     });
 
     expect(marketKlines.persist).toHaveBeenCalledTimes(1);
-    expect(redis.publish).toHaveBeenCalledWith('market:klines:v1', expect.stringContaining('"isFinal":true'));
+    // The provider reported closed=false even though its scheduled end time
+    // is known; D1 must not confuse that timestamp with finality.
+    expect(marketKlines.persist).toHaveBeenCalledWith(expect.objectContaining({
+      symbol: 'BTCUSDT', closeTime: undefined,
+    }));
+    expect(redis.publish).toHaveBeenCalledWith('market:klines:v1', expect.stringContaining('"isFinal":false'));
     expect(JSON.parse(redis.publish.mock.calls[0][1]).sequence).toBe(61_002);
     expect(redis.publish.mock.invocationCallOrder[0]).toBeGreaterThan(marketKlines.persist.mock.invocationCallOrder[0]);
   });
@@ -101,6 +106,7 @@ describe('MarketIngestService Kline publication', () => {
       open: '10', high: '12', low: '9', close: '11', volume: '3', closed: true,
     });
 
+    expect(marketKlines.persist).toHaveBeenCalledWith(expect.objectContaining({ closeTime: new Date(119_999) }));
     expect(marketKlines.aggregateFromOneMinute).toHaveBeenCalledWith('BTCUSDT', new Date(60_000));
     expect(redis.publish).toHaveBeenCalledTimes(2);
     expect(redis.publish.mock.calls[1][1]).toContain('"interval":"5m"');
@@ -246,6 +252,59 @@ describe('MarketIngestService Kline publication', () => {
     expect(queue).toHaveLength(257);
     expect(queue).toContain(closed);
     expect((service as any).droppedDurableClosedKlines).toBe(0);
+  });
+
+  it('retries a forced closed Binance recovery after cooldown without another stream event', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(new Date('2026-12-02T12:00:00.000Z'));
+      const list = jest.fn().mockResolvedValue([]);
+      const fetchHistory = jest.fn().mockResolvedValue([]);
+      const service = new MarketIngestService(
+        { ingestQuote: jest.fn() } as never,
+        { list, persist: jest.fn(), reconcileRecoveredOneMinuteBuckets: jest.fn() } as never,
+        { ensureReconciled: jest.fn() } as never,
+        { start: jest.fn(), stop: jest.fn(), fetchHistory } as never,
+        { isAvailable: jest.fn(), publish: jest.fn() } as never,
+      );
+      (service as any).lastKlineRecoveryAt.set('BTCUSDT', Date.now());
+      (service as any).scheduleClosedKlineRecovery('BTCUSDT', true);
+      expect(fetchHistory).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(fetchHistory).toHaveBeenCalledWith('BTCUSDT', '1m', 120);
+      expect((service as any).forcedKlineRecovery.size).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('retains a forced bounded retry when REST responds without repairing the closed-minute gap', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(new Date('2026-12-02T12:00:00.000Z'));
+      const candles = [60, 240].map((time) => ({
+        time, provider: 'binance-spot', isFinal: true,
+        open: '100', high: '100', low: '100', close: '100',
+        volume: '1', source: 'websocket:kline',
+      }));
+      const service = new MarketIngestService(
+        { ingestQuote: jest.fn() } as never,
+        { list: jest.fn().mockResolvedValue(candles), persist: jest.fn(),
+          reconcileRecoveredOneMinuteBuckets: jest.fn() } as never,
+        { ensureReconciled: jest.fn() } as never,
+        { fetchHistory: jest.fn().mockResolvedValue([]) } as never,
+        { isAvailable: jest.fn(), publish: jest.fn() } as never,
+      );
+      (service as any).pendingKlineRecovery.add('BTCUSDT');
+      (service as any).forcedKlineRecovery.add('BTCUSDT');
+      await (service as any).drainClosedKlineRecovery();
+      expect((service as any).forcedKlineRecovery.has('BTCUSDT')).toBe(true);
+      expect((service as any).klineRecoveryFailures.get('BTCUSDT')).toBe(1);
+      expect((service as any).klineRecoveryRetryTimer).toBeDefined();
+      clearTimeout((service as any).klineRecoveryRetryTimer);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('keeps the durable queue bounded and counts closed-candle drops at the hard cap', () => {

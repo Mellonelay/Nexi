@@ -27,7 +27,12 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
   // reference events and financial commands never depend on this worker.
   private readonly pendingKlineRecovery = new Set<string>();
   private readonly forcedKlineRecovery = new Set<string>();
+  // Exact finalized minutes lost by the in-memory queue/persist path. The
+  // symbol-only repair marker cannot prove that a missing tail was restored.
+  private readonly missingClosedMinutes = new Map<string, Set<number>>();
   private readonly lastKlineRecoveryAt = new Map<string, number>();
+  private readonly klineRecoveryFailures = new Map<string, number>();
+  private klineRecoveryRetryTimer?: NodeJS.Timeout;
   private klineRecoveryActive = false;
   private activeWorkers = 0;
   private activeReferenceWorkers = 0;
@@ -72,6 +77,10 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     this.stopping = true;
     this.pendingKlineRecovery.clear();
     this.forcedKlineRecovery.clear();
+    this.missingClosedMinutes.clear();
+    this.klineRecoveryFailures.clear();
+    if (this.klineRecoveryRetryTimer) clearTimeout(this.klineRecoveryRetryTimer);
+    this.klineRecoveryRetryTimer = undefined;
     if (this.providerStartRetryTimer) clearTimeout(this.providerStartRetryTimer);
     this.providerStartRetryTimer = undefined;
     this.logger.log('Market shutdown: stopping providers and draining queued events.');
@@ -163,7 +172,7 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
         else if (event.kind === 'kline' && event.closed) {
           this.droppedDurableClosedKlines += 1;
           if (event.provider === 'binance-spot' && event.interval === '1m') {
-            this.scheduleClosedKlineRecovery(event.symbol, true);
+            this.scheduleClosedKlineRecovery(event.symbol, true, event.openTime);
           }
         }
         else if (event.kind === 'kline') this.droppedDurableOpenKlines += 1;
@@ -342,8 +351,10 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
         }
       } else if (event.kind === 'kline') {
         const persisted = await this.marketKlines.persist({
-          symbol: event.symbol, interval: event.interval, openTime: new Date(event.openTime), closeTime: new Date(event.closeTime),
-           open: event.open, high: event.high, low: event.low, close: event.close, volume: event.volume,
+          symbol: event.symbol, interval: event.interval, openTime: new Date(event.openTime),
+          // Scheduled provider closeTime is not a finality receipt until x=true.
+          closeTime: event.closed ? new Date(event.closeTime) : undefined,
+          open: event.open, high: event.high, low: event.low, close: event.close, volume: event.volume,
            provider: event.provider, source: event.source, observedAt: new Date(event.eventTime),
         });
         await this.publishMarketKlineEvent(persisted);
@@ -361,21 +372,38 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     } catch (error) {
       if (event.kind === 'kline' && event.closed && event.interval === '1m'
         && event.provider === 'binance-spot') {
-        this.scheduleClosedKlineRecovery(event.symbol, true);
+        this.scheduleClosedKlineRecovery(event.symbol, true, event.openTime);
       }
       this.logger.warn(`Market provider payload rejected: ${error instanceof Error ? error.message : 'invalid payload'}`);
     }
   }
 
-  private scheduleClosedKlineRecovery(symbol: string, forced = false): void {
+  private scheduleClosedKlineRecovery(symbol: string, forced = false, missingOpenTime?: number): void {
     if (this.destroyed || this.stopping) return;
     // A known lost or rejected finalized candle needs history even if the
     // current persisted window has not yet exposed an interior gap.
     if (forced) this.forcedKlineRecovery.add(symbol);
+    if (forced && missingOpenTime !== undefined && Number.isSafeInteger(missingOpenTime) && missingOpenTime > 0) {
+      const expectedMinute = Math.floor(missingOpenTime / 60_000) * 60;
+      let expected = this.missingClosedMinutes.get(symbol);
+      if (!expected) {
+        expected = new Set<number>();
+        this.missingClosedMinutes.set(symbol, expected);
+      }
+      if (expected.size < 120) expected.add(expectedMinute);
+    }
     const lastAttempt = this.lastKlineRecoveryAt.get(symbol) ?? 0;
-    if (Date.now() - lastAttempt < 60_000 || this.pendingKlineRecovery.has(symbol)) return;
+    const cooldownMs = Math.max(0, 60_000 - (Date.now() - lastAttempt));
+    if (this.pendingKlineRecovery.has(symbol)) return;
+    if (cooldownMs > 0) {
+      // A dropped closed candle must not require a new WebSocket event to
+      // retry once the per-symbol history cooldown has elapsed.
+      if (forced) this.scheduleKlineRecoveryRetry(cooldownMs);
+      return;
+    }
     // Bound deferred work during a large market reconnect.
     if (this.pendingKlineRecovery.size >= 128) {
+      if (forced) this.scheduleKlineRecoveryRetry(10_000);
       this.logger.warn('Closed Kline recovery queue at capacity; REST history remains authoritative on demand.');
       return;
     }
@@ -383,6 +411,17 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     const task = this.drainClosedKlineRecovery();
     this.activeDrains.add(task);
     void task.finally(() => { this.activeDrains.delete(task); });
+  }
+
+  private scheduleKlineRecoveryRetry(delayMs: number): void {
+    if (this.klineRecoveryRetryTimer || this.stopping || this.destroyed) return;
+    this.klineRecoveryRetryTimer = setTimeout(() => {
+      this.klineRecoveryRetryTimer = undefined;
+      for (const symbol of [...this.forcedKlineRecovery]) {
+        this.scheduleClosedKlineRecovery(symbol, true);
+      }
+    }, Math.max(1_000, delayMs));
+    this.klineRecoveryRetryTimer.unref?.();
   }
 
   private async drainClosedKlineRecovery(): Promise<void> {
@@ -429,15 +468,49 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
                 .map((candle) => new Date(candle.time * 1_000)),
             );
           }
-          if (refreshed.some((candle, index) => index > 0
+          const missing = this.missingClosedMinutes.get(symbol);
+          if (missing) {
+            const restored = new Set(refreshed.filter((candle) =>
+              candle.provider === 'binance-spot' && candle.isFinal === true,
+            ).map((candle) => candle.time));
+            for (const minute of missing) {
+              if (restored.has(minute)) missing.delete(minute);
+            }
+            if (!missing.size) this.missingClosedMinutes.delete(symbol);
+          }
+          const unresolvedGap = refreshed.some((candle, index) => index > 0
             && refreshed[index - 1].provider === 'binance-spot'
             && candle.provider === 'binance-spot'
             && candle.isFinal !== false && refreshed[index - 1].isFinal !== false
-            && candle.time - refreshed[index - 1].time > 60)) {
+            && candle.time - refreshed[index - 1].time > 60);
+          if (unresolvedGap || (this.missingClosedMinutes.get(symbol)?.size ?? 0) > 0) {
+            // A REST request that completes but returns an incomplete history
+            // is not proof that the gap was repaired. Retry at most three times
+            // without waiting for another market stream message.
+            const attempts = (this.klineRecoveryFailures.get(symbol) ?? 0) + 1;
+            this.klineRecoveryFailures.set(symbol, attempts);
+            if (attempts <= 3) {
+              this.forcedKlineRecovery.add(symbol);
+              this.scheduleKlineRecoveryRetry(60_000);
+            }
             this.logger.warn(`Closed Binance 1m gap still unresolved for ${symbol}; REST history must remain STALE.`);
+          } else {
+            this.klineRecoveryFailures.delete(symbol);
           }
         } catch (error) {
           this.logger.warn(`Closed Kline recovery failed for ${symbol}: ${error instanceof Error ? error.message : 'unknown error'}`);
+          if (forced && !this.stopping && !this.destroyed) {
+            // Retry a bounded number of failures; do not silently forget a
+            // dropped candle or create an unbounded upstream request loop.
+            const failures = (this.klineRecoveryFailures.get(symbol) ?? 0) + 1;
+            this.klineRecoveryFailures.set(symbol, failures);
+            if (failures <= 3) {
+              this.forcedKlineRecovery.add(symbol);
+              this.scheduleKlineRecoveryRetry(60_000);
+            } else {
+              this.logger.warn(`Closed Kline automatic recovery exhausted for ${symbol}; history must remain STALE until repaired.`);
+            }
+          }
         }
       }
     } finally {

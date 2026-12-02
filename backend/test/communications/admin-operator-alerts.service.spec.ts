@@ -111,6 +111,14 @@ describe("AdminOperatorAlertsService", () => {
     expect(result.unreadCount).toBe(0);
   });
 
+  it.each(['constructor', 'toString', '__proto__'])('rejects inherited role key %s', async (roleId) => {
+    await service.materializeCommittedEvents();
+    prisma.adminRoleAssignment.findUnique.mockResolvedValueOnce({ roleId });
+    const result = await service.list('admin-1');
+    expect(result.items).toEqual([]);
+    expect(result.unreadCount).toBe(0);
+  });
+
   it("rejects category values outside the supported preference set", async () => {
     await expect(service.updatePreferences("admin-1", ["CUSTOMERS"])).rejects.toThrow("Invalid operator alert categories");
   });

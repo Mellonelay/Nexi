@@ -435,7 +435,7 @@ export interface BinaryPosition {
   status: "open" | "settling" | "won" | "lost" | "error" | "unavailable";
   payout?: string;
   researchDefault?: "NORMAL" | "WIN" | "LOSS";
-  researchOverride?: "WIN" | "LOSS" | null;
+  researchOverride?: "NORMAL" | "WIN" | "LOSS" | null;
   researchControlVersion?: number;
   fundingProvenance: "STANDARD" | "SYNTHETIC" | "MIXED";
   syntheticStake?: string;

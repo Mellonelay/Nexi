@@ -16,7 +16,7 @@ export class MarginRecoveryScheduler {
     @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}
 
-  @Cron(CronExpression.EVERY_10_SECONDS)
+  @Cron(CronExpression.EVERY_10_SECONDS, { waitForCompletion: true })
   async recoverFilledCloses(): Promise<{ processed: number; failed: number; skipped?: string }> {
     if (this.config.get<string>('NEXI_SCHEDULER_ENABLED') !== 'true') {
       return { processed: 0, failed: 0, skipped: 'scheduler-disabled' };
@@ -26,11 +26,27 @@ export class MarginRecoveryScheduler {
     if (!(await this.redis.tryAcquireLock(key, owner, 9))) {
       return { processed: 0, failed: 0, skipped: 'lock-unavailable' };
     }
+    let leaseLost = false;
+    let renewal: Promise<void> | undefined;
+    const renew = () => {
+      if (leaseLost) return Promise.resolve();
+      if (!renewal) {
+        renewal = this.redis.renewLock(key, owner, 9)
+          .then((owned) => { if (!owned) leaseLost = true; })
+          .catch(() => { leaseLost = true; })
+          .finally(() => { renewal = undefined; });
+      }
+      return renewal;
+    };
+    const heartbeat = setInterval(() => { void renew(); }, 3_000);
+    heartbeat.unref?.();
     let processed = 0;
     let failed = 0;
     try {
       const pending = await this.gateway.listPendingMarginCloses(25);
       for (const row of pending) {
+        await renew();
+        if (leaseLost) return { processed, failed, skipped: 'lease-lost' };
         try {
           if (row.liquidation) {
             await this.margin.liquidatePosition(row.userId, row.positionId, row.idempotencyKey);
@@ -45,6 +61,8 @@ export class MarginRecoveryScheduler {
       }
       return { processed, failed };
     } finally {
+      clearInterval(heartbeat);
+      if (renewal) await renewal;
       await this.redis.releaseLock(key, owner);
     }
   }

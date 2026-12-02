@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeCandle, marketChartDisplayStatus, marketDataStatusLabel, marketDisplayStatus } from './market-data.ts';
+import { compareMarketPrices, normalizeCandle, marketChartDisplayStatus, marketDataStatusLabel, marketDisplayStatus } from './market-data.ts';
 
 test('normalizes only finite OHLCV candles', () => {
   assert.deepEqual(normalizeCandle({ time: 10, open: '1', high: '2', low: '0.5', close: '1.5', volume: '4' }), {
@@ -34,4 +34,12 @@ test('preserves stale and reconnecting chart states while mapping unavailable da
   for (const status of ['UNAVAILABLE', 'DISABLED', 'ERROR']) {
     assert.equal(marketChartDisplayStatus(status), 'ERROR');
   }
+});
+
+test('compares and deduplicates exact order book prices without Number collisions', () => {
+  assert.equal(Number('1.00000000000000001'), Number('1.00000000000000002'));
+  assert.ok(compareMarketPrices('1.00000000000000001', '1.00000000000000002') < 0);
+  assert.equal(compareMarketPrices('1.200000', '1.2'), 0);
+  assert.ok(compareMarketPrices('0.000000000000000001', '0.000000000000000002') < 0);
+  assert.ok(compareMarketPrices('100000000000000000001', '100000000000000000000') > 0);
 });

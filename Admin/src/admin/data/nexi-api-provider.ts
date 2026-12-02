@@ -1570,7 +1570,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
               ? row.researchDefault
               : "NORMAL",
           researchOverride:
-            row.researchOverride === "WIN" || row.researchOverride === "LOSS"
+            row.researchOverride === "NORMAL" || row.researchOverride === "WIN" || row.researchOverride === "LOSS"
               ? row.researchOverride
               : null,
           researchControlVersion: Number(row.researchControlVersion ?? 0),
@@ -1917,7 +1917,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       status: stringValue(row.status),
       durationDays: Number(row.durationDays ?? row.term),
       totalRepayment: stringValue(row.totalRepaymentDecimal, stringValue(row.totalRepayment)),
-      totalRepaid: stringValue(row.totalRepaidDecimal, "0"),
+      totalRepaid: stringValue(row.totalRepaidDecimal, "unavailable"),
       createdAt: stringValue(row.createdAt),
       dueDate: typeof row.dueDate === "string" ? row.dueDate : null,
       collateral: typeof row.collateral === "string" ? row.collateral : null,

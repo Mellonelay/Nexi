@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Clock3, Wallet } from 'lucide-react';
 import { io } from 'socket.io-client';
+import { bindPublicSocketSessionRecovery } from '../../lib/socket-session-recovery';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ModalSurface from '../../components/ModalSurface';
 import SafeBackButton from '../../components/SafeBackButton';
@@ -430,6 +431,7 @@ export default function BinaryPage() {
       reconnectionAttempts: Infinity,
       reconnectionDelayMax: 8_000,
     });
+    const unbindSocketSession = bindPublicSocketSessionRecovery(socket, userId);
     const handleReconnect = (refreshQueries = true) => {
       if (refreshQueries) {
           refreshBinaryConfiguration();
@@ -541,6 +543,7 @@ export default function BinaryPage() {
     socket.on('connect_error', handleConnectionLoss);
     return () => {
       disposed = true;
+      unbindSocketSession();
       socket.off('connect', handleReconnect);
       socket.off('binary_position_update', handlePositionUpdate);
       window.removeEventListener('focus', handleVisible);

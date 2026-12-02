@@ -51,6 +51,14 @@ describe("MarketKlineService quote aggregation", () => {
     return { service: new MarketKlineService(prisma), prisma };
   };
 
+  it('never treats a scheduled future close timestamp as proof of finality', () => {
+    const { service } = createService();
+    const open = new Date('2026-12-02T12:00:00.000Z');
+    const close = new Date('2026-12-02T12:00:59.999Z');
+    expect((service as any).isFinal('1m', open, close, new Date('2026-12-02T12:00:30.000Z'))).toBe(false);
+    expect((service as any).isFinal('1m', open, close, new Date('2026-12-02T12:01:00.000Z'))).toBe(true);
+  });
+
   it("reconciles bounded recovered 1m bucket anchors without repeating a 5m bucket", async () => {
     const { service } = createService();
     const aggregate = jest.spyOn(service, "aggregateFromOneMinute").mockResolvedValue([]);
@@ -363,6 +371,37 @@ describe("MarketKlineService quote aggregation", () => {
     expect(derived.source).toBe("websocket:kline");
     expect(db.marketKline.update).not.toHaveBeenCalled();
     expect(db.marketKline.upsert).not.toHaveBeenCalled();
+  });
+
+  it('promotes a finalized REST candle over a provisional stream row with a later observation', async () => {
+    const openTime = new Date('2026-10-10T12:30:00.000Z');
+    const closeTime = new Date('2026-10-10T12:30:59.999Z');
+    const existing: any = {
+      id: 'provisional', pairId: 'pair', symbol: 'BTCUSDT', interval: '1m',
+      openTime, closeTime: null,
+      open: '1', high: '2', low: '1', close: '2', volume: '1',
+      provider: 'binance-spot', source: 'websocket:kline',
+      observedAt: new Date('2026-10-10T12:31:00.050Z'),
+      receivedAt: new Date('2026-10-10T12:31:00.060Z'),
+    };
+    const db: any = {
+      isEnabled: () => false,
+      marketPair: { findUnique: jest.fn(async () => ({ id: 'pair' })) },
+      marketKline: {
+        findUnique: jest.fn(async () => existing),
+        upsert: jest.fn(async ({ update }: any) => ({ ...existing, ...update })),
+      },
+    };
+    const service = new MarketKlineService(db);
+    const finalized = await service.persist({
+      symbol: 'BTCUSDT', interval: '1m', openTime, closeTime,
+      open: '1', high: '3', low: '1', close: '3', volume: '2',
+      provider: 'binance-spot', source: 'binance:rest:kline',
+      observedAt: closeTime,
+    });
+    expect(db.marketKline.upsert).toHaveBeenCalledTimes(1);
+    expect(finalized.close).toBe('3');
+    expect(finalized.isFinal).toBe(true);
   });
 
   it("serializes concurrent revisions for the same candle so a slower stale upsert cannot win", async () => {

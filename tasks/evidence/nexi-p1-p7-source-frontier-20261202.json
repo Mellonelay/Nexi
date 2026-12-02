@@ -1,0 +1,586 @@
+{
+  "head": "45e2605cdaaa8b0711ebc930e8629f427e91d4bd",
+  "time_utc": "2026-12-02T08:10:59Z",
+  "scope": "source_only_no_tests_no_build_no_release",
+  "dependency_dag": {
+    "P1_LEDGER": [],
+    "P2_OPTIONS": [
+      "P1_LEDGER"
+    ],
+    "P3_SPOT_MARGIN": [
+      "P1_LEDGER"
+    ],
+    "P4_FINANCE": [
+      "P1_LEDGER"
+    ],
+    "P5_CROSS_SURFACE": [
+      "P2_OPTIONS",
+      "P3_SPOT_MARGIN",
+      "P4_FINANCE"
+    ],
+    "P6_MARKET_REALTIME": [],
+    "P7_AUTH_SECURITY": []
+  },
+  "frontier": {
+    "P1_LEDGER": {
+      "status": "SOURCE_CHANGED_UNTESTED_REMAINING_REVIEW",
+      "files": [
+        {
+          "path": "backend/src/d1/d1-financial-command.gateway.ts",
+          "sha256": "17ce5b5d0280518f66b0b59d579c9f8a951b1c19767337d086f62682ded42a7b"
+        },
+        {
+          "path": "backend/src/ledger/ledger-authority.service.ts",
+          "sha256": "d706b89ffa69e153541238df28acaf21e4d4bb6469a55ef17d8ff014ef6d6325"
+        },
+        {
+          "path": "backend/test/d1/d1-financial-command.gateway.spec.ts",
+          "sha256": "08824fbb849c2c252aabb5ece6243527a9e3bd3b5afe0ce2477f5993ec2ae6ed"
+        }
+      ]
+    },
+    "P2_OPTIONS": {
+      "status": "SOURCE_CANDIDATE_RUNTIME_RECONCILIATION_REQUIRED",
+      "files": [
+        {
+          "path": "backend/src/binary/binary.service.ts",
+          "sha256": "18c1508522c60efbdb19c5916e3a4dfe1003869dfefcd2778775390c3d31b7dd"
+        },
+        {
+          "path": "backend/src/binary/binary-settlement.scheduler.ts",
+          "sha256": "46e6f68c4d6587d6be7b61c3026c35410f3b3c8681adcb08caacc1e7ffbead4f"
+        },
+        {
+          "path": "Admin/src/routes/binary.tsx",
+          "sha256": "d32cfcfd2f32d935dda928d0db40050b2fb5900d5d183d12756cc6c502b9b82c"
+        },
+        {
+          "path": "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "sha256": "6a714527c997123b7e49b840d33eefd2578c834ef2e4097591af2a929bf26269"
+        },
+        {
+          "path": "Admin/src/admin/types/index.ts",
+          "sha256": "d0b2af59cb5f65f2a95722953dd26c668ba669f5008d624830b5f96a8dc57035"
+        },
+        {
+          "path": "Admin/src/admin/data/nexi-api-provider.ts",
+          "sha256": "71c1e4e2a10dc7448ba9837889c76f1e66487821a0a337808bff972c10ac8c92"
+        },
+        {
+          "path": "Admin/test/operator-capability-regressions.test.mjs",
+          "sha256": "3f37dabc2cb9bf0a171a60420b8f4ab8ef01c6ea40eabd553c7690cd93c26615"
+        }
+      ]
+    },
+    "P3_SPOT_MARGIN": {
+      "status": "SOURCE_CHANGED_UNTESTED",
+      "files": [
+        {
+          "path": "backend/src/spot/margin.service.ts",
+          "sha256": "e73604eb16fec63edb760ae89a6057a73c4e8b81069530d49a543757e35e4491"
+        },
+        {
+          "path": "backend/src/spot/spot.service.ts",
+          "sha256": "101f3d326030b20db6d941bda08b80e81a64790b7f730efa1adad7e81388ac0a"
+        },
+        {
+          "path": "backend/test/gate2/margin.service.spec.ts",
+          "sha256": "f87627a35e136236ba36adc02beeed10548f5e6dd5ccfff898611e69c0dd16d5"
+        }
+      ]
+    },
+    "P4_FINANCE": {
+      "status": "SOURCE_CHANGED_UNTESTED_REMAINING_REVIEW",
+      "files": [
+        {
+          "path": "frontend/app/dashboard/loans/page.tsx",
+          "sha256": "c33c62337d881b09e77344695197ed544fccb8a4980bb6c260536d1f46f8285c"
+        },
+        {
+          "path": "frontend/app/dashboard/wallet/components/ConvertModal.tsx",
+          "sha256": "857b52a36014b9b954ae6292959f6e39a60046a162524bdae021cfcfa495091a"
+        },
+        {
+          "path": "frontend/app/lib/trading-states.ts",
+          "sha256": "f558f5bb6b40a7636edc731c5aa715b32fe1c30d54534a19acb79678b66ca497"
+        },
+        {
+          "path": "backend/src/loans/loans.service.ts",
+          "sha256": "24463051c76d69dcee056b33ea6cca01c25441260a512e851dcab8afa3e2adcf"
+        },
+        {
+          "path": "backend/test/loans/loans.service.spec.ts",
+          "sha256": "ec7b0262147185b8e82d2a86de64c5871b589bb6d7b2942fc1768f61f1923fe4"
+        }
+      ]
+    },
+    "P5_CROSS_SURFACE": {
+      "status": "REVIEW_REQUIRED",
+      "files": [
+        {
+          "path": "Admin/src/admin/data/nexi-api-provider.ts",
+          "sha256": "71c1e4e2a10dc7448ba9837889c76f1e66487821a0a337808bff972c10ac8c92"
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "sha256": "e68008de0d9879cd039408490a2a71774089fa397b85877caef4032842cc07d9"
+        },
+        {
+          "path": "frontend/app/dashboard/wallet/page.tsx",
+          "sha256": "fbe58b93f49831cb32a47b081e19baeabae9aabb45d7b102a595d4e9368ee9f8"
+        },
+        {
+          "path": "Admin/test/operator-capability-regressions.test.mjs",
+          "sha256": "3f37dabc2cb9bf0a171a60420b8f4ab8ef01c6ea40eabd553c7690cd93c26615"
+        }
+      ]
+    },
+    "P6_MARKET_REALTIME": {
+      "status": "SOURCE_CHANGED_UNTESTED",
+      "files": [
+        {
+          "path": "backend/src/market/market-ingest.service.ts",
+          "sha256": "316c1c2977a3b7935d8aef6d363f6f35efe259fc7341d23c33dbaf37d681e532"
+        },
+        {
+          "path": "backend/src/market/market-seeder.service.ts",
+          "sha256": "78d86df186ad9beed640b300e87e2aece12ce877786bd17a79a24b21bb55e1d5"
+        },
+        {
+          "path": "backend/test/market/market-ingest.kline.spec.ts",
+          "sha256": "58436e5d2ed77ea131a1f16ee671c2842206422851a68e712e5810c6718dc32b"
+        },
+        {
+          "path": "backend/test/market/market-seeder.service.spec.ts",
+          "sha256": "ff29952300d5c0e663d31b807011b54f6359d91ce8e17c75fca319dea3614e64"
+        },
+        {
+          "path": "backend/src/market/market-kline.service.ts",
+          "sha256": "c6a8dfcee420aaa1ddaaaa0417a630f0e03b5fbac9de1a9e432406cd2efb0c37"
+        },
+        {
+          "path": "backend/test/market/market-kline.service.spec.ts",
+          "sha256": "fe431dd4eb38d4a297c3cc35d3490f96c5477e3e01c45b31882a4f8fe3fe90ff"
+        }
+      ]
+    },
+    "P7_AUTH_SECURITY": {
+      "status": "SOURCE_CHANGED_UNTESTED_ADVISORIES_REMAIN",
+      "files": [
+        {
+          "path": "backend/src/auth/auth-session.service.ts",
+          "sha256": "eca2b88246e01faa76dbdf197787d122bbd20754fdf1d554c5afcf8567277bf9"
+        },
+        {
+          "path": "backend/src/binary/binary.gateway.ts",
+          "sha256": "a91fcd29beae6ebb78b97f9951a5a585713292f76f02416d5da07696d9d0f6f6"
+        },
+        {
+          "path": "backend/package-lock.json",
+          "sha256": "af451097cd17497198c95be5c9e8f7cebbc6b4d51a1c883901722572bbc651ba"
+        },
+        {
+          "path": "frontend/package-lock.json",
+          "sha256": "385e85372aec6a0d49606313767f3f58e4c600531d67aa054a3f2a317ff525c6"
+        }
+      ]
+    }
+  },
+  "owners_preserved": [
+    "NEXI_CURRENT_STATE.md",
+    "docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md",
+    "tasks/todo.md",
+    "index.popsql"
+  ],
+  "source_checks": [
+    {
+      "cmd": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "rc": 0,
+      "out": "",
+      "error": ""
+    },
+    {
+      "cmd": [
+        "/usr/local/bin/fallow",
+        "guard",
+        "backend/src/market/market-seeder.service.ts",
+        "--format",
+        "json"
+      ],
+      "rc": 0,
+      "out": "{\"files\":[{\"path\":\"backend/src/market/market-seeder.service.ts\",\"exists\":true,\"zone\":{\"name\":\"backend\",\"patterns\":[\"src/**/*.{ts,tsx,js,jsx,mts,mjs}\",\"test/**/*.{ts,tsx,js,jsx,mts,mjs}\"]},\"boundary\":{\"configured\":true,\"unrestricted\":false,\"allowed_zones\":[\"backend\"],\"allowed_type_only_zones\":[],\"forbidden_calls\":[],\"coverage_required\":false},\"policy_rules\":[],\"severities\":{\"boundary_violation\":\"warn\",\"policy_violation\":\"warn\"},\"notes\":[\"Same-zone imports are always allowed.\"]}],\"kind\":\"guard\"}\n",
+      "error": ""
+    },
+    {
+      "cmd": [
+        "/usr/local/bin/fallow",
+        "guard",
+        "frontend/app/dashboard/loans/page.tsx",
+        "--format",
+        "json"
+      ],
+      "rc": 0,
+      "out": "{\"files\":[{\"path\":\"frontend/app/dashboard/loans/page.tsx\",\"exists\":true,\"zone\":{\"name\":\"public\",\"patterns\":[\"**/*.{ts,tsx,js,jsx,mts,mjs}\"]},\"boundary\":{\"configured\":true,\"unrestricted\":false,\"allowed_zones\":[\"public\"],\"allowed_type_only_zones\":[],\"forbidden_calls\":[],\"coverage_required\":false},\"policy_rules\":[],\"severities\":{\"boundary_violation\":\"warn\",\"policy_violation\":\"warn\"},\"notes\":[\"Same-zone imports are always allowed.\"]}],\"kind\":\"guard\"}\n",
+      "error": ""
+    }
+  ],
+  "observations": {
+    "source_phase": "Local checkpoint preserves current candidate; full P1-P7 source closure and runtime proof remain outstanding.",
+    "source_20261202_operations": [
+      "P3 margin zero/nonfinite fill guard and authoritative executed VWAP regression source",
+      "P4 loan outstanding authoritative decimal and stale/missing readback guards; conversion session fencing",
+      "P5 Wallet and Options compact financial display restored to approved geometry",
+      "P6 live open candle finality, closed recovery delayed retries, REST backfill final-only and provider provenance alignment",
+      "P2 Admin explicit NORMAL per-position override preserved distinct from DEFAULT",
+      "P5 Admin Loan absent repaid amount displayed unavailable not false zero",
+      "P6 finalized minute detection requires observedAt>=closeTime; finalized provider row outranks provisional row",
+      "P6 REST recovery successful-but-gap-unresolved schedules bounded retry",
+      "P1 generic Ledger execute replay now compares original posting amount Decimal, asset, kind, account and reference before readback; regression source added",
+      "P4 active Loan plan persisted rates and range validated at Backend application boundary; Public refuses unsupported negative/nonfinite term-rate application",
+      "R-01 disable buffered private socket recovery; shared Public principal/generation-fenced reconnection",
+      "R-02/R-06 mining and loan transaction-local snapshot/date predicates",
+      "R-03 exact missing finalized minute tracking; REST stale-state integration open",
+      "R-04 margin scheduler owner-lease renewal and overlap prevention",
+      "R-08 bounded chart series replacement preserving viewport"
+    ],
+    "no_application_test_or_build_run": true,
+    "owner_dirty_paths_preserved": true,
+    "shared_dependency_stores_untouched": true,
+    "network_financial_operations": false,
+    "missing_source_closure": "P1 Ledger whole surface, P2 end-to-end Options operator workflow, P5 all Admin/Public consumers, P7 dependency risks need remaining source review and integration.",
+    "outstanding_obligations": {
+      "P1": "Generic posting replay conflict fixed in source. Full ledger, transfers, loan, deposit, withdrawal, reserve/settlement and Activity review not comprehensively source-closed.",
+      "P2": "Admin researched mode contract corrected; full Options lifecycle and historical 1USDT state divergence remains runtime acceptance dependent",
+      "P3": "Margin source candidate, pending/partial and Spot history corrections not application tested",
+      "P4": "Mining and loan transaction predicates changed; complete remaining lifecycle/readback reconciliation.",
+      "P5": "Admin/Public full consumer matrix not fully discharged; current Admin Binary+Loan mapping patched",
+      "P6": "Exact missing finalized minute tracking added; REST stale-state propagation outstanding.",
+      "P7": "Private replay disabled; Public reconnect implemented. Admin server disconnect recovery and dependency compatibility remain."
+    },
+    "owner_changes_included_in_local_checkpoint": true
+  },
+  "updated_utc": "2026-12-02T10:39:49.408500+00:00",
+  "status": "LOCAL_SOURCE_CHECKPOINT_INCOMPLETE_UNTESTED",
+  "git_dirty": false,
+  "source_sha256_inventory_count": 62,
+  "source_drift_from_prior_receipt": "reconciled_after_this_turn_edits",
+  "checkpoint_parent": "45e2605cdaaa8b0711ebc930e8629f427e91d4bd",
+  "git_dirty_note": "Expected clean after commit; containing commit identifies this checkpoint; head is parent.",
+  "changed_paths_inventory": [
+    {
+      "path": "Admin/src/admin/data/nexi-api-provider.ts",
+      "status": "modified_or_added",
+      "sha256": "71c1e4e2a10dc7448ba9837889c76f1e66487821a0a337808bff972c10ac8c92"
+    },
+    {
+      "path": "Admin/src/admin/types/index.ts",
+      "status": "modified_or_added",
+      "sha256": "d0b2af59cb5f65f2a95722953dd26c668ba669f5008d624830b5f96a8dc57035"
+    },
+    {
+      "path": "Admin/test/operator-capability-regressions.test.mjs",
+      "status": "modified_or_added",
+      "sha256": "3f37dabc2cb9bf0a171a60420b8f4ab8ef01c6ea40eabd553c7690cd93c26615"
+    },
+    {
+      "path": "NEXI_CURRENT_STATE.md",
+      "status": "modified_or_added",
+      "sha256": "3f789dff369d86a3da42caed987429e2cf52c874775fcef751e78b33018d70b3"
+    },
+    {
+      "path": "backend/package-lock.json",
+      "status": "modified_or_added",
+      "sha256": "af451097cd17497198c95be5c9e8f7cebbc6b4d51a1c883901722572bbc651ba"
+    },
+    {
+      "path": "backend/package.json",
+      "status": "modified_or_added",
+      "sha256": "00e97d6f7b1e4f3254666f1085254f8f75ab50533df7c2a15e27347652b7e6d1"
+    },
+    {
+      "path": "backend/src/admin/admin-rbac.ts",
+      "status": "modified_or_added",
+      "sha256": "b58b9642a38cbbafe80cccca43e2202cf354cb71803d8980f3d6a872bfebac93"
+    },
+    {
+      "path": "backend/src/admin/admin.service.ts",
+      "status": "modified_or_added",
+      "sha256": "6f95881f21ead454e3ef19bf8396f911e9f851cb6d4420a359c500db46fa7989"
+    },
+    {
+      "path": "backend/src/auth/auth-security-events.service.ts",
+      "status": "modified_or_added",
+      "sha256": "a5abc69e4c1f79a0e2f9db68a0df7355a8e3d9c979c20b68fc450cae5a139ef1"
+    },
+    {
+      "path": "backend/src/auth/auth-session.service.ts",
+      "status": "modified_or_added",
+      "sha256": "eca2b88246e01faa76dbdf197787d122bbd20754fdf1d554c5afcf8567277bf9"
+    },
+    {
+      "path": "backend/src/binary/binary-settlement.scheduler.ts",
+      "status": "modified_or_added",
+      "sha256": "46e6f68c4d6587d6be7b61c3026c35410f3b3c8681adcb08caacc1e7ffbead4f"
+    },
+    {
+      "path": "backend/src/binary/binary.gateway.ts",
+      "status": "modified_or_added",
+      "sha256": "a91fcd29beae6ebb78b97f9951a5a585713292f76f02416d5da07696d9d0f6f6"
+    },
+    {
+      "path": "backend/src/binary/binary.service.ts",
+      "status": "modified_or_added",
+      "sha256": "18c1508522c60efbdb19c5916e3a4dfe1003869dfefcd2778775390c3d31b7dd"
+    },
+    {
+      "path": "backend/src/communications/admin-operator-alerts.service.ts",
+      "status": "modified_or_added",
+      "sha256": "ce020ca96820d3c425e4ea99416cfef1e8af435d42bd2cd8d8d0c91c7439b0eb"
+    },
+    {
+      "path": "backend/src/communications/communications.gateway.ts",
+      "status": "modified_or_added",
+      "sha256": "d4744e8bc2cbb54ba9d8fbc118a0eba83c815d2491d98119aaf221d040dbd04e"
+    },
+    {
+      "path": "backend/src/d1/d1-financial-command.gateway.ts",
+      "status": "modified_or_added",
+      "sha256": "17ce5b5d0280518f66b0b59d579c9f8a951b1c19767337d086f62682ded42a7b"
+    },
+    {
+      "path": "backend/src/events/events.gateway.ts",
+      "status": "modified_or_added",
+      "sha256": "da0e8af8d437d7f90fc4d171f747b94b22676d299bfca0f85925ba21325d67da"
+    },
+    {
+      "path": "backend/src/loans/loans.service.ts",
+      "status": "modified_or_added",
+      "sha256": "24463051c76d69dcee056b33ea6cca01c25441260a512e851dcab8afa3e2adcf"
+    },
+    {
+      "path": "backend/src/market/market-ingest.service.ts",
+      "status": "modified_or_added",
+      "sha256": "316c1c2977a3b7935d8aef6d363f6f35efe259fc7341d23c33dbaf37d681e532"
+    },
+    {
+      "path": "backend/src/market/market-kline.service.ts",
+      "status": "modified_or_added",
+      "sha256": "c6a8dfcee420aaa1ddaaaa0417a630f0e03b5fbac9de1a9e432406cd2efb0c37"
+    },
+    {
+      "path": "backend/src/market/market-seeder.service.ts",
+      "status": "modified_or_added",
+      "sha256": "78d86df186ad9beed640b300e87e2aece12ce877786bd17a79a24b21bb55e1d5"
+    },
+    {
+      "path": "backend/src/mining/mining.service.ts",
+      "status": "modified_or_added",
+      "sha256": "414063f7cee73c170b05f5ea07845cb225b0aa863e132b1294dada5fb7d34145"
+    },
+    {
+      "path": "backend/src/prisma/redis-io.adapter.ts",
+      "status": "modified_or_added",
+      "sha256": "d4e6a13bc58e56ea791009292b2d861edee9fe6cf0f320ef8e6f679143bf8cd6"
+    },
+    {
+      "path": "backend/src/redis/redis.service.ts",
+      "status": "modified_or_added",
+      "sha256": "c91b8652780e8a372b4d389c98ba89e7f65edf69738cabcdb5ed3ad41a2b12e0"
+    },
+    {
+      "path": "backend/src/spot/margin-recovery.scheduler.ts",
+      "status": "modified_or_added",
+      "sha256": "86938c032c9667f6e9e7847ef4ebba1b98eeb4f41c8fb34e803d9da88cf9bd6d"
+    },
+    {
+      "path": "backend/src/spot/margin.service.ts",
+      "status": "modified_or_added",
+      "sha256": "e73604eb16fec63edb760ae89a6057a73c4e8b81069530d49a543757e35e4491"
+    },
+    {
+      "path": "backend/src/spot/spot.service.ts",
+      "status": "modified_or_added",
+      "sha256": "101f3d326030b20db6d941bda08b80e81a64790b7f730efa1adad7e81388ac0a"
+    },
+    {
+      "path": "backend/test/admin/admin-rbac.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "a025184629b7521aacbf5c5b8d681438a4ba5eb6bd0728bd28f22f63836d64a6"
+    },
+    {
+      "path": "backend/test/admin/admin.service.sandbox.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "f2598498af8e09e54f665400b249cb10cc34a6076cf25cdb1c715ba2deaf33ec"
+    },
+    {
+      "path": "backend/test/communications/admin-operator-alerts.service.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "9a7464202e88991a5e23f7ae8b887b8f3569874acc88d8ff6fb23f04e47b07c6"
+    },
+    {
+      "path": "backend/test/communications/communications.gateway.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "87fbc4acacbaef90f0a32cdb94030f01c7e5ca89d16614aa9eb6ab352967fe7d"
+    },
+    {
+      "path": "backend/test/d1/d1-financial-command.gateway.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "08824fbb849c2c252aabb5ece6243527a9e3bd3b5afe0ce2477f5993ec2ae6ed"
+    },
+    {
+      "path": "backend/test/gate2/binary-settlement.scheduler.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "c4b898b1da24883729434c1885b8d10e8d86238725c143192ef6350121a8f8e9"
+    },
+    {
+      "path": "backend/test/gate2/binary.gateway.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "0a4660e1bbeb5e0e02551e79a04397c415a0bb3757b4903d803f669e80463a55"
+    },
+    {
+      "path": "backend/test/gate2/binary.service.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "9858f879093f05bae53f5f364e4b72fb539ce6f5895037c8115eed25ce06acc2"
+    },
+    {
+      "path": "backend/test/gate2/margin-recovery.scheduler.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "d0372f41b8430bdaedc4dc11d21c8a8daf98b7fbcebcdae53d31beaa8b947f10"
+    },
+    {
+      "path": "backend/test/gate2/margin.service.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "f87627a35e136236ba36adc02beeed10548f5e6dd5ccfff898611e69c0dd16d5"
+    },
+    {
+      "path": "backend/test/gate2/spot.service.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "ef7c175f27151ed032ee47844065033904f22db92b49c0e060251fadb88eb8c4"
+    },
+    {
+      "path": "backend/test/loans/loans.service.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "ec7b0262147185b8e82d2a86de64c5871b589bb6d7b2942fc1768f61f1923fe4"
+    },
+    {
+      "path": "backend/test/market/market-ingest.kline.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "58436e5d2ed77ea131a1f16ee671c2842206422851a68e712e5810c6718dc32b"
+    },
+    {
+      "path": "backend/test/market/market-kline.service.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "fe431dd4eb38d4a297c3cc35d3490f96c5477e3e01c45b31882a4f8fe3fe90ff"
+    },
+    {
+      "path": "backend/test/market/market-seeder.service.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "ff29952300d5c0e663d31b807011b54f6359d91ce8e17c75fca319dea3614e64"
+    },
+    {
+      "path": "backend/test/mining/mining.service.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "4d83f63c222fab377ad8bbee0cf9a315a406b76c652dac6b0778b1f3e1904e67"
+    },
+    {
+      "path": "backend/test/runtime/auth-session.service.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "8c4c72343f7a8bee322b05a7079a7b29a1414b96a45e90b186157c6a4ffb26f2"
+    },
+    {
+      "path": "docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md",
+      "status": "modified_or_added",
+      "sha256": "32d9fe579adba6394c3dec3b1c865fa5803e66ee4edfcaf959b955dcf5f36fb4"
+    },
+    {
+      "path": "frontend/app/components/NotificationsPanel.tsx",
+      "status": "modified_or_added",
+      "sha256": "ad8c0132aaaa1d2920fed40d0c3acb0f54ede84b9f82f3c715be0ab5f6552dbc"
+    },
+    {
+      "path": "frontend/app/components/TradingChart.tsx",
+      "status": "modified_or_added",
+      "sha256": "6255de29ed7d650a9865dac1b09acc32a99ca9d987b96878f8bcf88318572641"
+    },
+    {
+      "path": "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+      "status": "modified_or_added",
+      "sha256": "6a714527c997123b7e49b840d33eefd2578c834ef2e4097591af2a929bf26269"
+    },
+    {
+      "path": "frontend/app/dashboard/loans/page.tsx",
+      "status": "modified_or_added",
+      "sha256": "c33c62337d881b09e77344695197ed544fccb8a4980bb6c260536d1f46f8285c"
+    },
+    {
+      "path": "frontend/app/dashboard/messages/page.tsx",
+      "status": "modified_or_added",
+      "sha256": "7e0d8efcdb471567eaa00769bacd7d513877cc8faf74a52c7474d1b186ad4ba2"
+    },
+    {
+      "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+      "status": "modified_or_added",
+      "sha256": "e68008de0d9879cd039408490a2a71774089fa397b85877caef4032842cc07d9"
+    },
+    {
+      "path": "frontend/app/dashboard/wallet/components/ConvertModal.tsx",
+      "status": "modified_or_added",
+      "sha256": "857b52a36014b9b954ae6292959f6e39a60046a162524bdae021cfcfa495091a"
+    },
+    {
+      "path": "frontend/app/lib/market-data.test.mjs",
+      "status": "modified_or_added",
+      "sha256": "05c9b8dbf9dc72e54b3b56bc7c9ce4bf16ddb2271841473346be3e74b975b82d"
+    },
+    {
+      "path": "frontend/app/lib/market-data.ts",
+      "status": "modified_or_added",
+      "sha256": "62732febf381c1e3cbd7f9ff138b9e93127c6db3e013faf342b2ca92bf5a9de9"
+    },
+    {
+      "path": "frontend/app/lib/trading-states.test.mjs",
+      "status": "modified_or_added",
+      "sha256": "413d81166e34c9f07b5b9d0f92d740f3afcf511b1c49a8440681ccb1d3bb548a"
+    },
+    {
+      "path": "frontend/app/lib/trading-states.ts",
+      "status": "modified_or_added",
+      "sha256": "f558f5bb6b40a7636edc731c5aa715b32fe1c30d54534a19acb79678b66ca497"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "status": "modified_or_added",
+      "sha256": "385e85372aec6a0d49606313767f3f58e4c600531d67aa054a3f2a317ff525c6"
+    },
+    {
+      "path": "frontend/package.json",
+      "status": "modified_or_added",
+      "sha256": "0c0e0087749b76e77f8dbc919290b57ad25c54cec76250b6144d22387c149f3a"
+    },
+    {
+      "path": "index.popsql",
+      "status": "deleted",
+      "sha256": null
+    },
+    {
+      "path": "tasks/todo.md",
+      "status": "modified_or_added",
+      "sha256": "20c946d26b7b818253789633a10800549f8d1613ef0cda43f8c408cc3baef48e"
+    },
+    {
+      "path": "backend/test/runtime/redis-lock-renewal.spec.ts",
+      "status": "modified_or_added",
+      "sha256": "651a041e7376d8e67a9ac87324e6d23dec0510621690d5e928a56307a8a972a6"
+    },
+    {
+      "path": "frontend/app/lib/socket-session-recovery.ts",
+      "status": "modified_or_added",
+      "sha256": "6294455ed6e3918e66df6906d09f7c60c7eb4ac851c8f8779f2816bbccbcd5c1"
+    }
+  ],
+  "source_checks_note": "Existing source_checks are historical; no application tests/builds/typechecks or CI invoked for this checkpoint."
+}

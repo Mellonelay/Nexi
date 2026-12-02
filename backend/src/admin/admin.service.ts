@@ -228,9 +228,9 @@ export class AdminService {
   }) {
     if (this.d1?.isEnabled()) {
       const row: any = await this.d1.getAdminIdentity(request.userId);
-      const role = row?.roleId as
-        | keyof typeof ADMIN_ROLE_DEFINITIONS
-        | undefined;
+      const rawRole = row?.roleId as keyof typeof ADMIN_ROLE_DEFINITIONS | undefined;
+      const role = rawRole && Object.prototype.hasOwnProperty.call(ADMIN_ROLE_DEFINITIONS, rawRole)
+        ? rawRole : undefined;
       return {
         id: row?.id ?? request.userId,
         email: row?.email ?? request.email,
@@ -255,7 +255,9 @@ export class AdminService {
     const assignment = await this.prisma.adminRoleAssignment.findUnique({
       where: { userId: request.userId },
     });
-    const role = assignment?.roleId;
+    const rawRole = assignment?.roleId;
+    const role = rawRole && Object.prototype.hasOwnProperty.call(ADMIN_ROLE_DEFINITIONS, rawRole)
+      ? rawRole : undefined;
     return {
       id: user?.id ?? request.userId,
       email: user?.email ?? request.email,

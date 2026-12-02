@@ -27,7 +27,7 @@ export class BinaryGateway implements OnGatewayConnection, OnGatewayDisconnect, 
   onModuleInit(): void {
     this.unsubscribeSecurityEvents = this.securityEvents.on((event) => {
       if (event.surface !== 'PUBLIC') return;
-      if (event.type === 'LOGOUT' && event.sessionId) {
+      if (event.sessionId && ['LOGOUT', 'REFRESH_ROTATED', 'REFRESH_REJECTED', 'REFRESH_REUSE_DETECTED'].includes(event.type)) {
         this.server?.in('auth-session:' + event.sessionId).disconnectSockets(true);
       } else if (event.type === 'LOGOUT_ALL' && event.userId) {
         this.server?.in(event.userId).disconnectSockets(true);
@@ -48,11 +48,18 @@ export class BinaryGateway implements OnGatewayConnection, OnGatewayDisconnect, 
     // The REST boundary remains the primary session authority. The gateway
     // also validates the active session before joining its private event room.
     try {
-      const payload = this.jwtService.verify<JwtPayload>(token);
+      const payload = this.jwtService.verify<JwtPayload & { exp?: number }>(token);
+      if (!Number.isSafeInteger(payload.exp) || (payload.exp ?? 0) <= Date.now() / 1000) throw new Error('socket JWT has no valid expiry');
       const user = await this.jwtStrategy.validate(payload);
       if (user.surface !== 'PUBLIC' || !user.sessionId) throw new Error('invalid socket claims');
       await client.join(user.userId);
       await client.join('auth-session:' + user.sessionId);
+      // Socket.IO does not automatically close an established connection
+      // when its verified JWT expires. Keep realtime authorization bounded.
+      const expiresInMs = Math.max(0, payload.exp! * 1000 - Date.now());
+      const expiryTimer = setTimeout(() => client.disconnect(true), expiresInMs);
+      expiryTimer.unref?.();
+      client.once('disconnect', () => clearTimeout(expiryTimer));
     } catch {
       client.disconnect(true);
     }

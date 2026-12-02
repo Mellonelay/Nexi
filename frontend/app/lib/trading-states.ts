@@ -126,6 +126,26 @@ export function decimalLessThanOrEqual(left: unknown, right: unknown): boolean {
     <= bFraction.padEnd(Math.max(aFraction.length, bFraction.length), '0');
 }
 
+// Exact non-negative decimal subtraction for server-owned outstanding balances.
+// Never convert accounting values through IEEE-754 Number arithmetic.
+export function decimalNonNegativeDifference(total: unknown, paid: unknown): string | null {
+  const a = String(total ?? '').trim();
+  const b = String(paid ?? '').trim();
+  if (!/^\d+(?:\.\d+)?$/.test(a) || !/^\d+(?:\.\d+)?$/.test(b)) return null;
+  const fractionLength = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length);
+  const units = (value: string) => {
+    const [whole, fraction = ''] = value.split('.');
+    return BigInt(whole + fraction.padEnd(fractionLength, '0'));
+  };
+  const remaining = units(a) - units(b);
+  if (remaining < BigInt(0)) return null;
+  if (!fractionLength) return remaining.toString();
+  const text = remaining.toString().padStart(fractionLength + 1, '0');
+  const integerPart = text.slice(0, -fractionLength);
+  const fractionPart = text.slice(-fractionLength).replace(/0+$/, '');
+  return fractionPart ? integerPart + '.' + fractionPart : integerPart;
+}
+
 export function decimalAmountWithinBalance(amount: unknown, available: unknown): boolean {
   return positiveDecimalAmount(amount) && decimalLessThanOrEqual(amount, available);
 }

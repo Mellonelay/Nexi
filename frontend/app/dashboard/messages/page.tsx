@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Check, CheckCheck, FileText, Image as ImageIcon, LoaderCircle, Paperclip, Send, Smile, X } from 'lucide-react';
 import { io } from 'socket.io-client';
+import { bindPublicSocketSessionRecovery } from '../../lib/socket-session-recovery';
 import Image from 'next/image';
 import api, { apiBaseUrl } from '../../lib/api';
 import { getAccessToken } from '../../lib/auth-session';
@@ -199,6 +200,7 @@ export default function MessagesPage() {
       reconnectionDelay: 500,
       reconnectionDelayMax: 8_000,
     });
+    const unbindSocketSession = bindPublicSocketSessionRecovery(socket, userId);
     let connectedOnce = false;
     const onConnect = () => {
       setConnection('CONNECTED');
@@ -217,6 +219,7 @@ export default function MessagesPage() {
     socket.on('connect_error', onConnectError);
     socket.on('communications.event', onEvent);
     return () => {
+      unbindSocketSession();
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('connect_error', onConnectError);

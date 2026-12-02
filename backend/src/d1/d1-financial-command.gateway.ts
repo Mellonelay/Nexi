@@ -2800,7 +2800,7 @@ export class D1FinancialCommandGateway {
     const accrualId = randomUUID();
     const result = await this.bridge.batch([
       {
-        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'CREDIT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?)`,
+        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'CREDIT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?) AND EXISTS (SELECT 1 FROM "MiningSubscription" WHERE "id"=? AND "userId"=? AND "status"='ACTIVE' AND "planId"=? AND "amountDecimal"=? AND "totalRewardsDecimal"=? AND "planSnapshot" IS ? AND (COALESCE("planSnapshot",'')<>'' OR EXISTS (SELECT 1 FROM "MiningPlan" p WHERE p."id"="MiningSubscription"."planId" AND p."currency"=? AND p."dailyYieldDecimal"=?)) AND ("endDate" IS NULL OR julianday("endDate") > julianday('now')))`,
         params: [
           idemId,
           key,
@@ -2810,6 +2810,14 @@ export class D1FinancialCommandGateway {
           String(subscription.planCurrency),
           current.available,
           current.locked,
+          subscription.id,
+          subscription.userId,
+          subscription.planId,
+          String(subscription.amountDecimal),
+          String(subscription.totalRewardsDecimal ?? "0"),
+          subscription.planSnapshot ?? null,
+          String(subscription.planCurrency),
+          String(subscription.planDailyYieldDecimal),
         ],
       },
       {
@@ -2886,7 +2894,7 @@ export class D1FinancialCommandGateway {
         ],
       },
       {
-        sql: `UPDATE "MiningSubscription" SET "totalRewards"=? ,"totalRewardsDecimal"=? ,"lastRewardPaid"=CURRENT_TIMESTAMP ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='ACTIVE' AND NOT EXISTS (SELECT 1 FROM "MiningRewardAccrual" WHERE "idempotencyKey"=? AND "id"<>?)`,
+        sql: `UPDATE "MiningSubscription" SET "totalRewards"=? ,"totalRewardsDecimal"=? ,"lastRewardPaid"=CURRENT_TIMESTAMP ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='ACTIVE' AND "amountDecimal"=? AND "totalRewardsDecimal"=? AND ("endDate" IS NULL OR julianday("endDate") > julianday('now')) AND NOT EXISTS (SELECT 1 FROM "MiningRewardAccrual" WHERE "idempotencyKey"=? AND "id"<>?)`,
         params: [
           this.nonNegativeDecimal(String(subscription.totalRewards ?? "0"))
             .plus(reward)
@@ -2897,10 +2905,15 @@ export class D1FinancialCommandGateway {
             .plus(reward)
             .toString(),
           subscription.id,
+          String(subscription.amountDecimal),
+          String(subscription.totalRewardsDecimal ?? "0"),
           key,
           accrualId,
         ],
       },
+      // A stale subscription transition MUST abort this entire SQLite batch:
+      // account credit, LedgerPosting, Activity and accrual are not separable.
+      this.rollbackIfNoChanges(key, "MINING_REWARD_SUBSCRIPTION"),
       this.eventOutboxStatement({
         idempotencyKey: `event:mining:reward:${key}`,
         aggregateType: "MINING_SUBSCRIPTION",
@@ -3173,7 +3186,7 @@ export class D1FinancialCommandGateway {
     ).toISOString();
     const statements: D1BridgeBatchStatement[] = [
       {
-        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'CREDIT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?)`,
+        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'CREDIT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?) AND EXISTS (SELECT 1 FROM "LoanApplication" WHERE "id"=? AND "userId"=? AND "status"='PENDING' AND "currency"=? AND "amountDecimal"=? AND "collateral"=? AND "collateralImg"=? AND "durationDays"=? AND "interestRateDecimal"=? AND "totalRepaymentDecimal"=? AND "productSnapshot" IS ?)`,
         params: [
           idemId,
           key,
@@ -3183,6 +3196,16 @@ export class D1FinancialCommandGateway {
           String(loan.currency),
           current.available,
           current.locked,
+          loan.id,
+          loan.userId,
+          String(loan.currency),
+          String(loan.amountDecimal),
+          String(loan.collateral),
+          String(loan.collateralImg),
+          Number(loan.durationDays),
+          String(loan.interestRateDecimal),
+          String(loan.totalRepaymentDecimal),
+          loan.productSnapshot ?? null,
         ],
       },
       {
@@ -3244,9 +3267,12 @@ export class D1FinancialCommandGateway {
         ],
       },
       {
-        sql: `UPDATE "LoanApplication" SET "status"='ACTIVE',"approvedAt"=CURRENT_TIMESTAMP,"dueDate"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='PENDING' AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId"=?)`,
-        params: [due, loan.id, idemId, postingId],
+        sql: `UPDATE "LoanApplication" SET "status"='ACTIVE',"approvedAt"=CURRENT_TIMESTAMP,"dueDate"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "userId"=? AND "status"='PENDING' AND "amountDecimal"=? AND "currency"=? AND "collateral"=? AND "collateralImg"=? AND "durationDays"=? AND "interestRateDecimal"=? AND "totalRepaymentDecimal"=? AND "productSnapshot" IS ? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId"=?)`,
+        params: [due, loan.id, loan.userId, String(loan.amountDecimal), String(loan.currency), String(loan.collateral), String(loan.collateralImg), Number(loan.durationDays), String(loan.interestRateDecimal), String(loan.totalRepaymentDecimal), loan.productSnapshot ?? null, idemId, postingId],
       },
+      // The active-state transition is required, not an optional projection.
+      // A post-batch requireChanges cannot reverse a committed disbursement.
+      this.rollbackIfNoChanges(key, "LOAN_ACTIVATION"),
     ];
     if (command.adminId)
       statements.push({
@@ -10749,7 +10775,7 @@ export class D1FinancialCommandGateway {
       notional = notional.plus(amount.mul(this.decimal(trade.price)));
     }
     if (total.isZero())
-      throw new BadRequestException("Margin close has no executed trades");
+      throw new BadRequestException("Spot order has no executed trades");
     return notional.div(total).toString();
   }
 
@@ -11762,6 +11788,29 @@ export class D1FinancialCommandGateway {
         throw new BadRequestException(
           "Idempotent ledger operation is still completing",
         );
+      // A replay may return the existing receipt only for the original
+      // economic terms. Operation + account alone permit a changed amount,
+      // asset or purpose to silently appear successful.
+      const posted = await this.bridge.select<{
+        accountId: string; asset: string; amount: string;
+        kind: string; referenceType: string; referenceId: string;
+      }>(
+        `SELECT "accountId","asset","amount","kind","referenceType","referenceId"
+           FROM "LedgerPosting" WHERE "id"=? AND "idempotencyKey"=? LIMIT 1`,
+        [existing.debitPostingId, command.idempotencyKey],
+      );
+      const original = posted.results[0];
+      if (!original ||
+          original.accountId !== command.accountId ||
+          original.kind !== operation ||
+          original.asset !== asset ||
+          original.referenceType !== command.referenceType ||
+          original.referenceId !== command.referenceId ||
+          !this.decimal(original.amount).eq(amount)) {
+        throw new BadRequestException(
+          "Idempotency key belongs to different ledger terms",
+        );
+      }
       const account = await this.findAccount(command.accountId);
       return this.result(existing.debitPostingId, account, true);
     }

@@ -67,6 +67,24 @@ describe('MiningService', () => {
     expect(redis.publish).toHaveBeenCalledTimes(1);
   });
 
+  it('returns an already committed mining reward without waiting for optional Redis delivery', async () => {
+    const committed = { id: 'subscription-1', accrualId: 'reward-1', replayed: false };
+    const redis: any = {
+      isAvailable: jest.fn().mockReturnValue(true),
+      publish: jest.fn().mockImplementation(() => new Promise(() => undefined)),
+    };
+    const d1: any = {
+      getMiningSubscription: jest.fn().mockResolvedValue({
+        id: 'subscription-1', userId: 'user-1', status: 'ACTIVE',
+        endDate: '2099-01-01T00:00:00.000Z', lastRewardPaid: null,
+      }),
+      accrueMiningReward: jest.fn().mockResolvedValue(committed),
+    };
+    const service = new MiningService(redis, d1);
+    await expect(service.accrue('subscription-1')).resolves.toEqual(committed);
+    expect(redis.publish).toHaveBeenCalledTimes(1);
+  });
+
   it('does not republish a replayed mining reward', async () => {
     const redis: any = { publish: jest.fn() };
     const d1: any = {

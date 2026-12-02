@@ -58,7 +58,19 @@
     "@wagmi/connectors@6.2.0": {
       "@walletconnect/ethereum-provider": "2.24.0"
     },
-    "cross-spawn": "7.1.1"
+    "cross-spawn": "7.1.1",
+    "viem": {
+      "ws": "8.23.1"
+    },
+    "engine.io-client": {
+      "ws": "8.23.1"
+    },
+    "@solana/rpc-subscriptions-channel-websocket": {
+      "ws": "8.23.1"
+    },
+    "@walletconnect/jsonrpc-ws-connection": {
+      "ws": "7.5.14"
+    }
   },
   "engines": {
     "node": ">=20.9.0"

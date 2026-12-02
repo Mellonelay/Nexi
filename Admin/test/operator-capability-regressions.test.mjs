@@ -71,6 +71,11 @@ test("Binary Admin invalidates scoped reads after settlement, realtime updates a
   assert.ok(alerts.includes('event.eventType === "BINARY_POSITION_SETTLED"'));
 });
 
+test('Admin loans never report an unprovided repayment total as zero', async () => {
+  const source = await readFile(new URL('../src/admin/data/nexi-api-provider.ts', import.meta.url), 'utf8');
+  assert.match(source, /totalRepaid: stringValue\(row\.totalRepaidDecimal, "unavailable"\)/);
+});
+
 test("Binary research controls follow synthetic-funds provenance without account enrollment", async () => {
   const users = await readFile(new URL("../src/routes/users.tsx", import.meta.url), "utf8");
   const binary = await readFile(new URL("../src/routes/binary.tsx", import.meta.url), "utf8");
@@ -83,4 +88,9 @@ test("Binary research controls follow synthetic-funds provenance without account
   assert.match(binary, /fundingProvenance !== "SYNTHETIC"/);
   assert.match(provider, /row\.fundingProvenance === "MIXED"/);
   assert.match(provider, /syntheticStake/);
+  // An explicit NORMAL per-position override is not equivalent to DEFAULT
+  // (inherit); the admin adapter must preserve this operator decision.
+  assert.match(provider, /row\.researchOverride === "NORMAL"/);
+  const types = await readFile(new URL("../src/admin/types/index.ts", import.meta.url), "utf8");
+  assert.match(types, /researchOverride\?: "NORMAL" \| "WIN" \| "LOSS" \| null;/);
 });

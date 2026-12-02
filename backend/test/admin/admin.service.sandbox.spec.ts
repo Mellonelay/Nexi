@@ -22,6 +22,17 @@ describe("AdminService sandbox source contract", () => {
     );
   }
 
+  it.each(['constructor', 'toString', '__proto__'])('maps invalid inherited Admin role %s to unassigned', async (roleId) => {
+    const prisma = { user: { findUnique: jest.fn().mockResolvedValue({
+      id: 'admin-1', email: 'admin@example.invalid', role: 'ADMIN',
+    }) }, adminRoleAssignment: { findUnique: jest.fn().mockResolvedValue({ roleId }) } };
+    const subject = new AdminService(prisma as never, {} as never, {} as never, {} as never,
+      {} as never, {} as never, { isEnabled: () => false } as never);
+    await expect(subject.getAdminIdentity({ userId: 'admin-1', email: 'admin@example.invalid', role: 'ADMIN' }))
+      .resolves.toMatchObject({ roleId: null, roleLabel: null, effectivePermissions: [],
+        roleMappingStatus: 'UNASSIGNED_ADMIN_REQUIRES_ROLE_ASSIGNMENT' });
+  });
+
   it("fails closed for an account/entity that is not approved for sandbox use", async () => {
     process.env.NEXI_SANDBOX_ACCOUNT_IDS = "sandbox-account";
     const subject = service();

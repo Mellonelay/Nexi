@@ -18,7 +18,7 @@ import api from '../../lib/api';
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../lib/pending-economic-intent';
 import { finiteMarketNumber } from '../../lib/market-data';
-import { decimalAmountWithinBalance, decimalLessThanOrEqual, formatDecimalRatePercent } from '../../lib/trading-states';
+import { decimalAmountWithinBalance, decimalLessThanOrEqual, decimalNonNegativeDifference, formatDecimalRatePercent } from '../../lib/trading-states';
 import {
   authoritativeValue,
   LoanState,
@@ -166,7 +166,7 @@ export default function LoansPage() {
     && decimalAmountWithinBalance(amount.trim(), selectedPlan.maxAmount));
   const durationMatchesPlan = selectedPlan !== undefined && durationDays !== null
     && durationDays === Number(selectedPlan.durationDays);
-  const interestPreview = principal !== null && selectedRate !== null ? principal * selectedRate : null;
+  const interestPreview = principal !== null && selectedRate !== null && selectedRate >= 0 ? principal * selectedRate : null;
   const totalPreview = principal !== null && interestPreview !== null ? principal + interestPreview : null;
   const recheckLoanApplication = async (key: string) => {
     const operationGeneration = sessionGeneration;
@@ -225,6 +225,10 @@ export default function LoansPage() {
     }
     if (!principalWithinPlan || !durationMatchesPlan) {
       setMessage('Enter an amount within the plan limits and choose an available term.');
+      return;
+    }
+    if (selectedRate === null || selectedRate < 0) {
+      setMessage('Current loan interest terms could not be confirmed. Refresh the loan catalog.');
       return;
     }
     if (!collateral.trim() || !collateralImg.trim()) {
@@ -342,10 +346,17 @@ export default function LoansPage() {
     }
   };
 
+  const selectedRepaymentLoan = activeLoans.find((loan) => String(loan.id) === repaymentLoanId);
+  const selectedRepaymentOutstanding = selectedRepaymentLoan
+    ? decimalNonNegativeDifference(selectedRepaymentLoan.totalRepaymentDecimal ?? selectedRepaymentLoan.totalRepayment, selectedRepaymentLoan.totalRepaidDecimal)
+    : null;
+  const repaymentAmountValid = selectedRepaymentOutstanding !== null
+    && decimalAmountWithinBalance(repaymentAmount.trim(), selectedRepaymentOutstanding);
+
   const repayLoan = async () => {
     const operationGeneration = sessionGeneration;
     if (operationGeneration !== getSessionGeneration()) return;
-    if (!userId || sessionPrincipalId() !== userId || !repaymentLoanId || !decimalAmountWithinBalance(repaymentAmount.trim(), repaymentAmount.trim()) || unknownRepaymentKey || repaying) return;
+    if (!userId || sessionPrincipalId() !== userId || state !== 'LIVE' || !repaymentLoanId || !repaymentAmountValid || unknownRepaymentKey || repaying) return;
     setRepaying(true);
     setMessage(null);
     try {
@@ -450,6 +461,7 @@ export default function LoansPage() {
               repaymentLoanId={repaymentLoanId}
               onRepaymentLoanIdChange={setRepaymentLoanId}
               repaymentAmount={repaymentAmount}
+              repaymentAmountValid={repaymentAmountValid}
               onRepaymentAmountChange={setRepaymentAmount}
               onRepay={repayLoan}
               repaying={repaying}
@@ -563,7 +575,8 @@ function LoanApplicationPanel({
   const withinLimits = Boolean(selectedPlan && decimalLessThanOrEqual(selectedPlan.minAmount, amount.trim())
     && decimalAmountWithinBalance(amount.trim(), selectedPlan.maxAmount));
   const matchesDuration = selectedPlan !== undefined && durationDays !== null && durationDays === Number(selectedPlan.durationDays);
-  const canApply = Boolean(readState === 'LIVE' && userId && selectedPlan && withinLimits && matchesDuration && collateral.trim() && collateralImg.trim());
+  const rate = selectedPlan ? finiteMarketNumber(selectedPlan.interestRate) : null;
+  const canApply = Boolean(readState === 'LIVE' && userId && selectedPlan && withinLimits && matchesDuration && rate !== null && rate >= 0 && collateral.trim() && collateralImg.trim());
   const selectPlan = (planId: string) => {
     onSelectedPlanIdChange(planId);
     const plan = plans.find((item) => String(item.id) === planId);
@@ -632,6 +645,7 @@ function LoanRepaymentCenter({
   repaymentLoanId,
   onRepaymentLoanIdChange,
   repaymentAmount,
+  repaymentAmountValid,
   onRepaymentAmountChange,
   onRepay,
   repaying,
@@ -642,6 +656,7 @@ function LoanRepaymentCenter({
   repaymentLoanId: string | null;
   onRepaymentLoanIdChange: (value: string | null) => void;
   repaymentAmount: string;
+  repaymentAmountValid: boolean;
   onRepaymentAmountChange: (value: string) => void;
   onRepay: () => Promise<void>;
   repaying: boolean;
@@ -658,10 +673,10 @@ function LoanRepaymentCenter({
           {activeLoans.map((loan) => (
             <div key={loanKey(loan)} className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4">
               <div className="flex items-center justify-between gap-3"><p className="font-semibold">Loan repayment</p><StatusBadge state={normalizeLoanState(loan.status)} /></div>
-              <dl className="mt-3 space-y-2 text-sm"><ReviewRow label="Total repayment" value={authoritativeValue(loan.totalRepaymentDecimal ?? loan.totalRepayment)} /><ReviewRow label="Due date" value={<LocalDateTime value={typeof loan.dueDate === 'string' ? loan.dueDate : null} dateStyle="medium" />} /></dl>
+              <dl className="mt-3 space-y-2 text-sm"><ReviewRow label="Total repayment" value={authoritativeValue(loan.totalRepaymentDecimal ?? loan.totalRepayment)} /><ReviewRow label="Outstanding" value={authoritativeValue(decimalNonNegativeDifference(loan.totalRepaymentDecimal ?? loan.totalRepayment, loan.totalRepaidDecimal))} /><ReviewRow label="Due date" value={<LocalDateTime value={typeof loan.dueDate === 'string' ? loan.dueDate : null} dateStyle="medium" />} /></dl>
               <div className="mt-3 flex flex-col gap-2 min-[430px]:flex-row">
                 <input aria-label="Repayment amount" className={`${inputClass} min-w-0`} value={repaymentLoanId === String(loan.id) ? repaymentAmount : ''} onChange={(event) => { onRepaymentLoanIdChange(String(loan.id)); onRepaymentAmountChange(event.target.value); }} inputMode="decimal" placeholder="Payment amount" />
-                <SecondaryButton onClick={() => void onRepay()} disabled={repaying || blocked || repaymentLoanId !== String(loan.id) || !decimalAmountWithinBalance(repaymentAmount.trim(), repaymentAmount.trim())}>{readState !== 'LIVE' ? 'Refresh loan history' : blocked ? 'Recheck prior repayment' : repaying && repaymentLoanId === String(loan.id) ? 'Paying…' : 'Repay'}</SecondaryButton>
+                <SecondaryButton onClick={() => void onRepay()} disabled={repaying || blocked || repaymentLoanId !== String(loan.id) || !repaymentAmountValid}>{readState !== 'LIVE' ? 'Refresh loan history' : blocked ? 'Recheck prior repayment' : repaying && repaymentLoanId === String(loan.id) ? 'Paying…' : 'Repay'}</SecondaryButton>
               </div>
             </div>
           ))}
@@ -686,7 +701,7 @@ function LoanRecordCard({ loan }: { loan: LoanRecord }) {
         <ReviewRow label="Principal" value={`${authoritativeValue(loan.amountDecimal ?? loan.amount)} ${authoritativeValue(loan.currency)}`} stacked />
         <ReviewRow label="Term" value={`${authoritativeValue(loan.durationDays ?? loan.term)} days`} stacked />
         <ReviewRow label="Total repayment" value={`${authoritativeValue(loan.totalRepaymentDecimal ?? loan.totalRepayment)} ${authoritativeValue(loan.currency)}`} stacked />
-        <ReviewRow label="Repaid" value={`${authoritativeValue(loan.totalRepaidDecimal ?? '0')} ${authoritativeValue(loan.currency)}`} stacked />
+        <ReviewRow label="Repaid" value={`${authoritativeValue(loan.totalRepaidDecimal)} ${authoritativeValue(loan.currency)}`} stacked />
         <ReviewRow label="Due date" value={<LocalDateTime value={typeof (loan.dueDate ?? loan.nextRepaymentAt) === 'string' ? String(loan.dueDate ?? loan.nextRepaymentAt) : null} dateStyle="medium" />} stacked />
       </dl>
     </article>

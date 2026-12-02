@@ -2,6 +2,23 @@
 
 Authority: current owner direction, repository instructions and live VM evidence.
 
+## Active product-synergy source continuation — 1–2 Dec 2026
+
+Owner priority: Admin/Public/Backend customer-facing contracts; crypto/selected stocks; source-first concurrent lanes. Avoid repeated full tests until source scope closes.
+
+- [x] Options Global Settings edits duration, payout, per-duration stake minimum/maximum and availability. Backend SQLite configuration remains versioned; Public consumes saved terms and calculates display return exactly.
+- [x] Options configuration updates enter existing durable operator-alert/Socket.IO invalidation path. Admin configuration reads invalidate on remote changes without discarding dirty drafts.
+- [x] Admin Roles editor linked to permission-guarded Nest endpoint and audited, guarded SQLite change with CAS, idempotency and Admin-session revocation. Self-change and last-super-admin demotion blocked. No live role mutation.
+- [x] Admin user entitlement view distinguishes missing Backend access fields from explicit false, including SQLite 0/1; no new entitlement authority invented.
+- [x] Public Wallet conversion Activity displays received quantity and asset from persisted canonical conversion Activity details; no accounting changes.
+- [x] Existing forced WIN/LOSS remains bounded to synthetic provenance; standard customer financial outcomes are not administratively manipulated.
+- [x] OpenAPI and generated shared types regenerated for current new source route/settings contract (exit zero).
+- [x] Graphify DEV and Knowledge MCPC traced source owners; CodeScene review returned 8.28 for operator alert owner; Fallow cannot index uncommitted newly added role method. No graph promotion.
+- [x] Local source checkpoint `e880a42c9277e6a265d1979f3af8059816918800` contains 26 scoped Options/Admin/Public/Backend source, test and generated-contract files; owner-preexisting changes remain unstaged (`NEXI_CURRENT_STATE.md`, architecture document, `index.popsql` deletion, this active queue). Current-source verification: Backend Node 24.22 isolated Jest 865/865 PASS (receipt `/root/.cache/nexi-backend-verify/20261201T163206Z-all`), Admin+Public Node tests 155/155 PASS, Backend/Admin/Public TypeScript PASS, Hey API generated declarations equal OpenAPI, Postman contract subset 1/1 PASS, `git diff --check` PASS. No push, build, deployment, service start, SQLite mutation or authenticated financial/browser acceptance. The old single-process Node 24.21 Jest rollback failure was not reproduced by the approved isolated native-test runner.
+- [ ] After bounded remaining source gaps: consolidated verification, one integration/Git writer, then separately authorized release and authenticated product acceptance.
+- [ ] Still requires live evidence: Options Admin notifications, forced outcome within approved synthetic context, 300% 480-second settlement, historical 1-USDT Public/Admin discrepancy, Spot/Margin/Mining/Loans/Wallet/Convert/Withdrawals, 18 journeys, seven overlays, 113 criteria.
+- [ ] Owner changes to NEXI_CURRENT_STATE.md, architecture file and index.popsql deletion are included in the 2 Dec local checkpoint; source-only authorization remains in force. No financial actions or MOEX campaign.
+
 ## Active source-first checkpoint — 1 Dec 2026
 
 - [x] Canonical framework source checkpoint 71cb2ca extends the prior market-recovery, Admin principal fencing, Public reconnect and contract packages. Previous bd1d0c3 remote alignment is historical; publication and deployment identities must be checked separately.

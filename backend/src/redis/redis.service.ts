@@ -78,6 +78,18 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return (await this.getClient().set(key, owner, 'EX', ttlSeconds, 'NX')) === 'OK';
   }
 
+  async renewLock(key: string, owner: string, ttlSeconds: number): Promise<boolean> {
+    if (!this.isAvailable() || !key || !owner || !Number.isInteger(ttlSeconds) || ttlSeconds <= 0) return false;
+    const renewed = await this.getClient().eval(
+      "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('EXPIRE', KEYS[1], ARGV[2]) else return 0 end",
+      1,
+      key,
+      owner,
+      ttlSeconds,
+    );
+    return renewed === 1;
+  }
+
   async releaseLock(key: string, owner: string): Promise<void> {
     if (!this.isAvailable() || !key || !owner) return;
     await this.getClient().eval(

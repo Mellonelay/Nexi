@@ -36,6 +36,21 @@ function serviceWith(prisma: Record<string, unknown>) {
   );
 }
 
+describe('Authentication event delivery isolation', () => {
+  it('delivers security updates to remaining listeners when one socket subscriber throws', () => {
+    const events = new AuthSecurityEventsService();
+    const observed: AuthSecurityEvent[] = [];
+    events.on(() => { throw new Error('transport unavailable'); });
+    events.on((event) => observed.push(event));
+    const rotated: AuthSecurityEvent = {
+      type: 'REFRESH_ROTATED', occurredAt: new Date(), sessionId: 'old-session',
+      userId: 'user-1', surface: 'PUBLIC',
+    };
+    expect(() => events.emit(rotated)).not.toThrow();
+    expect(observed).toEqual([rotated]);
+  });
+});
+
 describe('B1 durable AuthSession persistence', () => {
   it('creates a hashed, surface-scoped session without persisting raw metadata', async () => {
     const create = jest.fn().mockImplementation(async (data) => ({ id: data.id, ...data }));
@@ -73,13 +88,17 @@ describe('B1 durable AuthSession persistence', () => {
       getAuthSessionByHash: jest.fn().mockResolvedValue(current),
       rotateAuthSession: jest.fn().mockImplementation(async (_id, data) => ({ id: data.id, ...data })),
     };
-    const service = new AuthSessionService(crypto, new AuthSecurityEventsService(), d1 as never);
+    const securityEvents = new AuthSecurityEventsService();
+    const events: AuthSecurityEvent[] = [];
+    securityEvents.on((event) => events.push(event));
+    const service = new AuthSessionService(crypto, securityEvents, d1 as never);
 
     const result = await service.rotate(first.token, 'PUBLIC', new Date('2026-08-01T00:30:00.000Z'));
 
     expect(result.userId).toBe('user-1');
     expect(result.tokenFamilyId).toBe('family-1');
     expect(result.refreshToken).not.toBe(first.token);
+    expect(events).toEqual([expect.objectContaining({ type: 'REFRESH_ROTATED', sessionId: 'session-1', surface: 'PUBLIC' }), expect.objectContaining({ type: 'REFRESH_SUCCEEDED', sessionId: result.sessionId, surface: 'PUBLIC' })]);
     expect(d1.rotateAuthSession).toHaveBeenCalledWith('session-1', expect.objectContaining({ tokenFamilyId: 'family-1', userId: 'user-1', surface: AuthSessionSurface.PUBLIC }), expect.any(String));
   });
 
@@ -90,10 +109,17 @@ describe('B1 durable AuthSession persistence', () => {
       getAuthSessionByHash: jest.fn().mockResolvedValue(activeRecord({ refreshTokenHash: replayed.hash, revokedAt: new Date(), revokeReason: 'ROTATED' })),
       revokeAllAuthSessions: jest.fn().mockResolvedValue(1),
     };
-    const service = serviceWith(d1);
+    const securityEvents = new AuthSecurityEventsService();
+    const events: AuthSecurityEvent[] = [];
+    securityEvents.on((event) => events.push(event));
+    const service = new AuthSessionService(crypto, securityEvents, d1 as never);
 
     await expect(service.rotate(replayed.token, 'PUBLIC')).rejects.toThrow(UnauthorizedException);
     expect(d1.revokeAllAuthSessions).toHaveBeenCalledWith('user-1', AuthSessionSurface.PUBLIC, expect.any(String));
+    expect(events).toEqual([
+      expect.objectContaining({ type: 'REFRESH_REUSE_DETECTED', sessionId: 'session-1', surface: 'PUBLIC' }),
+      expect.objectContaining({ type: 'LOGOUT_ALL', userId: 'user-1', surface: 'PUBLIC', reason: 'REFRESH_REUSE_DETECTED' }),
+    ]);
   });
 
   it('enforces user and surface ownership for idempotent logout', async () => {

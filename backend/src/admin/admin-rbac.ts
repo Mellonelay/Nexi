@@ -39,5 +39,7 @@ export const ADMIN_ROLE_DEFINITIONS: Record<AdminRoleId, { label: string; descri
 export function hasAdminPermission(role: AdminRoleId | null | undefined, permission: AdminPermission): boolean {
   // Persisted role IDs can outlive their definitions during governance changes.
   // Unknown roles must fail closed rather than throwing during authorization.
-  return role ? (ADMIN_ROLE_DEFINITIONS[role]?.permissions.includes(permission) ?? false) : false;
+  return role && Object.prototype.hasOwnProperty.call(ADMIN_ROLE_DEFINITIONS, role)
+    ? ADMIN_ROLE_DEFINITIONS[role].permissions.includes(permission)
+    : false;
 }

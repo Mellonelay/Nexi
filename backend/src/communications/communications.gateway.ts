@@ -48,7 +48,7 @@ export class CommunicationsGateway implements OnGatewayInit, OnModuleInit, OnMod
     this.unsubscribeSecurityEvents = this.securityEvents.on((event) => {
       if (
         event.sessionId &&
-        ['LOGOUT', 'REFRESH_REJECTED', 'REFRESH_REUSE_DETECTED'].includes(event.type)
+        ['LOGOUT', 'REFRESH_ROTATED', 'REFRESH_REJECTED', 'REFRESH_REUSE_DETECTED'].includes(event.type)
       ) {
         this.server?.in(`auth-session:${event.sessionId}`).disconnectSockets(true);
       } else if (event.type === 'LOGOUT_ALL' && event.userId && event.surface) {
@@ -117,6 +117,12 @@ export class CommunicationsGateway implements OnGatewayInit, OnModuleInit, OnMod
 
   async handleConnection(client: Socket) {
     const user = client.data.authenticatedUser as AuthenticatedUser;
+    // The session was checked during namespace authentication, but an open
+    // socket must not retain its rooms after the access token expires.
+    const expiresAt = client.data.accessTokenExpiresAt as number;
+    const expiryTimer = setTimeout(() => client.disconnect(true), Math.max(0, expiresAt * 1000 - Date.now()));
+    expiryTimer.unref?.();
+    client.once('disconnect', () => clearTimeout(expiryTimer));
     if (user.surface) {
       await client.join(`auth-user:${user.surface}:${user.userId}`);
     }
@@ -141,11 +147,14 @@ export class CommunicationsGateway implements OnGatewayInit, OnModuleInit, OnMod
   private async authenticate(client: Socket) {
     const token = client.handshake.auth?.token ?? client.handshake.headers.authorization?.replace(/^Bearer\s+/i, '');
     if (typeof token !== 'string' || !token) throw new UnauthorizedException('WebSocket authentication required');
-    const payload = await this.jwt.verifyAsync<JwtPayload>(token);
+    const payload = await this.jwt.verifyAsync<JwtPayload & { exp?: number }>(token);
+    if (!Number.isSafeInteger(payload.exp) || (payload.exp ?? 0) <= Date.now() / 1000)
+      throw new UnauthorizedException('WebSocket access token has no valid expiry');
     const user = await this.jwtStrategy.validate(payload);
     await this.authorizeCommunicationsUser(user);
     client.data.userId = user.userId;
     client.data.authenticatedUser = user;
+    client.data.accessTokenExpiresAt = payload.exp;
   }
 
   private async authorizeCommunicationsUser(user: AuthenticatedUser) {

@@ -63,6 +63,7 @@ describe('Spot isolated margin authority', () => {
       reserveSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-1' }),
       matchSpotOrder: jest.fn().mockResolvedValue(false),
       getSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-1', status: 'OPEN', filled: '0', price: '100' }),
+      getSpotOrderExecutionPrice: jest.fn(),
       createMarginPosition: jest.fn().mockResolvedValue({ id: 'position-1', status: SpotMarginPositionStatus.PENDING }),
     };
     await expect(new MarginService(d1).openPosition('user-1', { pair: 'BTC/USDT', direction: MarginPositionDirection.SHORT, leverage: 5, collateral: '25', idempotencyKey: 'margin-open-1' })).resolves.toMatchObject({ status: SpotMarginPositionStatus.PENDING });
@@ -73,6 +74,98 @@ describe('Spot isolated margin authority', () => {
       borrow: expect.objectContaining({ asset: 'BTC', amount: '1.25', referenceType: 'SPOT_MARGIN_BORROW' }),
     }));
     expect(d1.createMarginPosition).toHaveBeenCalledWith(expect.objectContaining({ status: SpotMarginPositionStatus.PENDING, entryOrderId: 'entry-order-1' }));
+    expect(d1.getSpotOrderExecutionPrice).not.toHaveBeenCalled();
+  });
+
+  it('does not open a margin position from a FILLED order without executed quantity', async () => {
+    const d1: any = {
+      getActiveMarketPair: jest.fn().mockResolvedValue(pair),
+      getMarginOpeningIntent: jest.fn().mockResolvedValue({ position: null, order: null, borrow: null }),
+      getLiveMarketQuote: jest.fn().mockResolvedValue({ price: '100', state: 'LIVE' }),
+      getSystemConfigValue: jest.fn().mockResolvedValue(null),
+      ensureMarginAccount: jest.fn().mockResolvedValue({ id: 'margin-account-1' }),
+      getAccountForUser: jest.fn().mockResolvedValue({ id: 'margin-usdt' }),
+      reserveSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-empty', price: '100' }),
+      matchSpotOrder: jest.fn().mockResolvedValue(false),
+      getSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-empty', status: 'FILLED', filled: '0', price: '100' }),
+      getSpotOrderExecutionPrice: jest.fn(),
+      createMarginPosition: jest.fn(),
+    };
+    await expect(new MarginService(d1).openPosition('user-1', {
+      pair: 'BTC/USDT', direction: MarginPositionDirection.LONG,
+      leverage: 2, collateral: '50', idempotencyKey: 'margin-entry-empty',
+    })).rejects.toThrow('Margin entry has an invalid executed quantity');
+    expect(d1.createMarginPosition).not.toHaveBeenCalled();
+    expect(d1.getSpotOrderExecutionPrice).not.toHaveBeenCalled();
+  });
+
+  it('rejects a non-finite reported fill before creating the financial position', async () => {
+    const d1: any = {
+      getActiveMarketPair: jest.fn().mockResolvedValue(pair),
+      getMarginOpeningIntent: jest.fn().mockResolvedValue({ position: null, order: null, borrow: null }),
+      getLiveMarketQuote: jest.fn().mockResolvedValue({ price: '100', state: 'LIVE' }),
+      getSystemConfigValue: jest.fn().mockResolvedValue(null),
+      ensureMarginAccount: jest.fn().mockResolvedValue({ id: 'margin-account-1' }),
+      getAccountForUser: jest.fn().mockResolvedValue({ id: 'margin-usdt' }),
+      reserveSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-invalid', price: '100' }),
+      matchSpotOrder: jest.fn().mockResolvedValue(false),
+      getSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-invalid', status: 'PARTIALLY_FILLED', filled: 'NaN', price: '100' }),
+      getSpotOrderExecutionPrice: jest.fn(),
+      createMarginPosition: jest.fn(),
+    };
+    await expect(new MarginService(d1).openPosition('user-1', {
+      pair: 'BTC/USDT', direction: MarginPositionDirection.LONG,
+      leverage: 2, collateral: '50', idempotencyKey: 'margin-entry-invalid',
+    })).rejects.toThrow('Margin entry has an invalid executed quantity');
+    expect(d1.createMarginPosition).not.toHaveBeenCalled();
+  });
+
+  it('uses executed trade VWAP instead of the requested order price when opening a filled margin position', async () => {
+    const d1: any = {
+      getActiveMarketPair: jest.fn().mockResolvedValue(pair),
+      getMarginOpeningIntent: jest.fn().mockResolvedValue({ position: null, order: null, borrow: null }),
+      getLiveMarketQuote: jest.fn().mockResolvedValue({ price: '100', state: 'LIVE' }),
+      getSystemConfigValue: jest.fn().mockResolvedValue(null),
+      ensureMarginAccount: jest.fn().mockResolvedValue({ id: 'margin-account-1' }),
+      getAccountForUser: jest.fn().mockResolvedValue({ id: 'margin-usdt' }),
+      reserveSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-1', price: '100' }),
+      matchSpotOrder: jest.fn().mockResolvedValue(false),
+      getSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-1', status: 'FILLED', filled: '1', price: '100' }),
+      getSpotOrderExecutionPrice: jest.fn().mockResolvedValue('98.75'),
+      createMarginPosition: jest.fn().mockResolvedValue({ id: 'position-1', status: SpotMarginPositionStatus.OPEN }),
+    };
+    await new MarginService(d1).openPosition('user-1', {
+      pair: 'BTC/USDT', direction: MarginPositionDirection.LONG, leverage: 2,
+      collateral: '50', idempotencyKey: 'margin-open-vwap',
+    });
+    expect(d1.getSpotOrderExecutionPrice).toHaveBeenCalledWith('entry-order-1');
+    expect(d1.createMarginPosition).toHaveBeenCalledWith(
+      expect.objectContaining({ entryPrice: '98.75', markPrice: '98.75', status: SpotMarginPositionStatus.OPEN }),
+    );
+  });
+
+  it('uses execution VWAP for a partially filled margin entry without claiming OPEN', async () => {
+    const d1: any = {
+      getActiveMarketPair: jest.fn().mockResolvedValue(pair),
+      getMarginOpeningIntent: jest.fn().mockResolvedValue({ position: null, order: null, borrow: null }),
+      getLiveMarketQuote: jest.fn().mockResolvedValue({ price: '100', state: 'LIVE' }),
+      getSystemConfigValue: jest.fn().mockResolvedValue(null),
+      ensureMarginAccount: jest.fn().mockResolvedValue({ id: 'margin-account-1' }),
+      getAccountForUser: jest.fn().mockResolvedValue({ id: 'margin-usdt' }),
+      reserveSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-partial', price: '100' }),
+      matchSpotOrder: jest.fn().mockResolvedValue(false),
+      getSpotOrder: jest.fn().mockResolvedValue({ id: 'entry-order-partial', status: 'PARTIALLY_FILLED', filled: '0.4', price: '100' }),
+      getSpotOrderExecutionPrice: jest.fn().mockResolvedValue('99.25'),
+      createMarginPosition: jest.fn().mockResolvedValue({ id: 'position-partial', status: SpotMarginPositionStatus.PENDING }),
+    };
+    await new MarginService(d1).openPosition('user-1', {
+      pair: 'BTC/USDT', direction: MarginPositionDirection.LONG, leverage: 2,
+      collateral: '50', idempotencyKey: 'margin-open-partial-vwap',
+    });
+    expect(d1.getSpotOrderExecutionPrice).toHaveBeenCalledWith('entry-order-partial');
+    expect(d1.createMarginPosition).toHaveBeenCalledWith(expect.objectContaining({
+      quantity: '0.4', entryPrice: '99.25', markPrice: '99.25', status: SpotMarginPositionStatus.PENDING,
+    }));
   });
 
   it('does not commit a borrow before the atomic entry reservation', async () => {

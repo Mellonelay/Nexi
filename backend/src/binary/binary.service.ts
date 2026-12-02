@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BinarySide, Gate2BinaryState, Prisma } from '../prisma/d1-client';
 import { D1PrismaService } from '../d1/d1-prisma.service';
@@ -19,6 +19,17 @@ export interface OpenBinaryPositionInput {
 
 @Injectable()
 export class BinaryService {
+  private readonly logger = new Logger(BinaryService.name);
+  private notifyPosition(userId: string, event: string, position: unknown): void {
+    // A Socket.IO transport failure must not turn an already committed
+    // financial operation into an HTTP failure and induce an economic retry.
+    // Authoritative REST readback and the durable event Outbox own recovery.
+    try {
+      this.binaryGateway.emitPositionUpdate(userId, { event, position });
+    } catch (error) {
+      this.logger.warn(`Optional Binary socket notification failed after a durable transition: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
+  }
   constructor(
     private readonly prisma: D1PrismaService,
     private readonly binaryGateway: BinaryGateway,
@@ -56,9 +67,7 @@ export class BinaryService {
     // Reconnecting clients recover the same authoritative state through current positions.
     if (String(raw.state) !== Gate2BinaryState.SETTLEMENT_DELAYED &&
         String(position.state) === Gate2BinaryState.SETTLEMENT_DELAYED)
-      this.binaryGateway.emitPositionUpdate(String(raw.userId), {
-        event: 'binary.position.delayed', position,
-      });
+      this.notifyPosition(String(raw.userId), 'binary.position.delayed', position);
     return { position, delayed: true, reason };
   }
 
@@ -170,7 +179,7 @@ export class BinaryService {
       ? { ...settled, sandboxSimulation: this.buildSandboxSimulation(context.raw, context.sandbox!, context.expiryPrice, true) }
       : settled;
     if (!settled.replayed)
-      this.binaryGateway.emitPositionUpdate(String(context.raw.userId), { event: 'binary.position.settled', position });
+      this.notifyPosition(String(context.raw.userId), 'binary.position.settled', position);
     return {
       position,
       replayed: Boolean(settled.replayed),
@@ -218,13 +227,28 @@ export class BinaryService {
       configurationVersion: input.configurationVersion, idempotencyKey: input.idempotencyKey, correlationId: input.idempotencyKey,
       researchDefault,
     });
-    if (!position.replayed) this.binaryGateway.emitPositionUpdate(userId, { event: 'binary.position.opened', position });
+    if (!position.replayed) this.notifyPosition(userId, 'binary.position.opened', position);
     return position;
   }
 
-  async checkExpiredPositions() {
+  async checkExpiredPositions(ensureLease?: () => Promise<void>) {
     const positions: any[] = await this.d1.listBinaryPositions(undefined, true);
-    return Promise.all(positions.filter((position) => new Date(String(position.expiresAt)).getTime() <= Date.now()).map((position) => this.settlePosition(String(position.id))));
+    const expired = positions.filter((position) => new Date(String(position.expiresAt)).getTime() <= Date.now());
+    const results = [];
+    // Limit simultaneous financial settlement commands and SQLite contention.
+    // Only the existing durable settlement authority may commit an outcome.
+    for (let offset = 0; offset < expired.length; offset += 4) {
+      await ensureLease?.();
+      const batch = expired.slice(offset, offset + 4);
+      // Do not release the scheduler lease while other settlements from a
+      // rejected batch are still executing against the financial database.
+      const settled = await Promise.allSettled(batch.map((position) => this.settlePosition(String(position.id))));
+      for (const item of settled) {
+        if (item.status === 'rejected') throw item.reason;
+        results.push(item.value);
+      }
+    }
+    return results;
   }
 
   async getCurrentPositions(userId: string) {

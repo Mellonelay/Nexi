@@ -9,7 +9,7 @@
 - [Financial invariants and persisted lifecycles](../security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md#persisted-lifecycles-and-reconciliation-anchors) owns economic policy, traceable compensation and authoritative persisted state.
 - [Acceptance tracker](../quality/NEXI_113_ACCEPTANCE_TRACKER_20261101.csv) links each original criterion to its domain, journey and API/evidence locator alongside existing evidence and disposition. [The frozen criteria](../quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md) control wording.
 
-Current source/runtime reconciliation (1 Dec 2026): source base 0dc5b525 is the application revision behind the staged Backend/Admin/Public artifacts; the current Git HEAD adds documentation only. The active staging API readiness readback reports SQLite and Redis ready with SQLite authority. Production-authority cutover and authenticated product acceptance remain separate. Backend alone opens the canonical SQLite file; Public and Admin use the API. For release source synchronization and exact canonical roots, follow the four AGENTS.md files and the current release receipt.
+Release-specific source, artifact and runtime identities are maintained in [NEXI_CURRENT_STATE.md](../../NEXI_CURRENT_STATE.md) and its linked receipt; this architecture document does not duplicate dated release status. The application source revision, current documentation-only Git HEAD, active staging artifacts and production-authority acceptance are separate states. Backend alone opens the canonical SQLite file; Public and Admin use the API. For release source synchronization and exact canonical roots, follow the four AGENTS.md files and the current release receipt.
 
 Market transport boundary: quote and Kline state is persisted through the Backend SQLite path. Market quote/Kline/reference events are published to Valkey channels; best-effort trade/depth events pass through a bounded in-memory queue and may be dropped under saturation. The NestJS gateway forwards channel events through Socket.IO. The Redis Streams adapter is Socket.IO cross-instance transport, not a durable market-event journal. Public reconnect/overflow re-anchors chart state to REST history; exact missed trade/depth replay is not guaranteed. Current dropped-event and MOEX failures are recorded in NEXI_CURRENT_STATE.md and the dated staging receipt.
 
@@ -57,6 +57,22 @@ flowchart TD
  RD --> P
  RD --> A
 ```
+
+## Framework integration and adoption boundaries
+
+These decisions are based on the current source at the reviewed checkout; they describe source integration, not proof that every behavior has passed runtime acceptance.
+
+| Boundary | Current integration | Adoption rule |
+|---|---|---|
+| Next.js Public ↔ NestJS API | Separate Public and API origins; Public owns rendering and browser state, NestJS owns API policy and financial commands. The NestJS Next.js recipe also documents a same-origin rewrite/BFF option. | Keep NEXI's current topology unless observed cookie, deployment or network behavior establishes a concrete benefit from changing it. The recipe is an option, not a monorepo or rewrite requirement. |
+| OpenAPI ↔ Public/Admin | NestJS generates the checked-in OpenAPI snapshot; CI checks snapshot and generated declarations. Hey API currently emits TypeScript declarations into `shared/contracts/generated`; Public and Admin import generated types for selected response models. | This is partial compile-time contract sharing, not a generated SDK, runtime validator or full 280-operation consumer map. Extend types at source-traced callsites; keep NestJS DTO validation authoritative and reconcile decimal strings, authorization, errors, idempotency and state semantics explicitly. |
+| Prisma ↔ SQLite | Prisma 7 and the native SQLite adapter share the Backend's canonical database with the existing IMMEDIATE transaction gateway. The bridge owns the ordered financial commit; current durability settings include WAL and FULL synchronous mode. | Preserve the existing transaction owner and durability profile. Do not switch to NORMAL or replace ordered bridge commands with ORM transactions without measured evidence and equivalence proof. |
+| SQLite jobs ↔ BullMQ | The local async service uses BullMQ Queue/Worker directly; SQLite outbox, Inbox and durable job/workflow records retain accepted work and recovery state. | NestJS's BullMQ module is an optional lifecycle/DI refactor, not a durability feature. Consider it only if it preserves conditional startup, schema checks, SQLite fencing and current recovery behavior. |
+| Valkey ↔ Socket.IO ↔ clients | Redis Streams adapter retains maxLen 10000 for cross-instance transport; buffered connection-state replay is disabled for the shared server because it could restore private rooms before fresh authorization. Public chart recovery re-anchors to REST. | Stream limits and packet recovery do not recover events already dropped by Backend's bounded in-memory market queue. Treat sockets as projections and read REST for authoritative state. |
+| Provider HTTP ↔ NestJS | Provider adapters own external market calls and their current timeout/retry behavior. NestJS documents injectable HTTP and resilience policies. | Consolidate transport policy only for a demonstrated repeated failure mode. Never apply blind retries to financial mutations; preserve intent keys and reconcile uncertain outcomes through authoritative reads. |
+| TanStack Admin ↔ NestJS authorization | TanStack owns operator navigation and query state; NestJS route guards and permission checks own authorization. | Route `beforeLoad` may improve navigation behavior, but it cannot replace or weaken Backend authorization. |
+
+Framework examples and package features are candidates to evaluate against these boundaries, exact installed versions and current source. Installing or adopting a framework wrapper does not by itself establish cross-surface correctness.
 
 ## Canonical producer -> consumer and financial invariant
 1. Public wallet/customer or permissioned Admin submits an immutable intent and explicit original-request identity.

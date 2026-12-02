@@ -14,6 +14,8 @@ function makeGateway() {
     handshake: { auth: { token: 'token' }, headers: {} },
     data: {} as Record<string, unknown>,
     join: jest.fn(async (room: string) => { joins.push(room); }),
+    once: jest.fn(),
+    disconnect: jest.fn(),
   };
   let middleware: ((socket: typeof socket, next: (error?: Error) => void) => void) | undefined;
   const namespace = {
@@ -86,7 +88,7 @@ describe('CommunicationsGateway authenticated rooms', () => {
 
   it('accepts a validated Public user and joins only that user room', async () => {
     const ctx = makeGateway();
-    ctx.jwt.verifyAsync.mockResolvedValue({ sub: 'customer-1', role: Role.USER, surface: 'PUBLIC' });
+    ctx.jwt.verifyAsync.mockResolvedValue({ sub: 'customer-1', role: Role.USER, surface: 'PUBLIC', exp: Math.floor(Date.now() / 1000) + 60 });
     ctx.jwtStrategy.validate.mockResolvedValue({ userId: 'customer-1', role: Role.USER, surface: 'PUBLIC' });
     const next = ctx.authenticate();
 
@@ -97,9 +99,38 @@ describe('CommunicationsGateway authenticated rooms', () => {
     expect(ctx.adminPermissions.hasPermission).not.toHaveBeenCalled();
   });
 
+  it('disconnects a previously authenticated socket when its JWT expires', async () => {
+    jest.useFakeTimers();
+    try {
+      const ctx = makeGateway();
+      const exp = Math.floor(Date.now() / 1000) + 2;
+      ctx.jwt.verifyAsync.mockResolvedValue({ sub: 'customer-1', role: Role.USER, surface: 'PUBLIC', exp });
+      ctx.jwtStrategy.validate.mockResolvedValue({ userId: 'customer-1', role: Role.USER, surface: 'PUBLIC' });
+      const next = ctx.authenticate();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(next).toHaveBeenCalledWith();
+      await ctx.gateway.handleConnection(ctx.socket as never);
+      expect(ctx.socket.disconnect).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(2_100);
+      expect(ctx.socket.disconnect).toHaveBeenCalledWith(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('rejects otherwise valid tokens without an expiry before joining any rooms', async () => {
+    const ctx = makeGateway();
+    ctx.jwt.verifyAsync.mockResolvedValue({ sub: 'customer-1', role: Role.USER, surface: 'PUBLIC' });
+    const next = ctx.authenticate();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(next).toHaveBeenCalledWith(expect.any(Error));
+    expect(ctx.jwtStrategy.validate).not.toHaveBeenCalled();
+    expect(ctx.joins).toEqual([]);
+  });
+
   it('rejects an Admin session without the messages.view permission', async () => {
     const ctx = makeGateway();
-    ctx.jwt.verifyAsync.mockResolvedValue({ sub: 'admin-1', role: Role.ADMIN, surface: 'ADMIN' });
+    ctx.jwt.verifyAsync.mockResolvedValue({ sub: 'admin-1', role: Role.ADMIN, surface: 'ADMIN', exp: Math.floor(Date.now() / 1000) + 60 });
     ctx.jwtStrategy.validate.mockResolvedValue({ userId: 'admin-1', role: Role.ADMIN, surface: 'ADMIN' });
     ctx.adminPermissions.hasPermission.mockResolvedValue(false);
     const next = ctx.authenticate();
@@ -112,7 +143,7 @@ describe('CommunicationsGateway authenticated rooms', () => {
 
   it('lets a permitted Admin join the Messages invalidation room', async () => {
     const ctx = makeGateway();
-    ctx.jwt.verifyAsync.mockResolvedValue({ sub: 'admin-1', role: Role.ADMIN, surface: 'ADMIN' });
+    ctx.jwt.verifyAsync.mockResolvedValue({ sub: 'admin-1', role: Role.ADMIN, surface: 'ADMIN', exp: Math.floor(Date.now() / 1000) + 60 });
     ctx.jwtStrategy.validate.mockResolvedValue({ userId: 'admin-1', role: Role.ADMIN, surface: 'ADMIN' });
     ctx.adminPermissions.hasPermission.mockResolvedValue(true);
     const next = ctx.authenticate();

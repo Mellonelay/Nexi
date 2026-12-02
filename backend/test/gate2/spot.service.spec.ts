@@ -22,6 +22,30 @@ describe('Gate 2 Spot authority', () => {
     return { service: new SpotService(d1, spotGateway as any), d1, spotGateway, order };
   }
 
+  it('returns a durably reserved order even when optional order-book readback fails', async () => {
+    const { service, d1, order } = createService();
+    d1.getSpotOrderBook.mockRejectedValueOnce(new Error('readback unavailable'));
+    await expect(service.placeOrder('user-1', {
+      pair: 'BTC/USDT', side: OrderSide.BUY, type: Gate2SpotOrderType.LIMIT,
+      amount: '2', price: '100', idempotencyKey: 'order-notify-read-failure',
+    })).resolves.toBe(order);
+    expect(d1.reserveSpotOrder).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns a durable cancellation even when the optional socket broadcaster fails', async () => {
+    const { service, d1, spotGateway } = createService();
+    spotGateway.emitOrderBookUpdate.mockImplementationOnce(() => { throw new Error('socket unavailable'); });
+    await expect(service.cancelOrder('user-1', 'order-1')).resolves.toMatchObject({ status: 'CANCELED' });
+    expect(d1.cancelSpotOrder).toHaveBeenCalledTimes(1);
+  });
+
+  it('completes durable Spot matching even when optional order-book broadcast fails', async () => {
+    const { service, d1 } = createService();
+    d1.getSpotOrderBook.mockRejectedValueOnce(new Error('socket readback unavailable'));
+    await expect(service.matchOrders('BTC/USDT')).resolves.toBeUndefined();
+    expect(d1.matchSpotOrder).toHaveBeenCalledWith({ pair: 'BTCUSDT' });
+  });
+
   it('sends exact buy reserve terms to the D1 command boundary', async () => {
     const { service, d1 } = createService();
     await service.placeOrder('user-1', { pair: 'BTC/USDT', side: OrderSide.BUY, type: Gate2SpotOrderType.LIMIT, amount: '2', price: '100', idempotencyKey: 'order-key-1' });

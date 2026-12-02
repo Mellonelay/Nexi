@@ -53,7 +53,7 @@ export class EventsGateway
 
   onModuleInit() {
     this.unsubscribeSecurityEvents = this.securityEvents.on((event) => {
-      if (event.sessionId && ["LOGOUT", "REFRESH_REJECTED", "REFRESH_REUSE_DETECTED"].includes(event.type)) {
+      if (event.sessionId && ["LOGOUT", "REFRESH_ROTATED", "REFRESH_REJECTED", "REFRESH_REUSE_DETECTED"].includes(event.type)) {
         this.server?.in("auth-session:" + event.sessionId).disconnectSockets(true);
       } else if (event.type === "LOGOUT_ALL" && event.surface === "ADMIN" && event.userId) {
         this.server?.in("auth-user:ADMIN:" + event.userId).disconnectSockets(true);

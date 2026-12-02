@@ -77,6 +77,59 @@ describe("D1FinancialCommandGateway", () => {
     delete process.env.D1_RUNTIME_ENABLED;
   });
 
+  describe('generic Ledger original-intent replay', () => {
+    const command = {
+      accountId: 'account-1', asset: 'USDT', amount: '1.2500',
+      referenceType: 'AFFILIATE_REWARD', referenceId: 'referred-user',
+      idempotencyKey: 'reward:first-deposit:referred-user',
+    };
+    const original = {
+      accountId: 'account-1', asset: 'USDT', amount: '1.25',
+      kind: 'CREDIT', referenceType: 'AFFILIATE_REWARD',
+      referenceId: 'referred-user',
+    };
+
+    function replayBridge(posting: Record<string, unknown> | null) {
+      return createBridge({
+        select: jest.fn(async (sql: string) => {
+          if (sql.includes('FROM "LedgerIdempotency"'))
+            return { results: [{ id: 'idem-1', operation: 'CREDIT', accountId: 'account-1', debitPostingId: 'posting-1' }] };
+          if (sql.includes('FROM "LedgerPosting"'))
+            return { results: posting ? [posting] : [] };
+          if (sql.includes('FROM "LedgerAccount"'))
+            return { results: [account] };
+          return { results: [] };
+        }),
+      });
+    }
+
+    it('replays a matching original decimal amount without another financial write', async () => {
+      const bridge = replayBridge(original);
+      await expect(new D1FinancialCommandGateway(bridge).credit(command))
+        .resolves.toMatchObject({ postingId: 'posting-1', replayed: true });
+      expect(bridge.batch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { amount: '2.50' },
+      { asset: 'BTC' },
+      { referenceId: 'different-customer' },
+      { referenceType: 'OTHER_REWARD' },
+    ])('rejects changed original terms on replay: %j', async (changed) => {
+      const bridge = replayBridge(original);
+      await expect(new D1FinancialCommandGateway(bridge).credit({ ...command, ...changed }))
+        .rejects.toThrow('Idempotency key belongs to different ledger terms');
+      expect(bridge.batch).not.toHaveBeenCalled();
+    });
+
+    it('does not claim a successful replay without the original persisted posting', async () => {
+      const bridge = replayBridge(null);
+      await expect(new D1FinancialCommandGateway(bridge).credit(command))
+        .rejects.toThrow('Idempotency key belongs to different ledger terms');
+      expect(bridge.batch).not.toHaveBeenCalled();
+    });
+  });
+
   describe("public market pair query validation", () => {
     it.each([undefined, "", "   "])(
       "rejects missing/empty active pair %s without hitting SQLite",

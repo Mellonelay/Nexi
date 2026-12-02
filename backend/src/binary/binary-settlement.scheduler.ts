@@ -31,9 +31,25 @@ export class BinarySettlementScheduler {
     if (!(await this.redis.tryAcquireLock(lockKey, owner, 9))) {
       return { skipped: true, reason: 'scheduler-lock-unavailable' };
     }
+    let leaseLost = false;
+    const renew = async () => {
+      if (leaseLost || !(await this.redis!.renewLock(lockKey, owner, 9))) {
+        leaseLost = true;
+        throw new Error('Binary settlement distributed lease lost');
+      }
+    };
+    // Heartbeat while a financial settlement batch is running; renew again
+    // before admitting the next batch. Redis renews only the matching owner.
+    let heartbeatRunning: Promise<void> | null = null;
+    const heartbeat = setInterval(() => {
+      if (heartbeatRunning) return;
+      heartbeatRunning = renew().catch(() => { leaseLost = true; }).finally(() => { heartbeatRunning = null; });
+    }, 3_000);
+    heartbeat.unref?.();
     try {
       const startedAt = Date.now();
-      const settled = await this.binary.checkExpiredPositions();
+      const settled = await this.binary.checkExpiredPositions(renew);
+      if (leaseLost) throw new Error('Binary settlement distributed lease lost');
       Sentry.metrics.count('nexi.binary.settlements.processed', settled.length);
       Sentry.metrics.distribution(
         'nexi.scheduler.duration',
@@ -45,6 +61,8 @@ export class BinarySettlementScheduler {
       );
       return { processed: settled.length };
     } finally {
+      clearInterval(heartbeat);
+      if (heartbeatRunning) await heartbeatRunning;
       await this.redis.releaseLock(lockKey, owner);
     }
   }

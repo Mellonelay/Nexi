@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   binaryOrderReady,
+  decimalNonNegativeDifference,
   canTransitionBinary,
   canTransitionSpot,
   normalizeBinaryPositionState,
@@ -46,4 +47,18 @@ test('binary orders require authoritative price, payout, duration and configured
   assert.equal(binaryOrderReady({ authenticated: false, backendConfigured: true, amount: 10, currentPrice: 20, durationEnabled: true, payoutRate: 0.8 }), false);
   assert.equal(binaryOrderReady({ authenticated: true, backendConfigured: true, amount: 4, currentPrice: 20, durationEnabled: true, payoutRate: 0.8, minimumAmount: 5 }), false);
   assert.equal(binaryOrderReady({ authenticated: true, backendConfigured: true, amount: 21, currentPrice: 20, durationEnabled: true, payoutRate: 0.8, maximumAmount: 20 }), false);
+});
+
+test('loan repayment remainder uses exact decimals without floating point rounding', () => {
+  assert.equal(decimalNonNegativeDifference('1000.000000000000000009', '999.999999999999999999'), '0.00000000000000001');
+  assert.equal(decimalNonNegativeDifference('10.50', '2.25'), '8.25');
+  assert.equal(decimalNonNegativeDifference('100.000000001', '99.999999999'), '0.000000002');
+  assert.equal(decimalNonNegativeDifference('1', '1'), '0');
+  assert.equal(decimalNonNegativeDifference('0.000000000000000001', '0.000000000000000000'), '0.000000000000000001');
+  assert.equal(decimalNonNegativeDifference('1', '2'), null);
+  assert.equal(decimalNonNegativeDifference('unknown', '0'), null);
+  // Missing authoritative paid amount must disable repayment instead of
+  // silently treating a potentially repaid loan as never paid.
+  assert.equal(decimalNonNegativeDifference('100', null), null);
+  assert.equal(decimalNonNegativeDifference('100', undefined), null);
 });

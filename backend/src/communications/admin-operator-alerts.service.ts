@@ -135,7 +135,8 @@ export class AdminOperatorAlertsService {
   private async permissions(userId: string): Promise<string[]> {
     const row = await this.prisma.adminRoleAssignment.findUnique({ where: { userId }, select: { roleId: true } });
     // Unknown or retired role identifiers cannot authorize alert disclosure.
-    const role = row ? ADMIN_ROLE_DEFINITIONS[row.roleId] : undefined;
+    const role = row && Object.prototype.hasOwnProperty.call(ADMIN_ROLE_DEFINITIONS, row.roleId)
+      ? ADMIN_ROLE_DEFINITIONS[row.roleId] : undefined;
     return role ? role.permissions.filter((permission) =>
       ["users.view","kyc.view","deposits.view","withdrawals.view","binary.view","spot.view","mining.view","loans.view","ledger.view","overview.view"].includes(permission)) : [];
   }

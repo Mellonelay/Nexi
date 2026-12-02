@@ -30,6 +30,68 @@ describe('Gate 2 Binary authority', () => {
     return { service, d1, position };
   }
 
+  it('limits expired-position settlement concurrency to four durable operations', async () => {
+    const { service, d1 } = createService();
+    const expired = new Date(Date.now() - 60_000).toISOString();
+    d1.listBinaryPositions = jest.fn().mockResolvedValue(
+      Array.from({ length: 11 }, (_, index) => ({ id: `expired-${index}`, expiresAt: expired })),
+    );
+    let active = 0;
+    let maximumActive = 0;
+    jest.spyOn(service, 'settlePosition').mockImplementation(async (id) => {
+      active += 1;
+      maximumActive = Math.max(maximumActive, active);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      active -= 1;
+      return { id } as never;
+    });
+    const settled = await service.checkExpiredPositions();
+    expect(settled).toHaveLength(11);
+    expect(maximumActive).toBe(4);
+    expect(d1.listBinaryPositions).toHaveBeenCalledWith(undefined, true);
+  });
+
+  it('waits for all in-flight settlement attempts in a failed batch before rejecting', async () => {
+    const { service, d1 } = createService();
+    const expired = new Date(Date.now() - 60_000).toISOString();
+    d1.listBinaryPositions = jest.fn().mockResolvedValue(
+      Array.from({ length: 4 }, (_, index) => ({ id: `expired-${index}`, expiresAt: expired })),
+    );
+    let inFlight = 0;
+    jest.spyOn(service, 'settlePosition').mockImplementation(async (id) => {
+      inFlight += 1;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      inFlight -= 1;
+      if (id === 'expired-0') throw new Error('settlement provider unavailable');
+      return { id } as never;
+    });
+    await expect(service.checkExpiredPositions()).rejects.toThrow('settlement provider unavailable');
+    expect(inFlight).toBe(0);
+    expect(service.settlePosition).toHaveBeenCalledTimes(4);
+  });
+
+  it('does not admit any settlement command when the distributed lease check rejects', async () => {
+    const { service, d1 } = createService();
+    d1.listBinaryPositions = jest.fn().mockResolvedValue([{ id: 'expired-1', expiresAt: new Date(Date.now() - 1_000).toISOString() }]);
+    const settle = jest.spyOn(service, 'settlePosition');
+    const ensureLease = jest.fn().mockRejectedValue(new Error('distributed lease lost'));
+    await expect(service.checkExpiredPositions(ensureLease)).rejects.toThrow('distributed lease lost');
+    expect(settle).not.toHaveBeenCalled();
+  });
+
+  it('returns a committed position when optional Socket.IO notification throws', async () => {
+    const { service, d1 } = createService();
+    const gateway = (service as any).binaryGateway;
+    gateway.emitPositionUpdate.mockImplementationOnce(() => { throw new Error('transport closed'); });
+    const committed = await service.openPosition('user-1', {
+      pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30,
+      configurationVersion: 7, idempotencyKey: 'binary-notify-failure',
+    });
+    expect(committed).toMatchObject({ id: 'position-1' });
+    expect(d1.openBinaryPosition).toHaveBeenCalledTimes(1);
+    expect(gateway.emitPositionUpdate).toHaveBeenCalledTimes(1);
+  });
+
   it('exposes crypto and canonical non-crypto configurations in production while preserving D1 terms', async () => {
     const { service, d1 } = createService();
     const configurations = [420, 30, 280, 60, 180].map((durationSeconds, index) => ({

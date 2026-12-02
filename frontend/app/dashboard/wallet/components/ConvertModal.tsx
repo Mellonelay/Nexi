@@ -6,9 +6,10 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../../lib/api';
 import { sessionPrincipalId } from '../../../lib/wallet-auth';
+import { getSessionGeneration } from '../../../lib/auth-session';
 import { getIntentKey, type PendingIntentKey } from '../../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../../lib/pending-economic-intent';
-import { decimalAmountWithinBalance } from '../../../lib/trading-states';
+import { decimalAmountWithinBalance, decimalLessThanOrEqual } from '../../../lib/trading-states';
 
 interface ConvertModalProps {
   isOpen: boolean;
@@ -61,6 +62,14 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
   useEffect(() => {
     const restore = () => {
       const principal = sessionPrincipalId();
+      // A quote belongs to the principal and session that requested it.
+      pendingQuoteIntent.current = null;
+      // Previous session requests cannot retain this principal's submission lock.
+      submissionLock.current = false;
+      setBusy(false);
+      setQuote(null);
+      setAmount('');
+      setFeedback(null);
       const stored = principal ? readPendingEconomicIntent('conversion', principal) : null;
       pendingAcceptIntent.current = stored?.intent ?? null;
       pendingAcceptedQuoteId.current = stored?.context.quoteId ?? null;
@@ -68,8 +77,14 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
       setUnknownAcceptKey(stored?.intent.key ?? null);
     };
     restore();
-    window.addEventListener('nexi:wallet-session', restore);
-    return () => window.removeEventListener('nexi:wallet-session', restore);
+    const onSessionChange = (event: Event) => {
+      const kind = (event as CustomEvent<string>).detail;
+      // Refresh and profile updates preserve the same principal and login
+      // generation. Invalidate a quote only when the login identity changes.
+      if (kind === 'login' || kind === 'logout') restore();
+    };
+    window.addEventListener('nexi:wallet-session', onSessionChange);
+    return () => window.removeEventListener('nexi:wallet-session', onSessionChange);
   }, []);
 
   useEffect(() => {
@@ -102,6 +117,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
 
   const recheckUnknownConversion = async (key: string) => {
     const principal = sessionPrincipalId();
+    const generation = getSessionGeneration();
     const quoteId = pendingAcceptedQuoteId.current;
     if (!principal || principal !== pendingPrincipal.current || !quoteId || pendingAcceptIntent.current?.key !== key) {
       setFeedback('Verify the original wallet session before checking this conversion.');
@@ -113,7 +129,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
         type?: string; status?: string; idempotencyKey?: string; referenceId?: string; ledgerCorrelationId?: string;
         details?: string; relatedLedgerPostings?: Array<{ id?: string; kind?: string; referenceId?: string; correlationId?: string }>;
       }> }>('/wallet/activity', { params: { limit: 1, type: 'CONVERSION', status: 'COMPLETED', referenceId: quoteId, correlationId } });
-      if (sessionPrincipalId() !== principal || pendingAcceptIntent.current?.key !== key) return;
+      if (getSessionGeneration() !== generation || sessionPrincipalId() !== principal || pendingAcceptIntent.current?.key !== key) return;
       const confirmed = Array.isArray(response.data?.activities) && response.data.activities.some((item) => {
         if (item?.type !== 'CONVERSION' || item.status !== 'COMPLETED'
           || item.idempotencyKey !== key || item.referenceId !== quoteId
@@ -147,7 +163,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
       setFeedback('Your conversion is confirmed.');
       try { await onCompleted?.(); } catch { toast.warning('Conversion confirmed, but Wallet refresh failed.'); }
     } catch {
-      if (sessionPrincipalId() === principal && pendingAcceptIntent.current?.key === key)
+      if (getSessionGeneration() === generation && sessionPrincipalId() === principal && pendingAcceptIntent.current?.key === key)
         setFeedback('Conversion activity could not be checked. The original acceptance remains unresolved.');
     }
   };
@@ -169,6 +185,9 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
         : `Available Funding balance is ${fundingAvailable} ${fromAsset}. Transfer funds from Spot to Funding before requesting this conversion.`);
       return;
     }
+    const quotePrincipal = sessionPrincipalId();
+    const quoteGeneration = getSessionGeneration();
+    if (!quotePrincipal) { setFeedback('Verify your wallet session before requesting a conversion quote.'); return; }
     const intent = getIntentKey(pendingQuoteIntent.current, JSON.stringify([fromAsset, toAsset, amount]), 'conversion-quote');
     pendingQuoteIntent.current = intent;
     submissionLock.current = true;
@@ -176,15 +195,39 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
     setFeedback(null);
     try {
       const response = await api.post<{ quote: Quote }>('/financial/conversion/quote', { fromAsset, toAsset, amount, quoteKey: intent.key });
-      setQuote(response.data.quote);
+      if (getSessionGeneration() !== quoteGeneration || sessionPrincipalId() !== quotePrincipal) return;
+      const received = response.data?.quote;
+      if (!received || typeof received.id !== 'string' || !received.id.trim()
+        || received.fromAsset !== fromAsset || received.toAsset !== toAsset
+        || !decimalAmountWithinBalance(received.inputAmount, received.inputAmount)
+        || !decimalLessThanOrEqual(received.inputAmount, amount.trim())
+        || !decimalLessThanOrEqual(amount.trim(), received.inputAmount)
+        || !decimalAmountWithinBalance(received.outputAmount, received.outputAmount)
+        || !decimalAmountWithinBalance(received.rate, received.rate)
+        || !Number.isFinite(Date.parse(received.expiresAt))) {
+        setFeedback('The conversion quote response is invalid. Recheck the original quote before requesting another.');
+        return;
+      }
+      if (Date.parse(received.expiresAt) <= Date.now()) {
+        // The persisted quote key resolves to this same expired receipt on
+        // retries. A new non-economic quote needs a new key; acceptance keys
+        // and unresolved economic intents remain untouched.
+        pendingQuoteIntent.current = null;
+        setFeedback('The conversion quote expired. Request a fresh quote.');
+        return;
+      }
+      setQuote(received);
       setNow(Date.now());
     } catch (error) {
+      if (getSessionGeneration() !== quoteGeneration || sessionPrincipalId() !== quotePrincipal) return;
       const message = conversionFailureMessage(error, 'quote');
       setFeedback(message);
       toast.error(message);
     } finally {
-      submissionLock.current = false;
-      setBusy(false);
+      if (getSessionGeneration() === quoteGeneration && sessionPrincipalId() === quotePrincipal) {
+        submissionLock.current = false;
+        setBusy(false);
+      }
     }
   };
 
@@ -195,6 +238,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
       return;
     }
     const principal = sessionPrincipalId();
+    const acceptGeneration = getSessionGeneration();
     if (!principal) { setFeedback('Verify your wallet session before accepting the quote.'); return; }
     const intent = getIntentKey(pendingAcceptIntent.current, `${principal}:${quote.id}`, 'conversion-accept');
     if (!persistPendingEconomicIntent('conversion', { principal, intent, context: { quoteId: quote.id } })) {
@@ -210,7 +254,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
     setFeedback(null);
     try {
       const accepted = await api.post<{ quote?: { id?: string; acceptanceKey?: string; state?: string } }>('/financial/conversion/accept', { quoteId: quote.id, acceptanceKey: intent.key });
-      if (sessionPrincipalId() !== principal) return;
+      if (getSessionGeneration() !== acceptGeneration || sessionPrincipalId() !== principal) return;
       if (accepted.data?.quote?.id !== quote.id || accepted.data?.quote?.acceptanceKey !== intent.key || accepted.data?.quote?.state !== 'ACCEPTED') {
         setUnknownAcceptKey(intent.key);
         setFeedback('Conversion response did not confirm the original acceptance. Recheck durable activity before another conversion.');
@@ -235,7 +279,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
         toast.warning('Conversion completed, but Wallet could not refresh. Reload balances and activity before starting another conversion.');
       }
     } catch (error) {
-      if (sessionPrincipalId() !== principal) return;
+      if (getSessionGeneration() !== acceptGeneration || sessionPrincipalId() !== principal) return;
       const status = (error as { response?: { status?: number } } | null)?.response?.status;
       if ([400, 401, 403, 404, 422].includes(status ?? -1)) {
         if (!clearPendingEconomicIntent('conversion', principal, intent.key)) {
@@ -255,8 +299,10 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
         void recheckUnknownConversion(intent.key);
       }
     } finally {
-      submissionLock.current = false;
-      setBusy(false);
+      if (getSessionGeneration() === acceptGeneration && sessionPrincipalId() === principal) {
+        submissionLock.current = false;
+        setBusy(false);
+      }
     }
   };
 
@@ -280,10 +326,10 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
         {loadingPairs && <p role="status" className="text-sm text-[#C3BBD0]">Loading eligible conversion pairs…</p>}
         {eligibilityStatus === 'ERROR' && <div role="alert" className="space-y-2 text-sm text-amber-100"><p>Eligible conversion pairs could not be loaded. No quote has been requested.</p><button type="button" onClick={onRetryEligibility} className="min-h-11 rounded-lg border border-amber-200/25 px-3 font-semibold">Retry pair list</button></div>}
         {eligibilityStatus === 'READY' && eligiblePairs.length === 0 && <p role="status" className="text-sm text-amber-200">No eligible conversion pairs are available right now.</p>}
-        <label className="block text-xs text-[#C3BBD0]">From<select className="nexi-input mt-1 w-full" value={fromAsset} onChange={(event) => { const next = event.target.value; setFromAsset(next); setToAsset(eligiblePairs.find((pair) => pair.from === next)?.to ?? ''); }} disabled={loadingPairs || eligibilityStatus !== 'READY' || !eligibleFrom.length}>{eligibleFrom.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
-        <label className="block text-xs text-[#C3BBD0]">To<select className="nexi-input mt-1 w-full" value={toAsset} onChange={(event) => setToAsset(event.target.value)} disabled={loadingPairs || eligibilityStatus !== 'READY' || !eligibleTargets.length}>{eligibleTargets.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
+        <label className="block text-xs text-[#C3BBD0]">From<select className="nexi-input mt-1 w-full" value={fromAsset} onChange={(event) => { const next = event.target.value; setFromAsset(next); setToAsset(eligiblePairs.find((pair) => pair.from === next)?.to ?? ''); }} disabled={busy || loadingPairs || eligibilityStatus !== 'READY' || !eligibleFrom.length}>{eligibleFrom.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
+        <label className="block text-xs text-[#C3BBD0]">To<select className="nexi-input mt-1 w-full" value={toAsset} onChange={(event) => setToAsset(event.target.value)} disabled={busy || loadingPairs || eligibilityStatus !== 'READY' || !eligibleTargets.length}>{eligibleTargets.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
         <p className="text-xs text-[#C3BBD0]" role="status">Funding available: {walletReadState === 'LIVE' ? `${fundingAvailable} ${fromAsset || '—'}` : 'Unavailable'}. Conversion uses your Funding balance. Transfer Spot funds to Funding first.</p>
-        <label className="block text-xs text-[#C3BBD0]">Amount<input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} required /></label>
+        <label className="block text-xs text-[#C3BBD0]">Amount<input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy} required /></label>
         <button type="submit" disabled={busy || Boolean(unknownAcceptKey) || eligibilityStatus !== 'READY' || !fundingSufficient || !fromAsset || !toAsset || fromAsset === toAsset || !eligiblePairs.some((pair) => pair.from === fromAsset && pair.to === toAsset)} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Quoting…' : 'Get quote'}</button>
       </form>}
     </section>

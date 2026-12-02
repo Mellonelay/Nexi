@@ -1,3 +1,22 @@
+// Compare canonical decimal market prices without collapsing distinct values
+// through IEEE-754 Number conversion. Scientific notation remains a fallback
+// for legacy reference feeds until normalized at their provider boundary.
+export function compareMarketPrices(left: string, right: string): number {
+  const parse = (value: string): [string, string] | null => {
+    const parts = /^(\d+)(?:\.(\d+))?$/.exec(value.trim());
+    return parts ? [parts[1].replace(/^0+(?=\d)/, ''), (parts[2] ?? '').replace(/0+$/, '')] : null;
+  };
+  const a = parse(left);
+  const b = parse(right);
+  if (!a || !b) return Math.sign(Number(left) - Number(right));
+  if (a[0].length !== b[0].length) return a[0].length < b[0].length ? -1 : 1;
+  if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+  const scale = Math.max(a[1].length, b[1].length);
+  const af = a[1].padEnd(scale, '0');
+  const bf = b[1].padEnd(scale, '0');
+  return af === bf ? 0 : af < bf ? -1 : 1;
+}
+
 export type MarketDataStatus = 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'DISABLED' | 'LOADING' | 'ERROR' | 'CONNECTION_LOST' | 'CLOSED';
 export type MarketDisplayStatus = 'Live' | 'Error' | 'Closed';
 

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from '../prisma/d1-client';
 import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
 import { assertNonNegativeDecimal, assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
@@ -18,6 +18,7 @@ export interface PlaceSpotOrderInput {
 @Injectable()
 export class SpotService {
   private readonly defaultFeeRate = new Prisma.Decimal('0.001');
+  private readonly logger = new Logger(SpotService.name);
 
   constructor(
     private readonly d1: D1FinancialCommandGateway,
@@ -200,7 +201,14 @@ export class SpotService {
   }
 
   private async broadcastOrderBook(pair: string): Promise<void> {
-    this.spotGateway.emitOrderBookUpdate(pair, await this.d1.getSpotOrderBook(pair));
+    // A failed optional readback or socket broadcast cannot turn a committed
+    // order, cancellation, or match into a failed economic HTTP operation.
+    try {
+      this.spotGateway.emitOrderBookUpdate(pair, await this.d1.getSpotOrderBook(pair));
+    } catch (error) {
+      this.logger.warn('Optional Spot order-book broadcast failed after a durable command: ' +
+        (error instanceof Error ? error.message : 'unknown error'));
+    }
   }
 
   private assertIdempotencyKey(key: string): void {

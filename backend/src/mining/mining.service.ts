@@ -21,6 +21,8 @@ export class MiningService {
     // The SQLite financial gateway has already committed the event to its
     // durable Outbox. This legacy best-effort notification cannot reverse
     // a completed mining accrual, redemption, or cancellation.
+    // Callers intentionally do not await Pub/Sub after the economic commit:
+    // a delayed Valkey response must not delay the authoritative result.
     if (!this.redis?.isAvailable()) return;
     try {
       await this.redis.publish('nexi:b7:mining', JSON.stringify({ type, referenceId, occurredAt: new Date().toISOString(), payload }));
@@ -166,7 +168,7 @@ export class MiningService {
     if (this.alreadyRewardedToday(subscription.lastRewardPaid))
       return { ...subscription, replayed: true };
     const result = await d1.accrueMiningReward(subscriptionId);
-    if (!result.replayed) await this.publish('MINING_REWARD_POSTED', subscriptionId, {});
+    if (!result.replayed) void this.publish('MINING_REWARD_POSTED', subscriptionId, {});
     return result;
   }
 
@@ -177,14 +179,14 @@ export class MiningService {
     if (!subscription) throw new NotFoundException('Mining subscription not found');
     if (!matured && subscription.endDate && new Date(String(subscription.endDate)) > new Date()) throw new BadRequestException('Mining subscription has not matured');
     const result = await d1.releaseMiningSubscription(subscriptionId, String(subscription.userId), idempotencyKey?.trim() || `redeem:${subscriptionId}`, 'COMPLETED');
-    if (!result.replayed) await this.publish('MINING_REDEEMED', subscriptionId, {});
+    if (!result.replayed) void this.publish('MINING_REDEEMED', subscriptionId, {});
     return result;
   }
 
   async cancel(userId: string, subscriptionId: string, idempotencyKey?: string) {
     const d1 = this.requireD1FinancialAuthority();
     const result = await d1.releaseMiningSubscription(subscriptionId, userId, idempotencyKey?.trim() || `cancel:${subscriptionId}`, 'CANCELLED');
-    if (!result.replayed) await this.publish('MINING_CANCELLED', subscriptionId, {});
+    if (!result.replayed) void this.publish('MINING_CANCELLED', subscriptionId, {});
     return result;
   }
 

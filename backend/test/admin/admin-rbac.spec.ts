@@ -12,6 +12,9 @@ describe('Admin role authority', () => {
     }
     expect(hasAdminPermission(undefined, 'audit.view')).toBe(false);
     expect(hasAdminPermission('retired_unknown_role' as AdminRoleId, 'audit.view')).toBe(false);
+    for (const inherited of ['constructor', 'toString', '__proto__']) {
+      expect(hasAdminPermission(inherited as AdminRoleId, 'audit.view')).toBe(false);
+    }
   });
 
   it('does not grant mutation permissions to read-only operators', () => {

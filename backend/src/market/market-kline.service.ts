@@ -138,11 +138,13 @@ export class MarketKlineService {
             existing.interval,
             existing.openTime,
             existing.closeTime,
+            existing.observedAt,
           );
           const incomingFinal = this.isFinal(
             normalized.interval,
             normalized.openTime,
             normalized.closeTime,
+            normalized.observedAt,
           );
           const sameCandleValues =
             existing.closeTime?.getTime() === normalized.closeTime?.getTime() &&
@@ -158,7 +160,9 @@ export class MarketKlineService {
           if (
             incomingRank < existingRank ||
             (existingFinal && !incomingFinal) ||
-            (incomingRank === existingRank &&
+            // A closed provider bar supersedes its provisional row even if
+            // the earlier in-flight update arrived with a later timestamp.
+            (incomingRank === existingRank && (existingFinal || !incomingFinal) &&
               (existing.observedAt.getTime() > normalized.observedAt.getTime() ||
                 (sameObservedAt && sameCandleValues)))
           )
@@ -431,8 +435,11 @@ export class MarketKlineService {
     interval: string,
     openTime: Date,
     closeTime: Date | null,
+    observedAt: Date,
   ): boolean {
-    if (!closeTime) return false;
+    // Knowing a scheduled close timestamp does not mean a candle is final.
+    if (!closeTime || !Number.isFinite(observedAt.getTime()) ||
+        observedAt.getTime() < closeTime.getTime()) return false;
     const match = /^(\d+)([smhdwM])$/.exec(interval);
     if (!match) return false;
     const amount = Number(match[1]);
@@ -494,7 +501,7 @@ export class MarketKlineService {
       observedAt: row.observedAt.toISOString(),
       receivedAt: row.receivedAt.toISOString(),
       sequence: row.receivedAt?.getTime?.() ?? row.observedAt.getTime(),
-      isFinal: this.isFinal(row.interval, row.openTime, row.closeTime),
+      isFinal: this.isFinal(row.interval, row.openTime, row.closeTime, row.observedAt),
     };
   }
 }

@@ -109,6 +109,12 @@ export class LoanService {
     const interestRate = new Prisma.Decimal(String(plan.interestRate));
     const minAmount = new Prisma.Decimal(String(plan.minAmount));
     const maxAmount = new Prisma.Decimal(String(plan.maxAmount));
+    // Active plan rows are trusted configuration, not an exemption from the
+    // financial invariant: corrupted/legacy terms cannot mint invalid debt.
+    if (!interestRate.isFinite() || interestRate.isNegative() ||
+        !minAmount.isFinite() || minAmount.isNegative() ||
+        !maxAmount.isFinite() || !maxAmount.gt(minAmount))
+      throw new BadRequestException("Loan plan financial terms are invalid");
     if (amount.lt(minAmount) || amount.gt(maxAmount))
       throw new BadRequestException("Amount is outside loan plan limits");
     const total = amount.add(amount.mul(interestRate));

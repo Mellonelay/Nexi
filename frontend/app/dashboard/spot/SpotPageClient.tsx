@@ -15,7 +15,7 @@ import { useMarketData } from '../../hooks/useMarketData';
 import { useActivePair } from '../../state/ActivePairProvider';
 import { normalizePair } from '../../state/active-instrument';
 import { findAsset } from '../../lib/asset-registry';
-import { type MarketDataStatus } from '../../lib/market-data';
+import { compareMarketPrices, type MarketDataStatus } from '../../lib/market-data';
 import { hasMarketTradeGap, isMarketTradeGapRecovered, marketTradeSequence } from '../../lib/market-stream';
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { readPendingEconomicIntent, persistPendingEconomicIntent, clearPendingEconomicIntent } from '../../lib/pending-economic-intent';
@@ -118,7 +118,7 @@ const finiteRows = (value: unknown): OrderBookRow[] => {
       price: String(rawPrice), amount: String(rawAmount),
     }];
   });
-  return rows.filter((row, index, all) => all.findIndex((candidate) => Number(candidate.price) === Number(row.price)) === index);
+  return rows.filter((row, index, all) => all.findIndex((candidate) => compareMarketPrices(candidate.price, row.price) === 0) === index);
 };
 
 const finiteTrades = (value: unknown): MarketTradeRow[] => {
@@ -322,8 +322,8 @@ function useSpotMarketFeed({
             setBookStatus('UNAVAILABLE'); return;
           }
           if (BigInt(snapshotUpdateId) < lastUpdateId) { setBookStatus('CONNECTION_LOST'); return; }
-          const nextBids = finiteRows(payload.bids).sort((a, b) => Number(b.price) - Number(a.price));
-          const nextAsks = finiteRows(payload.asks).sort((a, b) => Number(a.price) - Number(b.price));
+          const nextBids = finiteRows(payload.bids).sort((a, b) => compareMarketPrices(b.price, a.price));
+          const nextAsks = finiteRows(payload.asks).sort((a, b) => compareMarketPrices(a.price, b.price));
           if (!nextBids.length || !nextAsks.length) { setBookStatus('UNAVAILABLE'); return; }
           lastUpdateId = BigInt(snapshotUpdateId);
           setBids(nextBids); setAsks(nextAsks);
@@ -339,8 +339,8 @@ function useSpotMarketFeed({
       if (!validEvent(event, 'depth') || !/^\d+$/.test(updateIdText)) return;
       const updateId = BigInt(updateIdText);
       if (updateId <= lastUpdateId) return;
-      const nextBids = finiteRows(event.bids).sort((a, b) => Number(b.price) - Number(a.price));
-      const nextAsks = finiteRows(event.asks).sort((a, b) => Number(a.price) - Number(b.price));
+      const nextBids = finiteRows(event.bids).sort((a, b) => compareMarketPrices(b.price, a.price));
+      const nextAsks = finiteRows(event.asks).sort((a, b) => compareMarketPrices(a.price, b.price));
       if (!nextBids.length || !nextAsks.length) return;
       lastUpdateId = updateId; depthRevision++; lastBookAt = Date.now();
       setBids(nextBids); setAsks(nextAsks); setBookStatus('LIVE');

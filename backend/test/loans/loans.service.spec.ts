@@ -59,6 +59,27 @@ describe("LoanService", () => {
     expect(d1.applyLoan).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    { interestRate: '-0.01' },
+    { interestRate: 'NaN' },
+    { minAmount: '-1' },
+    { maxAmount: '0.5' },
+  ])('rejects corrupted financial terms from an otherwise active plan: %j', async (override) => {
+    const d1: any = {
+      getLoanApplication: jest.fn().mockResolvedValue(null),
+      getLoanPlan: jest.fn().mockResolvedValue({
+        id: 'plan-1', isActive: true, currency: 'BTC',
+        durationDays: 30, interestRate: '0.1', minAmount: '1', maxAmount: '100',
+        ...override,
+      }),
+      applyLoan: jest.fn(),
+    };
+    await expect(new LoanService({ isAvailable: () => false } as any, d1)
+      .applyForLoan('user-1', '10', 30, 'doc', 'asset', 'key-safe', 'plan-1'))
+      .rejects.toThrow('Loan plan financial terms are invalid');
+    expect(d1.applyLoan).not.toHaveBeenCalled();
+  });
+
   it("rejects a loan application whose duration differs from the selected plan", async () => {
     const d1: any = {
       getLoanApplication: jest.fn().mockResolvedValue(null),

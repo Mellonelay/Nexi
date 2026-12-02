@@ -34,10 +34,11 @@ export class RedisIoAdapter extends IoAdapter {
   createIOServer(port: number, options?: ServerOptions): any {
     const server = super.createIOServer(port, {
       ...options,
-      connectionStateRecovery: options?.connectionStateRecovery ?? {
-        maxDisconnectionDuration: 120_000,
-        skipMiddlewares: false,
-      },
+      // Private rooms carry account and operator data. Socket.IO restores
+      // missed packets before application connection handlers can revalidate
+      // session revocation or changed permissions. Disable buffered replay;
+      // clients reauthenticate and resnapshot from the authoritative REST API.
+      connectionStateRecovery: undefined,
     });
     if (!this.adapterConstructor) {
       throw new Error('Socket.IO Redis adapter is not connected');
