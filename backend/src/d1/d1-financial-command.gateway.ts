@@ -653,6 +653,10 @@ export class D1FinancialCommandGateway {
           replacement.ipHash,
         ],
       },
+      // The successor INSERT depends on changes() from the preceding
+      // predecessor UPDATE. Guard only *after* that dependent INSERT so the
+      // first session is not left revoked by a silent successor omission.
+      this.rollbackIfNoChanges(replacement.id, "AUTH_SESSION_SUCCESSOR"),
     ]);
     this.requireChanges(result, 0, "D1 auth session rotation");
     this.requireChanges(result, 1, "D1 auth successor creation");
@@ -1050,7 +1054,7 @@ export class D1FinancialCommandGateway {
         },
       }),
     );
-    const result = await this.bridge.batch(statements);
+    const result = await this.batchWithRequiredProjections(statements, debitKey, [6,7,8,9,10,11,12,statements.length - 1]);
     this.requireChanges(result, 2, "D1 conversion debit account transition");
     this.requireChanges(result, 4, "D1 conversion credit account transition");
     this.requireChanges(result, 6, "D1 conversion debit posting");
@@ -2560,7 +2564,7 @@ export class D1FinancialCommandGateway {
     const idem = `mining-reserve:${command.subscriptionId}`;
     const ledgerId = randomUUID();
     const postingId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RESERVE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND NOT EXISTS (SELECT 1 FROM "Activity" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "available"=? AND "locked"=?)
           AND EXISTS (SELECT 1 FROM "MiningPlan" WHERE "id"=? AND "isActive"=1 AND "currency"=? AND "dailyYieldDecimal"=? AND "lockupPeriod"=? AND "minDepositDecimal"=? AND "maxDepositDecimal"=?)`,
@@ -2666,7 +2670,7 @@ export class D1FinancialCommandGateway {
           amount: amount.toString(),
         },
       }),
-    ]);
+    ], idem, [3,4,5,6,7,8]);
     this.requireChanges(result, 1, "D1 mining reservation");
     this.requireChanges(result, 3, "D1 mining reservation posting");
     this.requireChanges(result, 6, "D1 mining reservation activity");
@@ -2720,7 +2724,7 @@ export class D1FinancialCommandGateway {
     if (locked.lt(amount)) throw new BadRequestException("Insufficient locked mining principal for release");
     const ledgerId = randomUUID();
     const postingId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RELEASE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "MiningSubscription" WHERE "id"=? AND "userId"=? AND "status"='ACTIVE') AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "locked"=? )`,
         params: [
@@ -2805,7 +2809,7 @@ export class D1FinancialCommandGateway {
         correlationId: idempotencyKey,
         payload: { userId, status },
       }),
-    ]);
+    ], idem, [3,4,5,6,7,8]);
     this.requireChanges(result, 1, "D1 mining release");
     this.requireChanges(result, 3, "D1 mining release posting");
     this.requireChanges(result, 6, "D1 mining release activity");
@@ -2880,7 +2884,7 @@ export class D1FinancialCommandGateway {
     const postingId = randomUUID();
     const activityId = randomUUID();
     const accrualId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'CREDIT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?) AND EXISTS (SELECT 1 FROM "MiningSubscription" WHERE "id"=? AND "userId"=? AND "status"='ACTIVE' AND "planId"=? AND "amountDecimal"=? AND "totalRewardsDecimal"=? AND "planSnapshot" IS ? AND (COALESCE("planSnapshot",'')<>'' OR EXISTS (SELECT 1 FROM "MiningPlan" p WHERE p."id"="MiningSubscription"."planId" AND p."currency"=? AND p."dailyYieldDecimal"=?)) AND ("endDate" IS NULL OR julianday("endDate") > julianday('now')))`,
         params: [
@@ -3008,7 +3012,7 @@ export class D1FinancialCommandGateway {
           currency: String(subscription.planCurrency),
         },
       }),
-    ]);
+    ], key, [3,4,5,6,7,10]);
     this.requireChanges(result, 1, "D1 mining reward account transition");
     this.requireChanges(result, 3, "D1 mining reward posting");
     const row = await this.getMiningSubscription(
@@ -3385,7 +3389,7 @@ export class D1FinancialCommandGateway {
         },
       }),
     );
-    const result = await this.bridge.batch(statements);
+    const result = await this.batchWithRequiredProjections(statements, key, [3,4,5,6,...(command.adminId ? [statements.length - 2] : []),statements.length - 1]);
     this.requireChanges(result, 1, "D1 loan disbursement account transition");
     this.requireChanges(result, 3, "D1 loan disbursement posting");
     this.requireChanges(result, 7, "D1 loan activation");
@@ -3582,7 +3586,7 @@ export class D1FinancialCommandGateway {
     const idemId = randomUUID();
     const postingId = randomUUID();
     const nextStatus = amount.eq(outstanding) ? "PAID" : String(loan.status);
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `UPDATE "LoanApplication" SET "totalRepaidDecimal"=?,"status"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "userId"=? AND "status" IN ('ACTIVE','OVERDUE') AND "totalRepaidDecimal"=?`,
         params: [
@@ -3691,7 +3695,7 @@ export class D1FinancialCommandGateway {
         },
         strict: true,
       }),
-    ]);
+    ], key, [4,5,6,7,8,9]);
     this.requireChanges(result, 0, "D1 loan repayment outstanding transition");
     this.requireChanges(result, 2, "D1 loan repayment account transition");
     this.requireChanges(result, 4, "D1 loan repayment posting");
@@ -7972,7 +7976,7 @@ export class D1FinancialCommandGateway {
         },
       }),
     ];
-    const result = await this.bridge.batch(statements);
+    const result = await this.batchWithRequiredProjections(statements, idempotencyKey, [3,4,5,8,9,...(adminId ? [10] : []),statements.length - 1]);
     this.requireChanges(result, 1, "D1 deposit credit account transition");
     this.requireChanges(result, 3, "D1 deposit credit posting");
     this.requireChanges(result, 6, "D1 deposit credit state");
@@ -8330,7 +8334,7 @@ export class D1FinancialCommandGateway {
         throw new BadRequestException(
           "Deposit claim credit is still completing",
         );
-      const result = await this.bridge.batch(
+      const result = await this.batchWithRequiredProjections(
         depositClaimCreditStatements(
           {
             id,
@@ -8356,6 +8360,10 @@ export class D1FinancialCommandGateway {
             },
           }),
         ),
+        ledgerKey,
+        // Claim audit uses changes() from the preceding state transition.
+        // Guard the audit, not the intermediate state change.
+        [1, 2],
       );
       this.requireChanges(result, 0, "D1 deposit claim credit");
       this.requireChanges(result, 2, "D1 deposit claim outbox");
@@ -8418,7 +8426,10 @@ export class D1FinancialCommandGateway {
         }),
       ),
     ];
-    const result = await this.bridge.batch(statements);
+    const result = await this.batchWithRequiredProjections(
+      // Claim audit at index 8 reads changes() from index 7.
+      statements, ledgerKey, [3,4,5,6,8,9],
+    );
     this.requireChanges(result, 1, "D1 deposit claim ledger transition");
     this.requireChanges(result, 3, "D1 deposit claim ledger posting");
     this.requireChanges(result, 7, "D1 deposit claim state transition");
@@ -8530,7 +8541,7 @@ export class D1FinancialCommandGateway {
     const idemId = randomUUID();
     const postingId = randomUUID();
     const withdrawalId = randomUUID();
-    const result = await this.bridge.batch([
+    const statements: D1BridgeBatchStatement[] = [
       {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RESERVE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?)`,
         params: [
@@ -8634,10 +8645,22 @@ export class D1FinancialCommandGateway {
           network: command.network,
         },
       }),
+    ];
+    // All required projections must fail inside the SQLite transaction.
+    const required = new Map<number, string>([
+      [3, "WITHDRAWAL_RESERVE_POSTING"],
+      [4, "WITHDRAWAL_RESERVE_IDEMPOTENCY"],
+      [5, "WITHDRAWAL_RESERVE_AUDIT"],
+      [6, "WITHDRAWAL_RESERVE_ACTIVITY"],
+      [7, "WITHDRAWAL_RESERVE_RECORD"],
+      [8, "WITHDRAWAL_RESERVE_OUTBOX"],
     ]);
-    this.requireChanges(result, 1, "D1 withdrawal reserve account transition");
-    this.requireChanges(result, 3, "D1 withdrawal reserve posting");
-    this.requireChanges(result, 7, "D1 withdrawal record");
+    await this.bridge.batch(statements.flatMap((statement, index) => {
+      const operation = required.get(index);
+      return operation
+        ? [statement, this.rollbackIfNoChanges(reserveKey, operation)]
+        : [statement];
+    }));
     const row = await this.getWithdrawal(command.requestKey);
     if (!row)
       throw new BadRequestException("D1 withdrawal was not materialized");
@@ -8710,7 +8733,7 @@ export class D1FinancialCommandGateway {
     const idemId = randomUUID();
     const postingId = randomUUID();
     const auditId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RELEASE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "Gate2Withdrawal" WHERE "id"=? AND "state" IN ('PENDING_REVIEW','APPROVED'))`,
         params: [idemId, key, account.id, key, requestId],
@@ -8809,7 +8832,7 @@ export class D1FinancialCommandGateway {
           idempotencyKey: key,
         },
       }),
-    ]);
+    ], key, [3,4,5,6,7,8,9]);
     this.requireChanges(result, 1, "D1 withdrawal release account transition");
     this.requireChanges(result, 3, "D1 withdrawal release posting");
     this.requireChanges(result, 6, "D1 withdrawal state transition");
@@ -8977,7 +9000,7 @@ export class D1FinancialCommandGateway {
         },
       }),
     ];
-    const result = await this.bridge.batch(statements);
+    const result = await this.batchWithRequiredProjections(statements, key, [3,4,5,8,...(adminId ? [9] : []),statements.length - 1]);
     this.requireChanges(
       result,
       1,
@@ -9812,11 +9835,19 @@ export class D1FinancialCommandGateway {
           randomUUID(),
         )
       : { statements: [], postingId: "" };
-    const result = await this.bridge.batch([
-      ...borrowStatements.statements,
-      ...statements,
-    ]);
     const offset = borrowStatements.statements.length;
+    const allStatements = [...borrowStatements.statements, ...statements];
+    // A successful reserve requires both the Ledger and the actual Spot order
+    // to materialize in the same SQLite transaction. Preserve existing
+    // account guards and legacy per-statement receipt indexes.
+    const required = [
+      ...(borrow ? [3, 4, 5, 6] : []),
+      offset + 3, offset + 4, offset + 5, offset + 6,
+      offset + 7, offset + 8,
+    ];
+    const result = await this.batchWithRequiredProjections(
+      allStatements, command.idempotencyKey, required,
+    );
     if (borrow) {
       this.requireChanges(result, 1, "D1 margin borrow account transition");
       this.requireChanges(result, 3, "D1 margin borrow posting");
@@ -11829,15 +11860,33 @@ export class D1FinancialCommandGateway {
         },
       }),
     );
-    const result = await this.bridge.batch(statements);
-    this.requireChanges(result, 1, "D1 debit account transition");
-    this.requireChanges(result, 3, "D1 credit account transition");
-    this.requireChanges(result, 5, "D1 debit posting");
-    this.requireChanges(result, 6, "D1 credit posting");
-    if (command.internalTransfer)
-      this.requireChanges(result, 11, "D1 internal transfer record");
+    // Balance, Ledger, Activity, audit and outbox are all-or-nothing.
+    // Existing account transition guards at indices 2/4 stay intact.
+    const required = new Map<number, string>([
+      [5, "PAIRED_TRANSFER_DEBIT_POSTING"],
+      [6, "PAIRED_TRANSFER_CREDIT_POSTING"],
+      [7, "PAIRED_TRANSFER_IDEMPOTENCY"],
+      [8, "PAIRED_TRANSFER_DEBIT_AUDIT"],
+      [9, "PAIRED_TRANSFER_CREDIT_AUDIT"],
+      [10, "PAIRED_TRANSFER_ACTIVITY"],
+    ]);
+    let domainIndex = 11;
+    if (command.internalTransfer) {
+      required.set(domainIndex++, "PAIRED_TRANSFER_DOMAIN_RECORD");
+      required.set(domainIndex++, "PAIRED_TRANSFER_SENDER_AUDIT");
+      required.set(domainIndex++, "PAIRED_TRANSFER_RECEIVER_AUDIT");
+      if (command.internalTransfer.fromUserId !== command.internalTransfer.toUserId)
+        required.set(domainIndex++, "PAIRED_TRANSFER_RECEIVER_ACTIVITY");
+    }
     if (command.marginActivity)
-      this.requireChanges(result, 11, "D1 margin transfer activity");
+      required.set(domainIndex++, "PAIRED_TRANSFER_MARGIN_ACTIVITY");
+    required.set(statements.length - 1, "PAIRED_TRANSFER_OUTBOX");
+    await this.bridge.batch(statements.flatMap((statement, index) => {
+      const operation = required.get(index);
+      return operation
+        ? [statement, this.rollbackIfNoChanges(command.idempotencyKey, operation)]
+        : [statement];
+    }));
     return { debitPostingId, creditPostingId, replayed: false };
   }
 
@@ -12137,6 +12186,38 @@ export class D1FinancialCommandGateway {
       [key],
     );
     return result.results[0] ?? null;
+  }
+
+  /**
+   * Assert mandatory financial projections *before* SQLite COMMIT, while
+   * preserving original result indexes for established callers.
+   * The local bridge executes the batch inside one BEGIN IMMEDIATE.
+   */
+  private async batchWithRequiredProjections(
+    statements: D1BridgeBatchStatement[],
+    idempotencyKey: string,
+    requiredIndexes: readonly number[],
+  ): Promise<D1BridgeBatchResult> {
+    const required = new Set(requiredIndexes);
+    if (required.size !== requiredIndexes.length ||
+        requiredIndexes.some((index) => !Number.isInteger(index) ||
+          index < 0 || index >= statements.length)) {
+      throw new Error("Invalid financial projection guard index");
+    }
+    const guarded: D1BridgeBatchStatement[] = [];
+    const originalIndexes: number[] = [];
+    for (const [index, statement] of statements.entries()) {
+      originalIndexes.push(guarded.length);
+      guarded.push(statement);
+      if (required.has(index)) {
+        guarded.push(this.rollbackIfNoChanges(idempotencyKey, "REQUIRED_PROJECTION_" + index));
+      }
+    }
+    const result = await this.bridge.batch(guarded);
+    return {
+      ...result,
+      results: originalIndexes.map((index) => result.results[index]),
+    };
   }
 
   private rollbackIfNoChanges(

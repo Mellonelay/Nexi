@@ -582,5 +582,66 @@
       "sha256": "6294455ed6e3918e66df6906d09f7c60c7eb4ac851c8f8779f2816bbccbcd5c1"
     }
   ],
-  "source_checks_note": "Existing source_checks are historical; no application tests/builds/typechecks or CI invoked for this checkpoint."
+  "source_checks_note": "Existing source_checks are historical; no application tests/builds/typechecks or CI invoked for this checkpoint.",
+  "latest_source_execution": {
+    "parent_head": "79c6d2a12c3c8ebf5ce677e7b3c71589491b4889",
+    "phase": "SOURCE_CHANGED_REGRESSION_SOURCE_WRITTEN_NOT_EXECUTED",
+    "authoritative_scope": "Existing P1-P7 single canonical source, no new financial, runtime or deployment authority",
+    "current_candidate_files": [
+      {
+        "path": "backend/src/d1/d1-financial-command.gateway.ts",
+        "sha256": "aa4b1de6c77ed60477344a16404b37de12774d9b0bc93a9d125278d1f59ec9e7"
+      },
+      {
+        "path": "backend/test/d1/wallet-account-transfer.local-sqlite.spec.ts",
+        "sha256": "4ee77d684aa292daa947310b08b0b76807d60ab3552ba0fdc2ba927091aeef3b"
+      }
+    ],
+    "completed_this_execution": [
+      "P1 canonical SQLite Ledger/Activity/Audit/Outbox projection guards with result-index preservation for paired transfer, conversion, deposit credit and deposit claim",
+      "P3 Spot order reserve and optional margin borrow projections rolled back if mandatory order/postings/Activity/Outbox missing",
+      "P4 Withdrawal reserve/release/settlement, Mining subscribe/redeem/accrual, Loan approve/repay, Deposit claim and deposit credit guards in existing single transaction",
+      "P7 AuthSession predecessor/successor rotation atomic after dependent changes() successor INSERT",
+      "Four new local-SQLite rollback regression source cases written, not executed",
+      "Preserved required changes() ordering and old result indices; no application tests/build/deploy/push"
+    ],
+    "inherited_source_checkpoints": [
+      "0b5a090 P1-P7 prior candidate including owner changes",
+      "922c51c financial readbacks, market finalized gap, Options configuration propagation, socket session recovery",
+      "79c6d2a Admin authorization identity readbacks/fencing"
+    ],
+    "frontier_disposition": {
+      "P1_LEDGER": "SOURCE_CANDIDATE_UNTESTED; complete whole-Ledger contractual acceptance not established",
+      "P2_OPTIONS": "SOURCE_CANDIDATE_UNTESTED; 1-USDT historical mismatch and operator/natural settlement require authorized runtime acceptance",
+      "P3_SPOT_MARGIN": "SOURCE_CHANGED_UNTESTED; Spot/Margin settlement and partial lifecycle require runtime readbacks",
+      "P4_FINANCE": "SOURCE_CHANGED_UNTESTED; Mining/Loan/Deposit/Withdrawal/Convert require source revision verification and acceptance",
+      "P5_CROSS_SURFACE": "SOURCE_CANDIDATE_UNTESTED; Admin/Public contract consumers present, 18 journeys 7 overlays 113 acceptance criteria not established",
+      "P6_MARKET_REALTIME": "SOURCE_CANDIDATE_UNTESTED; observed market queue drops/MOEX and Kline freshness require authorized runtime proof",
+      "P7_AUTH_SECURITY": "SOURCE_CHANGED_UNTESTED; canonical installed dependency parity/advisories and authorized behavior verification separate"
+    },
+    "not_source_defects_without_evidence": [
+      "unexecuted acceptance and historical 1-USDT state mismatch",
+      "GitHub advisory or installed dependency drift without scoped remediation",
+      "staging service activation, production cutover or database migration"
+    ],
+    "source_only_checks": [
+      "TypeScript syntax AST parse zero diagnostics",
+      "git diff --check zero violations",
+      "source-level financial transaction statement-index and changes() order reconciliation"
+    ],
+    "excluded_actions": [
+      "application test",
+      "typecheck",
+      "build",
+      "CI",
+      "dependency install",
+      "DB mutation",
+      "wallet/financial operation",
+      "service activation",
+      "browser acceptance",
+      "push",
+      "deploy"
+    ],
+    "receipt_policy": "Old head/source_sha256_inventory remains historical to its own revision; latest_source_execution captures current modified files, parent and exact hashes. No source-closure or runtime proof asserted."
+  }
 }

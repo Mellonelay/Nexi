@@ -57,6 +57,71 @@ describe('financial operations on local SQLite', () => {
     else process.env.D1_RUNTIME_ENABLED = previousRuntimeFlag;
   });
 
+  it('rolls back a withdrawal reserve if the required Withdrawal row is suppressed by SQLite', async () => {
+    // A row-count check only after COMMIT would leave available/locked changed.
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    try {
+      db.exec('CREATE TRIGGER reject_withdrawal_reserve BEFORE INSERT ON "Gate2Withdrawal" WHEN NEW."requestKey" = \'reserve-rollback\' BEGIN SELECT RAISE(IGNORE); END');
+    } finally {
+      db.close();
+    }
+    const before = await gateway.getBalance('main-1');
+    await expect(gateway.reserveWithdrawal({
+      userId: 'user-1', asset: 'USDT', network: 'TRC20',
+      address: 'test-withdrawal-address',
+      amount: '1', fee: '0.1', reservedAmount: '1.1',
+      requestKey: 'reserve-rollback',
+      reserveKey: 'ledger:reserve:rollback', providerState: 'PENDING',
+    })).rejects.toThrow();
+    expect(await gateway.getBalance('main-1')).toEqual(before);
+    expect((await bridge.select('SELECT "id" FROM "Gate2Withdrawal" WHERE "requestKey"=?', ['reserve-rollback'])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "LedgerPosting" WHERE "idempotencyKey"=?', ['ledger:reserve:rollback'])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "LedgerIdempotency" WHERE "idempotencyKey"=?', ['ledger:reserve:rollback'])).results).toHaveLength(0);
+  });
+
+  it('preserves the original AuthSession if the rotated successor is suppressed', async () => {
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    try {
+      db.exec(
+        'INSERT INTO "AuthSession" ("id","userId","surface","tokenFamilyId","refreshTokenHash","absoluteExpiresAt","idleExpiresAt") ' +
+        'VALUES (\'auth-old\',\'user-1\',\'PUBLIC\',\'family-1\',\'hash-old\',\'2099-01-01\',\'2099-01-01\')',
+      );
+      db.exec('CREATE TRIGGER reject_auth_successor BEFORE INSERT ON "AuthSession" WHEN NEW."id" = \'auth-new\' BEGIN SELECT RAISE(IGNORE); END');
+    } finally { db.close(); }
+    await expect(gateway.rotateAuthSession('auth-old', {
+      id: 'auth-new', userId: 'user-1', surface: 'PUBLIC',
+      tokenFamilyId: 'family-1', refreshTokenHash: 'hash-new',
+      createdAt: '2026-12-02T00:00:00.000Z', lastUsedAt: '2026-12-02T00:00:00.000Z',
+      absoluteExpiresAt: '2099-01-01T00:00:00.000Z',
+      idleExpiresAt: '2099-01-01T00:00:00.000Z',
+      userAgentHash: null, ipHash: null,
+    }, '2026-12-02T00:00:00.000Z')).rejects.toThrow();
+    const prior = await bridge.select<{ revokedAt: string | null; replacedById: string | null }>(
+      'SELECT "revokedAt","replacedById" FROM "AuthSession" WHERE "id"=?', ['auth-old'],
+    );
+    expect(prior.results).toEqual([{ revokedAt: null, replacedById: null }]);
+    expect((await bridge.select('SELECT "id" FROM "AuthSession" WHERE "id"=?', ['auth-new'])).results).toHaveLength(0);
+  });
+
+  it('rolls back Spot reservation when its required order row is ignored', async () => {
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    try {
+      db.exec('CREATE TRIGGER reject_spot_reservation BEFORE INSERT ON "Gate2SpotOrder" WHEN NEW."idempotencyKey" = \'spot-reserve-rollback\' BEGIN SELECT RAISE(IGNORE); END');
+    } finally { db.close(); }
+    const before = await gateway.getBalance('main-1');
+    await expect(gateway.reserveSpotOrder({
+      userId: 'user-1', pair: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT',
+      side: 'BUY', type: 'LIMIT', amount: '0.1', price: '100', stopPrice: null,
+      reserveAsset: 'USDT', reserveScope: 'MAIN', reservedAmount: '9.01',
+      feeRate: '0.001', idempotencyKey: 'spot-reserve-rollback',
+      correlationId: 'spot-reserve-rollback',
+    })).rejects.toThrow();
+    expect(await gateway.getBalance('main-1')).toEqual(before);
+    expect((await bridge.select('SELECT "id" FROM "Gate2SpotOrder" WHERE "idempotencyKey"=?', ['spot-reserve-rollback'])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "LedgerPosting" WHERE "idempotencyKey"=?', ['spot-reserve-rollback'])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "EventOutbox" WHERE "idempotencyKey"=?', ['event:spot:open:spot-reserve-rollback'])).results).toHaveLength(0);
+  });
+
   it('initializes five USDT scopes idempotently while preserving existing balances and statuses', async () => {
     const before = await bridge.select<{ id: string; available: string; locked: string }>(
       `SELECT "id","available","locked" FROM "LedgerAccount" WHERE "userId"='user-1' AND "scope"='BINARY'`,
@@ -156,6 +221,23 @@ describe('financial operations on local SQLite', () => {
       standardAvailableDelta: '-1',
       syntheticAvailableDelta: '-1.5',
     });
+  });
+
+  it('rolls back both accounts and postings when paired-transfer Activity is not inserted', async () => {
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    try {
+      db.exec('CREATE TRIGGER reject_paired_activity BEFORE INSERT ON "Activity" WHEN NEW."idempotencyKey" = \'pair-projection-rollback\' BEGIN SELECT RAISE(IGNORE); END');
+    } finally { db.close(); }
+    const beforeMain = await gateway.getBalance('main-1');
+    const beforeBinary = await gateway.getBalance('binary-1');
+    await expect(operations.transferBetweenAccounts('user-1', {
+      sourceScope: 'MAIN', destinationScope: 'BINARY', asset: 'USDT',
+      amount: '1.25', idempotencyKey: 'pair-projection-rollback',
+    })).rejects.toThrow();
+    expect(await gateway.getBalance('main-1')).toEqual(beforeMain);
+    expect(await gateway.getBalance('binary-1')).toEqual(beforeBinary);
+    expect((await bridge.select('SELECT "id" FROM "LedgerPosting" WHERE "idempotencyKey"=?', ['pair-projection-rollback'])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "EventOutbox" WHERE "idempotencyKey"=?', ['event:transfer:pair-projection-rollback'])).results).toHaveLength(0);
   });
 
   it('posts exact-decimal same-user scope transfers once with Activity and EventOutbox, then replays safely', async () => {
