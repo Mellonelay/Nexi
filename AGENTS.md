@@ -18,7 +18,7 @@ NEXI is a single-environment research and educational reconstruction of DEXI. Cl
 - Backend: backend/, NestJS 12, Prisma 7 + native SQLite. Accounting truth is SQLite LedgerAccount/LedgerPosting with idempotent financial commands and durable audit/Activity/EventOutbox/Inbox. Redis/Aiven Valkey, BullMQ and Socket.IO are transport/projections, not financial authority.
 - Public: frontend/, Next.js 16 / React, mobile-first web application in actual Web3 wallet DApp browsers. Its visual source is frontend/DESIGN.md; wallet authentication is Ethereum mainnet SIWE chain ID 1.
 - Admin: Admin/, React/TanStack Router/Start and Vite/Nitro. Backend guards/DTOs/services own policy, mutations, settlement and persisted configuration. Admin route/UI presence alone does not establish live support.
-- Build/runtime Node versions are surface-specific; check the current release receipt and service unit instead of assuming one version. The 1 Dec staging receipt records API runtime 24.22.0 and Admin/Public runtime 24.21.0. Distinct dependency stores are /srv/nexi/backend/shared/node_modules, /srv/nexi/public/shared/node_modules, /srv/nexi/admin/shared/node_modules; corresponding checkout node_modules paths are symlinks. Never merge these stores. During owner-authorized maintenance with all three application services stopped and restart prevention verified, direct lock-aligned maintenance of these distinct canonical stores is permitted; otherwise preserve them.
+- Build/runtime Node versions are surface-specific; check the current release receipt and service unit instead of assuming one version. The 1 Dec staging receipt records API runtime 24.22.0 and Admin/Public runtime 24.21.0. Distinct dependency stores are /srv/nexi/backend/shared/node_modules, /srv/nexi/public/shared/node_modules, /srv/nexi/admin/shared/node_modules; checkout development node_modules links now use independent lock-aligned caches, not deployment stores. Development runtime: existing Node 24.22.0. Never merge development and release stores. During owner-authorized maintenance with all three application services stopped and restart prevention verified, direct lock-aligned maintenance of these distinct canonical stores is permitted; otherwise preserve them.
 - Canonical outputs are /srv/nexi/backend/dist, /srv/nexi/public/current and /srv/nexi/admin/current. Do not create shadow release/build roots.
 
 ## Canonical source sync and release workflow
@@ -45,11 +45,11 @@ Do not weaken an accepted security, ownership, idempotency, settlement or audit 
 Proof classes are separate: SOURCE_IMPLEMENTED, FOCUSED_TESTED, BROAD_TESTED, INTEGRATED, BUILT, DEPLOYED, RUNTIME_VERIFIED, BROWSER_VERIFIED, OWNER_ACCEPTED. Report the actual revision, test scope and deployment identity before upgrading status. Reuse previous PASS only if its causal source and environment remain equivalent.
 
 ## Documentation discipline
-- docs/README.md: single documentation/authority index.
+- docs/README.md: single documentation/authority index, including current source frontier and proof-reuse index. Preserve original dated evidence; never convert historical passes into current-release status.
 - docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md: maintained cross-surface architecture.
 - docs/security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md: financial invariants.
 - frontend/DESIGN.md: Public visual contract.
-- Admin/docs/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md and Admin/docs/NEXI_ADMIN_CONTROL_ARCHITECTURE.png: Admin operator and approved control map.
+- docs/admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md and docs/admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.png: Admin operator and approved control map.
 - docs/quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md: original 113 criteria; docs/quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md: execution procedure.
 - NEXI_CURRENT_STATE.md: **one** bounded current execution/proof checkpoint; tasks/todo.md: **one** current work queue. Detailed dated execution receipts stay in tasks/evidence, not in active instructions.
 

@@ -486,6 +486,9 @@ model AdminAuditLog {
 }
 
 enum AdminRoleId {
+  ADMIN
+  SUPER_ADMIN
+  // Legacy persisted assignments: retained for historical readback, never active authority.
   readonly_operator
   support_agent
   kyc_reviewer

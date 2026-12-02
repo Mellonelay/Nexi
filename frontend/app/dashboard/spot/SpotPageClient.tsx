@@ -10,6 +10,7 @@ import ModalSurface from '../../components/ModalSurface';
 import SafeBackButton from '../../components/SafeBackButton';
 import { io } from 'socket.io-client';
 import api, { apiBaseUrl } from '../../lib/api';
+import { financialRejectionMessage } from '../../lib/financial-rejection';
 import SymbolSelector from '../../components/SymbolSelector';
 import { useMarketData } from '../../hooks/useMarketData';
 import { useActivePair } from '../../state/ActivePairProvider';
@@ -970,7 +971,7 @@ function useSpotOrderState({
       if (!rejected) onOrderChanged();
       setConfirmationOpen(false);
       setFeedback(rejected
-        ? 'The order was rejected. Review order details before retrying.'
+        ? financialRejectionMessage('spot', error)
         : 'Order outcome is unknown. Check Open orders and Trade history before submitting again.');
     } finally {
       orderSubmissionLock.current = false;

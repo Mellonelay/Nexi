@@ -30,7 +30,7 @@ async function main() {
       adminPassword = randomBytes(32).toString('base64url');
       adminEmail = `staging-admin-${suffix}@invalid.nexi.test`;
       const adminUser = await users.createAdminUser({ email: adminEmail, password: adminPassword });
-      admin = await adminService.assignAdminRole(adminUser.id, 'super_admin', 'STAGING_SYNTHETIC_FIXTURE');
+      admin = await adminService.assignAdminRole(adminUser.id, 'SUPER_ADMIN', 'STAGING_SYNTHETIC_FIXTURE');
     }
     if (!admin) FAIL('ADMIN_FIXTURE_NOT_MATERIALIZED');
     const credentialFile = process.env.STAGING_FIXTURE_CREDENTIAL_FILE;

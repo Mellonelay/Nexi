@@ -4895,9 +4895,11 @@ export class D1FinancialCommandGateway {
     assignedBy?: string;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    if (command.roleId !== "ADMIN" && command.roleId !== "SUPER_ADMIN")
+      throw new BadRequestException("An active Admin account role is required");
     const result = await this.bridge.batch([
       {
-        sql: `INSERT OR REPLACE INTO "AdminRoleAssignment" ("id","userId","roleId","assignedBy","createdAt","updatedAt") SELECT ?,?,?,?,?,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "User" WHERE "id"=? AND "role"='ADMIN')`,
+        sql: `INSERT OR IGNORE INTO "AdminRoleAssignment" ("id","userId","roleId","assignedBy","createdAt","updatedAt") SELECT ?,?,?,?,?,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "User" WHERE "id"=? AND "role"='ADMIN')`,
         params: [
           randomUUID(),
           command.userId,
@@ -4908,90 +4910,12 @@ export class D1FinancialCommandGateway {
         ],
       },
     ]);
-    this.requireChanges(result, 0, "D1 admin role assignment");
     const row = await this.getAdminIdentity(command.userId);
     if (!row || row.roleId !== command.roleId)
       throw new BadRequestException(
         "D1 admin role assignment was not materialized",
       );
     return row;
-  }
-
-  // Operator role changes are a guarded governance command, unlike the
-  // privileged bootstrap-only assignAdminRole helper above.
-  async changeAdminRoleGoverned(command: {
-    userId: string; roleId: string; expectedRoleId: string;
-    adminId: string; reason: string; idempotencyKey: string;
-  }): Promise<{ ok: true; auditId: string; replayed: boolean }> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    if (command.userId === command.adminId)
-      throw new BadRequestException("Operators cannot change their own role");
-    const payload = {
-      roleId: command.roleId, expectedRoleId: command.expectedRoleId,
-    };
-    const prior = await this.bridge.select<{
-      id: string; adminId: string; target: string; details: string;
-    }>(
-      `SELECT "id","adminId","target","details" FROM "AdminAuditLog"
-       WHERE "action"='ADMIN_ROLE_CHANGED' AND json_valid("details")
-         AND json_extract("details",'$.idempotencyKey')=?
-       ORDER BY "createdAt" DESC LIMIT 2`, [command.idempotencyKey],
-    );
-    if (prior.results.length > 1)
-      throw new ConflictException("Ambiguous Admin role command receipt");
-    if (prior.results[0]) {
-      let details: Record<string, unknown>;
-      try { details = JSON.parse(prior.results[0].details); }
-      catch { throw new ConflictException("Invalid Admin role command receipt"); }
-      if (prior.results[0].adminId !== command.adminId ||
-          prior.results[0].target !== command.userId ||
-          details.reason !== command.reason ||
-          JSON.stringify(details.payload) !== JSON.stringify(payload))
-        throw new ConflictException("Admin role idempotency key belongs to another request");
-      return { ok: true, auditId: prior.results[0].id, replayed: true };
-    }
-    const auditId = randomUUID();
-    // The first guarded statement is the CAS fence. Subsequent session
-    // revocation and audit are applied only if it returned one updated row.
-    // The last super_admin cannot be demoted by this endpoint.
-    const result = await this.guardedFinancialBatch([
-      {
-        sql: `INSERT INTO "AdminRoleAssignment"
-          ("id","userId","roleId","assignedBy","createdAt","updatedAt")
-          SELECT ?,u."id",?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
-          FROM "User" u LEFT JOIN "AdminRoleAssignment" current ON current."userId"=u."id"
-          WHERE u."id"=? AND u."role"='ADMIN'
-            AND COALESCE(current."roleId",'unassigned')=?
-            AND (current."roleId" IS NULL OR current."roleId"<>'super_admin'
-              OR (SELECT COUNT(*) FROM "AdminRoleAssignment" a
-                  JOIN "User" live ON live."id"=a."userId"
-                  WHERE a."roleId"='super_admin' AND live."role"='ADMIN')>1)
-          ON CONFLICT("userId") DO UPDATE SET
-            "roleId"=excluded."roleId", "assignedBy"=excluded."assignedBy",
-            "updatedAt"=CURRENT_TIMESTAMP
-          WHERE "AdminRoleAssignment"."roleId"=?
-          RETURNING "userId"`,
-        params: [
-          randomUUID(), command.roleId, command.adminId,
-          command.userId, command.expectedRoleId, command.expectedRoleId,
-        ],
-      },
-      {
-        sql: `UPDATE "AuthSession" SET "revokedAt"=CURRENT_TIMESTAMP,
-          "revokeReason"='SECURITY_ACTION' WHERE "userId"=?
-          AND "surface"='ADMIN' AND "revokedAt" IS NULL`,
-        params: [command.userId],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
-          VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)`,
-        params: [auditId, command.adminId, 'ADMIN_ROLE_CHANGED', command.userId,
-          JSON.stringify({ reason: command.reason, idempotencyKey: command.idempotencyKey, payload })],
-      },
-    ]);
-    if ((result.results[0]?.results ?? []).length !== 1)
-      throw new ConflictException("Admin role changed or last super-admin protection applies; reload");
-    return { ok: true, auditId, replayed: false };
   }
 
   async updateUserPassword(

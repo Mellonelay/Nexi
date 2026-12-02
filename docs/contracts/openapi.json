@@ -3516,6 +3516,281 @@
         ]
       }
     },
+    "/binary/config": {
+      "get": {
+        "operationId": "BinaryController_getConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Available Binary durations and their persisted configuration values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "durations",
+                    "configurations"
+                  ],
+                  "properties": {
+                    "durations": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "configurations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "pair",
+                          "durationSeconds",
+                          "payoutRate",
+                          "lossRate",
+                          "minStake",
+                          "maxStake",
+                          "settlementDelaySeconds",
+                          "version",
+                          "enabled",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "pair": {
+                            "type": "string"
+                          },
+                          "durationSeconds": {
+                            "type": "integer"
+                          },
+                          "payoutRate": {
+                            "oneOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          "lossRate": {
+                            "type": "string"
+                          },
+                          "minStake": {
+                            "type": "string"
+                          },
+                          "maxStake": {
+                            "type": "string"
+                          },
+                          "settlementDelaySeconds": {
+                            "type": "integer"
+                          },
+                          "version": {
+                            "type": "integer"
+                          },
+                          "enabled": {
+                            "oneOf": [
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "integer",
+                                "enum": [
+                                  0,
+                                  1
+                                ]
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "pairEnabled": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Binary Options"
+        ]
+      }
+    },
+    "/binary/position": {
+      "post": {
+        "operationId": "BinaryController_openPosition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenBinaryPositionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Position accepted using the reviewed configuration version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BinaryPositionResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A stale reviewed configuration requires fetching and reviewing current terms. Other guarded conflicts may be unresolved; reconcile the original idempotency key before another submission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "enum": [
+                        409
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "BINARY_CONFIGURATION_STALE",
+                        "BINARY_OPEN_CONFLICT"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Binary Options"
+        ]
+      }
+    },
+    "/binary/settle": {
+      "post": {
+        "operationId": "BinaryController_settlePosition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleBinaryPositionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Settlement result and authoritative position readback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BinarySettlementResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Binary Options"
+        ]
+      }
+    },
+    "/binary/positions/current": {
+      "get": {
+        "operationId": "BinaryController_currentPositions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current Binary positions with funding provenance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BinaryPositionResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Binary Options"
+        ]
+      }
+    },
+    "/binary/positions/history": {
+      "get": {
+        "operationId": "BinaryController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Historical Binary positions with accepted terms, settlement values, and funding provenance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BinaryPositionResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Binary Options"
+        ]
+      }
+    },
     "/wallet/currencies/list": {
       "get": {
         "operationId": "WalletController_getCurrencies",
@@ -4143,281 +4418,6 @@
         ],
         "tags": [
           "Wallet"
-        ]
-      }
-    },
-    "/binary/config": {
-      "get": {
-        "operationId": "BinaryController_getConfig",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Available Binary durations and their persisted configuration values.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "durations",
-                    "configurations"
-                  ],
-                  "properties": {
-                    "durations": {
-                      "type": "array",
-                      "items": {
-                        "type": "integer"
-                      }
-                    },
-                    "configurations": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "required": [
-                          "id",
-                          "pair",
-                          "durationSeconds",
-                          "payoutRate",
-                          "lossRate",
-                          "minStake",
-                          "maxStake",
-                          "settlementDelaySeconds",
-                          "version",
-                          "enabled",
-                          "createdAt",
-                          "updatedAt"
-                        ],
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "pair": {
-                            "type": "string"
-                          },
-                          "durationSeconds": {
-                            "type": "integer"
-                          },
-                          "payoutRate": {
-                            "oneOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "number"
-                              }
-                            ]
-                          },
-                          "lossRate": {
-                            "type": "string"
-                          },
-                          "minStake": {
-                            "type": "string"
-                          },
-                          "maxStake": {
-                            "type": "string"
-                          },
-                          "settlementDelaySeconds": {
-                            "type": "integer"
-                          },
-                          "version": {
-                            "type": "integer"
-                          },
-                          "enabled": {
-                            "oneOf": [
-                              {
-                                "type": "boolean"
-                              },
-                              {
-                                "type": "integer",
-                                "enum": [
-                                  0,
-                                  1
-                                ]
-                              }
-                            ]
-                          },
-                          "createdAt": {
-                            "type": "string"
-                          },
-                          "updatedAt": {
-                            "type": "string"
-                          },
-                          "pairEnabled": {
-                            "type": "boolean"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Binary Options"
-        ]
-      }
-    },
-    "/binary/position": {
-      "post": {
-        "operationId": "BinaryController_openPosition",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OpenBinaryPositionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Position accepted using the reviewed configuration version.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BinaryPositionResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "A stale reviewed configuration requires fetching and reviewing current terms. Other guarded conflicts may be unresolved; reconcile the original idempotency key before another submission.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "statusCode",
-                    "code",
-                    "message"
-                  ],
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "enum": [
-                        409
-                      ]
-                    },
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "BINARY_CONFIGURATION_STALE",
-                        "BINARY_OPEN_CONFLICT"
-                      ]
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Binary Options"
-        ]
-      }
-    },
-    "/binary/settle": {
-      "post": {
-        "operationId": "BinaryController_settlePosition",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SettleBinaryPositionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Settlement result and authoritative position readback.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BinarySettlementResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Binary Options"
-        ]
-      }
-    },
-    "/binary/positions/current": {
-      "get": {
-        "operationId": "BinaryController_currentPositions",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Current Binary positions with funding provenance.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BinaryPositionResponse"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Binary Options"
-        ]
-      }
-    },
-    "/binary/positions/history": {
-      "get": {
-        "operationId": "BinaryController_history",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Historical Binary positions with accepted terms, settlement values, and funding provenance.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BinaryPositionResponse"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Binary Options"
         ]
       }
     },
@@ -6540,15 +6540,8 @@
                     "roleId": {
                       "type": "string",
                       "enum": [
-                        "readonly_operator",
-                        "support_agent",
-                        "kyc_reviewer",
-                        "finance_operator",
-                        "market_operator",
-                        "content_manager",
-                        "security_auditor",
-                        "sandbox_operator",
-                        "super_admin"
+                        "ADMIN",
+                        "SUPER_ADMIN"
                       ],
                       "nullable": true
                     },
@@ -6579,6 +6572,7 @@
                           "flags.edit",
                           "assets.view",
                           "assets.edit",
+                          "deposit_wallet.edit",
                           "networks.view",
                           "networks.edit",
                           "feeds.view",
@@ -6618,9 +6612,7 @@
                           "notifications.send",
                           "operator_alerts.view",
                           "admins.view",
-                          "admins.edit",
                           "roles.view",
-                          "roles.edit",
                           "approvals.view",
                           "approvals.decide",
                           "audit.view",
@@ -6831,15 +6823,8 @@
                       "id": {
                         "type": "string",
                         "enum": [
-                          "readonly_operator",
-                          "support_agent",
-                          "kyc_reviewer",
-                          "finance_operator",
-                          "market_operator",
-                          "content_manager",
-                          "security_auditor",
-                          "sandbox_operator",
-                          "super_admin"
+                          "ADMIN",
+                          "SUPER_ADMIN"
                         ]
                       },
                       "label": {
@@ -6871,6 +6856,7 @@
                             "flags.edit",
                             "assets.view",
                             "assets.edit",
+                            "deposit_wallet.edit",
                             "networks.view",
                             "networks.edit",
                             "feeds.view",
@@ -6910,9 +6896,7 @@
                             "notifications.send",
                             "operator_alerts.view",
                             "admins.view",
-                            "admins.edit",
                             "roles.view",
-                            "roles.edit",
                             "approvals.view",
                             "approvals.decide",
                             "audit.view",
@@ -6998,71 +6982,6 @@
             "bearer": []
           }
         ],
-        "tags": [
-          "Admin Control Plane"
-        ]
-      }
-    },
-    "/admin/admins/{id}/role": {
-      "patch": {
-        "operationId": "AdminController_changeAdminRole",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeAdminRoleDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Persisted role-change audit receipt",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "ok",
-                    "auditId",
-                    "replayed"
-                  ],
-                  "properties": {
-                    "ok": {
-                      "type": "boolean"
-                    },
-                    "auditId": {
-                      "type": "string"
-                    },
-                    "replayed": {
-                      "type": "boolean"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Stale or reused Admin role command"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Governed Admin role assignment with audit and session invalidation",
         "tags": [
           "Admin Control Plane"
         ]
@@ -14691,148 +14610,6 @@
           }
         }
       },
-      "WalletActivityPostingResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "asset": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "string"
-          },
-          "availableDelta": {
-            "type": "string"
-          },
-          "lockedDelta": {
-            "type": "string"
-          },
-          "scope": {
-            "type": "string"
-          },
-          "referenceType": {
-            "type": "string"
-          },
-          "referenceId": {
-            "type": "string"
-          },
-          "idempotencyKey": {
-            "type": "string"
-          },
-          "correlationId": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "asset",
-          "kind",
-          "amount",
-          "availableDelta",
-          "lockedDelta",
-          "scope",
-          "referenceType",
-          "referenceId",
-          "idempotencyKey",
-          "correlationId",
-          "createdAt"
-        ]
-      },
-      "WalletActivityItemResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "referenceType": {
-            "type": "string"
-          },
-          "referenceId": {
-            "type": "string"
-          },
-          "ledgerCorrelationId": {
-            "type": "string"
-          },
-          "ledgerPostingId": {
-            "type": "string",
-            "nullable": true
-          },
-          "relatedLedgerPostings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WalletActivityPostingResponseDto"
-            }
-          },
-          "asset": {
-            "type": "string",
-            "nullable": true
-          },
-          "amount": {
-            "type": "string",
-            "nullable": true
-          },
-          "details": {
-            "type": "string",
-            "nullable": true
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "type",
-          "status",
-          "referenceType",
-          "referenceId",
-          "ledgerCorrelationId",
-          "ledgerPostingId",
-          "relatedLedgerPostings",
-          "asset",
-          "amount",
-          "details",
-          "createdAt"
-        ]
-      },
-      "WalletActivityResponseDto": {
-        "type": "object",
-        "properties": {
-          "activities": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WalletActivityItemResponseDto"
-            }
-          },
-          "hasMore": {
-            "type": "boolean"
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "activities",
-          "hasMore",
-          "nextCursor"
-        ]
-      },
       "BinaryPositionResponse": {
         "type": "object",
         "properties": {
@@ -15105,6 +14882,148 @@
         },
         "required": [
           "positionId"
+        ]
+      },
+      "WalletActivityPostingResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "asset": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "availableDelta": {
+            "type": "string"
+          },
+          "lockedDelta": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "referenceType": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "correlationId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "asset",
+          "kind",
+          "amount",
+          "availableDelta",
+          "lockedDelta",
+          "scope",
+          "referenceType",
+          "referenceId",
+          "idempotencyKey",
+          "correlationId",
+          "createdAt"
+        ]
+      },
+      "WalletActivityItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "referenceType": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "ledgerCorrelationId": {
+            "type": "string"
+          },
+          "ledgerPostingId": {
+            "type": "string",
+            "nullable": true
+          },
+          "relatedLedgerPostings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletActivityPostingResponseDto"
+            }
+          },
+          "asset": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true
+          },
+          "details": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "referenceType",
+          "referenceId",
+          "ledgerCorrelationId",
+          "ledgerPostingId",
+          "relatedLedgerPostings",
+          "asset",
+          "amount",
+          "details",
+          "createdAt"
+        ]
+      },
+      "WalletActivityResponseDto": {
+        "type": "object",
+        "properties": {
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletActivityItemResponseDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "activities",
+          "hasMore",
+          "nextCursor"
         ]
       },
       "PlaceOrderDto": {
@@ -15760,33 +15679,6 @@
         },
         "required": [
           "recipientId",
-          "reason",
-          "idempotencyKey"
-        ]
-      },
-      "ChangeAdminRoleDto": {
-        "type": "object",
-        "properties": {
-          "roleId": {
-            "type": "string"
-          },
-          "expectedRoleId": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 6,
-            "maxLength": 500
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "minLength": 8,
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "roleId",
-          "expectedRoleId",
           "reason",
           "idempotencyKey"
         ]

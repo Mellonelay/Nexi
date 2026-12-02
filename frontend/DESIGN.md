@@ -502,7 +502,7 @@ At 400% zoom, reflow should avoid simultaneous horizontal and vertical page scro
 
 NEXI Public primarily runs inside mobile wallet dApp browsers (including Trust Wallet and MetaMask), with ordinary mobile browsers and desktop as adaptations. Use the available CSS/visual viewport rather than device-name or user-agent presets. Preserve keyboard-accessible amounts, scrollable sheets, safe-area clearance and five labeled navigation destinations when wallet toolbars or the soft keyboard reduce visible height. Hide only the mobile dock during focused text entry; do not discard an in-progress order or wallet form state. Anchor instrument menus to their trigger while clamping them within the visible viewport.
 
-All Options expiry labels are **seconds-only**: `30s`, `60s`, `180s`, `280s`, `420s`. This is presentation policy; the authoritative duration remains the unchanged numeric seconds sent to the Backend.
+All Options expiry labels are **seconds-only**, for example `30s` or `480s`. Render the enabled durations returned by the authoritative Backend; the number of choices is not fixed. Preserve the existing approved mobile component geometry and design tokens as the dynamic list changes. Send the exact configured numeric seconds; examples do not establish mandatory duration values.
 
 ## 17. Accessibility
 

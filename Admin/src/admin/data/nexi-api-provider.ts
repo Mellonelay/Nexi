@@ -160,7 +160,6 @@ const UNSUPPORTED_OPERATIONS = new Set<keyof AdminDataProvider>([
   "setReconciliationStatus",
   "addReconciliationNote",
   "setAdminStatus",
-  "updateRolePermission",
 ]);
 
 function boundedIdempotencyKey(prefix: string, values: string[]): string {
@@ -183,17 +182,7 @@ class NexiAdminApiError extends Error {
   }
 }
 
-const ROLE_IDS = new Set<RoleId>([
-  "readonly_operator",
-  "support_agent",
-  "kyc_reviewer",
-  "finance_operator",
-  "market_operator",
-  "content_manager",
-  "security_auditor",
-  "sandbox_operator",
-  "super_admin",
-]);
+const ROLE_IDS = new Set<RoleId>(["ADMIN", "SUPER_ADMIN"]);
 const PERMISSIONS = new Set<Permission>([
   "overview.view",
   "users.view",
@@ -215,6 +204,7 @@ const PERMISSIONS = new Set<Permission>([
   "assets.edit",
   "networks.view",
   "networks.edit",
+  "deposit_wallet.edit",
   "feeds.view",
   "feeds.edit",
   "spot.view",
@@ -252,9 +242,7 @@ const PERMISSIONS = new Set<Permission>([
   "notifications.send",
   "operator_alerts.view",
   "admins.view",
-  "admins.edit",
   "roles.view",
-  "roles.edit",
   "approvals.view",
   "approvals.decide",
   "audit.view",
@@ -576,7 +564,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return this.refreshPromise;
   }
 
-  private async fetchWithAuth(path: string, init: RequestInit = {}): Promise<Response> {
+  private async fetchWithAuth(path: string, init: RequestInit = {}): Promise<{ response: Response; token: string }> {
     const url = `${this.config.baseUrl.replace(/\/$/, "")}${path}`;
     const multipart = typeof FormData !== "undefined" && init.body instanceof FormData;
     const fetchWithToken = (token: string) =>
@@ -602,20 +590,24 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       }
       // Another request already renewed the same operator's credential.
       // A previous 401 may retry using it without rotating the cookie again.
-      if (response.status !== 401) return response;
+      if (response.status !== 401) return { response, token };
       const retry = await fetchWithToken(currentToken);
       const afterRetryToken = await this.config.getToken();
       if (afterRetryToken !== currentToken &&
           jwtPrincipal(afterRetryToken) !== requestedPrincipal) {
         throw new NexiAdminApiError(401, "Admin principal changed during request retry");
       }
-      return retry;
+      return { response: retry, token: currentToken };
     }
     if (response.status !== 401 || !this.config.getRefreshToken || !this.config.setTokens)
-      return response;
+      return { response, token };
     const refreshToken = await this.config.getRefreshToken();
-    if (!refreshToken.trim()) return response;
+    if (!refreshToken.trim()) return { response, token };
+    await this.assertCurrentResponsePrincipal(token);
     const renewedToken = await this.refreshAccessToken();
+    if (jwtPrincipal(token) !== jwtPrincipal(renewedToken)) {
+      throw new NexiAdminApiError(401, "Admin principal changed during request refresh");
+    }
     const retry = await fetchWithToken(renewedToken);
     const afterRetryToken = await this.config.getToken();
     if (afterRetryToken !== renewedToken) {
@@ -624,7 +616,15 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         throw new NexiAdminApiError(401, "Admin principal changed during request retry");
       }
     }
-    return retry;
+    return { response: retry, token: renewedToken };
+  }
+
+  private async assertCurrentResponsePrincipal(token: string): Promise<void> {
+    const currentToken = await this.config.getToken();
+    if (!currentToken.trim() || (currentToken !== token &&
+        (!jwtPrincipal(token) || jwtPrincipal(token) !== jwtPrincipal(currentToken)))) {
+      throw new NexiAdminApiError(401, "Admin principal changed during response consumption");
+    }
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -634,10 +634,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     let outcome: "success" | "http-error" | "network-error" | "response-error" = "success";
     let invalidate = method !== "GET" && method !== "HEAD";
     try {
-      const response = await this.fetchWithAuth(path, init);
+      const { response, token } = await this.fetchWithAuth(path, init);
       status = response.status;
       if (!response.ok && response.status < 500) invalidate = false;
       const body = await response.text();
+      await this.assertCurrentResponsePrincipal(token);
       let payload: unknown = undefined;
       try {
         payload = body ? JSON.parse(body) : undefined;
@@ -1104,7 +1105,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     });
   }
   async getKycEvidence(userId: string, side: "front" | "back"): Promise<Blob> {
-    const response = await this.fetchWithAuth(
+    const { response, token } = await this.fetchWithAuth(
       `/admin/kyc/${encodeURIComponent(userId)}/evidence/${side}`,
       { headers: { Accept: "application/octet-stream" } },
     );
@@ -1116,9 +1117,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       } catch {
         /* retain the status-based error for non-JSON responses */
       }
+      await this.assertCurrentResponsePrincipal(token);
       throw new NexiAdminApiError(response.status, message);
     }
-    return response.blob();
+    const blob = await response.blob();
+    await this.assertCurrentResponsePrincipal(token);
+    return blob;
   }
   async decideKyc(
     id: string,
@@ -1758,7 +1762,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     );
   }
   async getDepositProof(id: string): Promise<Blob> {
-    const response = await this.fetchWithAuth(
+    const { response, token } = await this.fetchWithAuth(
       `/admin/deposits/${encodeURIComponent(id)}/proof`,
       { headers: { Accept: "application/octet-stream" } },
     );
@@ -1770,9 +1774,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       } catch {
         /* retain the status-based error for non-JSON responses */
       }
+      await this.assertCurrentResponsePrincipal(token);
       throw new NexiAdminApiError(response.status, message);
     }
-    return response.blob();
+    const blob = await response.blob();
+    await this.assertCurrentResponsePrincipal(token);
+    return blob;
   }
   async acceptDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
     await this.confirmDeposit(id, ctx);
@@ -1855,10 +1862,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           : "unknown",
       roleAssignments: assignments.map((item) => {
         const assignmentRow = record(item);
-        const assignmentRole = role(assignmentRow.roleId);
-        if (assignmentRole === "unassigned") {
-          throw new NexiAdminApiError(502, "Admin API returned an unknown role assignment");
-        }
+        const assignmentRole = stringValue(assignmentRow.roleId, "unassigned");
         return {
           id: stringValue(assignmentRow.id),
           roleId: assignmentRole,
@@ -1909,7 +1913,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         id: stringValue(row.id),
         ts: stringValue(row.createdAt, new Date(0).toISOString()),
         actor: stringValue(row.actor),
-        role: role(row.actorRole),
+        role: stringValue(row.actorRole, "unassigned"),
         environment: stringValue(details.environment, "UNSPECIFIED") as AuditEvent["environment"],
         action: stringValue(row.action),
         target: stringValue(row.target),
@@ -2665,7 +2669,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     );
   }
   async getAdminMessageAttachment(recipientId: string, id: string): Promise<Blob> {
-    const response = await this.fetchWithAuth(
+    const { response, token } = await this.fetchWithAuth(
       `/admin/messages/${encodeURIComponent(recipientId)}/attachments/${encodeURIComponent(id)}`,
       { headers: { Accept: "application/octet-stream" } },
     );
@@ -2677,9 +2681,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       } catch {
         /* The response can be an empty error body. */
       }
+      await this.assertCurrentResponsePrincipal(token);
       throw new NexiAdminApiError(response.status, message);
     }
-    return response.blob();
+    const blob = await response.blob();
+    await this.assertCurrentResponsePrincipal(token);
+    return blob;
   }
   sendAdminMessage(
     payload: {
@@ -2971,16 +2978,6 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       },
     ];
   }
-  setAdminRole(id: string, role: RoleId, expectedRoleId: RoleId | "unassigned", ctx: ConsequentialContext) {
-    return this.requestMutation(
-      `/admin/admins/${encodeURIComponent(id)}/role`,
-      ctx,
-      { roleId: role, expectedRoleId },
-      [id, expectedRoleId, role],
-      "PATCH",
-    );
-  }
-
   setAdminStatus() {
     return this.unsupportedAuthority(
       "setAdminStatus",
@@ -3006,12 +3003,6 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       };
     });
   }
-  updateRolePermission() {
-    return this.unsupportedAuthority(
-      "updateRolePermission",
-      "role permissions are governed by the backend role definition authority",
-    );
-  }
   async listApprovals(): Promise<ApprovalRequest[]> {
     const rows = await this.request<unknown[]>("/admin/governance/commands");
     return rows.map((value) => {
@@ -3022,7 +3013,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       return {
         id: stringValue(row.id),
         requestedBy: stringValue(row.requestedBy),
-        requestedByRole: role(row.requestedByRole),
+        requestedByRole: stringValue(row.requestedByRole, "unassigned"),
         requestedAt,
         action: stringValue(row.commandType),
         target: stringValue(row.target, stringValue(row.id)),

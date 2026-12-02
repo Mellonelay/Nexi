@@ -20,7 +20,6 @@ import {
   IsIn,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
-import { ADMIN_ROLE_DEFINITIONS } from "./admin-rbac";
 
 export class UpdateSystemConfigDto {
   @IsString()
@@ -44,17 +43,6 @@ export class UpdateSystemConfigDto {
   @IsString()
   @Length(8, 128)
   idempotencyKey!: string;
-}
-
-export class ChangeAdminRoleDto {
-  @IsIn(Object.keys(ADMIN_ROLE_DEFINITIONS))
-  roleId!: string;
-
-  @IsIn(["unassigned", ...Object.keys(ADMIN_ROLE_DEFINITIONS)])
-  expectedRoleId!: string;
-
-  @IsString() @Length(6, 500) reason!: string;
-  @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 
 export class UpdateUserControlDto {

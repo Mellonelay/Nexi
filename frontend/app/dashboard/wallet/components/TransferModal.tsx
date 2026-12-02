@@ -5,6 +5,7 @@ import ModalSurface from '../../../components/ModalSurface';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../../lib/api';
+import { financialRejectionMessage } from '../../../lib/financial-rejection';
 import { sessionPrincipalId } from '../../../lib/wallet-auth';
 import { getIntentKey, type PendingIntentKey } from '../../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../../lib/pending-economic-intent';
@@ -225,9 +226,6 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       close();
     } catch (error) {
       if (sessionPrincipalId() !== principal) return;
-      const response = error && typeof error === 'object' && 'response' in error
-        ? (error as { response?: { data?: { message?: unknown } } }).response?.data?.message
-        : undefined;
       const status = (error as { response?: { status?: number } } | null)?.response?.status;
       if ([400, 401, 403, 404, 422].includes(status ?? -1)) {
         if (!clearPendingEconomicIntent('transfer', principal, intent.key)) {
@@ -238,7 +236,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         pendingIntent.current = null;
         pendingMode.current = null;
         pendingPrincipal.current = null;
-        toast.error('Transfer request was rejected. Review the transfer details.');
+        toast.error(financialRejectionMessage('transfer', error));
       } else {
         setUnknownIntentKey(intent.key);
         toast.warning('We couldn’t confirm your transfer. Check Wallet activity before trying again.');

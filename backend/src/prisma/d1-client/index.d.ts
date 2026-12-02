@@ -528,6 +528,8 @@ export type DepositClaimState = (typeof DepositClaimState)[keyof typeof DepositC
 
 
 export const AdminRoleId: {
+  ADMIN: 'ADMIN',
+  SUPER_ADMIN: 'SUPER_ADMIN',
   readonly_operator: 'readonly_operator',
   support_agent: 'support_agent',
   kyc_reviewer: 'kyc_reviewer',

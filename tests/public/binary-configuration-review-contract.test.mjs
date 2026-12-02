@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const source = readFileSync(new URL("../../frontend/app/dashboard/binary/BinaryPageClient.tsx", import.meta.url), 'utf8');
+const walletQueries = readFileSync(new URL("../../frontend/app/lib/wallet-queries.ts", import.meta.url), 'utf8');
+
+test('Binary submission is bound to the reviewed configuration version', () => {
+  assert.match(source, /configurationVersion:\s*terms\.configurationVersion/);
+  assert.match(source, /setReviewedTerms\(\{/);
+  assert.match(source, /potentialReturn:\s*potentialReturn/);
+  assert.match(source, /configurationVersion:\s*selectedConfigurationVersion/);
+  assert.match(source, /configurationVersion:\s*terms\.configurationVersion/);
+  assert.match(source, /selectedConfiguration\?\.version/);
+});
+
+test('periodic configuration refresh does not invalidate a still-fresh reviewed term snapshot', () => {
+  const readinessStart = source.indexOf('const binaryConfigurationAvailable =');
+  const readinessEnd = source.indexOf('const binaryConfigurations =', readinessStart);
+  const readiness = source.slice(readinessStart, readinessEnd);
+  assert.doesNotMatch(readiness, /isFetching/);
+  assert.ok(source.includes('staleTime: 30_000'));
+  assert.ok(source.includes('refetchInterval: 15_000'));
+});
+
+test('stale configuration conflict requires a new review and never retries automatically', () => {
+  assert.match(source, /status === 409/);
+  assert.match(source, /configurationVersion: terms\.configurationVersion/);
+  assert.match(source, /currentVersion !== terms\.configurationVersion/);
+  assert.match(source, /configurationVersion: terms\.configurationVersion \}/);
+  assert.match(source, /Options terms changed\. Review the updated payout and return before submitting again\./);
+  assert.match(source, /refreshBinaryConfiguration\(\)/);
+});
+
+test('configuration and wallet projections recover on visibility and lifecycle events', () => {
+  assert.match(source, /nexi:wallet-authority-changed/);
+  assert.ok(source.includes("queryKey: ['public', 'binary', 'configuration', userId ?? 'anonymous', sessionGeneration]"));
+  assert.ok(source.includes("api.get<BinaryControllerGetConfigResponse>('/binary/config', { signal })"));
+  const labelStart = source.indexOf('function optionWalletBalanceLabel(');
+  const labelEnd = source.indexOf('function walletErrorStatus(', labelStart);
+  const optionBalanceLabel = source.slice(labelStart, labelEnd);
+  assert.ok(optionBalanceLabel.includes("return balance.available + ' USDT total available'"));
+  assert.doesNotMatch(optionBalanceLabel, /provenance/i);
+  assert.match(source, /visibilitychange/);
+  assert.match(source, /if \(!disposed && document.visibilityState === 'visible'\) handleReconnect\(false\)/);
+  assert.match(source, /walletOverviewQueryOptions\(/);
+  assert.ok(walletQueries.includes("overview: (userId: string | null | undefined) => ['wallet', 'overview', userId, getSessionGeneration()]"));
+  assert.match(source, /refreshBinaryConfiguration\(\)/);
+});
+
+test('Internal funding provenance stays out of customer-facing Options copy', () => {
+  assert.match(source, /fundingProvenance === 'SYNTHETIC'/);
+  assert.match(source, /syntheticStake: financialDecimal\(row\.syntheticStake\)/);
+  assert.doesNotMatch(source, /Synthetic research position|Synthetic research funds|Simulated research outcome/);
+});
+
+test('Wallet Activity refreshes after Binary financial lifecycle events', () => {
+  const wallet = readFileSync(new URL("../../frontend/app/dashboard/wallet/page.tsx", import.meta.url), 'utf8');
+  const providers = readFileSync(new URL("../../frontend/app/providers.tsx", import.meta.url), 'utf8');
+  assert.match(providers, /nexi:wallet-authority-changed/);
+  assert.match(providers, /invalidateQueries\(\{ queryKey: walletQueryKeys.all \}\)/);
+  assert.match(wallet, /walletQueryKeys.activity\(userId\)/);
+});
+
+test('Wallet keeps Binary balance partitions internal while preserving aggregate values', () => {
+  const wallet = readFileSync(new URL("../../frontend/app/dashboard/wallet/page.tsx", import.meta.url), 'utf8');
+  assert.match(wallet, /optionalSubset\(balances, 'syntheticAvailable'\)/);
+  assert.match(wallet, /const available = balances\.length \? sumDecimalStrings\(ordinaryAvailable\) : null/);
+  assert.doesNotMatch(wallet, /Available \(aggregate\)|Synthetic research:/);
+});
+
+test('mixed funding provenance remains in source data and out of customer copy', () => {
+  assert.match(source, /'STANDARD' \| 'SYNTHETIC' \| 'MIXED'/);
+  assert.match(source, /row\.fundingProvenance === 'MIXED' \? row\.fundingProvenance/);
+  assert.match(source, /syntheticStake: financialDecimal\(row\.syntheticStake\)/);
+  assert.doesNotMatch(source, /Mixed funding|Synthetic research|Simulated research outcome/);
+});
+
+
+test('only typed stale configuration conflict releases a Binary intent key', () => {
+  assert.match(source, /BINARY_CONFIGURATION_STALE/);
+  assert.match(source, /const staleConfiguration = status === 409/);
+  assert.match(source, /const rejected = \[400, 401, 403, 404, 422\][^;]*\|\| staleConfiguration/);
+  assert.match(source, /if \(key\) void reconcileUnknownSubmission\(key\)/);
+});

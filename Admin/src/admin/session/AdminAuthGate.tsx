@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import type { AdminDataProvider } from "../data/provider";
 import { useAdminSession } from "./session";
 
@@ -9,7 +9,7 @@ export function AdminAuthGate({ children, provider }: { children: ReactNode; pro
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (session.identityStatus === "local" || session.identityStatus === "ready") return <>{children}</>;
+  if (session.identityStatus === "local" || session.identityStatus === "ready") return <Fragment key={session.actorId + ":" + session.roleId}>{children}</Fragment>;
   if (session.identityStatus === "loading") {
     return <main className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">Checking Admin session…</main>;
   }

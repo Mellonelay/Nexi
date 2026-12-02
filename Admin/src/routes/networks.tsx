@@ -90,7 +90,7 @@ function Inner() {
       </Shell>
     );
 
-  const canEdit = session.can("networks.edit") && session.can("assets.edit");
+  const canEdit = session.can("deposit_wallet.edit");
   const canCreate = canEdit && !!provider.createDepositAsset && !!provider.createDepositNetwork;
   const createValid =
     createReason.trim().length >= 6 &&
@@ -175,6 +175,7 @@ function Inner() {
 
   return (
     <Shell>
+      {!canEdit && <p role="status" className="mb-3 text-sm text-muted-foreground">Only Super Admin can modify Deposit Wallet Settings. You can inspect the current configuration.</p>}
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -247,7 +248,7 @@ function Inner() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!session.can("assets.edit") || !provider.updateDepositAsset}
+                  disabled={!canEdit || !provider.updateDepositAsset}
                   onClick={() => {
                     setEditingAsset(asset);
                     setEditAssetName(asset.name);
@@ -264,7 +265,7 @@ function Inner() {
         )}
       </section>
       <FormDrawer
-        open={creating !== null}
+        open={canEdit && creating !== null}
         onOpenChange={(open) => {
           if (!open) setCreating(null);
         }}
@@ -274,7 +275,7 @@ function Inner() {
         submitDisabled={!createValid || !canCreate}
         testId="create-deposit-configuration"
         onSubmit={async () => {
-          if (!creating || !createValid) return;
+          if (!canCreate || !creating || !createValid) return;
           const ctx = {
             actor: session.actorName,
             role: session.roleId,
@@ -388,7 +389,7 @@ function Inner() {
         ) : null}
       </FormDrawer>
       <FormDrawer
-        open={editingAsset !== null}
+        open={canEdit && editingAsset !== null}
         onOpenChange={(open) => {
           if (!open) setEditingAsset(null);
         }}
@@ -397,14 +398,14 @@ function Inner() {
         submitLabel="Save asset"
         submitDisabled={
           !editingAsset ||
-          !session.can("assets.edit") ||
+          !canEdit ||
           editAssetName.trim().length < 2 ||
           editAssetReason.trim().length < 6 ||
           (!!editAssetLogo.trim() && !/^https:\/\//i.test(editAssetLogo.trim()))
         }
         testId="edit-deposit-asset"
         onSubmit={async () => {
-          if (!editingAsset || !provider.updateDepositAsset) return;
+          if (!canEdit || !editingAsset || !provider.updateDepositAsset) return;
           try {
             const result = await provider.updateDepositAsset(
               editingAsset.id,
@@ -667,10 +668,10 @@ function Inner() {
       />
 
       <DepositAddressForm
-        net={addingAddress}
+        net={canEdit ? addingAddress : null}
         onClose={() => setAddingAddress(null)}
         onSubmit={async (input, reason) => {
-          if (!addingAddress?.currencyId) return;
+          if (!canEdit || !addingAddress?.currencyId) return;
           await provider.addDepositAddress(addingAddress.currencyId, input, {
             actor: session.actorName,
             role: session.roleId,
@@ -681,7 +682,7 @@ function Inner() {
         }}
       />
 
-      {disablingAddress ? (
+      {canEdit && disablingAddress ? (
         <ConsequentialActionDialog
           open
           onOpenChange={(open) => {
@@ -692,7 +693,7 @@ function Inner() {
           target={<span className="break-all font-mono text-xs">{disablingAddress.address}</span>}
           targetId={disablingAddress.addressId}
           action="networks.deposit-address.disable"
-          permission="networks.edit"
+          permission="deposit_wallet.edit"
           currentState={<StatusBadge tone="success">active</StatusBadge>}
           proposedState={<StatusBadge tone="neutral">disabled</StatusBadge>}
           destructive
@@ -714,10 +715,10 @@ function Inner() {
       ) : null}
 
       <NetworkEditForm
-        net={editing}
+        net={canEdit ? editing : null}
         onClose={() => setEditing(null)}
         onSubmit={async (patch, reason) => {
-          if (!editing) return;
+          if (!canEdit || !editing) return;
           await provider.updateNetwork(editing.id, patch, {
             actor: session.actorName,
             role: session.roleId,
@@ -727,7 +728,7 @@ function Inner() {
         }}
       />
 
-      {toggling ? (
+      {canEdit && toggling ? (
         <ConsequentialActionDialog
           open
           onOpenChange={(o) => {
@@ -742,7 +743,7 @@ function Inner() {
           }
           targetId={toggling.id}
           action="networks.toggle"
-          permission="networks.edit"
+          permission="deposit_wallet.edit"
           currentState={
             <StatusBadge tone={toggling.enabled ? "success" : "neutral"}>
               {toggling.enabled ? "enabled" : "disabled"}

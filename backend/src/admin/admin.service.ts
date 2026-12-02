@@ -24,7 +24,7 @@ import { SpotService } from "../spot/spot.service";
 import { BinaryService } from "../binary/binary.service";
 import { FinancialOperationsService } from "../financial/financial-operations.service";
 import { SandboxExecutionService } from "../sandbox/sandbox-execution.service";
-import { ADMIN_ROLE_DEFINITIONS } from "./admin-rbac";
+import { ADMIN_ROLE_DEFINITIONS, isActiveAdminRole } from "./admin-rbac";
 import { D1FinancialCommandGateway } from "../d1/d1-financial-command.gateway";
 import { D1PrismaService } from "../d1/d1-prisma.service";
 import { executeAdminMutation } from "./admin-mutation-replay";
@@ -228,9 +228,8 @@ export class AdminService {
   }) {
     if (this.d1?.isEnabled()) {
       const row: any = await this.d1.getAdminIdentity(request.userId);
-      const rawRole = row?.roleId as keyof typeof ADMIN_ROLE_DEFINITIONS | undefined;
-      const role = rawRole && Object.prototype.hasOwnProperty.call(ADMIN_ROLE_DEFINITIONS, rawRole)
-        ? rawRole : undefined;
+      const rawRole: unknown = row?.roleId;
+      const role = isActiveAdminRole(rawRole) ? rawRole : undefined;
       return {
         id: row?.id ?? request.userId,
         email: row?.email ?? request.email,
@@ -256,8 +255,7 @@ export class AdminService {
       where: { userId: request.userId },
     });
     const rawRole = assignment?.roleId;
-    const role = rawRole && Object.prototype.hasOwnProperty.call(ADMIN_ROLE_DEFINITIONS, rawRole)
-      ? rawRole : undefined;
+    const role = user?.role === "ADMIN" && isActiveAdminRole(rawRole) ? rawRole : undefined;
     return {
       id: user?.id ?? request.userId,
       email: user?.email ?? request.email,
@@ -296,24 +294,8 @@ export class AdminService {
   ) {
     if (!this.d1?.isEnabled())
       throw new Error("Staging Admin fixture requires D1 runtime");
+    if (!isActiveAdminRole(roleId)) throw new BadRequestException("An active Admin account role is required");
     return this.d1.assignAdminRole({ userId, roleId, assignedBy });
-  }
-
-  async changeAdminRoleGoverned(input: {
-    userId: string; roleId: string; expectedRoleId: string;
-    adminId: string; reason: string; idempotencyKey: string;
-  }) {
-    if (!Object.prototype.hasOwnProperty.call(ADMIN_ROLE_DEFINITIONS, input.roleId) ||
-        input.roleId === input.expectedRoleId)
-      throw new BadRequestException("Choose a different valid Admin role");
-    if (!this.d1?.isEnabled())
-      throw new ServiceUnavailableException("Admin role authority is unavailable");
-    const result = await this.d1.changeAdminRoleGoverned(input);
-    if (!result.replayed) this.authSecurityEvents?.emit({
-      type: "LOGOUT_ALL", occurredAt: new Date(),
-      userId: input.userId, surface: "ADMIN", reason: "SECURITY_ACTION",
-    });
-    return result;
   }
 
   private toAdminAccountProjection(user: AdminAccountRecord) {

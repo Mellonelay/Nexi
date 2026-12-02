@@ -552,7 +552,7 @@ function AssignReviewerForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [review?.id]);
 
-  const reviewers = admins.filter((a) => a.role === "kyc_reviewer" || a.role === "super_admin");
+  const reviewers = admins.filter((a) => a.role === "ADMIN" || a.role === "SUPER_ADMIN");
   const changed = review
     ? reviewer.trim() !== (review.reviewer ?? "") && reviewer.trim().length > 0
     : false;

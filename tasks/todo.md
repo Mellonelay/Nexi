@@ -2,39 +2,23 @@
 
 Authority: current owner direction, repository instructions and live VM evidence.
 
-## Active product-synergy source continuation — 1–2 Dec 2026
+## Active cumulative source frontier — 2 Dec 2026 / aa9af89
 
-Source-only integration continuation (2 Dec, parent 0b5a090): committed-outcome Margin replay requires original accepted request, Ledger debit, Activity and Outbox; mandatory financial projections are fenced inside the existing SQLite batch. Market 1m REST state respects known unresolved finalized-minute gaps. Committed Options configuration Outbox events invalidate Public Binary and Admin ongoing/operator consumers. Admin and Public realtime reconnect through their respective authenticated token owners after server-forced disconnect. Legacy Ledger replay fixture reconciled. All changes untested. No build, CI, deployment, dependency-store mutation, or financial execution.
+- [x] Preserve original Work and subsequent six-commit source candidate; dynamic terms and shared contracts source implementation retained.
+- [x] D01 active authority documentation corrected; Admin guide and diagram under docs/admin; 113 tracker original requirements and historical statuses retained; 280-operation map after role mutation removal.
+- [x] Preserve 191 historical receipt files byte-for-byte and retain prior proof index records.
+- [ ] Package A — existing application writer: review latest transaction projection guards and statement adjacency, immutable accepted terms, ledger/outbox/inbox and original-intent recovery; review affected P1–P4/P6/P7 consumers. Four newly written SQLite regression cases remain unexecuted. Preserve existing WAL/FULL and implemented eligibility/lease/recovery corrections; no unapproved Margin interest.
+- [x] Package B — source changes applied (behavior unverified): S01 same-principal background revalidation must not unmount dirty Admin drafts; S02 fence identity through response body/publication; S03 Transfer and S04 Spot show useful classified definitive rejection reasons without weakening unknown-outcome recovery; S05 superseded by two-role authority and removal of the role mutation endpoint. Preserve existing approved controls and dynamic Options.
+- [ ] Reconcile all original product obligations using 113 tracker, 18 journeys and seven overlays; current candidate coverage not certified. Retain historical 1-USDT discrepancy and exact screenshot trade identity unresolved; no replay of completed operations.
+- [ ] R01 authenticated private realtime recovery, R02 Mining eligibility, R03 finalized Kline recovery and freshness, R04 Margin coordination, R05 SQLite durability, R06 Loan atomicity, R08 chart bounds/viewport: preserve source corrections and verify behavior in authorized phase. R07 dependency advisories and canonical installed parity remain separate release obligations. Inspect lock fencing against actual callers/SQLite idempotency before deciding further implementation.
+- [ ] Original historical fail/block continuation: 01-06 session/refresh/401/reconnect/switch; 01-08 wallet chooser/wrong network/recovery; 03-02 deposit instructions; 04-03 Transfer; 05-01 dynamic config save/readback; 05-06 countdown/entry/expiry; 06-03 Spot rejection; 06-07 Spot Activity/notifications; 07-04 Margin lifecycle; 08-04 Loans blocked; 12-01 profile/referral/session; 14-02 disabled-control explanation. Preserve stale/unavailable state explanations and current identity fences.
+- [ ] Original Binary acceptance: Ongoing active row and alert before natural expiry; settlement history, Wallet/Activity/Ledger convergence and historical 1-USDT discrepancy. 480s/300% only a historical configurable example; isolated research controls separately authorized, no replay of completed operations.
+- [ ] Market diagnostics: ingress rate/drop, queue age/high-water, pipeline timing/results, fanout, authoritative required-data recovery/freshness; isolate MOEX failure phase only where still applicable. Preserve approved provider scope. R07 historical exact-lock advisories (cross-spawn, engine.io, glob) need current applicability.
+- [x] Central test catalog and collision-free relocation handoff created in tests/; 204 files physically relocated, 207 total entries including three native configs and one new test; native exceptions indexed. Historical matrix recovery now 220/225 original records exact or byte-prefix recoverable; five unresolved historical versions retained as gaps.
+- [x] Sole writer implemented physical relocation, package-native configurations, imports, fixtures and PR99 CI source; actual discovery/execution remains unverified. See tests/README.md. No competing writer or push.
+- [ ] Consolidated authorized source verification, then release dependency/schema/backup/build/activation; original authenticated acceptance resumes only after owner authorization.
 
-- [ ] At source closure, separately authorize consolidated regression/typecheck/build checks; earlier passing receipts are not proof of this candidate.
-- [ ] Release boundary: reconcile installed dependency versions, migrations and runtime artifacts separately; do not claim deployment or customer acceptance from source commits.
-
-Owner priority: Admin/Public/Backend customer-facing contracts; crypto/selected stocks; source-first concurrent lanes. Avoid repeated full tests until source scope closes.
-
-- [x] Options Global Settings edits duration, payout, per-duration stake minimum/maximum and availability. Backend SQLite configuration remains versioned; Public consumes saved terms and calculates display return exactly.
-- [x] Options configuration updates enter existing durable operator-alert/Socket.IO invalidation path. Admin configuration reads invalidate on remote changes without discarding dirty drafts.
-- [x] Admin Roles editor linked to permission-guarded Nest endpoint and audited, guarded SQLite change with CAS, idempotency and Admin-session revocation. Self-change and last-super-admin demotion blocked. No live role mutation.
-- [x] Admin user entitlement view distinguishes missing Backend access fields from explicit false, including SQLite 0/1; no new entitlement authority invented.
-- [x] Public Wallet conversion Activity displays received quantity and asset from persisted canonical conversion Activity details; no accounting changes.
-- [x] Existing forced WIN/LOSS remains bounded to synthetic provenance; standard customer financial outcomes are not administratively manipulated.
-- [x] OpenAPI and generated shared types regenerated for current new source route/settings contract (exit zero).
-- [x] Graphify DEV and Knowledge MCPC traced source owners; CodeScene review returned 8.28 for operator alert owner; Fallow cannot index uncommitted newly added role method. No graph promotion.
-- [x] Local source checkpoint `e880a42c9277e6a265d1979f3af8059816918800` contains 26 scoped Options/Admin/Public/Backend source, test and generated-contract files; owner-preexisting changes remain unstaged (`NEXI_CURRENT_STATE.md`, architecture document, `index.popsql` deletion, this active queue). Current-source verification: Backend Node 24.22 isolated Jest 865/865 PASS (receipt `/root/.cache/nexi-backend-verify/20261201T163206Z-all`), Admin+Public Node tests 155/155 PASS, Backend/Admin/Public TypeScript PASS, Hey API generated declarations equal OpenAPI, Postman contract subset 1/1 PASS, `git diff --check` PASS. No push, build, deployment, service start, SQLite mutation or authenticated financial/browser acceptance. The old single-process Node 24.21 Jest rollback failure was not reproduced by the approved isolated native-test runner.
-- [ ] After bounded remaining source gaps: consolidated verification, one integration/Git writer, then separately authorized release and authenticated product acceptance.
-- [ ] Still requires live evidence: Options Admin notifications, forced outcome within approved synthetic context, 300% 480-second settlement, historical 1-USDT Public/Admin discrepancy, Spot/Margin/Mining/Loans/Wallet/Convert/Withdrawals, 18 journeys, seven overlays, 113 criteria.
-- [ ] Owner changes to NEXI_CURRENT_STATE.md, architecture file and index.popsql deletion are included in the 2 Dec local checkpoint; source-only authorization remains in force. No financial actions or MOEX campaign.
-
-## Active source-first checkpoint — 1 Dec 2026
-
-- [x] Canonical framework source checkpoint 71cb2ca extends the prior market-recovery, Admin principal fencing, Public reconnect and contract packages. Previous bd1d0c3 remote alignment is historical; publication and deployment identities must be checked separately.
-- [x] SentinelX and RDC parallel source work used Knowledge MCPC and revision-fitting Graphify DEV. Services API/Admin/Public intentionally inactive; original owner dirty changes preserved.
-- [x] Parallel source-only integration slice: Binance bounded Kline recovery and same-provider derivation, MOEX-only pinned CA configuration, Public market REST reconnect, Admin communications auth and scoped Query stability, and market pressure telemetry. Untested/undeployed; see tasks/evidence/NEXI_FRAMEWORK_PARALLEL_SOURCE_20261201.md.
-- [x] Source-closure checkpoint 71cb2ca: bounded Binance derived-bar reconciliation and finalized-bar filtering, EventInbox duplicate conflict fencing, Valkey producer/subscriber retry separation, Admin source assertion alignment. Backend 855 tests and cross-surface checks/typechecks passed. No runtime deployment.
-- [ ] Remaining operational evidence: real market queue drops, MOEX TLS, provider freshness, history accuracy and authenticated Admin/Public financial readback. No new provider settlement authority or duplicate platform.
-- [ ] Reconcile nine GitHub security alerts and canonical installed-store drift (Backend cross-spawn, engine.io, glob; Public/Admin cross-spawn). No blind major upgrades.
-- [ ] On full bounded source closure, synchronize hash-checked source and pinned dependencies to canonical /srv/nexi roots and serially build Backend → Admin → Public. Reconcile database schema with exact deployed source, then perform authorized runtime activation.
-- [ ] Perform authenticated Admin Binary ongoing/operator alert, Public Wallet/Activity/Ledger natural settlement and 1-USDT mismatch reconciliation, 401/session, and 18 journeys/7 overlays/113 criteria. Do not repeat completed economic operations.
-- [ ] Keep same active task queue, current status page, source-bound evidence, single Git writer and independent proof classes.
+Current evidence: tasks/evidence/nexi-p1-p7-source-frontier-20261202.json and NEXI_PROOF_REUSE_RECEIPT_INDEX_20261116.json. Historical entries below are retained without upgrading their claims.
 
 ## Prior activated staging checkpoint — 1 Dec 2026, 12:28 Yangon / 05:58 UTC
 

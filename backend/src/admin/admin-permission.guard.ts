@@ -36,6 +36,6 @@ export class AdminPermissionGuard implements CanActivate {
               ? { id: user.id, roleId: user.adminRoleAssignment?.roleId }
               : null,
           );
-    return hasAdminPermission(identity?.roleId as any, permission);
+    return hasAdminPermission(identity?.roleId, permission);
   }
 }

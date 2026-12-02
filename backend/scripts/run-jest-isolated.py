@@ -19,6 +19,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO = ROOT.parent
 JEST = ROOT / "node_modules/jest/bin/jest.js"
 NATIVE_IMPORT = re.compile(r"""(?:from\s+|require\s*\()['"]better-sqlite3['"]""")
 LOG_ROOT = Path(os.environ.get("NEXI_TEST_EVIDENCE_DIR", str(Path.home() / ".cache/nexi-backend-verify")))
@@ -30,7 +31,7 @@ def pick_node() -> str:
         if not Path(override).is_file():
             raise RuntimeError("NEXI_NODE_BIN must point to an existing Node executable")
         return override
-    pinned = Path("/opt/nexi/runtime/node-v24.21.0/bin/node")
+    pinned = Path("/opt/nexi/runtime/node-v24.22.0/bin/node")
     return str(pinned) if pinned.is_file() else (shutil.which("node") or "")
 
 
@@ -38,7 +39,7 @@ def build_jobs(node: str, lane: str) -> tuple[list[tuple[str, list[str], int]], 
     package = json.loads((ROOT / "package.json").read_text())
     ignored = package["jest"]["testPathIgnorePatterns"]
     local = sorted(x.removeprefix("<rootDir>/") for x in ignored if x.endswith(".spec.ts"))
-    if not local or any(not (ROOT / path).is_file() for path in local):
+    if not local or any(not (REPO / path).is_file() for path in local):
         raise RuntimeError("Local SQLite test configuration is missing files")
     base = [node, str(JEST), "--runInBand", "--no-coverage"]
     jobs: list[tuple[str, list[str], int]] = []
@@ -46,24 +47,24 @@ def build_jobs(node: str, lane: str) -> tuple[list[tuple[str, list[str], int]], 
     if lane in ("standard", "all"):
         discovery = subprocess.run([node, str(JEST), "--listTests", "--runInBand"],
                                    cwd=ROOT, capture_output=True, text=True, timeout=35, check=True)
-        standard = sorted({str(Path(row.strip()).relative_to(ROOT))
+        standard = sorted({str(Path(row.strip()).relative_to(REPO))
                           for row in discovery.stdout.splitlines()
                           if row.strip().endswith((".spec.ts", ".test.ts"))})
         if not standard or set(standard) & set(local):
             raise RuntimeError("Standard Jest discovery is empty or overlaps real SQLite lane")
         standard_total = len(standard)
-        native = [name for name in standard if NATIVE_IMPORT.search((ROOT / name).read_text())]
+        native = [name for name in standard if NATIVE_IMPORT.search((REPO / name).read_text())]
         ordinary = [name for name in standard if name not in native]
         # Cap the number of suites per job to bound memory and retain useful logs.
         for i in range(0, len(ordinary), 18):
             subset = ordinary[i:i + 18]
-            jobs.append((f"standard-group-{1 + i // 18}", base + ["--runTestsByPath", *subset], len(subset)))
+            jobs.append((f"standard-group-{1 + i // 18}", base + ["--runTestsByPath", *[str(REPO / name) for name in subset]], len(subset)))
         for name in native:
-            jobs.append(("native-" + name.replace("/", "-"), base + ["--runTestsByPath", name], 1))
+            jobs.append(("native-" + name.replace("/", "-"), base + ["--runTestsByPath", str(REPO / name)], 1))
     if lane in ("local", "all"):
         local_base = base + ["--config", "test/jest-local-sqlite.config.cjs"]
         for name in local:
-            jobs.append(("local-" + name.replace("/", "-"), local_base + ["--runTestsByPath", name], 1))
+            jobs.append(("local-" + name.replace("/", "-"), local_base + ["--runTestsByPath", str(REPO / name)], 1))
     return jobs, standard_total, len(local) if lane != "standard" else 0
 
 
@@ -85,7 +86,7 @@ def run_job(job: tuple[str, list[str], int], node_env: dict[str, str], outdir: P
     skipped = re.search(r"(\d+) skipped", tests.group(1)) if tests else None
     ok = code == 0 and suites is not None and int(suites.group(1)) == expected_suites and (
         int(suites.group(2)) == expected_suites
-    ) and passed is not None
+    ) and passed is not None and skipped is None
     return {
         "name": label, "ok": bool(ok), "code": code, "seconds": round(time.monotonic() - start, 2),
         "suites": expected_suites if ok else 0,
@@ -116,6 +117,7 @@ def main() -> int:
     env = os.environ.copy()
     if "--experimental-vm-modules" not in env.get("NODE_OPTIONS", ""):
         env["NODE_OPTIONS"] = (env.get("NODE_OPTIONS", "") + " --experimental-vm-modules").strip()
+    subprocess.run([node, str(REPO / "scripts/link-test-dependencies.mjs"), "backend"], cwd=ROOT, check=True)
     queue, standard_count, local_count = build_jobs(node, args.lane)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_dir = LOG_ROOT / (stamp + "-" + args.lane)

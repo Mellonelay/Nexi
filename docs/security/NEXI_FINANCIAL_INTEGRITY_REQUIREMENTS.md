@@ -1,5 +1,7 @@
 # NEXI Financial and Security Invariants
 
+Active Admin authority is exactly ADMIN and SUPER_ADMIN, derived from the authenticated persisted account. Both have approved operational permissions; only SUPER_ADMIN has deposit_wallet.edit. Normal Admin sees the settings read-only. Role assignment/switching/mutation is not a runtime operation. Legacy assignments remain recorded but fail closed pending owner-approved transition. See the maintained Admin operator guide for the separately authorized account transition.
+
 Current source/owner contract, not a historical phase program. Exact implementation and deployed status must be verified against source and runtime.
 
 ## Financial ownership
@@ -16,8 +18,8 @@ Funding (MAIN), Spot, Margin, Options (BINARY) and Finance are independent accou
 ## Product rules
 
 - Spot: reserve before accepting orders; partial fills, fees, cancellations and leftover reserves reconcile.
-- Margin: collateral, loans, position/liquidation, interest and repayment are auditable; borrowed funds do not masquerade as unrestricted available balances.
-- Binary: reserve in the Options account precedes trade opening; recorded entry/expiry provenance, duration and configuration determine deterministic WIN/LOSS and payout. Controlled sandbox prices cannot contaminate shared live market feeds.
+- Margin: collateral, loans, position/liquidation, repayment and any explicitly authorized interest are auditable; borrowed funds do not masquerade as unrestricted available balances. Do not introduce or activate unapproved Margin interest charging merely because calculation/storage primitives exist.
+- Binary: reserve in the Options account precedes trade opening; recorded entry/expiry provenance and immutable accepted configuration version, duration, payout and stake determine deterministic WIN/LOSS and payout. Global duration terms are independently configurable; enforce current enabled terms and bounds at acceptance and use accepted terms at settlement. Winning payout rate denotes net profit relative to stake; total winning return includes the principal. No floating-point monetary multiplication or retrospective repricing. Controlled sandbox prices cannot contaminate shared live market feeds.
 - Deposit and withdrawal: address/network confirmation, proof, approval/rejection and credit/debit status must be traceable.
 - Convert: zero separate commission, without assuming zero spread; accepted quote and expiry govern posted amounts.
 - Mining/Earn, Loans and referral: genuine commitments, disbursements, liabilities and earned credits produce correlated accounting and Activity.

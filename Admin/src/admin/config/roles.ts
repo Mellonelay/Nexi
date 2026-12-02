@@ -28,6 +28,7 @@ const ALL: Permission[] = [
   "assets.edit",
   "networks.view",
   "networks.edit",
+  "deposit_wallet.edit",
   "feeds.view",
   "feeds.edit",
   "spot.view",
@@ -65,9 +66,9 @@ const ALL: Permission[] = [
   "notifications.send",
   "operator_alerts.view",
   "admins.view",
-  "admins.edit",
+
   "roles.view",
-  "roles.edit",
+
   "approvals.view",
   "approvals.decide",
   "audit.view",
@@ -79,161 +80,15 @@ const ALL: Permission[] = [
   "sandbox.force",
 ];
 
-const VIEWS: Permission[] = ALL.filter((p) => p.endsWith(".view"));
-
-function pick(...perms: Permission[]): ReadonlySet<Permission> {
-  return new Set(perms);
-}
-
 export const ROLES: Record<RoleId, RoleDef> = {
-  readonly_operator: {
-    id: "readonly_operator",
-    label: "Read-only Operator",
-    description: "Inspect everything; mutate nothing.",
-    permissions: new Set(VIEWS),
-  },
-  support_agent: {
-    id: "support_agent",
-    label: "Support Agent",
-    description: "Handle customer messages and inspect user context.",
-    permissions: pick(
-      "overview.view",
-      "users.view",
-      "sessions.view",
-      "sessions.revoke",
-      "wallets.view",
-      "ledger.view",
-      "deposits.view",
-      "withdrawals.view",
-      "support.view",
-      "support.reply",
-      "messages.view",
-      "messages.send",
-      "notifications.view",
-      "operator_alerts.view",
-      "audit.view",
-    ),
-  },
-  kyc_reviewer: {
-    id: "kyc_reviewer",
-    label: "KYC Reviewer",
-    description: "Approve, reject, or request more information on KYC.",
-    permissions: pick(
-      "overview.view",
-      "users.view",
-      "kyc.view",
-      "kyc.decide",
-      "sessions.view",
-      "operator_alerts.view",
-      "audit.view",
-    ),
-  },
-  finance_operator: {
-    id: "finance_operator",
-    label: "Finance Operator",
-    description: "Deposits, withdrawals, ledger, reconciliation.",
-    permissions: pick(
-      "overview.view",
-      "users.view",
-      "wallets.view",
-      "ledger.view",
-      "ledger.adjust",
-      "ledger.freeze",
-      "deposits.view",
-      "deposits.confirm",
-      "withdrawals.view",
-      "withdrawals.approve",
-      "operator_alerts.view",
-      "reconciliation.view",
-      "reconciliation.resolve",
-      "settlements.view",
-      "exposure.view",
-      "approvals.view",
-      "audit.view",
-    ),
-  },
-  market_operator: {
-    id: "market_operator",
-    label: "Market Operator",
-    description: "Assets, networks, market feeds, Spot and Binary administration.",
-    permissions: pick(
-      "overview.view",
-      "assets.view",
-      "assets.edit",
-      "networks.view",
-      "networks.edit",
-      "feeds.view",
-      "feeds.edit",
-      "spot.view",
-      "spot.edit",
-      "spot.pause",
-      "spot.cancel_order",
-      "binary.view",
-      "binary.edit",
-      "binary.settle",
-      "operator_alerts.view",
-      "settlements.view",
-      "exposure.view",
-      "audit.view",
-    ),
-  },
-  content_manager: {
-    id: "content_manager",
-    label: "Content Manager",
-    description: "Frontend, navigation, localization, and feature flag configuration, subject to effective Backend permissions.",
-    permissions: pick(
-      "overview.view",
-      "frontend.view",
-      "frontend.edit",
-      "navigation.view",
-      "navigation.edit",
-      "localization.view",
-      "localization.edit",
-      "flags.view",
-      "flags.edit",
-      "announcements.view",
-      "announcements.publish",
-      "learn.view",
-      "learn.publish",
-      "notifications.view",
-      "notifications.send",
-  "operator_alerts.view",
-      "audit.view",
-    ),
-  },
-  security_auditor: {
-    id: "security_auditor",
-    label: "Security Auditor",
-    description: "Read-only across sensitive surfaces plus audit and health.",
-    permissions: new Set([...VIEWS] as Permission[]),
-  },
-  sandbox_operator: {
-    id: "sandbox_operator",
-    label: "Sandbox Operator",
-    description: "Sandbox-only forced-result and scenario controls.",
-    permissions: pick(
-      "overview.view",
-      "sandbox.view",
-      "sandbox.force",
-      "spot.view",
-      "binary.view",
-      "wallets.view",
-      "ledger.view",
-      "audit.view",
-    ),
-  },
-  super_admin: {
-    id: "super_admin",
-    label: "Super Admin",
-    description: "Full access. Consequential actions still audited.",
-    permissions: new Set(ALL),
-  },
+  ADMIN: { id: "ADMIN", label: "Admin", description: "Operational access; deposit wallet settings are read-only.", permissions: new Set(ALL.filter(p => p !== "deposit_wallet.edit")) },
+  SUPER_ADMIN: { id: "SUPER_ADMIN", label: "Super Admin", description: "Operational access and deposit wallet configuration.", permissions: new Set(ALL) },
 };
 
 export const ROLE_LIST: RoleDef[] = Object.values(ROLES);
 
 export function hasPermission(role: RoleId, perm: Permission): boolean {
-  return ROLES[role].permissions.has(perm);
+  return Object.hasOwn(ROLES, role) && ROLES[role].permissions.has(perm);
 }
 
 export const PERMISSION_GROUPS: { label: string; perms: Permission[] }[] = [
@@ -288,6 +143,7 @@ export const PERMISSION_GROUPS: { label: string; perms: Permission[] }[] = [
     label: "Finance",
     perms: [
       "wallets.view",
+      "deposit_wallet.edit",
       "ledger.view",
       "deposits.view",
       "deposits.confirm",
@@ -319,9 +175,9 @@ export const PERMISSION_GROUPS: { label: string; perms: Permission[] }[] = [
     label: "Governance",
     perms: [
       "admins.view",
-      "admins.edit",
+
       "roles.view",
-      "roles.edit",
+
       "approvals.view",
       "approvals.decide",
       "audit.view",

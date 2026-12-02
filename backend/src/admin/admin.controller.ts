@@ -60,7 +60,6 @@ import {
   UpdateBinaryGlobalConfigurationDto,
   UpdateMarginConfigurationDto,
   UpdateSystemConfigDto,
-  ChangeAdminRoleDto,
   CreateGovernanceCommandDto,
   GovernanceDecisionDto,
   UpdateFeatureFlagDto,
@@ -285,27 +284,6 @@ export class AdminController {
   @RequireAdminPermission("admins.view")
   getAdminAccount(@Param("id", ParseUUIDPipe) id: string) {
     return this.adminService.getAdminAccount(id);
-  }
-
-  @Patch("admins/:id/role")
-  @ApiOperation({ summary: "Governed Admin role assignment with audit and session invalidation" })
-  @ApiOkResponse({ description: "Persisted role-change audit receipt", schema: {
-    type: "object", required: ["ok", "auditId", "replayed"],
-    properties: { ok: { type: "boolean" }, auditId: { type: "string" },
-      replayed: { type: "boolean" } },
-  } })
-  @ApiConflictResponse({ description: "Stale or reused Admin role command" })
-  @RequireAdminPermission("roles.edit")
-  changeAdminRole(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: ChangeAdminRoleDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.adminService.changeAdminRoleGoverned({
-      userId: id, roleId: body.roleId, expectedRoleId: body.expectedRoleId,
-      reason: body.reason, idempotencyKey: body.idempotencyKey,
-      adminId: request.user.userId,
-    });
   }
 
   @Get("audit")
@@ -1230,7 +1208,7 @@ export class AdminController {
   }
 
   @Post("currencies")
-  @RequireAdminPermission("assets.edit")
+  @RequireAdminPermission("deposit_wallet.edit")
   createCurrency(
     @Body() body: CreateCurrencyDto,
     @Req() request: AuthenticatedRequest,
@@ -1239,7 +1217,7 @@ export class AdminController {
   }
 
   @Patch("currencies/:id")
-  @RequireAdminPermission("assets.edit")
+  @RequireAdminPermission("deposit_wallet.edit")
   updateCurrency(
     @Param("id", ParseIntPipe) id: number,
     @Body() body: UpdateCurrencyDto,
@@ -1249,7 +1227,7 @@ export class AdminController {
   }
 
   @Post("currencies/:id/address")
-  @RequireAdminPermission("assets.edit")
+  @RequireAdminPermission("deposit_wallet.edit")
   addDepositAddress(
     @Param("id", ParseIntPipe) id: number,
     @Body() body: CreateDepositAddressDto,
@@ -1267,7 +1245,7 @@ export class AdminController {
   }
 
   @Post("address/:id/disable")
-  @RequireAdminPermission("assets.edit")
+  @RequireAdminPermission("deposit_wallet.edit")
   deleteDepositAddress(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: AdminIncidentAcknowledgeDto,
@@ -1288,7 +1266,7 @@ export class AdminController {
   }
 
   @Post("wallet-networks")
-  @RequireAdminPermission("assets.edit")
+  @RequireAdminPermission("deposit_wallet.edit")
   createWalletNetwork(
     @Body() body: CreateWalletNetworkDto,
     @Req() request: AuthenticatedRequest,
@@ -1300,7 +1278,7 @@ export class AdminController {
   }
 
   @Patch("wallet-networks/:id")
-  @RequireAdminPermission("assets.edit")
+  @RequireAdminPermission("deposit_wallet.edit")
   updateWalletNetwork(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: UpdateWalletNetworkDto,
@@ -1314,7 +1292,7 @@ export class AdminController {
   }
 
   @Patch("address/:id/state")
-  @RequireAdminPermission("assets.edit")
+  @RequireAdminPermission("deposit_wallet.edit")
   updateDepositAddressState(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: UpdateDepositAddressStateDto,

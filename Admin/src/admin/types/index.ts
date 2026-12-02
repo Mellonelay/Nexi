@@ -3,16 +3,7 @@
 
 export type Environment = "DEVELOPMENT" | "SANDBOX" | "PRODUCTION";
 
-export type RoleId =
-  | "readonly_operator"
-  | "support_agent"
-  | "kyc_reviewer"
-  | "finance_operator"
-  | "market_operator"
-  | "content_manager"
-  | "security_auditor"
-  | "sandbox_operator"
-  | "super_admin";
+export type RoleId = "ADMIN" | "SUPER_ADMIN";
 
 export type Permission =
   | "overview.view"
@@ -35,6 +26,7 @@ export type Permission =
   | "assets.edit"
   | "networks.view"
   | "networks.edit"
+  | "deposit_wallet.edit"
   | "feeds.view"
   | "feeds.edit"
   | "spot.view"
@@ -72,9 +64,7 @@ export type Permission =
   | "notifications.send"
   | "operator_alerts.view"
   | "admins.view"
-  | "admins.edit"
   | "roles.view"
-  | "roles.edit"
   | "approvals.view"
   | "approvals.decide"
   | "audit.view"
@@ -96,7 +86,7 @@ export interface AdminUser {
   status?: "active" | "suspended" | "invited" | "unknown";
   roleAssignments?: Array<{
     id: string;
-    roleId: RoleId;
+    roleId: string;
     assignedBy?: string | null;
     createdAt: string;
     updatedAt: string;
@@ -118,7 +108,7 @@ export type ApprovalDecision = "pending" | "approved" | "rejected" | "expired" |
 export interface ApprovalRequest {
   id: string;
   requestedBy: string;
-  requestedByRole: RoleId | "unassigned";
+  requestedByRole: string;
   requestedAt: string;
   action: string;
   target: string;
@@ -698,7 +688,7 @@ export interface AuditEvent {
   id: string;
   ts: string;
   actor: string;
-  role: RoleId | "unassigned";
+  role: string;
   environment: Environment | "UNSPECIFIED";
   action: string;
   target: string;

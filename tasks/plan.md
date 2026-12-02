@@ -1,26 +1,32 @@
 # NEXI — active release and acceptance plan
 
-## Current checkpoint — 1 Dec 2026, 11:46 Yangon
+## Current checkpoint — 2 Dec 2026 (source candidate aa9af89)
 
-- Application source base: `0dc5b5258724decb1d1f7e6b8ce03ac3b35b8ca6`, which includes Public correction `1ee94a7`; GitHub/main matched at release start. The release receipt and rolling task updates are a documentation-only follow-up.
-- The stale-value, Binary operator-control, market-candle, and refresh-client statements below are source-reviewed; they are not current browser/runtime acceptance. Earlier report references to dirty `bc73febe`, graph `d2378a85`, or `1ee94a7` as the branch tip have been superseded.
-- Visual authority is `frontend/DESIGN.md`; the approved Deep Liquid Violet system and selected Stitch references remain unchanged.
-- Backend, Admin, and Public were rebuilt from the integrated `0dc5b52` source and started on the staging VM in Backend → Admin → Public order. Public BUILD_ID is `wkMNxDYFKKA6EMJuf1eSW`; exact hashes and runtime readbacks are in `NEXI_CURRENT_STATE.md`.
-- The source correction `1ee94a7` is now present in the rebuilt Public artifact. The API unit still runs Node 24.22.0 while the documented canonical build runtime is 24.21.0; the service unit was preserved.
-- Current API process (started 03:15:28 UTC) logged cumulative loss of 133,493 reference trades and 6,281 depth events by 05:16:03 UTC; MOEX USD/RUB fetches still failed through 05:16:21 UTC. This is the best-effort Valkey -> Socket.IO reference feed, separate from quote/Kline persistence and SQLite financial authority. No publication-failure warning was observed in the checked window. Queue age/rates, pipeline latency, socket fanout and MOEX failure phase are not measured; do not tune workers, queue caps or fallback from these counters alone.
-- Prior evidence includes one naturally settled Public Binary LOSS with Public result/Activity and Admin notifications. Do not repeat. Active Ongoing-row/alert-before-expiry and complete cross-surface settlement/ledger readback remain unproven.
-- This release phase rebuilt and activated the staging VM artifacts and reconciled the rolling docs. No application test suite, migration, financial write, or authenticated browser acceptance was performed. NPMScan and GitHub also surfaced new dependency advisories described in the release receipt; they were not remediated in this release.
+Authority: NEXI_CURRENT_STATE.md, docs/README.md, maintained product/architecture/security documents and original 113-criterion tracker. Retain historical FC/FI scope and all post-Work commits. Owner authorized coordinated source-only implementation and isolated development dependency installation. Tests, builds, live account changes, migration, activation and deployment remain prohibited.
 
 ## Remaining sequence
 
-1. [x] Reconcile source/runtime/history and correct rolling state, plan, and queue at the live `0dc5b52` checkpoint. Preserve dated evidence receipts.
-2. [x] Reuse the existing dev Graphify result verified at source HEAD `0dc5b525`; deployment-reference graph remains unchanged. If a docs-only commit changes HEAD, refresh only if the repository runbook requires an exact full-tree revision.
-3. [x] Build Backend, Admin, and Public serially from the integrated source, preserving canonical dependency stores and runtime files; record artifact hashes/BUILD_ID.
-4. [x] Activate staging services Backend → Admin → Public and read back health/routes. Authenticated mobile browser acceptance is still open; the current profile reached sign-in content.
-5. [ ] Complete Admin Binary Ongoing active-row and operator-alert proof before expiry; observe natural settlement and reconcile Public/Admin/Wallet/Activity/Ledger readbacks. Never force or repeat completed financial transactions.
-6. [ ] Capture current browser evidence for wallet chooser, auth refresh/401 behavior, and stale/unavailable customer messaging.
-7. [ ] Add bounded, low-cardinality diagnostics for reference ingress rate/queue age/high-water, Valkey pipeline duration/results and gateway fanout; identify MOEX failure phase and current provider/freshness state. Then choose the smallest source fix from measured evidence.
-8. [ ] Continue the remaining 18 journeys, seven overlays, and 113-case matrix, keeping source, test, build, deploy, runtime, browser, and acceptance proof grades distinct.
+1. Source closure: coordinated writer reconciles P1–P7 against actual producer/consumer and financial transaction invariants; retain R01–R08 implemented corrections. Two disjoint packages can be planned concurrently: (A) financial/market/contract review of newest guards, replay and dependency applicability; (B) Admin/Public lifecycle and rejection feedback S01–S05 plus original product obligations. Serialize shared contracts and financial owners. No new architecture or duplicated controller.
+2. Reconcile requirement coverage against original 113 criteria, 18 journeys and seven overlays. Distinguish actual defects from verification-only gaps. Existing dynamic terms and completed FC/FI work are not reopened without evidence. Resolve precise surviving requirements, not historical labels alone.
+3. PR99 source integrated and physical test relocation implemented; sole Git writer coordinates remaining source closure and subsequent discovery evidence (tests/README.md and tests/inventory.json). Resolve path, import, package resolution, fixture, runner, configuration and CI ownership together; preserve framework-native exceptions. Establish exact candidate; no push or CI trigger without authorization.
+4. Separately authorize consolidated verification. Reuse proven unchanged source/environment receipts where demonstrably applicable. Run only necessary changed-owner, contract, isolation, native financial and integration checks; account for changed fixtures, runtime and locks. No historical pass summation.
+5. Separately authorize release preparation: reconcile dependency stores and schema, safe backup capacity, sync engineering workspace to canonical /srv/nexi, ordered Backend → Admin → Public builds and controlled activation. No blanket reinstall.
+6. Return to Work only at owner direction. Resume original authenticated Admin Binary → Public Options acceptance, configuration save/readback, ongoing visibility/alerts and settled Wallet/Activity/Admin convergence, then remaining journeys/overlays. Reconcile prior transaction evidence; do not repeat completed financial operations for proof.
+
+Preserve the seven shared contracts: product/financial meaning; API/schema; authentication/state; realtime/freshness; financial presentation; responsive design; engineering evidence. FC01–FC08, FI01–FI08, P1–P7 and R01–R08 dispositions remain revision-bound; preserve implemented paths and address only evidenced remaining defects and proof gaps.
+
+Explicit carry-forward from the original approved backlog:
+- NEXI-01-06 session expiry/reconnect/switch and NEXI-01-08 wallet chooser, wrong network, recovery; explain stale/unavailable state and investigate authenticated refresh/401. NEXI-03-02 deposit address/network/instructions; NEXI-04-03 transfer rejection (S03).
+- NEXI-05-01 Admin global terms save/readback and NEXI-05-06 countdown/entry/expiry; prove Ongoing visibility and operator alerts before natural expiry, settled Wallet/Activity/Admin/Ledger convergence, historical 1-USDT discrepancy and exact screenshot trade identity. 480s/300% is a historical configurable acceptance example, not a fixed setting; research outcome controls only within approved isolated research scope and separate authorization. Never replay completed transactions for evidence.
+- NEXI-06-03 Spot rejection (S04), NEXI-06-07 Spot Activity/notifications, NEXI-07-04 Margin lifecycle, NEXI-08-04 Loans blocked journey, NEXI-12-01 profile/referral/session, NEXI-14-02 disabled-control explanation. These are historical fail/block obligations, not newly verified defects. Retain all 113 original criteria, 18 journeys and seven overlays.
+- Market reference ingress: preserve queue/drop, age/high-water, Valkey pipeline timing/result and Socket.IO fanout diagnostics, required ticker/finalized-candle recovery and stale-state proof. Distinguish MOEX DNS/TLS/HTTP/provider failure phase if still applicable to approved selected provider scope; no arbitrary tuning or provider expansion.
+- R07: reconcile installed dependencies and exact-lock advisory applicability (including historical cross-spawn, engine.io and glob findings) against current source and supported versions; no blind major upgrade or reinstall.
+- Contract owner: Backend DTO/guards/serialization → docs/contracts/openapi.json → Backend Hey API generator → shared/contracts/generated → Admin/Public consumers. API operation map is navigation; Postman is a scoped read-only contract subset. Preserve generator ownership. S05 superseded by two active roles and retirement of runtime role mutation; no generated artifact edits by hand.
+- Test evidence: qualify 35 conditional Backend reuse candidates; 105 historically passing suites have changed literal dependencies, one new lock-renewal suite and four unexecuted native rollback cases. Final affected set depends on final candidate, full dependency/fixture/runtime parity and migration discovery. No unconditional test exclusions yet.
+
+Original pre-consolidation active wording remains recoverable with git show aa9af89:tasks/plan.md and git show aa9af89:tasks/todo.md. The carry-forward restores explicit obligations, not prior completion claims.
+
+Earlier closure plans below are historical, not permission or current completion declarations.
 
 ## Historical FC/FI plan (preserved from the existing task record)
 
@@ -30,7 +36,7 @@ The current authorized campaign aligned all three canonical dependency stores an
 
 That paragraph described the source-only phase before the owner's separate corrective-verification authorization. The current baseline and exact outcomes are recorded above and in the final corrective evidence receipt.
 
-## Active execution order — corrective closure completed
+## Historical execution order — earlier corrective closure claim (revision-bound)
 
 The authorized corrective implementation and consolidated verification are complete for the local candidate. The final reviewed implementation checkpoint is 7550d61a770ebfe541edc5ef49f88433e805de85; the documentation reconciliation that closes this record is being committed locally. Do not repeat completed source, dependency, test, type, contract, or Prisma work without invalidating evidence.
 

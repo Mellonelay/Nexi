@@ -7367,5 +7367,1471 @@
       "proof_labels_mentioned": [],
       "metadata_status": "mentions only; not treated as validated coverage"
     }
-  ]
+  ],
+  "current_reconciliation": {
+    "observed_utc": "2026-12-02T17:51:41.226249+00:00",
+    "application_revision": "aa9af8904b321e75bd54d65b52f50b3293e5301e",
+    "original_index_retained": true,
+    "historical_record_status": [
+      {
+        "path": "tasks/evidence/09_PUBLIC_UI_CROSS_SURFACE_INTEGRATION_20261108.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_113_SOURCE_OWNER_GRAPH_COVERAGE_20261113.csv",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": "7a5aa7f2c3a3c46768b3b56bc53b1cc50e02ad76:tasks/evidence/NEXI_113_SOURCE_OWNER_GRAPH_COVERAGE_20261113.csv"
+      },
+      {
+        "path": "tasks/evidence/NEXI_113_SOURCE_OWNER_GRAPH_COVERAGE_20261113.md",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": "7a5aa7f2c3a3c46768b3b56bc53b1cc50e02ad76:tasks/evidence/NEXI_113_SOURCE_OWNER_GRAPH_COVERAGE_20261113.md"
+      },
+      {
+        "path": "tasks/evidence/NEXI_ARCHITECTURE_CLOSURE_INCREMENTAL_20261112.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_FALLOW_PENDING_CONSUMER_REUSE_20261112.csv",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_FRAMEWORK_SOURCE_DECLARATIONS_20261113.csv",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_GRAPHIFY_TOOLKIT_UPDATE_20261114.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_GRAPH_HTTP_OPERATION_RECONCILIATION_20261113.csv",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_GRAPH_UNRESOLVED_SEMANTICS_20261113.csv",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_INTERACTIVE_ACCEPTANCE_HANDOVER_20261108.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_NOV8_FAIL_SOURCE_REUSE_RECONCILIATION_20261112.csv",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_PUBLIC_MOBILE_FIRST_UI_RESEARCH_20261108.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_PUBLIC_PROVEN_EXCHANGE_UI_COMPONENT_STANDARD_20261108.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+        "status": "changed_since_index",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261113-141421-372878",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261114-031943-895468",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261114-034300-946968",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-045721-339484",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-062755-828402",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-063414-853097",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-063613-134004",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-090906-845812",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-110155-650139",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-110612-369503",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-111532-360655",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-111656-826410",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-111709-274746",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-111934-906645",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-112322-034947",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-112511-795696",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-112703-561878",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-114652-209252",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-114657-744640",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-123144-988293",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-123916-009525",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-124352-268370",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-125308-344865",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": null
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_RECONCILIATION_20261113.md",
+        "status": "changed_since_index",
+        "historical_exact_git_locator": "7a5aa7f2c3a3c46768b3b56bc53b1cc50e02ad76:tasks/evidence/NEXI_SOURCE_RECONCILIATION_20261113.md"
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_TRACEABILITY_113_20261112.csv",
+        "status": "missing_at_original_path",
+        "historical_exact_git_locator": "7a5aa7f2c3a3c46768b3b56bc53b1cc50e02ad76:tasks/evidence/NEXI_SOURCE_TRACEABILITY_113_20261112.csv"
+      },
+      {
+        "path": "tasks/evidence/NEXI_SUPERSEDED_SOURCE_WORKFLOW_SECTIONS_20261112.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/admin-async-replay-auth-review-20261016.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/admin-integrated-release-history-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/admin-integration-release-readiness-20261022.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/admin-public-cross-surface-integration-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/archive/source-board-before-20261115/ARCHIVE_MANIFEST.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/archive/source-board-before-20261115/NEXI_CURRENT_STATE.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/archive/source-board-before-20261115/NEXI_PROOF_REUSE_REGISTER.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/archive/source-board-before-20261115/tasks__plan.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/archive/source-board-before-20261115/tasks__todo.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/async-measured-coverage.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/authenticated-financial-acceptance-frontier-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/authenticated-financial-campaign-siwe-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/backend-release-frontier-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/backend-specialist-first-routing-20261024.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/binary-inactive-pair-settlement-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/bullmq-current-contract-1100.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/bullmq-dependency-install.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/bullmq-failed-job-replay-contract-20261016.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/canonical-main-integration-20261016.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/checkpoint-1100.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/checkpoint-1124.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/checkpoint-1149.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/cloudflare-async-inventory.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/cloudflare-loan-workflow-error-review-20261017.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/cloudflare-queue-workflow-runtime-inventory-20261016.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/d1-sqlite-application-column-schema-check-20261017.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/d1-sqlite-nonmarket-content-check-20261017.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/d1-sqlite-selected-domain-content-check-20261017.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/deployed-queue-class-parity-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/detailed-data-reconciliation.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/durable-job-journal-green.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/durable-job-journal-red.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/durable-queue-green.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/export-reconciliation.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/export-restored-content-reconciliation.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/financial-auth-surface-release-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/financial-domain-surface-closure-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/four-lifecycle-authenticated-http-20261019.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/four-lifecycle-authenticated-run-20261019.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/g0-recovery.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/governance-command-local-sqlite-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/graphify-runtime-import-update-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/implementation-review-decision.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/integrated-release-manifest-20261022.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/kv-current-inventory.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/ledger-account-posting-invariant.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/legacy-affected-standard-jest-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/loan-cas-exact-backfill-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/loan-repayment-paid-replay-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-async-combined-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-async-combined-diagnostic-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-async-combined-typecheck-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-async-module-gate-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-async-storage-regression-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-kyc-storage-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-object-acceptance-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-outbox-runtime-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-queue-consumer-green.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-runtime-valkey-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-table-inventory.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-workflow-coordinator-green.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/local-workflow-store-green.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/margin-close-guard-local-sqlite-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/margin-close-request-binding-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/margin-late-close-recovery-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/margin-late-entry-atomic-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/market-provider-runtime-20261017.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/migration-fallow-backend-review.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/migration-fallow-measured-review.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/migration-fallow-review.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/migration-measured-coverage.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/migration-typecheck.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/mining-workflow-native-crash.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/mining-workflow-replay-green.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nestjs-doctor-diagnostic-classification-20261019.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-admin-binary-research-source-closure-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-admin-tanstack-deployment-triage-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-api-readiness-io-stall-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-backend-component-assurance-20261019.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-backend-dev-advisory-reachability-20261027.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-backend-learn-authorization-outbox-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-backend-shutdown-fix-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-browser-acceptance-113-continuation-20261105.csv",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-browser-acceptance-continuation-20261105.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-browser-acceptance-progress-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-browser-acceptance-v2-20261104.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-browser-acceptance-v2-source-repair-20261104.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-cache-prune-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-capability-routing-cleanup-20261030.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-codeql-open-alert-ledger-20261028.csv",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-codex-hook-state-20261025.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-communications-auth-surface-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-conversion-kyc-auth-surface-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-coordinated-release-checkpoint-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-cross-surface-contract-reconciliation-20261029.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-dependabot-open-ledger-20261028.csv",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-dependency-store-alignment-20261101.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-doc-reconciliation-storage-cleanup-20261029.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-documentation-reconciliation-20261104.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-fallow-candidate-ledger-20261028.csv",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-final-closure-continuation-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-final-completion-source-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-final-product-acceptance-20261031.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-final-vm-consolidation-20261025.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-five-batch-source-reconciliation-20261101.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-graphify-valkey-doctor-audit-20261103.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-integrated-release-followthrough-20261024.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-interactive-cloud-browser-acceptance-20261108.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-market-candle-source-closure-20261103.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-mindmap-v3-reference-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-openapi-response-closure-20261030.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-post-release-reconciliation-20261027.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-prebrowser-source-closure-20261027.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-production-browser-acceptance-20261101/public-spot-chart-320x480.png",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-production-browser-acceptance-20261101/public-spot-chart-320x568.png",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-production-browser-acceptance-20261101/public-spot-chart-360x640.png",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-production-browser-acceptance-20261101/public-spot-chart-390x844.png",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-production-browser-acceptance-20261101/public-spot-chart-430x932.png",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-production-browser-acceptance-20261101.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-public-wallet-siwe-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-receipt-chronology-20261019.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-release-candidate-preflight-20261027.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-release-manifest-bdb2400-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-s5-public-reachability-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-security-dependency-triage-20261025.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-security-source-reachability-20261025.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-sentinelx-workflow-recovery-20261101.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-sentry-detection-20261031.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-source-contract-reconciliation-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-source-integration-assurance-20261029.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-source-integration-handoff-20261030.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-source-security-checkpoint-20261028.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-source-security-final-20261028.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-source-security-inventory-20261028.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-successor-execution-roadmap-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-successor-proof-frontier-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-support-chat-source-implementation-20261024.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-three-surface-release-20261029.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-three-surface-release-20261030.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/nexi-ws-viem-reachability-20261026.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/queue-inbox-workflow-recovery.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/r2-copy-manifest.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/r2-private-local-copy-20261016.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/rdc-runtime-reconciliation-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/real-dataset-node-read-smoke.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/recovered-native-proof.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/route-contract-results-1052.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/runtime-checkpoint-20261016.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/small-table-content-reconciliation.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/small-table-reconciliation.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/source-schema-raw.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/sqlite-durability-green.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/sqlite-internal-sequence-reconciliation.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/sqlite-measured-coverage.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/sqlite-pragmas-red.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/storage-maintenance-20261023.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/valkey-crash-recovery.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/valkey-stage-runtime.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/vps-financial-write-path-risk-20261017.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/vps-observe-removal-20261016.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/vps-runtime-binding-check-20261017.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/vps-runtime-candidate-20261016.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/wallet-account-transfer-local-sqlite-20261018.md",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-checkpoint-combined-repro.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-checkpoint-diagnostic.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-checkpoint-regression.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-checkpoint-stress-repro.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-command-regression.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-commands-real-runtime-final.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-commands-real-runtime-green.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-commands-real-runtime-red.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-coordinator-typecheck.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-guarded-checkpoint-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-guarded-typecheck-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-order-coordinator-consumer-store.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-order-diagnostic.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-queue-source-typecheck.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-recovery-affected-suites.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-recovery-clean-green.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-recovery-confirmation.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-recovery-final-bundle.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-recovery-review.json",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-runtime-typecheck-20261016.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/workflow-store-final-repro.log",
+        "status": "hash_match"
+      },
+      {
+        "path": "tasks/evidence/wrangler-live-d1-vps-authority-mismatch-20261017.json",
+        "status": "hash_match"
+      }
+    ],
+    "additional_tracked_receipts": [
+      {
+        "path": "tasks/evidence/ADMIN_MUTATION_IDEMPOTENCY_CROSSWALK_20261116.json",
+        "bytes": 56671,
+        "sha256": "0450780ff789e63f190739f96577c44f764780ce8ee053abf67812ade4e42975",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI-FC_SOURCE_CLOSURE_20261129.md",
+        "bytes": 5250,
+        "sha256": "208cbdc80e709c82f37cc6ef1d2d4614fd0387f294f0cf5a7cef0e0393f3c02b",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_ACCEPTANCE_EXECUTION_RECONCILIATION_20261123.md",
+        "bytes": 15430,
+        "sha256": "a31b720198de1384d45168eec31c9ddd8ba26a6a2de30d7a13609e6b526cd384",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_ACCEPTANCE_SUCCESSOR_HANDOVER_20261122.md",
+        "bytes": 38836,
+        "sha256": "979835fa8b1109b77f41c8635d2cff44452d91aaf2da76218ed8ce2f2532a2fb",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_ADVANCED_FRAMEWORK_ASSESSMENT_20261130.md",
+        "bytes": 7679,
+        "sha256": "5590133b8f8161b8f5460887d522d97d4f9e96a378d8abad4b1e312e7398195a",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_COORDINATED_SOURCE_RESUME_20261129.md",
+        "bytes": 1947,
+        "sha256": "106998366c3f532b41f1870101ca9a93faa4a1dfee1b2247ec366ff2faf71449",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_CROSS_SURFACE_CROSS_SPAWN_20261201.md",
+        "bytes": 2931,
+        "sha256": "0c15fa28645ae4d6a8058193ecea96eafbe4312ccab593463aaad885aa28e9c9",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_FC_FI_IMPLEMENTATION_PROGRESS_20261129.md",
+        "bytes": 17158,
+        "sha256": "65ff15341c9d6cb9b84f1fed8656bc55990c3e4d648f1a1ae63e4aafafc009b4",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_FC_FI_RECOVERY_20261130.md",
+        "bytes": 8100,
+        "sha256": "1e119e4558e1e1b1b2c2545c893b6131b111dde595acf999bf7cfdfc9a882424",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_FINAL_FRAMEWORK_SOURCE_CLOSURE_20261130.md",
+        "bytes": 12676,
+        "sha256": "4618432249f5fa28cfe5fb7c75dfe046ac77bfd0adb94d43796ed9883ad255f5",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_FINAL_PUBLIC_TERMINOLOGY_RECONCILIATION_20261130.md",
+        "bytes": 3093,
+        "sha256": "7303c48e2d418a61a5213948c229d6fe5a9a3f16790e63aa74874983d1161317",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_FINAL_SOURCE_CLOSURE_20261116.md",
+        "bytes": 14379,
+        "sha256": "c635a639b65111be4025a8359504e739ffa1e54b57b369dbe979a0e3e1b7b923",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_FRAMEWORK_PARALLEL_SOURCE_20261201.md",
+        "bytes": 4289,
+        "sha256": "abc1228f59303536fd503ea11f2833ad9fadc819a60ac04ec1c1490dadfc70ac",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_INTEGRATED_RELEASE_20261130.md",
+        "bytes": 5153,
+        "sha256": "ddd27c76c7890d9f6a9a8eef148764587b51d16c57632f6af6770ce7c84b1304",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_MARKET_GRAPHIFY_SOURCE_RECOVERY_20261201.md",
+        "bytes": 5915,
+        "sha256": "a1f1cf03bf935d21b5fe8bcaae855ac05f95c9253980238c662291221fe16588",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_MARKET_KLINE_INTERIOR_GAP_20261201.md",
+        "bytes": 2267,
+        "sha256": "9ff1259659ff2422f31fa53c4281f56a98a05313f435f17f543bbb2927d7fe40",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_MOEX_TLS_CA_DIAGNOSIS_20261201.md",
+        "bytes": 2725,
+        "sha256": "edf402ec0d63b3f1d81fee15fff16814e84c432f978b0ae711691464243192b3",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_PARALLEL_PUBLIC_ADMIN_SOURCE_20261201.md",
+        "bytes": 3876,
+        "sha256": "791e5145ce385a0f19bdffd44c756b679a88cf13fc40644086a365a83dc155a3",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_PLAYWRIGHT_BROWSER_CONTROL_RECOVERY_20261123.md",
+        "bytes": 4216,
+        "sha256": "aa0fc2ebafedfd6f1720a157d64213345610f4a0dc1c19b0f738f7e833006a6f",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_PUBLIC_BINARY_REFRESH_FIX_20261201.md",
+        "bytes": 2442,
+        "sha256": "0041bacbab66afc7aff4b1d38fc310eb6031c495841511d6b83684133ac51e62",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_PUBLIC_FRONTEND_SOURCE_CLOSURE_20261130.md",
+        "bytes": 25000,
+        "sha256": "dc4e42a0b6c7e85aea04ed857ff15e9bbdbf62d40019a70d6c96e5d5b29085d2",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_SOURCE_CORRECTION_AND_RELEASE_20261201.md",
+        "bytes": 4051,
+        "sha256": "894edb94b7a868242dec9d7f61de116589da83a4401fcc7a3cb945baa8b4efef",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_STAGING_RELEASE_20261201.md",
+        "bytes": 7582,
+        "sha256": "f51ca95534217989752accb334460a13ebf9731654824611a363eea9f2248a6f",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_STAGING_RELEASE_CONTINUATION_20261201.md",
+        "bytes": 5311,
+        "sha256": "c6868a75769b1efcb550ac1e7421199a03abaeede537352d0233592f5a248add",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_SUBSCRIBER_RECONNECT_SOURCE_20261201.md",
+        "bytes": 3192,
+        "sha256": "03a195139e5cfb0bfc00fc5c8476b230cb897d0fc1455f295c54d663d15ee644",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_THREE_SURFACE_DEPLOYMENT_20261117.md",
+        "bytes": 5138,
+        "sha256": "448151bece7348cd11615e45aa6cdd7f565ed10c7bdf7b34ce93c3f11f6f9fd7",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/NEXI_THREE_SURFACE_DEPLOYMENT_PREFLIGHT_20261117.md",
+        "bytes": 3968,
+        "sha256": "e0ba641e72abab7de88d3beba05d50373b87985cf13546a0ee4da1dd447ad3eb",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443.csv",
+        "bytes": 124019,
+        "sha256": "ff4d9740bf598709a2784903911abe16ef17d71efafab18ec5dd7f5828e21191",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/browser-extension-runtime-unavailable-20261124.json",
+        "bytes": 1776,
+        "sha256": "0e6793d778c142dedbc418bcc191eef5c7a946f9dc25817133a60d115b7da728",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/campaign.json",
+        "bytes": 23934,
+        "sha256": "8cdaa93a6c4316cb20350bb23ffcf2b2dfd06c45b382a4a4b1bdc2d4e2d2de77",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/margin-pending-open-cancel-20261123.json",
+        "bytes": 4128,
+        "sha256": "ec97c3724008f345863e2e58feb068bca48aa67c7c62036886fcc26dbc0044ee",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-01-01-siwe-user-identity-current-20261123.json",
+        "bytes": 2781,
+        "sha256": "ac6a4972dc7fc82f22882c12b410e4639c0e486a83959a700b88b5a6943e167b",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-01-02-profile-initialization-readback-20261123.json",
+        "bytes": 1918,
+        "sha256": "e3bea6bc88510281c10f09e3ffac6af0ab5ac2b10f92790768859aa85acce951",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-01-03-internal-account-destinations-20261123.json",
+        "bytes": 1862,
+        "sha256": "310de63298a917f6f4ab1c4bfb2b043e903bfdafe3a9330b4b6b8fb052926a8e",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-01-04-returning-account-state-persists-20261123.json",
+        "bytes": 2432,
+        "sha256": "f60913df9b72a6f8c121ae442a116e4dda735492ee6b62faaa48f72aeb28f78b",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-01-06-session-expiry-reconnect-stalled-20261123.json",
+        "bytes": 2223,
+        "sha256": "5dd8846b263edb6c19db33b00ae214b3f8f9a71dcd8d4b0a392533b611b48409",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-01-07-public-exploration-protected-session-20261123.json",
+        "bytes": 1603,
+        "sha256": "2e9e5dcb21c479fece2ff96676d2d1cd1b750de4d8f415a720cdd559b266e61c",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-01-08-provider-selection-reconnect-stalled-20261123.json",
+        "bytes": 1723,
+        "sha256": "9f22b1e11678ad876a67c9e3c7c97ef6e04b1cb85f4cd7df565d9db2d69ffef7",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-02-02-zero-balance-wording-20261124.json",
+        "bytes": 2892,
+        "sha256": "63a6ccb8849f9d9ca22a19c6dffed47fe98357a2091028b1bb9af9eb8bf7a117",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-02-05-public-activity-admin-ledger-reconciliation-20261123.json",
+        "bytes": 3307,
+        "sha256": "e6f1eee60c3c216f7ac63799439bb151a9287532b3b900d09c98e6f5a1577faf",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-02-07-conversion-asset-restrictions-20261124.json",
+        "bytes": 1348,
+        "sha256": "f29ca8d08c5f965365ed4cdf176ad372471b02e5e8e761bc8575ea83feb9e089",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-08-07-product-empty-and-loading-states-20261124.json",
+        "bytes": 1702,
+        "sha256": "fd23e3fdc459373219495299d77e1f266c0c9e876ee895a231069231d6abc87c",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-11-02-market-symbol-reconciliation-20261124.json",
+        "bytes": 1501,
+        "sha256": "cb0dfb41972a81e5cdc230bfd82f96819c10fdcfbfe997f1ffde56a4d210424d",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-11-07-market-recovery-partial-20261124.json",
+        "bytes": 1330,
+        "sha256": "8370d11c926bc75c1b2e7050af1ec43d80eb0b198b64d0f8c0d6fbed50f90807",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-14-04-mobile-responsive-partial-20261124.json",
+        "bytes": 1343,
+        "sha256": "5d14b24783dfc24a824c092e0cacad83c240f956633518542410053c3a5dbae5",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-14-05-accessibility-mobile-20261124.json",
+        "bytes": 1310,
+        "sha256": "1c412927b5d9dbfb57b2528c6a40c25f0f15478a8dc3f3c80150a05a00438cc5",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-15-06-authenticated-public-admin-acceptance-20261123.json",
+        "bytes": 1960,
+        "sha256": "c6c52eeacf8e8e102214b4e74eb131d6bd997c0633e5a46fb2ec3ba6630cff54",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/nexi-acceptance-20261124-automation-workflow.json",
+        "bytes": 8857,
+        "sha256": "1696495d89ce9892b979accd14340719ded0252d34e081348a60bc3bb4615ed8",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/spot-limit-order-cancel-verified-20261123.json",
+        "bytes": 4423,
+        "sha256": "9fbfb3161f956386ab19e69ba6b15e3fc49a3ad232b7967317d88eb10259ab75",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/spot-limit-order-open-cancel-dialog-unresolved-20261123.json",
+        "bytes": 3360,
+        "sha256": "9ebff32d3a679c21d2dbf66772524f8eff8e5ac27ae6fccd676042a9d0046d76",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/spot-market-order-canceled-unfilled-20261123.json",
+        "bytes": 4658,
+        "sha256": "8477d28aae6ae1ab13adb158a813615c4637fed86becf2a4beb5f12a8e40cce7",
+        "status": "inventory_only_not_validated_coverage"
+      },
+      {
+        "path": "tasks/evidence/nexi-p1-p7-source-frontier-20261202.json",
+        "bytes": 27889,
+        "sha256": "f50ec59c894a14167e3eacb01f815f98f5d9b20f416987b98c604310755f92ee",
+        "status": "inventory_only_not_validated_coverage"
+      }
+    ],
+    "durable_manifest": "/srv/nexi/engineering-evidence/nexi-cumulative-20261202-aa9af89/receipt-preservation.json",
+    "durable_manifest_sha256": "b78f6eb9241e812075811fc45ec0da3543ff86e6206f2b0998656e6b326869b9",
+    "preserved_file_count": 191,
+    "preserved_bytes": 3243951,
+    "receipt_assessments": [
+      {
+        "receipt": "backend-20261130-failed",
+        "result": "827 tests; 100 suite executions; ok false",
+        "applicability": "historical failure, not pass"
+      },
+      {
+        "receipt": "backend-20261130-pass",
+        "result": "837 tests / 138 suites; Node 24.22",
+        "applicability": "historical; source/environment equivalence not established"
+      },
+      {
+        "receipt": "integrated-20261130-f3f9659",
+        "result": "Admin 46, Postman 1; Public closure-source failure and declaration mismatch",
+        "applicability": "partial failure; later correction needs revision-specific proof"
+      },
+      {
+        "receipt": "release-20261130-build-failure",
+        "result": "d87b739 build EACCES, exit 1",
+        "applicability": "historical failed build, not current diagnosis"
+      },
+      {
+        "receipt": "backend-20261201-855",
+        "result": "855 / 139; ok true",
+        "attribution": "71cb2ca by associated source receipt; summary lacks exact fingerprint",
+        "applicability": "overlapping historical run"
+      },
+      {
+        "receipt": "backend-20261201-861",
+        "result": "861 / 139; ok true",
+        "attribution": "exact tested SHA not established",
+        "applicability": "overlapping historical run"
+      },
+      {
+        "receipt": "backend-20261201-865",
+        "result": "865 / 140; ok true",
+        "attribution": "e880a42 by task record; summary lacks fingerprint",
+        "applicability": "overlapping historical run; later source and locks changed"
+      },
+      {
+        "receipt": "frontends-20261201-155",
+        "result": "155 / 155",
+        "attribution": "e880a42 by old task record",
+        "applicability": "historical combined run, no current per-criterion certification"
+      },
+      {
+        "receipt": "checkpoint-0b5a090",
+        "result": "six scoped Graphify/Fallow/CodeScene/Knowledge receipts",
+        "applicability": "ancestor-scoped evidence only"
+      },
+      {
+        "receipt": "verify/sec-admin/backend/public-20261201",
+        "result": "sandbox lock snapshots, Admin later policy pass after offline failure",
+        "applicability": "not canonical installed parity"
+      },
+      {
+        "receipt": "GitHub PR99 run 46722945506",
+        "result": "1104 executions and builds pass at 470c8f6",
+        "applicability": "isolated CI candidate; not application verification"
+      }
+    ],
+    "reuse_rule": "PROVEN + UNCHANGED = REUSE; require causal owner/consumer, tested revision, fixture, runtime/dependencies and result equivalence. Never add overlapping runs or infer acceptance. Missing fingerprint requires attribution caveat. No tests executed here.",
+    "acceptance_boundary": "Original tracker 113 criteria; historical 42/11/1/59 campaign CSV not reconciled with conflicting manifests; candidate unaccepted.",
+    "historical_exact_recovery_summary": {
+      "original_path_hash_matches": 197,
+      "additional_exact_git_locators": 4,
+      "unresolved_exact_historical_bytes": 24,
+      "note": "No restoration of outdated receipt copies into active documentation; exact old bytes remain retrievable from listed commit where matched."
+    },
+    "historical_matrix_recovery_20261202": {
+      "recovered": {
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 222440,
+          "sha256": "a9d7cce9bd3f653309476a28fd03f95d222b35981e7d8a1931bffc4b57fcfbbe",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261113-141421-372878": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 146269,
+          "sha256": "79888c15b3879682739051d7d93c2c8c9c9d5f5eea65149fa46121b4bf2b3764",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261114-031943-895468": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 164249,
+          "sha256": "ae7d227304eeeaf930e1a2964b383d41948c5dc8120bf03883b5a8b81a9fc3fb",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261114-034300-946968": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 166671,
+          "sha256": "20721cd9856e82780ce5f7b9fa3ec28a7e81920794278cc478a569eebe396562",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-045721-339484": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 170203,
+          "sha256": "a5159341efffefae38ec48aa10098803d40a7dccc4c47d283e2e672d6583995d",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-062755-828402": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 173093,
+          "sha256": "c16db68154fad39383f1bbf426e1019d96b3f917884b33eccaf786e15b916192",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-063414-853097": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 176405,
+          "sha256": "eee7544e94ee0ccdb0f3f80eff0c847432d4581b7867c0d3c84b8ae75457e85c",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-063613-134004": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 179397,
+          "sha256": "709be3048a3db0a578a71ebcb9378f913be6a59c2def3efb283c13c92955f831",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261115-090906-845812": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 180975,
+          "sha256": "91d7cbd2cdda19dc3c88834eeac5aa8c963886049ac8ed795c85dce616c1d60b",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-110155-650139": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 183840,
+          "sha256": "ce5585a59dd58e6bf70cced9e94ff69b44ddf0dc699f4ff3d79c691fc0e183fd",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-111532-360655": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 187161,
+          "sha256": "275f382e693f8b6357b9e331fe294630a176c557ef7a96e35ee0ef9851f8c816",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-111934-906645": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 190223,
+          "sha256": "0243b57ab271e2a53212d0e90299246d35e40c44ae14986cf45256fd1071e8b0",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-112322-034947": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 192058,
+          "sha256": "d17a08e169f7cad910b64d8b1ba776ef1d806974b5e8b514fbbd2a412591318e",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-112511-795696": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 194011,
+          "sha256": "53c12a377d513aaa17d1762722e7e3d99022caedea378133f929d1b6f92943f5",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-112703-561878": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 195771,
+          "sha256": "9c8dcb6c43c7f85fbb593e6c18655346dcc0c13a11584104bb7fdd775eabd2db",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-123144-988293": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 203477,
+          "sha256": "5ade3c89d3347f070ec59a6fe6603aa1f16dae3afe52a13dbc7c4094b7172808",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-123916-009525": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 206374,
+          "sha256": "3d731edc62fa52a3887eeff68084ce193196ffff5a958227ec485c1b300a86c8",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-124352-268370": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 208687,
+          "sha256": "f3343cbd589632b3f1fc08b045359f9f6a0e9c616252270017065b1a6986d1b2",
+          "method": "exact_prefix"
+        },
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-125308-344865": {
+          "git_locator": "03cf396788d1897cd700a5edd5de55f065db6562:tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md",
+          "byte_length": 211884,
+          "sha256": "49afb2e6e50421a82a9075105fbdb43cffb37d394272883995f098f1a461718d",
+          "method": "exact_prefix"
+        }
+      },
+      "remaining_unresolved": [
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-110612-369503",
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-111656-826410",
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-111709-274746",
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-114652-209252",
+        "tasks/evidence/NEXI_SOURCE_CLOSURE_MATRIX_20261109.md.bak.20261116-114657-744640"
+      ],
+      "original_path_exact": 197,
+      "prior_exact_git": 4,
+      "additional_exact_blob_or_prefix": 19,
+      "total_exact_recoverable": 220,
+      "unresolved": 5,
+      "assessment": "Remaining five are older versions of one append-only source closure matrix, not five independent application test receipts. Contents not established redundant. Do not require recovery as a present release gate absent a unique consequential evidence requirement. Recover by locator and byte_length; verify SHA-256."
+    },
+    "current_test_inventory": {
+      "path": "tests/inventory.json",
+      "sha256": "2bc5f38169f0bf6c08aedf36e7105fd5a65f482f17a9c3581706d930f0cad73d",
+      "entries": 206,
+      "historical_backend_pass_suites": 140,
+      "current_backend_jest_suites": 141,
+      "literal_dependency_affected_pass_suites": 105,
+      "conditional_reuse_candidates": 35,
+      "frontend_title_matches": 149,
+      "frontend_pass_titles": 155,
+      "unconditional_skip_count": 0,
+      "boundary": "Static inventory and historical joins only. Qualify final revision, causal closure including DI/dynamic inputs, runner/config/fixtures, runtime and relevant lock/dependency identity; no tests executed."
+    }
+  }
 }

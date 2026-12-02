@@ -31,8 +31,14 @@
         "root": "Admin",
         "patterns": ["src/**/*.{ts,tsx,js,jsx,mts,mjs}"]
       }
+      ,{"name": "backend-tests", "root": "tests", "patterns": ["backend/**", "contracts/backend/**", "integration/backend/**"]}
+      ,{"name": "admin-tests", "root": "tests", "patterns": ["admin/**"]}
+      ,{"name": "public-tests", "root": "tests", "patterns": ["public/**", "integration/public/**"]}
     ],
     "rules": [
+      {"from": "backend-tests", "allow": ["backend"]},
+      {"from": "admin-tests", "allow": ["admin"]},
+      {"from": "public-tests", "allow": ["public"]},
       { "from": "public", "allow": [] },
       { "from": "backend", "allow": [] },
       { "from": "admin", "allow": [] }

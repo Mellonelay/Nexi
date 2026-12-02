@@ -8,7 +8,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"../tests/backend/**/*.ts\" \"../tests/contracts/backend/**/*.ts\" \"../tests/integration/backend/**/*.ts\"",
     "start": "nest start",
     "pretest": "prisma generate",
     "start:dev": "nest start --watch",
@@ -17,17 +17,16 @@
     "generate:openapi": "node scripts/generate-openapi.js",
     "generate:client-types": "node scripts/generate-api-types.mjs",
     "check:client-types": "node scripts/generate-api-types.mjs --check",
-    "test:postman-contract": "node --test test/contracts/postman-openapi-contract.test.mjs",
+    "test:postman-contract": "node ../scripts/link-test-dependencies.mjs backend && node --test ../tests/contracts/backend/postman-openapi-contract.test.mjs",
     "generate:contracts": "npm run generate:openapi && npm run generate:client-types",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
-    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
-    "test:watch": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
-    "test:cov": "NODE_OPTIONS=--experimental-vm-modules jest --coverage",
-    "test:debug": "node --experimental-vm-modules --inspect-brk -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-e2e.json",
+    "test": "node ../scripts/link-test-dependencies.mjs backend && NODE_OPTIONS=--experimental-vm-modules jest",
+    "test:watch": "node ../scripts/link-test-dependencies.mjs backend && NODE_OPTIONS=--experimental-vm-modules jest --watch",
+    "test:cov": "node ../scripts/link-test-dependencies.mjs backend && NODE_OPTIONS=--experimental-vm-modules jest --coverage",
+    "test:debug": "node ../scripts/link-test-dependencies.mjs backend && node --experimental-vm-modules --inspect-brk -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:local-sqlite": "python3 scripts/run-jest-isolated.py --lane local",
     "test:all": "python3 scripts/run-jest-isolated.py --lane all",
-    "test:local-async": "NODE_OPTIONS=--experimental-vm-modules jest --config test/jest-local-async.config.cjs --runInBand"
+    "test:local-async": "node ../scripts/link-test-dependencies.mjs backend && NODE_OPTIONS=--experimental-vm-modules jest --config test/jest-local-async.config.cjs --runInBand"
   },
   "dependencies": {
     "@microsoft/signalr": "^10.0.11",
@@ -111,11 +110,11 @@
       "json",
       "ts"
     ],
-    "rootDir": ".",
+    "rootDir": "..",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
       "^.+\\.ts$": [
-        "ts-jest",
+        "<rootDir>/backend/node_modules/ts-jest",
         {
           "useESM": true,
           "tsconfig": {
@@ -123,38 +122,53 @@
             "target": "ES2022",
             "experimentalDecorators": true,
             "emitDecoratorMetadata": true,
-            "esModuleInterop": true
+            "esModuleInterop": true,
+            "rootDir": ".."
           }
         }
       ]
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "backend/src/**/*.(t|j)s"
     ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node",
+    "coverageDirectory": "<rootDir>/coverage",
+    "testEnvironment": "<rootDir>/backend/node_modules/jest-environment-node",
     "setupFiles": [
-      "<rootDir>/test/jest.setup.ts"
+      "<rootDir>/backend/test/jest.setup.ts"
     ],
     "extensionsToTreatAsEsm": [
       ".ts"
     ],
     "transformIgnorePatterns": [],
     "modulePathIgnorePatterns": [
-      "<rootDir>/dist/"
+      "<rootDir>/backend/dist/"
     ],
     "testPathIgnorePatterns": [
-      "<rootDir>/test/d1/d1-prisma-local-sqlite.spec.ts",
-      "<rootDir>/test/d1/local-sqlite-nest-provider.spec.ts",
-      "<rootDir>/test/d1/local-sqlite-bridge.service.spec.ts",
-      "<rootDir>/test/jobs/local-durable-job.store.spec.ts",
-      "<rootDir>/test/d1/wallet-account-transfer.local-sqlite.spec.ts",
-      "<rootDir>/test/d1/governance.local-sqlite.spec.ts",
-      "<rootDir>/test/d1/margin-closing-guard.local-sqlite.spec.ts",
-      "<rootDir>/test/d1/margin-close-recovery.local-sqlite.spec.ts",
-      "<rootDir>/test/jobs/local-workflow.store.spec.ts",
-      "<rootDir>/test/integration/public-settings.integration.spec.ts",
-      "<rootDir>/test/architecture/module-wiring.spec.ts"
+      "/node_modules/",
+      "<rootDir>/tests/backend/d1/d1-prisma-local-sqlite.spec.ts",
+      "<rootDir>/tests/backend/d1/local-sqlite-nest-provider.spec.ts",
+      "<rootDir>/tests/backend/d1/local-sqlite-bridge.service.spec.ts",
+      "<rootDir>/tests/backend/jobs/local-durable-job.store.spec.ts",
+      "<rootDir>/tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts",
+      "<rootDir>/tests/integration/backend/d1/governance.local-sqlite.spec.ts",
+      "<rootDir>/tests/integration/backend/d1/margin-closing-guard.local-sqlite.spec.ts",
+      "<rootDir>/tests/integration/backend/d1/margin-close-recovery.local-sqlite.spec.ts",
+      "<rootDir>/tests/backend/jobs/local-workflow.store.spec.ts",
+      "<rootDir>/tests/integration/backend/integration/public-settings.integration.spec.ts",
+      "<rootDir>/tests/backend/architecture/module-wiring.spec.ts"
+    ],
+    "roots": [
+      "<rootDir>/backend/src",
+      "<rootDir>/backend/test",
+      "<rootDir>/tests/backend",
+      "<rootDir>/tests/contracts/backend",
+      "<rootDir>/tests/integration/backend"
+    ],
+    "moduleDirectories": [
+      "node_modules"
+    ],
+    "modulePaths": [
+      "<rootDir>/backend/node_modules"
     ]
   },
   "allowScripts": {

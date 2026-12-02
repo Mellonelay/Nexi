@@ -89,7 +89,7 @@ Read the relevant runbook at first use or contract change. For large manuals sta
 | VPS / BullMQ / Valkey / release | [VPS/SQLite/BullMQ runbook](NEXI_VPS_SQLITE_BULLMQ_RUNBOOK.md). Preserve durable state, queue transport and canonical artifact paths. |
 | Logs, metrics, traces, releases | [Sentry observability](NEXI_SENTRY_OBSERVABILITY.md), actual Sentry/journald/systemd/Nginx evidence; verify release identity. |
 | API / contracts | [OpenAPI](../contracts/openapi.json), [operation map](../contracts/NEXI_API_OPERATION_MAP.md), actual NestJS DTO/controller/service; Postman when useful. |
-| Public mobile UI / Admin UX | [Public design](../../frontend/DESIGN.md), [Admin operator guide](../../Admin/docs/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md), relevant surface AGENTS.md. |
+| Public mobile UI / Admin UX | [Public design](../../frontend/DESIGN.md), [Admin operator guide](../admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md), relevant surface AGENTS.md. |
 | Real browser acceptance | [UI-first mobile Web3 acceptance](../quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md), [113 criteria](../quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md). Use actual authenticated Public mobile wallet and Admin desktop sessions; current browser tools and owner authorization. |
 | Authority index and status | [docs index](../README.md), [current state](../../NEXI_CURRENT_STATE.md), [work queue](../../tasks/todo.md). |
 

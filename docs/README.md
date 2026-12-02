@@ -6,15 +6,18 @@ This page is the **only maintained documentation index**. It does not supersede 
 |---|---|
 | Engineering constraints and approved boundaries | [Repository AGENTS](../AGENTS.md) and relevant Backend/Public/Admin AGENTS.md |
 | Current source, Git, deployment and verification status | [NEXI_CURRENT_STATE.md](../NEXI_CURRENT_STATE.md) |
-| Active engineering tasks | [tasks/todo.md](../tasks/todo.md) |
+| Active engineering plan and tasks | [tasks/plan.md](../tasks/plan.md), [tasks/todo.md](../tasks/todo.md), [P1–P7 source frontier](../tasks/evidence/nexi-p1-p7-source-frontier-20261202.json) |
+| Revision-specific evidence reuse | [Existing proof index](../tasks/evidence/NEXI_PROOF_REUSE_RECEIPT_INDEX_20261116.json); immutable receipts under tasks/evidence; prior methodology in the [proof register](../tasks/evidence/archive/source-board-before-20261115/NEXI_PROOF_REUSE_REGISTER.md) |
+| Application test catalog and coordinated relocation | [Central tests index](../tests/README.md) and [per-file inventory](../tests/inventory.json); existing native paths remain until writer integration. |
 | Three-surface source architecture and ownership | [System architecture](architecture/NEXI_SYSTEM_ARCHITECTURE.md) |
 | Financial security and accounting invariants | [Financial integrity](security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md) |
 | Product behavior, implementation matrix and 18 journeys | [Product operating model and correctness matrix](architecture/NEXI_PRODUCT_OPERATING_MODEL.md#nexi-product-implementation-and-correctness-matrix) |
 | API contract and consumers | [OpenAPI](contracts/openapi.json) and [operation-to-source map](contracts/NEXI_API_OPERATION_MAP.md) |
 | Current market architecture decision | [Market-data ADR](architecture/ADR-2026-11-18-NEXI-MARKET-DATA-RESOURCE-ARCHITECTURE.md) (implemented/conditional parts distinguished) |
 | Public mobile-first design | [frontend/DESIGN.md](../frontend/DESIGN.md) |
-| Admin operator behavior | [Admin operator guide](../Admin/docs/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md) and [maintained control map](../Admin/docs/NEXI_ADMIN_CONTROL_ARCHITECTURE.png) |
+| Admin operator behavior | [Admin operator guide](admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md) and [maintained control map](admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.png) and [Graphviz source](admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.dot) |
 | Original, immutable 113 acceptance requirement wording | [113 criteria](quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md); [tracker with architecture and proof locators](quality/NEXI_113_ACCEPTANCE_TRACKER_20261101.csv) |
+| Application test organization and proof reuse | [Central test catalog](../tests/README.md), [file-level inventory](../tests/inventory.json); executable locations remain package-native until the sole writer integrates migration. |
 | Future real mobile DApp-browser acceptance procedure | [Mobile Web3 acceptance](quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md) |
 | Last historical component/global test evidence | [Component correctness report](quality/NEXI_COMPONENT_INTEGRATION_PRODUCT_CORRECTNESS_REVIEW_20261119.md); live failure artifacts under the VM's validation cache |
 | Production platform/release controls | [VPS/SQLite/BullMQ](operations/NEXI_VPS_SQLITE_BULLMQ_RUNBOOK.md), [SQLite maintenance](operations/NEXI_SQLITE_DATABASE_RUNBOOK.md), [Sentry](operations/NEXI_SENTRY_OBSERVABILITY.md) |
@@ -27,3 +30,6 @@ This page is the **only maintained documentation index**. It does not supersede 
 **History without duplicate working-tree authorities:** Older Admin draft maps, previous architecture reconciliations, workflow prompts, browser plans, and bulk CLI/documentation captures were removed from the active documentation tree after provenance/ownership review. Their exact bytes remain recoverable from the commit immediately preceding this documentation cleanup (e.g. \`git show ed2496efaa63:<original-path>\`). Original dated receipts remain under \`tasks/evidence/\`; do not rewrite them as if they were current execution instructions.
 
 **Hygiene rule:** update these existing owners **in place**. Never append dated “CURRENT” headers or make a new handover authority for every session. A new ADR is warranted only for a genuinely new owner-approved architectural decision; new evidence receipts should be scoped and immutable. Always distinguish implemented source, passing tests, deployed artifacts and real customer acceptance.
+
+### Candidate traceability (2026-12-02)
+The acceptance tracker retains original criterion and historical proof fields. Current owner paths and candidate-specific dispositions are separate from historical source-line locators and release statuses. The API map now joins all 281 checked-in operations; historical caller categories are not a fresh exhaustive audit.

@@ -2,26 +2,8 @@ name: NEXI VPS Source CI
 on:
   push:
     branches: [main]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'Admin/**'
-      - '.github/workflows/nexi-recovery-ci.yml'
-      - '.fallowrc.jsonc'
-      - 'docs/contracts/openapi.json'
-      - 'shared/contracts/**'
-      - 'docs/contracts/postman/**'
   pull_request:
     branches: [main]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'Admin/**'
-      - '.github/workflows/nexi-recovery-ci.yml'
-      - '.fallowrc.jsonc'
-      - 'docs/contracts/openapi.json'
-      - 'shared/contracts/**'
-      - 'docs/contracts/postman/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,7 +18,7 @@ jobs:
       frontend: ${{ steps.scope.outputs.frontend }}
       admin: ${{ steps.scope.outputs.admin }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
       - name: Identify changed source roots
@@ -54,38 +36,45 @@ jobs:
             base="${{ github.event.before }}"
             head="${{ github.sha }}"
           fi
-          git diff --name-only "$base" "$head" > /tmp/nexi-changed-paths
-          for component in backend frontend Admin; do
-            name="${component,,}"
-            if grep -Eq "^(${component}/|\.github/workflows/nexi-recovery-ci\.yml$|\.fallowrc\.jsonc$|docs/contracts/openapi\.json$|shared/contracts/|docs/contracts/postman/)" /tmp/nexi-changed-paths; then
-              echo "${name}=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "${name}=false" >> "$GITHUB_OUTPUT"
-            fi
-          done
+          if ! git diff --name-only "$base" "$head" > /tmp/nexi-changed-paths; then
+            printf 'backend=true\nfrontend=true\nadmin=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The existing regression files assert contracts across all three surfaces.
+          if grep -Eq '^(backend/|tests/backend/|tests/contracts/backend/|tests/integration/backend/|tests/operations/|frontend/|Admin/|tests/|scripts/(link-test-dependencies|run-node-regression)\.mjs|\.github/|\.fallowrc\.jsonc$|docs/contracts/|shared/)' /tmp/nexi-changed-paths; then
+            printf 'backend=true\nfrontend=true\nadmin=true\n' >> "$GITHUB_OUTPUT"
+          else
+            printf 'backend=false\nfrontend=false\nadmin=false\n' >> "$GITHUB_OUTPUT"
+          fi
   graphify:
+    needs: detect
+    if: needs.detect.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        surface: [backend, frontend, Admin, tests]
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - name: Install Graphify CLI
         run: |
           python -m pip install --upgrade pip
-          python -m pip install 'graphifyy[sql]'
+          python -m pip install 'graphifyy[sql]==0.9.112'
           graphify --version
       - name: Build code graph from current source
-        run: graphify update backend --no-cluster
+        run: graphify update "${{ matrix.surface }}" --no-cluster
       - name: Publish code graph diagnostics
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
-          name: nexi-graphify-current-source
-          path: backend/graphify-out/
-          if-no-files-found: warn
+          name: nexi-graphify-${{ matrix.surface }}-source
+          path: ${{ matrix.surface }}/graphify-out/
+          if-no-files-found: error
           retention-days: 7
 
   nestjs-doctor:
@@ -97,14 +86,15 @@ jobs:
       pull-requests: write
       statuses: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
       - name: NestJS Doctor — backend source, advisory
         uses: RoloBits/nestjs-doctor@bfc83dafb95b59d45d879d8756f01c1cf89054ab # v1
         with:
           directory: backend
-          scope: changed
+          version: '0.9.10'
+          scope: full
           blocking: none
           comment: false
           review-comments: false
@@ -116,12 +106,27 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-      - name: Fallow — monorepo source analysis
-        uses: fallow-rs/fallow@3c6e45b55ae60a52caa2b586ea3fae44f3e5a44e # v3
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
+          version: '12.14.0'
+          run_install: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.22.0'
+      - name: Install analysis inputs in distinct application roots
+        run: |
+          (cd backend && npm ci --legacy-peer-deps)
+          (cd frontend && npm ci)
+          (cd Admin && pnpm install --frozen-lockfile --ignore-scripts)
+      - name: Fallow — monorepo source analysis
+        uses: fallow-rs/fallow@5b990f232d59e88033221c8e50e077970d9f03fd # v3.51.0
+        with:
+          version: '3.51.0'
+          auto-changed-since: 'false'
+          artifacts-dir: .ci-fallow
           root: .
           config: .fallowrc.jsonc
           production: 'true'
@@ -129,6 +134,14 @@ jobs:
           fail-on-issues: 'false'
           fail-on-empty-analysis: 'true'
           annotations: 'true'
+      - name: Publish Fallow reports
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-fallow-reports
+          path: .ci-fallow/
+          if-no-files-found: warn
+          retention-days: 14
 
   backend:
     needs: detect
@@ -138,13 +151,62 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
-          node-version: '24'
+          node-version: '24.22.0'
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --legacy-peer-deps
+        id: install
+      - name: Capture lint and dependency audit baseline
+        id: quality
+        continue-on-error: true
+        run: python3 ../.github/scripts/ci-quality-baseline.py backend
+      - name: Publish quality baseline
+        if: always() && steps.install.outcome == 'success'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-backend-quality-baseline
+          path: ${{ runner.temp }}/nexi-quality-backend/
+          if-no-files-found: warn
+          retention-days: 14
+      - run: npx --no-install prisma generate
+      - name: Canonical Backend regression (isolated SQLite)
+        env:
+          NEXI_TEST_EVIDENCE_DIR: ${{ runner.temp }}/nexi-backend-tests
+        run: |
+          export NEXI_NODE_BIN="$(command -v node)"
+          npm run test:all
+      - name: Isolated Valkey and SQLite asynchronous integration
+        shell: bash
+        env:
+          NEXI_TEST_EVIDENCE_DIR: ${{ runner.temp }}/nexi-backend-tests
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d "${RUNNER_TEMP}/nexi-valkey.XXXXXX")"
+          container="nexi-ci-valkey-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$NEXI_TEST_EVIDENCE_DIR"
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$container" --network none \
+            --user "$(id -u):$(id -g)" -v "$dir:/run/nexi" \
+            valkey/valkey:8.0.1@sha256:c5d4f082b76d433a38274ebb38a43cff19829a062928bdcc45611135ef54e608 \
+            valkey-server --port 0 --unixsocket /run/nexi/valkey.sock --unixsocketperm 700 --save "" --appendonly no
+          for i in {1..40}; do
+            if docker exec "$container" valkey-cli -s /run/nexi/valkey.sock ping | grep -qx PONG; then break; fi
+            sleep 1
+          done
+          docker exec "$container" valkey-cli -s /run/nexi/valkey.sock ping | grep -qx PONG
+          export NEXI_TEST_VALKEY_SOCKET="$dir/valkey.sock"
+          npm run test:local-async 2>&1 | tee "$NEXI_TEST_EVIDENCE_DIR/async.log"
+      - name: Publish Backend regression evidence
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-backend-regression
+          path: ${{ runner.temp }}/nexi-backend-tests/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Verify OpenAPI snapshot from current NestJS source
         run: |
           NEXI_LOCAL_SQLITE_PATH=/tmp/nexi-openapi-ci-preview.sqlite npm run generate:openapi
@@ -159,6 +221,11 @@ jobs:
           test ! -f src/d1/d1-remote-database.ts
           ./node_modules/.bin/tsc --noEmit -p tsconfig.build.json
       - run: npm run build
+      - name: Enforce diagnostic report integrity
+        if: always() && steps.install.outcome == 'success'
+        env:
+          QUALITY_OUTCOME: ${{ steps.quality.outcome }}
+        run: test "$QUALITY_OUTCOME" = success
   frontend:
     needs: detect
     if: needs.detect.outputs.frontend == 'true'
@@ -167,15 +234,47 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
-          node-version: '24'
+          node-version: '24.22.0'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+        id: install
+      - name: Capture lint and dependency audit baseline
+        id: quality
+        continue-on-error: true
+        run: python3 ../.github/scripts/ci-quality-baseline.py frontend
+      - name: Publish quality baseline
+        if: always() && steps.install.outcome == 'success'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-frontend-quality-baseline
+          path: ${{ runner.temp }}/nexi-quality-frontend/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Public regression
+        shell: bash
+        run: |
+          node ../scripts/run-node-regression.mjs public | tee "${RUNNER_TEMP}/nexi-frontend-tests.tap"
+          grep -qx '# skipped 0' "${RUNNER_TEMP}/nexi-frontend-tests.tap"
+          grep -qx '# todo 0' "${RUNNER_TEMP}/nexi-frontend-tests.tap"
+      - name: Publish Public regression evidence
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-frontend-regression
+          path: ${{ runner.temp }}/nexi-frontend-tests.tap
+          if-no-files-found: warn
+          retention-days: 14
       - run: npm run typecheck
       - run: npm run build
+      - name: Enforce diagnostic report integrity
+        if: always() && steps.install.outcome == 'success'
+        env:
+          QUALITY_OUTCOME: ${{ steps.quality.outcome }}
+        run: test "$QUALITY_OUTCOME" = success
   admin:
     needs: detect
     if: needs.detect.outputs.admin == 'true'
@@ -184,16 +283,73 @@ jobs:
       run:
         working-directory: Admin
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: '12.14.0'
           run_install: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
-          node-version: '24'
+          node-version: '24.22.0'
           cache: pnpm
           cache-dependency-path: Admin/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --ignore-scripts
+        id: install
+      - name: Capture lint and dependency audit baseline
+        id: quality
+        continue-on-error: true
+        run: python3 ../.github/scripts/ci-quality-baseline.py Admin
+      - name: Publish quality baseline
+        if: always() && steps.install.outcome == 'success'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-admin-quality-baseline
+          path: ${{ runner.temp }}/nexi-quality-Admin/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Admin regression
+        shell: bash
+        run: |
+          node ../scripts/run-node-regression.mjs admin | tee "${RUNNER_TEMP}/nexi-admin-tests.tap"
+          grep -qx '# skipped 0' "${RUNNER_TEMP}/nexi-admin-tests.tap"
+          grep -qx '# todo 0' "${RUNNER_TEMP}/nexi-admin-tests.tap"
+      - name: Publish Admin regression evidence
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: nexi-admin-regression
+          path: ${{ runner.temp }}/nexi-admin-tests.tap
+          if-no-files-found: warn
+          retention-days: 14
       - run: pnpm run typecheck
       - run: pnpm run build
+      - name: Enforce diagnostic report integrity
+        if: always() && steps.install.outcome == 'success'
+        env:
+          QUALITY_OUTCOME: ${{ steps.quality.outcome }}
+        run: test "$QUALITY_OUTCOME" = success
+
+  source-gate:
+    name: NEXI source gate
+    if: ${{ always() }}
+    needs: [detect, graphify, nestjs-doctor, fallow, backend, frontend, admin]
+    runs-on: ubuntu-latest
+    env:
+      RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - name: Verify required job outcomes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ["RESULTS"])
+          assert jobs["detect"]["result"] == "success", jobs
+          outputs = jobs["detect"]["outputs"]
+          required = {name: outputs[name] == "true" for name in ("backend", "frontend", "admin")}
+          required["graphify"] = required["backend"]
+          required["nestjs-doctor"] = required["backend"]
+          required["fallow"] = any(required.values())
+          for name, needed in required.items():
+              expected = "success" if needed else "skipped"
+              assert jobs[name]["result"] == expected, (name, expected, jobs[name]["result"])
+          PY

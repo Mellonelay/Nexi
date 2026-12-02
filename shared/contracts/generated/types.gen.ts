@@ -315,42 +315,6 @@ export type ClaimReferralDto = {
     referralCode?: string;
 };
 
-export type WalletActivityPostingResponseDto = {
-    id: string;
-    asset: string;
-    kind: string;
-    amount: string;
-    availableDelta: string;
-    lockedDelta: string;
-    scope: string;
-    referenceType: string;
-    referenceId: string;
-    idempotencyKey: string;
-    correlationId: string;
-    createdAt: string;
-};
-
-export type WalletActivityItemResponseDto = {
-    id: string;
-    type: string;
-    status: string;
-    referenceType: string;
-    referenceId: string;
-    ledgerCorrelationId: string;
-    ledgerPostingId: string | null;
-    relatedLedgerPostings: Array<WalletActivityPostingResponseDto>;
-    asset: string | null;
-    amount: string | null;
-    details: string | null;
-    createdAt: string;
-};
-
-export type WalletActivityResponseDto = {
-    activities: Array<WalletActivityItemResponseDto>;
-    hasMore: boolean;
-    nextCursor: string | null;
-};
-
 export type BinaryPositionResponse = {
     id: string;
     /**
@@ -435,6 +399,42 @@ export type OpenBinaryPositionDto = {
 
 export type SettleBinaryPositionDto = {
     positionId: string;
+};
+
+export type WalletActivityPostingResponseDto = {
+    id: string;
+    asset: string;
+    kind: string;
+    amount: string;
+    availableDelta: string;
+    lockedDelta: string;
+    scope: string;
+    referenceType: string;
+    referenceId: string;
+    idempotencyKey: string;
+    correlationId: string;
+    createdAt: string;
+};
+
+export type WalletActivityItemResponseDto = {
+    id: string;
+    type: string;
+    status: string;
+    referenceType: string;
+    referenceId: string;
+    ledgerCorrelationId: string;
+    ledgerPostingId: string | null;
+    relatedLedgerPostings: Array<WalletActivityPostingResponseDto>;
+    asset: string | null;
+    amount: string | null;
+    details: string | null;
+    createdAt: string;
+};
+
+export type WalletActivityResponseDto = {
+    activities: Array<WalletActivityItemResponseDto>;
+    hasMore: boolean;
+    nextCursor: string | null;
 };
 
 export type PlaceOrderDto = {
@@ -588,13 +588,6 @@ export type AdminSendMessageDto = {
     conversationId?: string;
     body?: string;
     attachmentIds?: Array<string>;
-    reason: string;
-    idempotencyKey: string;
-};
-
-export type ChangeAdminRoleDto = {
-    roleId: string;
-    expectedRoleId: string;
     reason: string;
     idempotencyKey: string;
 };
@@ -2505,6 +2498,116 @@ export type EventsControllerIngestQueueResponses = {
 
 export type EventsControllerIngestQueueResponse = EventsControllerIngestQueueResponses[keyof EventsControllerIngestQueueResponses];
 
+export type BinaryControllerGetConfigData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/binary/config';
+};
+
+export type BinaryControllerGetConfigResponses = {
+    /**
+     * Available Binary durations and their persisted configuration values.
+     */
+    200: {
+        durations: Array<number>;
+        configurations: Array<{
+            id: string;
+            pair: string;
+            durationSeconds: number;
+            payoutRate: string | number;
+            lossRate: string;
+            minStake: string;
+            maxStake: string;
+            settlementDelaySeconds: number;
+            version: number;
+            enabled: boolean | 0 | 1;
+            createdAt: string;
+            updatedAt: string;
+            pairEnabled?: boolean;
+        }>;
+    };
+};
+
+export type BinaryControllerGetConfigResponse = BinaryControllerGetConfigResponses[keyof BinaryControllerGetConfigResponses];
+
+export type BinaryControllerOpenPositionData = {
+    body: OpenBinaryPositionDto;
+    path?: never;
+    query?: never;
+    url: '/binary/position';
+};
+
+export type BinaryControllerOpenPositionErrors = {
+    /**
+     * A stale reviewed configuration requires fetching and reviewing current terms. Other guarded conflicts may be unresolved; reconcile the original idempotency key before another submission.
+     */
+    409: {
+        statusCode: 409;
+        code: 'BINARY_CONFIGURATION_STALE' | 'BINARY_OPEN_CONFLICT';
+        message: string;
+    };
+};
+
+export type BinaryControllerOpenPositionError = BinaryControllerOpenPositionErrors[keyof BinaryControllerOpenPositionErrors];
+
+export type BinaryControllerOpenPositionResponses = {
+    /**
+     * Position accepted using the reviewed configuration version.
+     */
+    201: BinaryPositionResponse;
+};
+
+export type BinaryControllerOpenPositionResponse = BinaryControllerOpenPositionResponses[keyof BinaryControllerOpenPositionResponses];
+
+export type BinaryControllerSettlePositionData = {
+    body: SettleBinaryPositionDto;
+    path?: never;
+    query?: never;
+    url: '/binary/settle';
+};
+
+export type BinaryControllerSettlePositionResponses = {
+    /**
+     * Settlement result and authoritative position readback.
+     */
+    201: BinarySettlementResponse;
+};
+
+export type BinaryControllerSettlePositionResponse = BinaryControllerSettlePositionResponses[keyof BinaryControllerSettlePositionResponses];
+
+export type BinaryControllerCurrentPositionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/binary/positions/current';
+};
+
+export type BinaryControllerCurrentPositionsResponses = {
+    /**
+     * Current Binary positions with funding provenance.
+     */
+    200: Array<BinaryPositionResponse>;
+};
+
+export type BinaryControllerCurrentPositionsResponse = BinaryControllerCurrentPositionsResponses[keyof BinaryControllerCurrentPositionsResponses];
+
+export type BinaryControllerHistoryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/binary/positions/history';
+};
+
+export type BinaryControllerHistoryResponses = {
+    /**
+     * Historical Binary positions with accepted terms, settlement values, and funding provenance.
+     */
+    200: Array<BinaryPositionResponse>;
+};
+
+export type BinaryControllerHistoryResponse = BinaryControllerHistoryResponses[keyof BinaryControllerHistoryResponses];
+
 export type WalletControllerGetCurrenciesData = {
     body?: never;
     path?: never;
@@ -2810,116 +2913,6 @@ export type WalletControllerRejectWithdrawalErrors = {
      */
     410: unknown;
 };
-
-export type BinaryControllerGetConfigData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/binary/config';
-};
-
-export type BinaryControllerGetConfigResponses = {
-    /**
-     * Available Binary durations and their persisted configuration values.
-     */
-    200: {
-        durations: Array<number>;
-        configurations: Array<{
-            id: string;
-            pair: string;
-            durationSeconds: number;
-            payoutRate: string | number;
-            lossRate: string;
-            minStake: string;
-            maxStake: string;
-            settlementDelaySeconds: number;
-            version: number;
-            enabled: boolean | 0 | 1;
-            createdAt: string;
-            updatedAt: string;
-            pairEnabled?: boolean;
-        }>;
-    };
-};
-
-export type BinaryControllerGetConfigResponse = BinaryControllerGetConfigResponses[keyof BinaryControllerGetConfigResponses];
-
-export type BinaryControllerOpenPositionData = {
-    body: OpenBinaryPositionDto;
-    path?: never;
-    query?: never;
-    url: '/binary/position';
-};
-
-export type BinaryControllerOpenPositionErrors = {
-    /**
-     * A stale reviewed configuration requires fetching and reviewing current terms. Other guarded conflicts may be unresolved; reconcile the original idempotency key before another submission.
-     */
-    409: {
-        statusCode: 409;
-        code: 'BINARY_CONFIGURATION_STALE' | 'BINARY_OPEN_CONFLICT';
-        message: string;
-    };
-};
-
-export type BinaryControllerOpenPositionError = BinaryControllerOpenPositionErrors[keyof BinaryControllerOpenPositionErrors];
-
-export type BinaryControllerOpenPositionResponses = {
-    /**
-     * Position accepted using the reviewed configuration version.
-     */
-    201: BinaryPositionResponse;
-};
-
-export type BinaryControllerOpenPositionResponse = BinaryControllerOpenPositionResponses[keyof BinaryControllerOpenPositionResponses];
-
-export type BinaryControllerSettlePositionData = {
-    body: SettleBinaryPositionDto;
-    path?: never;
-    query?: never;
-    url: '/binary/settle';
-};
-
-export type BinaryControllerSettlePositionResponses = {
-    /**
-     * Settlement result and authoritative position readback.
-     */
-    201: BinarySettlementResponse;
-};
-
-export type BinaryControllerSettlePositionResponse = BinaryControllerSettlePositionResponses[keyof BinaryControllerSettlePositionResponses];
-
-export type BinaryControllerCurrentPositionsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/binary/positions/current';
-};
-
-export type BinaryControllerCurrentPositionsResponses = {
-    /**
-     * Current Binary positions with funding provenance.
-     */
-    200: Array<BinaryPositionResponse>;
-};
-
-export type BinaryControllerCurrentPositionsResponse = BinaryControllerCurrentPositionsResponses[keyof BinaryControllerCurrentPositionsResponses];
-
-export type BinaryControllerHistoryData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/binary/positions/history';
-};
-
-export type BinaryControllerHistoryResponses = {
-    /**
-     * Historical Binary positions with accepted terms, settlement values, and funding provenance.
-     */
-    200: Array<BinaryPositionResponse>;
-};
-
-export type BinaryControllerHistoryResponse = BinaryControllerHistoryResponses[keyof BinaryControllerHistoryResponses];
 
 export type SpotControllerPlaceOrderData = {
     body: PlaceOrderDto;
@@ -3857,9 +3850,9 @@ export type AdminControllerGetAdminIdentityResponses = {
         authSurface: string;
         environment: 'DEVELOPMENT' | 'SANDBOX' | 'PRODUCTION';
         permissionModel: 'ADMIN_ROLE_ASSIGNMENT';
-        roleId: 'readonly_operator' | 'support_agent' | 'kyc_reviewer' | 'finance_operator' | 'market_operator' | 'content_manager' | 'security_auditor' | 'sandbox_operator' | 'super_admin';
+        roleId: 'ADMIN' | 'SUPER_ADMIN';
         roleLabel: string | null;
-        effectivePermissions: Array<'overview.view' | 'users.view' | 'users.restrict' | 'users.entitlements' | 'kyc.view' | 'kyc.decide' | 'sessions.view' | 'sessions.revoke' | 'frontend.view' | 'frontend.edit' | 'navigation.view' | 'navigation.edit' | 'localization.view' | 'localization.edit' | 'flags.view' | 'flags.edit' | 'assets.view' | 'assets.edit' | 'networks.view' | 'networks.edit' | 'feeds.view' | 'feeds.edit' | 'spot.view' | 'spot.edit' | 'spot.pause' | 'spot.cancel_order' | 'binary.view' | 'binary.edit' | 'binary.settle' | 'settlements.view' | 'exposure.view' | 'wallets.view' | 'ledger.view' | 'ledger.adjust' | 'ledger.freeze' | 'deposits.view' | 'deposits.confirm' | 'withdrawals.view' | 'withdrawals.approve' | 'reconciliation.view' | 'reconciliation.resolve' | 'mining.view' | 'mining.edit' | 'loans.view' | 'loans.edit' | 'support.view' | 'support.reply' | 'messages.view' | 'messages.send' | 'announcements.view' | 'announcements.publish' | 'learn.view' | 'learn.publish' | 'notifications.view' | 'notifications.send' | 'operator_alerts.view' | 'admins.view' | 'admins.edit' | 'roles.view' | 'roles.edit' | 'approvals.view' | 'approvals.decide' | 'audit.view' | 'health.view' | 'health.acknowledge' | 'maintenance.view' | 'maintenance.edit' | 'sandbox.view' | 'sandbox.force'>;
+        effectivePermissions: Array<'overview.view' | 'users.view' | 'users.restrict' | 'users.entitlements' | 'kyc.view' | 'kyc.decide' | 'sessions.view' | 'sessions.revoke' | 'frontend.view' | 'frontend.edit' | 'navigation.view' | 'navigation.edit' | 'localization.view' | 'localization.edit' | 'flags.view' | 'flags.edit' | 'assets.view' | 'assets.edit' | 'deposit_wallet.edit' | 'networks.view' | 'networks.edit' | 'feeds.view' | 'feeds.edit' | 'spot.view' | 'spot.edit' | 'spot.pause' | 'spot.cancel_order' | 'binary.view' | 'binary.edit' | 'binary.settle' | 'settlements.view' | 'exposure.view' | 'wallets.view' | 'ledger.view' | 'ledger.adjust' | 'ledger.freeze' | 'deposits.view' | 'deposits.confirm' | 'withdrawals.view' | 'withdrawals.approve' | 'reconciliation.view' | 'reconciliation.resolve' | 'mining.view' | 'mining.edit' | 'loans.view' | 'loans.edit' | 'support.view' | 'support.reply' | 'messages.view' | 'messages.send' | 'announcements.view' | 'announcements.publish' | 'learn.view' | 'learn.publish' | 'notifications.view' | 'notifications.send' | 'operator_alerts.view' | 'admins.view' | 'roles.view' | 'approvals.view' | 'approvals.decide' | 'audit.view' | 'health.view' | 'health.acknowledge' | 'maintenance.view' | 'maintenance.edit' | 'sandbox.view' | 'sandbox.force'>;
         roleMappingStatus: 'ASSIGNED' | 'UNASSIGNED_ADMIN_REQUIRES_ROLE_ASSIGNMENT';
     };
 };
@@ -3930,10 +3923,10 @@ export type AdminControllerListAdminRoleDefinitionsResponses = {
      * Canonical Admin role definitions and their effective permissions.
      */
     200: Array<{
-        id: 'readonly_operator' | 'support_agent' | 'kyc_reviewer' | 'finance_operator' | 'market_operator' | 'content_manager' | 'security_auditor' | 'sandbox_operator' | 'super_admin';
+        id: 'ADMIN' | 'SUPER_ADMIN';
         label: string;
         description: string;
-        permissions: Array<'overview.view' | 'users.view' | 'users.restrict' | 'users.entitlements' | 'kyc.view' | 'kyc.decide' | 'sessions.view' | 'sessions.revoke' | 'frontend.view' | 'frontend.edit' | 'navigation.view' | 'navigation.edit' | 'localization.view' | 'localization.edit' | 'flags.view' | 'flags.edit' | 'assets.view' | 'assets.edit' | 'networks.view' | 'networks.edit' | 'feeds.view' | 'feeds.edit' | 'spot.view' | 'spot.edit' | 'spot.pause' | 'spot.cancel_order' | 'binary.view' | 'binary.edit' | 'binary.settle' | 'settlements.view' | 'exposure.view' | 'wallets.view' | 'ledger.view' | 'ledger.adjust' | 'ledger.freeze' | 'deposits.view' | 'deposits.confirm' | 'withdrawals.view' | 'withdrawals.approve' | 'reconciliation.view' | 'reconciliation.resolve' | 'mining.view' | 'mining.edit' | 'loans.view' | 'loans.edit' | 'support.view' | 'support.reply' | 'messages.view' | 'messages.send' | 'announcements.view' | 'announcements.publish' | 'learn.view' | 'learn.publish' | 'notifications.view' | 'notifications.send' | 'operator_alerts.view' | 'admins.view' | 'admins.edit' | 'roles.view' | 'roles.edit' | 'approvals.view' | 'approvals.decide' | 'audit.view' | 'health.view' | 'health.acknowledge' | 'maintenance.view' | 'maintenance.edit' | 'sandbox.view' | 'sandbox.force'>;
+        permissions: Array<'overview.view' | 'users.view' | 'users.restrict' | 'users.entitlements' | 'kyc.view' | 'kyc.decide' | 'sessions.view' | 'sessions.revoke' | 'frontend.view' | 'frontend.edit' | 'navigation.view' | 'navigation.edit' | 'localization.view' | 'localization.edit' | 'flags.view' | 'flags.edit' | 'assets.view' | 'assets.edit' | 'deposit_wallet.edit' | 'networks.view' | 'networks.edit' | 'feeds.view' | 'feeds.edit' | 'spot.view' | 'spot.edit' | 'spot.pause' | 'spot.cancel_order' | 'binary.view' | 'binary.edit' | 'binary.settle' | 'settlements.view' | 'exposure.view' | 'wallets.view' | 'ledger.view' | 'ledger.adjust' | 'ledger.freeze' | 'deposits.view' | 'deposits.confirm' | 'withdrawals.view' | 'withdrawals.approve' | 'reconciliation.view' | 'reconciliation.resolve' | 'mining.view' | 'mining.edit' | 'loans.view' | 'loans.edit' | 'support.view' | 'support.reply' | 'messages.view' | 'messages.send' | 'announcements.view' | 'announcements.publish' | 'learn.view' | 'learn.publish' | 'notifications.view' | 'notifications.send' | 'operator_alerts.view' | 'admins.view' | 'roles.view' | 'approvals.view' | 'approvals.decide' | 'audit.view' | 'health.view' | 'health.acknowledge' | 'maintenance.view' | 'maintenance.edit' | 'sandbox.view' | 'sandbox.force'>;
     }>;
 };
 
@@ -3970,35 +3963,6 @@ export type AdminControllerGetAdminAccountResponses = {
 };
 
 export type AdminControllerGetAdminAccountResponse = AdminControllerGetAdminAccountResponses[keyof AdminControllerGetAdminAccountResponses];
-
-export type AdminControllerChangeAdminRoleData = {
-    body: ChangeAdminRoleDto;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/admin/admins/{id}/role';
-};
-
-export type AdminControllerChangeAdminRoleErrors = {
-    /**
-     * Stale or reused Admin role command
-     */
-    409: unknown;
-};
-
-export type AdminControllerChangeAdminRoleResponses = {
-    /**
-     * Persisted role-change audit receipt
-     */
-    200: {
-        ok: boolean;
-        auditId: string;
-        replayed: boolean;
-    };
-};
-
-export type AdminControllerChangeAdminRoleResponse = AdminControllerChangeAdminRoleResponses[keyof AdminControllerChangeAdminRoleResponses];
 
 export type AdminControllerListAdminAuditData = {
     body?: never;

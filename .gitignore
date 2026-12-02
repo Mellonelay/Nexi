@@ -51,3 +51,6 @@ ruvector.db
 
 .codex/coordination/*
 !.codex/coordination/project.yaml
+
+# Per-owner centralized test dependency links (local only)
+/tests/**/node_modules

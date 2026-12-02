@@ -1590,6 +1590,8 @@ exports.DepositClaimState = exports.$Enums.DepositClaimState = {
 };
 
 exports.AdminRoleId = exports.$Enums.AdminRoleId = {
+  ADMIN: 'ADMIN',
+  SUPER_ADMIN: 'SUPER_ADMIN',
   readonly_operator: 'readonly_operator',
   support_agent: 'support_agent',
   kyc_reviewer: 'kyc_reviewer',

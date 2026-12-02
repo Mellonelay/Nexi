@@ -10,7 +10,6 @@ interface AdminSession {
   setEnvironment: (e: Environment) => void;
   roleId: RoleId;
   roleLabel: string;
-  setRoleId: (r: RoleId) => void;
   actorName: string;
   identityStatus: "local" | "loading" | "ready" | "unavailable";
   effectivePermissions: Permission[];
@@ -29,12 +28,12 @@ export function AdminSessionProvider({
   const isLiveProvider = Boolean(provider.getAdminIdentity);
   const [environment, setEnvironment] = useState<Environment>("SANDBOX");
   const [actorId, setActorId] = useState<string | null>(null);
-  const [roleId, setRoleId] = useState<RoleId>("super_admin");
+  const [roleId, setRoleId] = useState<RoleId>("ADMIN");
   const [roleLabel, setRoleLabel] = useState(
-    isLiveProvider ? "Loading identity…" : ROLES.super_admin.label,
+    isLiveProvider ? "Loading identity…" : ROLES.ADMIN.label,
   );
   const [actorName, setActorName] = useState(
-    isLiveProvider ? "Loading identity…" : ROLES.super_admin.label,
+    isLiveProvider ? "Loading identity…" : ROLES.ADMIN.label,
   );
   const [effectivePermissions, setEffectivePermissions] = useState<Permission[]>([]);
   const [identityReady, setIdentityReady] = useState(!isLiveProvider);
@@ -52,15 +51,17 @@ export function AdminSessionProvider({
     }
     let loading = false;
     let refreshRequested = false;
-    const refreshIdentity = () => {
+    const refreshIdentity = (blocking = true) => {
       if (!active) return;
+      if (blocking) {
+        setIdentityReady(false);
+        setIdentityStatus("loading");
+      }
       if (loading) {
         refreshRequested = true;
         return;
       }
       loading = true;
-      setIdentityReady(false);
-      setIdentityStatus("loading");
       void (async () => {
         do {
           refreshRequested = false;
@@ -69,18 +70,19 @@ export function AdminSessionProvider({
             if (!active) return;
             // A newer socket/visibility event supersedes an earlier result.
             if (refreshRequested) continue;
-            setActorId(identity.id);
-            if (identity.roleId && identity.roleId in ROLES) {
-              setRoleId(identity.roleId);
+            if (!identity.id || !identity.roleId || !Object.hasOwn(ROLES, identity.roleId)) {
+              throw new Error("No active Admin role assigned");
             }
+            setActorId(identity.id);
+            setRoleId(identity.roleId);
             setActorName(identity.email || identity.roleLabel || "Unassigned admin");
             setRoleLabel(
               identity.roleLabel ??
-                (identity.roleId && identity.roleId in ROLES
+                (identity.roleId && Object.hasOwn(ROLES, identity.roleId)
                   ? ROLES[identity.roleId].label
                   : "Unassigned"),
             );
-            setEffectivePermissions(identity.effectivePermissions);
+            setEffectivePermissions(identity.effectivePermissions.filter(p => hasPermission(identity.roleId!, p)));
             setEnvironment(identity.environment ?? "SANDBOX");
             setIdentityReady(true);
             setIdentityStatus("ready");
@@ -109,10 +111,12 @@ export function AdminSessionProvider({
     // Reuse the existing authenticated communications socket, but do not
     // reload/temporarily unmount Admin for every message or operator alert.
     // Forced disconnect and reconnect alone revalidate the role snapshot.
-    const unsubscribe = provider.subscribeToAuthSession?.(refreshIdentity)
-      ?? provider.subscribeToCommunications?.(refreshIdentity);
+    const unsubscribe = provider.subscribeToAuthSession?.(() => refreshIdentity())
+      ?? provider.subscribeToCommunications?.(() => refreshIdentity());
     const onVisible = () => {
-      if (document.visibilityState === "visible") refreshIdentity();
+      // Keep the mounted route and draft during routine visibility revalidation.
+      // Security-triggered refreshes still clear the active permission scope.
+      if (document.visibilityState === "visible") refreshIdentity(false);
     };
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", onVisible);
@@ -133,7 +137,6 @@ export function AdminSessionProvider({
       setEnvironment,
       roleId,
       roleLabel: isLiveProvider ? roleLabel : ROLES[roleId].label,
-      setRoleId,
       actorName,
       identityStatus,
       effectivePermissions,

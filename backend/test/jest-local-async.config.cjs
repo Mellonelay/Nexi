@@ -1,2 +1,2 @@
 const base = require('./jest-local-sqlite.config.cjs');
-module.exports = { ...base, testRegex: '/test/jobs/.*\\.integration\\.ts$' };
+module.exports = { ...base, testRegex: '/tests/integration/backend/jobs/.*\\.integration\\.ts$' };

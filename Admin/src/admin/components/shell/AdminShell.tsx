@@ -2,7 +2,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { getVisibleNavGroups, NAV_GROUPS } from "@/admin/config/navigation";
 import { useAdminSession } from "@/admin/session/session";
 import { cn } from "@/lib/utils";
-import { ROLE_LIST } from "@/admin/config/roles";
 import { EnvironmentBadge } from "@/admin/components/EnvironmentBadge";
 import { ProviderBadge } from "@/admin/components/ProviderBadge";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
@@ -10,7 +9,7 @@ import { Bell, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
 import { useEffect, useRef, useState } from "react";
-import type { AdminOperatorAlert, RoleId } from "@/admin/types";
+import type { AdminOperatorAlert } from "@/admin/types";
 
 function routeMatches(pathname: string, route: string) {
   return pathname === route || pathname.startsWith(`${route}/`);
@@ -225,35 +224,15 @@ function OperatorAlertIndicator() {
 
 function SessionControls() {
   const s = useAdminSession();
-  const provider = useAdminData();
   return (
     <div className="flex flex-col gap-2 border-t border-sidebar-border/60 p-3">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         Session
       </div>
-      {provider.getAdminIdentity ? (
-        <div className="flex flex-col gap-1 text-[11px] text-muted-foreground">
-          Role
-          <div className="flex h-8 items-center rounded-md border border-input bg-background px-2 text-sm text-foreground">
-            {s.roleLabel}
-          </div>
-        </div>
-      ) : (
-        <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
-          Role
-          <select
-            value={s.roleId}
-            onChange={(e) => s.setRoleId(e.target.value as RoleId)}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground"
-          >
-            {ROLE_LIST.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <div className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+        Role
+        <div className="flex h-8 items-center rounded-md border border-input bg-background px-2 text-sm text-foreground">{s.roleLabel}</div>
+      </div>
       <div
         className={cn(
           "mt-1 flex items-center gap-2 rounded-md border px-2 py-1.5 text-[10px]",

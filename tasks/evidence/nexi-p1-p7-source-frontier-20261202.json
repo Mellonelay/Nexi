@@ -643,5 +643,103 @@
       "deploy"
     ],
     "receipt_policy": "Old head/source_sha256_inventory remains historical to its own revision; latest_source_execution captures current modified files, parent and exact hashes. No source-closure or runtime proof asserted."
+  },
+  "independent_documentation_reconciliation": {
+    "observed_utc": "2026-12-02T17:51:41.226249+00:00",
+    "candidate": "aa9af8904b321e75bd54d65b52f50b3293e5301e",
+    "scope": "documentation and evidence only; application writer paused",
+    "findings": {
+      "S01": "Admin session loading unmounts dirty drafts",
+      "S02": "Admin response-body identity fence incomplete",
+      "S03": "Transfer definitive rejection reason",
+      "S04": "Spot definitive rejection reason",
+      "S05": "role UI admins.edit vs endpoint roles.edit; conditional mismatch, no bypass established",
+      "D01": "active documentation corrected"
+    },
+    "proof_boundary": "No application test, build, service, schema or financial operations. Full product source closure not certified. Historical source execution node unchanged.",
+    "next": "tasks/plan.md; tasks/todo.md; existing sole application writer after authorization"
+  },
+  "final_owner_reconciliation": {
+    "base_revision": "aa9af8904b321e75bd54d65b52f50b3293e5301e",
+    "observed_utc": "2026-12-02T21:10:31.065356+00:00",
+    "status": "SOURCE_CHANGES_INTEGRATED_VERIFICATION_AND_FULL_BEHAVIORAL_RECONCILIATION_PENDING",
+    "role_policy": {
+      "active": [
+        "ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "permission_count": 68,
+      "protected_permission": "deposit_wallet.edit",
+      "protected_mutation_handlers": 7,
+      "legacy": "preserved, fail closed",
+      "account_transition": "separate owner authorization; no live action"
+    },
+    "source_changes": [
+      "S01 visibility revalidation nonblocking and principal-keyed route",
+      "S02 response body and attachment principal fence",
+      "S03/S04 classified definitive rejections",
+      "S05 runtime role mutation retired",
+      "canonical Prisma and OpenAPI/Hey API generated",
+      "D01 current maintained documentation"
+    ],
+    "contracts": {
+      "paths": 254,
+      "operations": 280,
+      "operation_map_exact_method_path_join": true,
+      "removed": "PATCH /admin/admins/{id}/role",
+      "changed": [
+        "GET /admin/me",
+        "GET /admin/roles"
+      ]
+    },
+    "tests": {
+      "moved": 204,
+      "inventory_entries": 207,
+      "retained_native_configs": 3,
+      "native_tool_files": 46,
+      "historical_receipts_reused_as_provenance_only": true,
+      "unconditional_skips": 0,
+      "application_tests_executed": 0,
+      "discovery_parity": "not executed"
+    },
+    "ci": {
+      "integrated_source": "470c8f623e2e80f7ed017bfb1a7fd01850cca558",
+      "published": false,
+      "rerun": false
+    },
+    "dev_dependencies": {
+      "backend": {
+        "old": "/srv/nexi/backend/shared/node_modules",
+        "new": "/home/mellonelay1999/.cache/nexi-dev-deps-20261202/backend/node_modules",
+        "lock_sha256": "af451097cd17497198c95be5c9e8f7cebbc6b4d51a1c883901722572bbc651ba",
+        "native_binary_sha256": "45cb92a176fb758533db6d9a343acdfc73e4de27ac4c20a0cb2a6fb5be3e84f2"
+      },
+      "Admin": {
+        "old": "/srv/nexi/admin/shared/node_modules",
+        "new": "/home/mellonelay1999/.cache/nexi-dev-deps-20261202/Admin/node_modules",
+        "lock_sha256": "1e47d3b45f7b7cc76d24ee44199455fb889bd4c9ce26ee164470ef8c11526938"
+      },
+      "frontend": {
+        "old": "/srv/nexi/public/shared/node_modules",
+        "new": "/home/mellonelay1999/.cache/nexi-dev-deps-20261202/frontend/node_modules",
+        "lock_sha256": "385e85372aec6a0d49606313767f3f58e4c600531d67aa054a3f2a317ff525c6"
+      }
+    },
+    "static_checks": {
+      "permission_sets": "68/68/68 identical",
+      "map": "280/280",
+      "changed_js_ts_parse": "227 files, 0 diagnostics before final provider cleanup",
+      "relocation": "202 JS/TS/config files, 5 Python; 0 literal relative module targets missing",
+      "workflow_yaml": "parsed",
+      "git_diff_check": "passed"
+    },
+    "remaining": [
+      "full historical requirement and latest financial call-site/consumer behavioral reconciliation not certified",
+      "exact current advisory applicability and native dependency runtime proof",
+      "retained legacy assignments need explicit transition before activation",
+      "test discovery/typecheck/execution and release/acceptance only after separate authorization",
+      "DEV graph revision refresh at clean checkpoint"
+    ],
+    "prohibited_operations_executed": []
   }
 }

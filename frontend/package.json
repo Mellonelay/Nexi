@@ -9,11 +9,12 @@
     "start": "node .next/standalone/server.js",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit --incremental false",
-    "test:ui": "playwright test",
-    "test:spot-contract": "node --test tests/spot-contract.test.mjs",
+    "test:ui": "node ../scripts/link-test-dependencies.mjs public && playwright test",
+    "test:spot-contract": "node ../scripts/link-test-dependencies.mjs public && node --test ../tests/public/spot-contract.test.mjs",
     "typegen": "next typegen",
     "doctor": "react-doctor",
-    "test:standalone-assets": "node --test scripts/prepare-standalone-assets.test.mjs"
+    "test:standalone-assets": "node ../scripts/link-test-dependencies.mjs public && node --test ../tests/public/scripts/prepare-standalone-assets.test.mjs",
+    "test:regression": "node ../scripts/run-node-regression.mjs public"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",
