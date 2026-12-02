@@ -76,6 +76,19 @@ type ApiConfig = {
 };
 type JsonRecord = Record<string, unknown>;
 
+/** Decode-only client identity fence; the Backend remains the JWT verifier. */
+function jwtPrincipal(token: string): string | null {
+  try {
+    const raw = token.split(".")[1];
+    if (!raw) return null;
+    const normalized = raw.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(normalized + "=".repeat((4 - normalized.length % 4) % 4))) as { sub?: unknown };
+    return typeof payload.sub === "string" && payload.sub.length > 0 ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 const DEFAULT_NAV_ITEMS: NavItem[] = [
   ["dashboard", "/dashboard", "Dashboard", "drawer"],
   ["spot", "/dashboard/spot", "Spot/Margin", "drawer"],
@@ -350,6 +363,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   private readonly listeners = new Set<() => void>();
   private readonly communicationsListeners = new Set<() => void>();
   private readonly binaryPositionListeners = new Set<() => void>();
+  private readonly authSessionListeners = new Set<() => void>();
   private communicationsSocket: ReturnType<typeof io> | null = null;
   private refreshPromise: Promise<string> | null = null;
 
@@ -385,17 +399,28 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         try { current(); } catch { /* isolate refresh subscribers */ }
       }
     };
+    const notifyAuthSession = () => {
+      for (const current of this.authSessionListeners) {
+        try { current(); } catch { /* isolate identity subscribers */ }
+      }
+    };
     socket.on("communications.changed", notifyCommunications);
     socket.on("operator-alerts.changed", notifyCommunications);
     socket.on("binary-positions.changed", notifyBinaryPositions);
     const hasSubscribers = () => this.communicationsSocket === socket &&
-      (this.communicationsListeners.size > 0 || this.binaryPositionListeners.size > 0);
+      (this.communicationsListeners.size > 0 || this.binaryPositionListeners.size > 0 ||
+        this.authSessionListeners.size > 0);
     const restoreAuthenticatedSocket = () => {
       if (socketAuthRefreshAttempted || !hasSubscribers()) return;
       socketAuthRefreshAttempted = true;
       void (async () => {
         const latestToken = await this.config.getToken();
         if (!latestToken.trim() || !hasSubscribers()) return;
+        // An existing page must never rejoin another operator's room after
+        // account switch. Token freshness is not equivalent to identity.
+        const originalPrincipal = connectedAccessToken ? jwtPrincipal(connectedAccessToken) : null;
+        const latestPrincipal = jwtPrincipal(latestToken);
+        if (originalPrincipal && (!latestPrincipal || latestPrincipal !== originalPrincipal)) return;
         // The canonical HTTP owner may have rotated this operator's token
         // already. Reuse it rather than rotating the refresh token again.
         if (connectedAccessToken && latestToken !== connectedAccessToken) {
@@ -403,7 +428,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           return;
         }
         if (!this.config.getRefreshToken || !this.config.setTokens) return;
-        await this.refreshAccessToken();
+        const replacement = await this.refreshAccessToken();
+        if (originalPrincipal && jwtPrincipal(replacement) !== originalPrincipal) return;
         if (hasSubscribers()) socket.connect();
       })().catch(() => {
         // A revoked session must not start a reconnect/refresh loop.
@@ -412,14 +438,19 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     socket.on("connect", () => {
       socketAuthRefreshAttempted = false;
       // The auth callback already recorded the token sent for this join.
+      notifyAuthSession();
       notifyCommunications();
       notifyBinaryPositions();
     });
     socket.on("disconnect", (reason) => {
-      // A server-forced disconnect disables Socket.IO automatic reconnection.
-      // On successful reauthentication the connect handler resnapshots both
-      // the operator alerts and the Binary ongoing-position collections.
-      if (reason === "io server disconnect") restoreAuthenticatedSocket();
+      // Force permission-scoped consumers to revalidate immediately rather
+      // than displaying the previous operator's accessible resources.
+      if (reason === "io server disconnect") {
+        notifyAuthSession();
+        notifyCommunications();
+        notifyBinaryPositions();
+        restoreAuthenticatedSocket();
+      }
     });
     socket.on("connect_error", (error) => {
       if (error.message === "Unauthorized") restoreAuthenticatedSocket();
@@ -428,7 +459,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   }
 
   private releaseCommunicationsSocketIfUnused(): void {
-    if (this.communicationsListeners.size || this.binaryPositionListeners.size) return;
+    if (this.communicationsListeners.size || this.binaryPositionListeners.size ||
+        this.authSessionListeners.size) return;
     this.communicationsSocket?.disconnect();
     this.communicationsSocket = null;
   }
@@ -438,6 +470,15 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     this.ensureCommunicationsSocket();
     return () => {
       this.communicationsListeners.delete(onChange);
+      this.releaseCommunicationsSocketIfUnused();
+    };
+  }
+
+  subscribeToAuthSession(onChange: () => void): () => void {
+    this.authSessionListeners.add(onChange);
+    this.ensureCommunicationsSocket();
+    return () => {
+      this.authSessionListeners.delete(onChange);
       this.releaseCommunicationsSocketIfUnused();
     };
   }
@@ -514,6 +555,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         if (typeof result.access_token !== "string" || typeof result.refresh_token !== "string") {
           throw new NexiAdminApiError(502, "Admin session refresh returned invalid tokens");
         }
+        // A stale cookie/cross-tab response may not install credentials for
+        // a different operator even if the refresh tokens happen to match.
+        const originalPrincipal = jwtPrincipal(accessToken);
+        if (originalPrincipal && jwtPrincipal(result.access_token) !== originalPrincipal) {
+          throw new NexiAdminApiError(401, "Admin principal changed during refresh");
+        }
         // Logout or operator switch during an in-flight refresh must not resurrect
         // the old session, even if that response eventually succeeds.
         if (await this.config.getRefreshToken!() !== refreshToken ||
@@ -545,14 +592,39 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     const token = await this.config.getToken();
     if (!token.trim()) throw new NexiAdminApiError(401, "Admin session token is unavailable");
     const response = await fetchWithToken(token);
-    // A rejected request from a prior operator must never refresh/replay
-    // against the credentials currently in storage.
-    if (await this.config.getToken() !== token) return response;
+    // Every response is fenced to its original operator, including successful
+    // reads and acknowledged writes that complete after account switching.
+    const currentToken = await this.config.getToken();
+    if (currentToken !== token) {
+      const requestedPrincipal = jwtPrincipal(token);
+      if (!requestedPrincipal || jwtPrincipal(currentToken) !== requestedPrincipal) {
+        throw new NexiAdminApiError(401, "Admin principal changed during request");
+      }
+      // Another request already renewed the same operator's credential.
+      // A previous 401 may retry using it without rotating the cookie again.
+      if (response.status !== 401) return response;
+      const retry = await fetchWithToken(currentToken);
+      const afterRetryToken = await this.config.getToken();
+      if (afterRetryToken !== currentToken &&
+          jwtPrincipal(afterRetryToken) !== requestedPrincipal) {
+        throw new NexiAdminApiError(401, "Admin principal changed during request retry");
+      }
+      return retry;
+    }
     if (response.status !== 401 || !this.config.getRefreshToken || !this.config.setTokens)
       return response;
     const refreshToken = await this.config.getRefreshToken();
     if (!refreshToken.trim()) return response;
-    return fetchWithToken(await this.refreshAccessToken());
+    const renewedToken = await this.refreshAccessToken();
+    const retry = await fetchWithToken(renewedToken);
+    const afterRetryToken = await this.config.getToken();
+    if (afterRetryToken !== renewedToken) {
+      const retryPrincipal = jwtPrincipal(renewedToken);
+      if (!retryPrincipal || jwtPrincipal(afterRetryToken) !== retryPrincipal) {
+        throw new NexiAdminApiError(401, "Admin principal changed during request retry");
+      }
+    }
+    return retry;
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {

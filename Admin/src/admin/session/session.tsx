@@ -48,42 +48,81 @@ export function AdminSessionProvider({
       setEffectivePermissions([]);
       setIdentityReady(true);
       setIdentityStatus("local");
-      return () => {
-        active = false;
-      };
+      return () => { active = false; };
     }
-    setIdentityReady(false);
-    setIdentityStatus("loading");
-    provider
-      .getAdminIdentity()
-      .then((identity) => {
-        if (!active) return;
-        setActorId(identity.id);
-        if (identity.roleId && identity.roleId in ROLES) {
-          setRoleId(identity.roleId);
-        }
-        setActorName(identity.email || identity.roleLabel || "Unassigned admin");
-        setRoleLabel(
-          identity.roleLabel ??
-            (identity.roleId && identity.roleId in ROLES
-              ? ROLES[identity.roleId].label
-              : "Unassigned"),
-        );
-        setEffectivePermissions(identity.effectivePermissions);
-        setEnvironment(identity.environment ?? "SANDBOX");
-        setIdentityReady(true);
-        setIdentityStatus("ready");
-      })
-      .catch(() => {
-        if (active) {
-          setActorName("Identity unavailable");
-          setRoleLabel("Identity unavailable");
-          setIdentityReady(true);
-          setIdentityStatus("unavailable");
+    let loading = false;
+    let refreshRequested = false;
+    const refreshIdentity = () => {
+      if (!active) return;
+      if (loading) {
+        refreshRequested = true;
+        return;
+      }
+      loading = true;
+      setIdentityReady(false);
+      setIdentityStatus("loading");
+      void (async () => {
+        do {
+          refreshRequested = false;
+          try {
+            const identity = await provider.getAdminIdentity!();
+            if (!active) return;
+            // A newer socket/visibility event supersedes an earlier result.
+            if (refreshRequested) continue;
+            setActorId(identity.id);
+            if (identity.roleId && identity.roleId in ROLES) {
+              setRoleId(identity.roleId);
+            }
+            setActorName(identity.email || identity.roleLabel || "Unassigned admin");
+            setRoleLabel(
+              identity.roleLabel ??
+                (identity.roleId && identity.roleId in ROLES
+                  ? ROLES[identity.roleId].label
+                  : "Unassigned"),
+            );
+            setEffectivePermissions(identity.effectivePermissions);
+            setEnvironment(identity.environment ?? "SANDBOX");
+            setIdentityReady(true);
+            setIdentityStatus("ready");
+          } catch {
+            if (!active) return;
+            if (refreshRequested) continue;
+            // Do not retain a previous operator's permissions or query scope
+            // when the authoritative Admin identity is no longer available.
+            setActorId(null);
+            setEffectivePermissions([]);
+            setActorName("Identity unavailable");
+            setRoleLabel("Identity unavailable");
+            setIdentityReady(true);
+            setIdentityStatus("unavailable");
+          }
+        } while (active && refreshRequested);
+      })().finally(() => {
+        loading = false;
+        if (active && refreshRequested) {
+          refreshRequested = false;
+          refreshIdentity();
         }
       });
+    };
+    refreshIdentity();
+    // Reuse the existing authenticated communications socket, but do not
+    // reload/temporarily unmount Admin for every message or operator alert.
+    // Forced disconnect and reconnect alone revalidate the role snapshot.
+    const unsubscribe = provider.subscribeToAuthSession?.(refreshIdentity)
+      ?? provider.subscribeToCommunications?.(refreshIdentity);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshIdentity();
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisible);
+    }
     return () => {
       active = false;
+      unsubscribe?.();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisible);
+      }
     };
   }, [provider]);
 
@@ -100,7 +139,9 @@ export function AdminSessionProvider({
       effectivePermissions,
       can: (p) =>
         identityReady &&
-        (provider.getAdminIdentity ? effectivePermissions.includes(p) : hasPermission(roleId, p)),
+        (provider.getAdminIdentity
+          ? identityStatus === "ready" && effectivePermissions.includes(p)
+          : hasPermission(roleId, p)),
     };
   }, [
     actorName,

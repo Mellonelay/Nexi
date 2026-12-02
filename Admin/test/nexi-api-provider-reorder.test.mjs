@@ -98,8 +98,57 @@ test("Admin late 401 from an old operator is never refreshed under a different l
   accessToken = "operator-b";
   refreshToken = "refresh-b";
   finishFirst(Response.json({ message: "Expired" }, { status: 401 }));
-  await assert.rejects(request, /Expired|401/i);
+  await assert.rejects(request, /Admin principal changed during request/i);
   assert.equal(refreshes, 0);
+});
+
+test("Admin rejects a late successful response from an earlier operator", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  let token = "operator-a";
+  const started = Promise.withResolvers();
+  let finish;
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => token,
+  });
+  t.mock.method(globalThis, "fetch", async () => {
+    started.resolve();
+    return new Promise((resolve) => { finish = resolve; });
+  });
+  const pending = provider.listUsers();
+  await started.promise;
+  token = "operator-b";
+  finish(Response.json([{ id: "old-operator-user" }]));
+  await assert.rejects(pending, /Admin principal changed during request/i);
+});
+
+test("Admin reuses an already refreshed same-operator token without rotating it again", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  const tokenFor = (revision) =>
+    'e30.' + Buffer.from(JSON.stringify({ sub: "operator-1", revision })).toString("base64url") + '.sig';
+  let token = tokenFor(1);
+  const requests = [];
+  const started = Promise.withResolvers();
+  let finish;
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => token,
+    getRefreshToken: async () => { throw Error("must not rotate again"); },
+  });
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    requests.push(init.headers.Authorization);
+    if (requests.length === 1) {
+      started.resolve();
+      return new Promise((resolve) => { finish = resolve; });
+    }
+    return Response.json([{ id: "user-1" }]);
+  });
+  const pending = provider.listUsers();
+  await started.promise;
+  token = tokenFor(2);
+  finish(Response.json({ message: "Expired" }, { status: 401 }));
+  await pending;
+  assert.deepEqual(requests, ['Bearer ' + tokenFor(1), 'Bearer ' + tokenFor(2)]);
 });
 
 test("client mapping preserves authoritative wallet and KYC data without inventing lifecycle or verification state", async (t) => {

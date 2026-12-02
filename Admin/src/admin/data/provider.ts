@@ -672,6 +672,8 @@ export interface AdminDataProvider {
   subscribe(fn: () => void): () => void;
   /** Optional authenticated Socket.IO invalidation stream; HTTP remains the data authority. */
   subscribeToCommunications?(fn: () => void): () => void;
+  /** Authenticated operator identity and permission invalidation only. */
+  subscribeToAuthSession?(fn: () => void): () => void;
   /** Authorized by binary.view; event carries no position or customer payload. */
   subscribeToBinaryPositions?(fn: () => void): () => void;
 }
