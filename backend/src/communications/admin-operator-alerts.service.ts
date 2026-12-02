@@ -3,6 +3,7 @@ import { Cron, CronExpression } from "@nestjs/schedule";
 import { randomUUID } from "node:crypto";
 import { D1PrismaService } from "../d1/d1-prisma.service";
 import { CommunicationsGateway } from "./communications.gateway";
+import { BinaryGateway } from "../binary/binary.gateway";
 import { ADMIN_ROLE_DEFINITIONS } from "../admin/admin-rbac";
 
 const CATEGORIES = ["ACCOUNT", "IDENTITY", "WALLET", "TRADING", "PRODUCT", "SYSTEM"] as const;
@@ -23,6 +24,8 @@ const RULES: Record<string, Rule> = {
   WITHDRAWAL_FAILED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal failed" },
   BINARY_POSITION_OPENED: { category: "TRADING", permission: "binary.view", title: "Binary position opened" },
   BINARY_GLOBAL_CONFIGURATION_UPDATED: { category: "TRADING", permission: "binary.view", title: "Options configuration updated" },
+  BINARY_CONFIGURATION_UPDATED: { category: "TRADING", permission: "binary.view", title: "Options duration configuration updated" },
+  BINARY_PAIR_AVAILABILITY_UPDATED: { category: "TRADING", permission: "binary.view", title: "Options pair availability updated" },
   BINARY_POSITION_SETTLED: { category: "TRADING", permission: "binary.view", title: "Binary position settled" },
   SPOT_TRADE_EXECUTED: { category: "TRADING", permission: "spot.view", title: "Spot trade executed" },
   MARGIN_POSITION_OPENED: { category: "TRADING", permission: "spot.view", title: "Margin position opened" },
@@ -42,7 +45,7 @@ type AlertRow = { id: string; sourceEventId: string; category: Category; severit
 
 @Injectable()
 export class AdminOperatorAlertsService {
-  constructor(private readonly prisma: D1PrismaService, private readonly gateway: CommunicationsGateway) {}
+  constructor(private readonly prisma: D1PrismaService, private readonly gateway: CommunicationsGateway, private readonly binaryGateway: BinaryGateway) {}
 
   @Cron(CronExpression.EVERY_10_SECONDS, { waitForCompletion: true })
   async materializeCommittedEvents() {
@@ -67,11 +70,15 @@ export class AdminOperatorAlertsService {
       }, event.lastErrorCode ?? undefined);
     }
     if (rows.length || deadLetters.length) this.gateway.notifyOperatorAlertsChanged();
-    if (rows.some((event) => event.eventType === "BINARY_POSITION_OPENED" ||
-      event.eventType === "BINARY_POSITION_SETTLED" ||
-      event.eventType === "BINARY_GLOBAL_CONFIGURATION_UPDATED")) {
+    const configurationChanged = rows.some((event) =>
+      event.eventType === "BINARY_GLOBAL_CONFIGURATION_UPDATED" ||
+      event.eventType === "BINARY_CONFIGURATION_UPDATED" ||
+      event.eventType === "BINARY_PAIR_AVAILABILITY_UPDATED");
+    if (configurationChanged || rows.some((event) =>
+      event.eventType === "BINARY_POSITION_OPENED" || event.eventType === "BINARY_POSITION_SETTLED")) {
       this.gateway.notifyBinaryPositionsChanged();
     }
+    if (configurationChanged) this.binaryGateway.notifyConfigurationChanged();
     return { events: rows.length, deadLetters: deadLetters.length };
   }
 

@@ -261,6 +261,10 @@ export class MarginService {
 
   private async closePositionOnD1(userId: string, positionId: string, idempotencyKey: string, liquidation: boolean) {
     const position: any = await this.d1.getMarginPosition(positionId, userId);
+    if (position && String(position.status) === (liquidation ? 'LIQUIDATED' : 'CLOSED')) {
+      const committed = await this.d1.getCommittedMarginClose(positionId, userId, idempotencyKey, liquidation);
+      if (committed) return committed;
+    }
     if (!position || !['OPEN', 'CLOSING'].includes(String(position.status))) throw new NotFoundException('Open margin position not found');
     const closing = String(position.status) === 'CLOSING';
     if (closing) {

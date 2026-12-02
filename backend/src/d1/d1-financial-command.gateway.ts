@@ -1819,6 +1819,59 @@ export class D1FinancialCommandGateway {
     };
   }
 
+  // Return the original committed close, not another economic operation.
+  // Both the accepted close request and its completed Ledger/Activity/outbox
+  // receipts must belong to the same user, position, order and intent.
+  async getCommittedMarginClose(
+    positionId: string,
+    userId: string,
+    idempotencyKey: string,
+    liquidation: boolean,
+  ): Promise<Record<string, unknown> | null> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const state = liquidation ? "LIQUIDATED" : "CLOSED";
+    const eventType = liquidation ? "LIQUIDATION" : "REPAYMENT";
+    const receipt = `margin:${state.toLowerCase()}:${positionId}:${idempotencyKey}:debit`;
+    const rows = await this.bridge.select<Record<string, unknown>>(
+      `SELECT p.*,m."userId" AS "accountUserId",m."pair" AS "accountPair",
+              m."quoteAsset" AS "accountQuoteAsset",a."id" AS "activityId"
+       FROM "SpotMarginPosition" p
+       JOIN "SpotMarginAccount" m ON m."id"=p."accountId"
+       JOIN "SpotMarginActivity" request ON request."positionId"=p."id"
+         AND request."userId"=m."userId" AND request."status"='ACCEPTED'
+         AND request."type"=? AND request."idempotencyKey"=?
+         AND json_extract(request."details",'$.orderId')=p."closeOrderId"
+       JOIN "SpotMarginActivity" done ON done."positionId"=p."id"
+         AND done."userId"=m."userId" AND done."status"='COMPLETED'
+         AND done."type"=? AND done."idempotencyKey"=?
+         AND json_extract(done."details",'$.closeOrderId')=p."closeOrderId"
+       JOIN "Activity" a ON a."id"=done."id" AND a."userId"=m."userId"
+         AND a."referenceId"=p."id" AND a."status"='COMPLETED'
+         AND a."type"=? AND a."idempotencyKey"=?
+       JOIN "LedgerPosting" lp ON lp."id"=a."ledgerPostingId"
+         AND lp."referenceId"=p."id" AND lp."idempotencyKey"=?
+         AND lp."kind"='DEBIT' AND lp."asset"=p."debtAsset"
+       JOIN "LedgerAccount" la ON la."id"=lp."accountId"
+         AND la."userId"=m."userId" AND la."scope"='MARGIN'
+       JOIN "LedgerIdempotency" i ON i."idempotencyKey"=lp."idempotencyKey"
+         AND i."debitPostingId"=lp."id" AND i."accountId"=la."id"
+       JOIN "EventOutbox" e ON e."idempotencyKey"=?
+         AND e."aggregateId"=p."id" AND e."eventType"=?
+       WHERE p."id"=? AND m."userId"=? AND p."status"=?
+       LIMIT 2`,
+      [
+        liquidation ? "LIQUIDATION" : "CLOSE", idempotencyKey, eventType,
+        `margin:settlement:${positionId}:${idempotencyKey}`,
+        `SPOT_MARGIN_${eventType}`,
+        `activity:margin:settlement:${positionId}:${idempotencyKey}`,
+        receipt, `event:margin:settle:${positionId}:${idempotencyKey}`,
+        `MARGIN_${state}`, positionId, userId, state,
+      ],
+    );
+    if (rows.results.length !== 1) return null;
+    return { ...rows.results[0], positionId, state, replayed: true };
+  }
+
   async settleMarginClose(command: {
     positionId: string;
     userId: string;
@@ -1838,6 +1891,14 @@ export class D1FinancialCommandGateway {
       command.positionId,
       command.userId,
     );
+    if (position && String(position.status) === command.state &&
+        String(position.closeOrderId ?? "") === command.closeOrderId) {
+      const committed = await this.getCommittedMarginClose(
+        command.positionId, command.userId, command.idempotencyKey,
+        command.state === "LIQUIDATED",
+      );
+      if (committed) return committed;
+    }
     if (!position || String(position.status) !== "CLOSING" ||
         String(position.closeOrderId ?? "") !== command.closeOrderId)
       throw new BadRequestException("Margin position is not settleable with this closing order");
@@ -1856,7 +1917,7 @@ export class D1FinancialCommandGateway {
     const postingId = randomUUID();
     const eventType =
       command.state === "LIQUIDATED" ? "LIQUIDATION" : "REPAYMENT";
-    const result = await this.bridge.batch([
+    const statements: D1BridgeBatchStatement[] = [
       {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'DEBIT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "scope"='MARGIN' AND "available"=? AND "locked"=?)
           AND EXISTS (
@@ -2026,12 +2087,33 @@ export class D1FinancialCommandGateway {
           repayment: command.repayment,
         },
       }),
+    ];
+    // Every required projection is part of the transaction. Checking changes
+    // only after COMMIT cannot undo a partial business-state transition.
+    const required = new Map<number, string>([
+      [3, "MARGIN_CLOSE_POSTING"], [4, "MARGIN_CLOSE_IDEMPOTENCY"],
+      [5, "MARGIN_CLOSE_AUDIT"], [6, "MARGIN_CLOSE_POSITION"],
+      [7, "MARGIN_CLOSE_EVENT"], [8, "MARGIN_CLOSE_COLLATERAL_EVENT"],
+      [9, "MARGIN_CLOSE_DOMAIN_ACTIVITY"], [10, "MARGIN_CLOSE_ACTIVITY"],
+      [11, "MARGIN_CLOSE_OUTBOX"],
     ]);
-    this.requireChanges(result, 1, "D1 margin close debt transition");
-    this.requireChanges(result, 3, "D1 margin close debt posting");
-    this.requireChanges(result, 4, "D1 margin close idempotency");
-    this.requireChanges(result, 7, "D1 margin position settlement");
-    this.requireChanges(result, 10, "D1 margin settlement Activity projection");
+    try {
+      await this.bridge.batch(statements.flatMap((statement, index) => {
+        const operation = required.get(index);
+        return operation
+          ? [statement, this.rollbackIfNoChanges(receipt, operation)]
+          : [statement];
+      }));
+    } catch (error) {
+      // A competing recovery worker may have committed the same original
+      // intent first. Only its fully materialized receipt proves replay.
+      const committed = await this.getCommittedMarginClose(
+        command.positionId, command.userId, command.idempotencyKey,
+        command.state === "LIQUIDATED",
+      );
+      if (committed) return committed;
+      throw error;
+    }
     const row = await this.getMarginPosition(
       command.positionId,
       command.userId,
@@ -11852,7 +11934,25 @@ export class D1FinancialCommandGateway {
         }),
       );
     }
-    const result = await this.bridge.batch(statements);
+    // The bridge commits its entire BEGIN IMMEDIATE batch before it returns.
+    // Checking mandatory projections only after COMMIT can strand an
+    // idempotency record (or omit Activity/Outbox) after a lost write race.
+    // Keep the shared builder unchanged: other financial workflows depend
+    // on its exact statement indexing.
+    const requiredProjections = new Map<number, string>([
+      [3, "LEDGER_POSTING"],
+      [4, "LEDGER_IDEMPOTENCY_LINK"],
+      [5, "LEDGER_AUDIT"],
+      [6, "LEDGER_ACTIVITY"],
+    ]);
+    if (outbox) requiredProjections.set(7, "LEDGER_OUTBOX");
+    const atomicStatements = statements.flatMap((statement, index) => {
+      const required = requiredProjections.get(index);
+      return required
+        ? [statement, this.rollbackIfNoChanges(command.idempotencyKey, required)]
+        : [statement];
+    });
+    const result = await this.bridge.batch(atomicStatements);
     this.requireChanges(result, 1, "D1 ledger account transition");
     this.requireChanges(result, 3, "D1 ledger posting");
     const finalAccount = await this.findAccount(command.accountId);

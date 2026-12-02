@@ -432,6 +432,11 @@ export default function BinaryPage() {
       reconnectionDelayMax: 8_000,
     });
     const unbindSocketSession = bindPublicSocketSessionRecovery(socket, userId);
+    const handleConfigurationChanged = () => {
+      if (sessionGeneration !== getSessionGeneration() || sessionPrincipalId() !== userId) return;
+      refreshBinaryConfiguration();
+    };
+    socket.on('binary.configuration.changed', handleConfigurationChanged);
     const handleReconnect = (refreshQueries = true) => {
       if (refreshQueries) {
           refreshBinaryConfiguration();
@@ -543,6 +548,7 @@ export default function BinaryPage() {
     socket.on('connect_error', handleConnectionLoss);
     return () => {
       disposed = true;
+      socket.off('binary.configuration.changed', handleConfigurationChanged);
       unbindSocketSession();
       socket.off('connect', handleReconnect);
       socket.off('binary_position_update', handlePositionUpdate);

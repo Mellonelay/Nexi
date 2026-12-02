@@ -361,6 +361,11 @@ describe("D1FinancialCommandGateway", () => {
               },
             ],
           };
+        if (sql.includes('FROM "LedgerPosting"'))
+          return { results: [{
+            accountId: "account-1", asset: "USDT", amount: "1",
+            kind: "CREDIT", referenceType: "TEST", referenceId: "credit-1",
+          }] };
         return { results: [account] };
       }),
     });

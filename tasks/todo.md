@@ -4,6 +4,11 @@ Authority: current owner direction, repository instructions and live VM evidence
 
 ## Active product-synergy source continuation — 1–2 Dec 2026
 
+Source-only integration continuation (2 Dec, parent 0b5a090): committed-outcome Margin replay requires original accepted request, Ledger debit, Activity and Outbox; mandatory financial projections are fenced inside the existing SQLite batch. Market 1m REST state respects known unresolved finalized-minute gaps. Committed Options configuration Outbox events invalidate Public Binary and Admin ongoing/operator consumers. Admin and Public realtime reconnect through their respective authenticated token owners after server-forced disconnect. Legacy Ledger replay fixture reconciled. All changes untested. No build, CI, deployment, dependency-store mutation, or financial execution.
+
+- [ ] At source closure, separately authorize consolidated regression/typecheck/build checks; earlier passing receipts are not proof of this candidate.
+- [ ] Release boundary: reconcile installed dependency versions, migrations and runtime artifacts separately; do not claim deployment or customer acceptance from source commits.
+
 Owner priority: Admin/Public/Backend customer-facing contracts; crypto/selected stocks; source-first concurrent lanes. Avoid repeated full tests until source scope closes.
 
 - [x] Options Global Settings edits duration, payout, per-duration stake minimum/maximum and availability. Backend SQLite configuration remains versioned; Public consumes saved terms and calculates display return exactly.

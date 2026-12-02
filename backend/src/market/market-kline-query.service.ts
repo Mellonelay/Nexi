@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { MarketKlineQueryDto } from './market-kline.dto';
 import { MarketKlineService } from './market-kline.service';
+import { MarketIngestService } from './market-ingest.service';
 import { MarketProviderRouterService } from './market-provider-router.service';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class MarketKlineQueryService {
   constructor(
     private readonly klines: MarketKlineService,
     private readonly providers: MarketProviderRouterService,
+    private readonly ingest: MarketIngestService,
   ) {}
 
   // Binance spot publishes each 1m bucket, including empty-trade minutes.
@@ -64,7 +66,9 @@ export class MarketKlineQueryService {
     // Historical/fixed-range queries remain read-only database projections.
     const recoveryKey = `${symbol}:${query.interval}`;
     const now = Date.now();
-    const gapDetected = !query.from && !query.to && query.interval === '1m' && this.hasRecentBinanceOneMinuteGap(candles);
+    const gapDetected = !query.from && !query.to && query.interval === '1m' &&
+      (this.hasRecentBinanceOneMinuteGap(candles) ||
+        this.ingest.hasUnresolvedClosedMinute(symbol, candles, query.limit));
     const needsRecovery = candles.length === 0 || gapDetected ||
       (newest > 0 && now - newest > staleAfterMs);
     const lastAttempt = this.lastHistoryAttemptAt.get(recoveryKey) ?? -Infinity;
@@ -110,7 +114,9 @@ export class MarketKlineQueryService {
     const refreshedNewest = candles.at(-1)?.observedAt
       ? new Date(candles.at(-1)!.observedAt).getTime()
       : 0;
-    const unresolvedGap = !query.from && !query.to && query.interval === '1m' && this.hasRecentBinanceOneMinuteGap(candles);
+    const unresolvedGap = !query.from && !query.to && query.interval === '1m' &&
+      (this.hasRecentBinanceOneMinuteGap(candles) ||
+        this.ingest.hasUnresolvedClosedMinute(symbol, candles, query.limit));
     const dataState =
       candles.length === 0
         ? 'UNAVAILABLE'

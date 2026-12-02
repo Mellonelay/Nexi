@@ -358,11 +358,17 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   private ensureCommunicationsSocket(): void {
     if (this.communicationsSocket) return;
     let socketAuthRefreshAttempted = false;
+    let connectedAccessToken: string | null = null;
     const socket = io(`${this.config.baseUrl.replace(/\/$/, "")}/communications`, {
       auth: (callback) => {
         void this.config
           .getToken()
-          .then((token) => callback({ token }))
+          .then((token) => {
+            // Capture the precise token actually sent to namespace middleware,
+            // not whichever token happens to be current after connection.
+            connectedAccessToken = token;
+            callback({ token });
+          })
           .catch(() => callback({}));
       },
       reconnection: true,
@@ -382,28 +388,41 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     socket.on("communications.changed", notifyCommunications);
     socket.on("operator-alerts.changed", notifyCommunications);
     socket.on("binary-positions.changed", notifyBinaryPositions);
+    const hasSubscribers = () => this.communicationsSocket === socket &&
+      (this.communicationsListeners.size > 0 || this.binaryPositionListeners.size > 0);
+    const restoreAuthenticatedSocket = () => {
+      if (socketAuthRefreshAttempted || !hasSubscribers()) return;
+      socketAuthRefreshAttempted = true;
+      void (async () => {
+        const latestToken = await this.config.getToken();
+        if (!latestToken.trim() || !hasSubscribers()) return;
+        // The canonical HTTP owner may have rotated this operator's token
+        // already. Reuse it rather than rotating the refresh token again.
+        if (connectedAccessToken && latestToken !== connectedAccessToken) {
+          socket.connect();
+          return;
+        }
+        if (!this.config.getRefreshToken || !this.config.setTokens) return;
+        await this.refreshAccessToken();
+        if (hasSubscribers()) socket.connect();
+      })().catch(() => {
+        // A revoked session must not start a reconnect/refresh loop.
+      });
+    };
     socket.on("connect", () => {
       socketAuthRefreshAttempted = false;
+      // The auth callback already recorded the token sent for this join.
       notifyCommunications();
       notifyBinaryPositions();
     });
+    socket.on("disconnect", (reason) => {
+      // A server-forced disconnect disables Socket.IO automatic reconnection.
+      // On successful reauthentication the connect handler resnapshots both
+      // the operator alerts and the Binary ongoing-position collections.
+      if (reason === "io server disconnect") restoreAuthenticatedSocket();
+    });
     socket.on("connect_error", (error) => {
-      // Namespace middleware uses Unauthorized for expired/invalid JWTs.
-      // Socket.IO will not automatically retry middleware-denied connects.
-      // Rotate once through the existing identity-fenced HTTP refresh owner;
-      // never loop on revoked credentials or insufficient permissions.
-      if (error.message !== "Unauthorized" || socketAuthRefreshAttempted ||
-          !this.config.getRefreshToken || !this.config.setTokens) return;
-      socketAuthRefreshAttempted = true;
-      void this.refreshAccessToken().then(() => {
-        if (this.communicationsSocket === socket &&
-            (this.communicationsListeners.size > 0 || this.binaryPositionListeners.size > 0)) {
-          socket.connect();
-        }
-      }).catch(() => {
-        // Revoked/changed sessions remain disconnected; next authenticated
-        // navigation or explicit login owns recovery, never a tight retry.
-      });
+      if (error.message === "Unauthorized") restoreAuthenticatedSocket();
     });
     this.communicationsSocket = socket;
   }

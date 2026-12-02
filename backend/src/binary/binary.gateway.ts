@@ -72,4 +72,8 @@ export class BinaryGateway implements OnGatewayConnection, OnGatewayDisconnect, 
   emitPositionUpdate(userId: string, payload: unknown): void {
     this.server?.to(userId).emit('binary_position_update', payload);
   }
+  /** Invalidation only: clients obtain authoritative terms from GET /binary/config. */
+  notifyConfigurationChanged(): void {
+    this.server?.emit('binary.configuration.changed', { updatedAt: new Date().toISOString() });
+  }
 }

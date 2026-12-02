@@ -517,6 +517,10 @@ describe('financial operations on local SQLite', () => {
 
     const result = await gateway.settleMarginClose(command);
     expect(result).toMatchObject({state:'CLOSED',realizedPnl:'1',closeOrderId:'margin-close-order'});
+    const replay = await gateway.settleMarginClose({...command, activityId:'new-retry-activity'});
+    expect(replay).toMatchObject({state:'CLOSED',replayed:true,activityId:command.activityId,closeOrderId:command.closeOrderId});
+    await expect(gateway.getCommittedMarginClose(command.positionId, command.userId, 'different-close-key', false)).resolves.toBeNull();
+    await expect(gateway.getCommittedMarginClose(command.positionId, 'different-user', command.idempotencyKey, false)).resolves.toBeNull();
     expect((await bridge.select<{available:string}>(`SELECT available FROM LedgerAccount WHERE id='margin-1'`)).results)
       .toEqual([{available:'1'}]);
     await expect(bridge.select<{count:number}>(

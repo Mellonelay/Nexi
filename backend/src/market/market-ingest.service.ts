@@ -378,6 +378,28 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Known lost finalized bars also fence REST reads until persisted repair. */
+  hasUnresolvedClosedMinute(
+    symbol: string,
+    candles: ReadonlyArray<{ time?: number; provider?: string; isFinal?: boolean }>,
+    limit: number,
+  ): boolean {
+    const missing = this.missingClosedMinutes.get(symbol);
+    if (!missing?.size) return false;
+    for (const candle of candles) {
+      if (candle.provider === 'binance-spot' && candle.isFinal === true &&
+          typeof candle.time === 'number') missing.delete(candle.time);
+    }
+    if (!missing.size) {
+      this.missingClosedMinutes.delete(symbol);
+      return false;
+    }
+    const expectedStart = Math.floor(Date.now() / 60_000) * 60 - Math.max(1, limit) * 60;
+    const oldest = candles[0]?.time;
+    const windowStart = typeof oldest === 'number' ? Math.min(oldest, expectedStart) : expectedStart;
+    return [...missing].some((minute) => minute >= windowStart);
+  }
+
   private scheduleClosedKlineRecovery(symbol: string, forced = false, missingOpenTime?: number): void {
     if (this.destroyed || this.stopping) return;
     // A known lost or rejected finalized candle needs history even if the
@@ -390,7 +412,9 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
         expected = new Set<number>();
         this.missingClosedMinutes.set(symbol, expected);
       }
-      if (expected.size < 120) expected.add(expectedMinute);
+      expected.add(expectedMinute);
+      // Keep the latest known gaps in the existing bounded recovery window.
+      if (expected.size > 120) expected.delete(Math.min(...expected));
     }
     const lastAttempt = this.lastKlineRecoveryAt.get(symbol) ?? 0;
     const cooldownMs = Math.max(0, 60_000 - (Date.now() - lastAttempt));

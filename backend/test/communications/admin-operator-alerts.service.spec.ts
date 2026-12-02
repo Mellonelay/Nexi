@@ -6,6 +6,7 @@ describe("AdminOperatorAlertsService", () => {
   let db: Database.Database;
   let service: AdminOperatorAlertsService;
   const gateway = { notifyOperatorAlertsChanged: jest.fn(), notifyBinaryPositionsChanged: jest.fn() };
+  const binaryGateway = { notifyConfigurationChanged: jest.fn() };
   const prisma: any = {
     $queryRawUnsafe: jest.fn((sql: string, ...params: unknown[]) =>
       db.prepare(sql).all(...params),
@@ -40,7 +41,8 @@ describe("AdminOperatorAlertsService", () => {
     gateway.notifyBinaryPositionsChanged.mockClear();
     prisma.$queryRawUnsafe.mockClear();
     prisma.atomicBatch.mockClear();
-    service = new AdminOperatorAlertsService(prisma, gateway as any);
+    binaryGateway.notifyConfigurationChanged.mockClear();
+    service = new AdminOperatorAlertsService(prisma, gateway as any, binaryGateway as any);
   });
 
   afterEach(() => db.close());
@@ -74,6 +76,16 @@ describe("AdminOperatorAlertsService", () => {
     expect(gateway.notifyBinaryPositionsChanged).toHaveBeenCalledTimes(1);
     expect(db.prepare('SELECT COUNT(*) AS n FROM "AdminOperatorAlert" WHERE "sourceEventId"=?').get("evt-policy"))
       .toEqual({ n: 1 });
+  });
+
+  it("invalidates both surfaces from committed pair and duration configuration events", async () => {
+    const insert = db.prepare('INSERT INTO "EventOutbox" ("id","eventType","aggregateType","aggregateId","createdAt","state","lastErrorCode") VALUES (?,?,?,?,?,?,?)');
+    insert.run("evt-pair", "BINARY_PAIR_AVAILABILITY_UPDATED", "MarketPair", "pair-1", "2026-12-01T15:00:00.000Z", "PUBLISHED", null);
+    insert.run("evt-duration", "BINARY_CONFIGURATION_UPDATED", "BinaryConfiguration", "config-1", "2026-12-01T15:00:01.000Z", "PUBLISHED", null);
+    await service.materializeCommittedEvents();
+    await service.materializeCommittedEvents();
+    expect(gateway.notifyBinaryPositionsChanged).toHaveBeenCalledTimes(1);
+    expect(binaryGateway.notifyConfigurationChanged).toHaveBeenCalledTimes(1);
   });
 
   it("limits alerts and read state by the operator role, then applies category preferences", async () => {
