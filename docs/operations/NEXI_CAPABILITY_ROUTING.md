@@ -11,7 +11,7 @@ Use this guide for every substantive NEXI engineering task. Repository AGENTS.md
 
 ## 2. Execution intelligence and reuse
 
-Use the [Advanced Python execution workflow](NEXI_PYTHON_EXECUTION_WORKFLOW.md) for the dedicated interpreter, qualification recipe, dependency-aware implementation and execution boundaries; consult its [engineering reference](NEXI_PYTHON_ENGINEERING_REFERENCE.md) for accumulated research and task-fit capabilities.
+The Python workflow now includes task-scoped on-demand execution_package.py primitives; these complement the existing vm_exec.py intelligence helper and require explicit caller exit-code propagation.\n\nUse the [Advanced Python execution workflow](NEXI_PYTHON_EXECUTION_WORKFLOW.md) for the dedicated interpreter, qualification recipe, dependency-aware implementation and execution boundaries; consult its [engineering reference](NEXI_PYTHON_ENGINEERING_REFERENCE.md) for accumulated research and task-fit capabilities.
 
 For the December 3 continuation, execute bounded task-fit Python batches with asynchronous subprocesses, a concurrency limit matched to VM capacity, per-command timeouts, result collection and exact owner/source reconciliation. Apply independent source packages concurrently only when their file ownership is disjoint. Use the existing helper, not another controller. Fallow root dependency resolution is degraded because there is deliberately no merged root node_modules. Use package-root Fallow doctor/inspect for dependency-aware analysis while retaining root boundary analysis; all three surface doctors reported dependency PASS, not whole-application correctness. Do not merge stores or install at the root to silence the warning.
 
