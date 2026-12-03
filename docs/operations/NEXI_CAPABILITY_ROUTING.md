@@ -109,3 +109,8 @@ The finite VM Python entry point assignment_tools.py provides batched source/met
 ## 8. Verification and completion
 
 Respect the current source-integration lifecycle and authorization for application tests, builds, browser operations, migrations, service changes, deployment and financial actions. Use phase-fit proof; never weaken tests or treat graph paths, lint, builds, API success or skill activation as product acceptance. Verify producer-to-consumer behavior and real customer/operator journeys when authorized. Return actual changes, revision, skills/methods applied, Knowledge/graph evidence, proof class, blockers and next action. Stop when the authorized scope is proven complete.
+
+## 9. Native VM CLI and source intelligence integration
+The on-demand native tool catalog is ~/.local/share/sentinelx-vm-kernel/execution-v2/tool_catalog.py. The single assignment_tools.py entry point offers tools, route, compose and run for installed task-fit local and MCPC engineering tools. Includes Codemod 1.18.7 (Butterflow workflow engine), ast-grep, Fallow, CodeScene, Semgrep, NestJS and React doctors, TypeScript, Redocly, oasdiff, Trivy, agnix and package-native tools. Reference docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md; no tool installation automatically authorizes source edits, release, financial or browser operations.
+
+Code Mode is programmatic AI tool calling (host runtime); Codemod is source transformation (VM CLI, Butterflow workflow engine). Neither replaces the other. See [Python execution workflow](NEXI_PYTHON_EXECUTION_WORKFLOW.md).

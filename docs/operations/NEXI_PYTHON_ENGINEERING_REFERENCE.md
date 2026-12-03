@@ -81,3 +81,9 @@ Store procedural success in the existing method_cache only with exact source ide
 Graphify cache diagnosis: previous campaign re-extracted many files after a documentation-only commit; this is an unresolved internal cache reuse issue, not proof a rebuild was needed. The new read-only manifest gate reduces unnecessary rebuild requests; it is not a Graphify cache repair. No graph build or reindex executed.
 
 Current scope is tooling and documentation only; application release, staging services, deployments, migrations, browser acceptance and financial operations are not authorized by this workflow.
+
+## 11. Native CLI and Codemod / Butterflow routing
+The on-demand native tool catalog is ~/.local/share/sentinelx-vm-kernel/execution-v2/tool_catalog.py. The single assignment_tools.py entry point offers tools, route, compose and run for installed task-fit local and MCPC engineering tools. Includes Codemod 1.18.7 (Butterflow workflow engine), ast-grep, Fallow, CodeScene, Semgrep, NestJS and React doctors, TypeScript, Redocly, oasdiff, Trivy, agnix and package-native tools. Reference docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md; no tool installation automatically authorizes source edits, release, financial or browser operations.
+
+## 12. Code Mode is not Codemod
+See [Python execution workflow](NEXI_PYTHON_EXECUTION_WORKFLOW.md) for precise distinctions and source references. Claude Code experimental JavaScript Code Mode and Pydantic CodeMode are AI-host tool compositions, not Codemod source rewriting. VM-local native MCPC and finite scripts provide partial programmatic tool calling; no full model-host run_code bridge was installed.

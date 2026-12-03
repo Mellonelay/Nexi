@@ -84,3 +84,55 @@ Store procedural success in the existing method_cache only with exact source ide
 Graphify cache diagnosis: previous campaign re-extracted many files after a documentation-only commit; this is an unresolved internal cache reuse issue, not proof a rebuild was needed. The new read-only manifest gate reduces unnecessary rebuild requests; it is not a Graphify cache repair. No graph build or reindex executed.
 
 Current scope is tooling and documentation only; application release, staging services, deployments, migrations, browser acceptance and financial operations are not authorized by this workflow.
+
+## Native CLI and Codemod/Butterflow integration (2026-12-03)
+
+This is a task-scoped addition to the existing AI-coordinated NEXI execution methodology, not a new resident agent, daemon, cache or controller. The AI selects appropriate tools, performs semantic source work and must verify actual outcomes; an executable or a passing CLI probe does not prove application behavior.
+
+Canonical repo: /home/mellonelay1999/workspaces/Nexi. Release target: /srv/nexi (do not mix). Engineering user: mellonelay1999. Interpreter: /home/mellonelay1999/.local/share/nexi-python-exec/bin/python (Python 3.12.14).
+
+Existing helper directory: /home/mellonelay1999/.local/share/sentinelx-vm-kernel/execution-v2/.
+  vm_exec.py: generation-bound Knowledge + DEV Graphify work-slice intelligence and precise MCPC evidence.
+  method_cache.py: exact source-bound reusable methodology and cached receipts; same existing SQLite cache.
+  execution_package.py: finite DAG subprocess runner, dependencies, cross-package cooperative named resource locks, timeouts, PIDs and bounded receipts.
+  assignment_tools.py: executable interface with orient / tools / route / compose / run / receipts.
+  tool_catalog.py: source-aware installed CLI catalog and narrow CLI route/compose recipe generator; NOT autonomous model reasoning or execution controller.
+
+Commands (use the existing interpreter and entry point):
+  PY=/home/mellonelay1999/.local/share/nexi-python-exec/bin/python
+  ENTRY=/home/mellonelay1999/.local/share/sentinelx-vm-kernel/execution-v2/assignment_tools.py
+  "$PY" -B "$ENTRY" tools
+  "$PY" -B "$ENTRY" orient --file backend/src/main.ts --identity 'NEXI task-scoped Python assignment engineering workflow'
+  "$PY" -B "$ENTRY" route --stage ast-search --file backend/src/main.ts --pattern 'console.log($$$ARGS)' --language ts --write-plan
+  "$PY" -B "$ENTRY" route --stage codemod-validate --workflow /home/mellonelay1999/.local/share/codemod/cache/packages/global/react/19/migration-recipe/0.1.5/workflow.yaml --write-plan
+  "$PY" -B "$ENTRY" compose --spec /home/mellonelay1999/.cache/nexi-python-exec/plans/cross-tool-integration-20261203.json --write-plan
+  "$PY" -B "$ENTRY" run --manifest EXACT_MANIFEST_PATH_FROM_ROUTE_OR_COMPOSE
+  "$PY" -B "$ENTRY" receipts --limit 8
+
+tools returns 33 actual executable/MCPC aliases, not 33 independent proven tests. route generates one bounded recipe; compose takes operations with id, stage, options and optional deps, validates a multi-step DAG and returns a reviewable JSON manifest; run executes that exact package. At most two workers, one heavy task. Named resource locks are cooperative among participating packages only; direct Git/MCPC/financial operations still require AI coordination. Source transformations need separately authorized write commands and preimage checks. No automatic package migration or blind release.
+
+Installed tool map and selection:
+- Knowledge / Graphify DEV / Fallow MCP / CodeScene MCP: existing engineering-user /usr/local/bin/nexi-mcpc sessions, use vm_exec.py prepare and selective follow-up, not a new session. Graphify LIVE is deployment reference only. Fallow root doctor degraded without root node_modules; use package roots and scoped tools.
+- Fallow /usr/local/bin/fallow: TypeScript dependency paths, dead code and symbol impact; package-root commands.
+- CodeScene ~/.local/bin/cs: scoped code-health checks; @nexi-codescene MCPC already exists. Do not invent a separate CodeSense CLI.
+- ast-grep ~/.local/npm/bin/ast-grep (0.51.0): first AST query, then independently approved repeatable edits.
+- Semgrep ~/.local/bin/semgrep: pipx isolated static analysis using explicit existing local rules; avoid auto network downloads. Its --help quick probe timed out, so no full scan success is claimed.
+- Codemod ~/.local/npm/bin/codemod (1.18.7): current maintained CLI has the Butterflow-derived workflow engine, JSSG, ast-grep workflows; no separate Butterflow executable is required. Existing React 19 migration package cached at ~/.local/share/codemod/cache/packages/global/react/19/migration-recipe/0.1.5. Workflow schema validated PASS; no NEXI migration applied. Review transform and dry-run before any opt-in real source rewrite.
+- ts-repair: explicit plan/preview only before applying TypeScript fixes. Framework CLIs: NestJS Doctor, React Doctor, tsc, package-local Next.js, ESLint, Prisma, Playwright, npm/pnpm, Bun, Node and uv. React Doctor --help timed out in a bounded reconnaissance probe; package installed, no scan pass asserted.
+- OpenAPI and HTTP: Redocly lint, oasdiff breaking comparison, Hurl (external request authority required). Security/agent: Trivy (may fetch database), agnix (MCP/skill config checks). Semgrep/CodeScene/Doctor scans should be scoped to the actual source question.
+- Codex CLI ~/.local/bin/codex remains broken symlink; do not treat it as an available remote agent or silently reinstall.
+
+Receipts: ~/.cache/nexi-python-exec/plans/ for reviewable JSON plans; ~/.cache/nexi-python-exec/runs/ for structured logs, process IDs, exit statuses and durations. Proven 2026-12-03: cross-tool compose/run of ast-grep source query + Codemod workflow validation in two independent workers returned both rc=0 (run 20261203T165825Z-acbeeb76d7f4, 0.1075s). The first route file had a literal backslash-n serialization bug; it was fixed, repaired and the following single-stage run passed. These checks prove routing and execution only, not autonomous product feature changes or end-to-end throughput.
+
+Unresolved evidence: real NEXI concurrent source implementation through independent ownership, full Semgrep/React Doctor scans, actual CodeScene application, persistent RDC Python REPL where beneficial, Graphify cache-hit root cause, and end-to-end quality/elapsed time. Do not manufacture integration-success claims for these. No NEXI release/service activation/deployment/browser acceptance/migration/financial changes were authorized.
+
+## Code Mode versus Codemod — execution contract clarification (2026-12-03)
+
+Code Mode is **programmatic tool calling by an AI agent**. The model authors a script (JavaScript in the experimental Claude Code implementation described by MindStudio; sandboxed Python in Pydantic AI Harness CodeMode) that invokes host-exposed tool functions with loops, conditions, concurrency and local result filtering, reducing model-to-tool round trips. It requires an actual supported AI host/tool bridge and its authorization model; installing a source-transform CLI does not enable it.
+Codemod CLI 1.18.7 is a **source transformation and migration tool**. Its Butterflow-derived workflow runner coordinates codemod steps. It was installed and its cached React 19 workflow validated; there was no NEXI source migration. Codemod, Butterflow, Code Mode and the on-demand execution_package.py each have distinct responsibilities.
+
+NEXI has **partial Code Mode-style capability**, not a verified complete Claude Code/Pydantic Code Mode installation: ChatGPT-side programmatic tool composition can be performed using its exposed orchestration tool interface; VM-side scripts can use the existing MCPC native client, vm_exec.py bounded MCP recipes and native subprocess/API tools without returning intermediate logs to the model. Such composition is task-authored and constrained by available local interfaces; cloud-only ChatGPT plugins are not automatically available in the VM process. The verified `assignment_tools.py route/compose/run` is primarily deterministic native CLI orchestration, not a full model-mediated `run_code` bridge.
+
+Current task selection: (1) use host-native programmatic tool orchestration where available for cloud plugins; (2) reuse the exact live VM MCPC sessions and observed schemas for bounded local tool calls; (3) use execution_package.py for finite concurrent native work; (4) use Codemod/ast-grep/LibCST only when a source transformation is semantically appropriate. Keep the AI session as the semantic coordinator. Do not create a second resident agent/daemon, install Claude Code or start a third-party API model session without an actual authorized need.
+
+References: https://www.mindstudio.ai/blog/claude-code-code-mode-explained ; https://www.anthropic.com/research/code-execution-with-mcp ; https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling ; https://pydantic.dev/docs/ai/harness/code-mode/ ; https://github.com/codemod/codemod . Product-specific release and financial authorization remains separate.
