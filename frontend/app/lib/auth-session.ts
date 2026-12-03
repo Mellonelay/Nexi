@@ -40,9 +40,13 @@ export function getAccessToken() {
 }
 
 export function getAccessTokenPrincipalId() {
-  if (!accessToken) return null;
+  return accessTokenPrincipalId(accessToken);
+}
+
+export function accessTokenPrincipalId(token: string | null) {
+  if (!token) return null;
   try {
-    const encodedPayload = accessToken.split('.')[1];
+    const encodedPayload = token.split('.')[1];
     if (!encodedPayload) return null;
     const json = atob(encodedPayload.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - encodedPayload.length % 4) % 4));
     const payload = JSON.parse(json) as { sub?: unknown };

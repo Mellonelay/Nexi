@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import api from '../../../lib/api';
 import { financialRejectionMessage } from '../../../lib/financial-rejection';
 import { sessionPrincipalId } from '../../../lib/wallet-auth';
+import { getSessionGeneration } from '../../../lib/auth-session';
 import { getIntentKey, type PendingIntentKey } from '../../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../../lib/pending-economic-intent';
 import { decimalLessThanOrEqual, positiveDecimalAmount } from '../../../lib/trading-states';
@@ -44,6 +45,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const submissionLock = useRef(false);
+  const previousGeneration = useRef(-1);
   const pendingIntent = useRef<PendingIntentKey | null>(null);
   const [unknownIntentKey, setUnknownIntentKey] = useState<string | null>(null);
   const pendingMode = useRef<'WALLETS' | 'USER' | null>(null);
@@ -52,6 +54,13 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
 
   useEffect(() => {
     const restore = () => {
+      const generation = getSessionGeneration();
+      if (previousGeneration.current === generation) return;
+      previousGeneration.current = generation;
+      submissionLock.current = false;
+      setBusy(false);
+      setAmount('');
+      setRecipientCode('');
       const principal = sessionPrincipalId();
       const stored = principal ? readPendingEconomicIntent('transfer', principal) : null;
       pendingIntent.current = stored?.intent ?? null;
@@ -66,6 +75,8 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
 
   const recheckUnknownTransfer = async (key: string) => {
     const principal = sessionPrincipalId();
+    const generation = getSessionGeneration();
+    const current = () => getSessionGeneration() === generation && sessionPrincipalId() === principal;
     if (!principal || principal !== pendingPrincipal.current || pendingIntent.current?.key !== key) {
       toast.warning('Verify the original wallet session before checking this transfer.');
       return;
@@ -96,7 +107,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         confirmed = Array.isArray(response.data) && response.data.some((item) =>
           item?.idempotencyKey === key && item.fromUserId === principal);
       }
-      if (sessionPrincipalId() !== principal || pendingIntent.current?.key !== key) return;
+      if (!current() || pendingIntent.current?.key !== key) return;
       if (!confirmed) {
         toast.warning('Transfer outcome remains unknown. Do not send it again; review Wallet activity or contact Support.');
         return;
@@ -113,10 +124,10 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       setAmount('');
       setRecipientCode('');
       toast.success('Transfer confirmed.');
-      try { await onCompleted?.(); } catch { toast.warning('Transfer confirmed, but Wallet refresh failed.'); }
-      onClose();
+      try { await onCompleted?.(); } catch { if (current()) toast.warning('Transfer confirmed, but Wallet refresh failed.'); }
+      if (current()) onClose();
     } catch {
-      if (sessionPrincipalId() === principal && pendingIntent.current?.key === key)
+      if (current() && pendingIntent.current?.key === key)
         toast.error('We couldn’t confirm your transfer status. Check Wallet activity before transferring again.');
     }
   };
@@ -136,6 +147,8 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const principal = sessionPrincipalId();
+    const generation = getSessionGeneration();
+    const current = () => getSessionGeneration() === generation && sessionPrincipalId() === principal;
     if (submissionLock.current || unknownIntentKey || !principal || !validAmount(amount)) return;
     const asset = mode === 'WALLETS' ? internalAsset : selectedCurrency;
     if (!asset || !currencies.some((currency) => currency.symbol === asset)) return;
@@ -207,7 +220,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
           throw new Error('Original user transfer acknowledgement was not confirmed');
         confirmation = `${amount} ${asset} transferred to NEXI user ${recipientCode}.`;
       }
-      if (sessionPrincipalId() !== principal) return;
+      if (!current()) return;
       if (!clearPendingEconomicIntent('transfer', principal, intent.key)) {
         setUnknownIntentKey(intent.key);
         toast.warning('Your transfer was accepted. Check its status before submitting another transfer.');
@@ -219,13 +232,14 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       setUnknownIntentKey(null);
       // A readback failure must not misreport an already committed transfer.
       try { await onCompleted?.(); }
-      catch { toast.warning('Transfer completed, but balances could not be refreshed.'); }
+      catch { if (current()) toast.warning('Transfer completed, but balances could not be refreshed.'); }
+      if (!current()) return;
       toast.success(confirmation);
       setAmount('');
       setRecipientCode('');
       close();
     } catch (error) {
-      if (sessionPrincipalId() !== principal) return;
+      if (!current()) return;
       const status = (error as { response?: { status?: number } } | null)?.response?.status;
       if ([400, 401, 403, 404, 422].includes(status ?? -1)) {
         if (!clearPendingEconomicIntent('transfer', principal, intent.key)) {
@@ -243,8 +257,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         void recheckUnknownTransfer(intent.key);
       }
     } finally {
-      submissionLock.current = false;
-      setBusy(false);
+      if (current()) { submissionLock.current = false; setBusy(false); }
     }
   };
 

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../prisma/d1-client';
 import { createHash, randomUUID } from 'crypto';
@@ -165,8 +165,18 @@ export class MiningService {
     const subscription: any = await d1.getMiningSubscription(subscriptionId);
     if (!subscription || String(subscription.status) !== 'ACTIVE') throw new NotFoundException('Active mining subscription not found');
     if (subscription.endDate && new Date(String(subscription.endDate)) <= new Date()) return d1.releaseMiningSubscription(subscriptionId, String(subscription.userId), `mature:${subscriptionId}`, 'COMPLETED');
-    if (this.alreadyRewardedToday(subscription.lastRewardPaid))
+    if (this.alreadyRewardedToday(subscription.lastRewardPaid)) {
+      // A mutable subscription watermark is not proof of the economic credit.
+      // Only the immutable daily MiningRewardAccrual receipt can authorize a
+      // replay response. An inconsistent projection must be investigated,
+      // never silently represented as a successfully posted daily reward.
+      const checkpoint = await d1.getMiningAccrualCheckpoint(subscriptionId);
+      if (!checkpoint.alreadyRewarded)
+        throw new ServiceUnavailableException(
+          'Mining reward watermark has no durable daily accrual receipt',
+        );
       return { ...subscription, replayed: true };
+    }
     const result = await d1.accrueMiningReward(subscriptionId);
     if (!result.replayed) void this.publish('MINING_REWARD_POSTED', subscriptionId, {});
     return result;

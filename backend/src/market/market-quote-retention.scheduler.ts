@@ -72,6 +72,14 @@ export class MarketQuoteRetentionScheduler {
     let removedTotal = 0;
     try {
       const cutoff = new Date(Date.now() - MarketQuoteRetentionScheduler.RETENTION_MS).toISOString();
+      // The expiry resolver uses durable snapshots even after a prolonged
+      // settlement outage. Retention must not destroy any eligible evidence
+      // while a position remains economically open or retryable.
+      const expiryWindowMs = Number(process.env.NEXI_MARKET_STALE_AFTER_MS ?? 30_000);
+      if (!Number.isFinite(expiryWindowMs) || expiryWindowMs < 0) {
+        this.logger.warn('Market quote retention deferred: invalid binary expiry evidence window');
+        return 0;
+      }
       const catchup = this.config.get<string>('NEXI_MARKET_QUOTE_RETENTION_CATCHUP_ENABLED') === 'true';
       const maxBatches = catchup ? MarketQuoteRetentionScheduler.CATCHUP_BATCHES : 1;
       const deadline = Date.now() + MarketQuoteRetentionScheduler.CATCHUP_BUDGET_MS;
@@ -89,6 +97,14 @@ export class MarketQuoteRetentionScheduler {
               AND latest."sequence" = snapshot."sequence"
             WHERE snapshot."receivedAt" < ${cutoff}
               AND latest."id" IS NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM "Gate2BinaryPosition" AS pending
+                WHERE pending."pair"=snapshot."symbol"
+                  AND pending."state" IN ('ACTIVE','SETTLING','SETTLEMENT_DELAYED')
+                  AND CAST(snapshot."sequence" AS INTEGER)>CAST(pending."entrySequence" AS INTEGER)
+                  AND julianday(snapshot."observedAt")>=julianday(pending."expiresAt")
+                  AND julianday(snapshot."observedAt")<=julianday(pending."expiresAt") + (${expiryWindowMs}/86400000.0)
+              )
             ORDER BY snapshot."receivedAt" ASC
             LIMIT ${MarketQuoteRetentionScheduler.BATCH_LIMIT}
           )

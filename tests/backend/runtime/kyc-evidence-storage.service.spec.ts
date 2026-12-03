@@ -21,4 +21,27 @@ describe('KYC private evidence validation', () => {
   it('enforces the private evidence size limit', () => {
     expect(() => validateKycEvidence(Buffer.alloc(5 * 1024 * 1024 + 1), 'image/png')).toThrow(PayloadTooLargeException);
   });
+
+
+  it('keeps HEAD and GET read-only when an owned evidence parent does not exist', async () => {
+    const { mkdtemp, readdir, rm } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { ConfigService } = await import('@nestjs/config');
+    const { KycEvidenceStorageService } = await import('../../../backend/src/kyc/kyc-evidence-storage.service');
+    const root = await mkdtemp(join(tmpdir(), 'nexi-kyc-source-'));
+    try {
+      const config = new ConfigService({
+        NEXI_LOCAL_OBJECTS_ENABLED: 'true',
+        NEXI_LOCAL_OBJECTS_ROOT: root,
+      });
+      const storage = new KycEvidenceStorageService(config);
+      const key = 'kyc-evidence/owned-user/00000000-0000-4000-8000-000000000001';
+      await expect(storage.head(key)).resolves.toBe(false);
+      await expect(storage.get(key)).resolves.toBeNull();
+      await expect(readdir(root)).resolves.toEqual([]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

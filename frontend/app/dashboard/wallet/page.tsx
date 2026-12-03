@@ -303,6 +303,7 @@ function assetMeta(name: string) { return findAsset(name) ?? ASSET_REGISTRY.find
 
 function activityTypeLabel(value: unknown) {
   const type = String(value ?? '').toUpperCase();
+  if (type === 'BINARY_RESERVE') return 'Options stake reserved';
   if (type.includes('BINARY_SETTLEMENT')) return 'Options settlement';
   if (type.includes('BINARY_PAYOUT')) return 'Options payout';
   if (type.includes('LOAN_REPAYMENT')) return 'Loan repayment';
@@ -547,29 +548,32 @@ function WalletAssetRow({ item, tab }: { item: WalletAsset; tab: Tab }) {
   const hasBalance = item.accountExists;
 
   return (
-    <div className={'grid min-w-0 gap-x-3 gap-y-2 border-b border-[#2B2037] bg-transparent px-3 py-3 sm:px-4 last:border-b-0 ' + walletAdaptive.assetRow}>
-      <div className={'flex min-w-0 items-center gap-2 ' + walletAdaptive.assetIdentity}>
+    <div className={'grid min-w-0 gap-x-3 gap-y-2 border-b border-[#2B2037] bg-transparent px-3 sm:px-4 last:border-b-0 ' + (hasBalance ? 'py-3 ' + walletAdaptive.assetRow : 'grid-cols-1 py-2.5')}>
+      <div className={'flex min-w-0 items-center gap-2 ' + (hasBalance ? walletAdaptive.assetIdentity : '')}>
         <AssetIcon item={iconItem} />
         <span className="min-w-0">
           <span className="block break-words text-sm font-semibold leading-5">{symbol}</span>
           <span className="block break-words text-xs text-[#8C8299]">{item.displayName}</span>
           {item.depositSupported && <span className="mt-0.5 block text-[11px] leading-4 text-[#48C0CC]">Deposit available</span>}
+          {!hasBalance && <span className="mt-0.5 block text-[11px] leading-4 text-[#8C8299]">Account not opened</span>}
         </span>
       </div>
+      {hasBalance && <>
       <div className={'min-w-0 ' + walletAdaptive.assetAvailable}>
         <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>Available</span>
-        {hasBalance ? <WalletQuantity value={item.available} className="text-sm text-[#D9D1E4]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
+        <WalletQuantity value={item.available} className="text-sm text-[#D9D1E4]" />
 
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetLocked}>
         <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>{tab === 'Finance' ? 'Committed' : 'Locked'}</span>
-        {hasBalance ? <WalletQuantity value={item.locked} className="text-sm text-[#D9D1E4]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
+        <WalletQuantity value={item.locked} className="text-sm text-[#D9D1E4]" />
 
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetTotal}>
         <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>Total</span>
-        {hasBalance ? <WalletQuantity value={item.total} unit={symbol} className="text-sm font-semibold leading-5 text-[#F5F7FB]" /> : <span className="font-mono text-sm text-[#8C8299]">—</span>}
+        <WalletQuantity value={item.total} unit={symbol} className="text-sm font-semibold leading-5 text-[#F5F7FB]" />
       </div>
+      </>}
     </div>
   );
 }
@@ -756,7 +760,7 @@ export default function WalletPage() {
   }
 
   return <PageShell>
-    <header className="mx-auto mb-3 flex max-w-7xl items-center justify-between gap-3 pl-14 sm:pl-0">
+    <header className="mx-auto mb-3 flex max-w-7xl items-center justify-between gap-3">
       <div className="min-w-0"><h1 className="break-words text-xl font-semibold tracking-tight gradient-text sm:text-2xl">Wallet</h1></div>
       <div className="flex shrink-0 items-center gap-2">{optionsReturn && <Link href={optionsReturn} className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#CFC4FF]">Return to Options</Link>}<SecondaryButton onClick={() => void loadWallet()}><RefreshCw size={15} className="sm:mr-2" /><span className="sr-only sm:not-sr-only">Refresh</span></SecondaryButton></div>
     </header>

@@ -10414,7 +10414,17 @@
     "/admin/mining/subscriptions": {
       "get": {
         "operationId": "AdminController_getMiningSubscriptions",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Return only this customer's subscriptions when supplied.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -12002,7 +12012,35 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Gate2TransferDto"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Gate2TransferDto"
+                  },
+                  {
+                    "oneOf": [
+                      {
+                        "required": [
+                          "toUserId"
+                        ],
+                        "not": {
+                          "required": [
+                            "toUserCode"
+                          ]
+                        }
+                      },
+                      {
+                        "required": [
+                          "toUserCode"
+                        ],
+                        "not": {
+                          "required": [
+                            "toUserId"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -17140,6 +17178,9 @@
       "Gate2WithdrawalDto": {
         "type": "object",
         "properties": {
+          "reviewedFee": {
+            "type": "string"
+          },
           "asset": {
             "type": "string",
             "minLength": 2,
@@ -17174,6 +17215,7 @@
           }
         },
         "required": [
+          "reviewedFee",
           "asset",
           "network",
           "address",

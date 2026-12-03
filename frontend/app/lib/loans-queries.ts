@@ -69,6 +69,8 @@ export function loanRecordsQueryOptions(principalId: string | null, enabled: boo
     },
     enabled: enabled && Boolean(principalId),
     staleTime: 30_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
 }

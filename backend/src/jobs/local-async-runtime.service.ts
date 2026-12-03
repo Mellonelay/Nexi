@@ -168,6 +168,16 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
     let title: string;
     let body: string;
     switch (event.type) {
+      case 'ADMIN_BALANCE_ADJUSTMENT_CREDIT':
+      case 'ADMIN_BALANCE_ADJUSTMENT_DEBIT': {
+        const direction = event.type === 'ADMIN_BALANCE_ADJUSTMENT_CREDIT' ? 'credited' : 'debited';
+        const scope = field('scope');
+        const account = scope === 'MAIN' ? 'Funding' : scope === 'BINARY' ? 'Options' : scope === 'SPOT' ? 'Spot' : scope === 'MARGIN' ? 'Margin' : scope === 'FINANCE' ? 'Finance' : null;
+        if (!account) throw new Error('Invalid balance adjustment notification account');
+        title = 'Balance adjustment recorded';
+        body = `${field('amount')} ${field('asset')} ${direction} in ${account}. Review Wallet Activity for the updated balance.`;
+        break;
+      }
       case 'DEPOSIT_CREDITED':
         title = 'Deposit confirmed'; body = `${field('amount')} ${field('asset')} credited to Funding.`; break;
       case 'DEPOSIT_REJECTED':
@@ -182,6 +192,10 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
         title = 'Options position opened'; body = `${field('side')} on ${field('pair')}: ${field('stake')} USDT stake reserved.`; break;
       case 'BINARY_POSITION_SETTLED':
         title = 'Options position settled'; body = `${field('state')}: ${field('stake')} ${field('asset')} stake, ${field('payout')} ${field('asset')} payout.`; break;
+      case 'BINARY_SETTLEMENT_DELAYED':
+        title = 'Options settlement pending';
+        body = 'Your Options position is awaiting verified settlement data. The position remains open and no loss has been recorded.';
+        break;
       case 'SPOT_ORDER_RESERVED':
         title = 'Spot order accepted'; body = `${field('side')} ${field('pair')}: ${field('amount')} order quantity reserved.`; break;
       case 'CONVERSION_ACCEPTED':
@@ -229,6 +243,19 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
         title = 'Margin interest accrued'; body = `${field('amount')} ${field('asset')} interest accrued on your Margin position.`; break;
       case 'MINING_SUBSCRIPTION_OPENED':
         title = 'Earn allocation opened'; body = `${field('amount')} allocated to your Earn product.`; break;
+      case 'MINING_REDEEMED':
+        title = 'Earn allocation redeemed'; body = 'Your Earn allocation matured and the committed funds were released.'; break;
+      case 'MINING_CANCELLED':
+        title = 'Earn allocation cancelled'; body = 'Your Earn allocation was cancelled and committed funds were released.'; break;
+      case 'LOAN_REPAYMENT_POSTED':
+        title = 'Loan repayment recorded'; body = 'Your repayment was recorded. Review your remaining loan balance.'; break;
+      case 'LOAN_COMPLETED':
+        title = 'Loan repaid'; body = 'Your loan repayment is complete.'; break;
+      case 'MARGIN_PENDING_ENTRY_CANCELED':
+        title = 'Margin entry cancelled'; body = 'Your pending Margin entry was cancelled. Review your balances and Activity.'; break;
+      case 'MARGIN_PENDING_BORROW_REPAID':
+      case 'MARGIN_ORPHAN_BORROW_REPAID':
+        title = 'Margin repayment recorded'; body = 'Borrowed funds were repaid. Review your Margin Activity.'; break;
       case 'MINING_REWARD_POSTED':
         title = 'Earn reward credited'; body = `${field('amount')} ${field('currency')} reward credited.`; break;
 

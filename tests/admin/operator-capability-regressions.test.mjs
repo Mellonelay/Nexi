@@ -94,3 +94,24 @@ test("Binary research controls follow synthetic-funds provenance without account
   const types = await readFile(new URL("../../Admin/src/admin/types/index.ts", import.meta.url), "utf8");
   assert.match(types, /researchOverride\?: "NORMAL" \| "WIN" \| "LOSS" \| null;/);
 });
+
+test('Admin customer Mining holdings derive from subscription records rather than absent entitlement flags', async () => {
+  const users = await readFile(new URL("../../Admin/src/routes/users.tsx", import.meta.url), "utf8");
+  assert.match(users, /selectedCustomerMiningSubscriptions/);
+  assert.match(users, /p\.listMiningSubscriptions\(selected\.id\)/);
+  assert.match(users, /row\.userId === selected\?\.id/);
+  assert.match(users, /title: "Mining subscriptions \(durable holdings\)"/);
+  assert.match(users, /A plan subscription is not a product-access entitlement/);
+  assert.match(users, /title: "Product access flags \(not holdings\)"/);
+});
+
+
+test('Admin mining subscriptions retain global overview while selecting guarded per-user rows', async () => {
+  const controller = await readFile(new URL("../../backend/src/admin/admin.controller.ts", import.meta.url), "utf8");
+  const provider = await readFile(new URL("../../Admin/src/admin/data/nexi-api-provider.ts", import.meta.url), "utf8");
+  assert.match(controller, /@RequireAdminPermission\("mining\.view"\)/);
+  assert.match(controller, /ParseUUIDPipe\(\{ optional: true \}\)/);
+  assert.match(controller, /this\.miningService\.getUserSubscriptions\(userId\)/);
+  assert.match(controller, /this\.miningService\.getAllSubscriptions\(\)/);
+  assert.match(provider, /encodeURIComponent\(userId\)/);
+});

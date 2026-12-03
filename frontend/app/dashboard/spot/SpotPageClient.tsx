@@ -554,12 +554,12 @@ function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, bas
               </div>
               <div className="nexi-depth-grid grid min-w-0 text-xs">
                 <div className="min-w-0 p-3">
-                  <div className="mb-2 flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs text-[#8C8299]"><span>Bid · {quoteSymbol}</span><span>Quantity {baseSymbol}</span></div>
-                  {visibleBids.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive flex min-h-11 min-w-0 w-full flex-col justify-center rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5"><span className="min-w-0 break-words text-sm text-[#22D3A6]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
+                  <div className="mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 text-xs text-[#8C8299]"><span>Bid · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
+                  {visibleBids.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5"><span className="min-w-0 break-words text-sm text-[#22D3A6]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
                 </div>
                 <div className="min-w-0 p-3">
-                  <div className="mb-2 flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs text-[#8C8299]"><span>Ask · {quoteSymbol}</span><span>Quantity {baseSymbol}</span></div>
-                  {visibleAsks.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive flex min-h-11 min-w-0 w-full flex-col items-end justify-center rounded px-1 text-right font-mono tabular-nums hover:bg-rose-400/5"><span className="min-w-0 break-words text-sm text-[#FF5C7C]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
+                  <div className="mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 text-xs text-[#8C8299]"><span>Ask · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
+                  {visibleAsks.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-rose-400/5"><span className="min-w-0 break-words text-sm text-[#FF5C7C]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
                 </div>
               </div>
               {visibleBids.length === 0 && visibleAsks.length === 0 && (
@@ -599,9 +599,9 @@ function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSym
   const statusClass = tradeStatus === 'CONNECTION_LOST' || tradeStatus === 'STALE' ? 'text-xs text-amber-200' : 'text-xs text-[#8C8299]';
   return (
             <section className={`nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'TRADES' ? 'block' : 'hidden'}`} aria-labelledby="recent-trades-heading">
-              <div className="flex items-center justify-between gap-2 border-b border-white/5 px-3 py-3 sm:px-4">
+              <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-white/5 px-3 py-3 sm:px-4">
                 <div className="min-w-0"><h2 id="recent-trades-heading" className="font-semibold">Recent trades</h2><p className="text-xs leading-4 text-[#8C8299]">Binance Spot reference trades</p></div>
-                {statusText && <span className={`${statusClass} shrink-0 text-right`}>{statusText}</span>}
+                {statusText && <span className={`${statusClass} max-w-full min-w-0 break-words text-right`}>{statusText}</span>}
               </div>
               {tradeStatus === 'LIVE' && marketTrades.length > 0
                 ? <>

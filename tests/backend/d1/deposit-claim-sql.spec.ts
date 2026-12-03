@@ -32,6 +32,23 @@ it('executes claim submission, review and credit against migrated schema with du
     };
     const gateway = new D1FinancialCommandGateway(bridge as any);
     const command = {id:'claim',userId:'user',asset:'USDT',network:'ERC20',depositAddressId:'destination',claimedAmount:'100',proofObjectKey:'proof',idempotencyKey:'test-claim'};
+    // Simulate a reviewed destination becoming unavailable after the
+    // preflight read but before BEGIN. No claim/audit/outbox may commit.
+    const originalBatch = bridge.batch;
+    let changedDestination = false;
+    bridge.batch = async (statements: any[]) => {
+      if (!changedDestination) {
+        changedDestination = true;
+        db.prepare('UPDATE WalletNetwork SET depositEnabled=0 WHERE id=?').run('network');
+      }
+      return originalBatch(statements);
+    };
+    await expect(gateway.submitDepositClaim(command)).rejects.toThrow();
+    expect(changedDestination).toBe(true);
+    for (const table of ['DepositClaim','Gate2OperationAudit','EventOutbox'])
+      expect(db.prepare('SELECT COUNT(*) count FROM "' + table + '"').get().count).toBe(0);
+    db.prepare('UPDATE WalletNetwork SET depositEnabled=1 WHERE id=?').run('network');
+    bridge.batch = originalBatch;
     await expect(gateway.submitDepositClaim(command)).resolves.toMatchObject({state:'PENDING_REVIEW'});
     await expect(gateway.submitDepositClaim(command)).resolves.toMatchObject({replayed:true});
     await expect(gateway.getDepositClaim('claim')).resolves.toMatchObject({id:'claim',proofObjectKey:'proof'});

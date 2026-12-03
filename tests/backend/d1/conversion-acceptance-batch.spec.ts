@@ -41,6 +41,11 @@ function accountForQuery(sql: string, params: unknown[]) {
   return accounts[String(asset) as keyof typeof accounts];
 }
 
+function isProjectionGuard(statement: D1BridgeBatchStatement) {
+  return statement.sql.includes('SELECT NULL, ?, ? WHERE changes()') &&
+    String(statement.params?.[1] ?? "").startsWith("REQUIRED_PROJECTION_");
+}
+
 function createBridgeFixture() {
   quote.state = "OPEN";
   const statements: D1BridgeBatchStatement[] = [];
@@ -58,10 +63,11 @@ function createBridgeFixture() {
     batch: jest.fn().mockImplementation(async (batch: D1BridgeBatchStatement[]) => {
       statements.push(...batch);
       quote.state = "ACCEPTED";
+      let logicalIndex = 0;
       return {
-        results: batch.map((_, index) => ({
+        results: batch.map(statement => ({
           success: true,
-          meta: { changes: [2, 4, 6, 7, 8, 9, 13, 15].includes(index) ? 1 : 0 },
+          meta: { changes: isProjectionGuard(statement) ? 0 : [0, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 15].includes(logicalIndex++) ? 1 : 0 },
         })),
       };
     }),
@@ -78,8 +84,8 @@ describe("conversion acceptance D1 batch", () => {
     delete process.env.D1_RUNTIME_ENABLED;
   });
 
-  it("keeps audit and outbox writes within the 16-statement cap", async () => {
-    const { bridge, statements } = createBridgeFixture();
+  it("keeps logical audit and outbox writes in one guarded batch", async () => {
+    const { bridge, statements: physical } = createBridgeFixture();
     const gateway = new D1FinancialCommandGateway(bridge);
 
     await expect(
@@ -94,7 +100,9 @@ describe("conversion acceptance D1 batch", () => {
       }),
     ).resolves.toMatchObject({ state: "ACCEPTED" });
 
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
     expect(statements).toHaveLength(16);
+    expect(physical.filter(isProjectionGuard)).toHaveLength(8);
     // Conversion charges zero fees: debit only the input amount and credit
     // only the quoted output amount, with no third fee posting.
     expect(statements[2].params?.[0]).toBe("9");
@@ -110,7 +118,7 @@ describe("conversion acceptance D1 batch", () => {
         expect.stringContaining("'GATE2_CONVERSION_CREDIT'"),
       ]),
     );
-    for (const statement of statements) {
+    for (const statement of physical) {
       expect(statement.params ?? []).toHaveLength(statement.sql.match(/\?/g)?.length ?? 0);
     }
     const audit = statements.find((statement) =>

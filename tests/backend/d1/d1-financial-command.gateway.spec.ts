@@ -30,6 +30,20 @@ function sqliteFixtureSelect(ddl: string, sql: string): Record<string, unknown>[
   })) as Record<string, unknown>[];
 }
 
+// The gateway remaps physical rollback guards to the original logical result indexes.
+// These unit mocks model counts only; real SQLite rollback is covered by transaction fixtures.
+function isProjectionGuard(statement: D1BridgeBatchStatement): boolean {
+  return statement.sql.includes('SELECT NULL, ?, ? WHERE changes()') &&
+    String(statement.params?.[1] ?? "").startsWith("REQUIRED_PROJECTION_");
+}
+function logicalBatchResults(statements: D1BridgeBatchStatement[], changes: (index: number) => number) {
+  let logical = 0;
+  return { results: statements.map(statement => ({
+    success: true,
+    meta: { changes: isProjectionGuard(statement) ? 0 : changes(logical++) },
+  })) };
+}
+
 describe("D1FinancialCommandGateway", () => {
   const account = {
     id: "account-1",
@@ -1197,29 +1211,10 @@ describe("D1FinancialCommandGateway", () => {
         }),
       batch: jest
         .fn()
-        .mockImplementation(async (statements: D1BridgeBatchStatement[]) => ({
-          results: statements.map((_, index) => ({
-            success: true,
-            meta: {
-              changes:
-                (
-                  {
-                    2: 1,
-                    3: 1,
-                    4: 1,
-                    5: 1,
-                    7: 5,
-                    8: 1,
-                    9: 5,
-                    10: 1,
-                    11: 2,
-                    12: 2,
-                    13: 1,
-                  } as Record<number, number>
-                )[index] ?? 0,
-            },
-          })),
-        })),
+        .mockImplementation(async (statements: D1BridgeBatchStatement[]) =>
+          logicalBatchResults(statements, index =>
+            ({ 2: 1, 3: 1, 4: 1, 5: 1, 7: 5, 8: 1, 9: 5, 10: 1, 11: 2, 12: 2, 13: 1 } as Record<number, number>)[index] ?? 0
+          )),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
 
@@ -1228,10 +1223,12 @@ describe("D1FinancialCommandGateway", () => {
     expect(result).toEqual(
       expect.objectContaining({ id: "trade-1", pair: "BTCUSDT", amount: "1" }),
     );
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.some(isProjectionGuard)).toBe(true);
     expect(statements).toHaveLength(14);
-    for (const [, statement] of statements.entries()) {
+    for (const [, statement] of physical.entries()) {
       expect(statement.params ?? []).toHaveLength(
         statement.sql.match(/\?/g)?.length ?? 0,
       );
@@ -1260,10 +1257,7 @@ describe("D1FinancialCommandGateway", () => {
       batch: jest
         .fn()
         .mockImplementation(async (statements: D1BridgeBatchStatement[]) => ({
-          results: statements.map((_, index) => ({
-            success: true,
-            meta: { changes: [1, 3, 6].includes(index) ? 1 : 0 },
-          })),
+          ...logicalBatchResults(statements, index => [0, 1, 3, 4, 5, 6, 8, 9, 10].includes(index) ? 1 : 0),
         })),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
@@ -1273,8 +1267,10 @@ describe("D1FinancialCommandGateway", () => {
     ).resolves.toMatchObject({ id: "deposit-atomic-1" });
 
     expect(bridge.batch).toHaveBeenCalledTimes(1);
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.some(isProjectionGuard)).toBe(true);
     expect(statements).toHaveLength(11);
     expect(statements[1].sql).toContain('"available"=?');
     expect(statements[6].sql).toContain("SET \"state\"='CREDITED'");
@@ -1303,15 +1299,8 @@ describe("D1FinancialCommandGateway", () => {
             ? { results: [deposit] }
             : { results: [] },
         ),
-      batch: jest.fn().mockResolvedValue({
-        results: [
-          { success: true, meta: { changes: 1 } },
-          { success: true, meta: { changes: 0 } },
-          { success: true, meta: { changes: 1 } },
-          { success: true, meta: { changes: 1 } },
-          { success: true, meta: { changes: 1 } },
-        ],
-      }),
+      batch: jest.fn().mockImplementation(async (statements: D1BridgeBatchStatement[]) =>
+        logicalBatchResults(statements, index => index === 1 ? 0 : 1)),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
 
@@ -1324,8 +1313,10 @@ describe("D1FinancialCommandGateway", () => {
       ),
     ).resolves.toMatchObject({ id: "deposit-reject-1" });
 
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.some(isProjectionGuard)).toBe(true);
     expect(statements).toHaveLength(5);
     expect(statements[0].sql).toContain("SET \"state\"='REJECTED'");
     expect(statements[2].sql).toContain("Gate2OperationAudit");
@@ -1357,12 +1348,7 @@ describe("D1FinancialCommandGateway", () => {
         .mockImplementation(async (statements: D1BridgeBatchStatement[]) => {
           batches += 1;
           const won = batches === 1;
-          return {
-            results: statements.map((_, index) => ({
-              success: true,
-              meta: { changes: won && [1, 3, 6].includes(index) ? 1 : 0 },
-            })),
-          };
+          return logicalBatchResults(statements, index => won && [0, 1, 3, 4, 5, 6, 8, 9].includes(index) ? 1 : 0);
         }),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
@@ -1645,7 +1631,7 @@ describe("D1FinancialCommandGateway", () => {
           return {
             results: batch.map((_, index) => ({
               success: true,
-              meta: { changes: [1, 3, 7, 8].includes(index) ? 1 : 0 },
+              meta: { changes: [1, 3, 11, 13].includes(index) ? 1 : 0 },
             })),
           };
         }),
@@ -1665,7 +1651,11 @@ describe("D1FinancialCommandGateway", () => {
     expect(typeof result.auditId).toBe("string");
     const auditInsert = statements.find((statement) => statement.sql.includes('"AdminAuditLog"'));
     expect(result.auditId).toBe(auditInsert?.params[0]);
-    expect(statements).toHaveLength(9);
+    const requiredGuards = statements.filter(statement => statement.sql.includes('"LedgerIdempotency"') && statement.sql.includes('WHERE changes() = 0'));
+    expect(requiredGuards).toHaveLength(7); // Existing balance transition guard and six required projection guards.
+    expect(statements[4].params[1]).toBe('REQUIRED_PROJECTION_3');
+    expect(statements[14].params[1]).toBe('REQUIRED_PROJECTION_8');
+    expect(statements).toHaveLength(15);
     const activity = statements.find((statement) => statement.sql.includes('"Activity"'));
     expect(activity).toBeDefined();
     expect(activity!.params).toHaveLength((activity!.sql.match(/\?/g) ?? []).length);
@@ -2003,8 +1993,10 @@ describe("D1FinancialCommandGateway", () => {
       }),
     ).resolves.toMatchObject({ durationSeconds: 90, version: 4 });
 
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.some(isProjectionGuard)).toBe(true);
     expect(statements[0].sql).toContain('UPDATE "Gate2BinaryConfiguration"');
     expect(statements[1].sql).toContain(
       'INSERT INTO "Gate2BinaryConfiguration"',
@@ -2094,12 +2086,8 @@ describe("D1FinancialCommandGateway", () => {
           };
         return { results: [] };
       }),
-      batch: jest.fn().mockResolvedValue({
-        results: [0, 1, 2].map(() => ({
-          success: true,
-          meta: { changes: 1 },
-        })),
-      }),
+      batch: jest.fn().mockImplementation(async (statements: D1BridgeBatchStatement[]) =>
+        logicalBatchResults(statements, () => 1)),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
     await expect(
@@ -2115,8 +2103,10 @@ describe("D1FinancialCommandGateway", () => {
       walletNetworkId: "wallet-net-base",
       isActive: 0,
     });
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.some(isProjectionGuard)).toBe(true);
     expect(statements[0].sql).toContain('"walletNetworkId"');
     expect(statements[0].sql).toContain("VALUES (?,?,?,?,?,?,0");
     expect(statements[1].sql).toContain("AdminAuditLog");
@@ -2197,7 +2187,7 @@ describe("D1FinancialCommandGateway", () => {
         }
         if (sql.includes('FROM "AdminAuditLog"')) {
           return { results: [{
-            id: String(committed[8].params![0]),
+            id: String(committed.find(statement => statement.sql.includes('INSERT INTO "AdminAuditLog"'))!.params![0]),
             adminId: "admin-1", action: "LOAN_APPLICATION_APPROVED", target: "loan-42",
             details: JSON.stringify({ reason: "Approved after review", idempotencyKey: "approve-42" }),
           }] };
@@ -2207,13 +2197,8 @@ describe("D1FinancialCommandGateway", () => {
       batch: jest
         .fn()
         .mockImplementation(async (statements: D1BridgeBatchStatement[]) => {
-          committed = statements;
-          return {
-            results: statements.map((_, index) => ({
-              success: true,
-              meta: { changes: [0, 1, 3, 7, 8].includes(index) ? 1 : 0 },
-            })),
-          };
+          committed = statements.filter(statement => !isProjectionGuard(statement));
+          return logicalBatchResults(statements, index => [0, 1, 3, 4, 5, 6, 7, 9, 10].includes(index) ? 1 : 0);
         }),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
@@ -2235,8 +2220,10 @@ describe("D1FinancialCommandGateway", () => {
       reason: "Approved after review",
     });
 
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.some(isProjectionGuard)).toBe(true);
     const approvalEvent = statements.at(-1)!;
     expect(approvalEvent.sql).toContain('INSERT OR IGNORE INTO "EventOutbox"');
     expect(approvalEvent.params).toContain(
@@ -2275,6 +2262,56 @@ describe("D1FinancialCommandGateway", () => {
     expect(statements[0].sql).toContain(
       "'EXECUTED',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP",
     );
+  });
+
+  it("retains accepted Binary stake, original keys, versioned payout and active expiry as financial guards", async () => {
+    const source = require('node:fs').readFileSync(
+      require('node:path').resolve(__dirname, '../../../backend/src/d1/d1-financial-command.gateway.ts'), 'utf8',
+    );
+    expect(source).toContain('Binary settlement differs from accepted position terms');
+    expect(source).toContain('Binary settlement payout differs from accepted configuration');
+    expect(source).toContain('Accepted Binary configuration version is unavailable');
+    expect(source).toContain('Binary settlement expiry evidence does not match durable market history');
+    expect(source).toContain('Binary settlement outcome differs from authentic expiry price');
+    expect(source).toContain('acceptedExpiry > Date.now()');
+    expect(source).toContain('AND "stake"=? AND "idempotencyKey"=? AND "correlationId"=? AND "configurationVersion"=?');
+  });
+
+  it("requires a posted Ledger and Activity receipt before treating a Mining accrual watermark as complete", async () => {
+    const bridge = createBridge({
+      select: jest.fn().mockResolvedValue({ results: [{ rewardCount: 1, alreadyRewarded: 0 }] }),
+    });
+    const gateway = new D1FinancialCommandGateway(bridge);
+    await expect(gateway.getMiningAccrualCheckpoint("subscription-1"))
+      .resolves.toMatchObject({ rewardCount: 1, alreadyRewarded: false });
+    const [sql, params] = (bridge.select as jest.Mock).mock.calls.at(-1);
+    expect(sql).toContain('LEFT JOIN "LedgerPosting" AS posting');
+    expect(sql).toContain('LEFT JOIN "Activity" AS activity');
+    expect(sql).toContain('activity."ledgerPostingId"=posting."id"');
+    expect(params[1]).toBe("subscription-1");
+  });
+
+  it("returns a concurrent duplicate loan application as replayed without creating a new request", async () => {
+    const bridge = createBridge({
+      batch: jest.fn().mockResolvedValue({ results: [
+        { meta: { changes: 0 } }, { meta: { changes: 0 } },
+      ] }),
+    });
+    const gateway = new D1FinancialCommandGateway(bridge);
+    const command = {
+      id: "loan-1", userId: "user-1", amount: "10", currency: "USDT",
+      term: 30, durationDays: 30, interestRate: "0.01", totalRepayment: "10.1",
+      collateral: "asset", collateralImg: "doc",
+      productSnapshot: { planId: "plan-1" },
+    };
+    jest.spyOn(gateway, "getLoanApplication").mockResolvedValue({
+      ...command, amountDecimal: "10", interestRateDecimal: "0.01",
+      totalRepaymentDecimal: "10.1", productSnapshot: JSON.stringify(command.productSnapshot),
+    });
+    await expect(gateway.applyLoan(command)).resolves.toMatchObject({
+      id: "loan-1", replayed: true,
+    });
+    expect(bridge.batch).toHaveBeenCalledTimes(1);
   });
 
   it("uses a deterministic UTC-day mining reward idempotency key", async () => {
@@ -2366,5 +2403,50 @@ describe("D1FinancialCommandGateway", () => {
     expect(sql).not.toContain('"idFront"');
     expect(sql).not.toContain('"idBack"');
     expect(sql).not.toContain('"email"');
+  });
+
+  it("selects the earliest approved expiry quote rather than stopping at an unapproved feed", async () => {
+    const bridge = createBridge({
+      select: jest.fn().mockResolvedValue({ results: [
+        { id: "unapproved", pairId: "pair-1", symbol: "BTCUSDT", provider: "unapproved", source: "feed",
+          sequence: "3", price: "120", observedAt: "2026-12-03T10:00:00.001Z", receivedAt: "2026-12-03T10:00:00.010Z" },
+        { id: "approved", pairId: "pair-1", symbol: "BTCUSDT", provider: "binance-spot", source: "feed",
+          sequence: "4", price: "121", observedAt: "2026-12-03T10:00:00.002Z", receivedAt: "2026-12-03T10:00:00.010Z" },
+      ] }),
+    });
+    const gateway = new D1FinancialCommandGateway(bridge);
+    const onlyApproved = (provider: string) => provider === "binance-spot";
+    await expect(gateway.getBinaryExpiryQuote("pair-1", "2026-12-03T10:00:00.000Z", "2", onlyApproved))
+      .resolves.toMatchObject({ id: "approved", provider: "binance-spot" });
+  });
+
+  it("pins natural binary expiry evidence to bounded historical snapshots, not current price", async () => {
+    const expiry = "2026-12-03T10:00:00.000Z";
+    const bridge = createBridge({
+      select: jest.fn().mockResolvedValue({ results: [{
+        id: "expiry-snapshot-1", pairId: "pair-1", symbol: "BTCUSDT",
+        provider: "deterministic-test", source: "market-snapshot", sequence: "15",
+        price: "100.15", observedAt: "2026-12-03T10:00:00.500Z",
+        receivedAt: "2026-12-03T10:00:01.000Z",
+      }] }),
+    });
+    const gateway = new D1FinancialCommandGateway(bridge);
+    await expect(gateway.getBinaryExpiryQuote("pair-1", expiry, "14")).resolves.toMatchObject({
+      id: "expiry-snapshot-1", price: "100.15", sequence: "15",
+    });
+    const [sql, params] = (bridge.select as jest.Mock).mock.calls.at(-1);
+    expect(sql).toContain('FROM "MarketQuoteSnapshot"');
+    expect(sql).toContain('ORDER BY julianday(q."observedAt") ASC');
+    expect(sql).toContain('julianday(q."observedAt")>=julianday(?)');
+    expect(sql).toContain('CAST(q."sequence" AS INTEGER)>CAST(? AS INTEGER)');
+    expect(params[0]).toBe("pair-1");
+    expect(params[1]).toBe(expiry.replace('Z', '+00:00'));
+    expect(params[3]).toBe("14");
+  });
+
+  it("defers binary settlement when there is no observation in the expiry window", async () => {
+    const bridge = createBridge({ select: jest.fn().mockResolvedValue({ results: [] }) });
+    const gateway = new D1FinancialCommandGateway(bridge);
+    await expect(gateway.getBinaryExpiryQuote("pair-1", "2026-12-03T10:00:00.000Z", "14")).resolves.toBeNull();
   });
 });

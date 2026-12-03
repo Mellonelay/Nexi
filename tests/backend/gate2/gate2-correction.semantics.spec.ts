@@ -16,7 +16,7 @@ describe('Gate 2 binary settlement correction semantics', () => {
       })),
       getActiveMarketPair: jest.fn().mockResolvedValue({ id: 'pair-1', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' }),
       getMarketPairForSettlement: jest.fn().mockResolvedValue({ id: 'pair-1', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' }),
-      getLiveMarketQuote: jest.fn().mockResolvedValue(quote),
+      getBinaryExpiryQuote: jest.fn().mockResolvedValue(quote),
       getBinaryConfiguration: jest.fn().mockResolvedValue(config),
       settleBinaryPositionAtomic: jest.fn().mockResolvedValue({ ...position, state: 'WIN' }),
     };
@@ -25,9 +25,10 @@ describe('Gate 2 binary settlement correction semantics', () => {
   }
 
   it('pins the exact configuration version and accepts the expiry boundary', async () => {
-    const { service, d1 } = createSettlement();
+    const { service, d1, position } = createSettlement();
     const result = await service.settlePosition('position-1');
     expect(result.position.state).toBe('WIN');
+    expect(d1.getBinaryExpiryQuote).toHaveBeenCalledWith('pair-1', position.expiresAt.toISOString(), '4', expect.any(Function));
     expect(d1.getBinaryConfiguration).toHaveBeenCalledWith('BTCUSDT', 30, 7);
   });
 
@@ -35,7 +36,7 @@ describe('Gate 2 binary settlement correction semantics', () => {
     const { service, d1, quote, position } = createSettlement();
     quote.observedAt = new Date(position.expiresAt.getTime() - 1);
     quote.sequence = 4n;
-    d1.getLiveMarketQuote.mockResolvedValue(null);
+    d1.getBinaryExpiryQuote.mockResolvedValue(null);
     const result = await service.settlePosition('position-1');
     expect(result.delayed).toBe(true);
     expect(result.position.state).toBe(Gate2BinaryState.SETTLEMENT_DELAYED);

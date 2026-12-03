@@ -50,8 +50,11 @@ test('API authorization uses credentials and recovers through the HttpOnly cooki
   assert.match(api, /['"]\/auth\/refresh['"]/);
   assert.match(api, /withCredentials:\s*true/);
   assert.doesNotMatch(api, /getRefreshToken|refreshToken\s*\}/);
+  assert.match(api, /const rotateRefreshToken = async \(\) => \{[\s\S]*getSessionGeneration\(\) !== generation[\s\S]*throw new axios\.CanceledError[\s\S]*return refreshClient\.post<AuthSessionPayload>\('\/auth\/refresh'\)/);
   assert.match(api, /const resolvedResponse = await response;/);
-  assert.match(api, /if \(getSessionGeneration\(\) !== generation \|\| getAccessTokenPrincipalId\(\) !== principal \|\| getAccessToken\(\) !== token\) return false;\s*setAuthSession\(resolvedResponse\.data,\s*['"]refresh['"]\)/);
+  assert.match(api, /getSessionGeneration\(\) !== generation \|\| getAccessTokenPrincipalId\(\) !== principal \|\| getAccessToken\(\) !== token\) return false;/);
+  assert.match(api, /returnedPrincipal = accessTokenPrincipalId\(resolvedResponse\.data\.access_token\)/);
+  assert.match(api, /returnedPrincipal !== principal[\s\S]*return false;[\s\S]*setAuthSession\(resolvedResponse\.data, 'refresh'\)/);
   assert.match(api, /config\._nexiAuthRetry/);
 });
 

@@ -42,6 +42,15 @@ test('recent trade rows expose quote price, base amount, local time, and Binance
   assert.doesNotMatch(page, /Quantity BTC|Bid · USDT|Ask · USDT/);
 });
 
+test('reference order-book price and amount share aligned grid tracks while prices retain raw click-to-fill values', () => {
+  assert.match(page, /function SpotOrderBook/);
+  assert.match(page, /nexi-depth-grid grid min-w-0/);
+  assert.match(page, /grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\]/);
+  assert.match(page, /onClick=\{\(\) => setPrice\(row\.price\)\}/);
+  assert.match(page, /Quantity \{baseSymbol\}/);
+  assert.match(page, /max-w-full min-w-0 break-words text-right/);
+});
+
 test('spot order adapter matches the authoritative PlaceOrderDto boundary', () => {
   const start = page.indexOf("api.post('/spot/order'");
   const end = page.indexOf('});', start);

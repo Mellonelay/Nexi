@@ -245,7 +245,7 @@ describe('A20 Security backend contract', () => {
   describe('FinancialOperationsController withdrawal confirmation boundary', () => {
     const request = { user: { userId: 'user-1', surface: 'PUBLIC' } } as any;
     const body = {
-      asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', idempotencyKey: 'withdraw-key-1',
+      asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', reviewedFee: '0.2', idempotencyKey: 'withdraw-key-1',
       securityPassword: 'secret-value', mfaToken: '123456',
     };
 
@@ -268,7 +268,7 @@ describe('A20 Security backend contract', () => {
 
       expect(auth.verifySensitiveAction).toHaveBeenCalledWith('user-1', 'secret-value', '123456');
       expect(financial.requestWithdrawal).toHaveBeenCalledWith('user-1', {
-        asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', idempotencyKey: 'withdraw-key-1',
+        asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', reviewedFee: '0.2', idempotencyKey: 'withdraw-key-1',
       });
       expect(financial.requestWithdrawal.mock.calls[0][1]).not.toHaveProperty('securityPassword');
       expect(financial.requestWithdrawal.mock.calls[0][1]).not.toHaveProperty('mfaToken');

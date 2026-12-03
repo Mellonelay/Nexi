@@ -12,8 +12,10 @@ import { MarketDataProvider } from './hooks/useMarketData';
 import { WagmiProvider } from 'wagmi';
 import { config as wagmiConfig } from './lib/wagmi';
 import { sessionPrincipalId } from './lib/wallet-auth';
-import { walletQueryKeys } from './lib/wallet-queries';
+import { invalidateWalletAuthority } from './lib/wallet-queries';
 import { privateQueryKey } from './lib/query-error-state';
+import { miningQueryKeys } from './lib/mining-queries';
+import { loanQueryKeys } from './lib/loans-queries';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   // A client per rendered provider prevents query cache state from crossing
@@ -32,7 +34,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
       queryClient.removeQueries({ predicate: isPrivate });
     };
     const refreshWalletAuthority = () => {
-      void queryClient.invalidateQueries({ queryKey: walletQueryKeys.all });
+      const principal = sessionPrincipalId();
+      if (!principal) return;
+      void Promise.all([
+        invalidateWalletAuthority(queryClient, principal),
+        queryClient.invalidateQueries({ queryKey: miningQueryKeys.account(principal) }),
+        queryClient.invalidateQueries({ queryKey: loanQueryKeys.account(principal) }),
+      ]);
     };
     window.addEventListener('nexi:wallet-session', clearPrivateCacheOnPrincipalChange);
     window.addEventListener('nexi:wallet-authority-changed', refreshWalletAuthority);

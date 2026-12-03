@@ -59,7 +59,7 @@ describe('Public financial C2 contract path', () => {
   it('proves Public-shaped JSON through controller, DTO validation, D1 reservation, and wallet read-back', async () => {
     const financial = app.get(FinancialOperationsController);
     const wallet = app.get(WalletController);
-    const raw = { asset: 'USDT', network: 'TRC20', address: 'T-public-c2-destination', amount: '10', idempotencyKey: 'public-c2-withdrawal-001', securityPassword: 'test-security-password' };
+    const raw = { asset: 'USDT', network: 'TRC20', address: 'T-public-c2-destination', amount: '10', reviewedFee: '0.2', idempotencyKey: 'public-c2-withdrawal-001', securityPassword: 'test-security-password' };
     const body = await pipe.transform(raw, { type: 'body', metatype: Gate2WithdrawalDto } as any) as Gate2WithdrawalDto;
     const withdrawal = await financial.requestWithdrawal(body, requestUser);
     expect(withdrawal).toMatchObject({ replayed: false, providerLive: false, withdrawal: { state: 'PENDING_REVIEW', requestKey: raw.idempotencyKey } });

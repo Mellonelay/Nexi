@@ -40,7 +40,7 @@ export function validateKycEvidence(body: Buffer, contentType: string): string {
 @Injectable()
 export class KycEvidenceStorageService {
   constructor(private readonly config: ConfigService = new ConfigService()) {}
-  private async localFile(key: string): Promise<string | null> {
+  private async localFile(key: string, createParent = false): Promise<string | null> {
     if (this.config.get<string>('NEXI_LOCAL_OBJECTS_ENABLED') !== 'true') return null;
     const root = this.config.get<string>('NEXI_LOCAL_OBJECTS_ROOT');
     if (!root || !isAbsolute(root) || !/^kyc-evidence\/[A-Za-z0-9._%~-]+\/[A-Za-z0-9._:-]+$/.test(key)
@@ -53,8 +53,16 @@ export class KycEvidenceStorageService {
       rootDir = await realpath(root);
       const file = join(rootDir, ...key.split('/'));
       if (!file.startsWith(rootDir + sep)) throw Error('Unsafe object key');
-      await mkdir(dirname(file), {recursive:true,mode:0o700});
-      const parent = await realpath(dirname(file));
+      // HEAD/GET must never create filesystem state for an unknown evidence key.
+      // Only an authenticated evidence PUT may create a private parent directory.
+      if (createParent) await mkdir(dirname(file), {recursive:true,mode:0o700});
+      let parent: string;
+      try {
+        parent = await realpath(dirname(file));
+      } catch (error) {
+        if (!createParent && (error as NodeJS.ErrnoException).code === 'ENOENT') return file;
+        throw error;
+      }
       if (!parent.startsWith(rootDir + sep)) throw Error('Unsafe object directory');
       return join(parent, key.split('/').at(-1)!);
     } catch {
@@ -90,7 +98,7 @@ export class KycEvidenceStorageService {
   }
 
   async put(key: string, body: Buffer, contentType: string): Promise<void> {
-    const local = await this.localFile(key);
+    const local = await this.localFile(key, true);
     if (local) {
       validateKycEvidence(body,contentType);
       // UUID object keys are immutable; refuse overwrite and follow no symlinks.

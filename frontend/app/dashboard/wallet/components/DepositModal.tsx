@@ -7,6 +7,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import api from '../../../lib/api';
 import { sessionPrincipalId } from '../../../lib/wallet-auth';
+import { getSessionGeneration } from '../../../lib/auth-session';
 import { sameDepositClaim, uploadDepositProofObject, type PendingDepositClaim } from './deposit-proof-intent';
 import { getIntentKey } from '../../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../../lib/pending-economic-intent';
@@ -58,13 +59,25 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
+  const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
+  const previousGeneration = useRef(-1);
 
   useEffect(() => {
     const restore = () => {
+      const generation = getSessionGeneration();
+      if (previousGeneration.current === generation) return;
+      previousGeneration.current = generation;
+      setSessionGeneration(generation);
+      submissionLock.current = false;
+      setBusy(false);
+      pendingClaim.current = null;
+      setProof(null);
+      setTxHash('');
+      setAmount('');
+      setDestinations([]);
       const principal = sessionPrincipalId();
       const stored = principal ? readPendingEconomicIntent('deposit-claim', principal) : null;
       setUnknownClaimKey(stored?.intent.key ?? null);
-      if (!stored) pendingClaim.current = null;
     };
     restore();
     window.addEventListener('nexi:wallet-session', restore);
@@ -72,8 +85,9 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !sessionPrincipalId()) return;
     let cancelled = false;
+    const current = () => !cancelled && getSessionGeneration() === sessionGeneration;
     // Keep an unresolved claim key across modal close/reopen.
     if (!unknownClaimKey) pendingClaim.current = null;
     setStep('asset');
@@ -85,17 +99,17 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
     setLoadFailed(false);
     api.get<Destination[]>('/financial/deposit-destinations')
       .then((response) => {
-        if (cancelled) return;
+        if (!current()) return;
         setDestinations(Array.isArray(response.data) ? response.data : []);
       })
       .catch(() => {
-        if (cancelled) return;
+        if (!current()) return;
         setDestinations([]);
         setLoadFailed(true);
       })
-      .finally(() => { if (!cancelled) setLoading(false); });
+      .finally(() => { if (current()) setLoading(false); });
     return () => { cancelled = true; };
-  }, [isOpen, retryNonce]);
+  }, [isOpen, retryNonce, sessionGeneration]);
 
   const assetGroups = useMemo(() => {
     const groups = new Map<string, Destination[]>();
@@ -149,11 +163,13 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
 
   const recheckUnknownClaim = async (key: string) => {
     const principal = sessionPrincipalId();
+    const generation = getSessionGeneration();
+    const current = () => getSessionGeneration() === generation && sessionPrincipalId() === principal;
     const stored = principal ? readPendingEconomicIntent('deposit-claim', principal) : null;
     if (!principal || (pendingClaim.current?.intent.key !== key && stored?.intent.key !== key)) return;
     try {
       const response = await api.get<Array<{ idempotencyKey?: string }>>('/financial/deposit-claims', { params: { idempotencyKey: key } });
-      if (sessionPrincipalId() !== principal || (pendingClaim.current?.intent.key !== key && readPendingEconomicIntent('deposit-claim', principal)?.intent.key !== key)) return;
+      if (!current() || (pendingClaim.current?.intent.key !== key && readPendingEconomicIntent('deposit-claim', principal)?.intent.key !== key)) return;
       if (!Array.isArray(response.data) || !response.data.some((claim) => claim?.idempotencyKey === key)) {
         toast.warning('We couldn’t confirm your deposit claim. Check Deposit History before submitting another claim.');
         return;
@@ -167,9 +183,9 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
       setUnknownClaimKey(null);
       toast.success('The deposit claim was found in account history.');
       try { await onCompleted?.(); }
-      catch { toast.warning('Deposit claim was found, but Wallet did not refresh. Check Deposit History for the latest status.'); }
+      catch { if (current()) toast.warning('Deposit claim was found, but Wallet did not refresh. Check Deposit History for the latest status.'); }
     } catch {
-      if (sessionPrincipalId() === principal) toast.error('We couldn’t confirm your claim because Deposit History could not be checked.');
+      if (current()) toast.error('We couldn’t confirm your claim because Deposit History could not be checked.');
     }
   };
 
@@ -177,21 +193,23 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
     event.preventDefault();
     if (submissionLock.current || unknownClaimKey) return;
     if (busy || !destination || !proof || !withinClaimLimits) return;
+    const principal = sessionPrincipalId();
+    const generation = getSessionGeneration();
+    if (!principal || generation !== sessionGeneration) return;
+    const current = () => getSessionGeneration() === generation && sessionPrincipalId() === principal;
     submissionLock.current = true;
     setBusy(true);
     let claimPostAttempted = false;
-    let claimPrincipal: string | null = null;
     try {
       const fingerprint = JSON.stringify([destination.asset, destination.network, destination.depositAddressId, amount.trim(), txHash.trim(), proof.name, proof.size, proof.type, proof.lastModified]);
       let claim = pendingClaim.current;
       if (!sameDepositClaim(claim, proof, fingerprint)) {
         const objectKey = await uploadDepositProofObject(proof);
+        if (!current()) return;
         claim = { proof, fingerprint, objectKey, intent: getIntentKey(null, fingerprint, 'deposit-claim') };
         pendingClaim.current = claim;
       }
-      const principal = sessionPrincipalId();
-      if (!principal) { toast.error('Verify your wallet session before submitting deposit evidence.'); return; }
-      claimPrincipal = principal;
+      if (!current()) return;
       if (!persistPendingEconomicIntent('deposit-claim', { principal, intent: { key: claim.intent.key, fingerprint: 'redacted' }, context: {} })) {
         setUnknownClaimKey(readPendingEconomicIntent('deposit-claim', principal)?.intent.key ?? 'unresolved');
         toast.error('An earlier deposit claim may still be processing. Recheck it before submitting another claim.');
@@ -210,7 +228,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
         ...(txHash.trim() ? { txHash: txHash.trim() } : {}),
         idempotencyKey: claim.intent.key,
       });
-      if (sessionPrincipalId() !== principal) return;
+      if (!current()) return;
       if (!accepted.data?.depositRequestId || accepted.data.claim?.id !== accepted.data.depositRequestId
         || accepted.data.claim?.userId !== principal || accepted.data.claim?.idempotencyKey !== claim.intent.key) {
         setUnknownClaimKey(claim.intent.key);
@@ -230,11 +248,11 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
       try {
         await onCompleted?.();
       } catch {
-        toast.warning('Deposit claim submitted, but Wallet did not refresh. Check Deposit History for its status before submitting another claim.');
+        if (current()) toast.warning('Deposit claim submitted, but Wallet did not refresh. Check Deposit History for its status before submitting another claim.');
       }
     } catch (error) {
       // A session switch cannot reclassify or clear another principal's submitted claim.
-      if (claimPrincipal && sessionPrincipalId() !== claimPrincipal) return;
+      if (!current()) return;
       const status = (error as { response?: { status?: number } } | null)?.response?.status;
       if (claimPostAttempted && ![400, 401, 403, 404, 422].includes(status ?? -1) && pendingClaim.current) {
         const key = pendingClaim.current.intent.key;
@@ -254,8 +272,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
         toast.error('Deposit claim could not be submitted. Check Deposit History before trying again.');
       }
     } finally {
-      submissionLock.current = false;
-      setBusy(false);
+      if (current()) { submissionLock.current = false; setBusy(false); }
     }
   };
 

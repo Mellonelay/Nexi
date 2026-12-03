@@ -5,8 +5,11 @@ import ModalSurface from '../../../components/ModalSurface';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../../lib/api';
+import type { Gate2WithdrawalDto } from '../../../../../shared/contracts/generated';
 import { getIntentKey, type PendingIntentKey } from '../../../lib/intent-key';
 import { sessionPrincipalId } from '../../../lib/wallet-auth';
+import { getSessionGeneration } from '../../../lib/auth-session';
+import { financialRejectionMessage } from '../../../lib/financial-rejection';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../../lib/pending-economic-intent';
 import { decimalAmountWithinBalance, decimalLessThanOrEqual } from '../../../lib/trading-states';
 
@@ -50,14 +53,28 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   const [capabilities, setCapabilities] = useState<WithdrawalCapability[]>([]);
   const [capabilitiesLoading, setCapabilitiesLoading] = useState(false);
   const [capabilitiesError, setCapabilitiesError] = useState(false);
+  const [capabilitiesRevision, setCapabilitiesRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [unknownIntentKey, setUnknownIntentKey] = useState<string | null>(null);
   const submissionLock = useRef(false);
   const pendingIntent = useRef<PendingIntentKey | null>(null);
+  const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
+  const previousGeneration = useRef(-1);
 
   useEffect(() => {
     const restore = () => {
+      const generation = getSessionGeneration();
+      if (previousGeneration.current === generation) return;
+      previousGeneration.current = generation;
+      setSessionGeneration(generation);
+      setAddress('');
+      setAmount('');
+      setSecurityPassword('');
+      setMfaToken('');
+      setSecurity(null);
+      setCapabilities([]);
+      setReviewOpen(false);
       const principal = sessionPrincipalId();
       const stored = principal ? readPendingEconomicIntent('withdrawal', principal) : null;
       pendingIntent.current = stored?.intent ?? null;
@@ -69,8 +86,9 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !sessionPrincipalId()) return;
     let active = true;
+    const current = () => active && getSessionGeneration() === sessionGeneration;
     setSecurity(null);
     setSecurityError(false);
     setReviewOpen(false);
@@ -78,14 +96,14 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
     setCapabilitiesLoading(true);
     setCapabilitiesError(false);
     void api.get<WithdrawalCapability[]>('/financial/withdrawal-capabilities')
-      .then((response) => { if (active) setCapabilities(Array.isArray(response.data) ? response.data : []); })
-      .catch(() => { if (active) setCapabilitiesError(true); })
-      .finally(() => { if (active) setCapabilitiesLoading(false); });
+      .then((response) => { if (current()) setCapabilities(Array.isArray(response.data) ? response.data : []); })
+      .catch(() => { if (current()) setCapabilitiesError(true); })
+      .finally(() => { if (current()) setCapabilitiesLoading(false); });
     void api.get<SecurityState>('/auth/security/status')
-      .then((response) => { if (active) setSecurity(response.data); })
-      .catch(() => { if (active) { setSecurity(null); setSecurityError(true); } });
+      .then((response) => { if (current()) setSecurity(response.data); })
+      .catch(() => { if (current()) { setSecurity(null); setSecurityError(true); } });
     return () => { active = false; };
-  }, [isOpen]);
+  }, [isOpen, sessionGeneration, capabilitiesRevision]);
 
   const availableCapabilities = capabilities.filter((entry) => entry.asset.toUpperCase() === selectedCurrency.toUpperCase());
   const selectedCapability = availableCapabilities.find((entry) => entry.network === network);
@@ -111,9 +129,10 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   const recheckUnknownWithdrawal = async (key: string) => {
     const principal = sessionPrincipalId();
     if (!principal || pendingIntent.current?.key !== key) return;
+    const generation = getSessionGeneration();
     try {
       const response = await api.get<Array<{ requestKey?: string }>>('/financial/withdrawals', { params: { requestKey: key } });
-      if (sessionPrincipalId() !== principal || pendingIntent.current?.key !== key) return;
+      if (getSessionGeneration() !== generation || sessionPrincipalId() !== principal || pendingIntent.current?.key !== key) return;
       if (!Array.isArray(response.data) || !response.data.some((item) => item?.requestKey === key)) {
         toast.warning('Withdrawal outcome remains unconfirmed. Check withdrawal history or contact Support; do not submit another request.');
         return;
@@ -130,19 +149,20 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
       try { await onCompleted?.(); }
       catch { toast.warning('Your withdrawal is confirmed, but Wallet could not refresh.'); }
     } catch {
-      if (sessionPrincipalId() === principal) toast.error('We couldn’t confirm your withdrawal status. Check Wallet activity before submitting another request.');
+      if (getSessionGeneration() === generation && sessionPrincipalId() === principal) toast.error('We couldn’t confirm your withdrawal status. Check Wallet activity before submitting another request.');
     }
   };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (submissionLock.current || unknownIntentKey) return;
-    if (!selectedCapability || !address.trim() || !amountInRange || !expectedDebit || !securityPassword || !security) return;
+    if (sessionGeneration !== getSessionGeneration() || !selectedCapability || !address.trim() || !amountInRange || !expectedDebit || !securityPassword || !security?.passwordSet) return;
     if (security.mfa.enabled && !mfaToken) return;
     if (!reviewOpen) { setReviewOpen(true); return; }
     const principal = sessionPrincipalId();
+    const generation = getSessionGeneration();
     if (!principal) { toast.error('Verify the original wallet session before withdrawing.'); return; }
-    const intent = getIntentKey(pendingIntent.current, JSON.stringify([principal, selectedCurrency, network.trim(), address.trim(), amount]), 'withdrawal');
+    const intent = getIntentKey(pendingIntent.current, JSON.stringify([principal, selectedCurrency, network.trim(), address.trim(), amount, selectedCapability.withdrawalFee]), 'withdrawal');
     // No password, MFA token or destination address is persisted in recovery storage.
     if (!persistPendingEconomicIntent('withdrawal', { principal, intent: { key: intent.key, fingerprint: 'redacted' }, context: {} })) {
       setUnknownIntentKey(readPendingEconomicIntent('withdrawal', principal)?.intent.key ?? 'unresolved');
@@ -158,11 +178,12 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         network: network.trim(),
         address: address.trim(),
         amount,
+        reviewedFee: selectedCapability.withdrawalFee,
         idempotencyKey: intent.key,
         securityPassword,
         ...(security.mfa.enabled ? { mfaToken } : {}),
-      });
-      if (sessionPrincipalId() !== principal) return;
+      } satisfies Gate2WithdrawalDto);
+      if (getSessionGeneration() !== generation || sessionPrincipalId() !== principal) return;
       if (accepted.data?.withdrawal?.requestKey !== intent.key) {
         setUnknownIntentKey(intent.key);
         toast.warning('We couldn’t confirm your withdrawal status. Check Wallet activity before submitting another request.');
@@ -184,10 +205,12 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         toast.warning('Withdrawal request submitted, but Wallet refresh failed. Reload your withdrawal history before creating another request.');
       }
     } catch (error) {
-      const status = (error as { response?: { status?: number } } | null)?.response?.status;
+      const response = (error as { response?: { status?: number; data?: { code?: string } } } | null)?.response;
+      const status = response?.status;
+      const termsChanged = status === 409 && response?.data?.code === 'WITHDRAWAL_TERMS_CHANGED';
       // A 5xx, timeout or conflict does not establish that the reserve was rolled back.
-      if (sessionPrincipalId() !== principal) return;
-      if ([400, 401, 403, 404, 422].includes(status ?? -1)) {
+      if (getSessionGeneration() !== generation || sessionPrincipalId() !== principal) return;
+      if (termsChanged || [400, 401, 403, 404, 422].includes(status ?? -1)) {
         if (!clearPendingEconomicIntent('withdrawal', principal, intent.key)) {
           setUnknownIntentKey(intent.key);
           toast.warning('Your withdrawal was rejected, but its status needs confirmation. Recheck before trying again.');
@@ -195,7 +218,15 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         }
         pendingIntent.current = null;
         setReviewOpen(false);
-        toast.error('Withdrawal request was rejected. Review the entered details before retrying.');
+        setSecurityPassword('');
+        setMfaToken('');
+        if (termsChanged) {
+          setCapabilitiesLoading(true);
+          setCapabilitiesRevision((value) => value + 1);
+          toast.warning('Withdrawal terms changed. Review the updated fees and limits before confirming again.');
+        } else {
+          toast.error(financialRejectionMessage('withdrawal', error));
+        }
       } else {
         setUnknownIntentKey(intent.key);
         toast.warning('Withdrawal submission outcome is unknown. Recheck account history before another request.');
@@ -214,6 +245,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
       </div>
       <form onSubmit={submit} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:space-y-4 sm:p-6">
         {securityError && <p role="alert" className="text-sm text-amber-200">Withdrawal security verification is unavailable. Close and reopen Withdraw to retry before submitting a request.</p>}
+        {security && !security.passwordSet && <p role="alert" className="text-sm text-amber-200">Set a security password in <a className="underline" href="/dashboard/settings?tab=security">Settings → Security</a> before requesting a withdrawal.</p>}
         {capabilitiesLoading && <p role="status" className="text-sm text-[#C3BBD0]">Loading withdrawal availability…</p>}
         {capabilitiesError && <p role="alert" className="text-sm text-amber-200">Withdrawal fees and limits are unavailable. Submission is disabled until configuration loads.</p>}
         {!capabilitiesLoading && !capabilitiesError && selectableAssets.length === 0 && <p role="status" className="text-sm text-amber-200">No withdrawal networks are currently enabled.</p>}
@@ -230,7 +262,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           <p>Minimum: <span className="font-mono text-white">{selectedCapability.minWithdrawal} {selectedCurrency}</span></p>
           <p className="mt-1">Maximum: <span className="font-mono text-white">{selectedCapability.maxWithdrawal} {selectedCurrency}</span></p>
           <p className="mt-1">Network fee: <span className="font-mono text-white">{selectedCapability.withdrawalFee} {selectedCurrency}</span></p>
-          <p className="mt-2 text-[#A99DB8]">The withdrawal fee is added to the amount deducted from your account. Your request will be reviewed before funds are sent on-chain.</p>
+          <p className="mt-2 text-[#A99DB8]">The withdrawal fee is added to the amount reserved from your account. External blockchain transfers are currently unavailable.</p>
         </div>}
         <label className="block text-xs text-[#C3BBD0]">Destination address
           <input className="nexi-input mt-1 w-full font-mono" value={address} onChange={(event) => { setReviewOpen(false); setAddress(event.target.value); }} required />
@@ -261,7 +293,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           We couldn’t confirm your withdrawal status. Check Wallet activity before submitting another request.
           <button type="button" onClick={() => void recheckUnknownWithdrawal(unknownIntentKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck withdrawal</button>
         </div>}
-        <button type="submit" disabled={Boolean(unknownIntentKey) || busy || !security || !selectedCapability || capabilitiesLoading || capabilitiesError ||
+        <button type="submit" disabled={Boolean(unknownIntentKey) || busy || sessionGeneration !== getSessionGeneration() || !security?.passwordSet || !selectedCapability || capabilitiesLoading || capabilitiesError ||
           !amountInRange || !expectedDebit}
           className="min-h-11 w-full rounded-xl bg-[#FF4D5F] px-4 font-semibold text-white disabled:opacity-50">
           {busy ? 'Submitting…' : reviewOpen ? 'Confirm withdrawal request' : 'Review withdrawal'}

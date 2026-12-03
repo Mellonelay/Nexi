@@ -741,5 +741,963 @@
       "DEV graph revision refresh at clean checkpoint"
     ],
     "prohibited_operations_executed": []
+  },
+  "continuation_after_1654e9a": {
+    "base_revision": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+    "observed_utc": "2026-12-02T22:33:59.439470+00:00",
+    "phase": "SOURCE_DELTA_APPLIED_NOT_RUNTIME_VERIFIED",
+    "source_files": [
+      {
+        "path": "Admin/pnpm-lock.yaml",
+        "sha256": "679105ffed0de7c42ccbc42bf3224882351f7880b3de8908a35635b41ce388f8"
+      },
+      {
+        "path": "Admin/pnpm-workspace.yaml",
+        "sha256": "0b7ade9dfc14672c5e019c05438e23285f01c3c2b7db4a8b93d3e4c308189c2b"
+      },
+      {
+        "path": "Admin/src/admin/data/nexi-api-provider.ts",
+        "sha256": "e012305bbb34f7afda5f353d0205578c4db0163edbfad8d70693b01f892cb98a"
+      },
+      {
+        "path": "backend/src/communications/admin-operator-alerts.service.ts",
+        "sha256": "47f04a4c247becf949e08861c2979d991c9885d075ad5683e3f964b1756cbac0"
+      },
+      {
+        "path": "backend/src/d1/d1-financial-command.gateway.ts",
+        "sha256": "e4ca9f87e62febc828b2f3ee7200861d9bbd21885b44d606a6c950d64e27c1b5"
+      },
+      {
+        "path": "backend/src/jobs/local-async-runtime.service.ts",
+        "sha256": "ff6d38e4af3e30236ee35a8ca12f7c63d2346188ce42ce9ee61f96e2eaa76a82"
+      },
+      {
+        "path": "backend/src/jobs/local-queue.consumer.ts",
+        "sha256": "8f65ec26768a08cf1833bd27f28c62b9558022cef1afc25ced45c4d7d4130427"
+      },
+      {
+        "path": "frontend/app/components/NotificationsPanel.tsx",
+        "sha256": "63350525b4786ae70a8da39fc63bd7467424ef570e4797771b0bdcc744bf9414"
+      },
+      {
+        "path": "frontend/app/dashboard/wallet/page.tsx",
+        "sha256": "87b510a00657d7f620a52fabb649863f8d004ec14f119c247d2b88dc86f03e8e"
+      },
+      {
+        "path": "frontend/app/lib/api.ts",
+        "sha256": "cbf17c37be198471f7f1b6f2d74fc4aad75f762a871f95010d59dfb150b1fba0"
+      },
+      {
+        "path": "frontend/app/lib/auth-session.ts",
+        "sha256": "73a3900b936174257525d190afe1b3df9d0fcf8855a3e7bba35a930f1fae1742"
+      },
+      {
+        "path": "frontend/app/lib/loans-queries.ts",
+        "sha256": "790d506b4b6f9375e34095f375cd3329f2a7826ccd57a55928bf65051267140b"
+      },
+      {
+        "path": "frontend/app/lib/mining-queries.ts",
+        "sha256": "f2295378deab6eb6d8462678a875f69162e89a7cdf6272e909cea2672df3f0b3"
+      },
+      {
+        "path": "frontend/app/providers.tsx",
+        "sha256": "05cd492da766fed1b842e8cfeec007003b89cc2e6679629ed23db670bb234dd5"
+      },
+      {
+        "path": "tests/backend/gate2/binary-configuration.gateway.spec.ts",
+        "sha256": "b6c645722e0fdadc814eddf7455dc55213494964e9cf10ac34c4d248c1872cec"
+      },
+      {
+        "path": "tests/backend/gate2/binary-global-initialization.spec.ts",
+        "sha256": "e075fd8155c90bf5fd817e79bce85156bdc9ebae752d338cf99a8accf6d097e6"
+      },
+      {
+        "path": "tests/backend/jobs/local-async-runtime.spec.ts",
+        "sha256": "2a5d85b4ead51657a6ba6c6a5942a4a3c4f7bae2231315fc7429f3fa7b0b615a"
+      },
+      {
+        "path": "tests/backend/jobs/local-queue.consumer.spec.ts",
+        "sha256": "37c74bbf5c1825efe997257f41b3d07ecf00b4907b5c57e755c263fb8ebe8c1e"
+      },
+      {
+        "path": "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts",
+        "sha256": "ac1a0b64e92b4abd9d944885dc00205ddcb05f50e6a90a7f14d2995960d9e2dd"
+      },
+      {
+        "path": "tests/public/lib/auth-session.test.mjs",
+        "sha256": "4c4b4e8bb8d5ffa76ddcf16b8efc25fb96ce52a6da82b2345977753d6b6cd8bf"
+      }
+    ],
+    "test_inventory": {
+      "path": "tests/inventory.json",
+      "sha256": "cd3a2c4030ad6c1ff4f9244074ae8fce2338a2833f943183c840a5dc1006c2a0",
+      "counts": {
+        "INHERITED_PROOF_DISPOSITION": 57,
+        "SOURCE_DELTA_CAUSAL_REVIEW_REQUIRED": 111,
+        "CONDITIONAL_REUSE_PENDING_DISCOVERY_AND_ENVIRONMENT": 35,
+        "SUPPORT_NOT_TEST": 4
+      }
+    },
+    "completed_changes": [
+      "Required projections moved into atomic SQLite batches for Binary open/settlement/global policy, Spot cancel/fill, Margin entry/interest/pending cancel, Loan reject, deposit claim/rejection and selected Admin deposit/ledger transitions; multi-row minimum guards and changes() adjacency preserved.",
+      "Binary reservation unified Activity and display label; customer finance lifecycle notifications and Admin terminal alerts; same-principal notification session generation, targeted REST invalidation and foreground Finance polling; Public cross-tab refresh principal rejection; Admin pagination identity fence.",
+      "Existing source regression files adjusted for new guards, rollback cases and event dispatch; none executed.",
+      "Admin scoped ws overrides and exact native pnpm 12.14.0 lock resolution, isolated dev store frozen install; deployment stores untouched."
+    ],
+    "method_receipts": {
+      "graph": "DEV 1654e9a 7631 nodes; bounded DFS call traversal for batchWithRequiredProjections and requestAllPages, truncated; source checked after navigation",
+      "fallow": "auth-session getAccessTokenPrincipalId used by four named consumers; root dependency resolution degraded",
+      "codescene": "Admin provider 3.45 health; scoped source changes rather than unrelated refactor",
+      "context7": "TanStack Query v5 polling independent of staleTime, active invalidation and foreground-only polling",
+      "postman": "Existing four GET market collection operations located in canonical OpenAPI; no requests run",
+      "execution": "Four-worker independent Python source/file lanes; isolated RDC dependency resolution and store update; one Git writer; no graph rebuild"
+    },
+    "dependency_qualification": {
+      "Admin_ws": "8.21.3 and 8.22.0 replaced by 8.23.1 in source lock; isolated dev pnpm frozen install exit 0; Engine.IO installed ws version confirmed; deploy store unchanged",
+      "Admin_lock_sha256": "679105ffed0de7c42ccbc42bf3224882351f7880b3de8908a35635b41ce388f8",
+      "remaining": "glob13.0.6/13.0.7 and minimatch10.2.6 advisories remain; observed Sentry bundler/Jest/TypeScript ESLint dependency paths, no direct application imports found; no incompatible major override; full reachability not certified. Native Node/addon execution not authorized."
+    },
+    "proof_boundary": {
+      "source_ast_parse_files": 18,
+      "syntax_diagnostics": 0,
+      "git_diff_check": "pass",
+      "application_tests": 0,
+      "builds": 0,
+      "ci_reruns": 0,
+      "deploys": 0,
+      "migrations": 0,
+      "live_financial_operations": 0,
+      "live_provisioning": 0,
+      "unconditional_historical_skips": 0
+    },
+    "remaining": [
+      "Exact complete original FC/FI/seven contracts/P1-P7/113 behavior is not certified by this delta. Retain source frontier, original acceptance and two-role activation prerequisites.",
+      "Review method-specific causal cases in 111 literal-hit inventory entries; reconcile remaining inherited gaps and later authorized native discovery, runtime/ABI checks, targeted verification.",
+      "Legacy role account transition, release lock parity, service activation and authenticated acceptance remain separately authorized."
+    ]
+  },
+  "continuation_revision5": {
+    "base_revision": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+    "previous_context_revision": 4,
+    "observed_utc": "2026-12-03T03:54:08.638Z",
+    "phase": "SOURCE_CORRECTIONS_APPLIED_VERIFICATION_DEFERRED",
+    "source_files": [
+      {
+        "path": "Admin/pnpm-lock.yaml",
+        "sha256": "679105ffed0de7c42ccbc42bf3224882351f7880b3de8908a35635b41ce388f8"
+      },
+      {
+        "path": "Admin/pnpm-workspace.yaml",
+        "sha256": "0b7ade9dfc14672c5e019c05438e23285f01c3c2b7db4a8b93d3e4c308189c2b"
+      },
+      {
+        "path": "Admin/src/admin/data/nexi-api-provider.ts",
+        "sha256": "e012305bbb34f7afda5f353d0205578c4db0163edbfad8d70693b01f892cb98a"
+      },
+      {
+        "path": "backend/src/communications/admin-operator-alerts.service.ts",
+        "sha256": "47f04a4c247becf949e08861c2979d991c9885d075ad5683e3f964b1756cbac0"
+      },
+      {
+        "path": "backend/src/d1/d1-financial-command.gateway.ts",
+        "sha256": "7b918203ca66156bfb784dd94ed8c047c714e972acc4bb6e98e7cbbbd3b720af"
+      },
+      {
+        "path": "backend/src/d1/deposit-commands.ts",
+        "sha256": "634b6b76feb6e51420a9d9ce7140707e40add5c5682b47efee7cd2d2799ed311"
+      },
+      {
+        "path": "backend/src/jobs/local-async-runtime.service.ts",
+        "sha256": "ff6d38e4af3e30236ee35a8ca12f7c63d2346188ce42ce9ee61f96e2eaa76a82"
+      },
+      {
+        "path": "backend/src/jobs/local-queue.consumer.ts",
+        "sha256": "8f65ec26768a08cf1833bd27f28c62b9558022cef1afc25ced45c4d7d4130427"
+      },
+      {
+        "path": "frontend/app/components/NotificationsPanel.tsx",
+        "sha256": "63350525b4786ae70a8da39fc63bd7467424ef570e4797771b0bdcc744bf9414"
+      },
+      {
+        "path": "frontend/app/dashboard/wallet/page.tsx",
+        "sha256": "87b510a00657d7f620a52fabb649863f8d004ec14f119c247d2b88dc86f03e8e"
+      },
+      {
+        "path": "frontend/app/lib/api.ts",
+        "sha256": "8bee844791995c90ed5a85fdc546d1a15c43bab7d4d7ff63cdc6f4789eb675b7"
+      },
+      {
+        "path": "frontend/app/lib/auth-session.ts",
+        "sha256": "73a3900b936174257525d190afe1b3df9d0fcf8855a3e7bba35a930f1fae1742"
+      },
+      {
+        "path": "frontend/app/lib/loans-queries.ts",
+        "sha256": "790d506b4b6f9375e34095f375cd3329f2a7826ccd57a55928bf65051267140b"
+      },
+      {
+        "path": "frontend/app/lib/mining-queries.ts",
+        "sha256": "f2295378deab6eb6d8462678a875f69162e89a7cdf6272e909cea2672df3f0b3"
+      },
+      {
+        "path": "frontend/app/providers.tsx",
+        "sha256": "05cd492da766fed1b842e8cfeec007003b89cc2e6679629ed23db670bb234dd5"
+      },
+      {
+        "path": "tests/admin/nexi-api-provider-reorder.test.mjs",
+        "sha256": "17ef745ea47319db2fbe8bb9753911b4c2fb1886990a6cb2c98960be1108c20b"
+      },
+      {
+        "path": "tests/backend/d1/conversion-acceptance-batch.spec.ts",
+        "sha256": "6e0e710505ebe7e2b7e6500f6480283727faf14c07e42d8a1c044e848990d7e0"
+      },
+      {
+        "path": "tests/backend/d1/d1-financial-command.gateway.spec.ts",
+        "sha256": "1f1d06c1915c8ae3acbc682da877404777f9db2986698d34f7008437aaad0136"
+      },
+      {
+        "path": "tests/backend/d1/deposit-claim-sql.spec.ts",
+        "sha256": "377af785d02220ff5b488014b8dc47f706a4e45e0073f74db3aa73aa0072fbca"
+      },
+      {
+        "path": "tests/backend/d1/financial-posting-bindings.spec.ts",
+        "sha256": "4596a4886aeddeb3c32c997d2fc35379463a96aa8d5b4b65d88fb9f184f5382b"
+      },
+      {
+        "path": "tests/backend/d1/margin-orphan-transaction.spec.ts",
+        "sha256": "49bdb99d25f239509953456877a82125adb9c6cba507afd6de103314a4486028"
+      },
+      {
+        "path": "tests/backend/gate2/binary-configuration.gateway.spec.ts",
+        "sha256": "b6c645722e0fdadc814eddf7455dc55213494964e9cf10ac34c4d248c1872cec"
+      },
+      {
+        "path": "tests/backend/gate2/binary-global-initialization.spec.ts",
+        "sha256": "e075fd8155c90bf5fd817e79bce85156bdc9ebae752d338cf99a8accf6d097e6"
+      },
+      {
+        "path": "tests/backend/jobs/local-async-runtime.spec.ts",
+        "sha256": "2a5d85b4ead51657a6ba6c6a5942a4a3c4f7bae2231315fc7429f3fa7b0b615a"
+      },
+      {
+        "path": "tests/backend/jobs/local-queue.consumer.spec.ts",
+        "sha256": "37c74bbf5c1825efe997257f41b3d07ecf00b4907b5c57e755c263fb8ebe8c1e"
+      },
+      {
+        "path": "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts",
+        "sha256": "c2b1b86a79051210b9d8e2408c7aa4f71766241f08c3a5cbef6cffdcc4ee92f0"
+      },
+      {
+        "path": "tests/public/lib/auth-session.test.mjs",
+        "sha256": "e9f504725fbf3a725c8ac3e4e98398ccc35692ecf6d26c3ab243732bccd00276"
+      },
+      {
+        "path": "tests/public/public-session-refresh.test.mjs",
+        "sha256": "80a52f4522e8fd466fa2d5db5c925c493933cbe73020b137943825e53b11a13a"
+      }
+    ],
+    "changed_since_prior_receipt": [
+      {
+        "path": "backend/src/d1/d1-financial-command.gateway.ts",
+        "sha256": "7b918203ca66156bfb784dd94ed8c047c714e972acc4bb6e98e7cbbbd3b720af"
+      },
+      {
+        "path": "backend/src/d1/deposit-commands.ts",
+        "sha256": "634b6b76feb6e51420a9d9ce7140707e40add5c5682b47efee7cd2d2799ed311"
+      },
+      {
+        "path": "frontend/app/lib/api.ts",
+        "sha256": "8bee844791995c90ed5a85fdc546d1a15c43bab7d4d7ff63cdc6f4789eb675b7"
+      },
+      {
+        "path": "tests/admin/nexi-api-provider-reorder.test.mjs",
+        "sha256": "17ef745ea47319db2fbe8bb9753911b4c2fb1886990a6cb2c98960be1108c20b"
+      },
+      {
+        "path": "tests/backend/d1/conversion-acceptance-batch.spec.ts",
+        "sha256": "6e0e710505ebe7e2b7e6500f6480283727faf14c07e42d8a1c044e848990d7e0"
+      },
+      {
+        "path": "tests/backend/d1/d1-financial-command.gateway.spec.ts",
+        "sha256": "1f1d06c1915c8ae3acbc682da877404777f9db2986698d34f7008437aaad0136"
+      },
+      {
+        "path": "tests/backend/d1/deposit-claim-sql.spec.ts",
+        "sha256": "377af785d02220ff5b488014b8dc47f706a4e45e0073f74db3aa73aa0072fbca"
+      },
+      {
+        "path": "tests/backend/d1/financial-posting-bindings.spec.ts",
+        "sha256": "4596a4886aeddeb3c32c997d2fc35379463a96aa8d5b4b65d88fb9f184f5382b"
+      },
+      {
+        "path": "tests/backend/d1/margin-orphan-transaction.spec.ts",
+        "sha256": "49bdb99d25f239509953456877a82125adb9c6cba507afd6de103314a4486028"
+      },
+      {
+        "path": "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts",
+        "sha256": "c2b1b86a79051210b9d8e2408c7aa4f71766241f08c3a5cbef6cffdcc4ee92f0"
+      },
+      {
+        "path": "tests/public/lib/auth-session.test.mjs",
+        "sha256": "e9f504725fbf3a725c8ac3e4e98398ccc35692ecf6d26c3ab243732bccd00276"
+      },
+      {
+        "path": "tests/public/public-session-refresh.test.mjs",
+        "sha256": "80a52f4522e8fd466fa2d5db5c925c493933cbe73020b137943825e53b11a13a"
+      }
+    ],
+    "completed": [
+      "Deposit claim submission checks current active address, currency, network ownership and exact reviewed limits within the existing atomic SQLite transaction. Added fixture race with valid control; no real deposit.",
+      "Public refresh rechecks captured identity after acquiring the browser Web Lock before rotating cookie; corrected valid JWT regression fixtures and three refresh race/control cases.",
+      "Admin multi-page identity regression source, Spot projection rollback fixture adds expected failure and successful control.",
+      "Market finalized minute REST STALE propagation located in existing source; no redundant repair.",
+      "Aligned four existing backend regression fixtures with guarded first-row transactions and logical/physical batch result indexing. Mocked counts are not transaction proof."
+    ],
+    "intelligence": {
+      "knowledge_generation": "20261129-intelligence-v3",
+      "knowledge_passages": [
+        "passage::d2b024609be034b4f7dc296a4ad0a420",
+        "passage::c5c928275abe2711c5a160e6",
+        "passage::e59700df0e210ced3e4847bc",
+        "passage::e90af8de0a25343e9aa83046"
+      ],
+      "graph_base": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+      "graph_sha256": "93f4881b71651a13dce9515892b6ff5b45c793d24b2118f821e6914d4a25ef73",
+      "graph_limit": "dirty source requires exact source; deposit ambiguous native query corrected, Admin prepare timeout, prior Admin source topology reused",
+      "framework_sources": [
+        "https://github.com/wiselibs/better-sqlite3/blob/master/docs/api.md",
+        "https://www.sqlite.org/c3ref/changes.html",
+        "https://www.sqlite.org/lang_returning.html"
+      ],
+      "vibe_workflow": "patch-checking 1.7.9 instructions; no clean verdict because runtime checks deferred"
+    },
+    "test_inventory": {
+      "path": "tests/inventory.json",
+      "sha256": "a6e2613d7600630fc3090c9cb69095d68f59625fe5d66ec7b54507aabb52df43",
+      "counts": {
+        "literal_dependency_or_test_delta": 111,
+        "direct_case_symbol_hits": 97,
+        "direct_case_symbols_suites": 25,
+        "changed_test_source": 13,
+        "changed_case_count": 32,
+        "unconditional_skips": 0
+      }
+    },
+    "static_source_parse": {
+      "files": 26,
+      "diagnostics": 0
+    },
+    "remaining": [
+      "Whole original FC/FI, P1-P7, seven shared contract and 113 criterion closure not certified.",
+      "Causal case hits are prioritization evidence, not execution selection or skip certification.",
+      "glob/minimatch advisory reachability, native dependency/release parity, legacy Admin account transition and authorized verification remain outstanding."
+    ],
+    "application_tests_executed": 0,
+    "builds": 0,
+    "deployments": 0,
+    "live_financial_operations": 0
+  },
+  "handover_20261203": {
+    "observed_utc": "2026-12-03T08:39:04.216232+00:00",
+    "base_revision": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+    "branch": "main",
+    "remote_main": "b23c6fb26f3cdb87e4094ece32d71b2a291712a2",
+    "ahead": 7,
+    "behind": 0,
+    "status": "OWNER_HOLD_SOURCE_PRESERVED_NOT_CLOSED",
+    "intake_manifest": "/srv/nexi/engineering-evidence/nexi-continuity-20261203-1654e9a/intake-manifest.json",
+    "intake_manifest_sha256": "500dc7a1e1ae9950e2ad6345f2f8b68dc26369cc991e5ae3fa36471166241d38",
+    "intake_patch_sha256": "978c7d795130ac3fe301602c006fd56bd79069d555480bedb3307303ca5a52f9",
+    "final_manifest": "/srv/nexi/engineering-evidence/nexi-continuity-20261203-1654e9a/final-manifest.json",
+    "source_and_test_files_at_intake": [
+      {
+        "path": "Admin/pnpm-lock.yaml",
+        "sha256": "679105ffed0de7c42ccbc42bf3224882351f7880b3de8908a35635b41ce388f8",
+        "bytes": 261707,
+        "mode": "0o644"
+      },
+      {
+        "path": "Admin/pnpm-workspace.yaml",
+        "sha256": "0b7ade9dfc14672c5e019c05438e23285f01c3c2b7db4a8b93d3e4c308189c2b",
+        "bytes": 489,
+        "mode": "0o640"
+      },
+      {
+        "path": "Admin/src/admin/data/nexi-api-provider.ts",
+        "sha256": "e012305bbb34f7afda5f353d0205578c4db0163edbfad8d70693b01f892cb98a",
+        "bytes": 120127,
+        "mode": "0o600"
+      },
+      {
+        "path": "backend/src/communications/admin-operator-alerts.service.ts",
+        "sha256": "47f04a4c247becf949e08861c2979d991c9885d075ad5683e3f964b1756cbac0",
+        "bytes": 12954,
+        "mode": "0o644"
+      },
+      {
+        "path": "backend/src/d1/d1-financial-command.gateway.ts",
+        "sha256": "eef0063e29de55e3108f6b49fcc494dd73d4c6e7186508311da7a9e3b0f3dd06",
+        "bytes": 510258,
+        "mode": "0o644"
+      },
+      {
+        "path": "backend/src/d1/deposit-commands.ts",
+        "sha256": "634b6b76feb6e51420a9d9ce7140707e40add5c5682b47efee7cd2d2799ed311",
+        "bytes": 6169,
+        "mode": "0o644"
+      },
+      {
+        "path": "backend/src/financial/financial-operations.controller.ts",
+        "sha256": "4ae1e6c24ce9920dbf4d36b780c53d4298bbf1c39d6886fa402a3b559f08e971",
+        "bytes": 13192,
+        "mode": "0o644"
+      },
+      {
+        "path": "backend/src/financial/financial-operations.dto.ts",
+        "sha256": "13b251ea1b0fe15be5f171cb0ee9fb51b5b0535cc7b539cc2c55e1d8b7dff5ce",
+        "bytes": 2758,
+        "mode": "0o644"
+      },
+      {
+        "path": "backend/src/financial/financial-operations.service.ts",
+        "sha256": "e50e5c2c0608e4f22b5ec74f4fd53041820ccc274b31e1927aca1d88858fec20",
+        "bytes": 32776,
+        "mode": "0o600"
+      },
+      {
+        "path": "backend/src/jobs/local-async-runtime.service.ts",
+        "sha256": "ff6d38e4af3e30236ee35a8ca12f7c63d2346188ce42ce9ee61f96e2eaa76a82",
+        "bytes": 18609,
+        "mode": "0o644"
+      },
+      {
+        "path": "backend/src/jobs/local-queue.consumer.ts",
+        "sha256": "8f65ec26768a08cf1833bd27f28c62b9558022cef1afc25ced45c4d7d4130427",
+        "bytes": 3380,
+        "mode": "0o644"
+      },
+      {
+        "path": "backend/test/jest-local-sqlite.config.cjs",
+        "sha256": "4797eeac4126e187a99ac2056e114b78b4bc42ea3bcb97b58c9f36d8c4e970c3",
+        "bytes": 660,
+        "mode": "0o644"
+      },
+      {
+        "path": "docs/contracts/openapi.json",
+        "sha256": "4f807995f6d7c05604af493d17f9a0de67706928e74dbc3001a702e465e01703",
+        "bytes": 451370,
+        "mode": "0o640"
+      },
+      {
+        "path": "frontend/app/components/NotificationsPanel.tsx",
+        "sha256": "63350525b4786ae70a8da39fc63bd7467424ef570e4797771b0bdcc744bf9414",
+        "bytes": 18705,
+        "mode": "0o644"
+      },
+      {
+        "path": "frontend/app/dashboard/wallet/components/WithdrawModal.tsx",
+        "sha256": "4bf37b2f26abeeac4d834aadaf4978a2d0e78f9f509108082f54f267a717a4d5",
+        "bytes": 19217,
+        "mode": "0o644"
+      },
+      {
+        "path": "frontend/app/dashboard/wallet/page.tsx",
+        "sha256": "87b510a00657d7f620a52fabb649863f8d004ec14f119c247d2b88dc86f03e8e",
+        "bytes": 45862,
+        "mode": "0o644"
+      },
+      {
+        "path": "frontend/app/lib/api.ts",
+        "sha256": "0d6632c776d540326d4985297caed071a3b27e7e764a7c54ee1d1eb83860a632",
+        "bytes": 6874,
+        "mode": "0o644"
+      },
+      {
+        "path": "frontend/app/lib/auth-session.ts",
+        "sha256": "73a3900b936174257525d190afe1b3df9d0fcf8855a3e7bba35a930f1fae1742",
+        "bytes": 2231,
+        "mode": "0o644"
+      },
+      {
+        "path": "frontend/app/lib/financial-rejection.ts",
+        "sha256": "ef7d0e22f76a43ca7fd5c97351efbd18812e4554ade122e6094c801abe4fae67",
+        "bytes": 3602,
+        "mode": "0o644"
+      },
+      {
+        "path": "frontend/app/lib/loans-queries.ts",
+        "sha256": "790d506b4b6f9375e34095f375cd3329f2a7826ccd57a55928bf65051267140b",
+        "bytes": 3348,
+        "mode": "0o644"
+      },
+      {
+        "path": "frontend/app/lib/mining-queries.ts",
+        "sha256": "f2295378deab6eb6d8462678a875f69162e89a7cdf6272e909cea2672df3f0b3",
+        "bytes": 5777,
+        "mode": "0o644"
+      },
+      {
+        "path": "frontend/app/providers.tsx",
+        "sha256": "05cd492da766fed1b842e8cfeec007003b89cc2e6679629ed23db670bb234dd5",
+        "bytes": 3210,
+        "mode": "0o644"
+      },
+      {
+        "path": "shared/contracts/generated/index.ts",
+        "sha256": "67035c8b7f599f1b8485d2eec839feeac7cb604248ce28f9df39f7ad33adf261",
+        "bytes": 37770,
+        "mode": "0o644"
+      },
+      {
+        "path": "shared/contracts/generated/types.gen.ts",
+        "sha256": "3e0171e61340369e637ee93eacaf0a26a7d0cd2dff550bfeef02e44f7327b2ea",
+        "bytes": 177945,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/admin/nexi-api-provider-reorder.test.mjs",
+        "sha256": "17ef745ea47319db2fbe8bb9753911b4c2fb1886990a6cb2c98960be1108c20b",
+        "bytes": 37065,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/auth/auth-security.spec.ts",
+        "sha256": "ca8a9a2df541723127026a54aac8e09af4d9b7fe28c3e72953e433450b099822",
+        "bytes": 14115,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/d1/conversion-acceptance-batch.spec.ts",
+        "sha256": "6e0e710505ebe7e2b7e6500f6480283727faf14c07e42d8a1c044e848990d7e0",
+        "bytes": 4586,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/d1/d1-financial-command.gateway.spec.ts",
+        "sha256": "1f1d06c1915c8ae3acbc682da877404777f9db2986698d34f7008437aaad0136",
+        "bytes": 82432,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/d1/deposit-claim-sql.spec.ts",
+        "sha256": "377af785d02220ff5b488014b8dc47f706a4e45e0073f74db3aa73aa0072fbca",
+        "bytes": 6823,
+        "mode": "0o600"
+      },
+      {
+        "path": "tests/backend/d1/financial-posting-bindings.spec.ts",
+        "sha256": "4596a4886aeddeb3c32c997d2fc35379463a96aa8d5b4b65d88fb9f184f5382b",
+        "bytes": 4401,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/d1/margin-orphan-transaction.spec.ts",
+        "sha256": "49bdb99d25f239509953456877a82125adb9c6cba507afd6de103314a4486028",
+        "bytes": 21340,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/gate2/binary-configuration.gateway.spec.ts",
+        "sha256": "b6c645722e0fdadc814eddf7455dc55213494964e9cf10ac34c4d248c1872cec",
+        "bytes": 4437,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/gate2/binary-global-initialization.spec.ts",
+        "sha256": "e075fd8155c90bf5fd817e79bce85156bdc9ebae752d338cf99a8accf6d097e6",
+        "bytes": 17675,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/gate2/financial-operations.service.spec.ts",
+        "sha256": "4582351666377713f2f21347ffffec7b040958d701fa8fcba0b507a568192f24",
+        "bytes": 14386,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/jobs/local-async-runtime.spec.ts",
+        "sha256": "2a5d85b4ead51657a6ba6c6a5942a4a3c4f7bae2231315fc7429f3fa7b0b615a",
+        "bytes": 11586,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/backend/jobs/local-queue.consumer.spec.ts",
+        "sha256": "37c74bbf5c1825efe997257f41b3d07ecf00b4907b5c57e755c263fb8ebe8c1e",
+        "bytes": 5150,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts",
+        "sha256": "bc1288276920f4b5bee131daf9229779960f87c639199d84139145ed34a33b6e",
+        "bytes": 84135,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/integration/backend/integration/c3-financial-causality.http.spec.ts",
+        "sha256": "0bb9cc8ecd0913ad8a194035a46066ab45738ef9a434fab6bd14151f79e7416d",
+        "bytes": 10449,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/integration/backend/integration/public-financial.http.spec.ts",
+        "sha256": "8fc015ad1907e7586f7f1379d223e49552c1aea5b475cef928e65dad80acd89e",
+        "bytes": 6674,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/inventory.json",
+        "sha256": "5a7bedb1cefd24c09663ef8eeb1ca02379a927d5b229b7fee02808db0d407a17",
+        "bytes": 1045648,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/public/code-to-code-closure-source.test.mjs",
+        "sha256": "91bb88f6dfeb6090e4bd819be253342082a06d976c4088335b023202b1377d0f",
+        "bytes": 13620,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/public/financial-rejection.test.mjs",
+        "sha256": "61ce03ee37de07058c035e9bdf830c42b8e23da8f86f7f3c5f5418c8c73f676c",
+        "bytes": 1454,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/public/lib/auth-session.test.mjs",
+        "sha256": "e9f504725fbf3a725c8ac3e4e98398ccc35692ecf6d26c3ab243732bccd00276",
+        "bytes": 6008,
+        "mode": "0o644"
+      },
+      {
+        "path": "tests/public/public-session-refresh.test.mjs",
+        "sha256": "d1233db0327f6784d615bef5f0710e12c67bd2645b87d6f4bd5deef3ece27098",
+        "bytes": 10966,
+        "mode": "0o644"
+      }
+    ],
+    "native_context_id": "sxc_TQ5KKBV5",
+    "native_context_intake_revision": 5,
+    "source_packages_latest": [
+      "Withdrawal locked-reserve sufficiency; reviewed fee DTO/service + transactional currency/network/limit/balance fence; original-key replay and uncertain readback; Public security/password/MFA/generation/review refresh; generated contract and regression source.",
+      "Centralized native Jest exclusive partition; original 207-entry inventory, no execution.",
+      "Acceptance authority and tracker 113/15/18/7/20; prior pointers and ten legacy/root deletions preserved."
+    ],
+    "remaining_exact_plan": "tasks/plan.md#exact-continuation-responsibilities-not-authorization-to-execute-during-hold",
+    "test_inventory_sha256": "5a7bedb1cefd24c09663ef8eeb1ca02379a927d5b229b7fee02808db0d407a17",
+    "proof_index_sha256": "09f746c17d314ea824c2adf33a97a4676435b4e904f0159abb1007476a443745",
+    "acceptance_sha256": "27336862ed59984502841164c403f756dea427249e8d3e07b721276a40936136",
+    "limitations": [
+      "Full semantic requirement closure not established; historical conversation exports not exhaustively reread during this hold.",
+      "No application test/build/install/migration/CI/deploy/service/provisioning/financial action or Work delegation during handover.",
+      "Current graph committed-base only.",
+      "Historical criterion wording and prior frontier snapshots preserved; use latest continuation for current paths."
+    ]
+  },
+  "successor_20261203": {
+    "observed_utc": "2026-12-03T10:21:34.741940+00:00",
+    "base_revision": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+    "status": "SOURCE_ONLY_PARTIAL_NOT_CLOSED",
+    "authorization": "**ACTIVE — owner-authorized normal ChatGPT source-only continuation (2026-12-03).** Source, isolated development dependency corrections, source contract generation, regression-source changes and justified organization/evidence reconciliation are authorized. ZERO application tests, typechecks, builds, CI reruns, migrations, deployment, service activation, browser acceptance, provisioning, financial operations, commits/push or Work delegation. Source closure remains incomplete; source changes are not product acceptance.",
+    "source_changes": {
+      "Admin/src/admin/data/nexi-api-provider.ts": {
+        "symbols": [
+          "requestAllPages",
+          "listMessages"
+        ],
+        "sha256": "33b881d438e13224a19e606e6c70aadb89d4caadf0e94a57b25ed11f9b78dd87"
+      },
+      "frontend/app/components/NotificationsPanel.tsx": {
+        "symbols": [
+          "notification pagination",
+          "session generation fencing",
+          "unread count",
+          "mark read"
+        ],
+        "sha256": "e2d643024bde40a9c645c9c8bf4227a98d124ceb4ed5b654f9f06418caef0f4c"
+      },
+      "backend/src/d1/d1-financial-command.gateway.ts": {
+        "symbols": [
+          "findPairedTransferReplay",
+          "findWalletAccountTransferReplay",
+          "pairedTransfer"
+        ],
+        "sha256": "f35c1f856af42a49663ced22b2bd7faaa2170bb70333c78461ed0775b989824f"
+      },
+      "backend/src/financial/financial-operations.service.ts": {
+        "symbols": [
+          "transferBetweenAccounts",
+          "transfer"
+        ],
+        "sha256": "916fc63651e39c88149ba32c3209ebd4457885c6afe7ca1b1bb380a378171501"
+      },
+      "frontend/app/dashboard/wallet/components/DepositModal.tsx": {
+        "symbols": [
+          "restore",
+          "deposit destination read",
+          "recheckUnknownClaim",
+          "submit"
+        ],
+        "sha256": "9a5d3b1f5f944701acfdf3b3edf3161159a0de4c52946a167d401231ef65ffa8"
+      },
+      "frontend/app/dashboard/wallet/components/TransferModal.tsx": {
+        "symbols": [
+          "restore",
+          "recheckUnknownTransfer",
+          "submit"
+        ],
+        "sha256": "00a6d0c05e624f33028d38729aab0f27e744e2f0fb3fab587393342a1c1ca222"
+      },
+      "frontend/app/dashboard/wallet/components/deposit-proof-intent.ts": {
+        "symbols": [
+          "uploadDepositProofObject"
+        ],
+        "sha256": "80e2fb43a18e0d19d70aa512b443fa2459cfeaa87751e8ac8f24f2645381c6ad"
+      }
+    },
+    "regression_sources": {
+      "tests/admin/nexi-api-provider-reorder.test.mjs": "286e0342a14a8313a8f132f9222dd48bedd8c63aa70daa7622d62f18d7d8cade",
+      "tests/public/realtime-auth-contract.test.mjs": "ca31584ed529d8c6b4b76460a5de36739016fb7a5e4728d91e158bbffb1e4183",
+      "tests/public/communications-ui-contract.test.mjs": "e8a2b5c9b6410b192c879725a054f130a258b4a710650dcb6b406379c30c82eb",
+      "tests/backend/gate2/financial-operations.service.spec.ts": "2748ed21f83263f7fa2718416b4b258d7878c09cfed8c35933cda0be4a2a89b8",
+      "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts": "385e992ef4adf8315eb53946d0937b29a71d8157a78eb9bdfbe6c916e2dbee87",
+      "tests/public/code-to-code-closure-source.test.mjs": "4c75222c77f0e023311c542e3f000546d2f42652486675f1429f8aa6448bbeac"
+    },
+    "inventory_counts": {
+      "entries": 207,
+      "affected": 113,
+      "conditional": 94,
+      "changed_test_files": 22,
+      "native_tool_files": 46,
+      "unconditional_skips": 0,
+      "missing": 0
+    },
+    "coordination_archives": [
+      {
+        "path": ".codex/coordination/archive/01a17375-da7d-7c11-8af6-2dc5a06c96e5-20261203T101232Z-superseded.json",
+        "sha256": "2f421a605f14cac28daf1210552f93557b943e6462f551744323f1d2752bf0a1"
+      },
+      {
+        "path": ".codex/coordination/archive/01a17b95-f5ef-7ed1-8730-e6eae27a0323-20261203T101232Z-superseded.json",
+        "sha256": "a5556ad450d7e8bec6d2d8739990ef2769a50e98a006f007256c57796aabbd1b"
+      },
+      {
+        "path": ".codex/coordination/archive/01a18fe6-c4a0-7b83-85d7-85e271a2502a-20261203T101232Z-superseded.json",
+        "sha256": "420fdb2de7c99e9a5b8051c9f664a00781187a32ea6498afc04a2de27d3f06e8"
+      },
+      {
+        "path": ".codex/coordination/archive/CURRENT-20261203T101232Z-superseded.md",
+        "sha256": "6ce0e01d1c240169a391795719b650d9e7232acdf9cfd2df296f85b28f584c4e"
+      }
+    ],
+    "knowledge_graph_receipts": [
+      "intelligence:2938ba92b255f24f7a709c1bf488bae8cbd8468e4bd89c948e1d0dcd1ea31df5",
+      "intelligence:db3a754794fcff234ad1c492ce4829f3e2f6df4d8557f7a0633a7e9e00fbb688",
+      "intelligence:be450fc828ad42710d07d3093717a17acdddf5d28494e5ff503c9eb6edc31970",
+      "intelligence:7b904cb742d486f00618daedbf2bc4bef5e47c4a1ebc8c85c00b94acfa518d35"
+    ],
+    "graph_fallback": "Transfer gate returned dataset mismatch; exact committed DEV graph found locally and current owner/callers inspected directly. No candidate graph rebuild.",
+    "remaining": "Plan items 1–7 remain open except exact corrections above. Full 113 semantic closure, consumer proof, dependency advisories and historical equivalence not established. No tests, typechecks, builds or runtime operations.",
+    "native_edit_preimages": "/srv/nexi/engineering-evidence/nexi-continuity-20261203-1654e9a/successor-20261203T101323Z/native-edit-preimages",
+    "source_checks": "13 edited source/regression files AST parsed with 0 syntax diagnostics; git diff --check passed; no application execution"
+  },
+  "source_only_20261203_cumulative": {
+    "observed_utc": "2026-12-03T12:15:18.073514+00:00",
+    "head": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+    "phase": "OWNER_AUTHORIZED_SOURCE_ONLY_UNVERIFIED",
+    "original_context_revision": 10,
+    "source_sha256": {
+      "backend/src/financial/financial-operations.service.ts": "402edafffddae894d5a9bf7df0d6827d8f566eaea5d7e56cf7ffaf1a0df06002",
+      "backend/src/d1/d1-financial-command.gateway.ts": "72bf14137047c5775bea2b952f7ae2a796d1cf3f63a45a63c565d55b028d894d",
+      "backend/src/jobs/local-queue.consumer.ts": "3a6b324f46cc864c888a05405c163992db218bd77aa87c282718d999d693c516",
+      "backend/src/jobs/local-async-runtime.service.ts": "7610948bbae4d6d3e47ad36eb2f0c05c2733214847c2151c455f9d36242b9d6a",
+      "frontend/app/dashboard/spot/SpotPageClient.tsx": "cfbf280e41bb67495a3b80cbcab9836cd53b99935c26f6cf11f2dbcbcd5044b6",
+      "frontend/app/dashboard/wallet/page.tsx": "6c8bf938045634efe669f4420296f7b7273515fbab13bd891a31a0b86ee45007",
+      "frontend/app/dashboard/binary/BinaryPageClient.tsx": "9c9eaa3920e0cf9a7b87aeda6972f588b54a2b5f334c3e66e15fbbec01faf4da"
+    },
+    "completing_packages": {
+      "A_transfer_original_code_replay": "SOURCE_CORRECTION_PRESENT_RECIPIENT_ID_OR_CODE_EXCLUSIVE_REGRESSION_UNEXECUTED",
+      "A_admin_financial_correction_required_projections": "SOURCE_CORRECTION_PRESENT_TRANSACTION_LOCAL_GUARDS_UNEXECUTED",
+      "B_spot_depth_recent_trades": "SOURCE_CORRECTION_PRESENT_RENDERED_UI_UNTESTED",
+      "B_wallet_absent_account_and_header": "SOURCE_CORRECTION_PRESENT_RENDERED_UI_UNTESTED",
+      "B_options_result_state": "SOURCE_CORRECTION_PRESENT_RENDERED_UI_UNTESTED",
+      "A_B_admin_adjustment_customer_outbox": "SOURCE_CORRECTION_PRESENT_DELIVERY_UNTESTED",
+      "C_30_original_mobile_findings": "INDIVIDUALLY_RECONCILED_10_SOURCE_PRESENT_3_INTENTIONAL_UX_17_UNQUALIFIED",
+      "C_20_historical_records": "INDIVIDUALLY_RECONCILED_NO_ACCEPTANCE",
+      "D_test_and_proof_reuse": "RECALCULATED_207_ENTRIES_113_AFFECTED_94_CONDITIONAL_24_CHANGED_TESTS"
+    },
+    "remaining_product_source": "All J01-J18 and 113 criterion full causal source disposition not certified. Prior FC/FI/P/R/S/D packages overlap; no historical financial transactions repeated.",
+    "next_consequential_causal_checks": [
+      "Original Admin credit audit/Activity readback and consumer types",
+      "Options global/pair precedence, Admin Ongoing and natural settlement readback",
+      "Spot partial fills and Margin financial closure",
+      "Mining entitlement/accrual and Loans collateral/repayment",
+      "New and returning SIWE, KYC/private attachments and Admin protected routes",
+      "Market provider recovery and Mobile actual visual acceptance deferred",
+      "R07 applicable moderate glob/minimatch locked transitive security advisories"
+    ],
+    "verification_boundary": "ZERO app tests, typechecks, builds, CI, migrations, service activation, auth browser, financial state, commits or push; AST-only zero diagnostics and git diff --check only."
+  },
+  "continuation_after_r11_source_packages": {
+    "base_head": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+    "source_phase": "SOURCE_CORRECTIONS_PRESENT_UNTESTED",
+    "A_options_natural_expiry": "MarketQuoteSnapshot earliest-after-expiry within configured window and sequence; historical snapshot retention and complete lifecycle still pending",
+    "D_transfers_contract": "Backend one recipient exclusive; controller, OpenAPI and generated type updated; regeneration parity unverified",
+    "B_admin_roles": "seven protected handlers and disabled read-only Admin UI source inspected; indirect enforcement not yet proven",
+    "B_kyc": "private missing evidence read no longer creates parent directory; regression source pending",
+    "current_113": "NOT_TESTED",
+    "not_authorized": [
+      "application tests",
+      "typechecks",
+      "builds",
+      "CI",
+      "browser",
+      "migrations",
+      "deploy",
+      "services",
+      "financial actions",
+      "commits",
+      "pushes",
+      "Work"
+    ],
+    "A_options_retention": "Existing quote retention excludes expiry-window MarketQuoteSnapshot evidence referenced by pending positions; source only; performance and outage verification pending",
+    "B_mining_admin": "Admin Users shows existing authoritative mining subscription rows for selected customer separate from unavailable product access flags; historical 10 USDT mismatch still needs identity receipts; optional validated userId scoped Admin API avoids global subscription scans on selected customer",
+    "source_check": "TS syntax-only 11 files, generated contract + reviewedFee manifest comparisons, OpenAPI JSON parse, Git whitespace; no application test/build",
+    "coordinated_static_integration_review": {
+      "mode": "SOURCE_ONLY_NOT_ACCEPTED",
+      "ts_js_ast_sources_parsed": 58,
+      "parse_diagnostics": 0,
+      "checks": [
+        "git diff --check",
+        "JSON syntax",
+        "transfer ApiBody/OpenAPI/generated union",
+        "reviewedFee schema",
+        "seven Admin permission decorators",
+        "Options earliest expiry + retention",
+        "KYC readonly lookup",
+        "Admin Mining subscription authority",
+        "113 candidate statuses unchanged"
+      ],
+      "outcome": "STATIC_CHECKS_PASS; 0 tests/typechecks/builds/CI",
+      "R04": "binary scheduler owner-token lease+renew visible in source; runtime unverified",
+      "R07": "inherited parent compatibility and glob/minimatch advisory unresolved; no dependency mutation",
+      "native_sqlite_abi": "historical receipt only; loading/runtime not executed",
+      "relocated_runner_fixtures": "historical receipt/provenance only; discovery equivalence not executed",
+      "requirements": "113 current NOT_TESTED, J01-J18 source completion incomplete"
+    }
+  },
+  "continuation_after_r12_source_packages": {
+    "base_head": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+    "phase": "SOURCE_CORRECTIONS_APPLIED_UNTESTED",
+    "A_options": {
+      "producer": "backend/src/binary/binary.service.ts; backend/src/d1/d1-financial-command.gateway.ts",
+      "consumers": "Admin/src/routes/binary.tsx; Admin/src/admin/data/nexi-api-provider.ts; frontend/app/dashboard/binary/BinaryPageClient.tsx; Public Wallet/Activity; Admin Operator Alerts",
+      "corrected": [
+        "earliest approved expiry quote within bounded historical snapshots",
+        "accepted original position terms and economic payout revalidated by gateway",
+        "pair/asset and immutable expiry snapshot evidence required",
+        "correct CALL/PUT WIN/LOSS outcome from authentic prices",
+        "SQLite account settlement CAS includes accepted keys/version/stake",
+        "SQL pair-scoped MarketQuoteSnapshot immutable quote/candle timestamps and sequence evidence verified again at economic gateway",
+        "valid natural price-derived outcome and previously accepted quote asset independently rechecked before settlement"
+      ],
+      "not_yet_proven": [
+        "historical 1USDT exact receipt",
+        "Admin Ongoing alert materialization",
+        "Wallet/Activity/Public/Admin history render/readback",
+        "expiry snapshot high-volume bounds",
+        "runtime behavior",
+        "provider snapshot bound of first 256 observations under high-volume market",
+        "full outage and ledger-to-rendered Admin/Public same-record reconciliation"
+      ],
+      "disposition": "SOURCE_CORRECTED_VERIFICATION_REQUIRED"
+    },
+    "B_mining": {
+      "producer": "backend/src/mining/mining.service.ts; backend/src/d1/d1-financial-command.gateway.ts",
+      "consumers": "frontend/app/dashboard/mining/page.tsx; Admin/src/routes/users.tsx; Admin/src/routes/mining.tsx",
+      "corrected": [
+        "same-day replay requires actual accrual checkpoint",
+        "checkpoint links MiningRewardAccrual to LedgerPosting and Activity",
+        "missing posting is exposed as inconsistency not paid",
+        "native daily checkpoint requires matching MINING_REWARD LedgerPosting and completed Activity readback",
+        "rewardCount now counts only accruals linked to LedgerPosting and completed Activity, not orphaned accrual rows"
+      ],
+      "not_yet_proven": [
+        "historical 10USDT actor/receipt and NO access mismatch",
+        "old missing plan snapshots original daily rates",
+        "all daily yield lifecycle and overdue recovery",
+        "historical accounting may contain missing receipt links and will fail closed pending recovery"
+      ],
+      "disposition": "SOURCE_CORRECTED_HISTORICAL_RECEIPT_UNRESOLVED"
+    },
+    "additional_source_reconciliation": {
+      "Spot_Margin": "SAME_ATOMIC_SPOT_FILL margin CAS, events and Outbox present; 2x historical readback verification-only",
+      "Convert": "SOURCE_CORRECTED identical concurrent acceptance can recover accepted original quote; original 0.00001 BTC receipt still needs authorized readback"
+    },
+    "current_acceptance": "All 113 NOT_TESTED; no test/discovery/typecheck/build/financial operation",
+    "proof_boundary": [
+      "no tests",
+      "no typechecks",
+      "no builds",
+      "no CI",
+      "no browser",
+      "no migrations",
+      "no services",
+      "no financial operations",
+      "no commits/pushes",
+      "no Work/Codex"
+    ],
+    "source_files_recent": [
+      "backend/src/binary/binary.service.ts",
+      "backend/src/d1/d1-financial-command.gateway.ts",
+      "backend/src/mining/mining.service.ts",
+      "backend/src/financial/financial-operations.service.ts"
+    ],
+    "A_loans": {
+      "producer": "backend/src/loans/loans.service.ts; backend/src/d1/d1-financial-command.gateway.ts",
+      "consumers": "frontend/app/dashboard/loans/page.tsx; Admin loans review",
+      "source_correction": "atomic duplicate INSERT OR IGNORE now reports same original application as replayed, changed plan/amount/term/collateral already rejected",
+      "historical_disposition": "eligibility/collateral exact actor/plan readback still verification-only"
+    },
+    "remaining_source": "Complete all 18 journey causal producer/consumer/financial readbacks and seven overlays; 113 current NOT_TESTED, 20 historical and 30 original mobile findings not accepted; R04/R07/native-ABI/test-discovery not runtime proven",
+    "static_review": "Source only: 62 dirty JS/TS parsed with 0 diagnostics; DAG JSON, SQLite schema contract and git whitespace passed; after final additional loan/mining edits syntax recheck required. No application tests or discovery."
+  },
+  "continuation_after_r13_source_packages": {
+    "utc": "2026-12-03T14:03:31.396600+00:00",
+    "base_head": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+    "boundary": "SOURCE_EDITS_AND_STATIC_PARSING_ONLY_NO_TESTS_OR_BUILDS",
+    "Options_delayed_notifications": {
+      "producer": "backend/src/d1/d1-financial-command.gateway.ts: markBinarySettlementDelayed emits BINARY_SETTLEMENT_DELAYED",
+      "consumer": [
+        "backend/src/jobs/local-queue.consumer.ts",
+        "backend/src/jobs/local-async-runtime.service.ts",
+        "backend/src/communications/admin-operator-alerts.service.ts",
+        "Admin Binary Ongoing",
+        "Public notification"
+      ],
+      "correction": "durable delayed event routes to Admin operator alert and Ongoing refresh plus customer notice; idempotent Outbox event remains immutable; never implies LOSS",
+      "disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "deferred": "queue, REST readback, and authenticated UI acceptance"
+    },
+    "Loan_recovery": {
+      "producer": "backend/src/loans/loans.service.ts applyForLoan",
+      "consumer": "getApplicationByIntent via authenticated /loans application-intent lookup",
+      "correction": "readback accepts valid submission keys of length 1-128 nonblank instead of requiring 8-160 alphanumeric characters",
+      "disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "deferred": "original historical actor collateral/eligibility and authenticated recovery check"
+    },
+    "other_domains": "No new source claims; previous r13 A/B/C/D continuity preserved",
+    "current_113": "NOT_TESTED",
+    "explicitly_forbidden": [
+      "application tests",
+      "typechecks",
+      "builds",
+      "CI",
+      "browser",
+      "migrations",
+      "services",
+      "financial operations",
+      "commits",
+      "pushes",
+      "Work/Codex"
+    ]
   }
 }

@@ -5,10 +5,18 @@ import vm from 'node:vm';
 import axios from 'axios';
 import ts from 'typescript';
 
-function client(adapter) {
+function token(sub, revision = 'original') {
+  return 'header.' + Buffer.from(JSON.stringify({ sub })).toString('base64url') + '.' + revision;
+}
+
+const expired = token('user-a');
+const renewed = token('user-a', 'renewed');
+
+function client(adapter, { locks } = {}) {
   const context = vm.createContext({
     window: { location: { hostname: 'www.nexitrading.app' }, dispatchEvent() {} },
     CustomEvent,
+    ...(locks ? { navigator: { locks } } : {}),
     atob,
     process: { env: { NODE_ENV: 'production' } },
   });
@@ -48,17 +56,17 @@ test('rejected access token refreshes through the cookie and retries the same in
       refreshes++;
       assert.equal(config.withCredentials, true);
       assert.equal(config.headers.get('Authorization'), undefined);
-      return response(config, { access_token: 'renewed' });
+      return response(config, { access_token: renewed });
     }
     attempts.push({ token: config.headers.get('Authorization'), data: config.data });
     if (attempts.length === 1) throw unauthorized(config);
     return response(config, { accepted: true });
   });
-  session.setAuthSession({ access_token: 'expired' });
+  session.setAuthSession({ access_token: expired });
   const result = await api.post('/spot/order', { idempotencyKey: 'intent-1' });
   assert.equal(result.data.accepted, true);
   assert.equal(refreshes, 1);
-  assert.deepEqual(attempts.map((attempt) => attempt.token), ['Bearer expired', 'Bearer renewed']);
+  assert.deepEqual(attempts.map((attempt) => attempt.token), [`Bearer ${expired}`, `Bearer ${renewed}`]);
   assert.equal(attempts[0].data, attempts[1].data);
 });
 
@@ -80,9 +88,9 @@ test('concurrent and late rejected responses share the renewed session', async (
       refreshes++;
       refreshStarted.resolve();
       await new Promise((resolve) => { finishRefresh = resolve; });
-      return response(config, { access_token: 'renewed' });
+      return response(config, { access_token: renewed });
     }
-    if (config.headers.get('Authorization') === 'Bearer expired') {
+    if (config.headers.get('Authorization') === `Bearer ${expired}`) {
       if (config.url === '/late') {
         lateStarted.resolve();
         await new Promise((resolve) => { rejectLate = resolve; });
@@ -91,7 +99,7 @@ test('concurrent and late rejected responses share the renewed session', async (
     }
     return response(config, 'ok');
   });
-  session.setAuthSession({ access_token: 'expired' });
+  session.setAuthSession({ access_token: expired });
   const first = api.get('/first');
   const second = api.get('/second');
   const late = api.get('/late');
@@ -151,7 +159,7 @@ test('failed refresh clears the rejected session and does not replay the protect
     if (config.url !== '/auth/refresh') protectedAttempts++;
     throw unauthorized(config);
   });
-  session.setAuthSession({ access_token: 'expired', user: { id: 'user-1' } });
+  session.setAuthSession({ access_token: expired, user: { id: 'user-1' } });
   await assert.rejects(api.get('/wallet/me'), { status: 401 });
   assert.equal(protectedAttempts, 1);
   assert.equal(session.getAccessToken(), null);
@@ -164,12 +172,12 @@ test('a renewed token rejected again stops after one retry', async () => {
   const { api, session } = client(async (config) => {
     if (config.url === '/auth/refresh') {
       refreshes++;
-      return response(config, { access_token: 'renewed' });
+      return response(config, { access_token: renewed });
     }
     protectedAttempts++;
     throw unauthorized(config);
   });
-  session.setAuthSession({ access_token: 'expired' });
+  session.setAuthSession({ access_token: expired });
   await assert.rejects(api.get('/wallet/me'), { status: 401 });
   assert.equal(protectedAttempts, 2);
   assert.equal(refreshes, 1);
@@ -189,4 +197,77 @@ test('same-principal relogin cancels a delayed protected response', async () => 
   session.setAuthSession({ access_token: token, user: { id: 'user-a' } });
   finish();
   await assert.rejects(request, { code: 'ERR_CANCELED' });
+});
+
+test('a refresh queued behind a browser lock cannot rotate the cookie after a session change', async () => {
+  let calls = 0;
+  const queued = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const locks = { request: async (_name, _options, callback) => {
+    queued.resolve();
+    await release.promise;
+    return callback();
+  } };
+  const { recover, session } = client(async (config) => {
+    calls++;
+    return response(config, { access_token: renewed });
+  }, { locks });
+  session.setAuthSession({ access_token: expired });
+  const pending = recover(`Bearer ${expired}`);
+  await queued.promise;
+  const replacement = token('user-b');
+  session.setAuthSession({ access_token: replacement });
+  release.resolve();
+  assert.equal(await pending, false);
+  assert.equal(calls, 0);
+  assert.equal(session.getAccessToken(), replacement);
+});
+
+test('an unchanged session can rotate its cookie after acquiring the browser lock', async () => {
+  let calls = 0;
+  const { recover, session } = client(async (config) => {
+    calls++;
+    assert.equal(config.url, '/auth/refresh');
+    return response(config, { access_token: renewed });
+  }, { locks: { request: async (_name, _options, callback) => callback() } });
+  session.setAuthSession({ access_token: expired });
+  assert.equal(await recover(`Bearer ${expired}`), true);
+  assert.equal(calls, 1);
+  assert.equal(session.getAccessToken(), renewed);
+});
+
+test('a shared cookie for another principal cannot refresh or replay the original private intent', async () => {
+  let refreshes = 0;
+  let requests = 0;
+  const { api, session } = client(async (config) => {
+    if (config.url === '/auth/refresh') {
+      refreshes++;
+      return response(config, { access_token: token('user-b') });
+    }
+    requests++;
+    throw unauthorized(config);
+  });
+  session.setAuthSession({ access_token: expired, user: { id: 'user-a' } });
+  await assert.rejects(api.post('/wallet/transfer', { idempotencyKey: 'old-intent' }), { status: 401 });
+  assert.equal(requests, 1);
+  assert.equal(refreshes, 1);
+  assert.equal(session.getAccessToken(), null);
+});
+
+
+test('a definitive sensitive-action rejection does not rotate the session or replay the withdrawal', async () => {
+  let refreshes = 0;
+  let attempts = 0;
+  const { api, session } = client(async (config) => {
+    if (config.url === '/auth/refresh') { refreshes++; return response(config, { access_token: renewed }); }
+    attempts++;
+    throw new axios.AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, undefined, {
+      ...response(config, { message: 'Sensitive action confirmation failed' }), status: 401,
+    });
+  });
+  session.setAuthSession({ access_token: expired });
+  await assert.rejects(api.post('/financial/withdrawals', { idempotencyKey: 'withdrawal-intent' }), { status: 401 });
+  assert.equal(attempts, 1);
+  assert.equal(refreshes, 0);
+  assert.equal(session.getAccessToken(), expired);
 });

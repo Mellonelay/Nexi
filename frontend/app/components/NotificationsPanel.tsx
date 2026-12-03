@@ -15,7 +15,7 @@ import { cn } from "../lib/cn";
 import { io } from "socket.io-client";
 import { bindPublicSocketSessionRecovery } from "../lib/socket-session-recovery";
 import api, { apiBaseUrl } from "../lib/api";
-import { getAccessToken, getAccessTokenPrincipalId } from "../lib/auth-session";
+import { getAccessToken, getAccessTokenPrincipalId, getSessionGeneration } from "../lib/auth-session";
 
 type NotificationCategory = "All" | "Trading" | "Wallet" | "Account" | "System";
 
@@ -83,6 +83,8 @@ export function NotificationsPanel({
 }: NotificationsPanelProps) {
   const shouldReduceMotion = useReducedMotion();
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const requestedPagesRef = useRef(1);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [failureMessage, setFailureMessage] = useState(
@@ -94,9 +96,10 @@ export function NotificationsPanel({
   const [principalId, setPrincipalId] = useState<string | null>(() =>
     getAccessTokenPrincipalId(),
   );
+  const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
   const loadRequestRef = useRef(0);
   const countRequestRef = useRef(0);
-  const sessionGenerationRef = useRef(0);
+  const sessionGenerationRef = useRef(getSessionGeneration());
   const openRef = useRef(open);
   const previousPrincipalId = useRef<string | null | undefined>(principalId);
   const readRequestIds = useRef(new Set<string>());
@@ -112,6 +115,7 @@ export function NotificationsPanel({
   const loadUnreadCount = useCallback(async () => {
     const requestId = ++countRequestRef.current;
     const requestPrincipalId = getAccessTokenPrincipalId();
+    const requestGeneration = getSessionGeneration();
     if (!requestPrincipalId) {
       setUnreadCount(null);
       return;
@@ -122,7 +126,8 @@ export function NotificationsPanel({
       );
       if (
         requestId !== countRequestRef.current ||
-        requestPrincipalId !== getAccessTokenPrincipalId()
+        requestPrincipalId !== getAccessTokenPrincipalId() ||
+        requestGeneration !== getSessionGeneration()
       )
         return;
       const count = response.data?.count;
@@ -130,7 +135,8 @@ export function NotificationsPanel({
     } catch {
       if (
         requestId === countRequestRef.current &&
-        requestPrincipalId === getAccessTokenPrincipalId()
+        requestPrincipalId === getAccessTokenPrincipalId() &&
+        requestGeneration === getSessionGeneration()
       ) {
         setUnreadCount(null);
       }
@@ -140,8 +146,14 @@ export function NotificationsPanel({
   const loadNotifications = useCallback(async () => {
     const requestId = ++loadRequestRef.current;
     const requestPrincipalId = getAccessTokenPrincipalId();
+    const requestGeneration = getSessionGeneration();
+    const currentRequest = () =>
+      requestId === loadRequestRef.current &&
+      requestPrincipalId === getAccessTokenPrincipalId() &&
+      requestGeneration === getSessionGeneration();
     if (!requestPrincipalId) {
       setNotifications([]);
+      setHasMore(false);
       setLoading(false);
       setFailed(false);
       return;
@@ -149,18 +161,38 @@ export function NotificationsPanel({
     setLoading(true);
     setFailed(false);
     try {
-      const { data } = await api.get("/communications/notifications", {
-        params: { page: 1, limit: 25 },
-      });
-      if (
-        requestId !== loadRequestRef.current ||
-        requestPrincipalId !== getAccessTokenPrincipalId()
-      )
-        return;
-      if (!Array.isArray(data) && !Array.isArray(data?.notifications)) {
-        throw new Error("Invalid notifications response");
+      const requestedPages = requestedPagesRef.current;
+      const pageSize = 25;
+      const rows: Record<string, unknown>[] = [];
+      const seen = new Set<string>();
+      let lastPageFull = false;
+      let loadedPages = 0;
+      // Re-anchor the loaded window from page one; deduplicate shifted offsets.
+      for (let page = 1; page <= requestedPages; page++) {
+        if (!currentRequest()) return;
+        const { data } = await api.get("/communications/notifications", {
+          params: { page, limit: pageSize },
+        });
+        if (!currentRequest()) return;
+        const items = Array.isArray(data) ? data : data?.notifications;
+        if (!Array.isArray(items)) throw new Error("Invalid notifications response");
+        let added = 0;
+        for (const item of items) {
+          const id = String(item?.id ?? "");
+          if (!id) throw new Error("Invalid notification identity");
+          if (seen.has(id)) continue;
+          seen.add(id);
+          rows.push(item);
+          added++;
+        }
+        loadedPages = page;
+        lastPageFull = items.length === pageSize;
+        if (!lastPageFull) break;
+        if (!added) throw new Error("Notification history changed; retry");
       }
-      const rows = Array.isArray(data) ? data : data.notifications;
+      if (!currentRequest()) return;
+      requestedPagesRef.current = loadedPages;
+      setHasMore(lastPageFull);
       setNotifications(
         rows.map((item: Record<string, unknown>) => {
           const sourceType = String(item.type ?? "SYSTEM");
@@ -185,16 +217,13 @@ export function NotificationsPanel({
         }),
       );
     } catch (error) {
-      if (
-        requestId !== loadRequestRef.current ||
-        requestPrincipalId !== getAccessTokenPrincipalId()
-      )
-        return;
+      if (!currentRequest()) return;
       setNotifications([]);
+      setHasMore(false);
       setFailed(true);
       setFailureMessage(notificationErrorMessage(error));
     } finally {
-      if (requestId === loadRequestRef.current) setLoading(false);
+      if (currentRequest()) setLoading(false);
     }
   }, []);
 
@@ -218,13 +247,17 @@ export function NotificationsPanel({
   useEffect(() => {
     const syncPrincipal = () => {
       const next = getAccessTokenPrincipalId();
-      if (previousPrincipalId.current === next) return;
+      const generation = getSessionGeneration();
+      if (previousPrincipalId.current === next && sessionGenerationRef.current === generation) return;
       previousPrincipalId.current = next;
       setPrincipalId(next);
+      setSessionGeneration(generation);
       loadRequestRef.current += 1;
       countRequestRef.current += 1;
-      sessionGenerationRef.current += 1;
+      sessionGenerationRef.current = generation;
       readRequestIds.current.clear();
+      requestedPagesRef.current = 1;
+      setHasMore(false);
       setNotifications([]);
       setUnreadCount(null);
       setReadErrors({});
@@ -238,7 +271,7 @@ export function NotificationsPanel({
 
   useEffect(() => {
     if (principalId && !openRef.current) void loadUnreadCount();
-  }, [loadUnreadCount, principalId]);
+  }, [loadUnreadCount, principalId, sessionGeneration]);
 
   useEffect(() => {
     if (!open) {
@@ -247,7 +280,7 @@ export function NotificationsPanel({
     }
     void loadNotifications();
     if (principalId) void loadUnreadCount();
-  }, [loadNotifications, loadUnreadCount, open, principalId, retryNonce]);
+  }, [loadNotifications, loadUnreadCount, open, principalId, retryNonce, sessionGeneration]);
 
   useEffect(() => {
     if (!principalId) return;
@@ -275,18 +308,25 @@ export function NotificationsPanel({
       reconnectionDelayMax: 8_000,
     });
     const unbindSocketSession = bindPublicSocketSessionRecovery(socket, principalId);
+    const currentSession = () => getAccessTokenPrincipalId() === principalId && getSessionGeneration() === sessionGeneration;
     const handleConnect = () => {
-      if (getAccessTokenPrincipalId() !== principalId) return;
+      if (!currentSession()) return;
+      window.dispatchEvent(new Event("nexi:wallet-authority-changed"));
       // Close the gap between the first REST read and the socket joining its room.
       void loadUnreadCount();
       if (openRef.current) void loadNotifications();
     };
     const handleEvent = (message: unknown) => {
-      if (getAccessTokenPrincipalId() !== principalId) return;
+      if (!currentSession()) return;
       if (!message || typeof message !== "object") return;
       const event = (message as { event?: unknown }).event;
       if (!event || typeof event !== "object") return;
       const type = String((event as { type?: unknown }).type ?? "");
+      const payload = (event as { payload?: { type?: unknown } }).payload;
+      if (type === "NOTIFICATION_SENT" &&
+          /^(TRANSFER|DEPOSIT|WITHDRAWAL|CONVERSION|BINARY|SPOT|MARGIN|MINING|LOAN|LEDGER|ADMIN_BALANCE)/.test(String(payload?.type ?? ""))) {
+        window.dispatchEvent(new Event("nexi:wallet-authority-changed"));
+      }
       if (type === "NOTIFICATION_SENT" || type === "NOTIFICATION_READ") {
         void loadUnreadCount();
         if (openRef.current) void loadNotifications();
@@ -300,7 +340,7 @@ export function NotificationsPanel({
       socket.off("communications.event", handleEvent);
       socket.disconnect();
     };
-  }, [loadNotifications, loadUnreadCount, principalId]);
+  }, [loadNotifications, loadUnreadCount, principalId, sessionGeneration]);
 
   const markRead = async (id: string) => {
     if (readRequestIds.current.has(id)) return;
@@ -311,6 +351,7 @@ export function NotificationsPanel({
       await api.post(`/communications/notifications/${id}/read`);
       if (
         requestSession !== sessionGenerationRef.current ||
+        requestSession !== getSessionGeneration() ||
         requestPrincipalId !== getAccessTokenPrincipalId()
       )
         return;
@@ -324,6 +365,7 @@ export function NotificationsPanel({
     } catch {
       if (
         requestSession !== sessionGenerationRef.current ||
+        requestSession !== getSessionGeneration() ||
         requestPrincipalId !== getAccessTokenPrincipalId()
       )
         return;
@@ -430,7 +472,9 @@ export function NotificationsPanel({
                   ? "Verify your Ethereum wallet to view notifications."
                   : notifications.length === 0
                     ? "No notifications available."
-                  : `No ${category.toLowerCase()} notifications.`}
+                  : hasMore
+                      ? `No ${category.toLowerCase()} notifications in the loaded history.`
+                      : `No ${category.toLowerCase()} notifications.`}
               </p>
             )}
             {!loading &&
@@ -484,6 +528,18 @@ export function NotificationsPanel({
                   </button>
                 );
               })}
+            {!loading && !failed && hasMore && (
+              <button
+                type="button"
+                className="mx-auto block min-h-11 px-4 text-sm font-semibold text-[#A995FF] hover:underline"
+                onClick={() => {
+                  requestedPagesRef.current += 1;
+                  void loadNotifications();
+                }}
+              >
+                Load older notifications
+              </button>
+            )}
           </div>
 
           {/* Footer */}

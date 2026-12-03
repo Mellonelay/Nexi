@@ -182,6 +182,22 @@ describe("LoanService", () => {
     },
   );
 
+  it('recovers the exact original loan intent for accepted short and opaque application keys', async () => {
+    const d1: any = { getLoanApplication: jest.fn().mockResolvedValue({
+      id: 'existing-loan', userId: 'user-1', status: LoanStatus.PENDING,
+    }) };
+    const service = new LoanService({ isAvailable: () => false } as any, d1);
+    for (const key of ['key-1', 'opaque+loan/key=1']) {
+      await expect(service.getApplicationByIntent('user-1', key))
+        .resolves.toMatchObject({ id: 'existing-loan', userId: 'user-1' });
+    }
+    expect(d1.getLoanApplication).toHaveBeenCalledTimes(2);
+    await expect(service.getApplicationByIntent('user-1', ' '.repeat(3)))
+      .rejects.toThrow('Loan application idempotency key is invalid');
+    await expect(service.getApplicationByIntent('user-1', 'a'.repeat(129)))
+      .rejects.toThrow('Loan application idempotency key is invalid');
+  });
+
   it("requires idempotency for D1 loan rejection", async () => {
     const d1: any = { rejectLoan: jest.fn() };
     const service = new LoanService({ isAvailable: () => false } as any, d1);

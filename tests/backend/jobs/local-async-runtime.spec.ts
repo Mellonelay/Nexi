@@ -108,6 +108,24 @@ describe('Local async NestJS module wiring', () => {
   });
 });
 
+describe('Committed Admin balance adjustment customer notification', () => {
+  const deliver = jest.fn(async () => undefined);
+  const runtime = new LocalAsyncRuntimeService(
+    new ConfigService(), {} as D1WorkerBridgeService,
+    {} as EventOutboxService, {} as WorkflowCommandsService,
+    { sendSystemNotification: deliver } as unknown as CommunicationsService,
+  );
+  beforeEach(() => deliver.mockClear());
+  it.each(['CREDIT', 'DEBIT'] as const)('routes %s from durable outbox to customer Activity notice', async direction => {
+    const event = { type: `ADMIN_BALANCE_ADJUSTMENT_${direction}`, version: 1, idempotencyKey: `admin-adjust:${direction}`, correlationId: `adjust:${direction}`, payload: { userId: 'user-1', scope: 'MAIN', asset: 'USDT', amount: '5000' } };
+    await (runtime as any).notifyCustomerEvent(event);
+    expect(deliver).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'user-1', type: event.type, idempotencyKey: event.idempotencyKey + ':user-1',
+      body: expect.stringContaining(direction === 'CREDIT' ? 'credited in Funding' : 'debited in Funding'),
+    }));
+  });
+});
+
 describe('Durable account-transfer notification selection', () => {
   const event = (payload: Record<string, unknown>) => ({
     type: 'TRANSFER_COMPLETED', version: 1, idempotencyKey: 'event:transfer:one',
@@ -167,8 +185,16 @@ describe('Committed customer financial event notifications', () => {
     ['WITHDRAWAL_SETTLED', {userId:'user-1',amount:'5',asset:'USDT'}, 'Withdrawal completed'],
     ['BINARY_POSITION_OPENED', {userId:'user-1',side:'LONG',pair:'BTCUSDT',stake:'5'}, 'Options position opened'],
     ['BINARY_POSITION_SETTLED', {userId:'user-1',state:'WIN',stake:'5',payout:'9',asset:'USDT'}, 'Options position settled'],
+    ['BINARY_SETTLEMENT_DELAYED', {userId:'user-1',reason:'quote-unavailable'}, 'Options settlement pending'],
     ['SPOT_ORDER_RESERVED', {userId:'user-1',side:'BUY',pair:'BTCUSDT',amount:'1'}, 'Spot order accepted'],
     ['CONVERSION_ACCEPTED', {userId:'user-1',fromAsset:'USDT',toAsset:'BTC',inputAmount:'100',outputAmount:'0.001'}, 'Conversion completed'],
+    ['MINING_REDEEMED', {userId:'user-1',status:'COMPLETED'}, 'Earn allocation redeemed'],
+    ['MINING_CANCELLED', {userId:'user-1',status:'CANCELLED'}, 'Earn allocation cancelled'],
+    ['LOAN_REPAYMENT_POSTED', {userId:'user-1',amount:'5',status:'ACTIVE'}, 'Loan repayment recorded'],
+    ['LOAN_COMPLETED', {userId:'user-1',amount:'5',status:'PAID'}, 'Loan repaid'],
+    ['MARGIN_PENDING_ENTRY_CANCELED', {userId:'user-1'}, 'Margin entry cancelled'],
+    ['MARGIN_PENDING_BORROW_REPAID', {userId:'user-1'}, 'Margin repayment recorded'],
+    ['MARGIN_ORPHAN_BORROW_REPAID', {userId:'user-1'}, 'Margin repayment recorded'],
   ])('%s produces a user-scoped notification', async (type, payload, title) => {
     await (runtime as any).notifyCustomerEvent(event(type, payload));
     expect(sendSystemNotification).toHaveBeenCalledWith(expect.objectContaining({

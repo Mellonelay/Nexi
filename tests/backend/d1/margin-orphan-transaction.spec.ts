@@ -25,25 +25,36 @@ function fixture() {
   db.exec("INSERT INTO \"LedgerAccount\" (\"id\",\"userId\",\"asset\",\"scope\",\"status\",\"available\",\"locked\") VALUES ('account-1','user-1','USDT','MARGIN','ACTIVE','60','0')");
   db.exec("INSERT INTO \"LedgerPosting\" (\"id\",\"accountId\",\"asset\",\"kind\",\"amount\",\"availableDelta\",\"lockedDelta\",\"referenceType\",\"referenceId\",\"idempotencyKey\",\"correlationId\",\"economicGroup\") VALUES ('borrow-1','account-1','USDT','CREDIT','10','10','0','SPOT_MARGIN_BORROW','margin-open-old','margin:borrow:margin-open-old','margin-open-old','isolated-1')");
   db.exec("INSERT INTO \"Gate2SpotOrder\" (\"id\",\"userId\",\"idempotencyKey\",\"status\",\"filled\",\"reservedAmount\",\"reserveScope\") VALUES ('entry-old','user-1','margin:entry:margin-open-old','CANCELED','0','0','MARGIN')");
+  async function executeBatch(statements: D1BridgeBatchStatement[], guardFirstRow = false) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const results = [];
+      for (const [index, statement] of statements.entries()) {
+        const prepared = db.prepare(statement.sql);
+        const params = statement.params ?? [];
+        if (index === 0 && guardFirstRow) {
+          const rows = prepared.all(...params);
+          results.push({ success: true, results: rows, meta: { changes: rows.length } });
+          if (rows.length !== 1) break;
+        } else {
+          const result = prepared.run(...params);
+          results.push({ success: true, results: [], meta: { changes: Number(result.changes) } });
+        }
+      }
+      db.exec("COMMIT");
+      return { results };
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  }
   const bridge = {
     isEnabled: jest.fn().mockReturnValue(true),
     select: jest.fn().mockImplementation(async (sql: string, params: unknown[] = []) => ({
       results: db.prepare(sql).all(...params),
     })),
-    batch: jest.fn().mockImplementation(async (statements: D1BridgeBatchStatement[]) => {
-      db.exec("BEGIN IMMEDIATE");
-      try {
-        const results = statements.map((statement) => {
-          const result = db.prepare(statement.sql).run(...(statement.params ?? []));
-          return { success: true, meta: { changes: Number(result.changes) } };
-        });
-        db.exec("COMMIT");
-        return { results };
-      } catch (error) {
-        db.exec("ROLLBACK");
-        throw error;
-      }
-    }),
+    batch: jest.fn((statements: D1BridgeBatchStatement[]) => executeBatch(statements)),
+    batchGuardedByFirstRow: jest.fn((statements: D1BridgeBatchStatement[]) => executeBatch(statements, true)),
   };
   return { db, bridge, gateway: new D1FinancialCommandGateway(bridge as unknown as D1WorkerBridgeService) };
 }
@@ -112,11 +123,6 @@ describe("D1 orphan Margin borrow repayment — real SQLite transaction", () => 
     try {
       db.exec("INSERT INTO \"SpotMarginAccount\" (\"id\",\"userId\",\"pair\",\"quoteAsset\") VALUES ('isolated-1','user-1','BTCUSDT','USDT')");
       db.exec("UPDATE \"Gate2SpotOrder\" SET \"status\"='OPEN' WHERE \"id\"='entry-old'");
-      let inserted = -1;
-      (bridge.batch as jest.Mock).mockImplementationOnce(async (statements: D1BridgeBatchStatement[]) => {
-        inserted = Number(db.prepare(statements[0].sql).run(...(statements[0].params ?? [])).changes);
-        return { results: statements.map((_, index) => ({ success: true, meta: { changes: index === 0 ? inserted : 0 } })) };
-      });
       const position = await gateway.createMarginPosition({
         positionId: "valid-position-1", accountId: "isolated-1", userId: "user-1",
         direction: "LONG", leverage: 2, collateral: "10", quantity: "0",
@@ -125,7 +131,10 @@ describe("D1 orphan Margin borrow repayment — real SQLite transaction", () => 
         entryOrderId: "entry-old", pair: "BTCUSDT", positionAsset: "BTC",
         activityId: "valid-activity-1", positionEventId: "valid-event-1",
       });
-      expect(inserted).toBe(1);
+      expect(bridge.batchGuardedByFirstRow).toHaveBeenCalledTimes(1);
+      for (const table of ["SpotMarginPositionEvent", "SpotMarginActivity", "Activity", "EventOutbox"]) {
+        expect(db.prepare('SELECT count(*) AS n FROM "' + table + '"').get().n).toBe(1);
+      }
       expect(position).toMatchObject({ id: "valid-position-1", status: "PENDING" });
     } finally { db.close(); }
   });
@@ -147,7 +156,7 @@ describe("D1 orphan Margin borrow repayment — real SQLite transaction", () => 
       const replay = await gateway.createMarginPosition({ ...command, positionId: "retry-position-id", activityId: "retry-activity-id", positionEventId: "retry-event-id" });
       expect(replay.id).toBe(created.id);
       await expect(gateway.createMarginPosition({ ...command, collateral: "11" })).rejects.toThrow("idempotency key was reused");
-      expect(bridge.batch).toHaveBeenCalledTimes(1);
+      expect(bridge.batchGuardedByFirstRow).toHaveBeenCalledTimes(1);
       expect(db.prepare('SELECT count(*) AS n FROM "SpotMarginPosition"').get().n).toBe(1);
     } finally { db.close(); }
   });
@@ -158,11 +167,6 @@ describe("D1 orphan Margin borrow repayment — real SQLite transaction", () => 
       await gateway.repayUnmatchedMarginBorrow("user-1", openingKey);
       // Even if a stale worker tries to re-open the order, completed repayment wins.
       db.exec("UPDATE \"Gate2SpotOrder\" SET \"status\"='OPEN' WHERE \"id\"='entry-old'");
-      let inserted = -1;
-      (bridge.batch as jest.Mock).mockImplementationOnce(async (statements: D1BridgeBatchStatement[]) => {
-        inserted = Number(db.prepare(statements[0].sql).run(...(statements[0].params ?? [])).changes);
-        return { results: statements.map((_, index) => ({ success: true, meta: { changes: index === 0 ? inserted : 0 } })) };
-      });
       await expect(gateway.createMarginPosition({
         positionId: "late-position-1", accountId: "isolated-1", userId: "user-1",
         direction: "LONG", leverage: 2, collateral: "10", quantity: "0",
@@ -171,7 +175,8 @@ describe("D1 orphan Margin borrow repayment — real SQLite transaction", () => 
         entryOrderId: "entry-old", pair: "BTCUSDT", positionAsset: "BTC",
         activityId: "late-activity-1", positionEventId: "late-event-1",
       })).rejects.toThrow();
-      expect(inserted).toBe(0);
+      expect(bridge.batchGuardedByFirstRow).toHaveBeenCalledTimes(1);
+      expect(db.prepare('SELECT count(*) AS n FROM "SpotMarginPositionEvent"').get().n).toBe(0);
       expect(db.prepare('SELECT count(*) AS n FROM "SpotMarginPosition"').get().n).toBe(0);
     } finally { db.close(); }
   });

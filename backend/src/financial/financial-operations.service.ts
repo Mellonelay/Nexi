@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Gate2ConversionQuoteState, Gate2DepositState, Gate2WithdrawalState, Prisma } from '../prisma/d1-client';
 import { randomUUID } from 'node:crypto';
 import { D1FinancialCommandGateway, type D1MarketPairRow } from '../d1/d1-financial-command.gateway';
@@ -6,7 +6,7 @@ import { LocalDepositProofStore } from './local-deposit-proof.store';
 import { assertNonNegativeDecimal, assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
 
 export interface DepositObservation { userId: string; asset: string; network: string; address: string; txHash: string; amount: string; confirmations: number; requiredConfirmations: number; observationKey: string; provider: 'deterministic-test'; }
-export interface WithdrawalInput { asset: string; network: string; address: string; amount: string; idempotencyKey: string; }
+export interface WithdrawalInput { asset: string; network: string; address: string; amount: string; reviewedFee?: string; idempotencyKey: string; }
 export interface TransferInput { toUserId?: string; toUserCode?: number; asset: string; amount: string; idempotencyKey: string; }
 export interface ConversionQuoteInput { fromAsset: string; toAsset: string; amount: string; quoteKey: string; }
 type ConversionAssets = Pick<ConversionQuoteInput, 'fromAsset' | 'toAsset'>;
@@ -60,13 +60,13 @@ export class FinancialOperationsService {
     if (amount.lt(minimum) || amount.gt(maximum)) throw new BadRequestException('Withdrawal amount is outside configured limits');
   }
 
-  private async configuredWithdrawalFee(asset: string, network: string, amount: ReturnType<typeof assertPositiveDecimal>) {
+  private async configuredWithdrawalTerms(asset: string, network: string, amount: ReturnType<typeof assertPositiveDecimal>) {
     const config = await this.d1.getWalletAssetNetworkConfig(asset, network);
     this.assertWithdrawalCapability(config);
     const minimum = assertPositiveDecimal(String(config.minWithdrawal));
     const maximum = assertPositiveDecimal(String(config.maxWithdrawal));
     this.assertWithdrawalAmountWithinLimits(amount, minimum, maximum);
-    return assertNonNegativeDecimal(String(config.withdrawalFee));
+    return { fee: assertNonNegativeDecimal(String(config.withdrawalFee)), configuration: { minWithdrawal: String(config.minWithdrawal), maxWithdrawal: String(config.maxWithdrawal), withdrawalFee: String(config.withdrawalFee) } };
   }
 
   async requestWithdrawal(userId: string, input: WithdrawalInput): Promise<any> {
@@ -80,13 +80,17 @@ export class FinancialOperationsService {
       if (String(existing.asset).toUpperCase() !== input.asset.trim().toUpperCase()
         || String(existing.network).toUpperCase() !== input.network.trim().toUpperCase()
         || String(existing.address) !== input.address || !storedAmount.eq(amount)
+        || (input.reviewedFee !== undefined && !storedFee.eq(assertNonNegativeDecimal(input.reviewedFee)))
         || !assertPositiveDecimal(String(existing.reservedAmount)).eq(storedAmount.add(storedFee)))
         throw new BadRequestException('Withdrawal idempotency key was reused with different parameters');
       // The accepted original fee/network terms remain authoritative on replay.
       return { withdrawal: existing, replayed: true, providerLive: false };
     }
-    const fee = await this.configuredWithdrawalFee(input.asset, input.network, amount);
-    return { withdrawal: await this.d1.reserveWithdrawal({ userId, asset: input.asset, network: input.network, address: input.address, amount: amount.toString(), fee: fee.toString(), reservedAmount: amount.add(fee).toString(), requestKey: input.idempotencyKey, reserveKey: `gate2:withdrawal:reserve:${input.idempotencyKey}`, providerState: 'DETERMINISTIC_TEST_NON_LIVE' }), replayed: false, providerLive: false };
+    const { fee, configuration } = await this.configuredWithdrawalTerms(input.asset, input.network, amount);
+    if (input.reviewedFee !== undefined && !fee.eq(assertNonNegativeDecimal(input.reviewedFee)))
+      throw new ConflictException({ code: 'WITHDRAWAL_TERMS_CHANGED', message: 'Withdrawal fee changed; review the current terms' });
+    const { replayed, ...withdrawal } = await this.d1.reserveWithdrawal({ userId, asset: input.asset, network: input.network, address: input.address, amount: amount.toString(), fee: fee.toString(), reservedAmount: amount.add(fee).toString(), requestKey: input.idempotencyKey, reserveKey: `gate2:withdrawal:reserve:${input.idempotencyKey}`, providerState: 'DETERMINISTIC_TEST_NON_LIVE', configuration });
+    return { withdrawal, replayed: replayed === true, providerLive: false };
   }
 
   async approveWithdrawal(id: string, reason: string, adminId = 'system', idempotencyKey = `approve:${id}`): Promise<any> {
@@ -190,37 +194,48 @@ export class FinancialOperationsService {
     if (!scopes.has(sourceScope) || !scopes.has(destinationScope)) throw new BadRequestException("Wallet account scope is unsupported");
     if (sourceScope === destinationScope) throw new BadRequestException("Wallet transfer accounts must differ");
     const amount = assertPositiveDecimal(input.amount);
-    const [sourceSupported, destinationSupported] = await Promise.all([
-      this.d1.isAssetSupportedForWalletScope(sourceScope, asset),
-      this.d1.isAssetSupportedForWalletScope(destinationScope, asset),
-    ]);
-    if (!sourceSupported || !destinationSupported) throw new BadRequestException("Asset is not supported by both Wallet accounts");
-    const [debit, credit] = await Promise.all([
-      this.d1.getAccountForUser(userId, asset, sourceScope),
-      this.d1.getAccountForUser(userId, asset, destinationScope),
-    ]);
-    const postings = await this.d1.pairedTransfer({
-      debitAccountId: debit.id,
-      creditAccountId: credit.id,
-      asset,
-      amount: amount.toString(),
-      referenceType: "WALLET_ACCOUNT_TRANSFER",
-      referenceId: input.idempotencyKey,
-      idempotencyKey: input.idempotencyKey,
-      correlationId: input.idempotencyKey,
-      economicGroup: input.idempotencyKey,
-      sameUserTransfer: { userId, fromScope: sourceScope, toScope: destinationScope },
-    });
+    const intent = { asset, amount: amount.toString(), sourceScope, destinationScope, idempotencyKey: input.idempotencyKey };
+    let replay = await this.d1.findWalletAccountTransferReplay(userId, intent);
+    let debitAccountId: string;
+    let creditAccountId: string;
+    let postings: Awaited<ReturnType<D1FinancialCommandGateway['pairedTransfer']>>;
+    if (!replay) {
+      const [sourceSupported, destinationSupported] = await Promise.all([
+        this.d1.isAssetSupportedForWalletScope(sourceScope, asset),
+        this.d1.isAssetSupportedForWalletScope(destinationScope, asset),
+      ]);
+      if (!sourceSupported || !destinationSupported) {
+        replay = await this.d1.findWalletAccountTransferReplay(userId, intent);
+        if (!replay) throw new BadRequestException("Asset is not supported by both Wallet accounts");
+      }
+    }
+    if (replay) {
+      ({ debitAccountId, creditAccountId, postings } = replay);
+    } else {
+      const [debit, credit] = await Promise.all([
+        this.d1.getAccountForUser(userId, asset, sourceScope),
+        this.d1.getAccountForUser(userId, asset, destinationScope),
+      ]);
+      debitAccountId = debit.id;
+      creditAccountId = credit.id;
+      postings = await this.d1.pairedTransfer({
+        debitAccountId, creditAccountId, asset, amount: amount.toString(),
+        referenceType: "WALLET_ACCOUNT_TRANSFER", referenceId: input.idempotencyKey,
+        idempotencyKey: input.idempotencyKey, correlationId: input.idempotencyKey,
+        economicGroup: input.idempotencyKey,
+        sameUserTransfer: { userId, fromScope: sourceScope, toScope: destinationScope },
+      });
+    }
     const [sourceBalance, destinationBalance] = await Promise.all([
-      this.d1.getBalance(debit.id),
-      this.d1.getBalance(credit.id),
+      this.d1.getBalance(debitAccountId),
+      this.d1.getBalance(creditAccountId),
     ]);
     const withTotal = (balance: { available: string; locked: string }) => ({
       ...balance,
       total: new Prisma.Decimal(balance.available).plus(balance.locked).toString(),
     });
     return {
-      transfer: { idempotencyKey: input.idempotencyKey, asset, amount: amount.toString(), sourceScope, destinationScope, sourceAccountId: debit.id, destinationAccountId: credit.id },
+      transfer: { idempotencyKey: input.idempotencyKey, asset, amount: amount.toString(), sourceScope, destinationScope, sourceAccountId: debitAccountId, destinationAccountId: creditAccountId },
       balances: { source: withTotal(sourceBalance), destination: withTotal(destinationBalance) },
       postings,
       replayed: postings.replayed,
@@ -229,23 +244,43 @@ export class FinancialOperationsService {
 
   async transfer(userId: string, input: TransferInput) {
     this.assertIdempotencyKey(input.idempotencyKey);
-    const toUserId = input.toUserId?.trim() ?? (input.toUserCode === undefined ? undefined : String((await this.d1.getUserByUserCode(input.toUserCode))?.id ?? ''));
-    if (!toUserId) throw new NotFoundException('Transfer recipient not found');
-    if (userId === toUserId) throw new BadRequestException('Internal transfer accounts must differ');
+    // An intent must have one stable recipient identity. Do not silently
+    // prefer one field and ignore a conflicting recipient supplied by a
+    // caller; Public sends a single recipient code.
+    if ((input.toUserId === undefined) === (input.toUserCode === undefined))
+      throw new BadRequestException('Specify exactly one transfer recipient');
     const amount = assertPositiveDecimal(input.amount);
+    // A committed receipt is immutable. Resolve it before any current
+    // recipient-code lookup or account creation, while verifying the original
+    // actor, recipient and economic parameters against durable identity.
     const existing = await this.d1.getInternalTransfer(input.idempotencyKey);
     if (existing) {
       if (existing.fromUserId !== userId) throw new BadRequestException('Transfer ownership mismatch');
-      if (String(existing.toUserId) !== toUserId || String(existing.asset).toUpperCase() !== input.asset.trim().toUpperCase() || String(existing.amount) !== amount.toString()) throw new BadRequestException('Transfer idempotency key was reused with different parameters');
+      let recipientId = input.toUserId?.trim();
+      if (recipientId === undefined && input.toUserCode !== undefined) {
+        // Verify the submitted code against the original persisted recipient.
+        // A missing/changed code is not evidence of authorization to replay.
+        const recipient = await this.d1.getUserById(String(existing.toUserId));
+        if (recipient && Number(recipient.userCode) === input.toUserCode) {
+          recipientId = String(recipient.id);
+        }
+      }
+      if (!recipientId || recipientId !== String(existing.toUserId) ||
+          String(existing.asset).toUpperCase() !== input.asset.trim().toUpperCase() ||
+          !new Prisma.Decimal(String(existing.amount)).eq(amount))
+        throw new BadRequestException('Transfer idempotency key was reused with different parameters');
       return { transfer: existing, replayed: true };
     }
+    const toUserId = input.toUserId?.trim() ?? (input.toUserCode === undefined ? undefined : String((await this.d1.getUserByUserCode(input.toUserCode))?.id ?? ''));
+    if (!toUserId) throw new NotFoundException('Transfer recipient not found');
+    if (userId === toUserId) throw new BadRequestException('Internal transfer accounts must differ');
     const [from, to] = await Promise.all([this.d1.getUserById(userId), this.d1.getUserById(toUserId)]);
     if (!from || !to) throw new NotFoundException('Transfer user not found');
     const [debit, credit] = await Promise.all([this.d1.getAccountForUser(userId, input.asset), this.d1.getAccountForUser(toUserId, input.asset)]);
     const postings = await this.d1.pairedTransfer({ debitAccountId: debit.id, creditAccountId: credit.id, asset: input.asset, amount: amount.toString(), referenceType: 'GATE2_INTERNAL_TRANSFER', referenceId: input.idempotencyKey, idempotencyKey: input.idempotencyKey, correlationId: input.idempotencyKey, economicGroup: input.idempotencyKey, internalTransfer: { transferId: randomUUID(), fromUserId: userId, toUserId } });
     const transfer = await this.d1.getInternalTransfer(input.idempotencyKey);
     if (!transfer) throw new ServiceUnavailableException('D1 transfer record was not materialized');
-    return { transfer, postings, replayed: false };
+    return { transfer, postings, replayed: postings.replayed };
   }
 
   async createConversionQuote(userId: string, input: ConversionQuoteInput) {
@@ -277,7 +312,31 @@ export class FinancialOperationsService {
     }
     if (String(quote.state) !== Gate2ConversionQuoteState.OPEN) throw new BadRequestException('Conversion quote is not open');
     if (new Date(String(quote.expiresAt)).getTime() <= Date.now()) { await this.d1.expireConversionQuote(quoteId, userId); throw new BadRequestException('Conversion quote expired'); }
-    return { quote: await this.d1.acceptConversion({ quoteId, userId, acceptanceKey, fromAsset: String(quote.fromAsset), toAsset: String(quote.toAsset), inputAmount: String(quote.inputAmount), outputAmount: String(quote.outputAmount) }), replayed: false };
+    try {
+      const accepted = await this.d1.acceptConversion({
+        quoteId, userId, acceptanceKey, fromAsset: String(quote.fromAsset),
+        toAsset: String(quote.toAsset), inputAmount: String(quote.inputAmount),
+        outputAmount: String(quote.outputAmount),
+      });
+      return { quote: accepted, replayed: false };
+    } catch (error) {
+      // Another identical request may have committed its single atomic
+      // debit/credit/Activity/Outbox transaction after our first OPEN read.
+      // Recover the original durable quote, never start a new conversion or
+      // claim a replay for a different actor/key.
+      let committed: any;
+      try { committed = await this.d1.getConversionQuoteById(quoteId); }
+      catch { throw error; }
+      if (committed && String(committed.userId) === userId &&
+          String(committed.state) === Gate2ConversionQuoteState.ACCEPTED &&
+          String(committed.acceptanceKey) === acceptanceKey &&
+          String(committed.fromAsset) === String(quote.fromAsset) &&
+          String(committed.toAsset) === String(quote.toAsset) &&
+          new Prisma.Decimal(String(committed.inputAmount)).eq(new Prisma.Decimal(String(quote.inputAmount))) &&
+          new Prisma.Decimal(String(committed.outputAmount)).eq(new Prisma.Decimal(String(quote.outputAmount))))
+        return { quote: committed, replayed: true };
+      throw error;
+    }
   }
 
   getDepositDestinations() { return this.d1.listDepositDestinations(); }

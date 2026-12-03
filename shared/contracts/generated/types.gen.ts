@@ -933,6 +933,7 @@ export type AssignVipDto = {
 };
 
 export type Gate2WithdrawalDto = {
+    reviewedFee: string;
     asset: string;
     network: string;
     address: string;
@@ -951,12 +952,13 @@ export type WalletAccountTransferDto = {
 };
 
 export type Gate2TransferDto = {
-    toUserId?: string;
-    toUserCode?: number;
     asset: string;
     amount: string;
     idempotencyKey: string;
-};
+} & (
+    | { toUserId: string; toUserCode?: never }
+    | { toUserCode: number; toUserId?: never }
+);
 
 export type Gate2ConversionQuoteDto = {
     fromAsset: string;
@@ -5479,7 +5481,9 @@ export type AdminControllerUpdateLoanPlanResponse = AdminControllerUpdateLoanPla
 export type AdminControllerGetMiningSubscriptionsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        userId?: string;
+    };
     url: '/admin/mining/subscriptions';
 };
 

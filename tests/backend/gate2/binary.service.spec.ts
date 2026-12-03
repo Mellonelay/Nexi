@@ -227,7 +227,7 @@ describe('D1 binary settlement sandbox directive', () => {
       getBinaryPosition: jest.fn().mockResolvedValue({ ...rawPosition, side }),
       getActiveMarketPair: jest.fn().mockResolvedValue({ id: 'pair-1', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' }),
       getMarketPairForSettlement: jest.fn().mockResolvedValue({ id: 'pair-1', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' }),
-      getLiveMarketQuote: jest.fn().mockResolvedValue({ id: 'quote-1', price: quotePrice, provider: 'deterministic-test', source: 'gate2', observedAt: new Date().toISOString(), receivedAt: new Date().toISOString(), sequence: 4, freshnessMs: 2 }),
+      getBinaryExpiryQuote: jest.fn().mockResolvedValue({ id: 'quote-1', price: quotePrice, provider: 'deterministic-test', source: 'gate2', observedAt: new Date().toISOString(), receivedAt: new Date().toISOString(), sequence: 4, freshnessMs: 2 }),
       getBinaryConfiguration: jest.fn().mockResolvedValue(config),
       settleBinaryPositionAtomic: jest.fn().mockResolvedValue({ ...rawPosition, state: 'WIN' }),
     };
@@ -388,7 +388,7 @@ describe('D1 binary settlement sandbox directive', () => {
     d1.getBinaryPosition.mockResolvedValue({ ...rawPosition, fundingProvenance: 'STANDARD', syntheticStake: '0' });
     await service.settlePosition('position-d1-1');
     expect(sandboxScenarios.findBinaryDirective).not.toHaveBeenCalled();
-    expect(d1.getLiveMarketQuote).toHaveBeenCalled();
+    expect(d1.getBinaryExpiryQuote).toHaveBeenCalled();
     expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(expect.objectContaining({ expiryProvider: 'deterministic-test' }));
   });
 

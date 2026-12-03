@@ -72,6 +72,7 @@ describe('financial operations on local SQLite', () => {
       amount: '1', fee: '0.1', reservedAmount: '1.1',
       requestKey: 'reserve-rollback',
       reserveKey: 'ledger:reserve:rollback', providerState: 'PENDING',
+      configuration: { minWithdrawal: '1', maxWithdrawal: '1000', withdrawalFee: '0.1' },
     })).rejects.toThrow();
     expect(await gateway.getBalance('main-1')).toEqual(before);
     expect((await bridge.select('SELECT "id" FROM "Gate2Withdrawal" WHERE "requestKey"=?', ['reserve-rollback'])).results).toHaveLength(0);
@@ -444,6 +445,32 @@ describe('financial operations on local SQLite', () => {
     await expect(bridge.select<{ count: number }>(`SELECT COUNT(*) AS count FROM LedgerPosting`)).resolves.toMatchObject({ results: [{ count: 0 }] });
   });
 
+  it('rolls back both Spot counterparties when one required fill Activity is suppressed', async () => {
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    try {
+      db.prepare("UPDATE LedgerAccount SET available='0',locked='10' WHERE id='main-1'").run();
+      for (const [id, userId, asset, available, locked] of [
+        ['spot-buyer-base','user-1','BTC','0','0'],
+        ['spot-seller-base','user-2','BTC','0','1'],
+        ['spot-seller-quote','user-2','USDT','0','0'],
+      ]) db.prepare("INSERT INTO LedgerAccount (id,userId,asset,scope,status,available,locked,updatedAt) VALUES (?,?,?,'MAIN','ACTIVE',?,?,CURRENT_TIMESTAMP)").run(id,userId,asset,available,locked);
+      const insert = db.prepare("INSERT INTO Gate2SpotOrder (id,userId,pair,baseAsset,quoteAsset,side,type,status,amount,filled,remaining,price,reserveAsset,reserveScope,reservedAmount,feeRate,idempotencyKey,correlationId,createdAt,updatedAt) VALUES (?,?,'BTCUSDT','BTC','USDT',?,'LIMIT','OPEN','1','0','1','10',?,'MAIN',?,'0',?,?,?,CURRENT_TIMESTAMP)");
+      insert.run('buy-order','user-1','BUY','USDT','10','buy-order-key','buy-order-key','2026-01-01T00:00:00.000Z');
+      insert.run('sell-order','user-2','SELL','BTC','1','sell-order-key','sell-order-key','2026-01-02T00:00:00.000Z');
+      db.exec("CREATE TRIGGER suppress_seller_activity BEFORE INSERT ON Activity WHEN NEW.type='GATE2_SPOT_TRADE' AND NEW.userId='user-2' BEGIN SELECT RAISE(IGNORE); END");
+    } finally { db.close(); }
+    const before = await bridge.select("SELECT id,available,locked FROM LedgerAccount ORDER BY id");
+    await expect(gateway.matchSpotOrder({ pair: 'BTCUSDT' })).rejects.toThrow(/NOT NULL constraint failed: LedgerIdempotency.id/);
+    expect((await bridge.select("SELECT id,available,locked FROM LedgerAccount ORDER BY id")).results).toEqual(before.results);
+    expect((await bridge.select("SELECT status,filled,remaining FROM Gate2SpotOrder ORDER BY id")).results)
+      .toEqual([{ status: 'OPEN', filled: '0', remaining: '1' }, { status: 'OPEN', filled: '0', remaining: '1' }]);
+    for (const table of ['Gate2SpotTrade', 'LedgerPosting', 'LedgerIdempotency', 'Activity', 'EventOutbox'])
+      expect((await bridge.select('SELECT id FROM "' + table + '"')).results).toHaveLength(0);
+    const recovery = new Database(join(directory, 'fixture.sqlite'));
+    try { recovery.exec('DROP TRIGGER suppress_seller_activity'); } finally { recovery.close(); }
+    await expect(gateway.matchSpotOrder({ pair: 'BTCUSDT' })).resolves.toMatchObject({ buyerOrderId: 'buy-order', sellerOrderId: 'sell-order' });
+  });
+
   it.each(['BUY', 'SELL'])('prices a matched Spot fill at the resting %s order and publishes atomically', async (restingSide) => {
     const db = new Database(join(directory, 'fixture.sqlite'));
     db.prepare(`UPDATE LedgerAccount SET available='0',locked='10' WHERE id='main-1'`).run();
@@ -616,6 +643,36 @@ describe('financial operations on local SQLite', () => {
     )).resolves.toMatchObject({results:[{count:1}]});
   });
 
+  it('returns one committed receipt for concurrent identical scope transfers', async () => {
+    const input = { sourceScope: 'MAIN', destinationScope: 'BINARY', asset: 'USDT', amount: '1.25', idempotencyKey: 'wallet-transfer-concurrent-001' };
+    const results = await Promise.all([
+      operations.transferBetweenAccounts('user-1', input),
+      operations.transferBetweenAccounts('user-1', input),
+    ]);
+    expect(results.map(result => result.replayed).sort()).toEqual([false, true]);
+    expect(results[0].postings.debitPostingId).toBe(results[1].postings.debitPostingId);
+    expect(results[0].postings.creditPostingId).toBe(results[1].postings.creditPostingId);
+    expect((await bridge.select<{count:number}>('SELECT count(*) AS count FROM "LedgerPosting"')).results[0].count).toBe(2);
+    expect((await bridge.select<{count:number}>('SELECT count(*) AS count FROM "EventOutbox"')).results[0].count).toBe(1);
+  });
+
+  it('replays a committed transfer after asset deactivation without another economic effect', async () => {
+    const input = { sourceScope: 'MAIN', destinationScope: 'BINARY', asset: 'USDT', amount: '1.25', idempotencyKey: 'wallet-transfer-disabled-replay-001' };
+    const first = await operations.transferBetweenAccounts('user-1', input);
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    try { db.prepare('UPDATE "Currency" SET "isActive"=0 WHERE "symbol"=?').run('USDT'); } finally { db.close(); }
+    const replay = await operations.transferBetweenAccounts('user-1', input);
+    expect(replay.replayed).toBe(true);
+    expect(replay.postings.debitPostingId).toBe(first.postings.debitPostingId);
+    expect(replay.postings.creditPostingId).toBe(first.postings.creditPostingId);
+    await expect(operations.transferBetweenAccounts('user-1', { ...input, amount: '2' })).rejects.toThrow('another financial transfer');
+    await expect(operations.transferBetweenAccounts('user-2', input)).rejects.toThrow('another financial transfer');
+    await expect(operations.transferBetweenAccounts('user-1', { ...input, idempotencyKey: 'wallet-transfer-disabled-new-001' })).rejects.toThrow('Asset is not supported');
+    expect((await bridge.select<{count:number}>('SELECT count(*) AS count FROM "LedgerPosting"')).results[0].count).toBe(2);
+    expect((await bridge.select<{count:number}>('SELECT count(*) AS count FROM "Activity"')).results[0].count).toBe(1);
+    expect((await bridge.select<{count:number}>('SELECT count(*) AS count FROM "EventOutbox"')).results[0].count).toBe(1);
+  });
+
   it('rejects unsupported scope assets, cross-user accounts, idempotency collisions, and overdrafts without partial writes', async () => {
     await expect(operations.transferBetweenAccounts('user-1', {
       sourceScope: 'MAIN', destinationScope: 'BINARY', asset: 'BTC', amount: '1',
@@ -654,6 +711,45 @@ describe('financial operations on local SQLite', () => {
     expect(audits.results[0].count).toBe(2);
     expect(activities.results[0].count).toBe(1);
     expect(events.results[0].count).toBe(1);
+  });
+
+  it('rejects a withdrawal configuration change before reserving and preserves accepted fee on replay', async () => {
+    const original = gateway.getWalletAssetNetworkConfig.bind(gateway);
+    jest.spyOn(gateway, 'getWalletAssetNetworkConfig').mockImplementationOnce(async (asset, network) => {
+      const snapshot = await original(asset, network);
+      await bridge.batch([{ sql: 'UPDATE "Currency" SET "withdrawalFee"=? WHERE "symbol"=?', params: ['0.2', 'USDT'] }]);
+      return snapshot;
+    });
+    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', reviewedFee: '0.1', idempotencyKey: 'withdrawal-config-race' };
+    const before = await gateway.getBalance('main-1');
+    await expect(operations.requestWithdrawal('user-1', request)).rejects.toThrow('Withdrawal availability, limits, fee or balance changed');
+    expect(await gateway.getBalance('main-1')).toEqual(before);
+    expect(await gateway.getWithdrawal(request.idempotencyKey)).toBeNull();
+    expect((await bridge.select('SELECT "id" FROM "LedgerPosting" WHERE "idempotencyKey"=?', ['gate2:withdrawal:reserve:' + request.idempotencyKey])).results).toHaveLength(0);
+    const accepted = await operations.requestWithdrawal('user-1', { ...request, reviewedFee: '0.2' });
+    expect(accepted.withdrawal).toMatchObject({ fee: '0.2', reservedAmount: '1.45' });
+    await bridge.batch([{ sql: 'UPDATE "Currency" SET "withdrawalFee"=? WHERE "symbol"=?', params: ['0.3', 'USDT'] }]);
+    expect(await operations.requestWithdrawal('user-1', { ...request, reviewedFee: '0.2' })).toMatchObject({ replayed: true, withdrawal: { fee: '0.2', reservedAmount: '1.45' } });
+  });
+
+  it('does not settle an approved withdrawal when its locked reservation is insufficient', async () => {
+    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', idempotencyKey: 'withdrawal-short-reserve' };
+    const created = await operations.requestWithdrawal('user-1', request);
+    const id = String(created.withdrawal.id);
+    await operations.approveWithdrawal(id, 'reviewed', 'admin-1', 'withdrawal-short-reserve-approve');
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    try {
+      db.prepare('UPDATE LedgerAccount SET locked=? WHERE id=?').run('1.34', 'main-1');
+    } finally { db.close(); }
+    const key = 'gate2:withdrawal:settle:' + id;
+    await expect(gateway.settleWithdrawalAtomic(id, 'deterministic:insufficient-reserve', 'admin-1', 'reviewed'))
+      .rejects.toThrow('Insufficient locked funds for withdrawal settlement');
+    expect(await gateway.getWithdrawalById(id)).toMatchObject({ state: 'APPROVED' });
+    expect((await bridge.select('SELECT available,locked FROM LedgerAccount WHERE id=?', ['main-1'])).results)
+      .toEqual([{ available: '8.65', locked: '1.34' }]);
+    for (const table of ['LedgerPosting', 'LedgerIdempotency', 'LedgerAuditEvent'])
+      expect((await bridge.select('SELECT id FROM "' + table + '" WHERE idempotencyKey=?', [key])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT id FROM EventOutbox WHERE aggregateId=? AND eventType=?', [id, 'WITHDRAWAL_SETTLED'])).results).toHaveLength(0);
   });
 
   it('reserves, approves and settles withdrawals once, and rejects by refunding the reserve', async () => {
@@ -850,6 +946,31 @@ describe('financial operations on local SQLite', () => {
     expect(postings.results).toEqual([{ count: 0 }]);
   });
 
+  it('rolls back a Binary opening when its reserve Activity is suppressed', async () => {
+    await seedReviewedBinaryConfiguration();
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    try {
+      db.exec("CREATE TRIGGER reject_binary_reserve_activity BEFORE INSERT ON Activity WHEN NEW.type='BINARY_RESERVE' BEGIN SELECT RAISE(IGNORE); END");
+    } finally { db.close(); }
+    const key = 'binary-reserve-activity-rollback';
+    const before = await gateway.getBalance('binary-1');
+    await expect(gateway.openBinaryPosition({
+      userId: 'user-1', pair: 'BTCUSDT', asset: 'USDT', side: 'CALL', stake: '1.25',
+      durationSeconds: 60, expiresAt: '2020-01-01T00:01:00.000Z', entryPrice: '60000',
+      entryQuoteId: 'entry-rollback', entryProvider: 'binance', entrySource: 'rest',
+      entryObservedAt: '2020-01-01T00:00:00.000Z', entryReceivedAt: '2020-01-01T00:00:00.010Z',
+      entrySequence: '101', quoteFreshnessMs: 10, configurationVersion: 1,
+      idempotencyKey: key, correlationId: key,
+    })).rejects.toThrow();
+    expect(await gateway.getBalance('binary-1')).toEqual(before);
+    expect(await gateway.getBinaryPositionForIntent('user-1', key)).toBeNull();
+    for (const table of ['LedgerPosting', 'LedgerIdempotency', 'Activity']) {
+      const result = await bridge.select('SELECT id FROM "' + table + '" WHERE idempotencyKey=?', [key]);
+      expect(result.results).toHaveLength(0);
+    }
+    expect((await bridge.select('SELECT id FROM EventOutbox WHERE idempotencyKey=?', ['event:binary:open:' + key])).results).toHaveLength(0);
+  });
+
   it('settles a Binary stake once and publishes a durable settlement event', async () => {
     await seedReviewedBinaryConfiguration();
     const idempotencyKey = 'binary-local-settle-001';
@@ -894,7 +1015,7 @@ describe('financial operations on local SQLite', () => {
     const activities = await bridge.select<{ count: number }>(
       'SELECT count(*) AS count FROM "Activity" WHERE "referenceId"=?', [String(opened.id)],
     );
-    expect(activities.results[0].count).toBe(2);
+    expect(activities.results[0].count).toBe(3);
     const audits = await bridge.select<{ count: number }>(
       'SELECT count(*) AS count FROM "LedgerAuditEvent" WHERE "idempotencyKey" IN (?,?,?)',
       [idempotencyKey, `gate2:binary:settlement:${String(opened.id)}:stake`, `gate2:binary:settlement:${String(opened.id)}:payout`],
@@ -1078,6 +1199,8 @@ describe('financial operations on local SQLite', () => {
     const activities = await bridge.select<{ count: number }>(
       'SELECT count(*) AS count FROM "Activity" WHERE "referenceId"=?', [String(position.id)],
     );
-    expect(activities.results[0].count).toBe(0);
+    expect(activities.results[0].count).toBe(1);
+    expect((await bridge.select('SELECT type FROM Activity WHERE referenceId=?', [String(position.id)])).results)
+      .toEqual([{ type: 'BINARY_RESERVE' }]);
   });
 });

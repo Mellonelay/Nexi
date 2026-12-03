@@ -90,11 +90,35 @@ describe('MiningService', () => {
     const d1: any = {
       getMiningSubscription: jest.fn().mockResolvedValue({ id: 'subscription-1', userId: 'user-1', status: 'ACTIVE', endDate: null, lastRewardPaid: new Date().toISOString() }),
       accrueMiningReward: jest.fn(),
+      getMiningAccrualCheckpoint: jest.fn().mockResolvedValue({
+        subscriptionId: 'subscription-1', day: new Date().toISOString().slice(0, 10),
+        rewardCount: 1, alreadyRewarded: true,
+      }),
     };
     const service = new MiningService(redis, d1);
     await expect(service.accrue('subscription-1')).resolves.toMatchObject({ id: 'subscription-1', replayed: true });
+    expect(d1.getMiningAccrualCheckpoint).toHaveBeenCalledWith('subscription-1');
     expect(d1.accrueMiningReward).not.toHaveBeenCalled();
     expect(redis.publish).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unbacked mining reward watermark rather than reporting a false replay', async () => {
+    const d1: any = {
+      getMiningSubscription: jest.fn().mockResolvedValue({
+        id: 'subscription-1', userId: 'user-1', status: 'ACTIVE',
+        endDate: null, lastRewardPaid: new Date().toISOString(),
+      }),
+      getMiningAccrualCheckpoint: jest.fn().mockResolvedValue({
+        subscriptionId: 'subscription-1', rewardCount: 0,
+        day: new Date().toISOString().slice(0, 10), alreadyRewarded: false,
+      }),
+      accrueMiningReward: jest.fn(),
+    };
+    const service = new MiningService({ isAvailable: () => false } as any, d1);
+    await expect(service.accrue('subscription-1')).rejects.toThrow(
+      'Mining reward watermark has no durable daily accrual receipt',
+    );
+    expect(d1.accrueMiningReward).not.toHaveBeenCalled();
   });
 
   it('uses the D1 scheduler query and D1 admin listing', async () => {

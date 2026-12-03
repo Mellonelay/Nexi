@@ -31,6 +31,9 @@ describe("Binary global policy initialization", () => {
         id TEXT PRIMARY KEY, adminId TEXT NOT NULL, action TEXT NOT NULL,
         target TEXT, details TEXT, createdAt TEXT NOT NULL
       );
+      CREATE TABLE LedgerIdempotency (
+        id TEXT NOT NULL PRIMARY KEY, idempotencyKey TEXT NOT NULL UNIQUE, operation TEXT NOT NULL
+      );
       CREATE TABLE EventOutbox (
         id TEXT PRIMARY KEY, idempotencyKey TEXT NOT NULL UNIQUE,
         aggregateType TEXT NOT NULL, aggregateId TEXT NOT NULL, eventType TEXT NOT NULL,
@@ -122,6 +125,17 @@ describe("Binary global policy initialization", () => {
     };
   }
 
+  it("rolls back global policy and its projections if one materialized row is ignored", async () => {
+    db.exec("CREATE TRIGGER reject_one_term BEFORE INSERT ON Gate2BinaryConfiguration WHEN NEW.version=2 AND NEW.pair='ASSET001USDT' AND NEW.durationSeconds=60 BEGIN SELECT RAISE(IGNORE); END");
+    const count = (table: string) => (db.prepare("SELECT COUNT(*) AS count FROM " + table).get() as { count: number }).count;
+    const before = count("Gate2BinaryConfiguration");
+    await expect(gateway.updateBinaryGlobalConfiguration(command("global-partial-rollback"))).rejects.toThrow();
+    expect(count("Gate2BinaryConfiguration")).toBe(before);
+    expect(count("SystemConfig")).toBe(0);
+    expect(count("AdminAuditLog")).toBe(0);
+    expect(count("EventOutbox")).toBe(0);
+  });
+
   it("returns an empty operator draft despite conflicting legacy values", async () => {
     await expect(gateway.getBinaryGlobalConfiguration()).resolves.toEqual({
       version: 0,
@@ -150,7 +164,7 @@ describe("Binary global policy initialization", () => {
       }),
     );
     expect(saved.auditId).toEqual(expect.any(String));
-    expect(guardedBatchSizes[0]).toBe(4);
+    expect(guardedBatchSizes[0]).toBe(7);
     await expect(
       gateway.updateBinaryGlobalConfiguration(input),
     ).resolves.toEqual({ ...saved, replayed: true });
@@ -258,7 +272,7 @@ describe("Binary global policy initialization", () => {
     });
     expect(saved.version).toBe(1);
     expect(saved.durations).toHaveLength(6);
-    expect(guardedBatchSizes).toEqual([4]);
+    expect(guardedBatchSizes).toEqual([7]);
     const newest: any = await gateway.getBinaryConfiguration(pairs[0], 480);
     expect(newest).toMatchObject({
       durationSeconds: 480, version: 1, enabled: true, payoutRate: 3,
@@ -333,7 +347,7 @@ describe("Binary global policy initialization", () => {
     db.exec(`CREATE TRIGGER reject_binary_config_outbox BEFORE INSERT ON EventOutbox
       BEGIN SELECT RAISE(ABORT, 'injected outbox failure'); END;`);
     await expect(gateway.updateBinaryGlobalConfiguration(command("global-rollback-bulk"))).rejects.toThrow();
-    expect(guardedBatchSizes).toEqual([4]);
+    expect(guardedBatchSizes).toEqual([7]);
     expect(db.prepare("SELECT COUNT(*) AS n FROM Gate2BinaryConfiguration").get()).toEqual({ n: 53 * durations.length + 3 * durations.length });
     expect(db.prepare("SELECT COUNT(DISTINCT version) AS n FROM Gate2BinaryConfiguration").get()).toEqual({ n: 1 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM AdminAuditLog").get()).toEqual({ n: 0 });

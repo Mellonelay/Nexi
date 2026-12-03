@@ -1,10 +1,24 @@
 // Only present known customer-safe rejection reasons; never raw internal errors.
 export function financialRejectionMessage(
-  kind: 'transfer' | 'spot',
+  kind: 'transfer' | 'spot' | 'withdrawal',
   error: unknown,
 ): string {
   const response = (error as { response?: { status?: number; data?: { message?: unknown } } } | null)?.response;
   const message = response?.data?.message;
+  if (kind === 'withdrawal') {
+    switch (message) {
+      case 'Sensitive action confirmation failed': return 'Security confirmation failed. Check your security password.';
+      case 'MFA token is required':
+      case 'Invalid MFA token': return 'Enter a valid authenticator or recovery code.';
+      case 'MFA confirmation is unavailable': return 'Authenticator confirmation is unavailable. Review Settings → Security.';
+      case 'Insufficient available funds': return 'Insufficient available balance for the withdrawal amount and fee.';
+      case 'withdraw capability is unavailable': return 'This withdrawal asset or network is currently unavailable. Reopen Withdraw to refresh availability.';
+      case 'Withdrawal amount is outside configured limits': return 'The amount is outside the current withdrawal limits. Reopen Withdraw to refresh the limits.';
+    }
+    if (response?.status === 401) return 'Your session could not be verified. Sign in again before retrying.';
+    if (response?.status === 403) return 'This withdrawal is not permitted for your account.';
+    return 'Withdrawal request was rejected. Review the entered details before retrying.';
+  }
   if (response?.status === 401) return 'Your session has expired. Sign in again before retrying.';
   if (response?.status === 403) return 'This action is not permitted for your account.';
   if (message === 'Insufficient available funds') {

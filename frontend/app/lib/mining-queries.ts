@@ -66,6 +66,8 @@ export function miningPositionsQueryOptions(
     },
     enabled: enabled && Boolean(principalId && endpoint),
     staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
 }
@@ -85,6 +87,8 @@ export function miningSummaryQueryOptions(principalId: string | null, enabled: b
     },
     enabled: enabled && Boolean(principalId),
     staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
 }
@@ -102,6 +106,8 @@ export function miningRewardsQueryOptions(principalId: string | null, enabled: b
     },
     enabled: enabled && Boolean(principalId),
     staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
 }

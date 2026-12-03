@@ -592,17 +592,57 @@ test("Admin messages are grouped into recent conversations with unread counts", 
 });
 
 test("Admin message provider fetches bounded API pages through the final partial page", async () => {
-  const source = await readFile(
-    new URL("../../Admin/src/admin/data/nexi-api-provider.ts", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    source,
-    /async listMessages\(signal\?: AbortSignal\): Promise<AdminMessage\[\]>[\s\S]*?for \(let page = 1; ; page \+= 1\)/,
-  );
-  assert.match(source, /\/communications\/admin\/messages\?page=\$\{page\}&limit=100/);
-  assert.match(source, /if \(rows\.length < 100\) return messages/);
-  assert.match(source, /const seenIds = new Set<string>\(\)/);
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => "operator-a",
+  });
+  const paths = [];
+  provider.request = async (path) => {
+    paths.push(path);
+    return paths.length === 1
+      ? Array.from({ length: 100 }, (_, index) => ({ id: String(index) }))
+      : [{ id: "99" }, { id: "100" }, { id: "100" }];
+  };
+  const rows = await provider.listMessages();
+  assert.equal(rows.length, 101);
+  assert.equal(rows.at(-1).id, "100");
+  assert.deepEqual(paths, [
+    "/communications/admin/messages?page=1&limit=100",
+    "/communications/admin/messages?page=2&limit=100",
+  ]);
+});
+
+test("Admin message aggregation rejects an operator change between pages", async () => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  let token = "operator-a";
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => token,
+  });
+  let pages = 0;
+  provider.request = async () => {
+    pages++;
+    if (pages === 2) token = "operator-b";
+    return Array.from({ length: 100 }, (_, index) => ({ id: String(index + pages * 100) }));
+  };
+  await assert.rejects(provider.listMessages(), /principal changed during response consumption/i);
+  assert.equal(pages, 2);
+});
+
+test("Admin pagination rejects a repeated full page instead of returning incomplete data", async () => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => "operator-a",
+  });
+  let pages = 0;
+  provider.request = async () => {
+    pages++;
+    return Array.from({ length: 100 }, (_, index) => ({ id: String(index) }));
+  };
+  await assert.rejects(provider.listMessages(), /pagination did not advance/i);
+  assert.equal(pages, 2);
 });
 
 test("Admin groups routed customer messages under their canonical support conversation", async () => {
@@ -944,6 +984,26 @@ test("market network controls map backend records and send audited visibility in
   assert.equal(payload.enabled, false);
   assert.equal(payload.reason, "Provider maintenance");
   assert.ok(payload.idempotencyKey.length >= 8);
+});
+
+test("Admin never aggregates another operator's page into a notification result", async () => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  let token = "operator-a";
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => token,
+  });
+  let pages = 0;
+  // Exercise the outer pagination fence independently of the individual
+  // request's response fence, using the same private method as the provider.
+  provider.request = async () => {
+    pages++;
+    token = "operator-b";
+    return Array.from({ length: 100 }, (_, index) => ({ id: String(index) }));
+  };
+  await assert.rejects(provider.requestAllPages("/communications/admin/notifications"),
+    /principal changed during response consumption/i);
+  assert.equal(pages, 1);
 });
 
 test("Admin rejects response consumed after principal replacement", async (t) => {

@@ -27,6 +27,7 @@ const RULES: Record<string, Rule> = {
   BINARY_CONFIGURATION_UPDATED: { category: "TRADING", permission: "binary.view", title: "Options duration configuration updated" },
   BINARY_PAIR_AVAILABILITY_UPDATED: { category: "TRADING", permission: "binary.view", title: "Options pair availability updated" },
   BINARY_POSITION_SETTLED: { category: "TRADING", permission: "binary.view", title: "Binary position settled" },
+  BINARY_SETTLEMENT_DELAYED: { category: "TRADING", permission: "binary.view", title: "Options settlement delayed", severity: "HIGH" },
   SPOT_TRADE_EXECUTED: { category: "TRADING", permission: "spot.view", title: "Spot trade executed" },
   MARGIN_POSITION_OPENED: { category: "TRADING", permission: "spot.view", title: "Margin position opened" },
   MARGIN_INTEREST_ACCRUED: { category: "TRADING", permission: "spot.view", title: "Margin interest accrued" },
@@ -37,6 +38,12 @@ const RULES: Record<string, Rule> = {
   LOAN_APPROVED: { category: "PRODUCT", permission: "loans.view", title: "Loan approved" },
   LOAN_REJECTED: { category: "PRODUCT", permission: "loans.view", title: "Loan rejected" },
   LOAN_OVERDUE: { category: "PRODUCT", permission: "loans.view", title: "Loan overdue" },
+  LOAN_REPAYMENT_POSTED: { category: "PRODUCT", permission: "loans.view", title: "Loan repayment recorded" },
+  LOAN_COMPLETED: { category: "PRODUCT", permission: "loans.view", title: "Loan repaid" },
+  MINING_REDEEMED: { category: "PRODUCT", permission: "mining.view", title: "Mining allocation redeemed" },
+  MINING_CANCELLED: { category: "PRODUCT", permission: "mining.view", title: "Mining allocation cancelled" },
+  MARGIN_CLOSED: { category: "TRADING", permission: "spot.view", title: "Margin position closed" },
+  MARGIN_LIQUIDATED: { category: "TRADING", permission: "spot.view", title: "Margin position liquidated", severity: "HIGH" },
   ADMIN_BALANCE_ADJUSTMENT_CREDIT: { category: "SYSTEM", permission: "ledger.view", title: "Ledger credit recorded" },
   ADMIN_BALANCE_ADJUSTMENT_DEBIT: { category: "SYSTEM", permission: "ledger.view", title: "Ledger debit recorded" }
 };
@@ -75,7 +82,7 @@ export class AdminOperatorAlertsService {
       event.eventType === "BINARY_CONFIGURATION_UPDATED" ||
       event.eventType === "BINARY_PAIR_AVAILABILITY_UPDATED");
     if (configurationChanged || rows.some((event) =>
-      event.eventType === "BINARY_POSITION_OPENED" || event.eventType === "BINARY_POSITION_SETTLED")) {
+      event.eventType === "BINARY_POSITION_OPENED" || event.eventType === "BINARY_POSITION_SETTLED" || event.eventType === "BINARY_SETTLEMENT_DELAYED")) {
       this.gateway.notifyBinaryPositionsChanged();
     }
     if (configurationChanged) this.binaryGateway.notifyConfigurationChanged();

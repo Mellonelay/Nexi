@@ -20,8 +20,9 @@ describe('Gate 2 financial operations', () => {
       getUserById: jest.fn().mockImplementation(async (id: string) => ({ id })),
       getAccountForUser: jest.fn().mockImplementation(async (_userId: string, asset: string, scope = 'MAIN') => ({ id: `account-${scope}`, asset, scope })),
       getBalance: jest.fn().mockImplementation(async (accountId: string) => accountId === 'account-MAIN' ? { available: '9.75', locked: '0.5' } : { available: '0.25', locked: '0' }),
+      findWalletAccountTransferReplay: jest.fn().mockResolvedValue(null),
       isAssetSupportedForWalletScope: jest.fn().mockResolvedValue(true),
-      pairedTransfer: jest.fn().mockResolvedValue({ debitPostingId: 'debit-1', creditPostingId: 'credit-1' }),
+      pairedTransfer: jest.fn().mockResolvedValue({ debitPostingId: 'debit-1', creditPostingId: 'credit-1', replayed: false }),
       createConversionQuote: jest.fn().mockImplementation(async (command: any) => ({ id: 'quote-1', ...command })),
       submitDepositClaim: jest.fn().mockResolvedValue({ id: 'claim-1', state: 'PENDING_REVIEW', replayed: true }),
     };
@@ -35,6 +36,12 @@ describe('Gate 2 financial operations', () => {
     expect(result.providerLive).toBe(false);
   });
 
+  it('rejects a changed reviewed withdrawal fee before reservation', async () => {
+    const { d1 } = createD1();
+    await expect(new FinancialOperationsService(d1).requestWithdrawal('user-1', { asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', reviewedFee: '0.1', idempotencyKey: 'withdraw-stale-fee' })).rejects.toThrow('Withdrawal fee changed');
+    expect(d1.reserveWithdrawal).not.toHaveBeenCalled();
+  });
+
   it('rejects changed withdrawal parameters under an existing idempotency key', async () => {
     const { d1, withdrawal } = createD1();
     d1.getWithdrawal.mockResolvedValue(withdrawal);
@@ -46,6 +53,32 @@ describe('Gate 2 financial operations', () => {
     const result = await new FinancialOperationsService(d1).createConversionQuote('user-1', { fromAsset: 'USDT', toAsset: 'BTC', amount: '10', quoteKey: 'quote-key-1' });
     expect(result.replayed).toBe(false);
     expect(d1.createConversionQuote).toHaveBeenCalledWith(expect.objectContaining({ inputAmount: '10', rate: '0.000025', outputAmount: '0.00025', source: 'gate2.conversion.rate.USDT.BTC', quoteKey: 'quote-key-1' }));
+  });
+
+  it('recovers a concurrent identical conversion from the same immutable accepted quote', async () => {
+    const { d1 } = createD1();
+    const original = { id: 'quote-1', userId: 'user-1', state: 'OPEN', acceptanceKey: null,
+      fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1' };
+    const accepted = { ...original, state: 'ACCEPTED', acceptanceKey: 'accept-key-1' };
+    d1.getConversionQuoteById = jest.fn()
+      .mockResolvedValueOnce(original)
+      .mockResolvedValueOnce(accepted);
+    d1.acceptConversion = jest.fn().mockRejectedValue(new Error('concurrent quote acceptance'));
+    await expect(new FinancialOperationsService(d1).acceptConversion('user-1', 'quote-1', 'accept-key-1'))
+      .resolves.toEqual({ quote: accepted, replayed: true });
+    expect(d1.acceptConversion).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects concurrent conversion replays with a different accepted key', async () => {
+    const { d1 } = createD1();
+    const original = { id: 'quote-1', userId: 'user-1', state: 'OPEN', acceptanceKey: null,
+      fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1' };
+    d1.getConversionQuoteById = jest.fn()
+      .mockResolvedValueOnce(original)
+      .mockResolvedValueOnce({ ...original, state: 'ACCEPTED', acceptanceKey: 'other-key-1' });
+    d1.acceptConversion = jest.fn().mockRejectedValue(new Error('concurrent quote acceptance'));
+    await expect(new FinancialOperationsService(d1).acceptConversion('user-1', 'quote-1', 'accept-key-1'))
+      .rejects.toThrow('concurrent quote acceptance');
   });
 
   it('lists configured conversion routes without requiring a live frontend market ticker or writing quotes', async () => {
@@ -140,6 +173,19 @@ describe('Gate 2 financial operations', () => {
     expect(result).toMatchObject({ transfer: { sourceScope: 'MAIN', destinationScope: 'SPOT' }, balances: { source: { available: '9.75', locked: '0.5', total: '10.25' }, destination: { available: '0.25', locked: '0', total: '0.25' } }, postings: { debitPostingId: 'debit-1', creditPostingId: 'credit-1' } });
   });
 
+  it('recovers a committed scope transfer without checking current eligibility or provisioning accounts', async () => {
+    const { d1 } = createD1();
+    d1.findWalletAccountTransferReplay.mockResolvedValue({ debitAccountId: 'account-MAIN', creditAccountId: 'account-SPOT', postings: { debitPostingId: 'debit-1', creditPostingId: 'credit-1', replayed: true } });
+    d1.isAssetSupportedForWalletScope.mockResolvedValue(false);
+    const result = await new FinancialOperationsService(d1).transferBetweenAccounts('user-1', {
+      sourceScope: 'MAIN', destinationScope: 'SPOT', asset: 'BTC', amount: '0.25', idempotencyKey: 'wallet-transfer-001',
+    });
+    expect(result.replayed).toBe(true);
+    expect(d1.isAssetSupportedForWalletScope).not.toHaveBeenCalled();
+    expect(d1.getAccountForUser).not.toHaveBeenCalled();
+    expect(d1.pairedTransfer).not.toHaveBeenCalled();
+  });
+
   it('rejects unsupported destination assets before opening or debiting accounts', async () => {
     const { d1 } = createD1();
     d1.isAssetSupportedForWalletScope.mockImplementation(async (scope: string, asset: string) => scope !== 'BINARY' || asset === 'USDT');
@@ -170,6 +216,35 @@ describe('Gate 2 financial operations', () => {
     const { d1, transfer } = createD1();
     d1.getInternalTransfer.mockResolvedValue(transfer);
     await expect(new FinancialOperationsService(d1).transfer('user-1', { toUserId: 'user-3', asset: 'USDT', amount: '5', idempotencyKey: 'transfer-key-1' })).rejects.toThrow('different parameters');
+  });
+
+  it('recovers an existing recipient-code transfer through the original durable recipient', async () => {
+    const { d1, transfer } = createD1();
+    d1.getInternalTransfer.mockResolvedValue(transfer);
+    d1.getUserById.mockResolvedValue({ id: 'user-2', userCode: 123456 });
+    d1.getUserByUserCode = jest.fn().mockResolvedValue(null);
+    const result = await new FinancialOperationsService(d1).transfer('user-1', { toUserCode: 123456, asset: 'USDT', amount: '5.0', idempotencyKey: 'transfer-key-1' });
+    expect(result.replayed).toBe(true);
+    expect(d1.getUserByUserCode).not.toHaveBeenCalled();
+    expect(d1.getAccountForUser).not.toHaveBeenCalled();
+    expect(d1.pairedTransfer).not.toHaveBeenCalled();
+  });
+
+  it('rejects ambiguous or missing recipient identity before durable lookup', async () => {
+    const { d1 } = createD1();
+    const service = new FinancialOperationsService(d1);
+    await expect(service.transfer('user-1', { toUserId: 'user-2', toUserCode: 123456, asset: 'USDT', amount: '5', idempotencyKey: 'transfer-ambiguous' })).rejects.toThrow('exactly one transfer recipient');
+    await expect(service.transfer('user-1', { asset: 'USDT', amount: '5', idempotencyKey: 'transfer-none' })).rejects.toThrow('exactly one transfer recipient');
+    expect(d1.getInternalTransfer).not.toHaveBeenCalled();
+    expect(d1.pairedTransfer).not.toHaveBeenCalled();
+  });
+
+  it('refuses a changed recipient code for a committed transfer key', async () => {
+    const { d1, transfer } = createD1();
+    d1.getInternalTransfer.mockResolvedValue(transfer);
+    d1.getUserById.mockResolvedValue({ id: 'user-2', userCode: 222222 });
+    await expect(new FinancialOperationsService(d1).transfer('user-1', { toUserCode: 123456, asset: 'USDT', amount: '5', idempotencyKey: 'transfer-key-1' })).rejects.toThrow('different parameters');
+    expect(d1.pairedTransfer).not.toHaveBeenCalled();
   });
 
   it('reports exact deposit claim replay and rejects changed payloads', async () => {

@@ -165,7 +165,7 @@ describe("C3 Public ↔ Backend ↔ Admin financial causality", () => {
     const publicRequest = { user: { userId: "user-1", role: "USER", surface: "PUBLIC" } } as any;
     const adminRequest = { user: { userId: "admin-1", role: "ADMIN", surface: "ADMIN" } } as any;
     const created = await financialController.requestWithdrawal({
-      asset: "USDT", network: "TRC20", address: "T-c3-destination", amount: "10", idempotencyKey: "c3-public-withdrawal-001", securityPassword: "test-security-password",
+      asset: "USDT", network: "TRC20", address: "T-c3-destination", amount: "10", reviewedFee: "0.2", idempotencyKey: "c3-public-withdrawal-001", securityPassword: "test-security-password",
     } as any, publicRequest);
     expect(created.withdrawal.state).toBe("PENDING_REVIEW");
 

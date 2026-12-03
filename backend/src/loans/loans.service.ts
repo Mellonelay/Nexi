@@ -199,7 +199,11 @@ export class LoanService {
   }
 
   async getApplicationByIntent(userId: string, idempotencyKey: string) {
-    if (!/^[A-Za-z0-9._:-]{8,160}$/.test(idempotencyKey))
+    // The recovery key must accept every key the application endpoint accepts.
+    // UUID/opaque intent keys are hashed before durable lookup; a stricter
+    // recovery-only pattern would make a committed application unrecoverable.
+    if (typeof idempotencyKey !== 'string' ||
+        !idempotencyKey.trim() || idempotencyKey.length > 128)
       throw new BadRequestException('Loan application idempotency key is invalid');
     return this.d1.getLoanApplication(this.idempotentId(userId, idempotencyKey), userId);
   }

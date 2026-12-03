@@ -1,5 +1,6 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import {
+  accessTokenPrincipalId,
   clearAuthSession,
   getAccessToken,
   getAccessTokenPrincipalId,
@@ -50,7 +51,13 @@ async function recoverPublicSession(rejectedAuthorization?: string) {
   if (token && `Bearer ${token}` !== rejectedAuthorization) return true;
   if (!refreshPromise || refreshGeneration !== generation) {
     refreshGeneration = generation;
-    const rotateRefreshToken = () => refreshClient.post<AuthSessionPayload>('/auth/refresh');
+    const rotateRefreshToken = async () => {
+      // A Web Lock may wait behind another tab's refresh. Recheck the
+      // captured identity before sending a request that rotates the cookie.
+      if (getSessionGeneration() !== generation || getAccessTokenPrincipalId() !== principal || getAccessToken() !== token)
+        throw new axios.CanceledError('The session changed before refresh could start.');
+      return refreshClient.post<AuthSessionPayload>('/auth/refresh');
+    };
     // Refresh tokens rotate on every success. Serialize rotations across Public tabs,
     // otherwise concurrent tabs can replay the old cookie and revoke the session family.
     const refreshRequest = typeof navigator !== 'undefined' && navigator.locks
@@ -61,6 +68,13 @@ async function recoverPublicSession(rejectedAuthorization?: string) {
         const resolvedResponse = await response;
         // An earlier refresh must never install credentials after account switch or logout.
         if (getSessionGeneration() !== generation || getAccessTokenPrincipalId() !== principal || getAccessToken() !== token) return false;
+        // A different tab may have replaced the shared refresh cookie.
+        // Never adopt that tab's identity into a known authenticated principal.
+        const returnedPrincipal = accessTokenPrincipalId(resolvedResponse.data.access_token);
+        if (!returnedPrincipal || (principal !== null && returnedPrincipal !== principal)) {
+          if (principal !== null) clearAuthSession();
+          return false;
+        }
         setAuthSession(resolvedResponse.data, 'refresh');
         return true;
       })
@@ -107,6 +121,11 @@ api.interceptors.response.use((response) => {
     return Promise.reject(new axios.CanceledError('The session changed before the request failed.'));
   }
   const requestPath = config?.url ?? '';
+  const rejection = (error.response?.data as { message?: unknown } | undefined)?.message;
+  const sensitiveRejection = typeof rejection === 'string' && [
+    'Sensitive action confirmation failed', 'MFA token is required',
+    'MFA confirmation is unavailable', 'Invalid MFA token',
+  ].includes(rejection);
   const isPublicAuthEndpoint = /^\/auth\/(login|signup|refresh|wallet(?:\/|$))/.test(requestPath);
   if (
     error.response?.status !== 401
@@ -114,6 +133,7 @@ api.interceptors.response.use((response) => {
     || config._nexiAuthRetry
     || config._nexiSessionGeneration !== getSessionGeneration()
     || isPublicAuthEndpoint
+    || sensitiveRejection
     || (config._nexiPrincipalId && config._nexiPrincipalId !== getAccessTokenPrincipalId())
   ) {
     return Promise.reject(error);

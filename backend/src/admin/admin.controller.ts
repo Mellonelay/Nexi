@@ -1385,8 +1385,11 @@ export class AdminController {
 
   @Get("mining/subscriptions")
   @RequireAdminPermission("mining.view")
-  getMiningSubscriptions() {
-    return this.miningService.getAllSubscriptions();
+  @ApiQuery({ name: "userId", required: false, type: String, description: "Return only this customer's subscriptions when supplied." })
+  getMiningSubscriptions(@Query("userId", new ParseUUIDPipe({ optional: true })) userId?: string) {
+    return userId
+      ? this.miningService.getUserSubscriptions(userId)
+      : this.miningService.getAllSubscriptions();
   }
 
   @Get("loans/applications")

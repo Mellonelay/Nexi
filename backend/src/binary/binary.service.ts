@@ -105,10 +105,9 @@ export class BinaryService {
       ? await this.sandboxScenarios.findBinaryDirective(this.prisma, String(raw.userId), String(raw.id))
       : null;
     if (sandbox) return this.settleSandboxPosition({ raw, pair, configuration, expiresAt, sandbox, adminAudit });
-    const quote = await this.getApprovedSettlementQuote(pair, {
-      observedAt: expiresAt.toISOString(),
-      sequence: String(raw.entrySequence),
-    });
+    const quote = await this.getApprovedExpiryQuote(
+      pair, expiresAt.toISOString(), String(raw.entrySequence),
+    );
     if (!quote) return this.delayedSettlement(raw, 'quote-unavailable');
     return this.settleProviderPosition({ raw, pair, configuration, expiresAt, sandbox: null, quote, adminAudit });
   }
@@ -438,6 +437,14 @@ export class BinaryService {
     minimum: { observedAt?: string; sequence?: string } = {},
   ) {
     const quote = await this.d1.getLiveMarketQuote(pair.id, minimum.observedAt, minimum.sequence);
+    return quote && this.isSettlementQuoteAllowed(pair.symbol, quote.provider) ? quote : null;
+  }
+
+  private async getApprovedExpiryQuote(pair: { id: string; symbol: string }, expiresAt: string, entrySequence: string) {
+    const quote = await this.d1.getBinaryExpiryQuote(
+      pair.id, expiresAt, entrySequence,
+      (provider) => this.isSettlementQuoteAllowed(pair.symbol, provider),
+    );
     return quote && this.isSettlementQuoteAllowed(pair.symbol, quote.provider) ? quote : null;
   }
 

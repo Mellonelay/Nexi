@@ -133,7 +133,7 @@ test('A09 Wallet Deposit: Public claim → Admin decision → D1 ledger/outbox �
 });
 
 test('A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired', () => {
-  hasAll(withdrawPublic, ["api.post<{ withdrawal?: { requestKey?: string } }>('/financial/withdrawals'"]);
+  hasAll(withdrawPublic, ["api.post<{ withdrawal?: { requestKey?: string } }>('/financial/withdrawals'", 'security?.passwordSet', 'getSessionGeneration()', 'External blockchain transfers are currently unavailable.', "financialRejectionMessage('withdrawal', error)"]);
   hasAll(financialController, ['@Post("withdrawals")', '@Get("withdrawals")']);
   hasAll(d1, ['eventType: "WITHDRAWAL_RESERVED"', 'eventType: "WITHDRAWAL_APPROVED"', 'eventType: "WITHDRAWAL_SETTLED"']);
   hasAll(adminProvider, ['/admin/withdrawals/']);
@@ -146,6 +146,13 @@ test('A11 Transfer: Public command → D1 paired ledger/outbox → wallet activi
   hasAll(financialService, ['async transfer(', 'this.d1.pairedTransfer']);
   hasAll(d1, ['eventType: "TRANSFER_COMPLETED"', 'async pairedTransfer']);
   hasAll(walletPublic, walletReadback);
+});
+
+test('Wallet private proof upload and transfer readback are generation-fenced', () => {
+  const upload = read('frontend/app/dashboard/wallet/components/deposit-proof-intent.ts');
+  hasAll(upload, ['getAccessTokenPrincipalId()', 'getSessionGeneration()', 'Wallet session changed before proof upload', 'Wallet session changed during proof upload']);
+  hasAll(depositPublic, ['const generation = getSessionGeneration();', 'if (!current()) return;', 'if (current()) { submissionLock.current = false; setBusy(false); }']);
+  hasAll(transferPublic, ['const generation = getSessionGeneration();', 'if (!current()) return;', 'if (current()) { submissionLock.current = false; setBusy(false); }']);
 });
 
 test('A12 Convert: Public quote/accept → D1 atomic ledger/outbox → wallet recovery is wired', () => {

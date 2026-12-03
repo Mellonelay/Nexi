@@ -2,7 +2,7 @@
 
 Active Admin authority is exactly ADMIN and SUPER_ADMIN, derived from the authenticated persisted account. Both have approved operational permissions; only SUPER_ADMIN has deposit_wallet.edit. Normal Admin sees the settings read-only. Role assignment/switching/mutation is not a runtime operation. Legacy assignments remain recorded but fail closed pending owner-approved transition. See the maintained Admin operator guide for the separately authorized account transition.
 
-[System architecture](NEXI_SYSTEM_ARCHITECTURE.md) · [API operation map](../contracts/NEXI_API_OPERATION_MAP.md) · [Financial invariants](../security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md) · [Frozen requirements](../quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md) · [Evidence tracker](../quality/NEXI_113_ACCEPTANCE_TRACKER_20261101.csv)
+[System architecture](NEXI_SYSTEM_ARCHITECTURE.md) · [API operation map](../contracts/NEXI_API_OPERATION_MAP.md) · [Financial invariants](../security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md) · [Frozen requirements](../quality/NEXI_PRODUCT_ACCEPTANCE.md) · [Evidence tracker](../quality/NEXI_113_ACCEPTANCE_TRACKER_20261101.csv)
 
 Initial architecture/source-map baseline: c7f64d8608af9c5a718826bccfa8aecac271a547; scoped implementation closure began at 0157469. These are historical source identities, not current-head claims.
 
@@ -88,86 +88,86 @@ The [current state](../../NEXI_CURRENT_STATE.md) owns test and release status. P
 
 ## Journey specifications
 
-These scenarios describe future verification contracts. The linked domains supply implementation anchors and open policies. Each financial action requires its own authorized actor, scope and original identity. The existing [acceptance procedure](../quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md) owns execution constraints.
+[Product acceptance](../quality/NEXI_PRODUCT_ACCEPTANCE.md) owns the UI journeys, criteria, overlays and evidence rules. Technical domain contracts and source implementation details remain here.
 
 ### J01 Wallet onboarding
 
-[D01](#d01-wallet-authentication-and-onboarding). Select an injected provider on chain 1, review the address and sign the server challenge once. Compare /auth/me and Wallet against the returned identity and initialized or returning account scopes. Denied signature, wrong chain, account switch and expired session must return to the relevant recovery step. Record provider, actor, chain and protected-route outcome. Admin has a separate session.
+[Acceptance journey J01](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j01-wallet-onboarding).
 
 ### J02 Navigation and mobile shell
 
-[D11](#d11-markets-dashboard-and-charts), [D14](#d14-mobile-interaction-and-recovery). From Public discovery, visit Quotes, asset/chart and the wallet/trade/product destinations. Test the protected-action sign-in step and restore the correct prior screen/session. Check keyboard, sheets, safe area, focus, back and short height. Observe loading, denied, empty and error states by route. Evidence is viewport and actual control behavior with no economic operation assumed.
+[Acceptance journey J02](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j02-navigation-and-mobile-shell).
 
 ### J03 Admin credit
 
-[D13](#d13-admin-to-public-consistency), [D02](#d02-wallet-accounts-balances-and-activity). A permissioned operator selects the exact customer, scope, asset, amount and reason, and submits one approved correction key. A second reviewer acts only where required. Confirm durable governance/audit, posting and customer Activity with independent Public balance refresh. Denied role or changed-term replay must not post. Missing acknowledgement goes to original audit/ledger reconciliation before retry.
+[Acceptance journey J03](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j03-admin-credit).
 
 ### J04 Wallet asset and portfolio
 
-[D02](#d02-wallet-accounts-balances-and-activity). Inspect all five scopes and independently compare exact balances and Activity to authoritative scoped reads. Check that eligible zero balances and unsupported networks differ. Portfolio estimate can change with market freshness even when custody does not. On failed refresh show stale or failed state, then resnapshot. After account switch no prior identity or cached amount may remain.
+[Acceptance journey J04](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j04-wallet-asset-and-portfolio).
 
 ### J05 Deposit proof and credit
 
-[D03](#d03-deposits-and-withdrawals). Choose configured network and address, collect authorized proof, upload and submit one keyed claim. Operator reviews it under deposit permission. Compare pending/rejected, approved and credited at the same ID and verify Funding posting/Activity. Unsupported rail, duplicate proof and reorg do not imply credit. Recover an ambiguous request by original claim. External finality needs a separate controlled rail receipt.
+[Acceptance journey J05](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j05-deposit-proof-and-credit).
 
 ### J06 Withdrawal review and recovery
 
-[D03](#d03-deposits-and-withdrawals). Review network, destination, gross/net, fee and limits, pass sensitive authorization and submit one original request. Compare reservation, review outcome, release or settlement with Public history. Unauthorized approvals, invalid address and insufficient funds reject visibly. Look up original request if timeout occurs. Keep non-live outcome and actual broadcast/confirmation distinct.
+[Acceptance journey J06](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j06-withdrawal-review-and-recovery).
 
 ### J07 Transfers
 
-[D04](#d04-transfers-and-convert). Select same-owner scope pair or a distinct recipient. Submit one key with exact asset and amount. Verify paired postings, source/destination scope readback and Activity, and Admin Ledger correlation. Insufficient, unsupported and mismatched replay reject. On reload recover through original Activity or recipient transfer history. Never infer a transfer from only one changed balance.
+[Acceptance journey J07](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j07-transfers).
 
 ### J08 Convert
 
-[D04](#d04-transfers-and-convert). Review the original quote ID, direction, rate/spread and expiry. Accept once with a separate acceptance key and check both asset legs and Activity. An expired quote needs new review. Recover a lost response by reading the original accepted quote or Activity rather than repeating with a new key. Admin ties entries to the same accepted exchange.
+[Acceptance journey J08](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j08-convert).
 
 ### J09 Binary Options
 
-[D05](#d05-binary-options). Select Admin-backed terms and show review for pair, direction, duration and stake. Fund the Options scope separately when insufficient and retain valid input. Submit one original position. Match accepted position/countdown, stake reservation and eventual economic outcome to expiry provenance, balance changes, history and Admin row. A delayed settlement or transport failure leaves the same position recoverable. A posted LOSS displays as the economic result.
+[Acceptance journey J09](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j09-binary-options).
 
 ### J10 Spot
 
-[D06](#d06-spot), [D11](#d11-markets-dashboard-and-charts). Choose pair, supported order type and reviewed quantity/cost, then submit one key. Inspect reservation, fill/fees and cancellation of any unexecuted remainder. Prove Public and Admin records by actual order/fill IDs. Insufficient funds, stale protection quote and invalid size have distinct outcomes. Recover by original intent. Preserve previously open orders.
+[Acceptance journey J10](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j10-spot).
 
 ### J11 Isolated Margin
 
-[D07](#d07-isolated-margin). Review collateral, leverage, direction and borrow asset. Submit one open key. Compare principal, reserved collateral and actual position. Pending entry uses cancellation or unmatched-borrow recovery as appropriate. A keyed close/liquidation may remain CLOSING while waiting on its exit order. Reconcile Activity, debt and released collateral against the original position and exit evidence. Failed risk/ownership checks cannot move funds.
+[Acceptance journey J11](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j11-isolated-margin).
 
 ### J12 Mining and Earn
 
-[D08](#d08-finance-earn-mining-and-loans). Read enabled plan, bounds, term and rate units. Confirm one subscription and verify commitment, accrual, maturity and redemption separately. Inactive plan, inadmissible amount and premature redeem show rejection. Recover through the original subscription/history. Admin terms and customer entitlement refer to the same plan/subscription. Unspecified rate units remain open for display policy.
+[Acceptance journey J12](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j12-mining-and-earn).
 
 ### J13 Loans
 
-[D08](#d08-finance-earn-mining-and-loans). Choose eligible plan, asset, term and collateral reference, and submit one keyed application. Recover by original intent. Admin approval, disbursement and repayment require their own durable evidence and actor permissions. Verify liability, interest and payment posting through repayment ID. Missing collateral or incompatible terms must be explained. Approval alone cannot justify showing the money as spendable.
+[Acceptance journey J13](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j13-loans).
 
 ### J14 Notifications and communications
 
-[D09](#d09-notifications), [D10](#d10-messages-and-support). Confirm bell categories, mark-read counts and storage after reconnect. Enter Support separately, then send a supported message and have a permissioned operator reply to precisely that conversation. Compare message IDs and scoped reads on both sides. Failed upload/send should retain draft, and an uncertain outcome requires thread readback. Duplicate socket delivery does not produce a second item.
+[Acceptance journey J14](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j14-notifications-and-communications).
 
 ### J15 Profile KYC and settings
 
-[D12](#d12-profile-security-referrals-and-vip). Verify wallet identity, public code and referral/VIP. Edit authorized fields and confirm persisted values on reload. Submit approved private KYC evidence and compare exact owner and review state. Revocation and sensitive-action failure are independent scenarios. An editable field must not alter wallet identity. Report unavailable time zone, locale, presentation or preference contracts on the actual route.
+[Acceptance journey J15](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j15-profile-kyc-and-settings).
 
 ### J16 Admin governance
 
-[D13](#d13-admin-to-public-consistency). Walk the eight workspaces and 21 active business routes using the authorized actor. Check integrated controls; retired pages must not be registered. For a permitted configuration or economic workflow, inspect permission, reason, original key, version and approval. Confirm saved state and its Public consumer. Keep denied records and unsupported operations explicit. Resolve an ambiguous result against the durable original receipt and any Ledger effect before retry.
+[Acceptance journey J16](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j16-admin-governance).
 
 ### J17 Recovery and consistency
 
-[D01](#d01-wallet-authentication-and-onboarding), [D02](#d02-wallet-accounts-balances-and-activity), [D11](#d11-markets-dashboard-and-charts), [D14](#d14-mobile-interaction-and-recovery). Capture actor, original intent and last authoritative snapshot. Exercise offline/online, socket drop, tab resume, chain/account switch or token expiry as appropriate. Restore correct identity, then fetch scoped reads and reload unresolved operations by key. Stale quote requires review. Preserve eligible chart settings. Compare durable outcome and absence of double action after reconnect.
+[Acceptance journey J17](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j17-recovery-and-consistency).
 
 ### J18 Release and economic proof
 
-[D15](#d15-release-and-economic-proof). Identify source, deployed artifacts, environment, Sentry release, prior state, and both authenticated actors. Join one authorized intent to exact API response, persisted postings, Activity, Admin audit and reload/reconnect. Preserve full proof status for each frozen criterion, including blocked scenarios. Source, component tests and process metadata have independent evidence scope.
+[Acceptance journey J18](../quality/NEXI_PRODUCT_ACCEPTANCE.md#j18-release-and-economic-proof).
 
 ## Open decisions and evidence limits
 
 - **SETTLED RULES:** Binary has only WIN/LOSS economic outcomes and equal price is LOSS; there is no DRAW/refund outcome. Mining `dailyYield` is an Admin-controlled fractional daily rate; the seven-plan cap includes disabled plans.
 - **EVIDENCE/CONTRACT GAPS:** LoanService applies `interestRate` once over `durationDays`; its customer-facing explanation, collateral valuation, unapproved VIP benefits and external settlement/finality require source-backed, owner-consistent clarification rather than importing blueprint proposals.
 - **UNKNOWN:** rail-specific production finality and compensating policy, environment-dependent route/client behavior, and actual customer acceptance for the candidate artifacts.
-- The [historical regression scenarios](../quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md#8-historical-regression-seeds-never-current-release-pass-or-fail) retain observed quantities and presentation conflicts. The evidence tracker retains original dispositions.
+- The [historical regression scenarios](../quality/NEXI_PRODUCT_ACCEPTANCE.md#historical-regression-seeds-never-current-release-pass-or-fail) retain observed quantities and presentation conflicts. The evidence tracker retains original dispositions.
 
 ## Additional cross-surface correctness contracts
 
@@ -387,7 +387,7 @@ Graph state is revision-dependent. The previous graph receipt is historical and 
 
 Status dimensions are independent. In each row, S/I/C/F/T/R/A mean `SPECIFIED / SOURCE_IMPLEMENTED / CONNECTED / FINANCIAL_REVIEWED / TEST_VERIFIED / RUNTIME_VERIFIED / CUSTOMER_ACCEPTED`, respectively. `PARTIAL` covers only part of that dimension, `UNKNOWN` means evidence does not settle it (not that the feature is absent), `BLOCKED` means a required authority/environment prevented proof, and — means financial review is not applicable. Source implementation and static connection do not imply a passing deployed journey.
 
-The [frozen criteria](../quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md) own wording; the [113-row tracker](../quality/NEXI_113_ACCEPTANCE_TRACKER_20261101.csv) owns criterion dispositions and proof references; the [API operation map](../contracts/NEXI_API_OPERATION_MAP.md) maps operationId/method/path to controller, DTO, guard, handler and located caller.
+The [frozen criteria](../quality/NEXI_PRODUCT_ACCEPTANCE.md) own wording; the [113-row tracker](../quality/NEXI_113_ACCEPTANCE_TRACKER_20261101.csv) owns criterion dispositions and proof references; the [API operation map](../contracts/NEXI_API_OPERATION_MAP.md) maps operationId/method/path to controller, DTO, guard, handler and located caller.
 
 Every abbreviated criterion range below uses the frozen `NEXI-` prefix (for example, `01-01` means `NEXI-01-01`).
 

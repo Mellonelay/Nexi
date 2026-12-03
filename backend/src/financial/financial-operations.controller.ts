@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, Query, Req, UseGuards } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiBearerAuth, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiQuery, ApiTags } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiQuery, ApiTags, getSchemaPath } from "@nestjs/swagger";
 import { Role } from "../prisma/d1-client";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import { AuthService } from "../auth/auth.service";
@@ -88,6 +88,7 @@ export class FinancialOperationsController {
       network: body.network,
       address: body.address,
       amount: body.amount,
+      reviewedFee: body.reviewedFee,
       idempotencyKey: body.idempotencyKey,
     });
   }
@@ -137,6 +138,21 @@ export class FinancialOperationsController {
   }
 
   @ApiBearerAuth()
+  // The durable transfer service accepts exactly one recipient identity.
+  // Keep the executable OpenAPI wire contract as strict as that source guard.
+  @ApiBody({
+    schema: {
+      allOf: [
+        { $ref: getSchemaPath(Gate2TransferDto) },
+        {
+          oneOf: [
+            { required: ["toUserId"], not: { required: ["toUserCode"] } },
+            { required: ["toUserCode"], not: { required: ["toUserId"] } },
+          ],
+        },
+      ],
+    },
+  })
   @Post("transfers")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")

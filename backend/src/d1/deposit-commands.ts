@@ -8,10 +8,19 @@ export function assertDepositClaimReview(state: string): void {
   if (state !== 'PENDING_REVIEW') throw new BadRequestException('Deposit claim is not pending review');
 }
 
-export function depositClaimSubmissionStatements(command: DepositClaimSubmission, address: {symbol:string; network:string; address:string}, outbox: D1BridgeBatchStatement): D1BridgeBatchStatement[] {
+export function depositClaimSubmissionStatements(command: DepositClaimSubmission, address: {symbol:string; network:string; address:string; minDeposit:string; maxDeposit:string}, outbox: D1BridgeBatchStatement): D1BridgeBatchStatement[] {
   return [
       {
-        sql: `INSERT INTO "DepositClaim" ("id","userId","asset","network","depositAddressId","destinationAddressSnapshot","claimedAmount","proofObjectKey","txHash","state","idempotencyKey","submittedAt") VALUES (?,?,?,?,?,?,?,?,?,'PENDING_REVIEW',?,CURRENT_TIMESTAMP)`,
+        sql: `INSERT INTO "DepositClaim" ("id","userId","asset","network","depositAddressId","destinationAddressSnapshot","claimedAmount","proofObjectKey","txHash","state","idempotencyKey","submittedAt") SELECT ?,?,?,?,?,?,?,?,?,'PENDING_REVIEW',?,CURRENT_TIMESTAMP
+          WHERE EXISTS (
+            SELECT 1 FROM "DepositAddress" d
+            JOIN "Currency" c ON c."id"=d."currencyId"
+            JOIN "WalletNetwork" w ON w."id"=d."walletNetworkId" AND w."currencyId"=c."id"
+            WHERE d."id"=? AND d."address"=? AND c."symbol"=? AND w."code"=?
+              AND d."isActive"=1 AND c."isActive"=1 AND c."depositEnabled"=1
+              AND w."isActive"=1 AND w."depositEnabled"=1
+              AND c."minDeposit"=? AND c."maxDeposit"=?
+          )`,
         params: [
           command.id,
           command.userId,
@@ -23,6 +32,12 @@ export function depositClaimSubmissionStatements(command: DepositClaimSubmission
           command.proofObjectKey,
           command.txHash ?? null,
           command.idempotencyKey,
+          command.depositAddressId,
+          address.address,
+          address.symbol,
+          address.network,
+          String(address.minDeposit),
+          String(address.maxDeposit),
         ],
       },
       {

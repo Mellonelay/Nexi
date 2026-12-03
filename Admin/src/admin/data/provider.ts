@@ -415,7 +415,7 @@ export interface AdminDataProvider {
     patch: Partial<Omit<LoanPlan, "id">>,
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
-  listMiningSubscriptions(): Promise<MiningSubscriptionAdmin[]>;
+  listMiningSubscriptions(userId?: string): Promise<MiningSubscriptionAdmin[]>;
   listLoanApplications(): Promise<LoanApplicationAdmin[]>;
   approveLoanApplication(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   rejectLoanApplication(id: string, ctx: ConsequentialContext): Promise<MutationResult>;

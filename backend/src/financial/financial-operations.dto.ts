@@ -3,6 +3,7 @@ import { IsInt, IsOptional, IsString, Length, Matches, Max, Min, MinLength } fro
 const DECIMAL = /^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/;
 
 export class Gate2WithdrawalDto {
+  @IsString() @Matches(DECIMAL) reviewedFee!: string;
   @IsString() @Length(2, 32) asset!: string;
   @IsString() @Length(1, 32) network!: string;
   @IsString() @Length(1, 256) address!: string;

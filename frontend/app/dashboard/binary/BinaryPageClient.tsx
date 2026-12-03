@@ -186,7 +186,7 @@ function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'MISSING_ACCOUNT') return 'Options account not opened';
   if (balance.state === 'ERROR') return '—';
   if (balance.state === 'ZERO' || balance.state === 'POSITIVE') {
-    return balance.available + ' USDT total available';
+    return balance.available + ' USDT';
   }
   return 'Balance unavailable';
 }
@@ -960,7 +960,7 @@ export default function BinaryPage() {
           </label>
           {minimumStake !== null && maximumStake !== null && <details className="mt-1 text-xs"><summary className="inline-flex min-h-9 cursor-pointer items-center text-violet-200 underline underline-offset-2">Exact stake limits</summary><span className="block max-w-full overflow-x-auto whitespace-nowrap py-1 font-mono tabular-nums text-[#C3BBD0]">Exact: {formatStakeLimit(minimumStake)}–{formatStakeLimit(maximumStake)} USDT</span></details>}
           <dl className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-3 gap-y-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
-            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Options Wallet</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}</dd></div>
+            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Options available</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}</dd></div>
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Payout rate</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{payoutRate === null ? '—' : `${(binaryPayoutPercent(payoutRate) ?? '—')}%`}</dd></div>
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Estimated potential return</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]">{potentialReturn === null ? '—' : `${potentialReturn} USDT`}</dd></div>
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Duration</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{selectedDuration ? formatDuration(duration) : '—'}</dd></div>
@@ -1047,7 +1047,7 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
     : position.status === 'LOSS'
       ? 'border-rose-300/25 bg-rose-300/10 text-rose-100'
       : 'border-violet-300/20 bg-violet-300/10 text-violet-100';
-  return <ModalSurface open onClose={onClose} title="Options result">
+  return <ModalSurface open onClose={onClose} title={publicResult ? "Options result" : "Options status"}>
     <div className="max-h-[min(calc(100dvh-2rem),34rem)] w-[min(100%,22rem)] overflow-y-auto rounded-2xl border border-violet-300/15 bg-[#100A18] p-4 shadow-2xl sm:p-5">
       <div className={`rounded-xl border p-3 ${resultTone}`}>
         <p className="text-xs font-semibold uppercase tracking-[.12em]">{publicResult ? 'Trade settled' : 'Trade status'}</p>
@@ -1056,11 +1056,11 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
           <p className="font-mono text-sm tabular-nums">{position.symbol} · {position.direction}</p>
         </div>
       </div>
-      <dl className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm min-[430px]:grid-cols-2">
+      <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm">
         <SummaryValue label="Stake" value={position.amount === null ? '—' : `${position.amount} USDT`} />
         <SummaryValue label="Duration" value={position.duration === null ? '—' : `${position.duration}s`} />
-        <SummaryValue label="Realized P/L" value={position.realizedProfit === null ? '—' : `${position.realizedProfit} USDT`} />
-        <SummaryValue label="Payout" value={position.payout === null ? '—' : `${position.payout} USDT`} />
+        <SummaryValue label="Realized P/L" value={publicResult ? (position.realizedProfit === null ? '—' : `${position.realizedProfit} USDT`) : 'Not settled'} />
+        <SummaryValue label="Payout" value={publicResult ? (position.payout === null ? '—' : `${position.payout} USDT`) : 'Not settled'} />
       </dl>
       <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">
         <summary className="min-h-9 cursor-pointer py-1 text-sm font-medium text-[#C3BBD0]">Trade details</summary>

@@ -56,7 +56,7 @@ describe('D1 Binary configuration reads', () => {
       .mockResolvedValueOnce({ results: [] })
       .mockResolvedValueOnce({ results: [current] })
       .mockResolvedValueOnce({ results: [next] });
-    gateway.bridge.batch = jest.fn().mockResolvedValue({ results: [{ meta: { changes: 1 } }] });
+    gateway.bridge.batch = jest.fn().mockImplementation(async (statements: Array<{ sql: string }>) => ({ results: statements.map(() => ({ meta: { changes: 1 } })) }));
     gateway.eventOutboxStatement = jest.fn().mockReturnValue({ sql: 'SELECT 1', params: [] });
 
     await expect(gateway.updateBinaryConfiguration({
@@ -75,7 +75,8 @@ describe('D1 Binary configuration reads', () => {
     const statements = gateway.bridge.batch.mock.calls[0][0];
     expect(statements[0].sql).toContain('WHERE "id"=?');
     expect(statements[0].params).toEqual(['config-2']);
-    expect(statements[1].params[9]).toBe(1);
+    const inserted = statements.find((statement: { sql: string }) => statement.sql.includes('INSERT INTO "Gate2BinaryConfiguration"'));
+    expect(inserted.params[9]).toBe(1);
   });
 
   it('returns the latest configuration version per pair and duration, including disabled rows', async () => {

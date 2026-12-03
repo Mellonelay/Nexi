@@ -19,6 +19,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { Prisma } from "../prisma/d1-client";
+import { decimalProduct } from "../gate2/gate2-rules";
 import { createHash, randomUUID } from "crypto";
 import {
   LedgerMutationResult,
@@ -1179,6 +1180,60 @@ export class D1FinancialCommandGateway {
     };
   }
 
+  /**
+   * The natural expiry decision is tied to the first durable market observation
+   * at or after the accepted expiry, not whatever quote happens to be latest
+   * when a delayed worker retries. Never use present-time freshness for a
+   * historical expiry receipt; return null when the expiry window has no proof.
+   */
+  async getBinaryExpiryQuote(
+    pairId: string,
+    expiresAt: string,
+    entrySequence: string,
+    allowedProvider?: (provider: string) => boolean,
+  ): Promise<D1MarketQuoteRow | null> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const expiryMs = new Date(expiresAt).getTime();
+    const configuredWindow = Number(process.env.NEXI_MARKET_STALE_AFTER_MS ?? 30_000);
+    if (!Number.isFinite(expiryMs) || !Number.isFinite(configuredWindow) || configuredWindow < 0)
+      return null;
+    const upperBound = new Date(expiryMs + configuredWindow);
+    if (!Number.isFinite(upperBound.getTime())) return null;
+    const result = await this.bridge.select<Record<string, unknown>>(
+      `SELECT q."id",q."pairId",q."symbol",q."provider",q."source",q."sequence",q."price",
+              q."observedAt",q."receivedAt"
+       FROM "MarketQuoteSnapshot" q
+       WHERE q."pairId"=? AND q."price" IS NOT NULL
+         AND julianday(q."observedAt")>=julianday(?)
+         AND julianday(q."observedAt")<=julianday(?)
+         AND CAST(q."sequence" AS INTEGER)>CAST(? AS INTEGER)
+       ORDER BY julianday(q."observedAt") ASC, CAST(q."sequence" AS INTEGER) ASC LIMIT 256`,
+      // The canonical D1 market-ingest writer stores UTC as +00:00, not Z.
+      [pairId, new Date(expiryMs).toISOString().replace('Z', '+00:00'),
+        upperBound.toISOString().replace('Z', '+00:00'), entrySequence],
+    );
+    // A non-approved quote must not hide a later approved expiry observation.
+    // Scan in timestamp/sequence order and never infer a LOSS from absent proof.
+    const row = result.results.find((candidate) => !allowedProvider || allowedProvider(String(candidate.provider)));
+    if (!row) return null;
+    const observedAt = new Date(String(row.observedAt));
+    const receivedAt = new Date(String(row.receivedAt));
+    if (!Number.isFinite(observedAt.getTime()) || !Number.isFinite(receivedAt.getTime())) return null;
+    return {
+      id: String(row.id),
+      pairId: String(row.pairId),
+      symbol: String(row.symbol),
+      provider: String(row.provider),
+      source: String(row.source),
+      sequence: String(row.sequence),
+      price: String(row.price),
+      state: "LIVE",
+      observedAt: observedAt.toISOString(),
+      receivedAt: receivedAt.toISOString(),
+      freshnessMs: Math.max(0, receivedAt.getTime() - observedAt.getTime()),
+    };
+  }
+
   async getBinaryConfiguration(
     pair: string,
     durationSeconds: number,
@@ -1455,11 +1510,11 @@ export class D1FinancialCommandGateway {
       assertSameOpen(replay);
       return replay;
     }
-    await this.bridge.batch([
+    await this.batchWithRequiredProjections([
       {
         sql: `INSERT OR IGNORE INTO "SpotMarginPosition" ("id","accountId","direction","leverage","collateral","quantity","entryPrice","markPrice","debtAsset","debtPrincipal","interestAccrued","realizedPnl","unrealizedPnl","status","openIdempotencyKey","entryOrderId","openedAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?, '0','0','0',?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
           WHERE EXISTS (SELECT 1 FROM "Gate2SpotOrder" o WHERE o."id"=? AND o."userId"=? AND o."idempotencyKey"=? AND o."status" IN ('OPEN','PARTIALLY_FILLED','FILLED'))
-          AND NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" i WHERE i."idempotencyKey"=? AND i."debitPostingId" IS NOT NULL)`,
+          AND NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" i WHERE i."idempotencyKey"=? AND i."debitPostingId" IS NOT NULL) RETURNING "id"`,
         params: [
           command.positionId,
           command.accountId,
@@ -1554,7 +1609,7 @@ export class D1FinancialCommandGateway {
           params: [command.positionId],
         },
       }),
-    ]);
+    ], command.openIdempotencyKey, [1, 2, 3, 4], { guardFirstRow: true });
     const created = await this.bridge.select<Record<string, unknown>>(
       `SELECT * FROM "SpotMarginPosition" WHERE "openIdempotencyKey"=? LIMIT 1`,
       [command.openIdempotencyKey],
@@ -1661,7 +1716,7 @@ export class D1FinancialCommandGateway {
     );
     const nextInterest = currentInterest.plus(interestAmount);
     const activityId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `UPDATE "SpotMarginPosition" SET "interestAccrued"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='OPEN' AND "interestAccrued"=? AND NOT EXISTS (SELECT 1 FROM "SpotMarginPositionEvent" WHERE "idempotencyKey"=?)`,
         params: [
@@ -1738,7 +1793,7 @@ export class D1FinancialCommandGateway {
           params: [eventKey, positionId],
         },
       }),
-    ]);
+    ], idempotencyKey, [2, 3, 4, 5]);
     this.requireChanges(result, 0, "D1 margin interest transition");
     this.requireChanges(result, 4, "D1 margin interest Activity projection");
     const row = await this.getMarginPosition(positionId, userId);
@@ -2835,7 +2890,26 @@ export class D1FinancialCommandGateway {
         rewardCount: number;
         alreadyRewarded: number;
       }>(
-        `SELECT COUNT(*) AS rewardCount, COALESCE(MAX(CASE WHEN "idempotencyKey" = ? THEN 1 ELSE 0 END),0) AS alreadyRewarded FROM "MiningRewardAccrual" WHERE "subscriptionId" = ?`,
+        `SELECT COUNT(CASE WHEN posting."id" IS NOT NULL AND activity."id" IS NOT NULL
+             THEN 1 END) AS rewardCount,
+           COALESCE(MAX(CASE WHEN reward."idempotencyKey"=?
+             AND posting."id" IS NOT NULL AND activity."id" IS NOT NULL
+             THEN 1 ELSE 0 END),0) AS alreadyRewarded
+         FROM "MiningRewardAccrual" AS reward
+         LEFT JOIN "LedgerPosting" AS posting
+           ON posting."id"=reward."ledgerPostingId"
+           AND posting."referenceType"='MINING_REWARD'
+           AND posting."referenceId"=reward."subscriptionId"
+           AND posting."idempotencyKey"=reward."idempotencyKey"
+           AND posting."amount"=reward."amount"
+         LEFT JOIN "Activity" AS activity
+           ON activity."id"=reward."activityId"
+           AND activity."ledgerPostingId"=posting."id"
+           AND activity."userId"=reward."userId"
+           AND activity."referenceType"='MINING_REWARD'
+           AND activity."referenceId"=reward."subscriptionId"
+           AND activity."status"='COMPLETED'
+         WHERE reward."subscriptionId"=?`,
         [`mining-reward:${subscriptionId}:${day}`, subscriptionId],
       )
     ).results[0];
@@ -3208,7 +3282,9 @@ export class D1FinancialCommandGateway {
       throw new BadRequestException(
         "Loan application idempotency key was reused with different parameters",
       );
-    return row;
+    // An identical concurrent INSERT OR IGNORE is an idempotent replay, not
+    // an independently created loan application. Keep the durable identity.
+    return { ...row, replayed: changes === 0 };
   }
 
   async approveLoan(command: {
@@ -3497,7 +3573,7 @@ export class D1FinancialCommandGateway {
         guard: { sql: "changes()=1", params: [] },
       }),
     );
-    const result = await this.bridge.batch(statements);
+    const result = await this.batchWithRequiredProjections(statements, idempotencyKey, [statements.length - 1]);
     this.requireChanges(result, 0, "D1 loan rejection");
     const row = await this.getLoanApplication(loanId);
     if (!row || String(row.status) !== "REJECTED")
@@ -5788,7 +5864,7 @@ export class D1FinancialCommandGateway {
     if (replay) return replay;
     const id = randomUUID();
     const auditId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `INSERT INTO "DepositAddress" ("id","currencyId","walletNetworkId","network","address","label","isActive","createdAt","updatedAt") VALUES (?,?,?,?,?,?,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
         params: [
@@ -5827,7 +5903,7 @@ export class D1FinancialCommandGateway {
         },
         strict: true,
       }),
-    ]);
+    ], command.idempotencyKey, [0, 1, 2]);
     this.requireChanges(result, 0, "D1 deposit address create");
     this.requireChanges(result, 2, "D1 deposit address outbox");
     const row = await this.bridge.select<Record<string, unknown>>(
@@ -5867,7 +5943,7 @@ export class D1FinancialCommandGateway {
       { id: command.id, isActive: command.isActive },
     );
     if (replay) return replay;
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `UPDATE "DepositAddress" SET "isActive"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=?`,
         params: [command.isActive ? 1 : 0, command.id],
@@ -5895,7 +5971,7 @@ export class D1FinancialCommandGateway {
         payload,
         guard: { sql: "changes()=1", params: [] },
       }),
-    ]);
+    ], command.idempotencyKey, [2]);
     this.requireChanges(result, 0, "Deposit address state update");
     this.requireChanges(result, 1, "Deposit address audit");
     this.requireChanges(result, 2, "Deposit address outbox");
@@ -6455,7 +6531,8 @@ export class D1FinancialCommandGateway {
         String(previous.eventType) !== eventType ||
         String(payload.userId) !== command.userId ||
         payload.frozen !== command.frozen ||
-        String(payload.reason) !== command.reason
+        String(payload.reason) !== command.reason ||
+        String(payload.adminId) !== command.adminId
       )
         throw new BadRequestException(
           "Ledger freeze idempotency key was reused with different parameters",
@@ -6479,13 +6556,13 @@ export class D1FinancialCommandGateway {
       idempotencyKey: command.idempotencyKey,
       adminId: command.adminId,
     });
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `UPDATE "LedgerAccount" SET "status"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=? AND "status"=?`,
         params: [toStatus, command.userId, fromStatus],
       },
       {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,?,?,?,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "userId"=? AND "status"=?)`,
+        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,?,?,?,CURRENT_TIMESTAMP WHERE changes()>0 AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "userId"=? AND "status"=?)`,
         params: [
           randomUUID(),
           command.adminId,
@@ -6511,7 +6588,7 @@ export class D1FinancialCommandGateway {
         strict: true,
         guard: { sql: "changes()=1", params: [] },
       }),
-    ]);
+    ], command.idempotencyKey, [2]);
     this.requireChanges(result, 1, "admin ledger account freeze audit record");
     this.requireChanges(result, 2, "admin ledger account freeze outbox event");
     return { userId: command.userId, frozen: command.frozen, replayed: false };
@@ -6669,7 +6746,9 @@ export class D1FinancialCommandGateway {
       postingId,
       idempotencyKey: command.idempotencyKey,
     });
-    const result = await this.bridge.batch([
+    // Required ledger, audit, Activity and outbox rows must materialize
+    // before COMMIT. A post-batch requireChanges cannot unwind financial truth.
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "scope"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?)`,
         params: [
@@ -6782,7 +6861,7 @@ export class D1FinancialCommandGateway {
           syntheticAvailableDelta: syntheticDelta.toString(),
         },
       }),
-    ]);
+    ], referenceId, [3, 4, 5, 6, 7, 8]);
     this.requireChanges(result, 1, "admin balance adjustment account update");
     this.requireChanges(result, 3, "admin balance adjustment ledger posting");
     this.requireChanges(result, 7, "admin balance adjustment audit record");
@@ -6974,6 +7053,15 @@ export class D1FinancialCommandGateway {
         ],
       },
     ];
+    statements.push({
+      sql: `INSERT INTO "Activity" ("id","userId","type","status","referenceType","referenceId","idempotencyKey","ledgerCorrelationId","ledgerPostingId","asset","amount","details","createdAt")
+        SELECT ?,?,'BINARY_RESERVE','COMPLETED','GATE2_BINARY_STAKE_RESERVE',?,?,?,?,?,?,?,CURRENT_TIMESTAMP
+        WHERE EXISTS (SELECT 1 FROM "Gate2BinaryPosition" WHERE "id"=? AND "userId"=?)`,
+      params: [randomUUID(), command.userId, positionId, command.idempotencyKey,
+        command.correlationId ?? command.idempotencyKey, postingId, quoteAsset, stake.toString(),
+        JSON.stringify({ pair: command.pair, durationSeconds: command.durationSeconds }),
+        positionId, command.userId],
+    });
     statements.push(
       this.eventOutboxStatement({
         idempotencyKey: `event:binary:open:${command.idempotencyKey}`,
@@ -6991,7 +7079,8 @@ export class D1FinancialCommandGateway {
         },
       }),
     );
-    const result = await this.guardedFinancialBatch(statements);
+    const result = await this.batchWithRequiredProjections(statements, command.idempotencyKey,
+      [1, 4, 5, 6, 7, 8, 9, 10], { guardFirstRow: true });
     if ((result.results[0]?.results?.length ?? 0) !== 1) {
       // A guarded no-op proves this transaction did not accept the request, but
       // another request using the same intent may already have committed. Resolve
@@ -7205,7 +7294,7 @@ export class D1FinancialCommandGateway {
     }
     const nextVersion = Number(current.version ?? 0) + 1;
     const nextId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `UPDATE "Gate2BinaryConfiguration" SET "enabled"=0,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=?`,
         params: [String(current.id)],
@@ -7249,7 +7338,7 @@ export class D1FinancialCommandGateway {
         payload: { ...payload, version: nextVersion },
         strict: true,
       }),
-    ]);
+    ], command.idempotencyKey, [0, 1, 2, 3]);
     this.requireChanges(result, 0, "D1 Binary configuration update");
     const row = await this.bridge.select<Record<string, unknown>>(
       `SELECT * FROM "Gate2BinaryConfiguration" WHERE "id"=? LIMIT 1`,
@@ -7583,7 +7672,8 @@ export class D1FinancialCommandGateway {
         strict: true,
       }),
     );
-    const result = await this.guardedFinancialBatch(statements);
+    const result = await this.batchWithRequiredProjections(statements, command.idempotencyKey, [1, 2, 3],
+      { guardFirstRow: true, minimumChanges: { 1: materializedRows.length } });
     const fenceRows = result.results[0]?.results ?? [];
     if (fenceRows.length !== 1)
       throw new ConflictException({
@@ -8005,7 +8095,7 @@ export class D1FinancialCommandGateway {
         payload: { userId: String(deposit.userId), reason, adminId },
       }),
     ];
-    const result = await this.bridge.batch(statements);
+    const result = await this.batchWithRequiredProjections(statements, idempotencyKey, [2, 3, 4]);
     this.requireChanges(result, 0, "D1 deposit rejection state");
     const row = await this.getDeposit(depositId);
     if (!row)
@@ -8093,7 +8183,7 @@ export class D1FinancialCommandGateway {
       return { ...existing, replayed: true };
     }
     const address = await this.bridge.select<any>(
-      `SELECT d."id",d."address",c."symbol",c."minDeposit",c."maxDeposit",w."code" AS "network" FROM "DepositAddress" d JOIN "Currency" c ON c."id"=d."currencyId" JOIN "WalletNetwork" w ON w."id"=d."walletNetworkId" WHERE d."id"=? AND w."code"=? AND d."isActive"=1 AND c."symbol"=? AND c."isActive"=1 AND c."depositEnabled"=1 AND w."isActive"=1 AND w."depositEnabled"=1 LIMIT 1`,
+      `SELECT d."id",d."address",c."symbol",c."minDeposit",c."maxDeposit",w."code" AS "network" FROM "DepositAddress" d JOIN "Currency" c ON c."id"=d."currencyId" JOIN "WalletNetwork" w ON w."id"=d."walletNetworkId" AND w."currencyId"=c."id" WHERE d."id"=? AND w."code"=? AND d."isActive"=1 AND c."symbol"=? AND c."isActive"=1 AND c."depositEnabled"=1 AND w."isActive"=1 AND w."depositEnabled"=1 LIMIT 1`,
       [
         command.depositAddressId,
         command.network.trim().toUpperCase(),
@@ -8101,7 +8191,7 @@ export class D1FinancialCommandGateway {
       ],
     );
     assertDepositClaimDestination(address.results[0], command.claimedAmount);
-    const result = await this.bridge.batch(
+    const result = await this.batchWithRequiredProjections(
       depositClaimSubmissionStatements(
         command,
         address.results[0],
@@ -8119,6 +8209,7 @@ export class D1FinancialCommandGateway {
           },
         }),
       ),
+      command.idempotencyKey, [0, 1, 2],
     );
     this.requireChanges(result, 0, "D1 deposit claim creation");
     this.requireChanges(result, 2, "D1 deposit claim outbox");
@@ -8198,7 +8289,7 @@ export class D1FinancialCommandGateway {
       return { ...claim, replayed: true };
     }
     assertDepositClaimReview(String(claim.state));
-    const result = await this.bridge.batch(
+    const result = await this.batchWithRequiredProjections(
       depositClaimReviewStatements(
         { id, state, adminId, reason, idempotencyKey },
         this.eventOutboxStatement({
@@ -8212,6 +8303,7 @@ export class D1FinancialCommandGateway {
           strict: true,
         }),
       ),
+      idempotencyKey, [2],
     );
     this.requireChanges(result, 0, "D1 deposit claim state transition");
     this.requireChanges(result, 1, "D1 deposit claim audit");
@@ -8439,11 +8531,10 @@ export class D1FinancialCommandGateway {
   }
 
   async reserveWithdrawal(
-    command: D1WithdrawalCreateCommand,
+    command: D1WithdrawalCreateCommand & { configuration: { minWithdrawal: string; maxWithdrawal: string; withdrawalFee: string } },
   ): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    const existing = await this.getWithdrawal(command.requestKey);
-    if (existing) {
+    const replay = (existing: Record<string, unknown>) => {
       if (String(existing.userId) !== command.userId
         || String(existing.asset).toUpperCase() !== command.asset.trim().toUpperCase()
         || String(existing.network).toUpperCase() !== command.network.trim().toUpperCase()
@@ -8452,11 +8543,21 @@ export class D1FinancialCommandGateway {
         || !this.nonNegativeDecimal(String(existing.fee)).eq(this.nonNegativeDecimal(command.fee))
         || !this.decimal(String(existing.reservedAmount)).eq(this.decimal(command.reservedAmount)))
         throw new BadRequestException("Withdrawal original key belongs to different request terms");
-      return existing;
-    }
+      return { ...existing, replayed: true };
+    };
+    const existing = await this.getWithdrawal(command.requestKey);
+    if (existing) return replay(existing);
     const account = await this.getAccountForUser(command.userId, command.asset);
     const current = await this.findAccount(account.id);
     const reserved = this.decimal(command.reservedAmount);
+    const amount = this.decimal(command.amount);
+    const fee = this.nonNegativeDecimal(command.fee);
+    if (!fee.eq(this.nonNegativeDecimal(command.configuration.withdrawalFee)) ||
+        !reserved.eq(amount.add(fee)) ||
+        amount.lt(this.decimal(command.configuration.minWithdrawal)) ||
+        amount.gt(this.decimal(command.configuration.maxWithdrawal))) {
+      throw new BadRequestException("Withdrawal reservation terms are invalid");
+    }
     const available = this.nonNegativeDecimal(current.available);
     const locked = this.nonNegativeDecimal(current.locked);
     if (available.lt(reserved))
@@ -8467,7 +8568,7 @@ export class D1FinancialCommandGateway {
     const withdrawalId = randomUUID();
     const statements: D1BridgeBatchStatement[] = [
       {
-        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RESERVE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?)`,
+        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RESERVE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?) AND EXISTS (SELECT 1 FROM "Currency" c JOIN "WalletNetwork" w ON w."currencyId"=c."id" WHERE c."symbol"=? AND w."code"=? AND c."isActive"=1 AND c."withdrawEnabled"=1 AND w."isActive"=1 AND w."withdrawEnabled"=1 AND c."minWithdrawal"=? AND c."maxWithdrawal"=? AND c."withdrawalFee"=?) RETURNING "id"`,
         params: [
           idemId,
           reserveKey,
@@ -8477,6 +8578,11 @@ export class D1FinancialCommandGateway {
           String(command.asset).toUpperCase(),
           current.available,
           current.locked,
+          command.asset.trim().toUpperCase(),
+          command.network.trim().toUpperCase(),
+          command.configuration.minWithdrawal,
+          command.configuration.maxWithdrawal,
+          command.configuration.withdrawalFee,
         ],
       },
       {
@@ -8570,24 +8676,16 @@ export class D1FinancialCommandGateway {
         },
       }),
     ];
-    // All required projections must fail inside the SQLite transaction.
-    const required = new Map<number, string>([
-      [3, "WITHDRAWAL_RESERVE_POSTING"],
-      [4, "WITHDRAWAL_RESERVE_IDEMPOTENCY"],
-      [5, "WITHDRAWAL_RESERVE_AUDIT"],
-      [6, "WITHDRAWAL_RESERVE_ACTIVITY"],
-      [7, "WITHDRAWAL_RESERVE_RECORD"],
-      [8, "WITHDRAWAL_RESERVE_OUTBOX"],
-    ]);
-    await this.bridge.batch(statements.flatMap((statement, index) => {
-      const operation = required.get(index);
-      return operation
-        ? [statement, this.rollbackIfNoChanges(reserveKey, operation)]
-        : [statement];
-    }));
+    const result = await this.batchWithRequiredProjections(statements, reserveKey, [3, 4, 5, 6, 7, 8], { guardFirstRow: true });
     const row = await this.getWithdrawal(command.requestKey);
+    if ((result.results[0]?.results?.length ?? 0) === 0) {
+      if (row) return replay(row);
+      const prior = await this.bridge.select('SELECT "id" FROM "LedgerIdempotency" WHERE "idempotencyKey"=?', [reserveKey]);
+      if (prior.results.length) throw new ConflictException("Withdrawal reservation requires reconciliation");
+      throw new ConflictException({ code: "WITHDRAWAL_TERMS_CHANGED", message: "Withdrawal availability, limits, fee or balance changed; review again" });
+    }
     if (!row)
-      throw new BadRequestException("D1 withdrawal was not materialized");
+      throw new ServiceUnavailableException("Withdrawal reservation readback requires reconciliation");
     return row;
   }
 
@@ -8818,6 +8916,10 @@ export class D1FinancialCommandGateway {
     );
     const current = await this.findAccount(account.id);
     const amount = this.decimal(String(withdrawal.reservedAmount));
+    const locked = this.nonNegativeDecimal(current.locked);
+    if (locked.lt(amount)) {
+      throw new BadRequestException("Insufficient locked funds for withdrawal settlement");
+    }
     const key = `gate2:withdrawal:settle:${requestId}`;
     const idemId = randomUUID();
     const postingId = randomUUID();
@@ -8829,7 +8931,7 @@ export class D1FinancialCommandGateway {
       {
         sql: `UPDATE "LedgerAccount" SET "locked"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)`,
         params: [
-          this.nonNegativeDecimal(current.locked).minus(amount).toString(),
+          locked.minus(amount).toString(),
           account.id,
           this.normalizeAsset(String(withdrawal.asset)),
           current.available,
@@ -9243,6 +9345,69 @@ export class D1FinancialCommandGateway {
       );
     if (["WIN", "LOSS", "ERROR"].includes(String(existing.state)))
       return { ...existing, replayed: true };
+    // A financial command must not be allowed to settle different terms from
+    // the immutable accepted position. The service is not a durable guard.
+    const acceptedStake = this.decimal(String(existing.stake));
+    if (!acceptedStake.eq(this.decimal(command.stake)) ||
+        String(existing.idempotencyKey) !== command.idempotencyKey ||
+        String(existing.correlationId) !== command.correlationId)
+      throw new ConflictException("Binary settlement differs from accepted position terms");
+    if (!["WIN", "LOSS"].includes(command.state))
+      throw new BadRequestException("Binary settlement requires a genuine economic outcome");
+    const acceptedExpiry = new Date(String(existing.expiresAt)).getTime();
+    if (!Number.isFinite(acceptedExpiry) || acceptedExpiry > Date.now())
+      throw new ConflictException("Binary position is not eligible for expiry settlement");
+    const acceptedConfiguration = await this.getBinaryConfiguration(
+      String(existing.pair), Number(existing.durationSeconds), Number(existing.configurationVersion),
+    );
+    if (!acceptedConfiguration)
+      throw new ConflictException("Accepted Binary configuration version is unavailable");
+    const economicPayout = command.state === "WIN"
+      ? acceptedStake.plus(decimalProduct(acceptedStake, String(acceptedConfiguration.payoutRate)))
+      : decimalProduct(acceptedStake, String(acceptedConfiguration.lossRate));
+    if (!economicPayout.eq(this.nonNegativeDecimal(command.payout)) ||
+        !economicPayout.minus(acceptedStake).eq(new Prisma.Decimal(command.realizedProfit)))
+      throw new ConflictException("Binary settlement payout differs from accepted configuration");
+    const acceptedPair = await this.getMarketPairForSettlement(String(existing.pair));
+    if (!acceptedPair || acceptedPair.quoteAsset.toUpperCase() !== command.asset.toUpperCase())
+      throw new ConflictException("Binary settlement asset differs from accepted pair");
+    if (command.expiryProvider !== "nexi-sandbox-simulation") {
+      // The price deciding WIN/LOSS must be the original, immutable quote
+      // snapshot for this pair. A caller-supplied price is not settlement
+      // authority even if its payout happens to match the old configuration.
+      if (!command.expiryQuoteId)
+        throw new ConflictException("Binary settlement lacks durable expiry evidence");
+      const snapshot = (await this.bridge.select<Record<string, unknown>>(
+        `SELECT q."price",q."provider",q."source",q."observedAt",q."receivedAt",q."sequence"
+         FROM "MarketQuoteSnapshot" q JOIN "MarketPair" p ON p."id"=q."pairId"
+         WHERE q."id"=? AND p."symbol"=? LIMIT 1`,
+        [command.expiryQuoteId, String(existing.pair)],
+      )).results[0];
+      const observedAtMs = new Date(String(snapshot?.observedAt ?? "")).getTime();
+      const receivedAtMs = new Date(String(snapshot?.receivedAt ?? "")).getTime();
+      const expiryWindowMs = Number(process.env.NEXI_MARKET_STALE_AFTER_MS ?? 30_000);
+      if (!snapshot || !Number.isFinite(observedAtMs) || !Number.isFinite(receivedAtMs)
+          || !Number.isFinite(expiryWindowMs) || expiryWindowMs < 0
+          || observedAtMs < acceptedExpiry || observedAtMs > acceptedExpiry + expiryWindowMs
+          || observedAtMs !== new Date(command.expiryObservedAt).getTime()
+          || receivedAtMs !== new Date(command.expiryReceivedAt).getTime()
+          || String(snapshot.provider) !== command.expiryProvider
+          || String(snapshot.source) !== command.expirySource
+          || !/^\d+$/.test(String(snapshot.sequence))
+          || !/^\d+$/.test(String(existing.entrySequence))
+          || BigInt(String(snapshot.sequence)) <= BigInt(String(existing.entrySequence))
+          || BigInt(String(snapshot.sequence)) !== BigInt(command.expirySequence)
+          || !this.decimal(String(snapshot.price)).eq(this.decimal(command.expiryPrice)))
+        throw new ConflictException("Binary settlement expiry evidence does not match durable market history");
+      const entry = this.decimal(String(existing.entryPrice));
+      const final = this.decimal(String(snapshot.price));
+      const side = String(existing.side);
+      if (!["CALL", "PUT"].includes(side))
+        throw new ConflictException("Binary accepted position direction is invalid");
+      const correctOutcome = (side === "CALL" ? final.gt(entry) : final.lt(entry)) ? "WIN" : "LOSS";
+      if (correctOutcome !== command.state)
+        throw new ConflictException("Binary settlement outcome differs from authentic expiry price");
+    }
     const account = await this.getAccountForUser(
       command.userId,
       command.asset,
@@ -9314,7 +9479,7 @@ export class D1FinancialCommandGateway {
             },
           ]),
       {
-        sql: `UPDATE "LedgerAccount" SET "available"=? ,"locked"=? ,"syntheticAvailable"=? ,"syntheticLocked"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND "syntheticAvailable"=? AND "syntheticLocked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)${payout.isZero() ? "" : ' AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)'} AND EXISTS (SELECT 1 FROM "Gate2BinaryPosition" WHERE "id"=? AND "userId"=? AND "fundingProvenance"=? AND "syntheticStake"=? AND "state" IN ('ACTIVE','SETTLING','SETTLEMENT_DELAYED') AND "researchControlVersion"=?)`,
+        sql: `UPDATE "LedgerAccount" SET "available"=? ,"locked"=? ,"syntheticAvailable"=? ,"syntheticLocked"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND "syntheticAvailable"=? AND "syntheticLocked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)${payout.isZero() ? "" : ' AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)'} AND EXISTS (SELECT 1 FROM "Gate2BinaryPosition" WHERE "id"=? AND "userId"=? AND "fundingProvenance"=? AND "syntheticStake"=? AND "state" IN ('ACTIVE','SETTLING','SETTLEMENT_DELAYED') AND "researchControlVersion"=? AND "stake"=? AND "idempotencyKey"=? AND "correlationId"=? AND "configurationVersion"=?)`,
         params: [
           available.plus(payout).toString(),
           locked.minus(stake).toString(),
@@ -9333,6 +9498,10 @@ export class D1FinancialCommandGateway {
           fundingProvenance,
           syntheticStake.toString(),
           expectedResearchControlVersion,
+          String(existing.stake),
+          command.idempotencyKey,
+          command.correlationId,
+          Number(existing.configurationVersion),
         ],
       },
       this.rollbackIfNoChanges(stakeKey, "BINARY_SETTLEMENT"),
@@ -9515,9 +9684,13 @@ export class D1FinancialCommandGateway {
         'ADMIN_BINARY_SETTLEMENT_AUDIT',
       ));
     }
-    const result = await this.bridge.batch(statements);
     const accountIndex = payout.isZero() ? 1 : 2;
     const stakePostingIndex = accountIndex + 2;
+    // Both payout branches share the four mandatory stake projections.
+    const required = [stakePostingIndex, stakePostingIndex + 1, stakePostingIndex + 2, stakePostingIndex + 3,
+      ...(!payout.isZero() ? [stakePostingIndex + 4, stakePostingIndex + 5, stakePostingIndex + 6, stakePostingIndex + 7] : []),
+      positionIndex, outboxIndex];
+    const result = await this.batchWithRequiredProjections(statements, stakeKey, required);
     this.requireChanges(result, accountIndex, "D1 binary account settlement");
     this.requireChanges(result, stakePostingIndex, "D1 binary stake posting");
     this.requireChanges(result, positionIndex, "D1 binary position settlement");
@@ -9846,7 +10019,7 @@ export class D1FinancialCommandGateway {
       params: [adminAuditId, adminAudit.adminId, orderId, JSON.stringify({ reason: adminAudit.reason, idempotencyKey: adminAudit.idempotencyKey }), orderId, userId],
     }] : [];
     if (release.isZero()) {
-      const result = await this.bridge.batch([
+      const result = await this.batchWithRequiredProjections([
         {
           sql: `UPDATE "Gate2SpotOrder" SET "status" = 'CANCELED', "reservedAmount" = '0', "updatedAt" = CURRENT_TIMESTAMP
           WHERE "id" = ? AND "userId" = ? AND "status" IN ('OPEN', 'PARTIALLY_FILLED') AND "reservedAmount" = ?
@@ -9887,7 +10060,7 @@ export class D1FinancialCommandGateway {
           },
         }),
         ...adminAuditStatements,
-      ]);
+      ], key, [2, 3, ...(adminAuditId ? [4] : [])]);
       this.requireChanges(result, 0, "D1 Spot zero-reserve cancellation");
       this.requireChanges(
         result,
@@ -10031,7 +10204,8 @@ export class D1FinancialCommandGateway {
       }),
       ...adminAuditStatements,
     ];
-    const result = await this.bridge.batch(statements);
+    const result = await this.batchWithRequiredProjections(statements, key,
+      [3, 4, 5, 6, 9, ...(adminAuditId ? [10] : [])]);
     this.requireChanges(result, 1, "D1 Spot cancellation release");
     this.requireChanges(result, 3, "D1 Spot cancellation posting");
     this.requireChanges(result, 7, "D1 Spot cancellation order transition");
@@ -10538,8 +10712,17 @@ export class D1FinancialCommandGateway {
       tradePrice,
       fillKey,
     );
+    const marginOffset = statements.length;
     statements.push(...marginEntryStatements);
-    const batch = await this.bridge.batch(statements);
+    const requiredMargin: number[] = [];
+    // Each linked position emits UPDATE, existing rollback guard, position
+    // event, margin activity, customer activity and outbox.
+    for (let i = marginOffset; i < statements.length; i += 6) {
+      requiredMargin.push(i + 2, i + 3, i + 4, i + 5);
+    }
+    const batch = await this.batchWithRequiredProjections(statements, fillKey,
+      [2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, ...requiredMargin],
+      { minimumChanges: { 7: postingRows.length, 9: postingRows.length, 11: 2, 12: 2 } });
     this.requireChanges(batch, 2, "D1 Spot buyer quote transition");
     this.requireChanges(batch, 3, "D1 Spot seller base transition");
     this.requireChanges(batch, 4, "D1 Spot buyer base transition");
@@ -11134,7 +11317,7 @@ export class D1FinancialCommandGateway {
         },
       },
     );
-    const update = await this.bridge.batch([
+    const update = await this.batchWithRequiredProjections([
       {
         sql: `UPDATE "SpotMarginPosition" SET "status"='CLOSED',"closedAt"=CURRENT_TIMESTAMP,
                 "updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='PENDING'
@@ -11209,7 +11392,7 @@ export class D1FinancialCommandGateway {
           params: [positionId, eventKey],
         },
       }),
-    ]);
+    ], eventKey, [2, 3, 4, 5]);
     this.requireChanges(update, 0, "D1 pending Margin cancellation");
     this.requireChanges(update, 5, "D1 pending Margin cancellation outbox");
     return { positionId, state: "CLOSED", replayed: false, repayment };
@@ -11345,19 +11528,9 @@ export class D1FinancialCommandGateway {
     });
   }
 
-  async pairedTransfer(command: PairedTransferCommand): Promise<{
-    debitPostingId: string;
-    creditPostingId: string;
-    replayed: boolean;
-  }> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    if (command.debitAccountId === command.creditAccountId) {
-      throw new BadRequestException("Transfer accounts must differ");
-    }
-
+  private async findPairedTransferReplay(command: PairedTransferCommand, existing: LedgerIdempotencyRow | null): Promise<{ debitPostingId: string; creditPostingId: string; replayed: boolean } | null> {
     const amount = this.decimal(command.amount);
     const asset = this.normalizeAsset(command.asset);
-    const existing = await this.findIdempotency(command.idempotencyKey);
     if (existing) {
       if (
         existing.operation !== "PAIRED_TRANSFER" ||
@@ -11410,6 +11583,47 @@ export class D1FinancialCommandGateway {
       }
       throw new BadRequestException("Idempotent transfer is still completing");
     }
+
+    return null;
+  }
+
+  // Recover a committed same-user transfer without provisioning accounts or
+  // re-evaluating eligibility rules that may have changed since commitment.
+  async findWalletAccountTransferReplay(userId: string, input: { asset: string; amount: string; sourceScope: string; destinationScope: string; idempotencyKey: string }) {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const existing = await this.findIdempotency(input.idempotencyKey);
+    if (!existing) return null;
+    const asset = this.normalizeAsset(input.asset);
+    const [debit, credit] = await Promise.all([
+      this.findAccountForUserOrNull(userId, asset, input.sourceScope),
+      this.findAccountForUserOrNull(userId, asset, input.destinationScope),
+    ]);
+    if (!debit || !credit || debit.id === credit.id) {
+      throw new BadRequestException("Idempotency key belongs to another financial transfer");
+    }
+    const postings = await this.findPairedTransferReplay({
+      debitAccountId: debit.id, creditAccountId: credit.id, asset, amount: input.amount,
+      referenceType: "WALLET_ACCOUNT_TRANSFER", referenceId: input.idempotencyKey,
+      idempotencyKey: input.idempotencyKey,
+    }, existing);
+    if (!postings) throw new BadRequestException("Idempotent transfer is still completing");
+    return { debitAccountId: debit.id, creditAccountId: credit.id, postings };
+  }
+
+  async pairedTransfer(command: PairedTransferCommand): Promise<{
+    debitPostingId: string;
+    creditPostingId: string;
+    replayed: boolean;
+  }> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    if (command.debitAccountId === command.creditAccountId) {
+      throw new BadRequestException("Transfer accounts must differ");
+    }
+
+    const amount = this.decimal(command.amount);
+    const asset = this.normalizeAsset(command.asset);
+    const replay = await this.findPairedTransferReplay(command, await this.findIdempotency(command.idempotencyKey));
+    if (replay) return replay;
 
     const accounts = await this.findAccounts([
       command.debitAccountId,
@@ -11805,12 +12019,20 @@ export class D1FinancialCommandGateway {
     if (command.marginActivity)
       required.set(domainIndex++, "PAIRED_TRANSFER_MARGIN_ACTIVITY");
     required.set(statements.length - 1, "PAIRED_TRANSFER_OUTBOX");
-    await this.bridge.batch(statements.flatMap((statement, index) => {
-      const operation = required.get(index);
-      return operation
-        ? [statement, this.rollbackIfNoChanges(command.idempotencyKey, operation)]
-        : [statement];
-    }));
+    try {
+      await this.bridge.batch(statements.flatMap((statement, index) => {
+        const operation = required.get(index);
+        return operation
+          ? [statement, this.rollbackIfNoChanges(command.idempotencyKey, operation)]
+          : [statement];
+      }));
+    } catch (error) {
+      // Another identical command may have committed between the initial
+      // lookup and this batch. Recover only an exact durable receipt.
+      const committed = await this.findPairedTransferReplay(command, await this.findIdempotency(command.idempotencyKey));
+      if (committed) return committed;
+      throw error;
+    }
     return { debitPostingId, creditPostingId, replayed: false };
   }
 
@@ -12121,6 +12343,7 @@ export class D1FinancialCommandGateway {
     statements: D1BridgeBatchStatement[],
     idempotencyKey: string,
     requiredIndexes: readonly number[],
+    options: { minimumChanges?: Readonly<Record<number, number>>; guardFirstRow?: boolean } = {},
   ): Promise<D1BridgeBatchResult> {
     const required = new Set(requiredIndexes);
     if (required.size !== requiredIndexes.length ||
@@ -12128,16 +12351,29 @@ export class D1FinancialCommandGateway {
           index < 0 || index >= statements.length)) {
       throw new Error("Invalid financial projection guard index");
     }
+    // An inserted guard changes SQLite changes(); never place one immediately
+    // before a statement that consumes the preceding statement count.
+    for (const index of required) {
+      if (statements[index + 1]?.sql.match(/\bchanges\s*\(/i)) {
+        throw new Error("Required projection guard interrupts a changes() dependency");
+      }
+    }
     const guarded: D1BridgeBatchStatement[] = [];
     const originalIndexes: number[] = [];
     for (const [index, statement] of statements.entries()) {
       originalIndexes.push(guarded.length);
       guarded.push(statement);
       if (required.has(index)) {
-        guarded.push(this.rollbackIfNoChanges(idempotencyKey, "REQUIRED_PROJECTION_" + index));
+        const minimum = options.minimumChanges?.[index] ?? 1;
+        guarded.push(minimum === 1
+          ? this.rollbackIfNoChanges(idempotencyKey, "REQUIRED_PROJECTION_" + index)
+          : this.rollbackIfInsufficientChanges(idempotencyKey, "REQUIRED_PROJECTION_" + index, minimum));
       }
     }
-    const result = await this.bridge.batch(guarded);
+    const result = options.guardFirstRow
+      ? await this.guardedFinancialBatch(guarded)
+      : await this.bridge.batch(guarded);
+    if (options.guardFirstRow && (result.results[0]?.results?.length ?? 0) !== 1) return result;
     return {
       ...result,
       results: originalIndexes.map((index) => result.results[index]),
@@ -12151,6 +12387,14 @@ export class D1FinancialCommandGateway {
     return {
       sql: `INSERT INTO "LedgerIdempotency" ("id", "idempotencyKey", "operation") SELECT NULL, ?, ? WHERE changes() = 0`,
       params: [key, operation],
+    };
+  }
+
+  private rollbackIfInsufficientChanges(key: string, operation: string, minimum: number): D1BridgeBatchStatement {
+    if (!Number.isSafeInteger(minimum) || minimum < 1) throw new Error("Invalid required change count");
+    return {
+      sql: `INSERT INTO "LedgerIdempotency" ("id", "idempotencyKey", "operation") SELECT NULL, ?, ? WHERE changes() < ?`,
+      params: [key, operation, minimum],
     };
   }
 

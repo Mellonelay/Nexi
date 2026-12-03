@@ -60,6 +60,21 @@ describe("AdminOperatorAlertsService", () => {
     expect(failure).toMatchObject({ category: "SYSTEM", severity: "HIGH", referenceType: "WORKFLOW", referenceId: "private-aggregate-1" });
   });
 
+  it("alerts operators and invalidates ongoing Options when settlement remains delayed", async () => {
+    db.prepare('INSERT INTO "EventOutbox" ("id","eventType","aggregateType","aggregateId","createdAt","state","lastErrorCode") VALUES (?,?,?,?,?,?,?)')
+      .run('evt-delayed-1', 'BINARY_SETTLEMENT_DELAYED', 'BINARY', 'position-delayed-1',
+        '2026-12-03T10:00:00.000Z', 'PUBLISHED', null);
+    await service.materializeCommittedEvents();
+    await service.materializeCommittedEvents();
+    expect(db.prepare('SELECT "title","severity","referenceId" FROM "AdminOperatorAlert" WHERE "sourceEventId"=?')
+      .get('evt-delayed-1')).toEqual({
+      title: 'Options settlement delayed', severity: 'HIGH', referenceId: 'position-delayed-1',
+    });
+    expect(gateway.notifyBinaryPositionsChanged).toHaveBeenCalledTimes(1);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM "AdminOperatorAlert" WHERE "sourceEventId"=?')
+      .get('evt-delayed-1')).toEqual({ n: 1 });
+  });
+
   it("materializes global Options configuration changes and invalidates Admin Binary reads", async () => {
     db.prepare('INSERT INTO "EventOutbox" ("id","eventType","aggregateType","aggregateId","createdAt","state","lastErrorCode") VALUES (?,?,?,?,?,?,?)')
       .run("evt-policy", "BINARY_GLOBAL_CONFIGURATION_UPDATED", "BinaryGlobalConfiguration",

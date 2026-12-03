@@ -8832,6 +8832,66 @@
       "frontend_pass_titles": 155,
       "unconditional_skip_count": 0,
       "boundary": "Static inventory and historical joins only. Qualify final revision, causal closure including DI/dynamic inputs, runner/config/fixtures, runtime and relevant lock/dependency identity; no tests executed."
+    },
+    "candidate_continuation_20261203": {
+      "base_revision": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+      "observed_utc": "2026-12-03T07:44:19.466490+00:00",
+      "inventory_path": "tests/inventory.json",
+      "inventory_sha256": "5a7bedb1cefd24c09663ef8eeb1ca02379a927d5b229b7fee02808db0d407a17",
+      "counts": {
+        "entries": 207,
+        "affected": 113,
+        "conditional": 94,
+        "changed_test_files": 20,
+        "native_tool_files": 46,
+        "unconditional_skips": 0,
+        "missing": 0
+      },
+      "historical_records_retained": 225,
+      "historical_record_exact_or_prefix_recoverable": 220,
+      "historical_unresolved": 5,
+      "rule": "No current PASS inherited. Per-file candidate qualification in inventory; 191 preserved receipt files remain historical. Exact runtime/dependency/fixture equivalence not established; no unconditional exclusions."
+    },
+    "successor_20261203": {
+      "observed_utc": "2026-12-03T10:21:34.741940+00:00",
+      "base_revision": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+      "current_test_inventory_sha256": "314d855030ea277bffbe57b62aaa92af53f5907e4a1c491d59a912e6361fd6aa",
+      "counts": {
+        "entries": 207,
+        "affected": 113,
+        "conditional": 94,
+        "changed_test_files": 22,
+        "native_tool_files": 46,
+        "unconditional_skips": 0,
+        "missing": 0
+      },
+      "scope": "Updated literal dependency and test-source hashes. Existing receipt applicability remains conditional; no test execution, native discovery or unconditional skip."
+    },
+    "source_only_20261203_implementation": {
+      "observed_utc": "2026-12-03T12:15:50.287720+00:00",
+      "inventory_sha256": "3fc3c2f55d75d1ab9bedd4910606487aa007ad45ee90a9d489051a00cf29ae13",
+      "base_revision": "1654e9a6ef8627618fddbf1690e5692ea75805ba",
+      "entries": 207,
+      "affected": 113,
+      "conditional": 94,
+      "changed_test_files": 24,
+      "source_paths": 25,
+      "historical_receipt_files_preserved": 191,
+      "historical_proof_records_preserved": 225,
+      "historical_exact_or_prefix_recoverable": 220,
+      "older_source_closure_versions_unresolved": 5,
+      "rule": "Current new source has not undergone application tests, runner discovery or ABI/runtime qualification. Historical results not current PASS.",
+      "R07_npm_audit_source_applicability": {
+        "glob_13_0_7": [
+          "GHSA-qxr8-q827-836c"
+        ],
+        "minimatch_10_2_6": [
+          "GHSA-c859-jr93-m5j4",
+          "GHSA-g3hv-75wg-m249"
+        ],
+        "ws_8_23_1": [],
+        "note": "Read-only exact-version npm/OSV lookup. Glob 14 and minimatch 11 fix lines exceed parent major ranges; dependency update/release compatibility not established; no dependency installations or release store writes."
+      }
     }
   }
 }

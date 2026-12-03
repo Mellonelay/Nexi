@@ -113,7 +113,7 @@ Retired standalone Admin destinations: /approvals, /audit, /exposure, /feature-f
 | Binary · Ongoing | `binary.view` | Binary configuration/position methods | Admin controller/service; Binary owner and `D1FinancialCommandGateway` |
 | History & Settlements | `settlements.view` | Settlement queries and actions | Admin controller/service and settlement authority |
 | Spot & Margin | `spot.view` | Spot pair/order methods | Market/Spot services and financial command owner |
-| Deposit Wallet Settings | UI route: `networks.view`; API reads: `assets.view`; UI edit controls: `networks.edit` + `assets.edit`; API writes: `assets.edit` | Network/deposit-asset/address methods | Admin wallet configuration service and durable configuration store |
+| Deposit Wallet Settings | UI route: `networks.view`; API reads: `assets.view`; protected UI controls and seven mutation handlers: `deposit_wallet.edit` | Network/deposit-asset/address methods | Admin wallet configuration service and durable configuration store |
 | Deposits | `deposits.view` | Deposit/claim queries and review | Admin/financial controllers and canonical deposit-credit gateway |
 | Withdrawals | `withdrawals.view` | Withdrawal review/lifecycle methods | Financial operations controller/service and Ledger gateway |
 | Ledger | `ledger.view` | Ledger account/posting queries | SQLite Ledger; no manual row editing |

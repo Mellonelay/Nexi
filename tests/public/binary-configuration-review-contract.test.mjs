@@ -39,13 +39,21 @@ test('configuration and wallet projections recover on visibility and lifecycle e
   const labelStart = source.indexOf('function optionWalletBalanceLabel(');
   const labelEnd = source.indexOf('function walletErrorStatus(', labelStart);
   const optionBalanceLabel = source.slice(labelStart, labelEnd);
-  assert.ok(optionBalanceLabel.includes("return balance.available + ' USDT total available'"));
+  assert.ok(optionBalanceLabel.includes("return balance.available + ' USDT'"));
+  assert.match(source, />Options available<\/dt>/);
   assert.doesNotMatch(optionBalanceLabel, /provenance/i);
   assert.match(source, /visibilitychange/);
   assert.match(source, /if \(!disposed && document.visibilityState === 'visible'\) handleReconnect\(false\)/);
   assert.match(source, /walletOverviewQueryOptions\(/);
   assert.ok(walletQueries.includes("overview: (userId: string | null | undefined) => ['wallet', 'overview', userId, getSessionGeneration()]"));
   assert.match(source, /refreshBinaryConfiguration\(\)/);
+});
+
+test('Options result shows unsettled amounts as not settled and scales to dialog width', () => {
+  assert.match(source, /label="Realized P\/L" value=\{publicResult \?/);
+  assert.match(source, /label="Payout" value=\{publicResult \?/);
+  assert.match(source, /'Not settled'/);
+  assert.ok(source.includes('grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]'));
 });
 
 test('Internal funding provenance stays out of customer-facing Options copy', () => {

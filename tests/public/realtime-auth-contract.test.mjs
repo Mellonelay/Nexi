@@ -43,10 +43,12 @@ test("Notifications ignores previous-principal responses and reconnects its priv
   assert.match(source, /setPrincipalId\(next\)/);
   assert.match(
     source,
-    /if \(getAccessTokenPrincipalId\(\) !== principalId\) return;/,
+    /getAccessTokenPrincipalId\(\) === principalId && getSessionGeneration\(\) === sessionGeneration/,
   );
   assert.match(source, /\[loadNotifications, loadUnreadCount, principalId\]/);
   assert.match(source, /countRequestRef\.current \+= 1/);
+  assert.match(source, /requestGeneration === getSessionGeneration\(\)/);
+  assert.match(source, /requestSession !== getSessionGeneration\(\)/);
   assert.match(source, /socket\.off\(["']connect["'], handleConnect\)/);
   assert.match(
     source,

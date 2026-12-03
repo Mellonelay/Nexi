@@ -485,16 +485,26 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   }
 
   private async requestAllPages(path: string, signal?: AbortSignal): Promise<unknown[]> {
+    const token = await this.config.getToken();
     const all: unknown[] = [];
     const seen = new Set<string>();
     // Offset pages can miss rows inserted ahead of the current page during this read.
     for (let page = 1; ; page += 1) {
+      await this.assertCurrentResponsePrincipal(token);
       const rows = await this.request<unknown[]>(`${path}?page=${page}&limit=100`, { signal });
-      const unseen = rows.filter((value) => !seen.has(stringValue(record(value).id)));
-      if (!unseen.length) break;
-      for (const value of unseen) seen.add(stringValue(record(value).id));
-      all.push(...unseen);
+      await this.assertCurrentResponsePrincipal(token);
+      if (!Array.isArray(rows)) throw new Error("Invalid Admin page response");
+      let added = 0;
+      for (const value of rows) {
+        const id = stringValue(record(value).id);
+        if (!id) throw new Error("Admin page row has no identity");
+        if (seen.has(id)) continue;
+        seen.add(id);
+        all.push(value);
+        added++;
+      }
       if (rows.length < 100) break;
+      if (!added) throw new Error("Admin pagination did not advance; refresh and retry");
     }
     return all;
   }
@@ -1986,8 +1996,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       "PATCH",
     );
   }
-  async listMiningSubscriptions(): Promise<MiningSubscriptionAdmin[]> {
-    const rows = await this.request<JsonRecord[]>("/admin/mining/subscriptions");
+  async listMiningSubscriptions(userId?: string): Promise<MiningSubscriptionAdmin[]> {
+    const path = userId
+      ? `/admin/mining/subscriptions?userId=${encodeURIComponent(userId)}`
+      : "/admin/mining/subscriptions";
+    const rows = await this.request<JsonRecord[]>(path);
     return rows.map((row) => ({
       id: stringValue(row.id),
       userId: stringValue(row.userId),
@@ -2631,34 +2644,23 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     );
   }
   async listMessages(signal?: AbortSignal): Promise<AdminMessage[]> {
-    const messages: AdminMessage[] = [];
-    const seenIds = new Set<string>();
-    for (let page = 1; ; page += 1) {
-      const rows = await this.request<unknown[]>(
-        `/communications/admin/messages?page=${page}&limit=100`,
-        { signal },
-      );
-      const unseenRows = rows.filter((value) => !seenIds.has(stringValue(record(value).id)));
-      for (const value of unseenRows) {
-        const r = record(value);
-        const mapped = {
-          id: stringValue(r.id),
-          senderId: stringValue(r.senderId),
-          recipientId: stringValue(r.recipientId),
-          body: stringValue(r.body),
-          conversationId: typeof r.conversationId === "string" ? r.conversationId : undefined,
-          supportCustomerId:
-            typeof r.supportCustomerId === "string" ? r.supportCustomerId : undefined,
-          attachments: parseMessageAttachments(r.attachments),
-          deliveryState: stringValue(r.deliveryState),
-          readAt: typeof r.readAt === "string" ? r.readAt : null,
-          createdAt: stringValue(r.createdAt),
-        };
-        if (mapped.id) seenIds.add(mapped.id);
-        messages.push(mapped);
-      }
-      if (rows.length < 100) return messages;
-    }
+    const rows = await this.requestAllPages("/communications/admin/messages", signal);
+    return rows.map((value) => {
+      const r = record(value);
+      return {
+        id: stringValue(r.id),
+        senderId: stringValue(r.senderId),
+        recipientId: stringValue(r.recipientId),
+        body: stringValue(r.body),
+        conversationId: typeof r.conversationId === "string" ? r.conversationId : undefined,
+        supportCustomerId:
+          typeof r.supportCustomerId === "string" ? r.supportCustomerId : undefined,
+        attachments: parseMessageAttachments(r.attachments),
+        deliveryState: stringValue(r.deliveryState),
+        readAt: typeof r.readAt === "string" ? r.readAt : null,
+        createdAt: stringValue(r.createdAt),
+      };
+    });
   }
   async uploadAdminMessageAttachment(recipientId: string, file: File) {
     const data = new FormData();

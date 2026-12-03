@@ -50,7 +50,7 @@ Proof classes are separate: SOURCE_IMPLEMENTED, FOCUSED_TESTED, BROAD_TESTED, IN
 - docs/security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md: financial invariants.
 - frontend/DESIGN.md: Public visual contract.
 - docs/admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md and docs/admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.png: Admin operator and approved control map.
-- docs/quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md: original 113 criteria; docs/quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md: execution procedure.
+- docs/quality/NEXI_PRODUCT_ACCEPTANCE.md: sole acceptance authority (113 original criteria, 20 historical records, 18 UI journeys, seven UX overlays and amendments).
 - NEXI_CURRENT_STATE.md: **one** bounded current execution/proof checkpoint; tasks/todo.md: **one** current work queue. Detailed dated execution receipts stay in tasks/evidence, not in active instructions.
 
 **Never append another dated 'CURRENT OWNER OVERRIDE' section or create a competing architecture/status/handover document.** Update the existing owner in place; preserve previous versions through Git history. Documentation consolidation does not change runtime, permissions or financial authorization.

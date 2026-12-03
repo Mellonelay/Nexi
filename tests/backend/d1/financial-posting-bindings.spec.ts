@@ -18,7 +18,13 @@ function setup(changes: number[], positionOverride: Partial<typeof position> = {
     })),
     batch: jest.fn(async (input: D1BridgeBatchStatement[]) => {
       statements = input;
-      return { results: input.map((_, index) => ({ success: true, meta: { changes: changes.includes(index) ? 1 : 0 } })) };
+      let logicalIndex = 0;
+      return { results: input.map(statement => ({
+        success: true,
+        meta: { changes: statement.sql.includes('SELECT NULL, ?, ? WHERE changes()') &&
+          String(statement.params?.[1] ?? "").startsWith("REQUIRED_PROJECTION_")
+          ? 0 : changes.includes(logicalIndex++) ? 1 : 0 },
+      })) };
     }),
   } as unknown as D1WorkerBridgeService;
   process.env.D1_RUNTIME_ENABLED = "true";

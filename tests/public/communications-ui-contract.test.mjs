@@ -108,3 +108,14 @@ test('announcements and learn send the active locale to canonical backend conten
   assert.match(notifications, /role="dialog"/);
   assert.match(notifications, /Retry/);
 });
+
+test('notification history can load older pages and preserves the principal and generation fence', () => {
+  const source = read('./app/components/NotificationsPanel.tsx');
+  assert.match(source, /page <= requestedPages/);
+  assert.match(source, /params: \{ page, limit: pageSize \}/);
+  assert.match(source, /if \(!currentRequest\(\)\) return;/);
+  assert.match(source, /if \(seen\.has\(id\)\) continue;/);
+  assert.match(source, /requestedPagesRef\.current = 1/);
+  assert.match(source, /Load older notifications/);
+  assert.match(source, /notifications in the loaded history/);
+});

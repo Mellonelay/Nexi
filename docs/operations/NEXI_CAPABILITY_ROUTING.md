@@ -1,6 +1,6 @@
 # NEXI — capability and skill routing (current)
 
-Use this guide for every substantive NEXI engineering task. Repository AGENTS.md defines architecture, owner authorization and proof requirements. Current owner decisions supersede historical instructions and plugin transport defaults. ChatGPT Work is the single controller; SentinelX and Remote Desktop Commander (RDC) execute on the same VM. No additional controller, daemon or duplicate checkout.
+Use this guide for every substantive NEXI engineering task. Repository AGENTS.md defines architecture, owner authorization and proof requirements. Current owner decisions supersede historical instructions and plugin transport defaults. The owner-authorized active ChatGPT session is the single coordinator; SentinelX and Remote Desktop Commander (RDC) execute on the same VM. The current December 3 campaign is normal ChatGPT, not Work. No additional controller, daemon or duplicate checkout.
 
 ## 1. Select the method before execution
 
@@ -11,7 +11,11 @@ Use this guide for every substantive NEXI engineering task. Repository AGENTS.md
 
 ## 2. Execution intelligence and reuse
 
-Work owns engineering decisions, coordination and task state. The VM helper batches repeatable read/evidence operations; it does not mutate product source, execute cached code, grant permissions or intercept independent tools. The old sx_kernel.py/Evolver lifecycle remains retired.
+Use the [Advanced Python execution workflow](NEXI_PYTHON_EXECUTION_WORKFLOW.md) for the dedicated interpreter, qualification recipe, dependency-aware implementation and execution boundaries; consult its [engineering reference](NEXI_PYTHON_ENGINEERING_REFERENCE.md) for accumulated research and task-fit capabilities.
+
+For the December 3 continuation, execute bounded task-fit Python batches with asynchronous subprocesses, a concurrency limit matched to VM capacity, per-command timeouts, result collection and exact owner/source reconciliation. Apply independent source packages concurrently only when their file ownership is disjoint. Use the existing helper, not another controller. Fallow root dependency resolution is degraded because there is deliberately no merged root node_modules. Use package-root Fallow doctor/inspect for dependency-aware analysis while retaining root boundary analysis; all three surface doctors reported dependency PASS, not whole-application correctness. Do not merge stores or install at the root to silence the warning.
+
+The owner-authorized active session owns engineering decisions, coordination and task state. The VM helper batches repeatable read/evidence operations; it does not mutate product source, execute cached code, grant permissions or intercept independent tools. The old sx_kernel.py/Evolver lifecycle remains retired.
 
 - Installed CLI: /home/mellonelay1999/.local/share/sentinelx-vm-kernel/execution-v2/vm_exec.py. Run as mellonelay1999 through either authorized transport (SentinelX root uses runuser -u mellonelay1999 --; RDC normally already runs as the engineering user).
 - Shared cache: ~/.local/share/sentinelx-vm-kernel/execution-v2/state/execution-cache.sqlite3. Knowledge and Graphify receipts bind actual datasets; exact source-bound methodology records retain triggers, steps, constraints, tool contracts, verification and fallback. Curated seed digests are not native invocation receipts.
@@ -90,7 +94,7 @@ Read the relevant runbook at first use or contract change. For large manuals sta
 | Logs, metrics, traces, releases | [Sentry observability](NEXI_SENTRY_OBSERVABILITY.md), actual Sentry/journald/systemd/Nginx evidence; verify release identity. |
 | API / contracts | [OpenAPI](../contracts/openapi.json), [operation map](../contracts/NEXI_API_OPERATION_MAP.md), actual NestJS DTO/controller/service; Postman when useful. |
 | Public mobile UI / Admin UX | [Public design](../../frontend/DESIGN.md), [Admin operator guide](../admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md), relevant surface AGENTS.md. |
-| Real browser acceptance | [UI-first mobile Web3 acceptance](../quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md), [113 criteria](../quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md). Use actual authenticated Public mobile wallet and Admin desktop sessions; current browser tools and owner authorization. |
+| Real browser acceptance | [Product acceptance: UI-first method and 113 criteria](../quality/NEXI_PRODUCT_ACCEPTANCE.md). Use actual authenticated Public mobile wallet and Admin desktop sessions; current browser tools and owner authorization. |
 | Authority index and status | [docs index](../README.md), [current state](../../NEXI_CURRENT_STATE.md), [work queue](../../tasks/todo.md). |
 
 Run VM MCP through /usr/local/bin/nexi-mcpc as the owner account (runuser when SentinelX is root; direct when RDC is owner). Use the helper or a valid exact schema receipt; resolve actual session and tool schema with tools-get for missing, changed or unsupported operations. Inspect outer status and inner isError/truncation. If dev graph/session is missing, record the failure and use direct source or revision-fit local CLI per runbook; live snapshot is not current working-source proof. Do not spawn duplicate MCP servers, rebuild sealed Knowledge generations or refresh graphs outside the approved contract.

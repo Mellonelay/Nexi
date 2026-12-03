@@ -107,6 +107,21 @@ function Inner() {
     [users, selectedId],
   );
 
+  // A customer's mining holdings are durable subscriptions, not an inferred
+  // product entitlement flag. Read the existing guarded Admin subscription
+  // authority only while inspecting a customer with mining.view permission.
+  const miningSubscriptionsQ = useAdminQuery(
+    'selectedCustomerMiningSubscriptions',
+    (p) => selected?.id && session.can('mining.view')
+      ? p.listMiningSubscriptions(selected.id)
+      : Promise.resolve([]),
+    [selected?.id, session.roleId],
+  );
+  const selectedMiningSubscriptions = useMemo(
+    () => (miningSubscriptionsQ.data ?? []).filter((row) => row.userId === selected?.id),
+    [miningSubscriptionsQ.data, selected?.id],
+  );
+
   useEffect(() => {
     setBinaryDefaultDraft(selected?.binaryResearchDefault ?? "NORMAL");
     setVipLevelDraft(vipReferralQ.data?.vip ? String(vipReferralQ.data.vip.level) : "");
@@ -609,6 +624,33 @@ function Inner() {
                         ),
                       },
                     ]
+                  : []),
+                ...(session.can("mining.view")
+                  ? [{
+                      id: "mining-subscriptions",
+                      title: "Mining subscriptions (durable holdings)",
+                      description: "A plan subscription is not a product-access entitlement.",
+                      content: miningSubscriptionsQ.error ? (
+                        <p className="text-sm text-destructive">Mining subscriptions could not be retrieved.</p>
+                      ) : miningSubscriptionsQ.loading ? (
+                        <p className="text-sm text-muted-foreground">Loading mining subscriptions…</p>
+                      ) : selectedMiningSubscriptions.length ? (
+                        <div className="space-y-2">
+                          {selectedMiningSubscriptions.map((item) => (
+                            <div key={item.id} className="rounded-md border border-border/60 p-3 text-sm">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-medium">{item.planName || item.id}</span>
+                                <span className="font-mono">{item.status}</span>
+                              </div>
+                              <p className="mt-1 font-mono tabular-nums">{item.amount} {item.currency}</p>
+                              <p className="mt-1 break-all text-xs text-muted-foreground">Receipt {item.id}</p>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">No mining subscriptions reported for this customer.</p>
+                      ),
+                    }]
                   : []),
                 {
                   id: "entitlements",

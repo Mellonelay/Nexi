@@ -7,4 +7,8 @@ module.exports = {
   setupFiles: [],
   // Route these real-SQLite integration tests outside the default mocked Jest suite.
   testPathIgnorePatterns: ["/node_modules/"],
+  // Use the exact mutually exclusive native-suite partition from the main config.
+  testRegex: config.testPathIgnorePatterns
+    .filter((path) => path.endsWith('.spec.ts'))
+    .map((path) => path.replace('<rootDir>', '').replaceAll('.', '\\.') + '$'),
 };
