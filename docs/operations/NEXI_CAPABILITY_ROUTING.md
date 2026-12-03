@@ -116,3 +116,5 @@ The on-demand native tool catalog is ~/.local/share/sentinelx-vm-kernel/executio
 Code Mode is programmatic AI tool calling (host runtime); Codemod is source transformation (VM CLI, Butterflow workflow engine). Neither replaces the other. See [Python execution workflow](NEXI_PYTHON_EXECUTION_WORKFLOW.md).
 
 For verified read-only structured host observations use [SentinelX local API](NEXI_SENTINELX_LOCAL_API.md). It does not provide a general command bridge or Code Mode runtime.
+
+The final tool-integration evidence matrix and re-entry decision boundary are in [Python engineering closure and reference §13](NEXI_PYTHON_ENGINEERING_REFERENCE.md). It records the code-only Graphify revision mismatch caused by documentation-only commits; no automatic graph rebuild is required for this closure.
