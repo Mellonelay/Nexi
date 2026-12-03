@@ -114,3 +114,5 @@ Respect the current source-integration lifecycle and authorization for applicati
 The on-demand native tool catalog is ~/.local/share/sentinelx-vm-kernel/execution-v2/tool_catalog.py. The single assignment_tools.py entry point offers tools, route, compose and run for installed task-fit local and MCPC engineering tools. Includes Codemod 1.18.7 (Butterflow workflow engine), ast-grep, Fallow, CodeScene, Semgrep, NestJS and React doctors, TypeScript, Redocly, oasdiff, Trivy, agnix and package-native tools. Reference docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md; no tool installation automatically authorizes source edits, release, financial or browser operations.
 
 Code Mode is programmatic AI tool calling (host runtime); Codemod is source transformation (VM CLI, Butterflow workflow engine). Neither replaces the other. See [Python execution workflow](NEXI_PYTHON_EXECUTION_WORKFLOW.md).
+
+For verified read-only structured host observations use [SentinelX local API](NEXI_SENTINELX_LOCAL_API.md). It does not provide a general command bridge or Code Mode runtime.
