@@ -66,3 +66,21 @@ Sources for precise semantics: https://docs.python.org/3.12/library/graphlib.htm
 
 ## Resume
 Product frontier remains separate. No application source, dependencies, builds, services, database, financial operations or Git integration authorized by this workflow preparation alone. Revalidate current context and owner phase before resuming. Record actual completed requirements, wall time, overlap, failures and integration proof rather than tool count.
+
+## Assignment-scale Python execution entry point (2026-12-03)
+
+Preferred interpreter: /home/mellonelay1999/.local/share/nexi-python-exec/bin/python (3.12.14); run as engineering user mellonelay1999.
+Existing helper directory: /home/mellonelay1999/.local/share/sentinelx-vm-kernel/execution-v2.
+New finite CLI assignment_tools.py reuses execution_package.py, vm_exec.py, method_cache.py and the existing state/database; it is not a daemon, another AI controller or persistent service.
+
+1. orient: batch bounded source HEAD/status/file fingerprints, current source-bound method-cache candidate recovery and conservative development Graphify manifest change signals. Example arguments: orient --file backend/src/example.ts --identity exact-identity. Only pass real affected paths/identities. An mtime match is NOT full Graphify provenance or current source proof; explicit git revision and relevant graph evidence still apply.
+2. run: --manifest /path/to/authorized-package.json --allow-workspace-write. Manifest steps declare argv arrays, repo-relative reads/writes, sha256 preimages, dependencies, resource names, heavy flag, timeout and effect. This deliberately rejects external-effect commands and requires a dedicated flag for source writes; it does not grant user authority or sandbox arbitrary commands.
+3. receipts --limit 8: inspect execution summaries and incomplete attempts under /home/mellonelay1999/.cache/nexi-python-exec/runs. A package uses at most two concurrent operations, one heavy; return code is nonzero when any step fails, times out or is blocked. Never replay an ambiguous write.
+
+The existing execution_package.py now uses POSIX flock on named resources in the shared state/resource-locks directory. These locks only coordinate cooperating execution_package processes. Direct RDC, SentinelX, Git, database and graph operations remain the single AI coordinator's responsibility; shared locks, contracts, lockfiles and ledger state must be serialized.
+Select source-editing methods by task fit: ast-grep/TypeScript AST for structural TS/TSX changes, LibCST for Python, Tree-sitter for inspection, native generators/compilers for framework boundaries, guarded text edits for unambiguous unique replacements. No installed tool is mandatory solely for usage metrics.
+Use the RDC managed Python REPL when a live assignment genuinely benefits from retained interpreter state, retaining PID/output and shutting it down on completion. Do not run an idle resident REPL now. Continue ready independent implementation while other AI reasoning and knowledge/graph work proceeds. Choose substantial work packages instead of hundreds of tiny round trips.
+Store procedural success in the existing method_cache only with exact source identities, current reference digests, applied action and verification receipts. Retrieval is not method application. Record step timestamps, PID, output bounds, completed requirements, causal integration checks and total assignment elapsed time; do not claim throughput speedup without equivalent real campaign comparison.
+Graphify cache diagnosis: previous campaign re-extracted many files after a documentation-only commit; this is an unresolved internal cache reuse issue, not proof a rebuild was needed. The new read-only manifest gate reduces unnecessary rebuild requests; it is not a Graphify cache repair. No graph build or reindex executed.
+
+Current scope is tooling and documentation only; application release, staging services, deployments, migrations, browser acceptance and financial operations are not authorized by this workflow.
