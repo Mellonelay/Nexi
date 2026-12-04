@@ -1,29 +1,28 @@
 # NEXI — active release and acceptance plan
 
-## 4 December 2026 — owner-authorized execution sequence
+## 4 December 2026 — current committed source, graph and remaining frontier
 
-The latest owner instruction supersedes older dated prohibitions on local commit and Work-host delegation: reconcile current source work, commit it locally after review, quantify and complete the remaining feasible task frontier with concurrent Work-host subagents, then refresh DEV Graphify and GraphWiki against the resulting source identity. Work-host Codex is the ChatGPT-side orchestration runtime; VM execution remains SentinelX/RDC. Push, deployment, service changes, migration, and financial operations remain outside this authorization.
+Source commits `34e8f06775db934ebe0002de7439fa6a52bf9fdf` and `370d0b3eda52d8ddc80626002a1016293b5766ec` are on `main`; application-source checkpoint before the docs-only commit was `370d0b3eda52d8ddc80626002a1016293b5766ec`. This continuation reconciles and locally commits only the three authoritative status documents. Nine untracked Mining `.bak` files are preserved and excluded; do not claim a clean worktree. No push is authorized.
 
-Current intake baseline: `main` at `80465b94b58d859ed27c11e3e043972620391290`, 25 tracked modifications plus 2 untracked files, empty index, +614/-110 tracked diff. Refresh before commit. The measured frontier is being reviewed; do not use stale checkboxes below as proof.
+**Resolved owner scope:** Convert is Funding/Spot only, for all supported cryptocurrencies plus USDT, with direct quote-backed pairs including BTC↔ETH↔SOL. Mining Public cancellation is removed and redemption is maturity-only. Source correction is not runtime acceptance. R07 remains a scoped unresolved dependency-compatibility blocker. P7 organization source work is complete; its generic root/ignored audit placeholder has no concrete target.
 
-Review state: the conversion quote-key owner/concurrency race is fixed in source, source-reviewed and statically parsed; its regression definition is unexecuted. Convert’s all-wallet-assets scope and Mining cancellation operating-model conflict still await owner-policy answers. Options, Loan, identity/J15/J16 and core Spot/Margin reviews found no proven source defect; Spot Admin readback/reserve detail remains an acceptance gap. Deposit/Withdrawal/Transfer response schemas are corrected in controller and OpenAPI, not runtime-tested; shared client regeneration follows source closure. Notifications/market snapshot recovery is present, exact replay remains intentionally deferred, and Market subscriber `end` recovery remains unproven.
+**DEV Graphify/GraphWiki:** refreshed and promoted from HEAD `370d0b3eda52d8ddc80626002a1016293b5766ec`; LIVE untouched. 7,601 nodes, 21,767 edges, 220 communities, 230 wiki articles; zero dangling; 12 loops (11 legitimate, 1 extractor false loop); graph SHA `0d2a0f0a77e8a78d7dee28dde81e81337bc66be2026ea2b4a49ac0e37f23f451`; report SHA `971286f5…`. The 689-entry manifest omits tracked `prisma/schema.d1.prisma`; `tests/inventory.json` is incomplete. Graph coverage is structural and bounded, not complete code/test coverage.
 
-Sequence:
-1. Complete disjoint source/review lanes and integrate only evidence-backed fixes; preserve one shared writer.
-2. Reconcile this plan, `tasks/todo.md`, and `NEXI_CURRENT_STATE.md` without deleting historical receipts or upgrading historical statuses.
-3. Recheck candidate status and whitespace, then create the owner-authorized local commit; do not push.
-4. Refresh the DEV graph and GraphWiki on the committed source, record graph/report hashes and coverage, and preserve the separate LIVE reference.
-5. Continue the measured remaining source frontier. Tests, typechecks, builds, migration, runtime, browser acceptance and release are distinct later phases; do not report them complete without their own execution evidence and applicable authorization.
+### Active P1–P7 frontier
 
+- **P1 Financial:** schema/source corrections are present; complete remaining producer/consumer and original-key financial readbacks. No transaction replay.
+- **P2 Options/Spot/Margin:** source corrections are present; natural expiry, Admin/Public/Ledger readback, Spot fill/cancel and Margin debt lifecycle remain evidence/source-reconciliation obligations.
+- **P3 Identity/J15/J16:** existing identity and role corrections remain; complete private KYC, profile, two-role authorization and cross-surface readback.
+- **P4 Realtime/market:** snapshot recovery and source fences are present; durable notification and market recovery behavior, including possible subscriber `end`, remains unproven.
+- **P5 Product/acceptance:** 113 original criteria, J01–J18, UX-01–07, LEGACY-01–20 and 30 mobile findings are crosswalked in the canonical acceptance doc. Remaining semantic source-to-consumer disposition and all acceptance are open; all 113 current-release rows remain `NOT_TESTED`.
+- **P6 Contracts/dependencies/evidence:** controller/OpenAPI response schemas are corrected; shared generated-client regeneration remains pending after source closure. R07 compatibility remains unresolved; do not force major overrides or mutate release stores.
+- **P7 Organization:** source organization is complete: ten retired root/config/legacy scripts removed (originals preserved at 1654e9a), Admin guide/diagram moved to `docs/admin`, 204 test-source moves / 207 inventory entries, native configs/CI/security/fixtures retained. The generic root/ignored audit placeholder has no concrete target; no cleanup change is currently justified.
 
-## Active committed source checkpoint, development topology and remaining completion
+**Remaining frontier:** finish original Options result/operator and financial readback; Spot/Margin lifecycle; Mining accrual/entitlement/maturity readback; Loan eligibility/repayment; Transfer/Deposit/Withdrawal; SIWE/KYC, notifications, market and remaining criterion source-to-consumer mapping. Shared-client regeneration and R07 compatibility remain distinct. No overall source closure or acceptance claim.
 
-- **Source:** cumulative committed source `468c74f1...`, current main HEAD `80465b94...`, and uncommitted Directive 83648 implementation of Options Trade Status, Funding/Spot Convert, crypto asset eligibility and Mining no-early-release; no current application test/build/deploy proof.
-- **Development graph:** the isolated dirty-candidate extract passed structural integrity (7,601 nodes, 21,765 edges, 220 communities, 230 GraphWiki articles plus index; 12 loops: 11 legitimate, 1 name-resolution false edge; zero dangling/duplicate records). It remains unpublished and must be regenerated from final committed HEAD. Record the exact source commit, graph SHA/coverage, prior backup and omissions in `/srv/nexi/graph-enrichment/dev/current-run-report.json`. Preserve `@nexi-graphify-live`.
-- **Source-first lanes:** A: Options, Spot/Margin, Mining/Loans, Convert/Transfer, Deposit/Withdrawal financial behavior; B: Admin/Public identity, authorization and authoritative consumer readbacks; C: original 113 criteria, 18 UI journeys, seven overlays, 20 historical requirements and 30 mobile findings; D: OpenAPI/contracts, ABI/dependencies, R04/R07 and historical proof applicability. Continue from first genuinely unfinished causal path, reuse completed fixes and original receipts without replay.
-- **Acceptance:** all 113 current criteria remain `NOT_TESTED`. The previous application regression files are unexecuted. Git commit + code-only Graphify prove source identity and topology, not functional completeness, acceptance or deployment. Do not run application tests/builds, financial operations, migrations, service changes, release, push, or Work without separate authorization.
+**Proof/authorization boundary:** all 113 current-release criteria remain `NOT_TESTED`. No application tests, builds, deployments, migrations, service actions, financial operations or push were performed. This task authorizes only a docs-only local commit; later verification/release requires its own authorization.
 
-## Continued current source-only P1–P7 queue (after r12; 3 Dec 2026)
+## Historical source queue snapshots (3 Dec 2026; retained as provenance)
 
 Active authorizations are **source-only**. Existing canonical `main` and dirty working-tree must be retained without reset, checkout, staging or release sync. Earlier 80/91-path figures below are historical checkpoints; latest verified manifest governs active bytes. Do not repeat old work.
 
@@ -34,7 +33,7 @@ Active authorizations are **source-only**. Existing canonical `main` and dirty w
 - [ ] **Next source causal work:** original Options financial receipt to Admin Ongoing, operator alerts, Public result, Wallet/Activity and Admin history; Spot/Margin partial fills and debt readbacks; Mining maturity/legacy rates; Loans review/repay; withdrawal/deposit/transfer; J01/J15/J16, notifications and market recovery; all 113 criterion and 20 legacy/30 mobile source dispositions. Split verified current source from owner-only historical proof.
 - [ ] **Later separately authorized verification:** native suite discovery, tests/typechecks/build, ABI/dependency resolution, runtime and browser/mobile acceptance, migration/deployment/release (currently forbidden).
 
-## Latest owner-authorized cumulative source package — 3 Dec 2026
+## Historical owner-authorized cumulative source package — 3 Dec 2026 (superseded by current status above)
 
 Working source baseline `1654e9a`, **80 changed paths (67 modified, 10 deleted, 3 untracked)** at this incremental checkpoint. This is a dirty source candidate, not a committed or deployed artifact.
 
