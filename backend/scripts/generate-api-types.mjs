@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { createClient } from "@hey-api/openapi-ts";
 import config from "../openapi-ts.config.mjs";
 
-const outputPath = config.output;
+const outputPath = config.output.path;
 const checkOnly = process.argv.includes("--check");
 
 async function collect(directory, root = directory) {
@@ -24,7 +24,7 @@ if (!checkOnly) {
 } else {
   const temporaryOutput = await mkdtemp(join(tmpdir(), "nexi-openapi-contract-"));
   try {
-    await createClient({ ...config, output: temporaryOutput });
+    await createClient({ ...config, output: { ...config.output, path: temporaryOutput } });
     const [expected, actual] = await Promise.all([
       collect(temporaryOutput),
       collect(outputPath).catch((error) => {

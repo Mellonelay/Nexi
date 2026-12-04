@@ -5,7 +5,12 @@ const backendRoot = resolve(fileURLToPath(new URL(".", import.meta.url)));
 
 export default {
   input: resolve(backendRoot, "../docs/contracts/openapi.json"),
-  output: resolve(backendRoot, "../shared/contracts/generated"),
+  output: {
+    path: resolve(backendRoot, "../shared/contracts/generated"),
+    // Shared type-only imports stay extensionless across Admin, Public,
+    // CI and symlinked dependency stores, regardless of inferred tsconfig.
+    module: { extension: null },
+  },
   plugins: [
     {
       name: "@hey-api/typescript",
