@@ -66,7 +66,10 @@ test('Wallet Activity refreshes after Binary financial lifecycle events', () => 
   const wallet = readFileSync(new URL("../../frontend/app/dashboard/wallet/page.tsx", import.meta.url), 'utf8');
   const providers = readFileSync(new URL("../../frontend/app/providers.tsx", import.meta.url), 'utf8');
   assert.match(providers, /nexi:wallet-authority-changed/);
-  assert.match(providers, /invalidateQueries\(\{ queryKey: walletQueryKeys.all \}\)/);
+  assert.match(source, /dispatchEvent\(new Event\('nexi:wallet-authority-changed'\)\)/);
+  assert.match(providers, /invalidateWalletAuthority\(queryClient, principal\)/);
+  assert.match(walletQueries, /queryKey: walletQueryKeys\.overview\(userId\), exact: true/);
+  assert.match(walletQueries, /queryKey: walletQueryKeys\.activity\(userId\), exact: true/);
   assert.match(wallet, /walletQueryKeys.activity\(userId\)/);
 });
 
@@ -90,4 +93,13 @@ test('only typed stale configuration conflict releases a Binary intent key', () 
   assert.match(source, /const staleConfiguration = status === 409/);
   assert.match(source, /const rejected = \[400, 401, 403, 404, 422\][^;]*\|\| staleConfiguration/);
   assert.match(source, /if \(key\) void reconcileUnknownSubmission\(key\)/);
+});
+
+test('Options uses bounded foreground REST convergence even when a connected socket misses settlement', () => {
+  const query = readFileSync(new URL("../../frontend/app/lib/binary-position-queries.ts", import.meta.url), 'utf8');
+  const client = source;
+  assert.match(query, /refetchInterval: recoverInForeground \? 15_000 : false/);
+  assert.match(query, /refetchIntervalInBackground: false/);
+  assert.match(client, /awaitingTerminal\(renderTrackedPositionId\)/);
+  assert.equal((client.match(/recoverPositionsInForeground,/g) ?? []).length, 2);
 });

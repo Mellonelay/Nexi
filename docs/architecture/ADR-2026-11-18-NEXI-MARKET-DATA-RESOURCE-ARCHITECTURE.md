@@ -1,4 +1,6 @@
-> **Commit chronology:** Original study at `99ba702`, subsequent market source at `8d32b95a71ef`; [newest pre-build proof](../quality/NEXI_COMPONENT_INTEGRATION_PRODUCT_CORRECTNESS_REVIEW_20261119.md).
+> **Commit chronology:** Original study at `99ba702`, subsequent market source at `8d32b95a71ef`; [newest pre-build proof](../quality/NEXI_PRODUCT_ACCEPTANCE.md#historical-component-and-release-evidence).
+
+Current market-product release proof is tracked in [Product Acceptance](../quality/NEXI_PRODUCT_ACCEPTANCE.md#expanded-product-and-release-checkpoints), especially REL-03 and J10/J17/J18. This ADR and the November proof are references, not current acceptance results.
 
 # ADR-2026-11-18: NEXI market-data and backend resource architecture
 
@@ -12,7 +14,7 @@
 **Observed source revision:** 99ba7024a897181ca479cf37b31a24846019c0a6 (main; origin/main at capture).
 **Scope of this ADR:** measurement, architecture and implementation plan only. No application source or runtime configuration changed in this study.
 
-**2026-11-18 implementation delta (subsequent work):** The source changes now committed as `8d32b95a71ef` (still undeployed) separate bounded quote/Kline processing from best-effort reference events; adds saturation accounting, Kline same-timestamp revision ordering and Public Spot trade-gap recovery; and resolves the NestJS Socket.IO adapter helper collision. Focused tests/typechecks passed. These changes **do not appear in the November 17 live artifacts**. Use the [architecture reconciliation](NEXI_SYSTEM_ARCHITECTURE.md) and [current source review receipt](../quality/NEXI_COMPONENT_INTEGRATION_PRODUCT_CORRECTNESS_REVIEW_20261119.md), not this original roadmap as if no implementation had started.
+**2026-11-18 implementation delta (subsequent work):** The source changes now committed as `8d32b95a71ef` (still undeployed) separate bounded quote/Kline processing from best-effort reference events; adds saturation accounting, Kline same-timestamp revision ordering and Public Spot trade-gap recovery; and resolves the NestJS Socket.IO adapter helper collision. Focused tests/typechecks passed. These changes **do not appear in the November 17 live artifacts**. Use the [architecture reconciliation](NEXI_SYSTEM_ARCHITECTURE.md) and [current source review receipt](../quality/NEXI_PRODUCT_ACCEPTANCE.md#historical-component-and-release-evidence), not this original roadmap as if no implementation had started.
 
 **Current owner precedence:** The blanket source-first prohibition on tests/typechecks was retired. Use proportionate tests during authorized implementation; building to live canonical output paths, restarting, deploying, and economic database modifications still require separate authorization.
 

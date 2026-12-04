@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { hasPermission } from "../../Admin/src/admin/config/roles.ts";
+import { hasPermission, ROLE_LIST } from "../../Admin/src/admin/config/roles.ts";
 
-test("Content Manager mirrors the effective Backend feature flag edit permission", () => {
-  assert.equal(hasPermission("content_manager", "flags.view"), true);
-  assert.equal(hasPermission("content_manager", "flags.edit"), true);
+test("The two active Admin roles have scoped permissions and the legacy role has none", () => {
+  assert.deepEqual(ROLE_LIST.map(({ id }) => id).sort(), ["ADMIN", "SUPER_ADMIN"]);
+  for (const role of ["ADMIN", "SUPER_ADMIN", "content_manager"]) {
+    const active = role !== "content_manager";
+    assert.equal(hasPermission(role, "flags.view"), active);
+    assert.equal(hasPermission(role, "flags.edit"), active);
+    assert.equal(hasPermission(role, "deposit_wallet.edit"), role === "SUPER_ADMIN");
+  }
 });
 
 test("withdrawals expose supported review/failure actions without unsupported processing/completion", async () => {
@@ -56,7 +61,7 @@ test("Binary Admin invalidates scoped reads after settlement, realtime updates a
   const provider = await readFile(new URL("../../Admin/src/admin/data/nexi-api-provider.ts", import.meta.url), "utf8");
   const gateway = await readFile(new URL("../../backend/src/communications/communications.gateway.ts", import.meta.url), "utf8");
   const alerts = await readFile(new URL("../../backend/src/communications/admin-operator-alerts.service.ts", import.meta.url), "utf8");
-  assert.ok(source.includes("provider.subscribeToBinaryPositions(refreshPositions)"));
+  assert.match(source, /provider\.subscribeToBinaryPositions\(\(\) => \{\s*refreshPositions\(\);/);
   assert.ok(source.includes("queryClient.invalidateQueries({ queryKey: positionsKey, exact: true })"));
   assert.ok(source.includes("onCloseSettlement();") && source.includes("onRefresh();"));
   assert.ok(source.includes("refetchInterval: 15_000") && source.includes("refetchIntervalInBackground: false"));
@@ -114,4 +119,11 @@ test('Admin mining subscriptions retain global overview while selecting guarded 
   assert.match(controller, /this\.miningService\.getUserSubscriptions\(userId\)/);
   assert.match(controller, /this\.miningService\.getAllSubscriptions\(\)/);
   assert.match(provider, /encodeURIComponent\(userId\)/);
+});
+
+test("Binary Admin pair availability reanchors in the scoped foreground pairs view", async () => {
+  const source = await readFile(new URL("../../Admin/src/routes/binary.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes('refetchInterval: view === "pairs" ? 30_000 : false'));
+  assert.ok(source.includes('if (view === "pairs") void queryClient.invalidateQueries({ queryKey: pairsKey, exact: true });'));
+  assert.ok(source.includes('binaryQueryKey("pairs", queryScope)'));
 });

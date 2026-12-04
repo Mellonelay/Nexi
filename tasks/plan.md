@@ -2,11 +2,17 @@
 
 ## 4 December 2026 — current committed source, graph and remaining frontier
 
-Local source checkpoint: the Git commit containing this note integrates the takeover changes on top of `d583b57722ddd330802c713fb106251259cc3856` (previous application source `370d0b3`). It includes one acceptance authority and the Options, Margin, Mining, KYC, withdrawals and market recovery source corrections. This checkpoint is not a deployment or a product-acceptance result.
+**Source publication checkpoint:** This Git revision integrates the reviewed VM changes on top of upstream `1ddda8a` (which changed only `index.popsql`). The focused local verification passed 53 checks. This closes publication of this source slice, not a full-suite, release, or product-acceptance claim. Staging activation, live SQLite changes, and authenticated journeys remain separate.
 
 **Resolved owner scope:** Convert is Funding/Spot only, for all supported cryptocurrencies plus USDT, with direct quote-backed pairs including BTC↔ETH↔SOL. Mining Public cancellation is removed and redemption is maturity-only. Source correction is not runtime acceptance. R07 remains unresolved and is deferred per owner direction. P7 organization source work is complete; its generic root/ignored audit placeholder has no concrete target.
 
-**DEV Graphify/GraphWiki:** refreshed and promoted from HEAD `370d0b3eda52d8ddc80626002a1016293b5766ec`; LIVE untouched. 7,601 nodes, 21,767 edges, 220 communities, 230 wiki articles; zero dangling; 12 loops (11 legitimate, 1 extractor false loop); graph SHA `0d2a0f0a77e8a78d7dee28dde81e81337bc66be2026ea2b4a49ac0e37f23f451`; report SHA `971286f5…`. The 689-entry manifest omits tracked `prisma/schema.d1.prisma`; `tests/inventory.json` is incomplete. Graph coverage is structural and bounded, not complete code/test coverage.
+**DEV Graphify/GraphWiki:** DEV Graphify and GraphWiki now match committed source 602fc78: 7,606 nodes, 21,783 edges, 238 communities, 248 wiki articles, zero dangling edges, and 12 self-loops (not inferred to be defects). All 689 indexed file contents matched the canonical source. Code-only AST scope: not the runtime schema, test execution or semantic document coverage. Active documentation edits are intentionally outside the graph. LIVE artifacts were unchanged. See [current evidence](../NEXI_CURRENT_STATE.md).
+
+**Source pass:** Admin Options pair availability refreshes after a durable change signal or foreground fallback. Public Margin effects/readbacks reject stale login generations. Margin entry materialization and Spot fills now fence both orders of the fill-vs-position creation race; a stale materialization re-reads the original order only. The existing Margin close recovery scheduler resumes original keys; scheduled interest remains an owner-policy question, not activated.
+
+The race regressions and original focused scope were verified in isolation. Reuse the receipts; do not rerun those checks simply because the source was published.
+
+**Focused verification follow-up:** See [the December 4 receipt](../tests/README.md#december-4-focused-verification-not-acceptance). Native SQLite and relocated selectors qualified; Margin entry interleavings and affected UI source tests executed in isolation. No production or staging action. Do not rerun passing named cases just to recreate evidence.
 
 ### Active P1–P7 frontier
 
@@ -14,13 +20,19 @@ Local source checkpoint: the Git commit containing this note integrates the take
 - **P2 Options/Spot/Margin:** source corrections are present; natural expiry, Admin/Public/Ledger readback, Spot fill/cancel and Margin debt lifecycle remain evidence/source-reconciliation obligations.
 - **P3 Identity/J15/J16:** existing identity and role corrections remain; complete private KYC, profile, two-role authorization and cross-surface readback.
 - **P4 Realtime/market:** snapshot recovery and source fences are present; durable notification and market recovery behavior, including possible subscriber `end`, remains unproven.
-- **P5 Product/acceptance:** 113 original criteria, J01–J18, UX-01–07, LEGACY-01–20 and 30 mobile findings are crosswalked in the canonical acceptance doc. Remaining semantic source-to-consumer disposition and all acceptance are open; all 113 current-release rows remain `NOT_TESTED`.
+- **P5 Product/acceptance:** 136 checkpoints (113 original criteria plus 23 explicit checks), J01–J18, UX-01–07, LEGACY-01–20 and 30 mobile findings are crosswalked in [the single acceptance record](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md). Remaining semantic source-to-consumer disposition and all acceptance are open; all 136 reconciled checkpoints remain `NOT_TESTED`.
 - **P6 Contracts/dependencies/evidence:** controller/OpenAPI response schemas are corrected; Hey API 0.99.0 regenerated the checked-in OpenAPI in isolation; both tracked outputs were byte-identical. R07 remains unresolved and is deferred per owner direction; do not force major overrides or mutate release stores.
 - **P7 Organization:** source organization is complete: ten retired root/config/legacy scripts removed (originals preserved at 1654e9a), Admin guide/diagram moved to `docs/admin`, 204 test-source moves / 207 inventory entries, native configs/CI/security/fixtures retained. The generic root/ignored audit placeholder has no concrete target; no cleanup change is currently justified.
 
-**Remaining frontier:** finish original Options result/operator and financial readback; Spot/Margin lifecycle; Mining accrual/entitlement/maturity readback; Loan eligibility/repayment; Transfer/Deposit/Withdrawal; SIWE/KYC, notifications, market and remaining criterion source-to-consumer mapping. Shared-client regeneration and R07 compatibility remain distinct. No overall source closure or acceptance claim.
+**Source continuation:** The reported native-cancel blocker, generic Spot/Margin cancellation boundary and Options lost-event convergence have concrete source corrections. Verify targeted regression definitions only in a separately approved phase. DEV 602fc78 is still the committed topology, not proof of these changed files.
 
-**Proof/authorization boundary:** all 113 current-release criteria remain `NOT_TESTED`. No application tests, builds, deployments, migrations, service actions, financial operations or push were performed. This task authorizes only a docs-only local commit; later verification/release requires its own authorization.
+**Remaining frontier, in dependency order:** The graph, concrete consumer-path checks and 207-file inventory integrity are closed at 602fc78, not product acceptance. The focused gap review did not justify an application patch from complexity or from missing dynamic graph edges alone.
+
+1. **Original receipt reconciliation completed for the available artifacts:** the same historical Spot order was later cancelled and reconciled; Options, Margin, Convert, Mining, credit and Loan proof limits are in [the original-receipt table](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md#reconciled-original-receipts-read-only-not-candidate-acceptance). Do not repeat archived orders or upgrade a candidate status.
+2. **Completed focused isolated verification; expand only for a causal gap:** Apply [December proof reuse](../tests/README.md#receipt-reuse--december-1-onward). Development SQLite loading, relocated selectors, Spot cancellation, Options foreground readback and the Margin guards were checked. Add adjacent cases only where their dependency change or a failed check warrants it. No blind broad-suite or hosted workflow rerun.
+3. **Release and UI proof, separately authorized:** pin three coherent artifacts and permitted identities/device. Start with Admin Binary → Public Options (OPT-01–06, J09 and relevant J01/J16 checks), then evaluate the remaining 136-checkpoint scope using original receipts and actual journey/overlay evidence. Distinguish authorization blockers, archived comparisons and presently untested operations. R07 remains deferred; no upgrade, deployment, or transaction was performed in this graph pass.
+
+**Proof/authorization boundary:** all 136 checkpoints remain `NOT_TESTED` for authenticated product acceptance. GitHub-hosted checks and the 53 local tests do not replace product evidence. This checkpoint authorizes no VM build, release sync, migration, deployment, service changes or financial operation.
 
 ## Historical source queue snapshots (3 Dec 2026; retained as provenance)
 

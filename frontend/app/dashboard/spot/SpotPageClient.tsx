@@ -166,10 +166,12 @@ const compareTradesNewestFirst = (left: MarketTradeRow, right: MarketTradeRow) =
   return leftSequence === rightSequence ? 0 : leftSequence > rightSequence ? -1 : 1;
 };
 
-function useSpotHistory(userId: string | null, historyTab: HistoryTab, refreshRevision: number) {
+function useSpotHistory(userId: string | null, historyTab: HistoryTab, refreshRevision: number, sessionGeneration: number) {
   const [rows, setRows] = useState<SpotHistoryRow[]>([]);
   const [status, setStatus] = useState<'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST'>('UNAVAILABLE');
 
+  const [readKey, setReadKey] = useState("");
+  const requestKey = JSON.stringify([userId, sessionGeneration, historyTab]);
   useEffect(() => {
     let cancelled = false;
     if (!userId || !hasAuthSession()) {
@@ -181,20 +183,22 @@ function useSpotHistory(userId: string | null, historyTab: HistoryTab, refreshRe
     setStatus('LOADING');
     api.get(endpoint, { timeout: 15_000 })
       .then((response) => {
-        if (cancelled || sessionPrincipalId() !== userId) return;
+        if (cancelled || getSessionGeneration() !== sessionGeneration || sessionPrincipalId() !== userId) return;
         const nextRows = Array.isArray(response.data) ? response.data.filter((row): row is SpotHistoryRow => Boolean(row && typeof row === 'object')) : [];
+        setReadKey(requestKey);
         setRows(nextRows);
         setStatus(nextRows.length > 0 ? 'LIVE' : 'UNAVAILABLE');
       })
       .catch(() => {
-        if (cancelled || sessionPrincipalId() !== userId) return;
+        if (cancelled || getSessionGeneration() !== sessionGeneration || sessionPrincipalId() !== userId) return;
+        setReadKey(requestKey);
         setRows([]);
         setStatus('ERROR');
       });
     return () => { cancelled = true; };
-  }, [historyTab, userId, refreshRevision]);
+  }, [historyTab, userId, refreshRevision, sessionGeneration, requestKey]);
 
-  return { rows, status };
+  return readKey === requestKey ? { rows, status } : { rows: [], status: userId ? 'LOADING' as const : 'UNAVAILABLE' as const };
 }
 
 function useSpotMarketFeed({
@@ -651,7 +655,9 @@ function SpotActivityArea({historyTab, setHistoryTab, historyRows, historyStatus
                   const rowPrice = String(row.price ?? row.entryPrice ?? '—');
                   const when = row.createdAt ?? row.executedAt ?? row.updatedAt;
                   const isOrder = historyTab !== 'TRADES';
-                  const canCancel = historyTab === 'OPEN' && typeof row.id === 'string' && ['OPEN', 'PARTIALLY_FILLED'].includes(statusCode);
+                  const canCancel = historyTab === 'OPEN' && typeof row.id === 'string'
+                    && String(row.reserveScope ?? 'MAIN').toUpperCase() !== 'MARGIN'
+                    && ['OPEN', 'PARTIALLY_FILLED'].includes(statusCode);
                   const filled = row.filled === undefined ? null : String(row.filled);
                   const remaining = row.remaining === undefined ? null : String(row.remaining);
                   const reserved = row.reservedAmount === undefined ? null : String(row.reservedAmount);
@@ -1002,11 +1008,13 @@ type MarginPositionReadback = MarginPositionResponse & {
 
 function useMarginTradingState({
   userId,
+  sessionGeneration,
   displayPair,
   normalizedSymbol,
   marginVisible,
 }: {
   userId: string | null;
+  sessionGeneration: number;
   displayPair: string;
   normalizedSymbol: string;
   marginVisible: boolean;
@@ -1021,6 +1029,8 @@ function useMarginTradingState({
   const [marginSubmitting, setMarginSubmitting] = useState(false);
   const marginSubmissionLock = useRef(false);
   const marginPositionReadRevision = useRef(0);
+  const isCurrentMarginSession = () => Boolean(userId && sessionPrincipalId() === userId
+    && getSessionGeneration() === sessionGeneration);
   const pendingMarginIntent = useRef<PendingIntentKey | null>(null);
   const [unknownMarginExit, setUnknownMarginExit] = useState<{ positionId: string; operation: 'close' | 'cancel-pending'; key: string } | null>(null);
 
@@ -1030,21 +1040,25 @@ function useMarginTradingState({
     const hasToken = hasAuthSession();
     setMarginQuote(null);
     setMarginPositions([]);
-    if (!userId || !hasToken) {
+    if (!isCurrentMarginSession() || !hasToken) {
       return () => { cancelled = true; };
     }
 
     setMarginFeedback(null);
     Promise.allSettled([getMarginQuote(displayPair), listMarginPositions()]).then(([quoteResult, positionsResult]) => {
-      if (cancelled || sessionPrincipalId() !== userId) return;
+      if (cancelled || !isCurrentMarginSession()) return;
       setMarginQuote(quoteResult.status === 'fulfilled' ? quoteResult.value : null);
       if (revision === marginPositionReadRevision.current)
         setMarginPositions(positionsResult.status === 'fulfilled' ? positionsResult.value : []);
     });
     return () => { cancelled = true; ++marginPositionReadRevision.current; };
-  }, [displayPair, userId]);
+  }, [displayPair, userId, sessionGeneration]);
 
   useEffect(() => {
+    marginSubmissionLock.current = false;
+    setMarginSubmitting(false);
+    setMarginCollateral('');
+    setMarginFeedback(null);
     const stored = userId ? readPendingEconomicIntent('margin-open', userId) : null;
     pendingMarginIntent.current = stored?.intent ?? null;
     setMarginUnknownIntentKey(stored?.intent.key ?? null);
@@ -1054,7 +1068,7 @@ function useMarginTradingState({
     setUnknownMarginExit(savedExit && (operation === 'close' || operation === 'cancel-pending') && savedExit.context.positionId
       ? { key: savedExit.intent.key, positionId: savedExit.context.positionId, operation }
       : null);
-  }, [userId]);
+  }, [userId, sessionGeneration]);
 
   const hasPendingMarginPosition = marginPositions.some(
     (position) => position.status === 'PENDING' || position.status === 'CLOSING',
@@ -1064,14 +1078,13 @@ function useMarginTradingState({
     let cancelled = false;
     let reading = false;
     const refresh = async () => {
-      if (reading || document.visibilityState !== 'visible' || sessionPrincipalId() !== userId) return;
+      if (reading || document.visibilityState !== 'visible' || !isCurrentMarginSession()) return;
       // Don't supersede an explicit readback or intent recovery.
       const revision = marginPositionReadRevision.current;
-      const sessionGeneration = getSessionGeneration();
       reading = true;
       try {
         const positions = await listMarginPositions();
-        if (!cancelled && sessionPrincipalId() === userId && sessionGeneration === getSessionGeneration()
+        if (!cancelled && isCurrentMarginSession()
           && revision === marginPositionReadRevision.current)
           setMarginPositions(positions);
       } catch {
@@ -1082,7 +1095,7 @@ function useMarginTradingState({
     };
     const timer = window.setInterval(() => void refresh(), 15_000);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [marginVisible, userId, hasPendingMarginPosition, displayPair]);
+  }, [marginVisible, userId, hasPendingMarginPosition, displayPair, sessionGeneration]);
 
   const marginCollateralValue = positiveNumber(marginCollateral);
   const marginLeverageOptions = useMemo(
@@ -1102,22 +1115,22 @@ function useMarginTradingState({
     const revision = ++marginPositionReadRevision.current;
     try {
       const positions = await listMarginPositions();
-      if (sessionPrincipalId() === requestUserId && revision === marginPositionReadRevision.current) {
+      if (requestUserId === userId && isCurrentMarginSession() && revision === marginPositionReadRevision.current) {
         ++marginPositionReadRevision.current;
         setMarginPositions(positions);
       }
     } catch {
-      if (sessionPrincipalId() === requestUserId && revision === marginPositionReadRevision.current)
+      if (requestUserId === userId && isCurrentMarginSession() && revision === marginPositionReadRevision.current)
         setMarginFeedback('Margin positions could not be refreshed.');
     }
   };
 
   const recheckUnknownMarginOpening = async (key: string) => {
-    if (!userId) return;
+    if (!userId || !isCurrentMarginSession()) return;
     const revision = ++marginPositionReadRevision.current;
     try {
       const positions = await listMarginPositions();
-      if (sessionPrincipalId() !== userId || pendingMarginIntent.current?.key !== key) return;
+      if (!isCurrentMarginSession() || pendingMarginIntent.current?.key !== key) return;
       if (revision === marginPositionReadRevision.current) {
         ++marginPositionReadRevision.current;
         setMarginPositions(positions);
@@ -1136,7 +1149,7 @@ function useMarginTradingState({
         setMarginFeedback('The margin submission is still unconfirmed. Do not open another position; contact Support if it remains unresolved.');
       }
     } catch {
-      if (sessionPrincipalId() === userId && pendingMarginIntent.current?.key === key) {
+      if (isCurrentMarginSession() && pendingMarginIntent.current?.key === key) {
         setMarginFeedback('Position records could not be checked. The submission outcome remains unknown.');
       }
     }
@@ -1144,7 +1157,7 @@ function useMarginTradingState({
 
   const handleOpenMargin = async () => {
     if (marginSubmissionLock.current || marginUnknownIntentKey) return;
-    if (!marginReady || marginCollateralValue === null || !userId || sessionPrincipalId() !== userId) {
+    if (!marginReady || marginCollateralValue === null || !userId || !isCurrentMarginSession()) {
       setMarginFeedback(!userId ? 'Verify the wallet before opening an isolated-margin position.' : 'Enter positive collateral and wait for the latest margin quote.');
       return;
     }
@@ -1169,7 +1182,7 @@ function useMarginTradingState({
         collateral: marginCollateral.trim(),
         idempotencyKey: pendingMarginIntent.current.key,
       });
-      if (sessionPrincipalId() !== userId) return;
+      if (!isCurrentMarginSession()) return;
       if (typeof opening?.id !== 'string' || opening.openIdempotencyKey !== submittedMarginKey) {
         setMarginUnknownIntentKey(submittedMarginKey);
         setMarginFeedback('Margin opening response did not confirm the original intent. Recheck the position before another opening.');
@@ -1187,7 +1200,7 @@ function useMarginTradingState({
       setMarginFeedback(`${marginDirection} ${effectiveMarginLeverage}x position submitted.`);
       await refreshMarginPositions(userId);
     } catch (error) {
-      if (sessionPrincipalId() !== userId) return;
+      if (!isCurrentMarginSession()) return;
       const status = (error as { response?: { status?: number } } | null)?.response?.status;
       if ([400, 401, 403, 404, 422].includes(status ?? -1)) {
         if (pendingMarginIntent.current && !clearPendingEconomicIntent('margin-open', userId, pendingMarginIntent.current.key)) {
@@ -1207,17 +1220,19 @@ function useMarginTradingState({
         setMarginFeedback('Margin opening could not be prepared. No position was submitted.');
       }
     } finally {
-      marginSubmissionLock.current = false;
-      setMarginSubmitting(false);
+      if (isCurrentMarginSession()) {
+        marginSubmissionLock.current = false;
+        setMarginSubmitting(false);
+      }
     }
   };
 
   const recheckUnknownMarginExit = async () => {
     const pending = unknownMarginExit;
-    if (!pending || !userId || sessionPrincipalId() !== userId) return;
+    if (!pending || !userId || !isCurrentMarginSession()) return;
     try {
       const result = await getMarginExitIntent(pending.positionId, pending.key, pending.operation);
-      if (sessionPrincipalId() !== userId) return;
+      if (!isCurrentMarginSession()) return;
       if (!result.confirmed || result.positionId !== pending.positionId) {
         setMarginFeedback('The original Margin exit remains unconfirmed. Do not submit another exit request.');
         return;
@@ -1234,14 +1249,14 @@ function useMarginTradingState({
           : 'Original exit accepted. Refresh positions for current status.');
       await refreshMarginPositions(userId);
     } catch {
-      if (sessionPrincipalId() === userId) {
+      if (isCurrentMarginSession()) {
         setMarginFeedback('We couldn’t confirm your Margin exit. Check Positions before trying again.');
       }
     }
   };
 
   const requestMarginExit = async (positionId: string, operation: 'close' | 'cancel-pending') => {
-    if (marginSubmissionLock.current || unknownMarginExit || !userId || sessionPrincipalId() !== userId) return;
+    if (marginSubmissionLock.current || unknownMarginExit || !userId || !isCurrentMarginSession()) return;
     // A single unresolved exit per principal prevents a new close/cancel with a different intent.
     const intent = getIntentKey(null, `${userId}:${positionId}:${operation}`, `margin:${operation}`);
     if (!persistPendingEconomicIntent('margin-exit', {
@@ -1264,7 +1279,7 @@ function useMarginTradingState({
       const result = operation === 'close'
         ? await closeMarginPosition(positionId, intent.key)
         : await cancelPendingMarginPosition(positionId, intent.key);
-      if (sessionPrincipalId() !== userId) return;
+      if (!isCurrentMarginSession()) return;
       if (result.positionId !== positionId ||
           !(['CLOSING', 'CLOSED', 'LIQUIDATED'].includes(result.state)) ||
           (operation === 'cancel-pending' && result.state !== 'CLOSED')) {
@@ -1281,12 +1296,14 @@ function useMarginTradingState({
         : 'Original Margin exit confirmed.');
       await refreshMarginPositions(userId);
     } catch {
-      if (sessionPrincipalId() === userId) {
+      if (isCurrentMarginSession()) {
         setMarginFeedback('Margin exit outcome is unknown. Recheck the original intent; do not submit a new request.');
       }
     } finally {
-      marginSubmissionLock.current = false;
-      setMarginSubmitting(false);
+      if (isCurrentMarginSession()) {
+        marginSubmissionLock.current = false;
+        setMarginSubmitting(false);
+      }
     }
   };
 
@@ -1294,21 +1311,23 @@ function useMarginTradingState({
   const handleCancelPendingMargin = (positionId: string) => requestMarginExit(positionId, 'cancel-pending');
 
   const handleMarkMargin = async (positionId: string) => {
-    if (marginSubmissionLock.current || !userId || sessionPrincipalId() !== userId) return;
+    if (marginSubmissionLock.current || !userId || !isCurrentMarginSession()) return;
     marginSubmissionLock.current = true;
     setMarginSubmitting(true);
     setMarginFeedback(null);
     try {
       await markMarginPosition(positionId);
-      if (sessionPrincipalId() !== userId) return;
+      if (!isCurrentMarginSession()) return;
       setMarginFeedback('Margin position refreshed with the latest quote.');
       await refreshMarginPositions(userId);
     } catch {
-      if (sessionPrincipalId() !== userId) return;
+      if (!isCurrentMarginSession()) return;
       setMarginFeedback('The margin quote refresh failed.');
     } finally {
-      marginSubmissionLock.current = false;
-      setMarginSubmitting(false);
+      if (isCurrentMarginSession()) {
+        marginSubmissionLock.current = false;
+        setMarginSubmitting(false);
+      }
     }
   };
 
@@ -1420,7 +1439,8 @@ function SpotPageBody({
   const [chartInterval, setChartInterval] = useState<ChartInterval>('1m');
   const [historyTab, setHistoryTab] = useState<HistoryTab>('OPEN');
   const [historyRevision, setHistoryRevision] = useState(0);
-  const { rows: historyRows, status: historyStatus } = useSpotHistory(userId, historyTab, historyRevision);
+  const [orderSessionGeneration, setOrderSessionGeneration] = useState(getSessionGeneration);
+  const { rows: historyRows, status: historyStatus } = useSpotHistory(userId, historyTab, historyRevision, orderSessionGeneration);
   const [activeSurface, setActiveSurface] = useState<SpotSurface>('SPOT');
   const {
     mobileMarketPanel, setMobileMarketPanel, side, setSide, orderType, setOrderType, price, setPrice,
@@ -1433,10 +1453,13 @@ function SpotPageBody({
     marginCollateral, setMarginCollateral, marginQuote, marginReady, marginPositions, marginSubmitting,
     handleOpenMargin, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin, marginFeedback,
     marginUnknownIntentKey, recheckUnknownMarginOpening, unknownMarginExit, recheckUnknownMarginExit,
-  } = useMarginTradingState({ userId, displayPair, normalizedSymbol, marginVisible: activeSurface === 'MARGIN' });
+  } = useMarginTradingState({ userId, sessionGeneration: orderSessionGeneration, displayPair, normalizedSymbol, marginVisible: activeSurface === 'MARGIN' });
 
   useEffect(() => {
-    const sync = () => setUserId(sessionPrincipalId());
+    const sync = () => {
+      setUserId(sessionPrincipalId());
+      setOrderSessionGeneration(getSessionGeneration());
+    };
     sync();
     window.addEventListener('nexi:wallet-session', sync);
     return () => window.removeEventListener('nexi:wallet-session', sync);
@@ -1451,20 +1474,42 @@ function SpotPageBody({
   const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
   const [unknownSpotCancelOrderId, setUnknownSpotCancelOrderId] = useState<string | null>(null);
   const cancelInFlight = useRef(false);
+  const [cancelReview, setCancelReview] = useState<{
+    id: string; principal: string; generation: number; pair: string;
+  } | null>(null);
+
+  const getCancelableRow = (id: string) => historyTab === 'OPEN' && historyStatus === 'LIVE'
+    ? historyRows.find((row) => row.id === id && String(row.reserveScope ?? 'MAIN').toUpperCase() !== 'MARGIN'
+      && ['OPEN', 'PARTIALLY_FILLED'].includes(String(row.status ?? row.state ?? '').toUpperCase()))
+    : undefined;
+
+  const openCancelReview = (id: string) => {
+    if (!userId || sessionPrincipalId() !== userId || orderSessionGeneration !== getSessionGeneration()
+      || cancelInFlight.current || unknownSpotCancelOrderId || confirmationOpen) return;
+    const row = getCancelableRow(id);
+    if (!row) return;
+    setCancelReview({ id, principal: userId, generation: orderSessionGeneration, pair: String(row.pair ?? 'Pair unavailable') });
+  };
 
   useEffect(() => {
     const saved = userId ? readPendingEconomicIntent('spot-cancel', userId) : null;
     setUnknownSpotCancelOrderId(saved?.context.orderId ?? null);
-  }, [userId]);
+    setCancelReview(null);
+    setCancelFeedback(null);
+    setCancellingOrderId(null);
+  }, [userId, orderSessionGeneration]);
 
   const recheckSpotCancel = async () => {
     if (!unknownSpotCancelOrderId || !userId || sessionPrincipalId() !== userId) return;
     const orderId = unknownSpotCancelOrderId;
+    const generation = orderSessionGeneration;
+    if (generation !== getSessionGeneration()) return;
     try {
       const response = await api.get<{ id?: string; status?: string } | null>(
         `/spot/orders/${encodeURIComponent(orderId)}`,
       );
-      if (sessionPrincipalId() !== userId || unknownSpotCancelOrderId !== orderId) return;
+      if (sessionPrincipalId() !== userId || generation !== getSessionGeneration()
+        || readPendingEconomicIntent('spot-cancel', userId)?.context.orderId !== orderId) return;
       const order = response.data;
       if (order?.id !== orderId || !['CANCELED', 'FILLED', 'REJECTED'].includes(String(order.status))) {
         setCancelFeedback('Original cancellation remains unconfirmed. Review the order without submitting another cancellation.');
@@ -1479,14 +1524,24 @@ function SpotPageBody({
         ? 'Your order cancellation is confirmed.'
         : 'Order reached a terminal state before cancellation could be confirmed.');
       setHistoryRevision((value) => value + 1);
+      void walletOverviewQuery.refetch();
     } catch {
-      if (sessionPrincipalId() === userId) setCancelFeedback('We couldn’t confirm your cancellation. Check Order History before trying again.');
+      if (sessionPrincipalId() === userId && generation === getSessionGeneration()) setCancelFeedback('We couldn’t confirm your cancellation. Check Order History before trying again.');
     }
   };
 
-  const handleCancelSpotOrder = async (orderId: string) => {
-    if (!userId || sessionPrincipalId() !== userId || cancelInFlight.current || unknownSpotCancelOrderId) return;
-    if (!window.confirm('Cancel the remaining unfilled quantity for this Spot order?')) return;
+  const handleCancelSpotOrder = async () => {
+    const review = cancelReview;
+    if (!review || !userId || sessionPrincipalId() !== userId || review.principal !== userId
+      || review.generation !== getSessionGeneration() || cancelInFlight.current || unknownSpotCancelOrderId) return;
+    const orderId = review.id;
+    const row = getCancelableRow(orderId);
+    setCancelReview(null);
+    if (!row || String(row.pair ?? 'Pair unavailable') !== review.pair) {
+      setCancelFeedback('The order changed. Refresh Open Orders before requesting cancellation.');
+      return;
+    }
+    const stillCurrent = () => sessionPrincipalId() === userId && getSessionGeneration() === review.generation;
     if (!persistPendingEconomicIntent('spot-cancel', {
       principal: userId, intent: { key: orderId, fingerprint: 'order' }, context: { orderId },
     })) {
@@ -1500,7 +1555,7 @@ function SpotPageBody({
     setCancelFeedback(null);
     try {
       const response = await api.post<{ id?: string; status?: string }>('/spot/cancel', { orderId }, { timeout: 15_000 });
-      if (sessionPrincipalId() !== userId) return;
+      if (!stillCurrent()) return;
       if (response.data?.id !== orderId || response.data.status !== 'CANCELED') {
         setCancelFeedback('Cancellation response is not definitive. Recheck the original order before further action.');
         return;
@@ -1510,15 +1565,18 @@ function SpotPageBody({
         return;
       }
       setUnknownSpotCancelOrderId(null);
-      setCancelFeedback('Order cancellation confirmed. Refreshed order history shows the final state.');
+      setCancelFeedback('Order cancellation confirmed.');
+      void walletOverviewQuery.refetch();
     } catch {
-      if (sessionPrincipalId() === userId) {
+      if (stillCurrent()) {
         setCancelFeedback('Cancellation outcome is unknown. Recheck the persisted order before submitting another request.');
       }
     } finally {
       cancelInFlight.current = false;
-      setCancellingOrderId(null);
-      if (sessionPrincipalId() === userId) setHistoryRevision((value) => value + 1);
+      if (stillCurrent()) {
+        setCancellingOrderId(null);
+        setHistoryRevision((value) => value + 1);
+      }
     }
   };
 
@@ -1553,7 +1611,7 @@ function SpotPageBody({
         sessionClosed={market?.sessionState === 'CLOSED'} mobileMarketPanel={mobileMarketPanel} setMobileMarketPanel={setMobileMarketPanel}
         bids={bids} asks={asks} bookStatus={bookStatus} setPrice={setPrice} marketTrades={marketTrades} tradeStatus={tradeStatus}
         historyTab={historyTab} setHistoryTab={setHistoryTab} historyRows={historyRows} historyStatus={historyStatus}
-        onCancelOrder={(orderId) => { void handleCancelSpotOrder(orderId); }} cancellingOrderId={cancellingOrderId} cancelFeedback={cancelFeedback}
+        onCancelOrder={openCancelReview} cancellingOrderId={cancellingOrderId} cancelFeedback={cancelFeedback}
         unknownSpotCancelOrderId={unknownSpotCancelOrderId} recheckSpotCancel={recheckSpotCancel}
         side={side} setSide={setSide} orderType={orderType} setOrderType={setOrderType} price={price} stopPrice={stopPrice}
         setStopPrice={setStopPrice} amount={amount} setAmount={setAmount} baseSymbol={baseSymbol} quoteSymbol={quoteSymbol} tpSlState={tpSlState}
@@ -1561,6 +1619,22 @@ function SpotPageBody({
         feedback={feedback} reviewReady={reviewReady} ready={ready} openReview={openReview}
         unknownSpotIntentKey={unknownSpotIntentKey} recheckUnknownSpotOrder={recheckUnknownSpotOrder}
       />}
+
+      {activeSurface === 'SPOT' && cancelReview && cancelReview.principal === userId
+        && cancelReview.generation === getSessionGeneration() && !confirmationOpen && (
+        <ModalSurface open title="Confirm Spot cancellation" onClose={() => setCancelReview(null)}>
+          <div className="w-full max-w-md rounded-2xl border border-violet-300/15 bg-[#100A18] p-5 shadow-2xl">
+            <h2 className="text-xl font-semibold">Cancel remaining order?</h2>
+            <p className="mt-3 break-words text-sm text-[#C3BBD0]">
+              Cancel the unfilled portion of this {cancelReview.pair} order. Completed fills will not change.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <button type="button" onClick={() => setCancelReview(null)} className="min-h-12 rounded-xl border border-violet-300/15">Keep order</button>
+              <button type="button" onClick={() => void handleCancelSpotOrder()} className="min-h-12 rounded-xl border border-amber-300/40 text-amber-100">Confirm cancellation</button>
+            </div>
+          </div>
+        </ModalSurface>
+      )}
 
       {confirmationOpen && <SpotOrderReview
         displayPair={displayPair} side={side} orderType={orderType} amount={amount} baseSymbol={baseSymbol} price={price}

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { LedgerAccountScope, Prisma, SpotMarginPositionStatus } from '../prisma/d1-client';
 import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
 import { assertNonNegativeDecimal } from '../gate2/gate2-rules';
@@ -86,27 +86,38 @@ export class MarginService {
     for (let attempt = 0; attempt < 128; attempt += 1) {
       if (!await this.d1.matchSpotOrder({ pair: pair.symbol })) break;
     }
-    const filled: any = await this.d1.getSpotOrder(userId, String(reservation.order.id));
-    // A submitted limit price is not the executed entry price. Use the
-    // authoritative trade-weighted fill whenever any quantity matched.
-    const filledQuantity = new Prisma.Decimal(String(filled?.filled ?? '0'));
-    // A reported FILLED state must never open a zero-quantity financial position.
-    if (!filledQuantity.isFinite() || filledQuantity.lt(0) || (filled?.status === 'FILLED' && !filledQuantity.gt(0))) {
-      throw new BadRequestException('Margin entry has an invalid executed quantity');
+    // A concurrent matcher may advance this already accepted order between
+    // readback and insertion. Re-read the same order; never reserve again.
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const filled: any = await this.d1.getSpotOrder(userId, String(reservation.order.id));
+        if (!filled) throw new NotFoundException('Margin entry order not found');
+        // A submitted limit price is not the executed entry price. Use the
+        // authoritative trade-weighted fill whenever any quantity matched.
+        const filledQuantity = new Prisma.Decimal(String(filled?.filled ?? '0'));
+        // A reported FILLED state must never open a zero-quantity financial position.
+        if (!filledQuantity.isFinite() || filledQuantity.lt(0) || (filled?.status === 'FILLED' && !filledQuantity.gt(0))) {
+          throw new BadRequestException('Margin entry has an invalid executed quantity');
+        }
+        const entryPrice = filledQuantity.gt(0)
+          ? await this.d1.getSpotOrderExecutionPrice(String(reservation.order.id))
+          : String(filled?.price ?? reservation.order.price);
+        return await this.d1.createMarginPosition({
+          positionId: crypto.randomUUID(), accountId: account.id, userId,
+          direction: input.direction, leverage, collateral: collateral.toString(),
+          quantity: String(filled?.filled ?? '0'), entryPrice, markPrice: entryPrice,
+          status: filled?.status === 'FILLED' ? SpotMarginPositionStatus.OPEN : SpotMarginPositionStatus.PENDING,
+          debtAsset, debtPrincipal: reservation.debtPrincipal.toString(),
+          openIdempotencyKey: input.idempotencyKey, entryOrderId: String(reservation.order.id),
+          pair: pair.symbol, positionAsset: pair.baseAsset,
+          activityId: crypto.randomUUID(), positionEventId: crypto.randomUUID(),
+        });
+      } catch (error) {
+        if (!(error instanceof ConflictException) ||
+            (error.getResponse() as { code?: string }).code !== 'MARGIN_ENTRY_SNAPSHOT_CHANGED' ||
+            attempt >= 2) throw error;
+      }
     }
-    const entryPrice = filledQuantity.gt(0)
-      ? await this.d1.getSpotOrderExecutionPrice(String(reservation.order.id))
-      : String(filled?.price ?? reservation.order.price);
-    return this.d1.createMarginPosition({
-      positionId: crypto.randomUUID(), accountId: account.id, userId,
-      direction: input.direction, leverage, collateral: collateral.toString(),
-      quantity: String(filled?.filled ?? '0'), entryPrice, markPrice: entryPrice,
-      status: filled?.status === 'FILLED' ? SpotMarginPositionStatus.OPEN : SpotMarginPositionStatus.PENDING,
-      debtAsset, debtPrincipal: reservation.debtPrincipal.toString(),
-      openIdempotencyKey: input.idempotencyKey, entryOrderId: String(reservation.order.id),
-      pair: pair.symbol, positionAsset: pair.baseAsset,
-      activityId: crypto.randomUUID(), positionEventId: crypto.randomUUID(),
-    });
   }
 
   private assertSameMarginOpening(position: Record<string, unknown>, context: MarginOpenContext) {

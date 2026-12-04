@@ -1,55 +1,18 @@
 # NEXI — Product Acceptance
 
-**Single active human-readable acceptance authority.** Owner directive 2026-12-03. Source-only; no current application or browser proof. Original IDs and criterion wording immutable. Later explicit owner amendments supersede conflicting historical details. Technical and visual authorities remain the Product Operating Model, System Architecture, Financial Integrity Requirements, Admin guide and Public DESIGN.
+**The single maintained acceptance specification and results register.** Update this file in place. Latest explicit owner decisions govern. The Product Operating Model, System Architecture, API contract, Financial Integrity Requirements and visual DESIGN retain technical ownership; they do not maintain competing results.
 
-Coverage: 113 original criteria / 15 domains (72 P0, 41 P1), 20 historical records, J01–J18, UX-01–UX-07, 21 active and 13 retired Admin destinations, 30 original mobile findings, and approved subsequent amendments. Historical PASS/FAIL is dated evidence, not inherited. The tracker separates historical_baseline_status from current_release_status; all 113 current-candidate rows are NOT_TESTED until revision-matched acceptance. Source dispositions are independent.
+**Scope at reconciliation:** 136 individually tracked checkpoints: 113 original owner criteria and 23 later, separately observable checks. **The count is not a cap.** The 15 domains organize behavior; 18 journeys sequence real work; seven UX overlays add cross-cutting proof; 30 mobile findings and 20 legacy records map to owning checks or historical dispositions. These are not simply added together as independent tests. The route inventory, environments and proof gates do not substitute for customer outcomes.
 
-## Current amendments and authorization
+**Initial consolidated status:** 136 NOT_TESTED for current-release product acceptance. No result is inherited or newly awarded by this documentation change. Keep source, scoped checks, release identity, browser evidence and owner acceptance separate.
 
-- Dynamic Options: existing Admin Global Settings owns independent duration creation/edit/availability, payout, min/max stake; approved pair-specific controls. Atomic persistence, authoritative readback, dynamic Public durations and stake validation, reviewed configuration version, immutable accepted position terms. 480s and 300% are examples; 100 stake at 300% profit gives 300 profit, 400 gross. Natural WIN/LOSS uses approved genuine expiry provenance; equal-price LOSS; technical delay/error not economic LOSS. Any modeled research must be clearly disclosed, separately authorized, isolated from genuine/mixed positions, externally withdrawable/convertible value and genuine reference markets. Do not manipulate genuine trades.
-- ADMIN and SUPER_ADMIN: same login, persisted identity, no role selector/switch/promotion. Both retain approved operations except protected Deposit Wallet Settings mutations. Normal Admin sees same page with disabled/greyed-out controls and explanation. SUPER_ADMIN edits same page. Backend denies direct/indirect unauthorized mutation and privilege escalation. Legacy roles fail closed pending separately approved account transition. Preserve historical audit identities; no credentials in source/docs/fixtures.
-- Preserve approved Adjust Balance, withdrawals (non-live settlement distinct from external broadcast), assets/plans, communications, Public App Settings, seven Mining plans including disabled, daily fractional yield, zero separate Convert commission, private KYC and mobile design. No unapproved Margin interest, new external rail or duplicate authority.
-- Current source-only phase: no application tests, builds, CI reruns, migrations, deployments, service activation, live provisioning, browser or financial actions. Separate authorization required later. No repeat of completed transactions for proof.
-- **December 4 Mining owner amendment (Directive 83648, §3.5):** Principal is locked until configured maturity; early redemption is unsupported. At maturity, redemption returns principal plus accrued reward to Finance. The owner-approved behavior is a requirement, not proof of acceptance. Current source review reports that Public cancellation is refused and the financial Gateway rejects pre-maturity releases, while matured redemption retains its path; daily reward accrual and the historical 10-USDT entitlement still require evidence. No mining financial operation was replayed.
-- **December 4 Convert eligibility (not accepted):** The small deposit/withdraw Currency registry cannot supply all approved conversion assets. Active and trading-enabled market assets are intersected with the canonical 17 crypto instrument symbols and USDT; stocks, metals, forex and unsupported assets remain excluded. Persisted Funding/Spot quote/accept scope must match original intent and atomic same-account Ledger postings; no separate customer commission and no fabricated pricing.
-
-### December 3 source-only transfer and natural-expiry correction (not accepted)
-- **J07 / NEXI-04-07:** Backend FinancialOperationsService already enforces exactly one recipient identity and immutable original-code replay. The checked-in controller `@ApiBody` and OpenAPI POST `/financial/transfers` now declare the same exclusive `toUserId` versus `toUserCode` input; the shared generated TypeScript DTO expresses a mutually exclusive union. Original financial posting/Activity and frontend recipient code remain separate verification obligations. No transfer was performed.
-- **J09 / NEXI-05:** Backend natural settlement now selects the earliest durably recorded `MarketQuoteSnapshot` whose provider observation falls at or after accepted expiry, within the configured bounded observation window, and after the entry sequence; approved-source validation remains in BinaryService. Missing evidence returns `SETTLEMENT_DELAYED`, not a fabricated LOSS. Accepted configuration version, synthetic provenance restrictions, ledger settlement gateway and existing readback paths remain. The historical 1-USDT discrepancy, Admin Ongoing/alert, retention behavior under long outages, Public result, Wallet, Activity and Admin history require further complete causal reconciliation and later authorized execution. A source-only retention guard now excludes expiry-window quote snapshots needed by ACTIVE/SETTLING/SETTLEMENT_DELAYED positions; no application behavior or prolonged-outage performance was exercised. Added unexecuted regression-source assertions.
-- **Admin Deposit Wallet Settings:** Seven Backend mutation handlers carry the persisted-identity `deposit_wallet.edit` guard and Admin route source disables mutation controls for ADMIN. No live two-role denial/permission test performed. This source observation is not proof of indirect gateway enforcement or identity-transition acceptance.
-- **Mining Admin/Public reconciliation:** Admin Users now shows a selected customer's Backend-reported mining subscription receipts, status, amount and plan separately from unsupported product-access flags. The existing permission-guarded `GET /admin/mining/subscriptions` now accepts an optional UUID userId filter; the Mining overview retains the unfiltered form, avoiding full-estate reads for each selected customer. Public Mining already reads the subscription and reward authority, but historical 10-USDT/NO discrepancy remains unresolved until the exact original customer and transaction can be reconciled without replay. New UI and regression source are unexecuted.
-- **KYC private evidence:** Missing-evidence HEAD/GET now resolve an absent private directory without creating it; PUT remains the only creator. Principal-owned evidence keys, authenticated Public endpoint guards and private Admin retrieval remain as sourced. A regression-source case was added but not run. No identity data or object-store access performed.
-
-Current-candidate original criterion status stays **113 NOT_TESTED**. Source changes are not runtime verification, historical pass reuse or product acceptance.
-
-## Further source-only reconciliation (same day; no runtime proof)
-
-- **Loan duplicate application identity:** The canonical SQLite `applyLoan` path already rejects changed original plan, amount, term and collateral, but previously returned an identical concurrent `INSERT OR IGNORE` as though newly created. It now returns `replayed: true` when the durable insert changed zero rows, preserving the one original loan application. Regression source added, not executed. Historical collateral/eligibility disagreement remains unverified against the original customer/plan identity.
-- **Mining historical readback strengthening:** `rewardCount` now counts only accruals linked to both exact posted Ledger and completed Activity rows; orphaned accruals cannot silently advance a workflow checkpoint. Legacy/partial receipts must be diagnosed and reconciled, not invented.
-
-
-- **Additional disjoint source packages:** Binary genuine settlement independently verifies the accepted stake, entry/expiry, original intent, versioned configuration and payout, actual pair asset, immutable historical quote identity and price-derived CALL/PUT outcome before touching Ledger. The account CAS also fences original accepted economic identifiers. An unapproved early snapshot cannot suppress a later approved one in the bounded expiry scan; if no authentic approved observation exists, the position stays unsettled instead of being counted LOSS.
-- **Mining accrued reward proof:** A same-day subscription watermark is not an economic receipt. MiningService checks the native daily checkpoint; the checkpoint verifies the MiningRewardAccrual identifier against LedgerPosting and completed Activity, and reports a missing receipt as inconsistent instead of a paid reward.
-- **Convert concurrent replay:** Another equal-key accept that commits between initial OPEN read and SQLite execution is recovered from the original immutable ACCEPTED quote with the same actor/key/assets/amounts, not repeated as a new conversion. Different keys are rejected. Existing paired Ledger, Activity and Outbox remain untouched. Original 0.00001 BTC historical evidence still requires identity-specific readback.
-- **Verification boundary:** All new regression-source cases are unexecuted; no test, discovery, typecheck, build, CI, service, financial operation or release action. No 1-USDT Options or 10-USDT Mining transaction was repeated. Current acceptance remains 113/113 NOT_TESTED.
-
-## Latest source-only Options/Loan visibility correction — 3 Dec 2026
-
-**Subsequent source-only correction (3 Dec; after r13):** Existing `BINARY_SETTLEMENT_DELAYED` durable Outbox transitions are now projected through `LocalQueueConsumer` and `LocalAsyncRuntimeService` to a customer notice stating settlement is pending, never LOSS. `AdminOperatorAlertsService` now materializes one permission-scoped HIGH operator alert and invalidates Admin ongoing Options reads from the same durable event. Source regression definitions added; no queue/service/UI test was executed. Loan application recovery now accepts the original submission contract's nonblank 1–128-character intent keys; previously the readback endpoint rejected valid shorter or opaque keys after the financial application could have committed. Source regression definitions added, unexecuted. All prior source, genuine financial values and accepted terminology preserved. Current accepted criteria: zero; all 113 candidate results remain `NOT_TESTED`.
-
-## Source-only continuation after r12 — 3 December 2026 (unexecuted)
-
-**Options genuine settlement, source-corrected, not accepted:** The existing Admin global/pair versioned policy, Public configuration review, accepted position identity, reserved stake and economic Ledger/Activity/Outbox path were traced. `BinaryService` now selects the earliest *approved* provider quote within a bounded expiry-window snapshot search; no approved quote preserves `SETTLEMENT_DELAYED`. `D1FinancialCommandGateway.settleBinaryPositionAtomic` independently rejects a changed original stake, idempotency/correlation key, pre-expiry settlement, absent original configuration version, incompatible quote asset, incorrect WIN/LOSS payout/realized P/L, a quote absent from durable pair-scoped `MarketQuoteSnapshot`, or a direction/outcome not justified by its price and accepted entry. SQLite account CAS additionally requires original stake, intent identifiers and configuration version. The existing atomic posting, Activity, settlement receipt and EventOutbox path remains the sole financial authority. **Historical 1-USDT mismatch not resolved:** its original exact receipt and Admin/Public/Wallet readback must be reconciled at an authorized verification phase; no position was recreated, settled or modified.
-
-**Mining accrual/readback, source-corrected, not accepted:** `MiningService.accrue` no longer reports a same-day subscription `lastRewardPaid` watermark as an already-posted reward without a durable daily accrual receipt. `getMiningAccrualCheckpoint` now requires matching `MiningRewardAccrual` + `LedgerPosting` + completed `Activity` identities for replay proof. A missing link is an explicit inconsistency, not silently counted as paid; independent account recovery requires an authorized review. Public Mining still sources the canonical subscription/reward/Summary reads, and Admin selected-customer subscriptions use the existing permissioned, UUID-scoped API. **Historical 10-USDT subscription vs Admin NO/Not reported is not resolved:** no canonical product-access entitlement field was established and no old transaction was replayed. Immutable plan snapshots are present for new subscriptions; old legacy rows lacking snapshots cannot have original rates inferred after policy changes.
-
-**Other direct source checks:** Margin's subsequent fill reconciliation is appended to the same Spot fill SQLite batch with CAS, durable position event, Activity and Outbox; the historic 2× collateral/partial-fill case still needs original order/receipt readback. Convert's acceptance uses the same atomic debit/credit, paired postings, Activity, quote state transition, idempotency and Outbox with Public original-key recovery. Its historical 0.00001 BTC quote lacking apparent Activity remains an original-receipt discrepancy, not a demonstrated current missing implementation.
-
-**Scope/evidence boundary:** Updated source, regression definitions and maintained criterion notes only. No application tests, discovery, typechecks, builds, browser, financial or release operations. All 113 current candidate criteria remain `NOT_TESTED`; 18 journeys, seven UX overlays, 20 historical records and 30 original mobile findings are not newly accepted. Source-only static checks do not prove runtime, financial correctness or completed product acceptance.
+- **Start with Admin Binary → Public Options → natural settlement** once authorized. Use J09 and OPT-01–06; isolated research is separate from genuine funding and provider behavior.
+- **Active later requirements:** dynamic Options and immutable accepted terms; explicit Funding/Spot Convert with approved Wallet crypto and USDT; maturity-only Mining; two persisted Admin roles with protected Deposit Wallet Settings. Exact predicates and evidence belong below.
+- **Execution boundary:** This consolidation does not authorize tests, builds, migrations, deployments, service changes, browser interactions, provisioning or financial operations. Preserve original transaction identities; do not replay completed actions to fill a row.
 
 ## Acceptance method and prerequisites
 
-This is the only maintained acceptance specification. Use the journey sections, overlays and evidence rules below together; the CSV is a machine-readable results register, not a second specification. Prior campaign reports are evidence, not instructions. Architecture, operating model, security, design and API documents keep their own technical ownership.
+Use the journey, checkpoint, overlay and evidence sections together. A result is authoritative only for its recorded release. Prior campaign reports are evidence, not instructions.
 
 **Execution order once separately authorized:** Before touching the product, pin the coordinated Backend/Public/Admin artifacts and confirm the authorized identities, device, network and funding. Start with the original **Admin Binary → Public Options** journey (J09, with the relevant J01/J16 prerequisites): save dynamic duration, payout, stake bounds and availability in Admin; read back the effective policy in Public; review and submit one authorized position; correlate the accepted terms, reserve, OPEN/countdown and Admin Ongoing; observe genuine expiry and truthful pending or final settlement; reconcile Admin/Public, Wallet, Ledger, Activity and notifications. Then progress through the remaining feasible J01–J18 and UX-01–UX-07 cases in dependency order. Isolate blocked actions rather than blocking unrelated observations. Keep the original receipt with its original identity; never replay a historic monetary action just to improve coverage.
 
@@ -106,16 +69,16 @@ Enter Public in actual wallet browser, choose provider, connect, see correct add
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-01-01 | P0 | One successful SIWE sign-in establishes or retrieves the correct NEXI user |
-| NEXI-01-02 | P0 | UUID, public user code, referral attribution, VIP/default profile and preferences initialize correctly |
-| NEXI-01-03 | P0 | All supported internal financial account destinations are usable without manual account creation |
-| NEXI-01-04 | P0 | Returning customers retain their existing accounts, balances, referrals and settings |
-| NEXI-01-05 | P0 | No additional wallet signature is requested merely to access Spot, Binary, Margin or Finance |
-| NEXI-01-06 | P0 | Session expiration, reconnect, account switching and wallet disconnect behave correctly |
-| NEXI-01-07 | P0 | Public exploration works as intended without authentication; protected actions require a session |
-| NEXI-01-08 | P0 | Wallet-provider selection, wrong-network handling and rejected signatures provide clear recovery |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-01-01 | P0 | One successful SIWE sign-in establishes or retrieves the correct NEXI user | NOT_TESTED | NOT_TESTED |
+| NEXI-01-02 | P0 | UUID, public user code, referral attribution, VIP/default profile and preferences initialize correctly | NOT_TESTED | NOT_TESTED |
+| NEXI-01-03 | P0 | All supported internal financial account destinations are usable without manual account creation | NOT_TESTED | NOT_TESTED |
+| NEXI-01-04 | P0 | Returning customers retain their existing accounts, balances, referrals and settings | NOT_TESTED | NOT_TESTED |
+| NEXI-01-05 | P0 | No additional wallet signature is requested merely to access Spot, Binary, Margin or Finance | NOT_TESTED | NOT_TESTED |
+| NEXI-01-06 | P0 | Session expiration, reconnect, account switching and wallet disconnect behave correctly | BLOCKED | NOT_TESTED |
+| NEXI-01-07 | P0 | Public exploration works as intended without authentication; protected actions require a session | NOT_TESTED | NOT_TESTED |
+| NEXI-01-08 | P0 | Wallet-provider selection, wrong-network handling and rejected signatures provide clear recovery | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-20 — 2026-10-31:** One SIWE session for ordinary navigation/trading/movement, no redundant signature absent sensitive-action reason.
 
@@ -131,19 +94,19 @@ tap five dock routes, asset search/category, Quotes Hub, market detail, charts, 
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-11-01 | P1 | Quotes Hub, asset search, categories and navigation work |
-| NEXI-11-02 | P1 | Canonical asset icons, names, tickers and supported pairs remain consistent |
-| NEXI-11-05 | P1 | Selected asset/pair follows the customer across relevant trading surfaces |
-| NEXI-11-07 | P1 | Loading, empty, error and reconnect states recover correctly |
-| NEXI-14-01 | P1 | Every important action has meaningful loading, success, empty and failure feedback |
-| NEXI-14-02 | P1 | Disabled controls explain their reason or offer a valid recovery path |
-| NEXI-14-03 | P1 | Dialogs preserve customer input and avoid trapping the customer |
-| NEXI-14-04 | P1 | Mobile layouts, bottom navigation, safe areas and short-height screens remain usable |
-| NEXI-14-05 | P1 | Accessibility, labels, focus, keyboard and touch targets work |
-| NEXI-14-06 | P1 | Network interruptions, refresh and session recovery avoid duplicated actions |
-| NEXI-14-07 | P1 | No unnecessary authentication, account-creation or technical debugging instructions appear in customer UI |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-11-01 | P1 | Quotes Hub, asset search, categories and navigation work | NOT_TESTED | NOT_TESTED |
+| NEXI-11-02 | P1 | Canonical asset icons, names, tickers and supported pairs remain consistent | NOT_TESTED | NOT_TESTED |
+| NEXI-11-05 | P1 | Selected asset/pair follows the customer across relevant trading surfaces | NOT_TESTED | NOT_TESTED |
+| NEXI-11-07 | P1 | Loading, empty, error and reconnect states recover correctly | NOT_TESTED | NOT_TESTED |
+| NEXI-14-01 | P1 | Every important action has meaningful loading, success, empty and failure feedback | NOT_TESTED | NOT_TESTED |
+| NEXI-14-02 | P1 | Disabled controls explain their reason or offer a valid recovery path | NOT_TESTED | NOT_TESTED |
+| NEXI-14-03 | P1 | Dialogs preserve customer input and avoid trapping the customer | NOT_TESTED | NOT_TESTED |
+| NEXI-14-04 | P1 | Mobile layouts, bottom navigation, safe areas and short-height screens remain usable | NOT_TESTED | NOT_TESTED |
+| NEXI-14-05 | P1 | Accessibility, labels, focus, keyboard and touch targets work | NOT_TESTED | NOT_TESTED |
+| NEXI-14-06 | P1 | Network interruptions, refresh and session recovery avoid duplicated actions | NOT_TESTED | NOT_TESTED |
+| NEXI-14-07 | P1 | No unnecessary authentication, account-creation or technical debugging instructions appear in customer UI | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-08 — 2026-10-07:** Historical 53 instruments, 17 crypto/20 equities/9 forex/7 metals; validate exact current configuration.
 
@@ -175,20 +138,20 @@ From authenticated Public tap Funding, Spot, Margin, Options, Finance, asset row
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-02-01 | P0 | Funding (MAIN), Spot, Margin, Options (BINARY) and Finance display coherently |
-| NEXI-02-02 | P0 | Zero-balance accounts are not described as unsupported or unverified wallets |
-| NEXI-02-03 | P0 | Available, locked, committed and total balances are consistent across all screens |
-| NEXI-02-04 | P0 | Balances refresh after every successful financial mutation |
-| NEXI-02-05 | P0 | Activity includes the correct type, amount, asset, status, time and transaction reference |
-| NEXI-02-06 | P0 | Internal transfers appear coherently in source and destination account views |
-| NEXI-02-07 | P0 | Asset support and product-specific restrictions remain enforced without unnecessary account screens |
-| NEXI-02-08 | P0 | Refresh, reconnection and navigation do not present stale balances as current |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-02-01 | P0 | Funding (MAIN), Spot, Margin, Options (BINARY) and Finance display coherently | NOT_TESTED | NOT_TESTED |
+| NEXI-02-02 | P0 | Zero-balance accounts are not described as unsupported or unverified wallets | NOT_TESTED | NOT_TESTED |
+| NEXI-02-03 | P0 | Available, locked, committed and total balances are consistent across all screens | NOT_TESTED | NOT_TESTED |
+| NEXI-02-04 | P0 | Balances refresh after every successful financial mutation | NOT_TESTED | NOT_TESTED |
+| NEXI-02-05 | P0 | Activity includes the correct type, amount, asset, status, time and transaction reference | NOT_TESTED | NOT_TESTED |
+| NEXI-02-06 | P0 | Internal transfers appear coherently in source and destination account views | NOT_TESTED | NOT_TESTED |
+| NEXI-02-07 | P0 | Asset support and product-specific restrictions remain enforced without unnecessary account screens | NOT_TESTED | NOT_TESTED |
+| NEXI-02-08 | P0 | Refresh, reconnection and navigation do not present stale balances as current | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-07 — 2026-10-07:** Market instruments distinct from depositable assets and networks.
 
-**UX-01 — Mobile wallet & shell:** Tap the five mobile dock destinations, wallet scopes, asset rows, filters/search, chart controls and action sheets; see complete exact money, responsive lists, no clipped value or trapped form behind keyboard, adequate touch/focus, useful loading/empty/error/disabled state; use narrow/short real wallet-browser viewports.
+**UX-01 — Mobile wallet & shell:** **Current: NOT_TESTED.** Tap the five mobile dock destinations, wallet scopes, asset rows, filters/search, chart controls and action sheets; see complete exact money, responsive lists, no clipped value or trapped form behind keyboard, adequate touch/focus, useful loading/empty/error/disabled state; use narrow/short real wallet-browser viewports.
 Linked: 02, 11, 14; J02/J04/J17. Record scenario-specific disposition within this journey.
 
 UX-05 also applies; single scenario definition in J12.
@@ -203,15 +166,15 @@ Authenticated Public customer opens Wallet → Deposit, selects a currently enab
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-03-01 | P0 | Supported assets and networks come from current Admin/Backend configuration |
-| NEXI-03-02 | P0 | Deposit addresses, network selection and confirmation instructions are correct |
-| NEXI-03-03 | P0 | Deposit pending, confirmed, failed and review states are understandable |
-| NEXI-03-04 | P0 | Deposit credit updates the right Funding account, Activity and eligible notifications |
-| NEXI-03-07 | P0 | Missing configuration and unsupported networks fail safely with useful guidance |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-03-01 | P0 | Supported assets and networks come from current Admin/Backend configuration | NOT_TESTED | NOT_TESTED |
+| NEXI-03-02 | P0 | Deposit addresses, network selection and confirmation instructions are correct | NOT_TESTED | NOT_TESTED |
+| NEXI-03-03 | P0 | Deposit pending, confirmed, failed and review states are understandable | NOT_TESTED | NOT_TESTED |
+| NEXI-03-04 | P0 | Deposit credit updates the right Funding account, Activity and eligible notifications | NOT_TESTED | NOT_TESTED |
+| NEXI-03-07 | P0 | Missing configuration and unsupported networks fail safely with useful guidance | NOT_TESTED | NOT_TESTED |
 
-**UX-04 — Manual deposit proof:** Select configured asset/network, verify QR/address/copy/limits, enter amount, upload screenshot and submit one claim; verify pending/ambiguous result, Admin private evidence review and only authorized verified Ledger posting. No screenshot-only funding.
+**UX-04 — Manual deposit proof:** **Current: NOT_TESTED.** Select configured asset/network, verify QR/address/copy/limits, enter amount, upload screenshot and submit one claim; verify pending/ambiguous result, Admin private evidence review and only authorized verified Ledger posting. No screenshot-only funding.
 Linked: 03/13/14/15; J05/J16. Record scenario-specific disposition within this journey.
 
 ### J06 Withdrawal review and recovery
@@ -226,11 +189,11 @@ choose network, address, amount, show fees/limits/net, validate blank or wrong d
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-03-05 | P0 | Withdrawals clearly show network, fees, limits, destination and expected amount |
-| NEXI-03-06 | P0 | Approval, rejection, confirmation and retry states remain consistent |
-| NEXI-03-08 | P0 | No duplicate credit, debit or withdrawal occurs on retries |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-03-05 | P0 | Withdrawals clearly show network, fees, limits, destination and expected amount | NOT_TESTED | NOT_TESTED |
+| NEXI-03-06 | P0 | Approval, rejection, confirmation and retry states remain consistent | NOT_TESTED | NOT_TESTED |
+| NEXI-03-08 | P0 | No duplicate credit, debit or withdrawal occurs on retries | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-18 — 2026-11-15:** Historical non-live deterministic withdrawal provider; external broadcast separate approval; capability limitation, not new product feature.
 
@@ -248,15 +211,15 @@ real Funding to Spot/Options/Margin/Finance and permitted recipient-mode UI; ins
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-04-01 | P0 | Funding ↔ Spot, Margin, Options and Finance transfers work for permitted asset/scope pairs |
-| NEXI-04-02 | P0 | Users never need to manually open an internal account before transferring |
-| NEXI-04-03 | P0 | Insufficient transfer balance produces a specific actionable error |
-| NEXI-04-04 | P0 | Successful transfer shows asset, amount, source and destination |
-| NEXI-04-05 | P0 | Source and destination balances update without page reload |
-| NEXI-04-06 | P0 | Activity and notification records reflect the transfer consistently |
-| NEXI-04-07 | P0 | User-to-user transfers resolve the correct recipient and confirm success |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-04-01 | P0 | Funding ↔ Spot, Margin, Options and Finance transfers work for permitted asset/scope pairs | NOT_TESTED | NOT_TESTED |
+| NEXI-04-02 | P0 | Users never need to manually open an internal account before transferring | NOT_TESTED | NOT_TESTED |
+| NEXI-04-03 | P0 | Insufficient transfer balance produces a specific actionable error | NOT_TESTED | NOT_TESTED |
+| NEXI-04-04 | P0 | Successful transfer shows asset, amount, source and destination | NOT_TESTED | NOT_TESTED |
+| NEXI-04-05 | P0 | Source and destination balances update without page reload | NOT_TESTED | NOT_TESTED |
+| NEXI-04-06 | P0 | Activity and notification records reflect the transfer consistently | NOT_TESTED | NOT_TESTED |
+| NEXI-04-07 | P0 | User-to-user transfers resolve the correct recipient and confirm success | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-02 — 2026-10-12:** Any-to-any eligible own-scope transfers; not Funding-spoke only.
 
@@ -266,7 +229,7 @@ UX-02 also applies; single scenario definition in J10.
 
 ### J08 Convert
 
-**Owner amendment — 4 December 2026 (Directive 83648, §3.4):** Convert supports an explicit choice of **Funding (MAIN)** or **Spot (SPOT)**. Quote review and acceptance bind the selected eligible account, original customer, source/target cryptocurrency, amount, expiry, spread and original intent; both debit and credit occur atomically **within the selected account scope**. Only that account's available balance may be consumed. **Margin, Options and Finance are not eligible source scopes.** The intended eligible cryptocurrency universe is the approved 17 cryptocurrencies plus USDT, subject to authoritative current registry and genuine quote availability; equities, metals and forex are excluded. Crypto-to-crypto is one reviewed conversion, with no customer-visible intermediary transaction or separate commission. Reference-market USDT price legs are calculations, not separate Ledger transfers. Quote unavailability must fail closed, never fabricate pricing. Recover lost responses by the original acceptance and paired Ledger/Activity evidence. **Current source candidate is partially integrated and NOT_TESTED; no live economic confirmation is claimed.** Original criterion NEXI-04-08 and LEGACY-04 remain unchanged.
+Use CNV-01/02 to record the result of the owner amendment; no separate transaction for the cross-reference.
 
 select actually owned source asset, target, amount, quote rate/spread/expiry, review and one authorized acceptance, verify source/destination balances, history, exact-user Admin Ledger/Activity. Prior 0.00001 BTC->USDT quote showed failure/no confirmed posting; don't retry old intent. Criteria 04-08, 15-01.
 
@@ -276,9 +239,9 @@ select actually owned source asset, target, amount, quote rate/spread/expiry, re
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-04-08 | P0 | Conversion quotes, expiry, spread, acceptance and Ledger postings agree |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-04-08 | P0 | Conversion quotes, expiry, spread, acceptance and Ledger postings agree | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-04 — 2026-10-11:** Zero separate Convert commission or fee posting; quoted spread disclosed.
 
@@ -286,28 +249,28 @@ UX-02 also applies; single scenario definition in J10.
 
 ### J09 Binary Options
 
-**Owner amendment — 4 December 2026 (Directive 83648, §3.1):** An already-open **Trade Status dialog** must display a genuinely decreasing remaining-time count and a progress indicator based on the position's original **authoritatively accepted expiry** (not dialog-open time), separately from the original configured duration. It must continue across refresh, reconnect, reopening and independent position selection, and adopt authoritative OPEN/SETTLING/terminal state changes while the dialog is open. When expiry reaches zero but settlement has not been confirmed, display **pending settlement**, never infer WIN/LOSS or monetary payout from the timer. Terminal amounts require authoritative economic settlement. Linked original NEXI-05-06/07/08/09 and mobile T02/T03 remain current acceptance obligations; the current source correction is unverified and not a customer PASS.
+Use OPT-01–06 for current results. A single authorized position can cover multiple genuine checks; research is separate.
 
 In authenticated Public, select actual pair, an enabled duration from the current authoritative policy (historical 60-second evidence remains reusable at its original revision), LONG/CALL or SHORT/PUT, Admin-controlled payout/limits and stake. Click review, test insufficient funds/recovery and submit one bounded authorized intent. Verify authoritative entry price/time, OPEN, countdown, expiry, SETTLING/SETTLEMENT_DELAYED if appropriate, final economic WIN/LOSS, payout, Ledger, History, Activity, notifications and matching Admin position. **Economic outcomes are WIN/LOSS only, with equal entry/expiry = LOSS; technical ERROR or delayed settlement is not DRAW/REFUND or automatic LOSS.** Verify genuine provider-backed positions independently. In a separately authorized, transparently identified isolated research session, verify role/eligibility, nonwithdrawability, immutable terms, isolation and readback without effects on genuine or mixed positions or reference feeds. Criteria 05-01..10, 11-03/04/07, 13-02/04/05, 14-01/04/06, 15-01.
 
 **Supporting behavior:** [D05](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d05-binary-options). Select Admin-backed terms and show review for pair, direction, duration and stake. Fund the Options scope separately when insufficient and retain valid input. Submit one original position. Match accepted position/countdown, stake reservation and eventual economic outcome to expiry provenance, balance changes, history and Admin row. A delayed settlement or transport failure leaves the same position recoverable. A posted LOSS displays as the economic result.
 
-**Current candidate disposition:** SOURCE PRESENT / VERIFICATION — dynamic global/per-pair configuration, version fence, net profit/gross return, reserve Activity and authoritative terminal state. Verify independent global edits, availability/readback and retained accepted terms; natural position expiry, Ongoing alert, Wallet/Activity/history/Admin convergence. Historical 1-USDT discrepancy requires exact identity reconciliation. Research only disclosed and isolated. Admin Ongoing now distinguishes delayed settlement from settling and an operator alert can open its original position without an automatic Ongoing filter hiding a terminal row. The existing permissioned operator outbox and Public status queries remain the readback owners; this is source evidence only.
+**Current candidate disposition:** SOURCE PRESENT / VERIFICATION — dynamic global/per-pair configuration, version fence, net profit/gross return, reserve Activity and authoritative terminal state. While an owned position still needs reconciliation, the Public current/history readbacks now use bounded foreground refresh even if a connected socket misses delivery. The original expiry and exact position identity remain authoritative; OPT-02/04 are not accepted. Verify independent global edits, availability/readback and retained accepted terms; natural position expiry, Ongoing alert, Wallet/Activity/history/Admin convergence. Historical 1-USDT discrepancy requires exact identity reconciliation. Research only disclosed and isolated. Admin Ongoing now distinguishes delayed settlement from settling and an operator alert can open its original position without an automatic Ongoing filter hiding a terminal row. The existing permissioned operator outbox and Public status queries remain the readback owners; this is source evidence only.
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-05-01 | P0 | Preserve current Admin-controlled pair, duration, payout, stake-limit and enablement configuration |
-| NEXI-05-02 | P0 | Authenticated customers can enter stake and choose Long/Short without unnecessary wallet verification |
-| NEXI-05-03 | P0 | Insufficient Options funds produce an actionable dialog and funding/transfer path |
-| NEXI-05-04 | P0 | The entered pair, duration, direction and stake survive the funding journey where appropriate |
-| NEXI-05-05 | P0 | Funded orders show accurate review, reserve stake and create one position |
-| NEXI-05-06 | P0 | Countdown, entry price, expiry and live position status remain coherent |
-| NEXI-05-07 | P0 | WIN/LOSS settlement uses authoritative Backend values and updates balances |
-| NEXI-05-08 | P0 | Result cards, history, Activity and notifications reflect the final outcome |
-| NEXI-05-09 | P0 | Disabled pair, invalid stake, stale quote, settlement delay and reconnect have clear behavior |
-| NEXI-05-10 | P0 | Idempotency and Ledger reservation safeguards are never removed |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-05-01 | P0 | Preserve current Admin-controlled pair, duration, payout, stake-limit and enablement configuration | NOT_TESTED | NOT_TESTED |
+| NEXI-05-02 | P0 | Authenticated customers can enter stake and choose Long/Short without unnecessary wallet verification | NOT_TESTED | NOT_TESTED |
+| NEXI-05-03 | P0 | Insufficient Options funds produce an actionable dialog and funding/transfer path | PASS | NOT_TESTED |
+| NEXI-05-04 | P0 | The entered pair, duration, direction and stake survive the funding journey where appropriate | NOT_TESTED | NOT_TESTED |
+| NEXI-05-05 | P0 | Funded orders show accurate review, reserve stake and create one position | NOT_TESTED | NOT_TESTED |
+| NEXI-05-06 | P0 | Countdown, entry price, expiry and live position status remain coherent | NOT_TESTED | NOT_TESTED |
+| NEXI-05-07 | P0 | WIN/LOSS settlement uses authoritative Backend values and updates balances | NOT_TESTED | NOT_TESTED |
+| NEXI-05-08 | P0 | Result cards, history, Activity and notifications reflect the final outcome | NOT_TESTED | NOT_TESTED |
+| NEXI-05-09 | P0 | Disabled pair, invalid stake, stale quote, settlement delay and reconnect have clear behavior | NOT_TESTED | NOT_TESTED |
+| NEXI-05-10 | P0 | Idempotency and Ledger reservation safeguards are never removed | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-01 — 2026-10-21:** Two integrated Admin research contexts: Client Detail future default; Ongoing position eligible override. Only explicitly authorized, disclosed isolated research; no genuine/mixed positions or withdrawable value.
 
@@ -315,10 +278,12 @@ In authenticated Public, select actual pair, an enabled duration from the curren
 
 UX-02 also applies; single scenario definition in J10.
 
-**UX-03 — NEXI Options research:** Verify genuine positions independently and any authorized isolated research only with disclosed provenance and protected financial/market boundaries above. Historical 60s is illustrative, not fixed.
+**UX-03 — NEXI Options research:** **Current: NOT_TESTED.** Verify genuine positions independently and any authorized isolated research only with disclosed provenance and protected financial/market boundaries above. Historical 60s is illustrative, not fixed.
 Linked: 05/11/13/14/15; J09/J17. Record scenario-specific disposition within this journey.
 
 ### J10 Spot
+
+**Source correction, not accepted:** The recorded native cancellation prompt is replaced by the existing application dialog. Confirmation is bound to the original live row and wallet login generation. The original order is rechecked on uncertainty, and confirmed cancellation refreshes history and the scoped wallet read. Spot cancellation neither offers nor processes Margin-funded orders; use the dedicated Margin workflow. Verify modal dismissal, partial-fill remainder, exact reserve release, wallet readback and original order state when separately authorized.
 
 select pair/timeframe/indicators, inspect reference orderbook versus NEXI executable liquidity, submit authorized minimum MARKET/LIMIT, see exact order placement/fill/reject/cancel, reserve/release, fees, cost, history/Activity and Admin; preserve already-open order. Criteria 06-01..08, 11-01..07, 15-01.
 
@@ -328,19 +293,19 @@ select pair/timeframe/indicators, inspect reference orderbook versus NEXI execut
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-06-01 | P0 | Market, limit and supported stop-order behavior follows current Backend contracts |
-| NEXI-06-02 | P0 | Available base/quote balance and estimated cost are clear |
-| NEXI-06-03 | P0 | Insufficient funds, invalid quantity, minimum order and stale-price errors are useful |
-| NEXI-06-04 | P0 | Order review, confirmation, placement and cancellation work coherently |
-| NEXI-06-05 | P0 | Partial fills, fees, reserves and remaining balances reconcile |
-| NEXI-06-06 | P0 | Open orders and trade history refresh correctly |
-| NEXI-06-07 | P0 | Accepted/rejected/filled/cancelled states trigger appropriate Activity and notifications |
-| NEXI-06-08 | P0 | Spot controls do not request repeated wallet verification from authenticated users |
-| NEXI-11-03 | P1 | Live prices, candlesticks, timeframe switching and chart state remain coherent |
-| NEXI-11-04 | P1 | Stale/unavailable market feeds are not represented as live |
-| NEXI-11-06 | P1 | Orderbook and trades show authentic source data, not fabricated activity |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-06-01 | P0 | Market, limit and supported stop-order behavior follows current Backend contracts | NOT_TESTED | NOT_TESTED |
+| NEXI-06-02 | P0 | Available base/quote balance and estimated cost are clear | NOT_TESTED | NOT_TESTED |
+| NEXI-06-03 | P0 | Insufficient funds, invalid quantity, minimum order and stale-price errors are useful | NOT_TESTED | NOT_TESTED |
+| NEXI-06-04 | P0 | Order review, confirmation, placement and cancellation work coherently | NOT_TESTED | NOT_TESTED |
+| NEXI-06-05 | P0 | Partial fills, fees, reserves and remaining balances reconcile | NOT_TESTED | NOT_TESTED |
+| NEXI-06-06 | P0 | Open orders and trade history refresh correctly | NOT_TESTED | NOT_TESTED |
+| NEXI-06-07 | P0 | Accepted/rejected/filled/cancelled states trigger appropriate Activity and notifications | NOT_TESTED | NOT_TESTED |
+| NEXI-06-08 | P0 | Spot controls do not request repeated wallet verification from authenticated users | NOT_TESTED | NOT_TESTED |
+| NEXI-11-03 | P1 | Live prices, candlesticks, timeframe switching and chart state remain coherent | PASS | NOT_TESTED |
+| NEXI-11-04 | P1 | Stale/unavailable market feeds are not represented as live | NOT_TESTED | NOT_TESTED |
+| NEXI-11-06 | P1 | Orderbook and trades show authentic source data, not fabricated activity | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-10 — 2026-10-01 onward:** Seven intervals 1m/5m/15m/30m/1h/4h/1d and MA/EMA/BOLL/RSI/MACD/VOL.
 
@@ -350,10 +315,12 @@ select pair/timeframe/indicators, inspect reference orderbook versus NEXI execut
 
 **LEGACY-19 — 2026-11-08:** Preserve existing BTCUSDT open limit order; distinguish order notional and actual fill.
 
-**UX-02 — Exchange-standard controls:** In actual Public UI inspect Spot MARKET/LIMIT orders and lifecycle, Margin collateral/risk/PENDING/OPEN/close/repay, Convert quotes and expiry, Transfers and Withdrawal network/fee/net/limits; preserve approved economics and record unsupported operations truthfully.
+**UX-02 — Exchange-standard controls:** **Current: NOT_TESTED.** In actual Public UI inspect Spot MARKET/LIMIT orders and lifecycle, Margin collateral/risk/PENDING/OPEN/close/repay, Convert quotes and expiry, Transfers and Withdrawal network/fee/net/limits; preserve approved economics and record unsupported operations truthfully.
 Linked: 03/04/06/07/11/14/15; J06–J11. Record scenario-specific disposition within this journey.
 
 ### J11 Isolated Margin
+
+**Source boundary:** Generic Spot cancellation rejects Margin entries and exits before touching reserves. Margin pending-entry cancellation retains its dedicated unfilled and borrow-repayment controls; active exits remain in Margin recovery. This is not a new liquidation/interest policy or acceptance result.
 
 choose long/short, leverage 2x/3x/5x as configured, collateral/borrow, review and permitted open; verify PENDING/OPEN semantics, liability, reserved/locked balances, risk ratio, close/repay/liquidation controls and Activity where authorized. Prior LONG 2x 10-USDT collateral PENDING and GATE2_SPOT_ORDER_RESERVE label must be rechecked on new release. Criteria 07-01..07, 15-01.
 
@@ -363,19 +330,23 @@ choose long/short, leverage 2x/3x/5x as configured, collateral/borrow, review an
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-07-01 | P1 | Preserve isolated-margin model, collateral, borrowing and risk controls |
-| NEXI-07-02 | P1 | Margin account readiness is transparent to the customer |
-| NEXI-07-03 | P1 | Transferable USDT, collateral, borrowable amount and liabilities remain separate |
-| NEXI-07-04 | P1 | Position opening, closing, interest, repayment and liquidation show correct states |
-| NEXI-07-05 | P1 | Insufficient collateral and unsupported operations provide actionable guidance |
-| NEXI-07-06 | P1 | Risk parameters match current Backend/Admin configuration |
-| NEXI-07-07 | P1 | Position, repayment and liquidation Activity/notifications are consistent |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-07-01 | P1 | Preserve isolated-margin model, collateral, borrowing and risk controls | NOT_TESTED | NOT_TESTED |
+| NEXI-07-02 | P1 | Margin account readiness is transparent to the customer | NOT_TESTED | NOT_TESTED |
+| NEXI-07-03 | P1 | Transferable USDT, collateral, borrowable amount and liabilities remain separate | NOT_TESTED | NOT_TESTED |
+| NEXI-07-04 | P1 | Position opening, closing, interest, repayment and liquidation show correct states | NOT_TESTED | NOT_TESTED |
+| NEXI-07-05 | P1 | Insufficient collateral and unsupported operations provide actionable guidance | NOT_TESTED | NOT_TESTED |
+| NEXI-07-06 | P1 | Risk parameters match current Backend/Admin configuration | NOT_TESTED | NOT_TESTED |
+| NEXI-07-07 | P1 | Position, repayment and liquidation Activity/notifications are consistent | NOT_TESTED | NOT_TESTED |
 
 UX-02 also applies; single scenario definition in J10.
 
+**Source-only follow-up:** Admin Options pair availability has same-view recovery (OPT-01). Margin readbacks are principal and login-generation bound; original entry materialization and Spot fills now agree on the order's executed quantity across concurrent arrival. Require isolated fixture results and release-matched readbacks before promoting any criterion. No new interest policy.
+
 ### J12 Mining and Earn
+
+Use ERN-01/02 for current results. Do not equate projected plan rate with a posted reward.
 
 select each available plan, verify rates with units/period, term/min/max, eligibility and Admin settings, authorized subscription, principal lock, rewards, redeem/expiry and negative cases. Prior current-profile 10 USDT active subscription versus Admin entitlement NO is historical. Criteria 08-01..03, 08-05..07, 13-02.
 
@@ -385,16 +356,16 @@ select each available plan, verify rates with units/period, term/min/max, eligib
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-08-01 | P1 | Finance balances and committed funds are distinguished correctly |
-| NEXI-08-02 | P1 | Available products, rates, durations, restrictions and limits come from Backend/Admin |
-| NEXI-08-03 | P1 | Earn allocation, accrual, maturity, redemption and failure states are clear |
-| NEXI-08-05 | P1 | Funds, liabilities and locked commitments never appear as spendable balance |
-| NEXI-08-06 | P1 | Activity and notifications reflect meaningful lifecycle changes |
-| NEXI-08-07 | P1 | Empty product states are distinguished from failures and unconfigured products |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-08-01 | P1 | Finance balances and committed funds are distinguished correctly | NOT_TESTED | NOT_TESTED |
+| NEXI-08-02 | P1 | Available products, rates, durations, restrictions and limits come from Backend/Admin | NOT_TESTED | NOT_TESTED |
+| NEXI-08-03 | P1 | Earn allocation, accrual, maturity, redemption and failure states are clear | NOT_TESTED | NOT_TESTED |
+| NEXI-08-05 | P1 | Funds, liabilities and locked commitments never appear as spendable balance | NOT_TESTED | NOT_TESTED |
+| NEXI-08-06 | P1 | Activity and notifications reflect meaningful lifecycle changes | NOT_TESTED | NOT_TESTED |
+| NEXI-08-07 | P1 | Empty product states are distinguished from failures and unconfigured products | NOT_TESTED | NOT_TESTED |
 
-**UX-05 — Finance and product terms:** Wallet balance scopes, seven Admin-configurable Mining plans **including disabled**, daily fractional yield display, subscriptions/reward/entitlement; Loans configured rate/term/collateral, Admin decision, VIP/referrals and Public readback.
+**UX-05 — Finance and product terms:** **Current: NOT_TESTED.** Wallet balance scopes, seven Admin-configurable Mining plans **including disabled**, daily fractional yield display, subscriptions/reward/entitlement; Loans configured rate/term/collateral, Admin decision, VIP/referrals and Public readback.
 Linked: 02/08/12/13/14/15; J04/J12/J13/J15/J16. Record scenario-specific disposition within this journey.
 
 ### J13 Loans
@@ -407,9 +378,9 @@ eligible/ineligible selection, product/rate period, quote principal/interest/rep
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-08-04 | P1 | Loan applications, collateral, disbursements, interest, repayment and overdue states are consistent |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-08-04 | P1 | Loan applications, collateral, disbursements, interest, repayment and overdue states are consistent | NOT_TESTED | NOT_TESTED |
 
 UX-05 also applies; single scenario definition in J12.
 
@@ -425,25 +396,25 @@ tap bell, filter five categories, mark read, unread count/persistence, event del
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-09-01 | P0 | Existing notification center and five categories remain intact |
-| NEXI-09-02 | P0 | Authenticated customer-specific notification loading and read state work |
-| NEXI-09-03 | P0 | Trade, transfer, deposit, withdrawal, conversion and account event producer coverage is traced |
-| NEXI-09-04 | P0 | Only genuine committed events create durable notifications |
-| NEXI-09-05 | P0 | Unread counts, mark-read behavior and category filtering remain correct |
-| NEXI-09-06 | P0 | Realtime delivery, reconnect, deduplication and REST resnapshot work on the VPS |
-| NEXI-09-07 | P0 | Notifications contain relevant amounts/statuses without exposing sensitive data |
-| NEXI-09-08 | P0 | Settings/preferences and Admin-governed notifications behave according to current contracts |
-| NEXI-10-01 | P1 | Preserve Nexi Customer Service and the approved customer-to-Admin conversation model |
-| NEXI-10-02 | P1 | Send, read, delivered and failed states use authoritative records |
-| NEXI-10-03 | P1 | Emoji, attachments, conversation history and unread state work |
-| NEXI-10-04 | P1 | Admin replies reach the correct customer without wrong-recipient routing |
-| NEXI-10-05 | P1 | Realtime delivery and reconnection resync from durable storage |
-| NEXI-10-06 | P1 | Support and Messages remain distinct according to current owner decisions |
-| NEXI-10-07 | P1 | Telegram/email support settings remain Admin-controlled where applicable |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-09-01 | P0 | Existing notification center and five categories remain intact | NOT_TESTED | NOT_TESTED |
+| NEXI-09-02 | P0 | Authenticated customer-specific notification loading and read state work | NOT_TESTED | NOT_TESTED |
+| NEXI-09-03 | P0 | Trade, transfer, deposit, withdrawal, conversion and account event producer coverage is traced | NOT_TESTED | NOT_TESTED |
+| NEXI-09-04 | P0 | Only genuine committed events create durable notifications | NOT_TESTED | NOT_TESTED |
+| NEXI-09-05 | P0 | Unread counts, mark-read behavior and category filtering remain correct | NOT_TESTED | NOT_TESTED |
+| NEXI-09-06 | P0 | Realtime delivery, reconnect, deduplication and REST resnapshot work on the VPS | NOT_TESTED | NOT_TESTED |
+| NEXI-09-07 | P0 | Notifications contain relevant amounts/statuses without exposing sensitive data | NOT_TESTED | NOT_TESTED |
+| NEXI-09-08 | P0 | Settings/preferences and Admin-governed notifications behave according to current contracts | NOT_TESTED | NOT_TESTED |
+| NEXI-10-01 | P1 | Preserve Nexi Customer Service and the approved customer-to-Admin conversation model | NOT_TESTED | NOT_TESTED |
+| NEXI-10-02 | P1 | Send, read, delivered and failed states use authoritative records | NOT_TESTED | NOT_TESTED |
+| NEXI-10-03 | P1 | Emoji, attachments, conversation history and unread state work | NOT_TESTED | NOT_TESTED |
+| NEXI-10-04 | P1 | Admin replies reach the correct customer without wrong-recipient routing | NOT_TESTED | NOT_TESTED |
+| NEXI-10-05 | P1 | Realtime delivery and reconnection resync from durable storage | NOT_TESTED | NOT_TESTED |
+| NEXI-10-06 | P1 | Support and Messages remain distinct according to current owner decisions | PASS | NOT_TESTED |
+| NEXI-10-07 | P1 | Telegram/email support settings remain Admin-controlled where applicable | NOT_TESTED | NOT_TESTED |
 
-**UX-06 — Notifications and recovery:** Tap bell/categories, unread state and customer Messages vs Help; reconnect, SIWE account/chain changes, background/foreground, reload and preservation of original financial intent without duplicate posting.
+**UX-06 — Notifications and recovery:** **Current: NOT_TESTED.** Tap bell/categories, unread state and customer Messages vs Help; reconnect, SIWE account/chain changes, background/foreground, reload and preservation of original financial intent without duplicate posting.
 Linked: 01/09/10/12/14/15; J01/J14/J17. Record scenario-specific disposition within this journey.
 
 ### J15 Profile KYC and settings
@@ -456,14 +427,14 @@ profile and ID, referral/VIP, KYC upload/status, session management, security/pr
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-12-01 | P1 | User profile, code, referral information, preferences and session identity remain stable |
-| NEXI-12-02 | P1 | Security and session management behave correctly without redundant wallet prompts |
-| NEXI-12-03 | P1 | KYC states, uploads and approval status are reflected accurately |
-| NEXI-12-04 | P1 | Language, timezone, currency presentation and notification preferences persist |
-| NEXI-12-05 | P1 | Security-sensitive operations retain appropriate independent authorization |
-| NEXI-12-06 | P1 | Settings actions show clear success/failure and refresh persisted state |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-12-01 | P1 | User profile, code, referral information, preferences and session identity remain stable | NOT_TESTED | NOT_TESTED |
+| NEXI-12-02 | P1 | Security and session management behave correctly without redundant wallet prompts | NOT_TESTED | NOT_TESTED |
+| NEXI-12-03 | P1 | KYC states, uploads and approval status are reflected accurately | NOT_TESTED | NOT_TESTED |
+| NEXI-12-04 | P1 | Language, timezone, currency presentation and notification preferences persist | NOT_TESTED | NOT_TESTED |
+| NEXI-12-05 | P1 | Security-sensitive operations retain appropriate independent authorization | NOT_TESTED | NOT_TESTED |
+| NEXI-12-06 | P1 | Settings actions show clear success/failure and refresh persisted state | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-05 — 2026-10-11:** Real private KYC document upload and restricted review, not URL-only.
 
@@ -475,6 +446,8 @@ KYC source correction: Public submission now returns status and timestamps only.
 
 ### J16 Admin governance
 
+Record the results of ADM-01/02 within this journey.
+
 Operate the approved **eight-workspace** desktop Admin UI, click intended navigation destinations and permitted deep links; use filters, search, sort, rows, detail drawers, modals, configurations and actions with permissioned operator identity. Verify actual saves and Public consumers, denied-state RBAC, reasons/audit, exact customer/asset/plan/network identity, and no cluttering retired development-stage workflows. A route HTTP 200 or screenshot alone is not a PASS. Criteria 13-01..07 and separate Admin route overlay below.
 
 **Supporting behavior:** [D13](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d13-admin-to-public-consistency). Walk the eight workspaces and 21 active business routes using the authorized actor. Check integrated controls; retired pages must not be registered. For a permitted configuration or economic workflow, inspect permission, reason, original key, version and approval. Confirm saved state and its Public consumer. Keep denied records and unsupported operations explicit. Resolve an ambiguous result against the durable original receipt and any Ledger effect before retry.
@@ -483,15 +456,15 @@ Operate the approved **eight-workspace** desktop Admin UI, click intended naviga
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-13-01 | P0 | Preserve the approved eight-workspace Admin information architecture |
-| NEXI-13-02 | P0 | Admin-configured trading/product/asset/network rules propagate correctly to Public |
-| NEXI-13-03 | P0 | Enabled/disabled features and risk controls are never replaced by frontend constants |
-| NEXI-13-04 | P0 | Admin approval and financial actions retain RBAC, audit and idempotency |
-| NEXI-13-05 | P0 | Public statuses match authoritative Admin/Backend decisions |
-| NEXI-13-06 | P0 | Notifications and messages integrate with the current Admin workflows |
-| NEXI-13-07 | P0 | Existing source and deployed UI fixes are reused unless invalidated |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-13-01 | P0 | Preserve the approved eight-workspace Admin information architecture | PASS | NOT_TESTED |
+| NEXI-13-02 | P0 | Admin-configured trading/product/asset/network rules propagate correctly to Public | NOT_TESTED | NOT_TESTED |
+| NEXI-13-03 | P0 | Enabled/disabled features and risk controls are never replaced by frontend constants | NOT_TESTED | NOT_TESTED |
+| NEXI-13-04 | P0 | Admin approval and financial actions retain RBAC, audit and idempotency | NOT_TESTED | NOT_TESTED |
+| NEXI-13-05 | P0 | Public statuses match authoritative Admin/Backend decisions | NOT_TESTED | NOT_TESTED |
+| NEXI-13-06 | P0 | Notifications and messages integrate with the current Admin workflows | NOT_TESTED | NOT_TESTED |
+| NEXI-13-07 | P0 | Existing source and deployed UI fixes are reused unless invalidated | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-14 — 2026-10-21 onward:** Historical contextual Admin routes including sandbox compatibility; SUPERSEDED for retired standalone routes, retain approved integrated controls.
 
@@ -501,7 +474,7 @@ UX-04 also applies; single scenario definition in J05.
 
 UX-05 also applies; single scenario definition in J12.
 
-**UX-07 — Desktop Admin usability:** Click eight-workspace nav and allowed deep links; filter/search/sort tables, inspect records/drawers, approve/reject via permitted UI, audit/reason and Public effects; no unnecessary old development-stage UI.
+**UX-07 — Desktop Admin usability:** **Current: NOT_TESTED.** Click eight-workspace nav and allowed deep links; filter/search/sort tables, inspect records/drawers, approve/reject via permitted UI, audit/reason and Public effects; no unnecessary old development-stage UI.
 Linked: 13/14/15; J03/J16. Record scenario-specific disposition within this journey.
 
 ### J17 Recovery and consistency
@@ -534,15 +507,15 @@ Identify the coordinated deployed release for each Backend/Public/Admin componen
 
 **Primary original criteria** (overlap remains required):
 
-| ID | Priority | Owner criterion |
-| --- | --- | --- |
-| NEXI-15-01 | P0 | Each critical journey is reconciled across Public → Backend → SQLite Ledger → Activity/Outbox → realtime/readback |
-| NEXI-15-02 | P0 | Existing passing tests and owner-accepted financial exceptions are preserved unless source changes invalidate them |
-| NEXI-15-03 | P0 | Negative authorization, concurrency, insufficient funds and idempotency remain covered |
-| NEXI-15-04 | P0 | Production service/deployment identity is established before new acceptance claims |
-| NEXI-15-05 | P0 | Sentry release/error/notification behavior is verified against the current deployment |
-| NEXI-15-06 | P0 | Authenticated customer and Admin browser acceptance is distinct from route-load and HTTP 200 checks |
-| NEXI-15-07 | P0 | Only confirmed gaps receive source changes; focused regression tests prove those changes |
+| ID | Priority | Original owner criterion | Dated baseline | Current result |
+| --- | --- | --- | --- | --- |
+| NEXI-15-01 | P0 | Each critical journey is reconciled across Public → Backend → SQLite Ledger → Activity/Outbox → realtime/readback | NOT_TESTED | NOT_TESTED |
+| NEXI-15-02 | P0 | Existing passing tests and owner-accepted financial exceptions are preserved unless source changes invalidate them | NOT_TESTED | NOT_TESTED |
+| NEXI-15-03 | P0 | Negative authorization, concurrency, insufficient funds and idempotency remain covered | NOT_TESTED | NOT_TESTED |
+| NEXI-15-04 | P0 | Production service/deployment identity is established before new acceptance claims | PASS | NOT_TESTED |
+| NEXI-15-05 | P0 | Sentry release/error/notification behavior is verified against the current deployment | NOT_TESTED | NOT_TESTED |
+| NEXI-15-06 | P0 | Authenticated customer and Admin browser acceptance is distinct from route-load and HTTP 200 checks | NOT_TESTED | NOT_TESTED |
+| NEXI-15-07 | P0 | Only confirmed gaps receive source changes; focused regression tests prove those changes | NOT_TESTED | NOT_TESTED |
 
 **LEGACY-16 — 2026-10-19:** Four historical economic exceptions: Mining maturity/redeem, genuine collateral Loans, secure withdrawal settlement, Ledger/Activity/Outbox equality; OWNER_ACCEPTED_UNTESTED, not PASS.
 
@@ -580,44 +553,54 @@ The November 23 reconciliation recorded J08 complete, 16 journeys partial and J0
 
 Exact chronology and distinct profile IDs belong in tasks/evidence/nexi-interactive-cloud-browser-acceptance-20261108.md and tasks/evidence/NEXI_INTERACTIVE_ACCEPTANCE_HANDOVER_20261108.md. Never mix their participants or infer the defect persists in the next source release.
 
+### Reconciled original receipts (read-only; not candidate acceptance)
+
+| Original case | What the preserved evidence settles | What not to inherit or repeat |
+| --- | --- | --- |
+| J10 Spot order 765ce9ab… | The [early unresolved receipt](../../tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/spot-limit-order-open-cancel-dialog-unresolved-20261123.json) is superseded for the **same exact order and owner** by its [later cancellation receipt](../../tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/spot-limit-order-cancel-verified-20261123.json) at f3515cf. One 5.5055 USDT Spot reserve and release balance; order became CANCELED, no fill, and refreshed Public/Admin balances agreed. | Do not repeat that cancellation or touch the other expressly preserved open order. This does not prove the new application modal, partial-fill cancellation, or latest-release authorization. |
+| J09 Options | The [November 8 LONG record](../../tasks/evidence/nexi-interactive-cloud-browser-acceptance-20261108.md) showed an economic LOSS with misleading Public “Settlement failure” wording. The [November 23 campaign](../../tasks/evidence/NEXI_ACCEPTANCE_EXECUTION_RECONCILIATION_20261123.md) verified separate LONG/SHORT losses but a stale Public panel. The [December 1 record](../../tasks/evidence/NEXI_PUBLIC_BINARY_REFRESH_FIX_20261201.md) separately observed a 60s LONG LOSS, Public result/Activity, and Admin open/settled notices; it also recorded 9/9 focused source tests at its own revision. | Keep the positions and revisions distinct. None of those receipts proves current countdown, event loss recovery, or Admin Ongoing before expiry. A historical known settlement is not a new test trade. |
+| J11 Margin pending entry | The [new 1 USDT position](../../tasks/evidence/nexi-acceptance-20261122-backend-queuefix-6e1b37811bfc0443_evidence/margin-pending-open-cancel-20261123.json) remained PENDING, was then cancelled via the authorized workflow, and exact repayment + Public/Admin balances reconciled. The old 10 USDT PENDING position was preserved. | No proof of filled-position close, liquidation, or interest. No repeat opening, cancellation or repayment. |
+| J08 Convert | The [November 23 conversion](../../tasks/evidence/NEXI_ACCEPTANCE_EXECUTION_RECONCILIATION_20261123.md) verifies the 10 USDT→BTC quote fa21c480… with Activity and paired Ledger. The [November 8 attempt](../../tasks/evidence/NEXI_INTERACTIVE_ACCEPTANCE_HANDOVER_20261108.md) was a separate 0.00001 BTC→USDT case without matched posting evidence. | The successful receipt cannot settle the earlier attempt or prove the current Funding/Spot selection and direct-pair contract. No replay to obtain missing evidence. |
+| J03/J12/J13 credit, Mining and Loan | The [November 8 handover](../../tasks/evidence/NEXI_INTERACTIVE_ACCEPTANCE_HANDOVER_20261108.md) preserves the 5,000-USDT credit vs Admin audit mismatch, Mining holding vs entitlement disagreement, and the Loan draft inconsistency. Later [Mining readback](../../tasks/evidence/NEXI_ACCEPTANCE_SUCCESSOR_HANDOVER_20261122.md) reports a completed 10-USDT subscription and a reward, without an exact linkage to the old entitlement disagreement. Loan's [older fixture proof](../../tasks/evidence/loan-repayment-paid-replay-20261018.md) is isolated and version-bound. | No new funding, Mining release or Loan action. Do not assert exact historical identity where it is unlinked. Current Admin audit, holding/reward and approved collateral/loan receipts still need their own proof. |
+
 ## Original 30 mobile source findings (provenance-preserving crosswalk)
 
-The original `NEXI_Frontend_UI_Correction_Handoff.md` was based on seven dated screenshots and a source audit of a potentially different deployed build. It explicitly classifies visible observations (V), source-supported mechanisms (S), hypotheses (H), recommendations (R), and unverified interaction (U). These 30 identifiers are **mobile UX findings**, not the independent R01–R08 or S01–S05 engineering findings. The matrix links existing J/UX obligations rather than introducing duplicate criteria. A proposed dimension is never an automatic product rule.
+The original `NEXI_Frontend_UI_Correction_Handoff.md` was based on seven dated screenshots and a source audit of a potentially different deployed build. It explicitly classifies visible observations (V), source-supported mechanisms (S), hypotheses (H), recommendations (R), and unverified interaction (U). These 30 identifiers are **mobile UX findings**, not the independent R01–R08 or S01–S05 engineering findings. Each row maps to a result-bearing checkpoint below; the screenshot issue is not another test or separate verdict. A proposed dimension is never an automatic product rule.
 
 Each row requires a current-source disposition plus later authenticated DApp-browser evidence for visual/interactive acceptance. Historical screenshot severity is not current-candidate defect proof. Where a source correction is identified, mark its source status separately from the unchanged acceptance status; no current UI PASS is inherited.
 
-| Original ID | Historical severity | Original evidence class | Governing journey/overlay | Exact behavioral concern | Primary current source owner | Current source disposition |
-| --- | --- | --- | --- | --- | --- | --- |
-| W01 | P2 | V/S | J04 UX-01 | Wallet heading shared gutter | frontend/app/dashboard/wallet/page.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| W02 | P2 | V/R | J04 UX-01 | Wallet summary height and financial hierarchy | frontend/app/dashboard/wallet/page.tsx | SOURCE_UNQUALIFIED |
-| W03 | P2 | V/S | J04 UX-01 | Wallet stale disclosure and disabled actions | frontend/app/dashboard/wallet/page.tsx | SOURCE_UNQUALIFIED |
-| W04 | P2 | V/S/R | J04 UX-01 | Scrollable wallet account and category rail | frontend/app/dashboard/wallet/page.tsx | SOURCE_UNQUALIFIED |
-| W05 | P1 | V/S | J04 UX-01 | Financial asset-row height and available/locked/total | frontend/app/dashboard/wallet/page.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| W06 | P2 | V/S | J04 UX-01 | Absent-account unavailable distinct from exact zero | frontend/app/dashboard/wallet/page.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| W07 | P2 | V/R | J04 UX-01 | Asset row spacing, precision and hierarchy | frontend/app/dashboard/wallet/page.tsx | SOURCE_UNQUALIFIED |
-| C01 | P1 | V/H | J01 J09 UX-01 | Wallet chooser/header overlap in mobile browser | frontend/app/components/AppHeader.tsx | SOURCE_UNQUALIFIED |
-| C02 | P1 | V/H | J09 UX-01 | Reconnecting chart controls remain available | frontend/app/components/TradingChart.tsx | SOURCE_UNQUALIFIED |
-| C03 | P1 | V/R | J09 UX-01 | Chart plot fraction of usable viewport | frontend/app/components/TradingChart.tsx | SOURCE_UNQUALIFIED |
-| C04 | P2 | V/U | J09 UX-01 | Indicator values fully reachable | frontend/app/components/TradingChart.tsx | SOURCE_UNQUALIFIED |
-| C05 | P2 | V/R/U | J09 UX-01 | Options controls cumulative density and contrast | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_UNQUALIFIED |
-| O01 | P1 | V/S | J09 UX-02 | Separate Options Wallet value/state and explanation | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| O02 | P2 | V/S | J09 UX-02 | No duplicate stale notices, preserve truthful status | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_UNQUALIFIED |
-| O03 | P2 | V/R | J09 UX-02 | Exact numeric formatting without caret jumps | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_UNQUALIFIED |
-| O04 | P2 | V/R | J09 UX-02 | Exact stake range access and dynamic limits | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_UNQUALIFIED |
-| O05 | U | V/S | J09 J17 UX-01 | Intentional keyboard dock hide/restore must be qualified | frontend/app/components/RootClientRuntime.tsx | INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF |
-| T01 | P2 | V/S | J09 UX-02 | Result dialog adaptive metrics without clipping | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| T02 | P1 | V/S | J09 UX-02 | OPEN versus settlement pending versus terminal amounts | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| T03 | P2 | V/S/R | J09 UX-02 | Expiry countdown versus accepted duration | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| T04 | U | V/S/U | J09 UX-02 | Modal focus/scroll containment and dock interaction | frontend/app/components/ModalSurface.tsx | INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF |
-| S01 | P1 | V/S | J10 UX-02 | Spot depth row price and amount two-column geometry | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| S02 | P1 | V/S | J10 UX-02 | Depth values align to matching header columns | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| S03 | P2 | V/R | J10 UX-02 | Instrument precision with exact click-to-fill | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_UNQUALIFIED |
-| S04 | P2 | V/R/U | J10 UX-02 | Sticky trading header usable density | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_UNQUALIFIED |
-| R01 | P1 | V/S | J10 UX-02 | Recent-trades header and status non-overlap | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| R02 | P1 | V/S/R | J10 UX-02 | Recent-trades status and header height | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| R03 | P2 | V/R | J10 UX-02 | Trades price/amount/time aligned columns | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_UNQUALIFIED |
-| R04 | P3 | R | J10 UX-02 | Local time format only when policy approves | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_UNQUALIFIED |
-| R05 | P2/U | V/S/U | J10 J17 UX-02 | Bounded trades-scroll gesture and no trap | frontend/app/dashboard/spot/SpotPageClient.tsx | INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF |
+| Original ID | Historical severity | Original evidence class | Governing journey/overlay | Exact behavioral concern | Primary current source owner | Inherited source disposition (not a PASS) | Owning current checkpoint |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| W01 | P2 | V/S | J04 UX-01 | Wallet heading shared gutter | frontend/app/dashboard/wallet/page.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | MOB-02 |
+| W02 | P2 | V/R | J04 UX-01 | Wallet summary height and financial hierarchy | frontend/app/dashboard/wallet/page.tsx | SOURCE_UNQUALIFIED | MOB-02 |
+| W03 | P2 | V/S | J04 UX-01 | Wallet stale disclosure and disabled actions | frontend/app/dashboard/wallet/page.tsx | SOURCE_UNQUALIFIED | MOB-02 |
+| W04 | P2 | V/S/R | J04 UX-01 | Scrollable wallet account and category rail | frontend/app/dashboard/wallet/page.tsx | SOURCE_UNQUALIFIED | MOB-02 |
+| W05 | P1 | V/S | J04 UX-01 | Financial asset-row height and available/locked/total | frontend/app/dashboard/wallet/page.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | MOB-02 |
+| W06 | P2 | V/S | J04 UX-01 | Absent-account unavailable distinct from exact zero | frontend/app/dashboard/wallet/page.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | MOB-02 |
+| W07 | P2 | V/R | J04 UX-01 | Asset row spacing, precision and hierarchy | frontend/app/dashboard/wallet/page.tsx | SOURCE_UNQUALIFIED | MOB-02 |
+| C01 | P1 | V/H | J01 J09 UX-01 | Wallet chooser/header overlap in mobile browser | frontend/app/components/AppHeader.tsx | SOURCE_UNQUALIFIED | MOB-01 |
+| C02 | P1 | V/H | J09 UX-01 | Reconnecting chart controls remain available | frontend/app/components/TradingChart.tsx | SOURCE_UNQUALIFIED | MOB-03 |
+| C03 | P1 | V/R | J09 UX-01 | Chart plot fraction of usable viewport | frontend/app/components/TradingChart.tsx | SOURCE_UNQUALIFIED | MOB-03 |
+| C04 | P2 | V/U | J09 UX-01 | Indicator values fully reachable | frontend/app/components/TradingChart.tsx | SOURCE_UNQUALIFIED | MOB-03 |
+| C05 | P2 | V/R/U | J09 UX-01 | Options controls cumulative density and contrast | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_UNQUALIFIED | MOB-03 |
+| O01 | P1 | V/S | J09 UX-02 | Separate Options Wallet value/state and explanation | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | MOB-03 |
+| O02 | P2 | V/S | J09 UX-02 | No duplicate stale notices, preserve truthful status | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_UNQUALIFIED | MOB-03 |
+| O03 | P2 | V/R | J09 UX-02 | Exact numeric formatting without caret jumps | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_UNQUALIFIED | MOB-03 |
+| O04 | P2 | V/R | J09 UX-02 | Exact stake range access and dynamic limits | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_UNQUALIFIED | MOB-03 |
+| O05 | U | V/S | J09 J17 UX-01 | Intentional keyboard dock hide/restore must be qualified | frontend/app/components/RootClientRuntime.tsx | INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF | MOB-04 |
+| T01 | P2 | V/S | J09 UX-02 | Result dialog adaptive metrics without clipping | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | MOB-04 |
+| T02 | P1 | V/S | J09 UX-02 | OPEN versus settlement pending versus terminal amounts | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | OPT-05 |
+| T03 | P2 | V/S/R | J09 UX-02 | Expiry countdown versus accepted duration | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | OPT-02 |
+| T04 | U | V/S/U | J09 UX-02 | Modal focus/scroll containment and dock interaction | frontend/app/components/ModalSurface.tsx | INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF | MOB-04 |
+| S01 | P1 | V/S | J10 UX-02 | Spot depth row price and amount two-column geometry | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | MOB-05 |
+| S02 | P1 | V/S | J10 UX-02 | Depth values align to matching header columns | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | MOB-05 |
+| S03 | P2 | V/R | J10 UX-02 | Instrument precision with exact click-to-fill | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_UNQUALIFIED | MOB-05 |
+| S04 | P2 | V/R/U | J10 UX-02 | Sticky trading header usable density | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_UNQUALIFIED | MOB-05 |
+| R01 | P1 | V/S | J10 UX-02 | Recent-trades header and status non-overlap | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | MOB-05 |
+| R02 | P1 | V/S/R | J10 UX-02 | Recent-trades status and header height | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED | MOB-05 |
+| R03 | P2 | V/R | J10 UX-02 | Trades price/amount/time aligned columns | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_UNQUALIFIED | MOB-05 |
+| R04 | P3 | R | J10 UX-02 | Local time format only when policy approves | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_UNQUALIFIED | MOB-05 |
+| R05 | P2/U | V/S/U | J10 J17 UX-02 | Bounded trades-scroll gesture and no trap | frontend/app/dashboard/spot/SpotPageClient.tsx | INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF | MOB-05 |
 
 **Source reconciliation policy:** For each original finding, inspect the live candidate's actual component/CSS ownership, preserve intentional behaviors (O05 keyboard dock and S04/R05 bounded scroll until proven problematic), and identify the outcome as SOURCE_PRESENT, SOURCE_CORRECTION_PRESENT, SOURCE_DEFECT, or SOURCE_UNQUALIFIED with appropriate evidence. Avoid using structural changes or normalized screenshot pixel estimates as acceptance. Actual UI outcomes must be revisited in J01/J04/J09/J10/J17 under UX-01/UX-02 and the original mobile DApp-browser protocol.
 
@@ -650,17 +633,217 @@ The 20 historical records preserve their original wording at the owning J sectio
 
 All original historical receipts remain unmodified. Any terminal financial/outcome assertions still require actual transaction-scoped evidence, and source presence is not runtime or customer acceptance.
 
+## Expanded product and release checkpoints
+
+These narrower acceptance predicates can succeed or fail independently of a broad original criterion. The original IDs remain the owner baseline and can roll up related checkpoints; they do not demand a second execution. Reuse the same receipt wherever it proves multiple predicates. A broad PASS does not auto-pass a specific check. Do not mark the broad criterion complete while a required linked check remains unqualified. Keep separately authorized and non-applicable cases explicit.
+
+| Checkpoint | Domain(s) | Execute in | Original scope / provenance | Observable acceptance and proof | Current result |
+| --- | --- | --- | --- | --- | --- |
+| OPT-01 | 05/13 | J09/J16 | NEXI-05-01, NEXI-13-02/03 | Edit duration, profit rate, minimum, maximum and enabled state independently in Admin; change approved pair availability. Verify the persisted version and Public effective enabled choices, labels and stake validation; accept one eligible position and show that a later edit does not change its terms. | NOT_TESTED |
+| OPT-02 | 05/14 | J09/J17 · UX-02 | NEXI-05-06/09; T03; Directive 83648 §3.1 | Keep Trade Status open and observe decreasing time and progress from the original accepted expiry, separate from duration. Reload, reconnect, reopen and switch positions independently. Observe authoritative OPEN/SETTLING/terminal updates in the open dialog. At zero show settlement pending until Backend confirms; no inferred outcome or amount. | NOT_TESTED |
+| OPT-03 | 05/11/15 | J09/J17 | NEXI-05-07/09; LEGACY-09 | Prove genuine expiry with approved pair/asset/provider observations in the accepted expiry window and original entry sequence. No usable observation stays delayed; late recovery uses eligible retained evidence, not the latest price. Verify equal-price LOSS, technical delay/error not LOSS, and immutable original stake/version on exactly one settlement. | NOT_TESTED |
+| OPT-04 | 05/09/13 | J09/J14/J16 | NEXI-05-08, NEXI-09-03/04, NEXI-13-05/06 | Observe the same position in Admin Ongoing before expiry, separately show settling vs delayed and the permission-scoped alert, open the exact referenced row after settlement, and reconcile customer notification, result, History, Wallet, Ledger, Activity and Admin history by its original receipt. | NOT_TESTED |
+| OPT-05 | 05/15 | J09/J18 | NEXI-05-05/07/08; T02 | At review and result independently match exact stake, accepted profit rate, net profit/loss and gross return. No terminal amount before authoritative WIN/LOSS. Verify 100 at 300% would yield 300 profit and 400 gross as arithmetic, not a required wager or configuration. | NOT_TESTED |
+| OPT-06 | 05/11/13/15 | J09/J16/J17 · UX-03 | LEGACY-01; NEXI-05-01/07, NEXI-13-04 | Separately authorized disclosed research only: scope account default to future eligible positions and eligible open-position control to that position. Verify chart/provenance restoration and no effect on genuine/mixed positions, unrelated users, reference feeds or withdrawable/convertible value. This lane is not a prerequisite for genuine settlement proof. | NOT_TESTED |
+| CNV-01 | 02/04 | J08 · UX-02 | NEXI-02-07, NEXI-04-08; Directive 83648 §3.4 | Check availability of the 17 approved Wallet cryptocurrencies plus USDT under the live enabled market and genuine quote rules, not the deposit registry. Unavailable quotes must fail safely, not synthesize a price. Verify permissible direct crypto-to-crypto routes, including BTC/ETH/SOL when supported, without mandating a USDT leg or all theoretical pairs; exclude unsupported assets, equities, metals and forex. USDT remains the valuation unit. | NOT_TESTED |
+| CNV-02 | 04/15 | J08/J17 | NEXI-04-08, NEXI-15-01/03; LEGACY-04 | Select Funding (MAIN) or Spot (SPOT) explicitly; no Margin, Options or Finance. Use only the selected account’s available balance. Quote and acceptance must bind the same principal, scope, assets, amounts, expiry and original key; reject changed scope/key misuse. Reconcile both atomic postings and Activity in the selected account, by original intent after a lost response. A crypto-to-crypto exchange is one reviewed conversion; any USDT pricing leg is not a customer transfer. Disclose spread, no separate commission. | NOT_TESTED |
+| DEP-01 | 03/13 | J05/J16 · UX-04 | NEXI-03-02/03/04; LEGACY-07 | Verify configured destination/QR and exact entered amount/asset/network, private uploaded proof and review. Submission is never automatic credit; one verified Admin decision credits the exact Funding account once, with corresponding Activity and an eligible notification. | NOT_TESTED |
+| WDR-01 | 03/13/15 | J06/J16 · UX-02 | NEXI-03-05/06/08; LEGACY-18 | Review gross, fee, net, network and destination; reserve only from Funding. Observe additional review, return, rejection/failure and release, or internal settlement with truthful wording. Neither approval nor internal settlement proves blockchain transfer; an external rail is a separate decision. | NOT_TESTED |
+| ERN-01 | 08/13 | J12/J16 · UX-05 | NEXI-08-02/03; Directive 83648 §3.5 | Verify seven configurable Mining plans including disabled, daily fractional yield, and terms locked on the accepted subscription. Match Admin selected-customer holding/receipt and actual Public subscription; do not infer entitlement from plan existence or claim an old NO discrepancy resolved without its original receipt. | NOT_TESTED |
+| ERN-02 | 08/15 | J12/J17 | NEXI-08-03/05/06; Directive 83648 §3.5 | Principal stays locked until configured maturity; no early cancel or redemption. After maturity reconcile the returned principal plus actually accrued rewards in Finance without double credit, distinguishing manually requested and scheduled releases and matching the original reward/posting/Activity receipts. | NOT_TESTED |
+| ADM-01 | 12/13/15 | J01/J05/J16 · UX-07 | NEXI-13-01/03/04; owner two-role amendment | Use the same login with separate persisted ADMIN and SUPER_ADMIN identities. ADMIN can view Deposit Wallet Settings, with controls disabled/explained, and is denied all seven protected mutations at the Backend. SUPER_ADMIN can perform the approved same-page writes; no role switch, escalation or legacy fallback. Preserve audit identities. | NOT_TESTED |
+| ADM-02 | 13/14 | J16 · UX-07 | NEXI-13-01, NEXI-14-04/05; LEGACY-14/15 | Verify 21 active and 13 retired destinations, allowed deep links, no unnecessary right sidebar, monthly deposit/withdrawal totals, VIP/Referral above Security/Session and no obsolete market-config guidance. Confirm allowed desktop operator actions still work through existing guarded routes. | NOT_TESTED |
+| MOB-01 | 01/14/15 | J01/J17/J18 · UX-01/06 | NEXI-01-06/08, NEXI-14-04/05, NEXI-15-06; C01 | Prove real injected-wallet DApp browser on chain 1, wallet-provider/chooser clearance and handoff, with actual keyboard, toolbar, visual viewport, reconnect and session preservation. Use the named browser/device matrix; desktop emulation proves geometry only. | NOT_TESTED |
+| MOB-02 | 02/14 | J04 · UX-01 | W01–W07; NEXI-02-01/02/03/08, NEXI-14-04 | Verify common wallet gutter and compact summary, legible available/locked/total asset values at full precision, distinct absent vs zero vs stale states, disabled unsafe actions, and usable account/category rail. | NOT_TESTED |
+| MOB-03 | 05/11/14 | J09/J17 · UX-01/02 | C02–C05, O01–O04; NEXI-05-01/09, NEXI-11-03, NEXI-14-04 | Verify chart and controls stay reachable during reconnect and on short viewports; indicator values, contrast, scope balance and truthful non-duplicate notices remain usable. Verify stake-range visibility, exact numerical entry and no caret jump; use approved design rather than historical screenshot dimensions. | NOT_TESTED |
+| MOB-04 | 05/14 | J09/J17 · UX-01/02 | O05, T01, T04; NEXI-14-03/04/05 | Verify responsive result-dialog metrics, safe-area and keyboard dock hide/restore, full monetary values, focus and contained scrolling without trapped inputs or lost drafts. T02 and T03 are owned by OPT-05 and OPT-02. | NOT_TESTED |
+| MOB-05 | 06/11/14 | J10 · UX-02 | S01–S04, R01–R05; NEXI-06-02/06, NEXI-11-06 | Keep depth price/quantity under their correct headers, display instrument precision while preserving exact click-to-fill, and keep the sticky header usable. Verify Recent Trades status/header and price/amount/time columns, bounded gesture scrolling without traps, and local time labels only per approved policy. | NOT_TESTED |
+| REL-01 | 15 | J18 · release gate | NEXI-15-02/07; November 19 component review | Before claiming broad verification, record Node/architecture and native SQLite ABI in an isolated environment, prove relocated test discovery/selector scope, then obtain complete focused and broad results appropriate to release. Distinguish fixture/environment failures from source defects; incomplete/aborted runs are not PASS. | NOT_TESTED |
+| REL-02 | 13/15 | J16/J18 · release gate | NEXI-13-02/04, NEXI-15-01/03; November 19 integration gate | Reconcile changed checked-in OpenAPI, controller/DTO/guard and generated/coordinated Public/Admin consumers and permitted contract responses; include negative authorization and exact economic projections. Pin current scope from the operation map; four read-only Postman market requests do not certify the rest. | NOT_TESTED |
+| REL-03 | 11/15 | J10/J17/J18 · release gate | NEXI-11-03/04/06/07, NEXI-15-01; November 19 market gate | Before claiming runtime performance or recovery, measure reference drops, closed-Kline pressure, SQLite financial latency and provider history/continuity on a properly authorized isolated representative workload. Keep reference depth best-effort separate from financial reliability; no live replay implied. | NOT_TESTED |
+| REL-04 | 15 | J18 · release gate | NEXI-15-04/05/06; November 19 release gate | Record coordinated source, artifacts, native lock/ABI, active route/service identities, monitoring and authenticated mobile/desktop evidence. Git synchronization, CI, HTTP readiness and runtime activation are separate from release and owner acceptance; record non-applicable or blocked lanes with reason. | NOT_TESTED |
+
+### Journey and overlay execution
+
+The following are execution rollups, not additional product checkpoints. Update from the actual execution record. Each overlay has its own procedure and current status in its owning journey.
+
+| Journey | Execution disposition |
+| --- | --- |
+| [J01 Wallet onboarding](#j01-wallet-onboarding) | NOT_TESTED |
+| [J02 Navigation and mobile shell](#j02-navigation-and-mobile-shell) | NOT_TESTED |
+| [J03 Admin credit](#j03-admin-credit) | NOT_TESTED |
+| [J04 Wallet asset and portfolio](#j04-wallet-asset-and-portfolio) | NOT_TESTED |
+| [J05 Deposit proof and credit](#j05-deposit-proof-and-credit) | NOT_TESTED |
+| [J06 Withdrawal review and recovery](#j06-withdrawal-review-and-recovery) | NOT_TESTED |
+| [J07 Transfers](#j07-transfers) | NOT_TESTED |
+| [J08 Convert](#j08-convert) | NOT_TESTED |
+| [J09 Binary Options](#j09-binary-options) | NOT_TESTED |
+| [J10 Spot](#j10-spot) | NOT_TESTED |
+| [J11 Isolated Margin](#j11-isolated-margin) | NOT_TESTED |
+| [J12 Mining and Earn](#j12-mining-and-earn) | NOT_TESTED |
+| [J13 Loans](#j13-loans) | NOT_TESTED |
+| [J14 Notifications and communications](#j14-notifications-and-communications) | NOT_TESTED |
+| [J15 Profile KYC and settings](#j15-profile-kyc-and-settings) | NOT_TESTED |
+| [J16 Admin governance](#j16-admin-governance) | NOT_TESTED |
+| [J17 Recovery and consistency](#j17-recovery-and-consistency) | NOT_TESTED |
+| [J18 Release and economic proof](#j18-release-and-economic-proof) | NOT_TESTED |
+
+## Historical component and release evidence
+
+November 19 report, source baseline 925bf02 (market 8d32b95, Admin ed9fbf5, architecture 9b0ef48). It is not the Nov 17 deployed release and is not current product acceptance.
+
+| Historical scope | Recorded result | Reuse boundary |
+| --- | --- | --- |
+| Explicit Backend component/C3 integration subset | 12 suites, 74/74 tests passed after C3 fixture repair | C3 used deterministic state and replaced selected auth guards; no live guard or financial proof. |
+| Public/Admin component and contract subsets | Public 62/62; Admin 36/36; all three typechecks passed. | Module/provider proof, not rendered browser acceptance. |
+| Docs/contract structure | 34 files; zero broken links or structural parse errors in that run | No semantic certification. |
+| Initial unintended broad Backend selection | 73/106 suites, 513/626 tests passed; 33 suites / 113 tests failed. | Native binding, fixture and assertion issues mixed; not 113 distinct product defects. |
+| Later broad Backend attempt | 107/127 suites, 713/753 tests passed; 20 suites / 40 tests failed. | No global PASS. Subsequent rerun aborted in native cleanup without complete totals. |
+| Test-harness corrections | Unknown state remains UNKNOWN; SID-less JWT is rejected; C3 fixture required NestJS providers. | Preserve uncertainty and revocable-session invariants; old fixtures must not weaken them. |
+| Release and product | No deployment or authenticated product proof from this campaign. | Verify exact release, actual wallet/browser and durable readback under J18 and REL-01–04. |
+
+The pinned report below preserves exact paths, commands, receipt locations, Archkeel smoke-check scope, and cleanup provenance. Historical log availability is not assumed. Reuse requires equivalent inputs, selectors, runtime/ABI, and causal scope. The historical 279-operation count is not a live contract limit.
+
+## Original source and evidence index
+
+The embedded baselines preserve the old CSV's 5 historical PASS, 1 BLOCKED and 107 NOT_TESTED. The November 8 and later campaign snapshots remain separate. Source observations here are historical navigation and do not constitute current proof. Record new results at the owning checkpoint; include exact candidate and receipt using the [evidence record](#evidence-record-and-acceptance-gate).
+
+<details>
+<summary>Original criterion → domain, API/evidence locator and existing proof reference (113 records)</summary>
+
+| Original ID | Domain | API or evidence locator (historical navigation) | Dated evidence | Source classification at intake |
+| --- | --- | --- | --- | --- |
+| NEXI-01-01 | Wallet authentication and user onboarding | POST /auth/wallet/challenge; POST /auth/wallet/verify | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-01-02 | Wallet authentication and user onboarding | GET /auth/me; GET /referral/me | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-01-03 | Wallet authentication and user onboarding | GET /wallet/overview | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-01-04 | Wallet authentication and user onboarding | GET /auth/me; GET /wallet/me | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-01-05 | Wallet authentication and user onboarding | POST /spot/order; POST /binary/position | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-01-06 | Wallet authentication and user onboarding | POST /auth/refresh; POST /auth/logout | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-01-07 | Wallet authentication and user onboarding | GET /market/prices; GET /wallet/me | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-01-08 | Wallet authentication and user onboarding | POST /auth/wallet/verify | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-02-01 | Wallet accounts, balances and activity | GET /wallet/overview | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-02-02 | Wallet accounts, balances and activity | GET /wallet/me; GET /wallet/currencies/list | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-02-03 | Wallet accounts, balances and activity | GET /wallet/overview; GET /wallet/me/ledger | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-02-04 | Wallet accounts, balances and activity | GET /wallet/overview; GET /wallet/activity | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-02-05 | Wallet accounts, balances and activity | GET /wallet/activity | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-02-06 | Wallet accounts, balances and activity | POST /financial/account-transfers; GET /wallet/activity | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-02-07 | Wallet accounts, balances and activity | GET /wallet/currencies/list; GET /financial/conversion/pairs | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-02-08 | Wallet accounts, balances and activity | GET /wallet/overview; GET /wallet/activity | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-03-01 | Deposits and withdrawals | GET /financial/deposit-destinations; GET /financial/withdrawal-capabilities | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-03-02 | Deposits and withdrawals | GET /financial/deposit-destinations | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-03-03 | Deposits and withdrawals | POST /financial/deposit-claims; GET /financial/deposit-claims | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-03-04 | Deposits and withdrawals | POST /admin/deposit-claims/{id}/credit; GET /wallet/activity | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-03-05 | Deposits and withdrawals | GET /financial/withdrawal-capabilities; POST /financial/withdrawals | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-03-06 | Deposits and withdrawals | POST /financial/admin/withdrawals/approve; POST /financial/admin/withdrawals/reject | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-03-07 | Deposits and withdrawals | GET /financial/deposit-destinations; GET /financial/withdrawal-capabilities | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-03-08 | Deposits and withdrawals | GET /financial/deposit-claims; GET /financial/withdrawals | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-04-01 | Internal transfers and conversion | POST /financial/account-transfers | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-04-02 | Internal transfers and conversion | POST /financial/account-transfers | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-04-03 | Internal transfers and conversion | POST /financial/account-transfers | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-04-04 | Internal transfers and conversion | POST /financial/account-transfers | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-04-05 | Internal transfers and conversion | GET /wallet/overview; POST /financial/account-transfers | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-04-06 | Internal transfers and conversion | GET /wallet/activity; GET /communications/notifications | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-04-07 | Internal transfers and conversion | POST /financial/transfers; GET /financial/transfers | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-04-08 | Internal transfers and conversion | POST /financial/conversion/quote; POST /financial/conversion/accept | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-05-01 | Binary / Options trading | GET /binary/config; POST /admin/binary/config | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-05-02 | Binary / Options trading | POST /binary/position | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-05-03 | Binary / Options trading | POST /binary/position; POST /financial/account-transfers | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-05-04 | Binary / Options trading | GET /binary/config; POST /financial/account-transfers | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-05-05 | Binary / Options trading | POST /binary/position | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-05-06 | Binary / Options trading | GET /binary/positions/current | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-05-07 | Binary / Options trading | GET /binary/positions/history; POST /admin/binary/positions/{id}/settle | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-05-08 | Binary / Options trading | GET /binary/positions/history; GET /wallet/activity; GET /communications/notifications | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-05-09 | Binary / Options trading | GET /binary/config; GET /binary/positions/current | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-05-10 | Binary / Options trading | POST /binary/position; GET /wallet/me/ledger | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-06-01 | Spot trading | POST /spot/order | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-06-02 | Spot trading | GET /wallet/overview; GET /spot/orders/open | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-06-03 | Spot trading | POST /spot/order | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-06-04 | Spot trading | POST /spot/order; POST /spot/cancel | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-06-05 | Spot trading | GET /spot/trades/history; GET /wallet/me/ledger | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-06-06 | Spot trading | GET /spot/orders/open; GET /spot/trades/history | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-06-07 | Spot trading | GET /wallet/activity; GET /communications/notifications | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-06-08 | Spot trading | POST /spot/order | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-07-01 | Margin trading | GET /spot/margin/quote; POST /spot/margin/positions | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-07-02 | Margin trading | GET /spot/margin/positions; GET /wallet/overview | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-07-03 | Margin trading | POST /spot/margin/transfer; GET /spot/margin/positions | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-07-04 | Margin trading | POST /spot/margin/positions/{positionId}/close; POST /spot/margin/positions/{positionId}/liquidate | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-07-05 | Margin trading | POST /spot/margin/positions | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-07-06 | Margin trading | GET /admin/risk/pairs; GET /spot/margin/quote | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-07-07 | Margin trading | GET /spot/margin/activity; GET /communications/notifications | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-08-01 | Finance, Earn / Mining and Loans | GET /mining/summary; GET /wallet/overview | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-08-02 | Finance, Earn / Mining and Loans | GET /mining/plans; GET /loans/plans | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-08-03 | Finance, Earn / Mining and Loans | POST /mining/subscribe; POST /mining/redeem | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-08-04 | Finance, Earn / Mining and Loans | POST /loans/apply; POST /loans/repay | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-08-05 | Finance, Earn / Mining and Loans | GET /wallet/overview; GET /loans/my/{userId} | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-08-06 | Finance, Earn / Mining and Loans | GET /wallet/activity; GET /communications/notifications | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-08-07 | Finance, Earn / Mining and Loans | GET /mining/plans; GET /loans/plans | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-09-01 | Notifications system | GET /communications/notifications | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-09-02 | Notifications system | GET /communications/notifications; POST /communications/notifications/{id}/read | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-09-03 | Notifications system | GET /communications/notifications; GET /wallet/activity | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-09-04 | Notifications system | GET /communications/notifications; GET /wallet/me/ledger | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-09-05 | Notifications system | GET /communications/notifications/unread-count; POST /communications/notifications/{id}/read | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-09-06 | Notifications system | GET /communications/notifications; GET /communications/notifications/unread-count | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-09-07 | Notifications system | GET /communications/notifications | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-09-08 | Notifications system | PATCH /auth/preferences; POST /communications/admin/notifications | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-10-01 | Messages and customer support | GET /communications/support/thread; POST /communications/support/messages | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-10-02 | Messages and customer support | POST /communications/support/messages; GET /communications/support/messages/by-intent | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-10-03 | Messages and customer support | POST /communications/support/attachments; GET /communications/support/thread | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-10-04 | Messages and customer support | GET /communications/admin/messages; POST /communications/support/messages | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-10-05 | Messages and customer support | GET /communications/support/thread; GET /communications/messages | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-10-06 | Messages and customer support | GET /public/config/support; GET /communications/support/thread | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-10-07 | Messages and customer support | GET /public/config/support | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-11-01 | Dashboard, markets and charts | GET /market/assets | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-11-02 | Dashboard, markets and charts | GET /market/assets/{symbol} | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-11-03 | Dashboard, markets and charts | GET /market/prices; GET /market/klines | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md), [nexi-market-candle-source-closure-20261103.md](../../tasks/evidence/nexi-market-candle-source-closure-20261103.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-11-04 | Dashboard, markets and charts | GET /market/provider-state; GET /market/prices | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md), [nexi-market-candle-source-closure-20261103.md](../../tasks/evidence/nexi-market-candle-source-closure-20261103.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-11-05 | Dashboard, markets and charts | GET /market/assets/{symbol}; GET /market/klines | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-11-06 | Dashboard, markets and charts | GET /market/depth; GET /market/trades | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-11-07 | Dashboard, markets and charts | GET /market/klines; GET /market/provider-state | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md), [nexi-market-candle-source-closure-20261103.md](../../tasks/evidence/nexi-market-candle-source-closure-20261103.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-12-01 | Profile, settings, referral and security | GET /auth/me; GET /referral/me | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-12-02 | Profile, settings, referral and security | GET /auth/sessions; POST /auth/sessions/{sessionId}/revoke | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-12-03 | Profile, settings, referral and security | POST /kyc/evidence; POST /kyc/submit; GET /kyc/status | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-12-04 | Profile, settings, referral and security | GET /auth/preferences; PATCH /auth/preferences | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-12-05 | Profile, settings, referral and security | GET /auth/security/status; POST /financial/withdrawals | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-12-06 | Profile, settings, referral and security | PATCH /auth/me; PATCH /auth/preferences; GET /auth/me | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-13-01 | Admin-to-Public consistency | UI: Admin navigation and effective operator role | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-13-02 | Admin-to-Public consistency | POST /admin/binary/config; GET /binary/config; GET /financial/deposit-destinations | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-13-03 | Admin-to-Public consistency | POST /admin/feature-flags; GET /admin/risk/pairs | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-13-04 | Admin-to-Public consistency | POST /admin/financial-corrections; POST /admin/governance/commands/{id}/approve | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-13-05 | Admin-to-Public consistency | GET /admin/audit; GET /wallet/activity | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-13-06 | Admin-to-Public consistency | GET /communications/admin/messages; POST /communications/admin/notifications | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-13-07 | Admin-to-Public consistency | Evidence: preserved source and deployed release identities | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-14-01 | Interaction quality, mobile and recovery | UI: Public loading, empty, failure and successful response | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-14-02 | Interaction quality, mobile and recovery | UI: Public disabled control and recovery | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-14-03 | Interaction quality, mobile and recovery | UI: sheet state and valid retained intent | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-14-04 | Interaction quality, mobile and recovery | UI: Public safe area, navigation and monetary values | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-14-05 | Interaction quality, mobile and recovery | UI: Public interaction and accessibility | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-14-06 | Interaction quality, mobile and recovery | GET /wallet/activity; GET /spot/orders/by-intent; POST /auth/refresh | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
+| NEXI-14-07 | Interaction quality, mobile and recovery | UI: Public shell and authentication prompts | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-15-01 | End-to-end financial and release proof | GET /wallet/activity; GET /admin/ledger | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-15-02 | End-to-end financial and release proof | Evidence: scoped and broad Backend receipts | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-15-03 | End-to-end financial and release proof | POST /financial/account-transfers; POST /spot/order | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-15-04 | End-to-end financial and release proof | Evidence: release and artifact identity | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-15-05 | End-to-end financial and release proof | Evidence: release and Sentry correlation | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-15-06 | End-to-end financial and release proof | Evidence: authenticated customer and operator journey | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+| NEXI-15-07 | End-to-end financial and release proof | Evidence: confirmed defect and focused regression receipt | [nexi-production-browser-acceptance-20261101.md](../../tasks/evidence/nexi-production-browser-acceptance-20261101.md) | OWNER_PATH_LOCATED_SOURCE_CLOSURE_UNCERTIFIED |
+
+</details>
+
+The pinned CSV retains all original fields, including per-criterion source notes, exact source/consumer locators and proof environments. It is not a parallel register.
+
 ## Evidence record and acceptance gate
 
 **Protected research overlay:** This is a separate, owner-authorized isolated research acceptance case, never a prerequisite to proving a genuine provider-backed trade. Where the approved integrated research control applies, capture the selected position's pair, side, configuration version, chosen outcome and expiry; record timed chart movement and final scoped readback, then verify ordinary live-chart restoration and that no genuine market, mixed/genuine position, unrelated user or withdrawable value was affected. A screenshot of the final value alone does not prove the time-based chart interaction.
 
 
 Per attempt, capture:
-run_id, scenario_id, original criterion ID, P0/P1, UTC time, all three deployed release SHAs, UI route, actual DApp browser/desktop/emulator type, wallet application/version/provider, device/OS, viewport CSS/visual dimensions, DPR/touch, masked wallet + profile/role, expected UI, exact click/tap/type/select/submit/wait sequence, screenshot/video, observed UI and feedback, business request/idempotency ref, sanitized network/Sentry when diagnostic, Public/Admin readback, exact SQLite Ledger/Outbox correlation when financial, PASS/FAIL/BLOCKED/NOT_TESTED and reason, likely causal owner, duplicate defect cluster, next dependency. Do not save seed phrases, full tokens or personal wallet data.
+run_id, journey/overlay ID, checkpoints covered by the same receipt, priority if assigned, UTC time, all three deployed release SHAs, UI route, actual DApp browser/desktop/emulator type, wallet application/version/provider, device/OS, viewport CSS/visual dimensions, DPR/touch, masked wallet + profile/role, expected UI, exact click/tap/type/select/submit/wait sequence, screenshot/video, observed UI and feedback, business request/idempotency ref, sanitized network/Sentry when diagnostic, Public/Admin readback, exact SQLite Ledger/Outbox correlation when financial, PASS/FAIL/BLOCKED/NOT_TESTED and reason, likely causal owner, duplicate defect cluster, next dependency. Do not save seed phrases, full tokens or personal wallet data.
+
+**Where to record results:** Update the current-result cell in the owning original or expanded checkpoint row and append its run/receipt link and reason. Update the journey or overlay rollup from those results. Add new owner-approved predicates here with a stable ID, scope, proof and initial status; do not revive a separate tracker.
 
 **PASS rule:** real same-release customer/operator UI interaction **plus** required outcome/persistence. A financial PASS must reconcile actual account/scope/asset/amount/direction and exactly one authoritative durable write. A UI toast without valid durable effect is FAIL/INSUFFICIENT_EVIDENCE, not PASS. A posted Ledger row plus misleading UI is also FAIL for customer-facing criterion. For critical negative states, demonstrate that UI blocks unsafe request and displays actionable error; corroborate server denial when relevant.
 
-**Closure:** 113 unique criteria freshly accounted for with statuses and exact evidence, **plus UX-01..UX-07 scenario dispositions**; 21+13 Admin route dispositions; real mobile wallet DApp-browser device evidence (or explicit REAL_DAPP_BROWSER_NOT_TESTED); screenshots for action/outcome, not only static home pages; all permitted economic journeys attempted, rest BLOCKED with specific prerequisites. No unaccepted P0 customer/financial errors. Reporting 113 rows is not equivalent to passing 113 tests.
+**Closure:** all 136 checkpoints accounted for with exact evidence for this inventory revision, plus distinct J01–J18 and UX-01–UX-07 execution dispositions; 21+13 Admin route dispositions; real mobile wallet DApp-browser device evidence (or explicit REAL_DAPP_BROWSER_NOT_TESTED); screenshots for action/outcome, not only static home pages; all permitted economic journeys attempted, rest BLOCKED with specific prerequisites. No unaccepted P0 customer/financial errors. Row count, a blocked result or an incomplete receipt is not a PASS. One run can cover several IDs, but each outcome requires its own observed predicate. No duplicate financial actions for bookkeeping.
 
 **Test-first repair campaign:** Phase A runs on a fixed deployed release: exercise ALL feasible authenticated UI journeys **and linked UX overlays**, collect evidence and deduplicate root causes; do not edit source or restart services mid-run. Phase B separately authorizes one consolidated source repair at actual causal owners, bounded verification, new coordinated release, regression of affected UI journeys. Fallow, CodeScene, Doctors, Graphify, API/network tests remain supporting investigation tools, not customer acceptance.
 
@@ -668,4 +851,4 @@ run_id, scenario_id, original criterion ID, P0/P1, UTC time, all three deployed 
 
 Original 113, mobile execution procedure and Product Operating Model journey wording remain recoverable at Git `1654e9a6ef8627618fddbf1690e5692ea75805ba`. The former checklist and browser-specification files were compatibility pointers; their exact original paths at that revision are `docs/quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md` and `docs/quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md`. This consolidation does not remove historical runs or proof. Historical requirements: Library NEXI_COMPLETE_LIBRARY_FIRST_HISTORICAL_REQUIREMENTS_AUDIT_20261117.md and NEXI_ACCEPTED_REQUIREMENTS_113_PLUS.csv (version 1; 20 LEGACY records summarized above, including amendments). Historical audit distinguishes original owner exports, retrieved owner context and evidence; not exhaustive of every private conversation.
 
-[Machine-readable tracker](NEXI_113_ACCEPTANCE_TRACKER_20261101.csv) mirrors the original IDs/wording and preserves dated proof fields. [Historical component proof](NEXI_COMPONENT_INTEGRATION_PRODUCT_CORRECTNESS_REVIEW_20261119.md) is evidence, not competing specification. Technical authorities: [Product Operating Model](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md), [System Architecture](../architecture/NEXI_SYSTEM_ARCHITECTURE.md), [Financial Integrity](../security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md), [Admin guide](../admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md), [DESIGN](../../frontend/DESIGN.md). [Source frontier](../../tasks/evidence/nexi-p1-p7-source-frontier-20261202.json) and [test inventory](../../tests/inventory.json) retain exact candidate/proof limitations.
+[Pinned original tracker snapshot](https://github.com/Mellonelay/Nexi/blob/602fc7836a0fb5e7652cbc0bf803fc2033c90797/docs/quality/NEXI_113_ACCEPTANCE_TRACKER_20261101.csv) and [pinned November 19 component report](https://github.com/Mellonelay/Nexi/blob/602fc7836a0fb5e7652cbc0bf803fc2033c90797/docs/quality/NEXI_COMPONENT_INTEGRATION_PRODUCT_CORRECTNESS_REVIEW_20261119.md) preserve the exact retired files at 602fc78. Both are provenance only. Record all future results in this combined document. Technical authorities: [Product Operating Model](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md), [System Architecture](../architecture/NEXI_SYSTEM_ARCHITECTURE.md), [Financial Integrity](../security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md), [Admin guide](../admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md), [DESIGN](../../frontend/DESIGN.md). [Source frontier](../../tasks/evidence/nexi-p1-p7-source-frontier-20261202.json) and [test inventory](../../tests/inventory.json) retain exact candidate/proof limitations.

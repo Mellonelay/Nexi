@@ -67,3 +67,23 @@ test('spot order adapter matches the authoritative PlaceOrderDto boundary', () =
   assert.doesNotMatch(orderCall, /userId,/);
   assert.doesNotMatch(orderCall, /amount: Number\(amount\)/);
 });
+
+test('Spot cancellation uses its bound order work surface and authenticated readback', () => {
+  assert.doesNotMatch(page, /window\.confirm\(/);
+  assert.match(page, /title="Confirm Spot cancellation"/);
+  assert.ok(page.includes("review.generation !== getSessionGeneration()"));
+  assert.ok(page.includes("const row = getCancelableRow(orderId)"));
+  assert.ok(page.includes("String(row.reserveScope ?? 'MAIN').toUpperCase() !== 'MARGIN'"));
+  assert.ok(page.includes("response.data?.id !== orderId"));
+  assert.ok(page.includes("void walletOverviewQuery.refetch()"));
+});
+
+test('Margin position and intent readbacks cannot settle into a newer login of the same wallet', () => {
+  const margin = page.slice(page.indexOf('function useMarginTradingState('), page.indexOf('sessionGeneration: orderSessionGeneration'));
+  assert.ok(margin.includes('sessionPrincipalId() === userId'));
+  assert.ok(margin.includes('getSessionGeneration() === sessionGeneration'));
+  assert.ok(margin.includes('}, [userId, sessionGeneration]);'));
+  assert.ok(margin.includes('if (!isCurrentMarginSession()) return;'));
+  assert.ok(margin.includes('requestUserId === userId && isCurrentMarginSession()'));
+  assert.ok(margin.includes('if (isCurrentMarginSession()) {\n        marginSubmissionLock.current = false;'));
+});

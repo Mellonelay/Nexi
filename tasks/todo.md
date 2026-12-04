@@ -2,18 +2,26 @@
 
 ## 4 December 2026 — current committed source, graph and task frontier
 
-Local source checkpoint: the Git commit containing this note integrates the takeover changes on top of `d583b57722ddd330802c713fb106251259cc3856` (previous application source `370d0b3`). It includes one acceptance authority and the Options, Margin, Mining, KYC, withdrawals and market recovery source corrections. This checkpoint is not a deployment or a product-acceptance result.
+**Source publication checkpoint:** This Git revision integrates the reviewed VM changes on top of upstream `1ddda8a` (which changed only `index.popsql`). The focused local verification passed 53 checks. This closes publication of this source slice, not a full-suite, release, or product-acceptance claim. Staging activation, live SQLite changes, and authenticated journeys remain separate.
 
 - **Convert:** Funding/Spot only; all supported cryptocurrencies plus USDT; direct quote-backed pairs include BTC↔ETH↔SOL. Account scope remains bound to quote/accept.
 - **Mining:** Public cancellation is removed; redemption is maturity-only per owner direction. Accrual, entitlement and complete maturity readback remain unverified.
 - **Contracts/dependencies:** Deposit/Withdrawal/Transfer response schemas are corrected in controller/OpenAPI; Hey API 0.99.0 regenerated the checked-in OpenAPI in isolation; both tracked outputs were byte-identical. R07 remains unresolved and is deferred per owner direction; do not force major overrides.
 - **Organization:** P7 source organization is complete. Ten retired scripts, Admin documentation relocation and centralized test sources are recorded in the plan/frontier evidence. The generic root/ignored audit placeholder names no concrete target and is not actionable source cleanup.
-- **DEV Graphify/GraphWiki:** promoted from HEAD `370d0b3eda52d8ddc80626002a1016293b5766ec`; 7,601 nodes, 21,767 edges, 220 communities, 230 wiki articles, zero dangling, 12 loops (11 legitimate, 1 extractor false loop), SHA `0d2a0f0a77e8a78d7dee28dde81e81337bc66be2026ea2b4a49ac0e37f23f451`; report SHA `971286f5…`; LIVE untouched. The 689-entry manifest omits tracked `prisma/schema.d1.prisma`; `tests/inventory.json` is incomplete. These coverage limits are documented.
+- **DEV Graphify/GraphWiki:** DEV Graphify and GraphWiki now match committed source 602fc78: 7,606 nodes, 21,783 edges, 238 communities, 248 wiki articles, zero dangling edges, and 12 self-loops (not inferred to be defects). All 689 indexed file contents matched the canonical source. Code-only AST scope: not the runtime schema, test execution or semantic document coverage. Active documentation edits are intentionally outside the graph. LIVE artifacts were unchanged. See [state](../NEXI_CURRENT_STATE.md) and [verification order](plan.md).
 - **Takeover source changes:** Admin Withdrawal return-from-review, explicit additional review/failure/internal settlement, and Options delay-notification wording are corrected in source. Verify these paths later under separate authorization. Closed document consolidation; keep original current acceptance statuses unchanged.
-- **Acceptance:** all 113 current-release criteria remain `NOT_TESTED`; original historical evidence remains provenance only.
-- **Verification boundary:** no application tests, builds, deployment, migration, service action, financial operation or push was performed. Do not claim overall closure.
+- **Acceptance:** Use [the single results record](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md). All 136 reconciled checkpoints remain `NOT_TESTED`; original historical evidence remains provenance only.
+- **Verification boundary:** 53 scoped isolated checks passed; no VM build, deployment, migration, activation or financial operation. Release and product acceptance are not closed.
+
+**Source pass:** Admin Options pair availability refreshes after a durable change signal or foreground fallback. Public Margin effects/readbacks reject stale login generations. Margin entry materialization and Spot fills now fence both orders of the fill-vs-position creation race; a stale materialization re-reads the original order only. The existing Margin close recovery scheduler resumes original keys; scheduled interest remains an owner-policy question, not activated.
+
+**Focused tests follow-up:** Reuse [the December 4 isolated evidence](../tests/README.md#december-4-focused-verification-not-acceptance); do not confuse it with the outstanding coordinated staging release and authenticated Admin Binary → Public Options proof.
 
 ### First unfinished operations
+
+- **Archived Spot receipt reconciled:** the earlier unresolved prompt is superseded by the later verified cancellation for the same original order; no recovery action to repeat. The [receipt table](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md#reconciled-original-receipts-read-only-not-candidate-acceptance) bounds the rest. The focused native/selector gate and regressions are now complete. The next separate gate is a coordinated staging release and authenticated acceptance.
+
+- **Source corrections included in this checkpoint:** Spot uses an order/session-bound app dialog; generic cancellation rejects Margin orders; Options has foreground current/history convergence when a socket update is missed. Reconcile original receipts and verify the actual UI/ledger paths later. Do not reopen already-corrected source without new evidence.
 
 1. Options Admin status/alert navigation corrected in source. Reconcile the original Options result identity and Ledger/Wallet/Activity/Public/Admin readback without replay.
 2. Margin pair, collateral/debt units and pending/closing refresh corrected in source. Reconcile Spot/Margin original fill and debt lifecycle; Mining maturity/reward receipt source is corrected, but historical entitlement and current proof remain. Loan eligibility and repayment still need original or newly authorized evidence.

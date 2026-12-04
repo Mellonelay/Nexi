@@ -16,8 +16,8 @@ This page is the **only maintained documentation index**. It does not supersede 
 | Current market architecture decision | [Market-data ADR](architecture/ADR-2026-11-18-NEXI-MARKET-DATA-RESOURCE-ARCHITECTURE.md) (implemented/conditional parts distinguished) |
 | Public mobile-first design | [frontend/DESIGN.md](../frontend/DESIGN.md) |
 | Admin operator behavior | [Admin operator guide](admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md) and [maintained control map](admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.png) and [Graphviz source](admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.dot) |
-| Sole product acceptance authority | [Product acceptance](quality/NEXI_PRODUCT_ACCEPTANCE.md); [tracker with architecture and proof locators](quality/NEXI_113_ACCEPTANCE_TRACKER_20261101.csv) |
-| Last historical component/global test evidence | [Component correctness report](quality/NEXI_COMPONENT_INTEGRATION_PRODUCT_CORRECTNESS_REVIEW_20261119.md); live failure artifacts under the VM's validation cache |
+| Sole product acceptance authority and results | [Product acceptance](quality/NEXI_PRODUCT_ACCEPTANCE.md), with [expanded checkpoints](quality/NEXI_PRODUCT_ACCEPTANCE.md#expanded-product-and-release-checkpoints), original criteria, journeys, UX overlays and mobile proof. The historical CSV is no longer maintained. |
+| Last historical component/global test evidence | [Component correctness report](quality/NEXI_PRODUCT_ACCEPTANCE.md#historical-component-and-release-evidence); live failure artifacts under the VM's validation cache |
 | Production platform/release controls | [VPS/SQLite/BullMQ](operations/NEXI_VPS_SQLITE_BULLMQ_RUNBOOK.md), [SQLite maintenance](operations/NEXI_SQLITE_DATABASE_RUNBOOK.md), [Sentry](operations/NEXI_SENTRY_OBSERVABILITY.md) |
 | Skill selection, dual execution, tool route and bounded source traversal | [Capability routing](operations/NEXI_CAPABILITY_ROUTING.md), [Advanced Python execution](operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md), [Python engineering closure/reference](operations/NEXI_PYTHON_ENGINEERING_REFERENCE.md), [SentinelX local API](operations/NEXI_SENTINELX_LOCAL_API.md), [Graphify runbook](operations/NEXI_GRAPHIFY_CLOUD_CLI_MCPC_RUNBOOK_20261116.md) |
 | Structural/dependency analysis | [Fallow CLI and MCP runbook](operations/NEXI_FALLOW_COMPLETE_CLI_ANALYSIS_MCP_RUNBOOK_20261119.md) |
@@ -30,7 +30,7 @@ This page is the **only maintained documentation index**. It does not supersede 
 **Hygiene rule:** update these existing owners **in place**. Never append dated “CURRENT” headers or make a new handover authority for every session. A new ADR is warranted only for a genuinely new owner-approved architectural decision; new evidence receipts should be scoped and immutable. Always distinguish implemented source, passing tests, deployed artifacts and real customer acceptance.
 
 ### Candidate traceability (2026-12-02)
-The acceptance tracker retains original criterion and historical proof fields. Current owner paths and candidate-specific dispositions are separate from historical source-line locators and release statuses. The API map now joins all 280 checked-in operations; historical caller categories are not a fresh exhaustive audit.
+The combined acceptance record retains original criteria and historical proof fields. Current owner paths and candidate-specific dispositions are separate from historical source-line locators and release statuses. The API map now joins all 280 checked-in operations; historical caller categories are not a fresh exhaustive audit.
 
 ## Repository organization
 

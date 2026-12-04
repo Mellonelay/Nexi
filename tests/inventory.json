@@ -512,15 +512,16 @@
       "proposed_path": "tests/admin/operator-capability-regressions.test.mjs",
       "owner": "admin",
       "lane": "node-test",
-      "sha256": "88afa2edd67ccec5fb8eaa89e821cbe39d5780e22ebad8cfa07106877d753288",
+      "sha256": "2dc98fc06b8c3d9b6a51b77c326b36829e6751d3c9642651852129e923ca7965",
       "literal_case_names": [
-        "Content Manager mirrors the effective Backend feature flag edit permission",
+        "The two active Admin roles have scoped permissions and the legacy role has none",
         "withdrawals expose supported review/failure actions without unsupported processing/completion",
         "Announcements use identity-scoped Query reads and invalidate after writes",
         "Maintenance reads use identity-scoped Query state and reconcile schedule/cancel",
         "Binary Admin invalidates scoped reads after settlement, realtime updates and tab recovery",
         "Admin loans never report an unprovided repayment total as zero",
-        "Binary research controls follow synthetic-funds provenance without account enrollment"
+        "Binary research controls follow synthetic-funds provenance without account enrollment",
+        "Binary Admin pair availability reanchors in the scoped foreground pairs view"
       ],
       "direct_literal_dependencies": [
         "Admin/src/admin/config/roles.ts",
@@ -5833,8 +5834,9 @@
       "proposed_path": "tests/backend/d1/d1-financial-command.gateway.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "706df2533fcbf684170f6082a2c6c679050cde98dcf76040ffb8a4ad65ae80b1",
+      "sha256": "a811b132203d01f9581f695e973b73c844ebad260c944d1e80f88b9add8dcc10",
       "literal_case_names": [
+        "keeps Margin order cancellation behind the position workflow",
         "binds exact KYC decision replay to the original actor, target, reason and audit",
         "replays a matching original decimal amount without another financial write",
         "does not claim a successful replay without the original persisted posting",
@@ -6610,13 +6612,14 @@
       "proposed_path": "tests/backend/d1/margin-orphan-transaction.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "49bdb99d25f239509953456877a82125adb9c6cba507afd6de103314a4486028",
+      "sha256": "4219ed9b5ece37d44fc19de1f20fe4dbb11f7e432f0ca06d4c9d23bc9afa0bf8",
       "literal_case_names": [
         "looks up the original order and borrow using the authenticated user, without a write",
         "debits exactly once, audits, publishes via Outbox and safely replays",
         "rolls back completely if a position appeared before the debit",
         "refuses to repay an order involved in a trade",
         "materializes a valid pending position when the entry is active and debt has not been repaid",
+        "rejects stale fill snapshots without creating any Margin position projections",
         "returns the original Margin position on retry and rejects changed opening terms",
         "blocks delayed position materialization after an orphan borrow was repaid",
         "atomically releases an OPEN zero-fill entry, repays its borrow, closes the position, and reconciles Ledger",
@@ -6681,7 +6684,7 @@
       "proposed_path": "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts",
       "owner": "backend",
       "lane": "jest-local-sqlite",
-      "sha256": "385e992ef4adf8315eb53946d0937b29a71d8157a78eb9bdfbe6c916e2dbee87",
+      "sha256": "df01fd34f32f2805aa488d59c901d4fa8281ce6714c4c6c265ef5aabc7d2df36",
       "literal_case_names": [
         "rolls back a withdrawal reserve if the required Withdrawal row is suppressed by SQLite",
         "preserves the original AuthSession if the rotated successor is suppressed",
@@ -14160,8 +14163,9 @@
       "proposed_path": "tests/public/binary-configuration-review-contract.test.mjs",
       "owner": "public",
       "lane": "node-test",
-      "sha256": "daf748b45425d5a87be39c2117a23b4e7cd31d27508b941f0bb567377a761cd8",
+      "sha256": "0752c04a401f5d47ee358ba4ecbbc5462c0ea71eb107b13ac2658847706d5400",
       "literal_case_names": [
+        "Options uses bounded foreground REST convergence even when a connected socket misses settlement",
         "Binary submission is bound to the reviewed configuration version",
         "periodic configuration refresh does not invalidate a still-fresh reviewed term snapshot",
         "stale configuration conflict requires a new review and never retries automatically",
@@ -16102,14 +16106,16 @@
       "proposed_path": "tests/public/spot-contract.test.mjs",
       "owner": "public",
       "lane": "node-test",
-      "sha256": "acf02c5c1d9eaaa27d9558ca49728c9a11de578a541b11fd5676ee9458715115",
+      "sha256": "b6a29344fd421a8ff1522b0edc1b0a690024f7bda5da56a21f78806ff76fc490",
       "literal_case_names": [
+        "Spot cancellation uses its bound order work surface and authenticated readback",
         "Margin positions label quote-denominated collateral separately from borrowed debt",
         "reference depth validates provider, symbol and REST snapshot sequence before applying updates",
         "REST reference trades are bounded, symbol-isolated and merged without erasing newer socket rows",
         "recent trade rows expose quote price, base amount, local time, and Binance maker-side semantics",
         "reference order-book price and amount share aligned grid tracks while prices retain raw click-to-fill values",
-        "spot order adapter matches the authoritative PlaceOrderDto boundary"
+        "spot order adapter matches the authoritative PlaceOrderDto boundary",
+        "Margin position and intent readbacks cannot settle into a newer login of the same wallet"
       ],
       "direct_literal_dependencies": [
         "frontend/app/dashboard/spot/SpotPageClient.tsx"

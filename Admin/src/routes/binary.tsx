@@ -78,6 +78,8 @@ function Inner() {
     queryKey: pairsKey,
     queryFn: ({ signal }) => provider.listBinaryPairs(signal),
     enabled: canView,
+    refetchInterval: view === "pairs" ? 30_000 : false,
+    refetchIntervalInBackground: false,
   });
   const posQ = useQuery({
     queryKey: positionsKey,
@@ -94,8 +96,12 @@ function Inner() {
   // projection and let Query coalesce this with focus/reconnect/readback work.
   useEffect(() => {
     if (!canView || !provider.subscribeToBinaryPositions) return;
-    return provider.subscribeToBinaryPositions(refreshPositions);
-  }, [canView, provider, refreshPositions]);
+    return provider.subscribeToBinaryPositions(() => {
+      refreshPositions();
+      // Pair availability advances via the same durable configuration event.
+      if (view === "pairs") void queryClient.invalidateQueries({ queryKey: pairsKey, exact: true });
+    });
+  }, [canView, pairsKey, provider, queryClient, refreshPositions, view]);
 
   const authorizationError = isAuthorizationError(pairsQ.error)
     ? pairsQ.error

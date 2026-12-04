@@ -332,17 +332,24 @@ export default function BinaryPage() {
   const latestPositionEventRevision = useRef<Map<string, number>>(new Map());
   const queryClient = useQueryClient();
   const positionQueriesEnabled = sessionChecked && Boolean(userId && apiBaseUrl);
+  const awaitingTerminal = (id: string | null) =>
+    Boolean(id && !history.some((position) => position.id === id && FINAL_BINARY_STATES.has(position.status)));
+  const recoverPositionsInForeground = activePositions.length > 0
+    || awaitingTerminal(renderTrackedPositionId)
+    || Boolean(selectedResult && !FINAL_BINARY_STATES.has(selectedResult.status) && awaitingTerminal(selectedResult.id));
   const currentPositionsQuery = useQuery(binaryPositionQueryOptions(
     userId,
     'current',
     positionQueriesEnabled,
     () => positionSocketRevision.current,
+    recoverPositionsInForeground,
   ));
   const historyPositionsQuery = useQuery(binaryPositionQueryOptions(
     userId,
     'history',
     positionQueriesEnabled,
     () => positionSocketRevision.current,
+    recoverPositionsInForeground,
   ));
   const positionsDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(currentPositionsQuery.error) || authorizationFailure(historyPositionsQuery.error));
   const chartPairRef = useRef(normalizedPair);

@@ -1567,7 +1567,8 @@ export class D1FinancialCommandGateway {
     await this.batchWithRequiredProjections([
       {
         sql: `INSERT OR IGNORE INTO "SpotMarginPosition" ("id","accountId","direction","leverage","collateral","quantity","entryPrice","markPrice","debtAsset","debtPrincipal","interestAccrued","realizedPnl","unrealizedPnl","status","openIdempotencyKey","entryOrderId","openedAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?, '0','0','0',?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
-          WHERE EXISTS (SELECT 1 FROM "Gate2SpotOrder" o WHERE o."id"=? AND o."userId"=? AND o."idempotencyKey"=? AND o."status" IN ('OPEN','PARTIALLY_FILLED','FILLED'))
+          WHERE EXISTS (SELECT 1 FROM "Gate2SpotOrder" o WHERE o."id"=? AND o."userId"=? AND o."idempotencyKey"=? AND o."status" IN ('OPEN','PARTIALLY_FILLED','FILLED')
+            AND o."filled"=? AND (CASE WHEN o."status"='FILLED' THEN 'OPEN' ELSE 'PENDING' END)=?)
           AND NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" i WHERE i."idempotencyKey"=? AND i."debitPostingId" IS NOT NULL) RETURNING "id"`,
         params: [
           command.positionId,
@@ -1586,6 +1587,8 @@ export class D1FinancialCommandGateway {
           command.entryOrderId,
           command.userId,
           `margin:entry:${command.openIdempotencyKey}`,
+          command.quantity,
+          command.status,
           `margin:orphan:repay:${command.openIdempotencyKey}`,
         ],
       },
@@ -1670,7 +1673,10 @@ export class D1FinancialCommandGateway {
     );
     const row = created.results[0];
     if (!row)
-      throw new BadRequestException("D1 margin position was not materialized");
+      throw new ConflictException({
+        code: "MARGIN_ENTRY_SNAPSHOT_CHANGED",
+        message: "Margin entry could not be materialized from this order snapshot",
+      });
     assertSameOpen(row);
     return row;
   }
@@ -10033,6 +10039,11 @@ export class D1FinancialCommandGateway {
     );
     const order = found.results[0];
     if (!order) throw new BadRequestException("Order not found");
+    // Margin entry cancellation also has to reconcile the borrowing receipt,
+    // and a closing order belongs to Margin recovery. Do not release either
+    // from the shared Spot operator/customer cancellation path.
+    if (!requireUnfilled && String(order.reserveScope ?? "MAIN").toUpperCase() === "MARGIN")
+      throw new BadRequestException("Margin orders must be managed from the Margin position");
     if (order.status === "CANCELED") {
       if (!adminAudit) return { ...order, replayed: true };
       const prior = await this.bridge.select<{ id: string }>(
@@ -10758,15 +10769,26 @@ export class D1FinancialCommandGateway {
         },
       }),
     ];
-    const marginEntryStatements = await this.buildMarginEntryFillStatements(
+    const { statements: marginEntryStatements, unlinkedEntryOrders } = await this.buildMarginEntryFillStatements(
       [
-        { id: String(buy.id), status: buyerStatus },
-        { id: String(sell.id), status: sellerStatus },
+        { id: String(buy.id), status: buyerStatus, isMarginEntry: String(buy.idempotencyKey).startsWith("margin:entry:") },
+        { id: String(sell.id), status: sellerStatus, isMarginEntry: String(sell.idempotencyKey).startsWith("margin:entry:") },
       ],
       amount,
       tradePrice,
       fillKey,
     );
+    // If position creation won after our read, this fill must be recalculated
+    // with its Margin projections. The existing first-row guard rolls back.
+    if (unlinkedEntryOrders.length) {
+      const marker = statements[0];
+      statements[0] = {
+        sql: marker.sql + unlinkedEntryOrders.map(() =>
+          ` AND NOT EXISTS (SELECT 1 FROM "SpotMarginPosition" WHERE "entryOrderId"=? AND "status" IN ('PENDING','OPEN'))`
+        ).join(""),
+        params: [...(marker.params ?? []), ...unlinkedEntryOrders],
+      };
+    }
     const marginOffset = statements.length;
     statements.push(...marginEntryStatements);
     const requiredMargin: number[] = [];
@@ -10813,12 +10835,13 @@ export class D1FinancialCommandGateway {
    * A failed CAS rolls the entire Spot fill back, including Ledger and Outbox.
    */
   private async buildMarginEntryFillStatements(
-    orders: Array<{ id: string; status: string }>,
+    orders: Array<{ id: string; status: string; isMarginEntry: boolean }>,
     amount: Prisma.Decimal,
     tradePrice: Prisma.Decimal,
     fillKey: string,
-  ): Promise<D1BridgeBatchStatement[]> {
+  ): Promise<{ statements: D1BridgeBatchStatement[]; unlinkedEntryOrders: string[] }> {
     const statements: D1BridgeBatchStatement[] = [];
+    const unlinkedEntryOrders: string[] = [];
     for (const order of orders) {
       const matches = await this.bridge.select<Record<string, unknown>>(
         `SELECT p.*,a."userId" AS "marginUserId",a."baseAsset" AS "marginBaseAsset"
@@ -10827,7 +10850,10 @@ export class D1FinancialCommandGateway {
         [order.id],
       );
       const position = matches.results[0];
-      if (!position) continue;
+      if (!position) {
+        if (order.isMarginEntry) unlinkedEntryOrders.push(order.id);
+        continue;
+      }
       const currentQuantity = this.nonNegativeDecimal(
         String(position.quantity ?? "0"),
       );
@@ -10935,7 +10961,7 @@ export class D1FinancialCommandGateway {
         }),
       );
     }
-    return statements;
+    return { statements, unlinkedEntryOrders };
   }
 
   async getMarginExitIntent(

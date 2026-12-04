@@ -1,5 +1,7 @@
 # NEXI Admin
 
+The [unified acceptance record](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) owns Admin-to-Public journey and result evidence, including Options policy/readback and the two persisted roles. This README is not a results register.
+
 Active Admin authority is exactly ADMIN and SUPER_ADMIN, derived from the authenticated persisted account. Both have approved operational permissions; only SUPER_ADMIN has deposit_wallet.edit. Normal Admin sees the settings read-only. Role assignment/switching/mutation is not a runtime operation. Legacy assignments remain recorded but fail closed pending owner-approved transition. See the maintained Admin operator guide for the separately authorized account transition.
 
 The current Admin is a desktop-first TanStack/React operator consumer of the NestJS API. Source authority: src/admin/config/navigation.ts, src/routes/, src/admin/data/nexi-api-provider.ts, and the matching Backend DTO/guard/service. Admin does not own Ledger state or settlement.

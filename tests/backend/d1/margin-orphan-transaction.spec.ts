@@ -139,6 +139,30 @@ describe("D1 orphan Margin borrow repayment — real SQLite transaction", () => 
     } finally { db.close(); }
   });
 
+  it("rejects stale fill snapshots without creating any Margin position projections", async () => {
+    const { db, gateway } = fixture();
+    try {
+      db.prepare('INSERT INTO "SpotMarginAccount" ("id","userId","pair","quoteAsset") VALUES (?,?,?,?)').run('isolated-1', 'user-1', 'BTCUSDT', 'USDT');
+      db.prepare('UPDATE "Gate2SpotOrder" SET "status"=?, "filled"=? WHERE "id"=?').run('PARTIALLY_FILLED', '0.25', 'entry-old');
+      const command = {
+        positionId: "snapshot-position", accountId: "isolated-1", userId: "user-1",
+        direction: "LONG", leverage: 2, collateral: "10", quantity: "0",
+        entryPrice: "100", markPrice: "100", status: "PENDING",
+        debtAsset: "USDT", debtPrincipal: "10", openIdempotencyKey: openingKey,
+        entryOrderId: "entry-old", pair: "BTCUSDT", positionAsset: "BTC",
+        activityId: "snapshot-activity", positionEventId: "snapshot-event",
+      };
+      await expect(gateway.createMarginPosition(command)).rejects.toMatchObject({
+        response: expect.objectContaining({ code: "MARGIN_ENTRY_SNAPSHOT_CHANGED" }),
+      });
+      for (const table of ["SpotMarginPosition", "SpotMarginPositionEvent", "SpotMarginActivity", "Activity", "EventOutbox"]) {
+        expect(db.prepare('SELECT count(*) AS n FROM "' + table + '"').get().n).toBe(0);
+      }
+      await expect(gateway.createMarginPosition({ ...command, quantity: "0.25" }))
+        .resolves.toMatchObject({ quantity: "0.25", status: "PENDING" });
+    } finally { db.close(); }
+  });
+
   it("returns the original Margin position on retry and rejects changed opening terms", async () => {
     const { db, bridge, gateway } = fixture();
     try {

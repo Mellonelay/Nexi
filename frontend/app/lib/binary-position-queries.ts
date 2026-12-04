@@ -19,6 +19,7 @@ export function binaryPositionQueryOptions(
   collection: 'current' | 'history',
   enabled: boolean,
   readSocketRevision: () => number,
+  recoverInForeground = false,
 ) {
   const generation = getSessionGeneration();
   return queryOptions({
@@ -37,6 +38,10 @@ export function binaryPositionQueryOptions(
     },
     enabled: enabled && Boolean(principalId),
     staleTime: 0,
+    // A connected socket can still miss a delivery. Poll only while an owned
+    // position requires convergence; the revision-fenced REST snapshot is authoritative.
+    refetchInterval: recoverInForeground ? 15_000 : false,
+    refetchIntervalInBackground: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
     retry: false,

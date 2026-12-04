@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { BadRequestException } from "@nestjs/common";
 import { execFileSync } from "node:child_process";
 import { D1FinancialCommandGateway } from "../../../backend/src/d1/d1-financial-command.gateway";
@@ -89,6 +90,20 @@ describe("D1FinancialCommandGateway", () => {
 
   afterEach(() => {
     delete process.env.D1_RUNTIME_ENABLED;
+  });
+
+  it("keeps Margin order cancellation behind the position workflow", async () => {
+    for (const status of ["OPEN", "CANCELED"]) {
+      const bridge = createBridge({
+        select: jest.fn().mockResolvedValue({
+          results: [{ id: "entry-order", userId: "owner-1", reserveScope: "MARGIN", status }],
+        }),
+      });
+      const gateway = new D1FinancialCommandGateway(bridge);
+      await expect(gateway.cancelSpotOrder("owner-1", "entry-order"))
+        .rejects.toThrow("Margin orders must be managed from the Margin position");
+      expect(bridge.batch).not.toHaveBeenCalled();
+    }
   });
 
   describe('conversion quote idempotency isolation', () => {
@@ -2322,8 +2337,8 @@ describe("D1FinancialCommandGateway", () => {
   });
 
   it("retains accepted Binary stake, original keys, versioned payout and active expiry as financial guards", async () => {
-    const source = require('node:fs').readFileSync(
-      require('node:path').resolve(__dirname, '../../../backend/src/d1/d1-financial-command.gateway.ts'), 'utf8',
+    const source = readFileSync(
+      new URL('../../../backend/src/d1/d1-financial-command.gateway.ts', import.meta.url), 'utf8',
     );
     expect(source).toContain('Binary settlement differs from accepted position terms');
     expect(source).toContain('Binary settlement payout differs from accepted configuration');
