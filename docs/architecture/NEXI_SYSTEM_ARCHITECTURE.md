@@ -1,30 +1,30 @@
 # NEXI — maintained three-surface architecture
 
-**Reconciled 2026-12-01 — three-surface authority, release boundaries and market transport.** Owner decisions and actual source govern; this is a maintained architecture map, not a statement that every current source behavior is tested or deployed. Detailed historical maps are recoverable from Git. Before calling an API/SQLite/graph relationship current, check its source SHA and applicable source/contract.
+**Reconciled 2026-12-04 — platform boundaries, authority and cross-surface behavior.** This document describes stable NEXI architecture and ownership rules. The [Platform Architecture Atlas](platform-atlas/README.md) carries source-linked Public, Backend, Admin, SQLite and integrated views. Owner-approved behavior is in the product operating model; revision-specific deployment and acceptance evidence remain in their canonical records. Verify source-linked claims against the source revision named in the atlas manifest.
 
 ## Specification navigation
 
-- [Product operating model and 18 journeys](NEXI_PRODUCT_OPERATING_MODEL.md) owns feature behavior, user and operator entry points, expected outcomes, failure paths and recovery; its [implementation and correctness matrix](NEXI_PRODUCT_OPERATING_MODEL.md#nexi-product-implementation-and-correctness-matrix) is the cross-journey evidence index.
+- [Product operating model](NEXI_PRODUCT_OPERATING_MODEL.md) owns approved feature behavior, user and operator entry points, command expectations, failure paths and recovery. The architecture atlas owns cross-surface component and data-flow views.
 - [API operation and consumer map](../contracts/NEXI_API_OPERATION_MAP.md) owns the current static reconciliation of every documented operation to source wiring, guards, input types, delegate and literal client evidence.
 - [Financial invariants and persisted lifecycles](../security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md#persisted-lifecycles-and-reconciliation-anchors) owns economic policy, traceable compensation and authoritative persisted state.
 - [Unified product acceptance](../quality/NEXI_PRODUCT_ACCEPTANCE.md) owns current criteria and results. The embedded index preserves historical traceability for the original IDs; that baseline is not the full scope.
 
 Release-specific source, artifact and runtime identities are maintained in [NEXI_CURRENT_STATE.md](../../NEXI_CURRENT_STATE.md) and its linked receipt; this architecture document does not duplicate dated release status. The application source revision, current documentation-only Git HEAD, active staging artifacts and production-authority acceptance are separate states. Backend alone opens the canonical SQLite file; Public and Admin use the API. For release source synchronization and exact canonical roots, follow the four AGENTS.md files and the current release receipt.
 
-Market transport boundary: quote and Kline state is persisted through the Backend SQLite path. Market quote/Kline/reference events are published to Valkey channels; best-effort trade/depth events pass through a bounded in-memory queue and may be dropped under saturation. The NestJS gateway forwards channel events through Socket.IO. The Redis Streams adapter is Socket.IO cross-instance transport, not a durable market-event journal. Public reconnect/overflow re-anchors chart state to REST history; exact missed trade/depth replay is not guaranteed. Current dropped-event and MOEX failures are recorded in NEXI_CURRENT_STATE.md and the dated staging receipt.
+Market transport boundary: quote and Kline state is persisted through the Backend SQLite path. Market quote/Kline/reference events are published to Valkey channels; best-effort trade/depth events pass through a bounded in-memory queue and may be dropped under saturation. The NestJS gateway forwards channel events through Socket.IO. The Redis Streams adapter is Socket.IO cross-instance transport, not a durable market-event journal. Public reconnect/overflow re-anchors chart state to REST history; exact missed trade/depth replay is not guaranteed. Operational incident state and provider availability belong in NEXI_CURRENT_STATE.md and the applicable release/incident evidence.
 
 Historical Fallow 3.42.0 receipt (captured 2026-11-19 on its recorded c7f64d8 checkout) reported zero import-cycle or cross-surface boundary findings with the repository configuration. This is not a current-HEAD result. The checkout intentionally lacks a root node_modules; the Backend/Public/Admin workspaces instead link to separate verified shared stores under `/srv/nexi`. Root-scoped Fallow resolver warnings are tooling context, not evidence of broken dependencies; changed-code findings require independent source impact evidence. Earlier Graphify path and reverse-impact results recorded against the c7f64d8-era source located FinancialHttpModule → FinancialOperationsController → FinancialOperationsService and MarketKlineQueryService → Kline controller/module. They describe that graph/source snapshot only and must be rechecked against a revision-matched graph and current source before use.
 
-### Blueprint requirement coverage
+### Architecture specification coverage
 
 | Blueprint scope | Maintained specification and proof boundary |
 |---|---|
-| Parts I–II, architecture authority and correctness, §§1–8 | This architecture owns context, containers, components, deployment, security boundaries and six correctness layers. Current state owns dated source, test and release identities. |
+| Parts I–II, architecture authority and correctness, §§1–8 | This document and the architecture atlas own context, containers, components, deployment boundaries and the evidence model. Current state owns dated source, test and release identities. |
 | Part III, financial workflow method, §§9–12 | The source-traced sequences and financial invariants explain authenticated intent, atomic transfers, reserve/debit/credit, errors, replay and application versus declared schema relationships. Product domains define UI behavior. |
 | Part IV, 15 product domains, §§13–27 | The product operating model gives each domain an outcome, UI/owner source, command or read boundary, state and recovery. Actual feature availability and deployment are evidence-qualified. |
-| Part V, product contracts, §§28–34 | The API map covers all 280 documented operations and static AppModule ownership. Public design and Admin guide retain their own authority. Financial states, declared FKs, durable job recovery and runtime boundaries are described here and in the financial invariants. |
+| Part V, product contracts, §§28–34 | The OpenAPI artifact and API operation map own operation-level source reconciliation. Consumer annotations are navigation evidence, not a guarantee of complete client coverage. Public design and the Admin operator guide retain their own authority. Financial state, declared relations, durable job recovery and runtime boundaries are described here and in the architecture atlas. |
 | Part VI, requirements, journeys and evidence, §§35–39 | The 18 journeys describe operation and recovery. The 113 tracked IDs have exact requirement wording and separate domain, journey and API/evidence locators. No status advances without the relevant proof. |
-| Appendices A–D | The documentation index lists authority owners. Provenance appears in the graph and API sections. The UI-first guide preserves historical regression seeds and proof ownership. Unresolved decisions and candidate runtime discontinuities stay visible. |
+| Appendices A–D | The documentation index lists authority owners. Source provenance belongs beside the relevant atlas view or API mapping. The unified acceptance record owns criteria, regression seeds and proof dispositions. |
 
 ## Product identity
 
@@ -37,7 +37,7 @@ NEXI is a single-environment research and educational reconstruction of DEXI. Cl
 | Operator | `Admin/` React/TanStack Router/Start, Vite/Nitro | `/srv/nexi/admin/current` / `nexi-admin.service` | Permission-aware desktop administration and authenticated API consumption |
 | API | `backend/` NestJS 12, Prisma 7, native SQLite | `/srv/nexi/backend/dist` / `nexi-api.service` | Domain authority, transaction policy, Ledger/audit/outbox, REST and realtime |
 
-Name.com DNS and VPS Nginx route `www.nexitrading.app`, `admin.nexitrading.app`, and `api.nexitrading.app`. Financial truth is the promoted SQLite database at `/var/lib/nexi/sqlite/nexi-staging.sqlite` (historical filename, **not disposable**). `D1PrismaService`, `d1_*` source identifiers and `d1_migrations` preserve compatibility names; Cloudflare Worker/D1 are **not** NEXI's live application/financial runtime.
+Name.com DNS and VPS Nginx route www.nexitrading.app, admin.nexitrading.app, and api.nexitrading.app. Backend owns the local SQLite file opened by its configured path; the active file identity and path are revision-specific runtime facts maintained in NEXI_CURRENT_STATE.md and release evidence. D1PrismaService, d1_* source identifiers and d1_migrations preserve compatibility names; Cloudflare Worker/D1 are not NEXI's live application/financial runtime.
 
 Prisma 7 and the native `better-sqlite3` gateway address the **same** durable store. `LedgerAccount`/`LedgerPosting`, business-state tables, user Activity and `EventOutbox`/`EventInbox` supply authoritative accounting, readback and durable intent. `LocalDurableJob*` and `LocalWorkflow*` persist dispatch/recovery state; these are workflow records, not a separate accounting Journal. BullMQ 6 / Aiven Valkey transports work and Socket.IO projects events; neither creates financial truth or guarantees exactly-once delivery. KYC/proof files require private access and verified provenance.
 
@@ -65,7 +65,7 @@ These decisions are based on the current source at the reviewed checkout; they d
 | Boundary | Current integration | Adoption rule |
 |---|---|---|
 | Next.js Public ↔ NestJS API | Separate Public and API origins; Public owns rendering and browser state, NestJS owns API policy and financial commands. The NestJS Next.js recipe also documents a same-origin rewrite/BFF option. | Keep NEXI's current topology unless observed cookie, deployment or network behavior establishes a concrete benefit from changing it. The recipe is an option, not a monorepo or rewrite requirement. |
-| OpenAPI ↔ Public/Admin | NestJS generates the checked-in OpenAPI snapshot; CI checks snapshot and generated declarations. Hey API currently emits TypeScript declarations into `shared/contracts/generated`; Public and Admin import generated types for selected response models. | This is partial compile-time contract sharing, not a generated SDK, runtime validator or full 280-operation consumer map. Extend types at source-traced callsites; keep NestJS DTO validation authoritative and reconcile decimal strings, authorization, errors, idempotency and state semantics explicitly. |
+| OpenAPI ↔ Public/Admin | NestJS generates the checked-in OpenAPI snapshot; CI checks the snapshot and generated declarations. Hey API emits TypeScript declarations into shared/contracts/generated; Public and Admin import generated types for selected response models. | This is partial compile-time contract sharing, not a generated SDK, runtime validator or complete consumer mapping. Extend types at source-traced callsites; keep NestJS DTO validation authoritative and reconcile decimal strings, authorization, errors, idempotency and state semantics explicitly. |
 | Prisma ↔ SQLite | Prisma 7 and the native SQLite adapter share the Backend's canonical database with the existing IMMEDIATE transaction gateway. The bridge owns the ordered financial commit; current durability settings include WAL and FULL synchronous mode. | Preserve the existing transaction owner and durability profile. Do not switch to NORMAL or replace ordered bridge commands with ORM transactions without measured evidence and equivalence proof. |
 | SQLite jobs ↔ BullMQ | The local async service uses BullMQ Queue/Worker directly; SQLite outbox, Inbox and durable job/workflow records retain accepted work and recovery state. | NestJS's BullMQ module is an optional lifecycle/DI refactor, not a durability feature. Consider it only if it preserves conditional startup, schema checks, SQLite fencing and current recovery behavior. |
 | Valkey ↔ Socket.IO ↔ clients | Redis Streams adapter retains maxLen 10000 for cross-instance transport; buffered connection-state replay is disabled for the shared server because it could restore private rooms before fresh authorization. Public chart recovery re-anchors to REST. | Stream limits and packet recovery do not recover events already dropped by Backend's bounded in-memory market queue. Treat sockets as projections and read REST for authoritative state. |
@@ -97,37 +97,43 @@ Five customer-facing wallet scopes are Funding/MAIN, Spot, Margin, Options/BINAR
 ## Owner-approved Binary research architecture
 Account Binary Mode lives in Clients → Client Detail and sets the default for future simulated positions (Normal, Forced Win, Forced Loss). Position Outcome Mode lives in Trading → Binary Ongoing → position inspector and controls an individual eligible open position before settlement (inherit/default, Normal, Forced Win, Forced Loss). Both are integrated controls, not a standalone Sandbox destination. Trading → Binary Settings owns global duration/payout/stake/availability policy and pair-specific availability. Admin Global Settings supports creating and modifying durations, independently setting each duration’s payout rate, minimum and maximum stake, and enabled state; pair-specific availability follows the approved contract. Public reads enabled current terms dynamically. Existing positions retain their accepted version and terms; subsequent edits cannot reprice them. The historical 30/60/180/280/420-second and 40/55/65/75/85% schedule is a recorded configuration, not a permanent limit. Synthetic outcomes use explicit provenance within the existing BINARY Ledger account and atomic settlement path. Admin's existing Clients → Detail → Adjust Balance action can operator-credit BINARY scope; the Backend records those credits in the synthetic available bucket. No fixed bankroll, automatic allocation or per-account enrollment is required. Historical/unmarked BINARY funds remain STANDARD. Reserve and settle standard and synthetic portions atomically; only fully SYNTHETIC positions accept forced outcomes, while MIXED positions settle normally and retain distinct provenance. Synthetic amounts cannot transfer to other scopes or reach MAIN withdrawal. Preserve reference-price separation, audit/idempotency, accepted terms and settlement recovery.
 
-Implementation status at this candidate boundary: a coordinated Backend, Admin and Public source candidate has been reconciled against the approved 2813a0c baseline. The candidate uses provenance buckets within existing BINARY accounting; no predetermined bankroll or account enrollment is part of the approved behavior. Source-level diff and contract-structure checks passed. Application tests, builds, runtime migration, and deployed acceptance remain deferred. Existing unmarked BINARY funds stay STANDARD; standard positions retain market-based settlement.
+The implementation uses provenance fields within the existing BINARY accounting model and atomic settlement path; there is no separate bankroll, account-enrollment service or standalone Sandbox page. Existing unmarked funds remain STANDARD; only fully SYNTHETIC positions can use an eligible forced outcome; MIXED positions settle normally. Keep release and acceptance evidence in the [current state](../../NEXI_CURRENT_STATE.md) and [acceptance record](../quality/NEXI_PRODUCT_ACCEPTANCE.md).
 
 [Maintained Admin control map](../admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.png). The October 21 original is preserved in Git history. The chart projection is position-scoped; it must not modify shared market feeds.
 
 ## Current market architecture and proof limits
 The market source separates bounded ticker/Kline processing from best-effort trade/depth. [MarketIngestService](../../backend/src/market/market-ingest.service.ts) uses a 256-entry reference queue and a ticker/Kline lane that can grow to 1,024 entries for closed Klines after replaceable data is exhausted. Its saturation counters and shutdown path explicitly allow drops, including closed Klines. MarketKline is unique on (pairId, interval, openTime), and pairId references MarketPair. [BinaryService](../../backend/src/binary/binary.service.ts) separately resolves an eligible expiry source or delays settlement, and persists price provenance. Research simulation has its own scoped path. Runtime saturation, recovery, freshness and financial-resource interference require deployed measurements. See the [market ADR](ADR-2026-11-18-NEXI-MARKET-DATA-RESOURCE-ARCHITECTURE.md).
 
-## Proof and current status
-The [current state](../../NEXI_CURRENT_STATE.md) records revision-specific historical receipts. The 136-suite / 819-test Backend result used test-only Node 24.22.0 and applies only to its recorded source revision. November 17 service observations are historical; current candidate artifact identity and authenticated mobile Web3/Admin acceptance remain open.
+## Architecture evidence and authority boundaries
+
+Architecture claims are grounded in the current source tree, Prisma schema and migrations, applicable owner contracts, and deployment topology records. A source declaration establishes a source relationship; it does not by itself establish that a process is deployed or that a customer journey behaved as expected.
+
+- The [Platform Architecture Atlas](platform-atlas/README.md) links each view to source files and distinguishes declared database relations from application correlations and transport edges.
+- The [API operation map](../contracts/NEXI_API_OPERATION_MAP.md) owns endpoint-level route, DTO, guard and consumer reconciliation.
+- The [current state](../../NEXI_CURRENT_STATE.md) and its release receipt own volatile source, artifact, service and environment identity.
+- The [unified product acceptance record](../quality/NEXI_PRODUCT_ACCEPTANCE.md) owns acceptance criteria, dispositions and journey evidence.
+
+This architecture document does not mirror per-run test results or acceptance counts. Keep source implementation, deployed runtime and authenticated product outcomes as separate evidence classes.
 
 Reference owners: [root AGENTS](../../AGENTS.md), [financial invariants](../security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md), [source OpenAPI](../contracts/openapi.json), [operator guide](../admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md), [Public design](../../frontend/DESIGN.md), [operations](../operations/NEXI_VPS_SQLITE_BULLMQ_RUNBOOK.md).
 
 
 ## Architecture and product operating specification
 
-The original source walkthrough was recorded at 9c1bab8af977. Selected implementation, schema and graph relationships were first reconciled at c7f64d8608af9c5a718826bccfa8aecac271a547. The current OpenAPI artifact contains 254 paths and 280 operations. Source and schema establish selected contracts and constraints. The [113 frozen requirements](../quality/NEXI_PRODUCT_ACCEPTANCE.md) retain their original wording. Their ID mapping here serves as navigation. The observed November 17 service artifacts have separate release provenance.
+Source-derived architecture claims are anchored to the files listed in the Platform Architecture Atlas. Exact API operations are maintained in the OpenAPI document and operation map. Historical graph and service artifacts keep their own revision provenance; they are not substitutes for current source or current-state evidence.
 
-### Six-layer correctness contract
+### Six-layer architecture and evidence model
 
-| Layer | Specification owner | Necessary evidence | Current assessment |
-|---|---|---|---|
-| 1. Component | Controllers/DTO validators, domain helpers, React components | Source rule and focused behavior tests at matching SHA | **PARTIAL**: dated focused Backend 74, Public 62, Admin 36 passing; not comprehensive |
-| 2. Integration | REST/Socket producers and authenticated Public/Admin consumers | Request/response compatibility, role/identity, state propagation, replay | **PARTIAL**: 280 operations mapped to static wiring and source contracts. DTO discrepancies and runtime gaps are recorded in the [operation map](../contracts/NEXI_API_OPERATION_MAP.md). |
-| 3. Business/financial | [Financial integrity](../security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md) and SQLite domain commands | Balanced postings, reserves, idempotency, atomic durable state, cross-account readback | **SOURCE CONFIRMED for selected paths**; broad negative/concurrency verification incomplete |
-| 4. UI/UX | [Public design](../../frontend/DESIGN.md) and [Admin operator guide](../admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md) | Rendered mobile Web3 DApp browser and authenticated Admin sessions, keyboard/viewport/error states | **UNKNOWN on candidate release**; static source and emulator are not real-wallet acceptance |
-| 5. End-to-end product | [Unified checkpoints and journeys](../quality/NEXI_PRODUCT_ACCEPTANCE.md) | Before → UI action → durable domain state/Ledger → Activity/Admin → reload/recovery, same identity | **NOT CUSTOMER ACCEPTED for candidate release** |
-| 6. Operational/release | [Current state](../../NEXI_CURRENT_STATE.md), [VPS runbook](../operations/NEXI_VPS_SQLITE_BULLMQ_RUNBOOK.md) | Broad tests, native SQLite lifecycle, release hashes, Sentry, rollback and runtime reconciliation | **PARTIAL**: the Backend-wide receipt passes on test-only Node 24.22.0. Candidate artifact identity and release acceptance remain open. |
+| Layer | Architecture question | Evidence owner |
+|---|---|---|
+| 1. Component | Which UI, controller, service or domain module owns the behavior? | Current source and the domain views in the Platform Architecture Atlas |
+| 2. Integration | Which authenticated client, API contract, event or provider connects the owners? | OpenAPI snapshot, operation map and source callsites |
+| 3. Business and financial | Which command boundary validates intent and commits durable business and Ledger state? | Backend financial invariants, SQLite schema and transaction source |
+| 4. Interface | Which Public or Admin component presents the state and which data path updates it? | Public design system, Admin operator guide and frontend domain views |
+| 5. End-to-end product | How does one actor action reach the durable record and return to each authorized surface? | Product operating model and acceptance record |
+| 6. Operations and release | Which artifact, service, database and environment are active? | Current state, release receipt and operations runbooks |
 
-Specification correctness asks whether the behavior is owner-approved. Implementation correctness asks what verified source and matching tests establish. Observed correctness asks what the identified deployed release and authenticated customer or operator actually experienced.
-
-A feature is evaluated independently as **SPECIFIED** (owner rule), **SOURCE_CONFIRMED** (verified code at named SHA), **TEST_CONFIRMED** (executed matching test), **RUNTIME_CONFIRMED** (observed deployed identity), or **CUSTOMER_ACCEPTED** (authenticated same-release journey). **CONFLICT**, **PARTIAL**, and **UNKNOWN** remain visible; these architecture labels do not replace the frozen acceptance tracker dispositions.
+A diagram, route list, graph edge, test receipt or health response proves only the relationship or observation it directly covers. Use the owning record for any broader claim. Architecture views describe source ownership and documented topology; they do not certify customer acceptance.
 
 ### C4 — system context and trust boundaries
 
@@ -179,7 +185,7 @@ flowchart LR
   NG --> PUB["nexi-public.service /srv/nexi/public/current"]
   NG --> ADM["nexi-admin.service /srv/nexi/admin/current"]
   NG --> BACK["nexi-api.service /srv/nexi/backend/dist"]
-  BACK --> DB[("/var/lib/nexi/sqlite/nexi-staging.sqlite — protected durable DB")]
+  BACK --> DB[("Backend-owned local SQLite file — protected durable DB")]
   BACK --> VK["Aiven Valkey"]
   BACK -.-> S["Sentry / traces"]
 ```
@@ -257,15 +263,15 @@ sequenceDiagram
 
 **Customer-to-customer transfer** is a **different** command: `POST /financial/transfers` → `FinancialOperationsService.transfer:230-249` resolves a recipient user/code, prohibits self-transfer, checks replay ownership/terms and executes `pairedTransfer`. Distinct user identity, recipient visibility and audit require independent negative tests.
 
-**Convert** is explicitly two-phase: `POST /financial/conversion/quote` → `createConversionQuote:251-266`; `POST /financial/conversion/accept` → `acceptConversion:269-280` with quote ownership, accepted-key replay, OPEN/expiry validation and gateway `acceptConversion`. The quote and acceptance are scoped to Funding (MAIN) or Spot (SPOT); migration 0022 preserves selected scope and defaults prior quotes to Funding. A two-leg USDT pricing fallback prices one customer conversion without an intermediate USDT posting. Quote presence alone is **not** an accepted economic exchange. Source-supported pair enumeration `getConversionPairs:285-338` evaluates configured vs market-quoted rates. Confirm accepted two-asset Ledger/Activity deltas independently; zero separate commission does not imply zero spread.
+**Convert** is explicitly two-phase: `POST /financial/conversion/quote` → `createConversionQuote:251-266`; `POST /financial/conversion/accept` → `acceptConversion:269-280` with quote ownership, accepted-key replay, OPEN/expiry validation and gateway `acceptConversion`. The quote and acceptance are scoped to Funding (MAIN) or Spot (SPOT); migration 0022 preserves selected scope and defaults prior quotes to Funding. A two-leg USDT pricing fallback prices one customer conversion without an intermediate USDT posting. Quote presence alone is **not** an accepted economic exchange. Source-supported pair enumeration getConversionPairs:285-338 covers every active, trading-enabled asset in the canonical supported crypto catalog (the current catalog contains 17 crypto entries) plus USDT, when a configured rate or direct/inverse market quote exists; a two-leg USDT market fallback can price crypto-to-crypto without an intermediate USDT posting. This catalog count describes current inventory, not an owner-imposed product cap. Confirm accepted two-asset Ledger/Activity deltas independently; zero separate commission does not imply zero spread.
 
 **Withdrawal**: `POST /financial/withdrawals` → controller `verifySensitiveAction` at `financial-operations.controller.ts:74-92`, service `requestWithdrawal:72-90` validates the positive decimal amount, original key, immutable asset/network/destination/fee replay, and calls gateway `reserveWithdrawal`. Admin review/approve/reject/release reside in `financial-operations.service.ts:92-179`. The inspected service responses explicitly contain `providerLive:false`; **do not represent external broadcast as completed** without a separate supported provider receipt and settlement state.
 
 **Deposit**: supported asset/network, owner-controlled deposit/proof intent, proof submission and approval must be distinguished from an actual on-chain-confirmed credit. Entry points `financial-operations.service.ts:340-373`, `wallet/wallet.controller.ts` and Admin deposit review. On-chain automation, supported rails, confirmation count and reversal policy require explicit rail-specific evidence, not a generic architecture diagram.
 
-**Spot**: `POST /spot/order` → `SpotService.placeOrder:27-57`; it queries the original order by key **before** re-evaluating a changing market protection price. Mismatched replay terms reject. Source `matchOrders:65-71` uses the internal gateway, `cancelOrder:59-63` calls durable cancel. The open order, partial-fill, fees and reserve-release state machine must be derived from `d1-financial-command.gateway.ts`, not from external Binance matching semantics. UI distinguishes requested notional from executed cost, fee asset, locked remainder and terminal fill/cancel; the historical amount discrepancy is an investigation seed, not a current FAIL.
+**Spot**: `POST /spot/order` → `SpotService.placeOrder:27-57`; it queries the original order by key **before** re-evaluating a changing market protection price. Mismatched replay terms reject. Source `matchOrders:65-71` uses the internal gateway, `cancelOrder:59-63` calls durable cancel. The open order, partial-fill, fees and reserve-release state machine must be derived from `d1-financial-command.gateway.ts`, not from external Binance matching semantics. UI distinguishes requested notional from executed cost, fee asset, locked remainder and terminal fill/cancel; the source-defined readback contract distinguishes requested notional, execution value, fee asset and locked remainder.
 
-**Binary**: POST /binary/position requires the configuration row version captured during review; stale version returns HTTP 409 and requires renewed review. POST /binary/settle resolves the approved provider quote or delays settlement. Open and settlement paths classify positions as STANDARD, SYNTHETIC or MIXED within the existing BINARY Ledger. Only fully SYNTHETIC positions accept forced outcomes; mixed/standard positions use normal settlement. Synthetic BINARY credits remain unavailable for transfers to other scopes and MAIN withdrawals. These are source-candidate requirements, not runtime-verified behavior. Existing settlement receipts retain expiry provider/source, observed/received timestamps, sequence, stake, payout and research version; notifications emit only on non-replayed settlement. The position-scoped chart must not overwrite shared market prices. **Product contract:** posted WIN/LOSS vs technical settlement delay/error are separate; never re-label a posted LOSS as a failed payout.
+**Binary**: POST /binary/position requires the configuration row version captured during review; stale version returns HTTP 409 and requires renewed review. POST /binary/settle resolves the approved provider quote or delays settlement. Open and settlement paths classify positions as STANDARD, SYNTHETIC or MIXED within the existing BINARY Ledger. Only fully SYNTHETIC positions accept forced outcomes; mixed/standard positions use normal settlement. Synthetic BINARY credits remain unavailable for transfers to other scopes and MAIN withdrawals. These source-defined behavior requirements have separate runtime evidence in the canonical acceptance record. Existing settlement receipts retain expiry provider/source, observed/received timestamps, sequence, stake, payout and research version; notifications emit only on non-replayed settlement. The position-scoped chart must not overwrite shared market prices. **Product contract:** posted WIN/LOSS vs technical settlement delay/error are separate; never re-label a posted LOSS as a failed payout.
 
 **Margin**: `/spot/margin/positions` and `/spot/margin/transfer` → `MarginService`. Track collateral, borrowed liability, position equity and liquidation separately; an accepted Spot reserve is not automatically margin collateral. Current source has pending cancellation and close paths; unapproved Margin interest charging must not be introduced; any authorized interest, risk configuration and live liquidation evidence must be checked against actual product terms.
 
@@ -306,7 +312,7 @@ The diagram shows application associations. The [schema-backed relationships](#s
 
 ### API contract and consumer reconciliation
 
-The [operation map](../contracts/NEXI_API_OPERATION_MAP.md) matches the 254-path/280-operation current artifact to 280 handlers reachable from AppModule, and records the exact inputs, guard decorations, delegates and literal client candidates. Four decorated legacy /lever routes belong to an unwired ContractModule. The previous GET /auth/profile match came from a comment. The map records the currency, Mining and Loan decimal schema discrepancies and distinguishes 410 compatibility routes from active product endpoints.
+The [operation map](../contracts/NEXI_API_OPERATION_MAP.md) matches the 253-path/279-operation current artifact to 279 handler locators reachable from AppModule, and records the exact inputs, guard decorations, delegates and literal client candidates. Four decorated legacy /lever routes belong to an unwired ContractModule. The previous GET /auth/profile match came from a comment. The map records the currency, Mining and Loan decimal schema discrepancies and distinguishes 410 compatibility routes from active product endpoints.
 
 | Route contract (documented) | Controller/service source | Consumer / amount and failure policy |
 |---|---|---|
@@ -404,396 +410,29 @@ sequenceDiagram
 
 **CONFIRMED in source.** [EventOutboxService](../../backend/src/events/event-outbox.service.ts) claims persisted rows and, in local async mode, records a local workflow/dispatch journal entry keyed by the outbox row ID before lease-guarded publish marking. The published marker acknowledges the journal handoff in that mode. [LocalAsyncRuntimeService](../../backend/src/jobs/local-async-runtime.service.ts) requires the additive job/workflow tables and canonical Inbox before startup. [LocalQueueConsumer](../../backend/src/jobs/local-queue.consumer.ts) records Inbox ingress before workflow dispatch. SQLite persists recovery state and BullMQ/Valkey handles delivery. [The market hook](../../frontend/app/hooks/useRealtimeMarket.ts) buffers tick/Kline events during REST baseline loads and re-anchors chart state to REST after reconnect or buffer overflow; exact missed-event replay is not guaranteed.
 
-### API and architecture open evidence register
+### Cross-layer authority boundaries
 
-- **UNKNOWN:** complete serialization, dynamic consumer and deployed guard/DTO/response parity. Static route wiring covers all 280 operations in the current checked-in OpenAPI artifact, with three request-schema discrepancies confirmed.
-- **EXPLICITLY NOT PROVEN:** end-to-end financial integrity for every deposit rail, withdrawal provider, Spot fill, Margin liquidation, Binary outcome, Finance yield or Admin adjustment; selected source anchors do not substitute for controlled durable receipts.
-- **CONFIRMED TEST RECEIPT:** The later Backend-wide VM receipt records 136 passing suite executions and 819 passing tests on test-only Node 24.22.0, scoped to the recorded source and test environment. The earlier native abort and 40 failed tests remain historical.
-- **UNKNOWN RELEASE PROVENANCE:** The three November 17 service startups and output directories were observed. Candidate source SHA, artifact hashes and Sentry release identity have yet to be reconciled.
-- **GRAPH COVERAGE:** The active unified Graphify graph is revision-dependent; compare the live refresh receipt and MCP statistics with Git HEAD. Historical source and merged SQLite snapshots below are provenance records, not current graph evidence. See [cross-layer provenance](#cross-layer-provenance-and-schema-coverage).
-- **SETTLED VS UNPROVEN:** Binary has WIN/LOSS only with equal price LOSS and no DRAW/refund outcome; Admin Mining `dailyYield` is fractional per day in current source. LoanService applies `interestRate` once per selected plan term; customer-facing rate wording, collateral valuation, unapproved VIP benefit semantics and external rail/finality remain separately identified evidence or policy gaps. Blueprint proposals cannot override approved rules.
-- **CONFLICT MANAGEMENT:** Historical Admin route counts, proposed Binary features, old source-first instructions and Cloudflare runtime notes are superseded where current source/owner rules disagree. Do not reinstate archived docs or rewrite the 113 requirement wording.
+- OpenAPI and generated client types describe selected compile-time contracts. Backend DTO validation, guards and command owners remain the runtime policy authority.
+- Public and Admin are separate principals and applications. Their API clients do not own financial state.
+- The Backend is the only application boundary that opens the canonical SQLite store. Prisma models, migration SQL and additive local-job schemas describe different parts of the persisted model; a D1-prefixed identifier does not prove remote D1 execution.
+- Ledger postings and domain records represent economic state. Activity is a user-facing projection; EventOutbox and EventInbox support durable handoff and deduplication; local workflow/job tables support recovery. These records have distinct responsibilities.
+- BullMQ/Valkey and Socket.IO distribute work or projections. They are not a second accounting authority or a substitute for durable readback.
+- Exact deployed artifact identity and authenticated customer/operator behavior belong to the current-state and acceptance records, not to a static architecture diagram.
 
-**Next proof to upgrade statuses:** record exact source SHA, controller/DTO/guard and consumer callsite, financial table/posting/event IDs, focused/broad test file and result, deployed service artifact/Sentry release, authenticated Public/Admin before/action/after and owner approval for each consequential capability. Until this chain exists, status remains PARTIAL/UNKNOWN as appropriate.
+### Acceptance traceability ownership
 
+The unified [product acceptance record](../quality/NEXI_PRODUCT_ACCEPTANCE.md) owns criterion IDs and wording, journey dispositions, source candidates and evidence references. This architecture keeps only the domain, container and runtime views needed to explain how NEXI is built. Do not duplicate acceptance result tables or historical tracker snapshots here.
 
-### Frozen 113-ID coverage index — navigation candidates, not implementation certification
+### SQLite model and source-traced client relationships
 
-Each ID below is extracted from the maintained **verbatim** owner-criteria document without copying its wording. The index provides broad domain navigation. The embedded index and its pinned legacy tracker add source:line owner/handler anchors for 184 route occurrences and any located Public/Admin consumer line, plus explicit UI/evidence source lines for the 13 criteria without API route locators. These are navigation and source-candidate references, not exhaustive criterion-specific proof: one criterion can span multiple pages, mutations, and readbacks. Twenty-six route references lack a mapped Public/Admin consumer and remain consumer-UNKNOWN. No source location proves acceptance. Historical November 19 tracker snapshot: 5 PASS, 1 BLOCKED, and 107 NOT_TESTED. Use the unified acceptance record and applicable acceptance receipts for current dispositions; this cleanup does not revalidate or promote any result. See the canonical [113 wording and source candidates](../quality/NEXI_PRODUCT_ACCEPTANCE.md) and [dated tracker](../quality/NEXI_PRODUCT_ACCEPTANCE.md#original-source-and-evidence-index).
+The focused SQLite ERD, model groups, durable transaction boundary and schema-versus-application relationship legend are maintained in [04 — SQLite data and financial core](platform-atlas/04-sqlite-data-and-financial-core.md). Public and Admin route, shared-provider and API-client maps are maintained in [01 — Public frontend](platform-atlas/01-public-frontend.md) and [03 — Admin console](platform-atlas/03-admin-console.md). The [integrated platform view](platform-atlas/05-integrated-platform.md) joins these domain views without turning a message, socket event or queue record into financial authority.
 
-| Frozen ID | Existing source navigation candidates (paths verified) | API/UI investigation family | Same-release proof |
-|---|---|---|---|
-| NEXI-01-01 | `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts` | SIWE /auth/wallet/challenge and /auth/wallet/verify | UNVERIFIED |
-| NEXI-01-02 | `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts` | SIWE /auth/wallet/challenge and /auth/wallet/verify | UNVERIFIED |
-| NEXI-01-03 | `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts` | SIWE /auth/wallet/challenge and /auth/wallet/verify | UNVERIFIED |
-| NEXI-01-04 | `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts` | SIWE /auth/wallet/challenge and /auth/wallet/verify | UNVERIFIED |
-| NEXI-01-05 | `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts` | SIWE /auth/wallet/challenge and /auth/wallet/verify | UNVERIFIED |
-| NEXI-01-06 | `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts` | SIWE /auth/wallet/challenge and /auth/wallet/verify | UNVERIFIED |
-| NEXI-01-07 | `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts` | SIWE /auth/wallet/challenge and /auth/wallet/verify | UNVERIFIED |
-| NEXI-01-08 | `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts` | SIWE /auth/wallet/challenge and /auth/wallet/verify | UNVERIFIED |
-| NEXI-02-01 | `backend/src/wallet/wallet.service.ts`, `backend/src/wallet/wallet.controller.ts` | Wallet /wallet/overview and /wallet/activity | UNVERIFIED |
-| NEXI-02-02 | `backend/src/wallet/wallet.service.ts`, `backend/src/wallet/wallet.controller.ts` | Wallet /wallet/overview and /wallet/activity | UNVERIFIED |
-| NEXI-02-03 | `backend/src/wallet/wallet.service.ts`, `backend/src/wallet/wallet.controller.ts` | Wallet /wallet/overview and /wallet/activity | UNVERIFIED |
-| NEXI-02-04 | `backend/src/wallet/wallet.service.ts`, `backend/src/wallet/wallet.controller.ts` | Wallet /wallet/overview and /wallet/activity | UNVERIFIED |
-| NEXI-02-05 | `backend/src/wallet/wallet.service.ts`, `backend/src/wallet/wallet.controller.ts` | Wallet /wallet/overview and /wallet/activity | UNVERIFIED |
-| NEXI-02-06 | `backend/src/wallet/wallet.service.ts`, `backend/src/wallet/wallet.controller.ts` | Wallet /wallet/overview and /wallet/activity | UNVERIFIED |
-| NEXI-02-07 | `backend/src/wallet/wallet.service.ts`, `backend/src/wallet/wallet.controller.ts` | Wallet /wallet/overview and /wallet/activity | UNVERIFIED |
-| NEXI-02-08 | `backend/src/wallet/wallet.service.ts`, `backend/src/wallet/wallet.controller.ts` | Wallet /wallet/overview and /wallet/activity | UNVERIFIED |
-| NEXI-03-01 | `backend/src/d1/deposit-commands.ts`, `backend/src/financial/local-deposit-proof.controller.ts` | Financial /financial/withdrawals and Wallet deposit proof | UNVERIFIED |
-| NEXI-03-02 | `backend/src/d1/deposit-commands.ts`, `backend/src/financial/local-deposit-proof.controller.ts` | Financial /financial/withdrawals and Wallet deposit proof | UNVERIFIED |
-| NEXI-03-03 | `backend/src/d1/deposit-commands.ts`, `backend/src/financial/local-deposit-proof.controller.ts` | Financial /financial/withdrawals and Wallet deposit proof | UNVERIFIED |
-| NEXI-03-04 | `backend/src/d1/deposit-commands.ts`, `backend/src/financial/local-deposit-proof.controller.ts` | Financial /financial/withdrawals and Wallet deposit proof | UNVERIFIED |
-| NEXI-03-05 | `backend/src/d1/deposit-commands.ts`, `backend/src/financial/local-deposit-proof.controller.ts` | Financial /financial/withdrawals and Wallet deposit proof | UNVERIFIED |
-| NEXI-03-06 | `backend/src/d1/deposit-commands.ts`, `backend/src/financial/local-deposit-proof.controller.ts` | Financial /financial/withdrawals and Wallet deposit proof | UNVERIFIED |
-| NEXI-03-07 | `backend/src/d1/deposit-commands.ts`, `backend/src/financial/local-deposit-proof.controller.ts` | Financial /financial/withdrawals and Wallet deposit proof | UNVERIFIED |
-| NEXI-03-08 | `backend/src/d1/deposit-commands.ts`, `backend/src/financial/local-deposit-proof.controller.ts` | Financial /financial/withdrawals and Wallet deposit proof | UNVERIFIED |
-| NEXI-04-01 | `backend/src/wallet/wallet.service.ts`, `backend/src/ledger/ledger-authority.service.ts` | Financial /financial/account-transfers and /financial/conversion/accept | UNVERIFIED |
-| NEXI-04-02 | `backend/src/wallet/wallet.service.ts`, `backend/src/ledger/ledger-authority.service.ts` | Financial /financial/account-transfers and /financial/conversion/accept | UNVERIFIED |
-| NEXI-04-03 | `backend/src/wallet/wallet.service.ts`, `backend/src/ledger/ledger-authority.service.ts` | Financial /financial/account-transfers and /financial/conversion/accept | UNVERIFIED |
-| NEXI-04-04 | `backend/src/wallet/wallet.service.ts`, `backend/src/ledger/ledger-authority.service.ts` | Financial /financial/account-transfers and /financial/conversion/accept | UNVERIFIED |
-| NEXI-04-05 | `backend/src/wallet/wallet.service.ts`, `backend/src/ledger/ledger-authority.service.ts` | Financial /financial/account-transfers and /financial/conversion/accept | UNVERIFIED |
-| NEXI-04-06 | `backend/src/wallet/wallet.service.ts`, `backend/src/ledger/ledger-authority.service.ts` | Financial /financial/account-transfers and /financial/conversion/accept | UNVERIFIED |
-| NEXI-04-07 | `backend/src/wallet/wallet.service.ts`, `backend/src/ledger/ledger-authority.service.ts` | Financial /financial/account-transfers and /financial/conversion/accept | UNVERIFIED |
-| NEXI-04-08 | `backend/src/wallet/wallet.service.ts`, `backend/src/ledger/ledger-authority.service.ts` | Financial /financial/account-transfers and /financial/conversion/accept | UNVERIFIED |
-| NEXI-05-01 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-05-02 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-05-03 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-05-04 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-05-05 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-05-06 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-05-07 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-05-08 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-05-09 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-05-10 | `backend/src/binary/binary.service.ts`, `backend/src/binary/binary-settlement.scheduler.ts` | Binary /binary/position and /binary/settle | UNVERIFIED |
-| NEXI-06-01 | `backend/src/spot/spot.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Spot /spot/order and /spot/cancel | UNVERIFIED |
-| NEXI-06-02 | `backend/src/spot/spot.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Spot /spot/order and /spot/cancel | UNVERIFIED |
-| NEXI-06-03 | `backend/src/spot/spot.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Spot /spot/order and /spot/cancel | UNVERIFIED |
-| NEXI-06-04 | `backend/src/spot/spot.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Spot /spot/order and /spot/cancel | UNVERIFIED |
-| NEXI-06-05 | `backend/src/spot/spot.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Spot /spot/order and /spot/cancel | UNVERIFIED |
-| NEXI-06-06 | `backend/src/spot/spot.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Spot /spot/order and /spot/cancel | UNVERIFIED |
-| NEXI-06-07 | `backend/src/spot/spot.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Spot /spot/order and /spot/cancel | UNVERIFIED |
-| NEXI-06-08 | `backend/src/spot/spot.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Spot /spot/order and /spot/cancel | UNVERIFIED |
-| NEXI-07-01 | `backend/src/spot/margin.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Margin /spot/margin/positions | UNVERIFIED |
-| NEXI-07-02 | `backend/src/spot/margin.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Margin /spot/margin/positions | UNVERIFIED |
-| NEXI-07-03 | `backend/src/spot/margin.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Margin /spot/margin/positions | UNVERIFIED |
-| NEXI-07-04 | `backend/src/spot/margin.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Margin /spot/margin/positions | UNVERIFIED |
-| NEXI-07-05 | `backend/src/spot/margin.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Margin /spot/margin/positions | UNVERIFIED |
-| NEXI-07-06 | `backend/src/spot/margin.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Margin /spot/margin/positions | UNVERIFIED |
-| NEXI-07-07 | `backend/src/spot/margin.service.ts`, `frontend/app/dashboard/spot/SpotPageClient.tsx` | Margin /spot/margin/positions | UNVERIFIED |
-| NEXI-08-01 | `backend/src/financial/financial-operations.service.ts`, `backend/src/events/event-outbox.service.ts` | Mining /mining/subscribe and Loans /loans/apply | UNVERIFIED |
-| NEXI-08-02 | `backend/src/mining/mining.service.ts`, `backend/src/events/event-outbox.service.ts` | Mining /mining/subscribe and Loans /loans/apply | UNVERIFIED |
-| NEXI-08-03 | `backend/src/mining/mining.service.ts`, `backend/src/events/event-outbox.service.ts` | Mining /mining/subscribe and Loans /loans/apply | UNVERIFIED |
-| NEXI-08-04 | `backend/src/loans/loans.service.ts`, `backend/src/events/event-outbox.service.ts` | Mining /mining/subscribe and Loans /loans/apply | UNVERIFIED |
-| NEXI-08-05 | `backend/src/financial/financial-operations.service.ts`, `backend/src/events/event-outbox.service.ts` | Mining /mining/subscribe and Loans /loans/apply | UNVERIFIED |
-| NEXI-08-06 | `backend/src/mining/mining.service.ts`, `backend/src/events/event-outbox.service.ts` | Mining /mining/subscribe and Loans /loans/apply | UNVERIFIED |
-| NEXI-08-07 | `backend/src/mining/mining.service.ts`, `backend/src/events/event-outbox.service.ts` | Mining /mining/subscribe and Loans /loans/apply | UNVERIFIED |
-| NEXI-09-01 | `frontend/app/components/NotificationsPanel.tsx`, `backend/src/events/event-outbox.service.ts` | Communications and EventOutbox readback | UNVERIFIED |
-| NEXI-09-02 | `frontend/app/components/NotificationsPanel.tsx`, `backend/src/events/event-outbox.service.ts` | Communications and EventOutbox readback | UNVERIFIED |
-| NEXI-09-03 | `frontend/app/components/NotificationsPanel.tsx`, `backend/src/events/event-outbox.service.ts` | Communications and EventOutbox readback | UNVERIFIED |
-| NEXI-09-04 | `frontend/app/components/NotificationsPanel.tsx`, `backend/src/events/event-outbox.service.ts` | Communications and EventOutbox readback | UNVERIFIED |
-| NEXI-09-05 | `frontend/app/components/NotificationsPanel.tsx`, `backend/src/events/event-outbox.service.ts` | Communications and EventOutbox readback | UNVERIFIED |
-| NEXI-09-06 | `frontend/app/components/NotificationsPanel.tsx`, `backend/src/events/event-outbox.service.ts` | Communications and EventOutbox readback | UNVERIFIED |
-| NEXI-09-07 | `frontend/app/components/NotificationsPanel.tsx`, `backend/src/events/event-outbox.service.ts` | Communications and EventOutbox readback | UNVERIFIED |
-| NEXI-09-08 | `frontend/app/components/NotificationsPanel.tsx`, `backend/src/events/event-outbox.service.ts` | Communications and EventOutbox readback | UNVERIFIED |
-| NEXI-10-01 | `backend/src/communications/communications.controller.ts`, `backend/src/communications/communications.gateway.ts` | Communications /communications/support/messages | UNVERIFIED |
-| NEXI-10-02 | `backend/src/communications/communications.controller.ts`, `backend/src/communications/communications.gateway.ts` | Communications /communications/support/messages | UNVERIFIED |
-| NEXI-10-03 | `backend/src/communications/communications.controller.ts`, `backend/src/communications/communications.gateway.ts` | Communications /communications/support/messages | UNVERIFIED |
-| NEXI-10-04 | `backend/src/communications/communications.controller.ts`, `backend/src/communications/communications.gateway.ts` | Communications /communications/support/messages | UNVERIFIED |
-| NEXI-10-05 | `backend/src/communications/communications.controller.ts`, `backend/src/communications/communications.gateway.ts` | Communications /communications/support/messages | UNVERIFIED |
-| NEXI-10-06 | `backend/src/communications/communications.controller.ts`, `backend/src/communications/communications.gateway.ts` | Communications /communications/support/messages | UNVERIFIED |
-| NEXI-10-07 | `backend/src/communications/communications.controller.ts`, `backend/src/communications/communications.gateway.ts` | Communications /communications/support/messages | UNVERIFIED |
-| NEXI-11-01 | `backend/src/market/market-kline.service.ts`, `backend/src/market/market-kline.contract.ts` | Market /market/prices, /market/klines, /market/trades | UNVERIFIED |
-| NEXI-11-02 | `backend/src/market/market-kline.service.ts`, `backend/src/market/market-kline.contract.ts` | Market /market/prices, /market/klines, /market/trades | UNVERIFIED |
-| NEXI-11-03 | `backend/src/market/market-kline.service.ts`, `backend/src/market/market-kline.contract.ts` | Market /market/prices, /market/klines, /market/trades | UNVERIFIED |
-| NEXI-11-04 | `backend/src/market/market-kline.service.ts`, `backend/src/market/market-kline.contract.ts` | Market /market/prices, /market/klines, /market/trades | UNVERIFIED |
-| NEXI-11-05 | `backend/src/market/market-kline.service.ts`, `backend/src/market/market-kline.contract.ts` | Market /market/prices, /market/klines, /market/trades | UNVERIFIED |
-| NEXI-11-06 | `backend/src/market/market-kline.service.ts`, `backend/src/market/market-kline.contract.ts` | Market /market/prices, /market/klines, /market/trades | UNVERIFIED |
-| NEXI-11-07 | `backend/src/market/market-kline.service.ts`, `backend/src/market/market-kline.contract.ts` | Market /market/prices, /market/klines, /market/trades | UNVERIFIED |
-| NEXI-12-01 | `backend/src/referral-vip/referral-vip.service.ts`, `backend/src/referral-vip/referral-vip.controller.ts` | Auth/Profile/KYC/Referral /profile/me | UNVERIFIED |
-| NEXI-12-02 | `backend/src/referral-vip/referral-vip.service.ts`, `backend/src/referral-vip/referral-vip.controller.ts` | Auth/Profile/KYC/Referral /profile/me | UNVERIFIED |
-| NEXI-12-03 | `backend/src/referral-vip/referral-vip.service.ts`, `backend/src/referral-vip/referral-vip.controller.ts` | Auth/Profile/KYC/Referral /profile/me | UNVERIFIED |
-| NEXI-12-04 | `backend/src/referral-vip/referral-vip.service.ts`, `backend/src/referral-vip/referral-vip.controller.ts` | Auth/Profile/KYC/Referral /profile/me | UNVERIFIED |
-| NEXI-12-05 | `backend/src/referral-vip/referral-vip.service.ts`, `backend/src/referral-vip/referral-vip.controller.ts` | Auth/Profile/KYC/Referral /profile/me | UNVERIFIED |
-| NEXI-12-06 | `backend/src/referral-vip/referral-vip.service.ts`, `backend/src/referral-vip/referral-vip.controller.ts` | Auth/Profile/KYC/Referral /profile/me | UNVERIFIED |
-| NEXI-13-01 | `backend/src/admin/admin.controller.ts`, `backend/src/admin/admin-rbac.ts` | Admin /admin (permissioned contracts) | UNVERIFIED |
-| NEXI-13-02 | `backend/src/admin/admin.controller.ts`, `backend/src/admin/admin-rbac.ts` | Admin /admin (permissioned contracts) | UNVERIFIED |
-| NEXI-13-03 | `backend/src/admin/admin.controller.ts`, `backend/src/admin/admin-rbac.ts` | Admin /admin (permissioned contracts) | UNVERIFIED |
-| NEXI-13-04 | `backend/src/admin/admin.controller.ts`, `backend/src/admin/admin-rbac.ts` | Admin /admin (permissioned contracts) | UNVERIFIED |
-| NEXI-13-05 | `backend/src/admin/admin.controller.ts`, `backend/src/admin/admin-rbac.ts` | Admin /admin (permissioned contracts) | UNVERIFIED |
-| NEXI-13-06 | `backend/src/admin/admin.controller.ts`, `backend/src/admin/admin-rbac.ts` | Admin /admin (permissioned contracts) | UNVERIFIED |
-| NEXI-13-07 | `backend/src/admin/admin.controller.ts`, `backend/src/admin/admin-rbac.ts` | Admin /admin (permissioned contracts) | UNVERIFIED |
-| NEXI-14-01 | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/messages.tsx` | Public frontend/DESIGN.md (rendered mobile interactions) | UNVERIFIED |
-| NEXI-14-02 | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/messages.tsx` | Public frontend/DESIGN.md (rendered mobile interactions) | UNVERIFIED |
-| NEXI-14-03 | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/messages.tsx` | Public frontend/DESIGN.md (rendered mobile interactions) | UNVERIFIED |
-| NEXI-14-04 | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/messages.tsx` | Public frontend/DESIGN.md (rendered mobile interactions) | UNVERIFIED |
-| NEXI-14-05 | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/messages.tsx` | Public frontend/DESIGN.md (rendered mobile interactions) | UNVERIFIED |
-| NEXI-14-06 | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/messages.tsx` | Public frontend/DESIGN.md (rendered mobile interactions) | UNVERIFIED |
-| NEXI-14-07 | `frontend/app/components/NotificationsPanel.tsx`, `Admin/src/routes/messages.tsx` | Public frontend/DESIGN.md (rendered mobile interactions) | UNVERIFIED |
-| NEXI-15-01 | `backend/src/ledger/ledger-authority.service.ts`, `backend/src/events/event-outbox.service.ts` | Cross-surface financial and release proof | UNVERIFIED |
-| NEXI-15-02 | `backend/src/ledger/ledger-authority.service.ts`, `backend/src/events/event-outbox.service.ts` | Cross-surface financial and release proof | UNVERIFIED |
-| NEXI-15-03 | `backend/src/ledger/ledger-authority.service.ts`, `backend/src/events/event-outbox.service.ts` | Cross-surface financial and release proof | UNVERIFIED |
-| NEXI-15-04 | `backend/src/ledger/ledger-authority.service.ts`, `backend/src/events/event-outbox.service.ts` | Cross-surface financial and release proof | UNVERIFIED |
-| NEXI-15-05 | `backend/src/ledger/ledger-authority.service.ts`, `backend/src/events/event-outbox.service.ts` | Cross-surface financial and release proof | UNVERIFIED |
-| NEXI-15-06 | `backend/src/ledger/ledger-authority.service.ts`, `backend/src/events/event-outbox.service.ts` | Cross-surface financial and release proof | UNVERIFIED |
-| NEXI-15-07 | `backend/src/ledger/ledger-authority.service.ts`, `backend/src/events/event-outbox.service.ts` | Cross-surface financial and release proof | UNVERIFIED |
+The Prisma schema and additive SQL files are source definitions. A selected ERD is intentionally not a full database export: each displayed relation must be either a declared foreign key or explicitly labelled as an application correlation. Live database rows and revision-specific schema counts are not architecture source.
 
+## Source and runtime reconciliation rule
 
-### Schema-backed SQLite entity relationships and exact state vocabulary
+Source wiring describes which modules and adapters are registered in a checkout. Deployment routing describes which built artifacts and service processes are active. A source-level ServeStatic registration does not establish the active Nginx route; a staging receipt does not establish production cutover. Follow [NEXI_CURRENT_STATE.md](../../NEXI_CURRENT_STATE.md), its linked release receipt and the VPS runbook whenever the question concerns active service or artifact identity.
 
-The source Prisma schema, [schema.d1.prisma](../../backend/prisma/schema.d1.prisma), declares 98 models. The generated client is another view of that source schema. This diagram is a selected financial/async slice with 20 displayed relationship edges; it is **not a complete ERD**. Read-only live-schema metadata reports 87 declared foreign-key constraints. The full schema tables and each edge must be consulted for complete entity coverage. Application correlations appear below separately.
+## Architecture maintenance
 
-```mermaid
-erDiagram
-    User ||--o{ LedgerAccount : owns
-    LedgerAccount ||--o{ LedgerPosting : contains
-    LedgerAccount ||--o{ LedgerAuditEvent : records
-    LedgerPosting o|--o{ LedgerAuditEvent : referenced_by
-    User ||--o{ Gate2SpotOrder : places
-    Gate2SpotOrder ||--o{ Gate2SpotTrade : buyer_order
-    Gate2SpotOrder ||--o{ Gate2SpotTrade : seller_order
-    User ||--o{ Gate2BinaryPosition : opens
-    User ||--o{ Gate2Withdrawal : requests
-    User ||--o{ Gate2ConversionQuote : quotes
-    User ||--o{ Gate2Deposit : receives
-    User ||--o{ SpotMarginAccount : owns
-    SpotMarginAccount ||--o{ SpotMarginPosition : contains
-    User ||--o{ MiningSubscription : subscribes
-    MiningPlan ||--o{ MiningSubscription : configures
-    User ||--o{ LoanApplication : applies
-    User ||--o{ Activity : sees
-    LocalDurableJob ||--o{ LocalDurableJobReplayHistory : journals
-    LocalWorkflowInstance ||--o{ LocalWorkflowEvent : receives
-    LocalWorkflowInstance ||--o{ LocalWorkflowStep : checkpoints
-```
-
-**Literal schema constraints with financial significance:**
-
-| Model | Identity/constraints | Semantic consequence |
-|---|---|---|
-| `LedgerAccount` | `@@unique([userId, asset, scope])`; `available` and `locked` stored as decimal strings | One account per owner/asset/scope; never infer debt or Finance entitlement from these two fields alone |
-| `LedgerPosting` | `@@unique([accountId,idempotencyKey])`; posting references/correlation/economic group, available/locked deltas as strings | Stable per-account duplicate guard; operation-wide pairing must still be validated in gateway transaction |
-| `LedgerIdempotency` | `idempotencyKey @unique`, optional debit/credit posting IDs | Original command identity relates both posting legs; uniqueness alone does not prove all failure paths atomic |
-| `EventOutbox` | `idempotencyKey @unique`, indexed state/availability, lease token, attempts, published timestamp | Delivery/retry control; no economic authority |
-| `EventInbox` | `messageId @id`, `@@unique([queue,idempotencyKey])` | Scoped event dedupe distinct from original financial intent replay |
-| `Gate2SpotOrder` | `@@unique([userId,idempotencyKey])`, reserve asset/scope/amount, filled/remaining | An order's execution identity is not the same as requested amount |
-| `Gate2SpotTrade` | `idempotencyKey @unique`, buyer and seller order FK, price/amount/two fee fields | Durable internal matching entity; compare fees/fills to Ledger rather than external reference tape |
-| `Gate2BinaryPosition` | `@@unique([userId,idempotencyKey])`, `settlementReceiptId @unique`, config/control versions and entry/expiry provenance | Durable one-position/receipt identity with auditable source and sandbox control separation |
-| `Gate2BinaryConfiguration` | `@@unique([pair,durationSeconds,version])` | Versioned accepted payout/stake/duration policy; a changed Admin default does not rewrite historical position terms |
-| `Gate2Withdrawal` | `requestKey @unique`, `reserveKey @unique`, fee/reserved amount, optional tx hash/provider state | Request reservation and external settlement are different facts |
-| `Gate2ConversionQuote` | `quoteKey @unique`, nullable unique `acceptanceKey`; rate, input/output, provider, version/expiry | Quote and execution identities are separate |
-| `Gate2InternalTransfer` | `idempotencyKey @unique`, `debitPostingId`, `creditPostingId`, two distinct user associations | Recipient transfer must resolve both posting legs |
-| `Gate2Deposit` | `observationKey @unique`, `@@unique([network,txHash,address])`, confirmations and optional credit posting | A chain observation and a credited account are separate states |
-| `SpotMarginPosition` | `openIdempotencyKey @unique`, optional unique entry/close order IDs; collateral/debt/interest and event relations | Position can have independent order, collateral and debt state |
-| `MiningSubscription` | Plan FK and owner FK, amount/reward decimal strings, start/end and status | Customer subscription depends on a configured plan; plan visibility alone is not entitlement |
-| `Activity` | `idempotencyKey @unique`, `ledgerCorrelationId`, optional `ledgerPostingId` | Activity projection must correlate with durable economic state; absent join is not a new Ledger writer |
-| `AdminGovernanceCommand` | `idempotencyKey @unique`, actor/reason, approval/execution timestamps | A privileged action's auditable workflow can outlive HTTP acknowledgement |
-
-**CONFIRMED in live schema metadata.** LedgerAccount.userId and LedgerPosting.accountId are restricted foreign keys. Activity.userId is declared, while Activity.ledgerPostingId and ledgerCorrelationId are application correlations. LedgerIdempotency posting IDs and Gate2InternalTransfer posting IDs are also application correlations. Gate2InternalTransfer has separate sender and recipient FKs to User. EventOutbox and EventInbox have separate unique identities and no declared FK between them.
-
-#### Historical Graphify snapshots — provenance only
-
-The rows below are historical artifacts captured at earlier source revisions. They are retained for provenance and must not be read as the current active graph; current revision and coverage remain unverified until a later, separately authorized refresh.
-
-| Historical Graphify 0.9.112 artifact | Nodes / relationships | SHA-256 |
-|---|---:|---|
-| graphify-out/graph.json (source, c7f64d8) | 7,318 / 20,379 | 5af8994d65ca94ddd14365fc4c3d8791d2197ff4084ad7dd95cc6fa11c03ac2a |
-| graphify-out/sqlite-schema-graph.json (schema) | 1,621 / 2,355 | c0dafa1e93f86540a993aa7d3fa046a953e5384f8791d1b2aa15c36c905b21be |
-| graphify-out/merged-source-sqlite-graph.json (explicit CLI input) | 8,939 / 22,832 | e898bd3598860bc40adae6092a496e2c9464cbf218fd05d48738d86349a99a84 |
-
-The merge receipt is graphify-out/merged-source-sqlite-graph-receipt.json. Read-only SQLite metadata reproduced 104 tables, 1,116 columns, 310 indexes including autoindexes, 87 declared foreign-key constraints and 3 triggers. Table, column and index identity sets matched the schema graph. The merged graph has zero missing edge endpoints and 98 distinct exact migration-to-table name joins. The graph is undirected. Column, DTO and transaction behavior require independent source and schema evidence.
-
-The explicit merged-graph shortest path from the LedgerPosting migration node to the live LedgerPosting table is one EXACT_NAME_MATCH_ONLY edge. Its separate FK node shows accountId referencing LedgerAccount.id, independently confirmed through SQLite. A reverse-impact traversal of FinancialOperationsService identifies FinancialOperationsController, AdminService, LocalDepositProofController, WorkflowCommandsService and ReferralVipService among its consumers. Check actual callsites before inferring command behavior. @nexi-graphify-live queried the source-only artifact. @nexi-knowledge provided separate transaction, idempotency and outbox references.
-
-Five unmatched live tables come from additive SQL outside the migration-name join: [local-durable-job.schema.sql](../../backend/src/jobs/local-durable-job.schema.sql) defines LocalDurableJob and LocalDurableJobReplayHistory, and [local-workflow.schema.sql](../../backend/src/jobs/local-workflow.schema.sql) defines LocalWorkflowInstance, LocalWorkflowStep and LocalWorkflowEvent. Their uniqueness keys bind job identity to (queue, logicalKey), replay history to (journalId, generation), and workflow steps and events to (instanceId, name) and (instanceId, eventKey), respectively. The sixth, d1_migrations, is bookkeeping read by the [SQLite release migration tool](../../backend/scripts/nexi_sqlite_release_migrate.py). Source and schema establish these ownership links independently of graph coverage. The source graph extracted all five standalone definitions. An enriched derivative, graphify-out/merged-source-sqlite-workflow-enriched-20261119.json, retains the 98 original joins and adds five verified DDL correspondence edges for 22,837 relationships. Each added edge compares normalized table DDL, columns, foreign keys and index keys against read-only live metadata. Its sibling receipt records the source locations and original and derived hashes. The migration bookkeeping table remains without a DDL edge.
-
-**Source enum sets** (exact schema members, not all transition edges proven):
-
-| Enum | Source-defined members |
-|---|---|
-| `LedgerAccountScope` | `MAIN`, `SPOT`, `MARGIN`, `BINARY`, `FINANCE` |
-| `Gate2SpotOrderStatus` | `OPEN`, `PARTIALLY_FILLED`, `FILLED`, `CANCELED`, `REJECTED` |
-| `Gate2BinaryState` | `ACTIVE`, `SETTLING`, `SETTLEMENT_DELAYED`, `WIN`, `LOSS`, `ERROR` |
-| `Gate2WithdrawalState` | `PENDING_REVIEW`, `ADDITIONAL_REVIEW`, `REJECTED`, `APPROVED`, `SETTLED`, `FAILED` |
-| `Gate2ConversionQuoteState` | `OPEN`, `ACCEPTED`, `EXPIRED`, `REJECTED` |
-| `Gate2DepositState` | `OBSERVED`, `CONFIRMING`, `CREDITED`, `REJECTED`, `UNAVAILABLE` |
-| `LoanStatus` | `PENDING`, `APPROVED`, `REJECTED`, `ACTIVE`, `PAID`, `OVERDUE`, `DEFAULTED` |
-| `MiningStatus` | `ACTIVE`, `COMPLETED`, `CANCELLED` |
-
-A generic architecture term such as `UNKNOWN`, `POSTED` or `REFUNDED` does **not** automatically exist as a given model's wire/state enum. For example, Binary has an explicit `SETTLEMENT_DELAYED` processing state while economic `LOSS` is terminal; Spot has `PARTIALLY_FILLED` while its settlement/pricing evidence lives in trades and postings. Derive allowable transitions from the owner service/gateway and forbid UI conflation.
-
-```mermaid
-stateDiagram-v2
-  [*] --> OPEN
-  OPEN --> PARTIALLY_FILLED: matched portion / remaining reservation
-  OPEN --> FILLED: full execution
-  PARTIALLY_FILLED --> FILLED: remaining execution
-  OPEN --> CANCELED: cancel accepted before fill
-  PARTIALLY_FILLED --> CANCELED: cancel remainder, preserve prior fills
-  OPEN --> REJECTED: policy or acceptance rejection
-  CANCELED --> [*]
-  FILLED --> [*]
-  REJECTED --> [*]
-```
-
-*Spot diagram is the **intended lifecycle interpretation** of the exact schema statuses, not an assertion that every edge above has independent gateway transaction and race-condition test proof.*
-
-```mermaid
-stateDiagram-v2
-  [*] --> ACTIVE
-  ACTIVE --> SETTLING: expiry processing
-  SETTLING --> SETTLEMENT_DELAYED: approved source temporarily unavailable
-  SETTLEMENT_DELAYED --> SETTLING: recover eligible source
-  SETTLING --> WIN: source-grounded settlement and posting
-  SETTLING --> LOSS: source-grounded settlement and posting
-  SETTLING --> ERROR: explicit processing failure path
-  WIN --> [*]
-  LOSS --> [*]
-  ERROR --> [*]
-```
-
-*Binary diagram is an **illustrative transition investigation map** using real enum members. Whether a particular recovery/error edge is supported must be verified against `binary.service.ts` and atomic gateway state checks. A `LOSS` state with successful economic posting must never be rendered as `ERROR` merely because an unrelated display request failed.*
-
-
-### Verified Public/Admin callsites — producer-to-consumer source joins
-
-The following are **literal same-checkout endpoint callsites** located in the current frontend trees. Their presence establishes a source-level producer/consumer edge, **not** correct HTTP authorization, serialized DTO behavior, successfully persisted state or a deployed response.
-
-| Customer/Admin action | Public callsite (exact source line) | NestJS owner | Admin counterpart and readback |
-|---|---|---|---|
-| SIWE challenge / verify | `frontend/app/lib/wallet-auth.ts:75,80` | `auth/auth.controller.ts` | Admin authentication remains separate; do not reuse Public session |
-| Internal five-scope transfer | `frontend/app/dashboard/wallet/components/TransferModal.tsx:168` | `financial-operations.controller.ts:95-137` / service 182-227 | Ledger and funding audit in Admin provider, not a second transfer writer |
-| Recipient transfer and original-intent recovery | `TransferModal.tsx:93,184` | Financial controller / service 230-249 | User identity and paired postings via Admin finance/ledger |
-| Convert quote, accept and Activity receipt | `frontend/app/dashboard/wallet/components/ConvertModal.tsx:178,212,115` | Financial service 251-280 and gateway | Ledger two-asset/posting correlation; quote alone is not success |
-| Withdrawal retry-by-key and submit | `frontend/app/dashboard/wallet/components/WithdrawModal.tsx:113,154` | Financial controller 74-92, service 72-179 | `Admin/src/admin/data/nexi-api-provider.ts` withdrawal/review commands; provider settlement must be independently evidenced |
-| Spot submit and retrieve original intent | `frontend/app/dashboard/spot/SpotPageClient.tsx:866,904` | `spot.controller.ts` / `spot.service.ts:27-57` | `nexi-api-provider.ts:1320` Admin order list |
-| Spot cancel and eventual readback | `frontend/app/dashboard/spot/SpotPageClient.tsx:1423,1460` | `spot.service.ts:59-63` + gateway | `nexi-api-provider.ts:1365` privileged cancellation |
-| Binary position history/current | `frontend/app/dashboard/binary/BinaryPageClient.tsx:348-349,476-477` | `binary.controller.ts`, service | `nexi-api-provider.ts:1452,1496,1505,1936` Admin positions/settlement/research control; normal customer UI does not directly call `/binary/settle` in this literal scan |
-| Loan application | `frontend/app/dashboard/loans/page.tsx:284` | `loans/loans.controller.ts` and service | Admin application review / plan management, guarded backend |
-| Mining subscription | `frontend/app/dashboard/mining/page.tsx:49` (configured endpoint or default) | `mining/mining.controller.ts` and service | Admin plan/entitlement and Activity; verify configured runtime override |
-| Customer support message | `frontend/app/dashboard/messages/page.tsx:262,317` | `communications.controller.ts:92-113` | Admin operator messages and recipient authorization |
-| Kline fetch | `frontend/app/hooks/useRealtimeMarket.ts:43` → `frontend/app/api/market/klines/route.ts:52` | Market Kline endpoint/router | Admin feeds govern provider/config; market websocket stream and backend settlement source require separate checks |
-| Wallet overview and Activity | `frontend/app/dashboard/wallet/page.tsx:284` | `wallet/wallet.controller.ts` | Persisted customer-scoped balance/read model, not optimistic local order state |
-| Transfer/Finance Activity verification | `TransferModal.tsx:77`, `mining/page.tsx:164,282` | `wallet/activity` consumer and durable event source | Confirm matching source account, asset, original key and receipt ID |
-
-**Source-to-runtime boundary:** Public `/api/market/klines` is a local Next.js route/proxy and should not be assumed identical to direct browser access to NestJS `/market/klines`. Similarly Admin provider endpoints are `/admin/*` policy routes rather than interchangeable with protected customer `/spot/*` or `/binary/*` routes. A correctly spelled path is not sufficient without matching principal, surface guard, amount/status serialization, owner record and error treatment. Frontend environment overrides such as the mining subscribe endpoint require runtime configuration evidence before declaring which URL was actually called.
-
-## Runtime and source authority reconciliation (2026-11-19)
-
-**CONFIRMED — Nest wiring and policy boundary.** The active root imports feature modules explicitly in backend/src/app.module.ts; ContractModule is not reachable from AppModule and its legacy /lever handlers are not part of the registered operation inventory. Backend bootstrap installs a global ValidationPipe with whitelist, forbidNonWhitelisted, transform and implicit conversion. Controllers attach guards and delegate business transitions to services. A representative account transfer passes authenticated user identity from FinancialOperationsController to FinancialOperationsService and then pairedTransfer. These establish source wiring, not runtime admission or financial transaction proof.
-
-**CONFIRMED — error contract limit.** The source registers Sentry and ENOENT filters. The ENOENT filter emits {statusCode:404,message:"Not Found"}; other exceptions are rethrown. No common response serializer/error envelope was found in the reviewed source. Deployed error shape and actual exception behavior remain UNKNOWN; API consumers must not assume a universal envelope from OpenAPI alone.
-
-**CONFLICT — API service unit label.** Current owner architecture and root/backend instructions declare the promoted VPS SQLite system authoritative. deploy/vps/nexi-api.service:1-2 still labels the unit “non-authoritative staging until cutover acceptance,” while its ExecStart points at /srv/nexi/backend/dist/src/main.js. Static source cannot establish which unit/artifact is running or resolve the stale label. Record release/environment identity as UNKNOWN; do not reinterpret this text as proof of an active D1 deployment or as proof that cutover occurred.
-
-**CONFIRMED — source-selected SQLite; runtime identity unknown.** D1WorkerBridgeModule binds the D1WorkerBridgeService token to LocalSqliteBridgeService unconditionally (backend/src/d1/d1-worker-bridge.module.ts:6-14); D1PrismaModule provides the Prisma service/gateway (backend/src/d1/d1-prisma.module.ts:6-10), and both read the configured local SQLite path. Startup validation requires NEXI_SQLITE_LOCAL_ENABLED=true and an absolute NEXI_LOCAL_SQLITE_PATH (backend/src/runtime/runtime.config.ts:53-58). LocalSqliteBridgeService executes each bounded batch in one IMMEDIATE SQLite transaction (backend/src/d1/local-sqlite-bridge.service.ts:91-105); this does not make separate gateway calls or a whole customer journey one transaction. D1-prefixed tokens and stale comments in D1FinancialCommandGateway do not establish remote D1 execution. Deployed environment, artifact identity, active database file and observed runtime behavior remain UNKNOWN.
-
-**CONFIRMED — transport and recovery boundaries.** Local asynchronous runtime is gated by configuration/schema readiness. It records durable job acceptance in SQLite before BullMQ enqueue, uses leases/fencing and retries, while domain idempotency remains the financial writer’s responsibility. EventInbox records ingress before workflow dispatch. BullMQ/Valkey delivery is at least once. The MarketGateway receives market events from Valkey Pub/Sub channels and emits them through Socket.IO; the Redis Streams adapter is cross-instance Socket.IO transport. Market quote/Kline sequence filters reject non-newer events. The Public chart hook buffers events while REST history loads and re-anchors from REST after reconnect/overflow. The market realtime contract does not guarantee exact missed-event replay, especially for best-effort trade/depth. Socket.IO is a projection and authoritative state must be reconciled through REST.
-
-**CONFIRMED / ASSESSMENT — market and operational limitations.** Market ingest has bounded queues and coalescing. Closed Klines may be dropped at saturation or bounded shutdown; source does not establish automatic backfill. Best-effort trades/depth can be dropped. These paths can share SQLite write pressure with financial workloads. /ops/ready checks SQLite and Redis only; it does not prove queue backlog, provider freshness, market subscriber health or economic correctness. These are source observations and operational risk assessments, not live service findings. Sentry source configuration is conditional on DSN and release/environment; current deployed release and live traces are UNKNOWN.
-
-**Admin authority reconciliation.** Active Admin authority is exactly ADMIN and SUPER_ADMIN, derived from the authenticated persisted account. Both have approved operational permissions; only SUPER_ADMIN has deposit_wallet.edit. Normal Admin sees the settings read-only. Role assignment/switching/mutation is not a runtime operation. Legacy assignments remain recorded but fail closed pending owner-approved transition. Direct audited ledger corrections remain separate from governance decisions; governance self-approval is rejected.
-
-For feature-level UI, API, transaction, state and recovery contracts see the [product operating model](NEXI_PRODUCT_OPERATING_MODEL.md); exact handler and caller evidence remains in the [API map](../contracts/NEXI_API_OPERATION_MAP.md). Runtime acceptance is deliberately not inferred from static graphs or source.
-
-## Read-only live schema inventory
-
-On 2026-11-19, the SQLite file /var/lib/nexi/sqlite/nexi-staging.sqlite was opened with a read-only SQLite connection. The query read sqlite_master and PRAGMA table_info, index_list and foreign_key_list only; it did not select customer or financial rows and did not write the database. The observed schema inventory was 104 non-internal tables, 1,116 columns, 310 indexes including 110 SQLite autoindexes (200 explicit SQL indexes), 87 declared foreign-key constraints and 3 triggers. These counts describe that file at inspection time, not the deployed service’s selected file or runtime state. The graph’s six tables without exact migration-to-live table-name links include five local workflow/durable-job objects now represented by verified DDL correspondences and d1_migrations bookkeeping.
-
-The Python SQLite binding used for this read-only metadata inspection reported SQLite 3.40.1. Financial bridge source declares a minimum SQLite version of 3.51.3. This is **UNKNOWN / potential environment mismatch**, not proof of the Node better-sqlite3 runtime version: Python and Node may link different SQLite libraries. Confirm backend runtime library and active database identity before claiming the configured minimum is met. No financial rows were exported or added to any graph.
-
-
-## Complete declared SQLite foreign-key inventory — schema graph snapshot
-
-Source: `graphify-out/sqlite-schema-graph.json` (SHA-256 `c0dafa1e93f86540a993aa7d3fa046a953e5384f8791d1b2aa15c36c905b21be`); its root node is marked `LIVE_READ_ONLY_SCHEMA`, schema hash `f6d0a913720226eca6b625f2af39b5561d8db25bb95d086911ac8d8371440989`. The artifact represents 104 tables and 87 declared FK constraints. The rows below document declared schema constraints only; they do not establish application-level ownership, runtime adapter selection, transaction atomicity, migration parity, or financial behavior. Composite key columns are listed in ordinal order.
-
-| Declaring table | Column(s) | Referenced table | Column(s) | ON DELETE | ON UPDATE |
-|---|---|---|---|---|---|
-| `Activity` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `AdminGovernanceApproval` | `commandId` | `AdminGovernanceCommand` | `id` | `CASCADE` | `CASCADE` |
-| `AdminRoleAssignment` | `userId` | `User` | `id` | `CASCADE` | `CASCADE` |
-| `Affiliate` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `AuthSession` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `BinaryOptionPosition` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `BinaryOptionResult` | `positionId` | `BinaryOptionPosition` | `id` | `RESTRICT` | `CASCADE` |
-| `ContractPosition` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `ConversionTransaction` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `DepositAddress` | `currencyId` | `Currency` | `id` | `RESTRICT` | `CASCADE` |
-| `DepositAddress` | `walletNetworkId` | `WalletNetwork` | `id` | `RESTRICT` | `CASCADE` |
-| `DepositClaim` | `depositAddressId` | `DepositAddress` | `id` | `SET NULL` | `CASCADE` |
-| `DepositClaim` | `reviewedBy` | `User` | `id` | `SET NULL` | `CASCADE` |
-| `DepositClaim` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2BinaryPosition` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2ConversionQuote` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2Deposit` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2InternalTransfer` | `fromUserId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2InternalTransfer` | `toUserId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2OperationAudit` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2SpotOrder` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2SpotTrade` | `buyerOrderId` | `Gate2SpotOrder` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2SpotTrade` | `sellerOrderId` | `Gate2SpotOrder` | `id` | `RESTRICT` | `CASCADE` |
-| `Gate2Withdrawal` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `KYC` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `LearnArticleRevision` | `articleId` | `LearnContent` | `id` | `CASCADE` | `CASCADE` |
-| `LearnArticleTag` | `articleId` | `LearnContent` | `id` | `CASCADE` | `CASCADE` |
-| `LearnArticleTag` | `tagId` | `LearnTag` | `id` | `CASCADE` | `CASCADE` |
-| `LearnContent` | `categoryId` | `LearnCategory` | `id` | `SET NULL` | `CASCADE` |
-| `LearnMediaAsset` | `articleId` | `LearnContent` | `id` | `CASCADE` | `CASCADE` |
-| `LearnMediaAsset` | `revisionId` | `LearnArticleRevision` | `id` | `CASCADE` | `CASCADE` |
-| `Ledger` | `walletId` | `Wallet` | `id` | `RESTRICT` | `CASCADE` |
-| `LedgerAccount` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `LedgerAuditEvent` | `accountId` | `LedgerAccount` | `id` | `RESTRICT` | `CASCADE` |
-| `LedgerAuditEvent` | `postingId` | `LedgerPosting` | `id` | `SET NULL` | `CASCADE` |
-| `LedgerPosting` | `accountId` | `LedgerAccount` | `id` | `RESTRICT` | `CASCADE` |
-| `LoanApplication` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `LoanRepayment` | `activityId` | `Activity` | `id` | `SET NULL` | `CASCADE` |
-| `LoanRepayment` | `ledgerPostingId` | `LedgerPosting` | `id` | `SET NULL` | `CASCADE` |
-| `LoanRepayment` | `loanId` | `LoanApplication` | `id` | `RESTRICT` | `CASCADE` |
-| `LocalDurableJobReplayHistory` | `journalId` | `LocalDurableJob` | `id` | `RESTRICT` | `NO ACTION` |
-| `LocalWorkflowEvent` | `instanceId` | `LocalWorkflowInstance` | `id` | `NO ACTION` | `NO ACTION` |
-| `LocalWorkflowStep` | `instanceId` | `LocalWorkflowInstance` | `id` | `NO ACTION` | `NO ACTION` |
-| `MarketAssetCapability` | `assetId` | `MarketAsset` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketAssetCapability` | `networkId` | `MarketNetwork` | `id` | `SET NULL` | `CASCADE` |
-| `MarketDepthLevel` | `snapshotId` | `MarketDepthSnapshot` | `id` | `CASCADE` | `CASCADE` |
-| `MarketDepthSnapshot` | `pairId` | `MarketPair` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketKline` | `pairId` | `MarketPair` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketNetwork` | `assetId` | `MarketAsset` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketPair` | `baseAssetId` | `MarketAsset` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketPair` | `quoteAssetId` | `MarketAsset` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketProviderSymbol` | `pairId` | `MarketPair` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketProviderSymbol` | `providerId` | `MarketProviderConfig` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketQuoteLatest` | `pairId` | `MarketPair` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketQuoteSnapshot` | `pairId` | `MarketPair` | `id` | `RESTRICT` | `CASCADE` |
-| `MarketTrade` | `pairId` | `MarketPair` | `id` | `RESTRICT` | `CASCADE` |
-| `MessageModerationCase` | `conversationId` | `MessageConversation` | `id` | `CASCADE` | `CASCADE` |
-| `MiningRewardAccrual` | `activityId` | `Activity` | `id` | `RESTRICT` | `CASCADE` |
-| `MiningRewardAccrual` | `ledgerPostingId` | `LedgerPosting` | `id` | `RESTRICT` | `CASCADE` |
-| `MiningRewardAccrual` | `subscriptionId` | `MiningSubscription` | `id` | `CASCADE` | `CASCADE` |
-| `MiningRewardAccrual` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `MiningSubscription` | `planId` | `MiningPlan` | `id` | `RESTRICT` | `CASCADE` |
-| `MiningSubscription` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `ReferralAttributionEvent` | `referredUserId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `ReferralAttributionEvent` | `referrerUserId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `ReferralRewardEvent` | `ledgerPostingId` | `LedgerPosting` | `id` | `RESTRICT` | `CASCADE` |
-| `ReferralRewardEvent` | `referredUserId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `ReferralRewardEvent` | `referrerUserId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `Reward` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `SpotMarginAccount` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `SpotMarginActivity` | `accountId` | `SpotMarginAccount` | `id` | `SET NULL` | `CASCADE` |
-| `SpotMarginActivity` | `positionId` | `SpotMarginPosition` | `id` | `SET NULL` | `CASCADE` |
-| `SpotMarginActivity` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `SpotMarginPosition` | `accountId` | `SpotMarginAccount` | `id` | `RESTRICT` | `CASCADE` |
-| `SpotMarginPositionEvent` | `positionId` | `SpotMarginPosition` | `id` | `RESTRICT` | `CASCADE` |
-| `SpotOrder` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `SpotTrade` | `orderId` | `SpotOrder` | `id` | `RESTRICT` | `CASCADE` |
-| `SpotTrade` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `SupportTicketReply` | `ticketId` | `SupportTicket` | `id` | `CASCADE` | `CASCADE` |
-| `UserMfa` | `userId` | `User` | `id` | `CASCADE` | `CASCADE` |
-| `UserPreference` | `userId` | `User` | `id` | `CASCADE` | `CASCADE` |
-| `UserVipState` | `userId` | `User` | `id` | `CASCADE` | `CASCADE` |
-| `UserVipState` | `vipLevelId` | `VipLevel` | `id` | `RESTRICT` | `CASCADE` |
-| `Wallet` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-| `WalletIdentity` | `userId` | `User` | `id` | `CASCADE` | `CASCADE` |
-| `WalletNetwork` | `currencyId` | `Currency` | `id` | `RESTRICT` | `CASCADE` |
-| `WithdrawalRequest` | `userId` | `User` | `id` | `RESTRICT` | `CASCADE` |
-
-Inventory row count: 87.
+Update this document when product boundaries, service ownership, trust boundaries, durable state authority or runtime topology materially change. Update the corresponding domain view and evidence anchors in the [Platform Architecture Atlas](platform-atlas/README.md) in the same documentation change. Keep volatile release, CI, test and acceptance results in their canonical records. Historical source maps and dated schema/graph snapshots remain recoverable from Git history.

@@ -1,0 +1,73 @@
+direction: down
+people: {
+  customer: Customer
+  operator: Authorized operator
+}
+clients: {
+  label: Client surfaces
+  public: Public\nNext.js 16 · React 19
+  admin: Admin\nTanStack Start · Router
+}
+backend: {
+  label: Policy, command and read-model authority
+  http: NestJS controllers + guards
+  product: Product services and financial orchestration
+  gateway: Financial command gateway
+  realtime: Socket.IO gateways
+  market: Provider normalization + snapshot/stream
+  local_async: Local async runtime\nwithin NestJS process
+  dispatcher: Outbox and workflow coordination
+}
+data: {
+  label: Durable local data
+  sqlite: SQLite\nPrisma 7 · better-sqlite3
+  ledger: Accounts + postings\nproduct state + Activity
+  outbox: EventOutbox / Inbox\nlocal job + workflow rows
+}
+infra: {
+  label: Remote delivery infrastructure
+  valkey: Aiven Valkey
+  bullmq: BullMQ delivery
+  streams: Redis Streams adapter
+}
+external: {
+  markets: Market providers
+}
+
+people.customer -> clients.public: customer journey
+people.operator -> clients.admin: privileged operations
+clients.public -> backend.http: HTTPS API
+clients.admin -> backend.http: HTTPS API
+clients.public -> backend.realtime: authenticated WebSocket
+clients.admin -> backend.realtime: authenticated WebSocket
+backend.http -> backend.product: guard and dispatch
+backend.product -> backend.gateway: validated financial command
+backend.gateway -> data.sqlite: transaction / commit
+data.sqlite -> data.ledger: durable authority
+data.sqlite -> data.outbox: durable handoff state
+data.outbox -> backend.dispatcher: claim and retry
+backend.dispatcher -> backend.local_async: schedule in local runtime
+backend.local_async -> infra.bullmq: queue / worker transport
+infra.bullmq -> infra.valkey: Redis protocol
+infra.valkey -> backend.local_async: local worker delivery
+backend.local_async -> backend.gateway: idempotent domain effect
+backend.gateway -> data.sqlite: commit consumer effect
+backend.product -> backend.realtime: authorized projection
+backend.realtime -> infra.streams: cross-instance adapter
+infra.streams -> infra.valkey: stream transport
+infra.valkey -> backend.realtime: adapter fan-out
+backend.realtime -> clients.public: scoped realtime
+backend.realtime -> clients.admin: scoped realtime
+external.markets -> backend.market: provider observations
+backend.market -> data.sqlite: configured snapshots / history
+backend.market -> infra.valkey: live market distribution
+infra.valkey -> backend.realtime: market fan-out
+backend.realtime -> clients.public: market updates
+
+legend: {
+  label: Reading semantics
+  durable: SQLite = record authority
+  transport: Valkey, BullMQ, Socket.IO = delivery / projection
+  logical: Worker is inside NestJS runtime; boxes are not all processes
+  boundary: Nginx/service routing requires deployment evidence
+}

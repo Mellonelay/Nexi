@@ -1,0 +1,20 @@
+direction: down
+
+"Customer": {
+  label: "Customer"
+  shape: c4-person
+}
+"Operator": {
+  label: "Authorized operator"
+  shape: c4-person
+}
+"Providers": {
+  label: "Market providers"
+}
+"Nexi": {
+  label: "NEXI platform"
+}
+
+"Customer" -> "Nexi": "Uses product routes"
+"Operator" -> "Nexi": "Uses permission-\nscoped operations"
+"Providers" -> "Nexi": "Provider observations"

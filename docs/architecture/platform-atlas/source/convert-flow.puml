@@ -1,0 +1,52 @@
+@startuml
+title Convert — quote, review, and two-asset atomic command
+autonumber
+actor Customer
+participant "Public Convert route\nFunding or Spot" as UI
+participant "NestJS controller + guards" as API
+participant "FinancialOperationsService\nactive command owner" as SVC
+participant "Canonical market catalog\nand rate resolver" as Catalog
+participant "Financial command gateway" as GW
+database "SQLite transaction\nquote · accounts · postings · Activity" as DB
+participant "Outbox dispatcher / local async runtime" as Async
+queue "BullMQ through Aiven Valkey" as Queue
+participant "Socket.IO projection" as RT
+
+Customer -> UI: Select source/target asset and amount
+UI -> API: Create quote
+API -> SVC: Validate principal, Funding/Spot scope, assets
+SVC -> Catalog: Resolve eligible assets and price evidence
+alt direct or inverse market pair
+  Catalog --> SVC: Price evidence + provenance/freshness
+else crypto-to-crypto needs two market legs
+  Catalog --> SVC: source/USDT and USDT/target pricing legs
+  note over SVC
+    The USDT legs calculate a rate only.
+    No intermediate USDT ledger movement is created.
+  end note
+end
+SVC -> DB: Persist quote terms, key and expiry
+SVC --> API: Quote and terms
+API --> UI: Quote for explicit review
+Customer -> UI: Accept quote once
+UI -> API: Accept quote + acceptance key
+API -> SVC: Revalidate owner, scope, assets, key, expiry
+SVC -> GW: Execute source-to-target command
+GW -> DB: Atomic source and target postings\n+ Activity/audit + outbox intent
+DB --> GW: Committed result
+GW --> SVC: Durable outcome
+SVC --> API: Accepted result
+API --> UI: Result and operation identity
+DB -> Async: Committed outbox record
+Async -> Queue: Dispatch idempotent work
+Queue -> Async: Local consumer delivery
+Async -> DB: Persist consumer/recovery effect where applicable
+DB -> RT: Durable-state-derived projection
+RT --> UI: Refresh signal; UI re-reads API snapshot
+
+note over SVC,Catalog
+  Contract: Funding or Spot; every currently supported wallet crypto asset plus USDT,
+  provided a valid direct/inverse quote or configured rate is available.
+  Current catalog inventory is evidence of current coverage, not a product cap.
+end note
+@enduml

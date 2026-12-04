@@ -1,0 +1,36 @@
+direction: down
+customer: Customer browser / wallet
+routes: {
+  label: Public Next.js application
+  route: App Router pages
+  features: Feature UI and command forms
+  providers: Shared providers\nsession · locale · market · pair
+  api_client: Shared credentialed API client
+  query: TanStack Query cache
+  market_hook: REST baseline + realtime reconciler
+}
+api: NestJS API\npolicy and durable read models
+socket: Socket.IO\n/market · /communications
+market_data: Market feed inputs\nprovider-tagged observations
+
+customer -> routes: navigation and intent
+routes -> features: render selected product journey
+features -> api_client: typed API request
+api_client -> api: HTTPS\nsession-scoped
+api -> query: response/read model
+features -> query: query and invalidation
+providers -> query: principal change clears scoped cache
+providers -> api_client: session/token context
+market_data -> market_hook: stream and snapshot
+market_hook -> api: REST snapshot
+socket -> market_hook: sequenced projection
+market_hook -> features: chart state and reconnect anchor
+api -> socket: authorized scoped events
+
+evidence: {
+  label: Code anchors
+  root: frontend/app/providers.tsx
+  transport: frontend/app/lib/api.ts
+  reconnect: frontend/app/hooks/useRealtimeMarket.ts
+  route_tree: frontend/app/dashboard
+}

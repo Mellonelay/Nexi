@@ -1,0 +1,41 @@
+direction: down
+
+"Customer": {
+  label: "Customer"
+  shape: c4-person
+}
+"Operator": {
+  label: "Authorized operator"
+  shape: c4-person
+}
+"Providers": {
+  label: "Market providers"
+}
+"Nexi": {
+  label: "NEXI platform"
+
+  "Public": {
+    label: "Public client"
+  }
+  "Admin": {
+    label: "Admin client"
+  }
+  "Api": {
+    label: "Backend API and local async runtime"
+  }
+  "Sqlite": {
+    label: "SQLite system of record"
+  }
+  "Valkey": {
+    label: "Aiven Valkey"
+  }
+}
+
+"Customer" -> "Nexi"."Public": "Uses product routes"
+"Operator" -> "Nexi"."Admin": "Uses permission-\nscoped operations"
+"Providers" -> "Nexi"."Api": "Provider observations"
+"Nexi"."Public" -> "Nexi"."Api": "HTTPS API and\nauthenticated realtime"
+"Nexi"."Admin" -> "Nexi"."Api": "HTTPS API and\nauthenticated realtime"
+"Nexi"."Api" -> "Nexi"."Sqlite": "Commands, read models\nand durable handoff"
+"Nexi"."Api" -> "Nexi"."Valkey": "Queue transport and\nrealtime distribution"
+"Nexi"."Valkey" -> "Nexi"."Api": "Local worker delivery\n/ stream adapter"

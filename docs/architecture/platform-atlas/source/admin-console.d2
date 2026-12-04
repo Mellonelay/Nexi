@@ -1,0 +1,42 @@
+direction: down
+operator: Authorized operator
+browser: Admin browser
+root: {
+  label: TanStack Start / Router
+  route_tree: Route modules\n21 business route files
+  workspace: Eight task workspaces\nOverview · Clients · Trading\nWallet & Finance · Markets\nProducts · Communications\nAdministration & Settings
+  shell: AdminShell + AdminAuthGate
+  session: AdminSessionProvider
+  query: QueryClientProvider
+  provider_scope: AdminDataProviderScope
+  live_provider: Nexi API provider
+  demo_provider: Explicit demo/development provider
+}
+api: NestJS API
+guards: Backend session + permission guards
+domain: Admin/product domain services
+sqlite: SQLite durable state
+read_model: API read models
+
+operator -> browser: authenticated session
+browser -> root.route_tree: navigate
+root.route_tree -> root.shell: route outlet
+root.shell -> root.workspace: render operator task
+root.session -> root.provider_scope: principal/session
+root.provider_scope -> root.live_provider: normal configured path
+root.provider_scope -> root.demo_provider: explicit demo/dev choice
+root.live_provider -> api: HTTPS API request
+api -> guards: server-side authorization
+guards -> domain: authorized operation
+domain -> sqlite: command transaction
+sqlite -> read_model: committed projection
+read_model -> root.query: response and refresh
+root.query -> root.workspace: view state
+
+anchor: {
+  label: Source anchors
+  root_file: Admin/src/routes/__root.tsx
+  provider: Admin/src/admin/data/context.tsx
+  api: Admin/src/admin/data/nexi-api-provider.ts
+  server_authz: backend auth and permission guards
+}

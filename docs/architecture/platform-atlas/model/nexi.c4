@@ -1,0 +1,72 @@
+model {
+  customer = actor {
+    title "Customer"
+    summary "Uses the mobile-first Public trading and wallet application"
+  }
+
+  operator = actor {
+    title "Authorized operator"
+    summary "Uses Admin workspaces subject to backend permissions"
+  }
+
+  providers = system "Market providers" {
+    summary "External price and candle evidence; not financial-accounting authority"
+  }
+
+  nexi = system "NEXI platform" {
+    summary "Public, Admin, Backend policy and durable product state"
+
+    public = container "Public client" {
+      technology "Next.js 16 · React 19"
+      summary "Customer routes, query/session state, commands and market projections"
+      link ../../../../frontend/package.json
+      link ../../../../frontend/app/providers.tsx
+      link ../../../../frontend/app/hooks/useRealtimeMarket.ts
+    }
+
+    admin = container "Admin client" {
+      technology "TanStack Start · Router · React"
+      summary "Operator workspaces and API provider; UI visibility does not grant authority"
+      link ../../../../Admin/package.json
+      link ../../../../Admin/src/routes/__root.tsx
+      link ../../../../Admin/src/admin/data/nexi-api-provider.ts
+    }
+
+    api = container "Backend API and local async runtime" {
+      technology "NestJS 12 · Prisma 7"
+      summary "Authentication, permissions, product policy, commands, read models and in-process queue workers"
+      link ../../../../backend/src/app.module.ts
+      link ../../../../backend/src/jobs/local-async-runtime.service.ts
+      link ../../../../backend/src/financial/financial-operations.service.ts
+    }
+
+    sqlite = container "SQLite system of record" {
+      technology "SQLite · Prisma · better-sqlite3"
+      summary "Durable financial/product state plus outbox, inbox and recovery records"
+      link ../../../../backend/src/d1/d1-prisma.service.ts
+      link ../../../../backend/prisma/schema.d1.prisma
+      link ../../../../backend/src/jobs/local-durable-job.schema.sql
+    }
+
+    valkey = container "Aiven Valkey" {
+      technology "Redis protocol · BullMQ · Socket.IO Redis Streams adapter"
+      summary "Queue delivery and realtime distribution; not durable accounting truth"
+      link ../../../../backend/package.json
+    }
+  }
+
+  customer -> nexi.public "Uses product routes"
+  operator -> nexi.admin "Uses permission-scoped operations"
+  nexi.public -> nexi.api "HTTPS API and authenticated realtime"
+  nexi.admin -> nexi.api "HTTPS API and authenticated realtime"
+  nexi.api -> nexi.sqlite "Commands, read models and durable handoff"
+  nexi.api -> nexi.valkey "Queue transport and realtime distribution"
+  nexi.valkey -> nexi.api "Local worker delivery / stream adapter"
+  providers -> nexi.api "Provider observations"
+}
+views {
+  view platform of nexi {
+    include *
+    autoLayout TopBottom
+  }
+}

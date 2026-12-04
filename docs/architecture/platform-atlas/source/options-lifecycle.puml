@@ -1,0 +1,53 @@
+@startuml
+title Binary Options — configuration, entry, natural expiry, atomic settlement
+autonumber
+actor Operator
+actor Customer
+participant "Admin product route" as Admin
+participant "Public Options route" as Public
+participant "NestJS API + permission guards" as API
+participant "Binary / product services" as Domain
+participant "BinarySettlementScheduler\n10-second scan + Valkey lease" as Scheduler
+participant "Market quote resolver" as Market
+participant "Financial command gateway" as GW
+database "SQLite\nconfiguration · position · ledger" as DB
+participant "BullMQ/Valkey + Socket.IO" as Transport
+
+Operator -> Admin: Configure enabled pair/duration/payout/limits
+Admin -> API: Guarded configuration command
+API -> Domain: Authorize and validate terms
+Domain -> DB: Persist versioned configuration
+Customer -> Public: Load Options terms
+Public -> API: Read enabled terms
+API -> DB: Read configuration
+DB --> API: Terms and version
+API --> Public: Configured terms
+Customer -> Public: Submit position
+Public -> API: Entry command + idempotency key
+API -> Domain: Validate principal, limits, quote, version
+Domain -> Market: Resolve fresh entry quote
+Market --> Domain: Price, source, sequence, observed time
+Domain -> GW: Reserve stake + persist entry snapshot
+GW -> DB: Atomic account/ledger/position commit
+DB --> Public: Accepted position identity
+Scheduler -> DB: Find due positions
+Scheduler -> Market: Resolve valid expiry evidence
+alt Valid expiry evidence
+  Market --> Scheduler: Price, source, sequence, observed time
+  Scheduler -> Domain: Settle due position
+  Domain -> GW: Atomic terminal transition and ledger effect
+  GW -> DB: Persist result + postings + audit + outbox
+  DB --> Domain: Commit result
+  Domain -> Transport: Publish downstream update
+  Transport --> Admin: Operator projection
+  Transport --> Public: Customer projection
+else Evidence unavailable/stale
+  Market --> Scheduler: No acceptable quote
+  Scheduler -> Domain: Preserve retryable delay state
+  Domain -> DB: Mark delayed/retry metadata
+end
+note over Customer,Public
+  Owner-approved customer exit is natural maturity redemption/settlement.
+  Public cancellation is not an available customer action.
+end note
+@enduml

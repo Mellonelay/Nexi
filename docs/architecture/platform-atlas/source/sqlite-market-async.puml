@@ -1,0 +1,129 @@
+@startuml
+title SQLite — market observations and durable asynchronous coordination
+hide methods
+skinparam linetype ortho
+
+entity "MarketPair" as Pair {
+  * id : String <<PK>>
+  --
+  symbol : String
+  status : MarketPairStatus
+}
+entity "MarketQuoteSnapshot" as Quote {
+  * id : String <<PK>>
+  --
+  pairId : String <<FK>>
+  symbol : String
+  provider : String
+  source : String
+  sequence : String
+  price : String
+  observedAt : DateTime
+  receivedAt : DateTime
+}
+entity "MarketQuoteLatest" as Latest {
+  * id : String <<PK>>
+  --
+  pairId : String <<unique, FK>>
+  symbol : String
+  provider : String
+  source : String
+  sequence : String
+  state : MarketQuoteState
+  observedAt : DateTime?
+}
+entity "MarketKline" as Kline {
+  * id : String <<PK>>
+  --
+  pairId : String <<FK>>
+  symbol : String
+  interval : String
+  openTime : DateTime
+  closeTime : DateTime?
+  provider : String
+  source : String
+  observedAt : DateTime
+}
+
+entity "EventOutbox" as Outbox {
+  * id : String <<PK>>
+  --
+  idempotencyKey : String <<unique>>
+  aggregateType : String
+  aggregateId : String
+  eventType : String
+  correlationId : String?
+  state : OutboxDeliveryState
+  attempts : Int
+  availableAt : DateTime
+}
+entity "EventInbox" as Inbox {
+  * messageId : String <<PK>>
+  --
+  queue : String
+  idempotencyKey : String
+  correlationId : String
+  state : String
+  receivedAt : DateTime
+  processedAt : DateTime?
+}
+entity "LocalDurableJob" as Job {
+  * id : String <<PK>>
+  --
+  queue : String
+  logicalKey : String
+  state : String
+  attempts : Int
+  generation : Int
+  availableAt : Int
+  leaseUntil : Int?
+  completedAt : Int?
+}
+entity "LocalWorkflowInstance" as Workflow {
+  * id : String <<PK>>
+  --
+  workflow : String
+  entityId : String
+  status : String
+  phase : String
+  revision : Int
+  nextAt : Int
+  awaitedEvent : String?
+}
+entity "LocalWorkflowStep" as Step {
+  * instanceId : String <<PK, FK>>
+  * name : String <<PK>>
+  --
+  commandKey : String
+  result : String
+  completedAt : Int
+}
+entity "LocalWorkflowEvent" as WorkflowEvent {
+  * instanceId : String <<PK, FK>>
+  * eventKey : String <<PK>>
+  --
+  eventType : String
+  payload : String
+  receivedAt : Int
+  consumedAt : Int?
+}
+
+Pair ||--o{ Quote : declared relation
+Pair ||--o| Latest : declared relation
+Pair ||--o{ Kline : declared relation
+Workflow ||--o{ Step : declared FK
+Workflow ||--o{ WorkflowEvent : declared FK
+
+note bottom of Outbox
+  EventOutbox, EventInbox and LocalDurableJob are separate SQLite table groups.
+  The BullMQ queue/worker, Valkey and Socket.IO are external to this schema.
+end note
+note bottom of Job
+  LocalDurableJobReplayHistory is omitted to keep this view legible.
+  Source SQL also includes CHECK, UNIQUE, index and replay constraints.
+end note
+note bottom of Quote
+  Prisma schema and the two backend/src/jobs SQL files define the selected shapes.
+  Dotted/application correlation is intentionally omitted from FK edges.
+end note
+@enduml

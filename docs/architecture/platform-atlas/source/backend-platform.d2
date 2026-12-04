@@ -1,0 +1,43 @@
+direction: down
+clients: Public and Admin clients
+http: {
+  label: NestJS request boundary
+  controller: Controllers and DTOs
+  authz: Session, role and permission guards
+}
+domain: {
+  label: Feature modules (29 direct feature imports in AppModule)
+  orchestration: FinancialOperationsService\nquotes · scope · idempotency
+  products: Wallet · Spot/Margin · Binary\nMining · Loans · deposits · withdrawals
+  admin: Admin operations and configuration
+  market: Provider normalization and read models
+}
+gateway: Financial command gateway\nSQLite transaction owner
+sqlite: SQLite via Prisma 7 + better-sqlite3\nWAL · FULL sync · FK enforcement
+outbox: EventOutbox and local recovery rows\nSQLite records, not a service
+dispatcher: Outbox dispatcher and local async runtime\nconstructed in NestJS process
+bullmq: BullMQ delivery
+valkey: Aiven Valkey
+socket: Socket.IO gateways\nscoped projections
+providers: External market providers
+
+clients -> http.controller: HTTPS API
+clients -> socket: authenticated WebSocket
+http.controller -> http.authz: authenticated operation
+http.authz -> domain.orchestration: authorized request
+http.authz -> domain.products: guarded product command
+http.authz -> domain.admin: permission-guarded command
+domain.orchestration -> domain.market: quote/rate evidence
+domain.products -> gateway: financial command
+domain.admin -> gateway: guarded financial/admin command
+gateway -> sqlite: atomic commit
+sqlite -> outbox: committed event intent
+outbox -> dispatcher: claim and dispatch
+dispatcher -> bullmq: enqueue
+bullmq -> valkey: queue transport
+valkey -> dispatcher: worker delivery in NestJS process
+domain.market <- providers: provider observations
+domain.products -> socket: state projection
+socket -> valkey: Socket.IO Redis Streams adapter
+valkey -> socket: cross-instance adapter delivery
+socket -> clients: scoped realtime delivery

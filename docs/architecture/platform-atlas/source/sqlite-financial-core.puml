@@ -1,0 +1,150 @@
+@startuml
+title SQLite — selected financial authority records and explicit relations
+hide methods
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #40566B
+  ArrowColor #40566B
+}
+
+entity "User" as User {
+  * id : String <<PK>>
+}
+
+entity "LedgerAccount" as LedgerAccount {
+  * id : String <<PK>>
+  --
+  userId : String <<FK>>
+  scope : LedgerAccountScope
+  asset : String
+  available : String
+  locked : String
+}
+
+entity "LedgerPosting" as LedgerPosting {
+  * id : String <<PK>>
+  --
+  accountId : String <<FK>>
+  amount : String
+  kind : LedgerPostingKind
+  availableDelta : String
+  lockedDelta : String
+  idempotencyKey : String
+  correlationId : String
+}
+
+entity "Activity" as Activity {
+  * id : String <<PK>>
+  --
+  userId : String <<FK>>
+  referenceType : String
+  referenceId : String
+  ledgerCorrelationId : String
+  ledgerPostingId : String?
+  idempotencyKey : String
+}
+
+entity "Gate2ConversionQuote" as ConvertQuote {
+  * id : String <<PK>>
+  --
+  userId : String <<FK>>
+  fromAsset : String
+  toAsset : String
+  inputAmount : String
+  rate : String
+  outputAmount : String
+  state : Gate2ConversionQuoteState
+  quoteKey : String <<unique>>
+  acceptanceKey : String? <<unique>>
+  expiresAt : DateTime
+}
+
+entity "Gate2BinaryPosition" as Binary {
+  * id : String <<PK>>
+  --
+  userId : String <<FK>>
+  pair : String
+  stake : String
+  durationSeconds : Int
+  expiresAt : DateTime
+  state : Gate2BinaryState
+  entryQuoteId : String
+  expiryQuoteId : String?
+  idempotencyKey : String
+  correlationId : String
+}
+
+entity "Gate2SpotOrder" as SpotOrder {
+  * id : String <<PK>>
+  --
+  userId : String <<FK>>
+  pair : String
+  side : OrderSide
+  type : Gate2SpotOrderType
+  status : Gate2SpotOrderStatus
+  amount : String
+  reserveAsset : String
+  reservedAmount : String
+  idempotencyKey : String
+}
+
+entity "Gate2Withdrawal" as Withdrawal {
+  * id : String <<PK>>
+  --
+  userId : String <<FK>>
+  asset : String
+  amount : String
+  reservedAmount : String
+  state : Gate2WithdrawalState
+  requestKey : String <<unique>>
+  reserveKey : String <<unique>>
+  txHash : String?
+}
+
+entity "Gate2InternalTransfer" as Transfer {
+  * id : String <<PK>>
+  --
+  fromUserId : String <<FK>>
+  toUserId : String <<FK>>
+  asset : String
+  amount : String
+  idempotencyKey : String <<unique>>
+  debitPostingId : String
+  creditPostingId : String
+}
+
+entity "Gate2OperationAudit" as Audit {
+  * id : String <<PK>>
+  --
+  userId : String <<FK>>
+  operationType : String
+  operationId : String
+  eventType : String
+  idempotencyKey : String
+}
+
+User ||--o{ LedgerAccount : declared relation
+LedgerAccount ||--o{ LedgerPosting : declared relation
+User ||--o{ Activity : declared relation
+User ||--o{ ConvertQuote : declared relation
+User ||--o{ Binary : declared relation
+User ||--o{ SpotOrder : declared relation
+User ||--o{ Withdrawal : declared relation
+User ||--o{ Transfer : from-user relation
+User ||--o{ Transfer : to-user relation
+User ||--o{ Audit : declared relation
+
+note bottom of Activity
+  ledgerCorrelationId and ledgerPostingId are scalar lineage fields;
+  they are not shown as foreign-key relations unless schema declares one.
+end note
+note bottom of Binary
+  entryQuoteId/expiryQuoteId capture market evidence identifiers;
+  they are not relationships to an internal quote table here.
+end note
+note bottom of Audit
+  This is a selected ER view, not every model in schema.d1.prisma.
+  Verify live constraints from the migration applied to the target DB.
+end note
+@enduml
