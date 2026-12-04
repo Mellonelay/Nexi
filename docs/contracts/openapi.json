@@ -12112,35 +12112,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/Gate2TransferDto"
-                  },
-                  {
-                    "oneOf": [
-                      {
-                        "required": [
-                          "toUserId"
-                        ],
-                        "not": {
-                          "required": [
-                            "toUserCode"
-                          ]
-                        }
-                      },
-                      {
-                        "required": [
-                          "toUserCode"
-                        ],
-                        "not": {
-                          "required": [
-                            "toUserId"
-                          ]
-                        }
-                      }
-                    ]
-                  }
-                ]
+                "$ref": "#/components/schemas/Gate2TransferDto"
               }
             }
           }
@@ -17559,37 +17531,69 @@
         ]
       },
       "Gate2TransferDto": {
-        "type": "object",
-        "properties": {
-          "toUserId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "toUserId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "asset": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 32
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
+              },
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 8,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "toUserId",
+              "asset",
+              "amount",
+              "idempotencyKey"
+            ],
+            "additionalProperties": false
           },
-          "toUserCode": {
-            "type": "integer",
-            "minimum": 100000,
-            "maximum": 999999
-          },
-          "asset": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 32
-          },
-          "amount": {
-            "type": "string",
-            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "minLength": 8,
-            "maxLength": 160
+          {
+            "type": "object",
+            "properties": {
+              "toUserCode": {
+                "type": "integer",
+                "minimum": 100000,
+                "maximum": 999999
+              },
+              "asset": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 32
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
+              },
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 8,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "toUserCode",
+              "asset",
+              "amount",
+              "idempotencyKey"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "asset",
-          "amount",
-          "idempotencyKey"
         ]
       },
       "Gate2ConversionQuoteDto": {

@@ -952,26 +952,29 @@ export type WalletAccountTransferDto = {
 };
 
 export type Gate2TransferDto = {
+    toUserId: string;
     asset: string;
     amount: string;
     idempotencyKey: string;
-} & (
-    | { toUserId: string; toUserCode?: never }
-    | { toUserCode: number; toUserId?: never }
-);
+} | {
+    toUserCode: number;
+    asset: string;
+    amount: string;
+    idempotencyKey: string;
+};
 
 export type Gate2ConversionQuoteDto = {
-    accountScope?: 'MAIN' | 'SPOT';
     fromAsset: string;
     toAsset: string;
     amount: string;
     quoteKey: string;
+    accountScope?: 'MAIN' | 'SPOT';
 };
 
 export type Gate2ConversionAcceptDto = {
-    accountScope?: 'MAIN' | 'SPOT';
     quoteId: string;
     acceptanceKey: string;
+    accountScope?: 'MAIN' | 'SPOT';
 };
 
 export type DepositProofIntentDto = {
@@ -5484,6 +5487,9 @@ export type AdminControllerGetMiningSubscriptionsData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Return only this customer's subscriptions when supplied.
+         */
         userId?: string;
     };
     url: '/admin/mining/subscriptions';
@@ -6011,8 +6017,30 @@ export type FinancialOperationsControllerRequestWithdrawalData = {
 };
 
 export type FinancialOperationsControllerRequestWithdrawalResponses = {
+    /**
+     * Withdrawal request and replay status. The non-live provider flag is always false.
+     */
     201: {
-        [key: string]: unknown;
+        withdrawal: {
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            address: string;
+            amount: string;
+            fee: string;
+            reservedAmount: string;
+            state: 'PENDING_REVIEW' | 'ADDITIONAL_REVIEW' | 'REJECTED' | 'APPROVED' | 'SETTLED' | 'FAILED';
+            requestKey: string;
+            reserveKey: string;
+            reviewReason: string | null;
+            txHash: string | null;
+            providerState: string | null;
+            createdAt: string;
+            updatedAt: string;
+        };
+        replayed: boolean;
+        providerLive: false;
     };
 };
 
@@ -6096,8 +6124,27 @@ export type FinancialOperationsControllerTransferData = {
 };
 
 export type FinancialOperationsControllerTransferResponses = {
+    /**
+     * Internal transfer receipt. Exact idempotent replays omit the optional postings object.
+     */
     201: {
-        [key: string]: unknown;
+        transfer: {
+            id: string;
+            fromUserId: string;
+            toUserId: string;
+            asset: string;
+            amount: string;
+            idempotencyKey: string;
+            debitPostingId: string;
+            creditPostingId: string;
+            createdAt: string;
+        };
+        postings?: {
+            debitPostingId: string;
+            creditPostingId: string;
+            replayed: boolean;
+        };
+        replayed: boolean;
     };
 };
 
@@ -6140,7 +6187,6 @@ export type FinancialOperationsControllerQuoteResponses = {
         quote: {
             id: string;
             userId: string;
-            accountScope: 'MAIN' | 'SPOT';
             fromAsset: string;
             toAsset: string;
             inputAmount: string;
@@ -6157,6 +6203,7 @@ export type FinancialOperationsControllerQuoteResponses = {
             conversionRef: string | null;
             createdAt: string;
             updatedAt: string;
+            accountScope: 'MAIN' | 'SPOT';
         };
         replayed: boolean;
     };
@@ -6190,7 +6237,6 @@ export type FinancialOperationsControllerAcceptResponses = {
         quote: {
             id: string;
             userId: string;
-            accountScope: 'MAIN' | 'SPOT';
             fromAsset: string;
             toAsset: string;
             inputAmount: string;
@@ -6207,6 +6253,7 @@ export type FinancialOperationsControllerAcceptResponses = {
             conversionRef: string | null;
             createdAt: string;
             updatedAt: string;
+            accountScope: 'MAIN' | 'SPOT';
         };
         replayed: boolean;
     };
@@ -6314,9 +6361,28 @@ export type FinancialOperationsControllerSubmitDepositClaimResponses = {
      */
     201: {
         depositRequestId: string;
-        status: string;
+        status: 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'CREDITED' | 'FAILED';
         claim: {
-            [key: string]: unknown;
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            depositAddressId: string | null;
+            destinationAddressSnapshot: string;
+            claimedAmount: string;
+            proofObjectKey: string;
+            proofContentType: string | null;
+            proofByteSize: number | null;
+            txHash: string | null;
+            state: 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'CREDITED' | 'FAILED';
+            idempotencyKey: string;
+            submittedAt: string;
+            reviewedAt: string | null;
+            reviewedBy: string | null;
+            reviewReason: string | null;
+            creditedLedgerPostingId: string | null;
+            linkedObservedDepositId: string | null;
+            replayed: boolean;
         };
         replayed: boolean;
     };

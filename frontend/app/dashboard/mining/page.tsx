@@ -201,17 +201,30 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
   const active = position.status === 'ACTIVE';
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [unknown, setUnknown] = useState<{ key: string; operation: 'redeem' | 'cancel' | null } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const maturityAt = Date.parse(String(position.endDate ?? ''));
+  const isMatured = Number.isFinite(maturityAt) && maturityAt <= now;
+  const [unknown, setUnknown] = useState<{ key: string; operation: 'redeem' | null } | null>(null);
   const original = useRef<PendingIntentKey | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const restore = () => {
       const principal = sessionPrincipalId();
       const saved = principal ? readPendingEconomicIntent(kind, principal) : null;
       original.current = saved?.intent ?? null;
-      const operation = saved?.context.subscriptionId === subscriptionId
-        && (saved.context.operation === 'redeem' || saved.context.operation === 'cancel')
-        ? saved.context.operation : null;
+      if (saved?.context.subscriptionId === subscriptionId && saved.context.operation === 'cancel') {
+        const cleared = clearPendingEconomicIntent(kind, principal!, saved.intent.key);
+        original.current = cleared ? null : saved.intent;
+        setUnknown(cleared ? null : { key: saved.intent.key, operation: null });
+        if (cleared) setError('Mining cancellation is unavailable. Your principal remains locked until maturity.');
+        return;
+      }
+      const operation = saved?.context.subscriptionId === subscriptionId && saved.context.operation === 'redeem' ? 'redeem' : null;
       setUnknown(saved ? { key: saved.intent.key, operation } : null);
     };
     restore();
@@ -219,7 +232,7 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
     return () => window.removeEventListener('nexi:wallet-session', restore);
   }, [kind, subscriptionId]);
 
-  const recheck = async (key: string, operation: 'redeem' | 'cancel' | null) => {
+  const recheck = async (key: string, operation: 'redeem' | null) => {
     const operationGeneration = sessionGeneration;
     if (operationGeneration !== getSessionGeneration()) return;
     const principal = sessionPrincipalId();
@@ -238,7 +251,7 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
       });
       if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== principal || original.current?.key !== key) return;
-      const expected = operation === 'redeem' ? 'COMPLETED' : 'CANCELLED';
+      const expected = 'COMPLETED';
       const confirmed = Array.isArray(result.data?.activities) && result.data.activities.some((item) => {
         let details: unknown = item.details;
         try { if (typeof details === 'string') details = JSON.parse(details); } catch { return false; }
@@ -268,30 +281,31 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
     }
   };
 
-  const act = async (operation: 'redeem' | 'cancel') => {
+  const act = async () => {
     const operationGeneration = sessionGeneration;
     if (operationGeneration !== getSessionGeneration()) return;
     const principal = sessionPrincipalId();
     if (!principal || busy || unknown) return;
+    const operation = 'redeem' as const;
     const intent = getIntentKey(null, JSON.stringify([principal, subscriptionId, operation]), 'mining:action');
     if (!persistPendingEconomicIntent(kind, { principal, intent, context: { subscriptionId, operation } })) {
       const saved = readPendingEconomicIntent(kind, principal);
       original.current = saved?.intent ?? null;
       setUnknown(saved ? { key: saved.intent.key,
-        operation: saved.context.operation === 'redeem' || saved.context.operation === 'cancel' ? saved.context.operation : null
+        operation: saved.context.operation === 'redeem' ? 'redeem' : null
       } : { key: 'unresolved', operation: null });
       setError('A previous action may still be processing. Recheck its status before trying again.');
       return;
     }
     original.current = intent;
     setUnknown({ key: intent.key, operation });
-    setBusy(operation);
+    setBusy('redeem');
     setError('');
     try {
-      const response = await api.post<RecordValue>(`/mining/${operation}`, { subscriptionId, idempotencyKey: intent.key });
+      const response = await api.post<RecordValue>('/mining/redeem', { subscriptionId, idempotencyKey: intent.key });
       if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== principal) return;
-      if (String(response.data?.status) !== (operation === 'redeem' ? 'COMPLETED' : 'CANCELLED'))
+      if (String(response.data?.status) !== 'COMPLETED')
         setError('Your Mining action has a different status than expected. Check Mining History.');
       await recheck(intent.key, operation);
       if (operationGeneration !== getSessionGeneration()) return;
@@ -329,8 +343,7 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
         className="mt-2 block min-h-11 rounded-lg border border-amber-300/40 px-3 font-semibold">Check action status</button>
     </div>}
     {active && <div className="mt-3 flex flex-wrap gap-2">
-      <SecondaryButton onClick={() => void act('redeem')} disabled={!actionsEnabled || busy !== null || Boolean(unknown)}>{busy === 'redeem' ? 'Redeeming…' : 'Redeem'}</SecondaryButton>
-      <SecondaryButton onClick={() => void act('cancel')} disabled={!actionsEnabled || busy !== null || Boolean(unknown)}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel'}</SecondaryButton>
+      <SecondaryButton onClick={() => void act()} disabled={!actionsEnabled || !isMatured || busy !== null || Boolean(unknown)}>{busy === 'redeem' ? 'Redeeming…' : isMatured ? 'Redeem at maturity' : 'Locked until maturity'}</SecondaryButton>
     </div>}
   </div>;
 }
