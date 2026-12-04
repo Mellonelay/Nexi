@@ -23,13 +23,17 @@ Static relocation scan inspected 202 JS/TS/config files and five Python files: n
 - Corrected only the fixture, then reran four exact SQLite cases in `20261204T113903Z-9d67c3882df0`: 4/4, covering WIN/LOSS and replay, natural partial-provenance settlement, the research-control-version race, and rollback on an occupied outbox key. The exact same settlement command succeeds in that fixture after removing only the colliding row. Final application/test diff SHA-256 `bba77d0db41bb45f2dd111acb86a6612f4a9155ceab8b9c6efaad7d7dc3cca2f`; **53 distinct focused checks passed** across the retained scopes, not a full suite.
 - Isolated regression execution changes no product result. All 136 actual-release checkpoints still need the separate authenticated acceptance gate.
 
-## December 4 hosted gate follow-up
+## December 4 staging-candidate hosted verification
+
+[Source CI 47344691403](https://github.com/Mellonelay/Nexi/actions/runs/47344691403) and [CodeQL](https://github.com/Mellonelay/Nexi/actions/runs/47344691253) passed at `c3d39b86f148217f8a7a1119fa1b021c2f0599da`. Exact Backend evidence: 981 canonical tests plus 16 isolated Async tests, OpenAPI snapshot, generated consumer types and Postman contract subset. Admin and Public jobs passed. This establishes current relocated-suite execution for the configured selectors, not live wallet, browser or financial acceptance. [Staging release receipt](../tasks/evidence/NEXI_STAGING_RELEASE_20261204.md).
+
+## December 4 hosted gate follow-up (historical)
 
 [Source CI 47330837518](https://github.com/Mellonelay/Nexi/actions/runs/47330837518) on b6b0449 failed Backend and Admin; Frontend, CodeQL and React Doctor passed. Backend artifact 15839273350 and Admin TAP 15838243595 identified drift in regression fixtures and assertions. This follow-up changes test/evidence files only. It does not modify product source, dependency files, authorizations or financial behavior.
 
 - Regression expectations now preserve exact original Ledger replay terms and projection guards; mature Mining fixtures explicitly mature; Convert fixtures and metadata represent the current scoped quote and actual supported USDT pricing fallback; Options, market history and Admin reconnect checks exercise the current contracts. No guard or existing acceptance predicate was removed.
 - 201 distinct affected checks passed across retained local results: 90 in eight unaffected-by-retry Backend files, 76 in the final Gateway run, 34 in the Admin file and one targeted SQLite Mining fixture. Receipts: 20261204T122536Z-6c880d3f39d0 (initial split result), 20261204T122809Z-b363c7958a7e (Gateway intermediate result) and 20261204T122911Z-77129582d5c2 (Gateway 76/76). All 207 inventory hashes rechecked. The original failed CI remains failed; the follow-up requires its own hosted verdict.
-- Deployment gate: hold staging until the follow-up source gate completes with actual Backend, Admin and Public jobs. Then separately approve staging preflight and authenticated product acceptance. Start with Admin Binary → Public Options → genuine expiry with the same original position and durable readbacks. Do not replay archived financial actions or promote any of the 136 product results from CI.
+- At this earlier checkpoint, staging was held pending the source gate. The later exact hosted run passed and the coordinated staging release was activated. Authenticated product acceptance remains separate. Start with Admin Binary → Public Options → genuine expiry with the same original position and durable readbacks. Do not replay archived financial actions or promote any of the 136 product results from CI.
 
 ## Receipt reuse — December 1 onward
 

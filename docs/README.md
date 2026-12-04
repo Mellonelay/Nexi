@@ -5,10 +5,10 @@ This page is the **only maintained documentation index**. It does not supersede 
 | Purpose | Maintained owner |
 |---|---|
 | Engineering constraints and approved boundaries | [Repository AGENTS](../AGENTS.md) and relevant Backend/Public/Admin AGENTS.md |
-| Current source, Git, deployment and verification status | [NEXI_CURRENT_STATE.md](../NEXI_CURRENT_STATE.md) |
+| Current source, Git, deployment and verification status | [NEXI_CURRENT_STATE.md](../NEXI_CURRENT_STATE.md) and [latest staging receipt](../tasks/evidence/NEXI_STAGING_RELEASE_20261204.md) |
 | Active engineering plan and tasks | [tasks/plan.md](../tasks/plan.md), [tasks/todo.md](../tasks/todo.md), [P1–P7 source frontier](../tasks/evidence/nexi-p1-p7-source-frontier-20261202.json) |
 | Revision-specific evidence reuse | [Existing proof index](../tasks/evidence/NEXI_PROOF_REUSE_RECEIPT_INDEX_20261116.json); immutable receipts under tasks/evidence; prior methodology in the [proof register](../tasks/evidence/archive/source-board-before-20261115/NEXI_PROOF_REUSE_REGISTER.md) |
-| Application test catalog and coordinated relocation | [Central tests index](../tests/README.md) and [per-file inventory](../tests/inventory.json); physical centralization and exclusive native config selection implemented; runtime discovery parity deferred; framework-native exceptions indexed. |
+| Application test catalog and coordinated relocation | [Central tests index](../tests/README.md) and [per-file inventory](../tests/inventory.json); physical centralization, framework-native exceptions and actual post-relocation hosted execution are recorded. |
 | Three-surface source architecture and ownership | [System architecture](architecture/NEXI_SYSTEM_ARCHITECTURE.md) |
 | Financial security and accounting invariants | [Financial integrity](security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md) |
 | Product behavior, implementation matrix and 18 journeys | [Product operating model and correctness matrix](architecture/NEXI_PRODUCT_OPERATING_MODEL.md#nexi-product-implementation-and-correctness-matrix) |
@@ -30,7 +30,7 @@ This page is the **only maintained documentation index**. It does not supersede 
 **Hygiene rule:** update these existing owners **in place**. Never append dated “CURRENT” headers or make a new handover authority for every session. A new ADR is warranted only for a genuinely new owner-approved architectural decision; new evidence receipts should be scoped and immutable. Always distinguish implemented source, passing tests, deployed artifacts and real customer acceptance.
 
 ### Candidate traceability (2026-12-02)
-The combined acceptance record retains original criteria and historical proof fields. Current owner paths and candidate-specific dispositions are separate from historical source-line locators and release statuses. The API map now joins all 280 checked-in operations; historical caller categories are not a fresh exhaustive audit.
+The combined acceptance record retains original criteria and historical proof fields. Current owner paths and candidate-specific dispositions are separate from historical source-line locators and release statuses. The API map joins all 279 current checked-in operations after Public Mining cancellation was removed; historical caller categories are not a fresh exhaustive audit.
 
 ## Repository organization
 
