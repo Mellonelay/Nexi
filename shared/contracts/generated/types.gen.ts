@@ -934,47 +934,43 @@ export type AssignVipDto = {
 
 export type Gate2WithdrawalDto = {
     reviewedFee: string;
+    amount: string;
     asset: string;
     network: string;
     address: string;
-    amount: string;
     idempotencyKey: string;
     securityPassword: string;
     mfaToken?: string;
 };
 
 export type WalletAccountTransferDto = {
+    amount: string;
     sourceScope: string;
     destinationScope: string;
     asset: string;
-    amount: string;
     idempotencyKey: string;
 };
 
 export type Gate2TransferDto = {
-    toUserId: string;
-    asset: string;
     amount: string;
-    idempotencyKey: string;
-} | {
-    toUserCode: number;
+    toUserId?: string;
+    toUserCode?: number;
     asset: string;
-    amount: string;
     idempotencyKey: string;
 };
 
 export type Gate2ConversionQuoteDto = {
+    amount: string;
+    accountScope?: 'MAIN' | 'SPOT';
     fromAsset: string;
     toAsset: string;
-    amount: string;
     quoteKey: string;
-    accountScope?: 'MAIN' | 'SPOT';
 };
 
 export type Gate2ConversionAcceptDto = {
+    accountScope?: 'MAIN' | 'SPOT';
     quoteId: string;
     acceptanceKey: string;
-    accountScope?: 'MAIN' | 'SPOT';
 };
 
 export type DepositProofIntentDto = {
@@ -987,10 +983,10 @@ export type DepositProofAuthorizationDto = {
 };
 
 export type DepositClaimDto = {
+    claimedAmount: string;
     asset: string;
     network: string;
     depositAddressId: string;
-    claimedAmount: string;
     proofObjectKey: string;
     txHash?: string;
     idempotencyKey: string;
@@ -3556,21 +3552,6 @@ export type MiningControllerRedeemResponses = {
 
 export type MiningControllerRedeemResponse = MiningControllerRedeemResponses[keyof MiningControllerRedeemResponses];
 
-export type MiningControllerCancelData = {
-    body: MiningSubscriptionActionDto;
-    path?: never;
-    query?: never;
-    url: '/mining/cancel';
-};
-
-export type MiningControllerCancelResponses = {
-    201: {
-        [key: string]: unknown;
-    };
-};
-
-export type MiningControllerCancelResponse = MiningControllerCancelResponses[keyof MiningControllerCancelResponses];
-
 export type MiningControllerCreatePlanData = {
     body: CreateMiningPlanRequestDto;
     path?: never;
@@ -3755,8 +3736,13 @@ export type KycControllerSubmitKycData = {
 };
 
 export type KycControllerSubmitKycResponses = {
+    /**
+     * Public KYC lifecycle status only; no identity evidence or document locators.
+     */
     201: {
-        [key: string]: unknown;
+        status: string;
+        submittedAt: string | null;
+        updatedAt: string | null;
     };
 };
 
@@ -6117,7 +6103,7 @@ export type FinancialOperationsControllerTransfersResponses = {
 export type FinancialOperationsControllerTransfersResponse = FinancialOperationsControllerTransfersResponses[keyof FinancialOperationsControllerTransfersResponses];
 
 export type FinancialOperationsControllerTransferData = {
-    body: Gate2TransferDto;
+    body: Gate2TransferDto & unknown;
     path?: never;
     query?: never;
     url: '/financial/transfers';
@@ -6187,6 +6173,7 @@ export type FinancialOperationsControllerQuoteResponses = {
         quote: {
             id: string;
             userId: string;
+            accountScope: 'MAIN' | 'SPOT';
             fromAsset: string;
             toAsset: string;
             inputAmount: string;
@@ -6203,7 +6190,6 @@ export type FinancialOperationsControllerQuoteResponses = {
             conversionRef: string | null;
             createdAt: string;
             updatedAt: string;
-            accountScope: 'MAIN' | 'SPOT';
         };
         replayed: boolean;
     };
@@ -6237,6 +6223,7 @@ export type FinancialOperationsControllerAcceptResponses = {
         quote: {
             id: string;
             userId: string;
+            accountScope: 'MAIN' | 'SPOT';
             fromAsset: string;
             toAsset: string;
             inputAmount: string;
@@ -6253,7 +6240,6 @@ export type FinancialOperationsControllerAcceptResponses = {
             conversionRef: string | null;
             createdAt: string;
             updatedAt: string;
-            accountScope: 'MAIN' | 'SPOT';
         };
         replayed: boolean;
     };

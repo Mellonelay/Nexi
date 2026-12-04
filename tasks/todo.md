@@ -4,7 +4,7 @@
 
 **Source publication checkpoint:** This Git revision integrates the reviewed VM changes on top of upstream `1ddda8a` (which changed only `index.popsql`). The focused local verification passed 53 checks. This closes publication of this source slice, not a full-suite, release, or product-acceptance claim. Staging activation, live SQLite changes, and authenticated journeys remain separate.
 
-- **Convert:** Funding/Spot only; all supported cryptocurrencies plus USDT; direct quote-backed pairs include BTC↔ETH↔SOL. Account scope remains bound to quote/accept.
+- **Convert:** Funding/Spot only; all supported cryptocurrencies plus USDT; one customer conversion between BTC/ETH/SOL when configured or quote-backed (a two-leg USDT pricing fallback does not post an intermediate USDT movement). Account scope remains bound to quote/accept.
 - **Mining:** Public cancellation is removed; redemption is maturity-only per owner direction. Accrual, entitlement and complete maturity readback remain unverified.
 - **Contracts/dependencies:** Deposit/Withdrawal/Transfer response schemas are corrected in controller/OpenAPI; Hey API 0.99.0 regenerated the checked-in OpenAPI in isolation; both tracked outputs were byte-identical. R07 remains unresolved and is deferred per owner direction; do not force major overrides.
 - **Organization:** P7 source organization is complete. Ten retired scripts, Admin documentation relocation and centralized test sources are recorded in the plan/frontier evidence. The generic root/ignored audit placeholder names no concrete target and is not actionable source cleanup.

@@ -9459,7 +9459,7 @@
       "proposed_path": "tests/integration/backend/jobs/workflow-commands.integration.ts",
       "owner": "backend",
       "lane": "jest-async",
-      "sha256": "993af780a8d8ba30ee35ea000cb6c493cc4677eee1d6e0e96214e7a408403126",
+      "sha256": "2cff76504e39930db3871258a513d8fdb3d41a057b1618b6910f7dff7d93ab15",
       "literal_case_names": [
         "resolves real Nest providers against the disposable local SQLite file",
         "settles a withdrawal exactly once through the real financial service and Ledger gateway",
@@ -9652,7 +9652,7 @@
       "pre_relocation_sha256": "da2f357b7c92cf7a7916f5a6bbe6d4e5f9c2dc956467deaab494bf7911ebc8b1",
       "previous_proof_disposition": "NO_MATCH_IN_SELECTED_RECEIPTS",
       "continuation_after_1654e9a": {
-        "current_sha256": "993af780a8d8ba30ee35ea000cb6c493cc4677eee1d6e0e96214e7a408403126",
+        "current_sha256": "2cff76504e39930db3871258a513d8fdb3d41a057b1618b6910f7dff7d93ab15",
         "test_source_changed": false,
         "new_literal_dependency_hits": [
           "backend/src/communications/admin-operator-alerts.service.ts",
@@ -11040,7 +11040,7 @@
       "proposed_path": "tests/backend/mining/mining.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "b56f36d58513459381d2e27180fc542f1a290cbbfdf30e7ea89732b676d5ad09",
+      "sha256": "424fcb23baf56a15b12ae86b0640026f861acf1bb1e56de01d98c1210a3efde7",
       "literal_case_names": [
         "routes exact Decimal principal and idempotency through D1",
         "replays an accepted mining subscription after Admin changes its plan without quoting new terms",
@@ -11048,7 +11048,7 @@
         "returns an already committed mining reward without waiting for optional Redis delivery",
         "does not republish a replayed mining reward",
         "uses the D1 scheduler query and D1 admin listing",
-        "rejects customer cancellation without releasing any locked principal"
+        "rejects customer redemption before maturity without releasing locked principal"
       ],
       "direct_literal_dependencies": [
         "backend/src/mining/mining.service.ts",
@@ -13110,7 +13110,7 @@
       "proposed_path": "tests/backend/scripts/test_nexi_sqlite_release_migrate.py",
       "owner": "backend",
       "lane": "python",
-      "sha256": "17023f0f8539a39c993693ecd98b981e5663fb6ab4a7b63ed99c3654ab62f862",
+      "sha256": "873c789d9c907233650564c9c9a181ab99278302f72006db2525e7e351c11465",
       "literal_case_names": [],
       "direct_literal_dependencies": [
         "backend/scripts/nexi_sqlite_release_migrate.py"
@@ -13135,10 +13135,10 @@
       "migration_state": "PHYSICALLY_RELOCATED_SOURCE_ONLY",
       "relocation_disposition": "PROPOSED_MOVE_AFTER_SINGLE_WRITER_COORDINATION",
       "previous_path": "backend/test/scripts/test_nexi_sqlite_release_migrate.py",
-      "pre_relocation_sha256": "17023f0f8539a39c993693ecd98b981e5663fb6ab4a7b63ed99c3654ab62f862",
+      "pre_relocation_sha256": "873c789d9c907233650564c9c9a181ab99278302f72006db2525e7e351c11465",
       "previous_proof_disposition": "NO_MATCH_IN_SELECTED_RECEIPTS",
       "continuation_after_1654e9a": {
-        "current_sha256": "17023f0f8539a39c993693ecd98b981e5663fb6ab4a7b63ed99c3654ab62f862",
+        "current_sha256": "873c789d9c907233650564c9c9a181ab99278302f72006db2525e7e351c11465",
         "test_source_changed": false,
         "new_literal_dependency_hits": [],
         "status": "INHERITED_PROOF_DISPOSITION",
@@ -18445,7 +18445,7 @@
       },
       {
         "path": "tests/integration/backend/jobs/workflow-commands.integration.ts",
-        "current_sha256": "993af780a8d8ba30ee35ea000cb6c493cc4677eee1d6e0e96214e7a408403126",
+        "current_sha256": "2cff76504e39930db3871258a513d8fdb3d41a057b1618b6910f7dff7d93ab15",
         "source_hash_changed": false,
         "affected_source_paths": [
           "backend/src/communications/admin-operator-alerts.service.ts",
@@ -21020,7 +21020,7 @@
       {
         "path": "tests/integration/backend/jobs/workflow-commands.integration.ts",
         "lane": "jest-async",
-        "sha256": "993af780a8d8ba30ee35ea000cb6c493cc4677eee1d6e0e96214e7a408403126",
+        "sha256": "2cff76504e39930db3871258a513d8fdb3d41a057b1618b6910f7dff7d93ab15",
         "source_changed_from_integrated_head": false,
         "sha_changed_from_previous_entry": false,
         "changed_literal_dependencies": [
@@ -21716,7 +21716,7 @@
       {
         "path": "tests/backend/scripts/test_nexi_sqlite_release_migrate.py",
         "lane": "python",
-        "sha256": "17023f0f8539a39c993693ecd98b981e5663fb6ab4a7b63ed99c3654ab62f862",
+        "sha256": "873c789d9c907233650564c9c9a181ab99278302f72006db2525e7e351c11465",
         "source_changed_from_integrated_head": false,
         "sha_changed_from_previous_entry": false,
         "changed_literal_dependencies": [],
@@ -22746,8 +22746,8 @@
       "mining_regression_source": {
         "path": "tests/backend/mining/mining.service.spec.ts",
         "previous_sha256": "2abc9f6bf71ea0c15afda865880e1cb56b05d7a1d450e75911e39411caa6c249",
-        "current_sha256": "b56f36d58513459381d2e27180fc542f1a290cbbfdf30e7ea89732b676d5ad09",
-        "new_unevaluated_case": "rejects customer cancellation without releasing any locked principal",
+        "current_sha256": "424fcb23baf56a15b12ae86b0640026f861acf1bb1e56de01d98c1210a3efde7",
+        "new_unevaluated_case": "rejects customer redemption before maturity without releasing locked principal",
         "application_tests": "NOT_EXECUTED"
       },
       "notification_consumer": {

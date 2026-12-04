@@ -210,13 +210,6 @@ export class MiningService {
     return result;
   }
 
-  async cancel(_userId: string, _subscriptionId: string, _idempotencyKey?: string) {
-    // A customer cannot release a locked mining principal before maturity.
-    // Preserve the API response boundary for older clients but refuse a new
-    // economic cancellation; maturity redemption remains the approved route.
-    throw new BadRequestException('Mining cancellation is unavailable; redeem at maturity');
-  }
-
   async getUserSubscriptions(userId: string) { return this.d1.listMiningSubscriptions(userId); }
 
   async getAllSubscriptions() {

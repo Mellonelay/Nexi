@@ -42,6 +42,18 @@ export class KycController {
 
   @ApiBearerAuth()
   @Post('submit')
+  @ApiCreatedResponse({
+    description: 'Public KYC lifecycle status only; no identity evidence or document locators.',
+    schema: {
+      type: 'object',
+      required: ['status', 'submittedAt', 'updatedAt'],
+      properties: {
+        status: { type: 'string' },
+        submittedAt: { type: 'string', format: 'date-time', nullable: true },
+        updatedAt: { type: 'string', format: 'date-time', nullable: true },
+      },
+    },
+  })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface('PUBLIC')
   async submitKyc(

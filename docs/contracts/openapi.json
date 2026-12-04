@@ -5878,42 +5878,6 @@
         ]
       }
     },
-    "/mining/cancel": {
-      "post": {
-        "operationId": "MiningController_cancel",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MiningSubscriptionActionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Mining"
-        ]
-      }
-    },
     "/mining/admin/plan": {
       "post": {
         "operationId": "MiningController_createPlan",
@@ -6313,11 +6277,31 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Public KYC lifecycle status only; no identity evidence or document locators.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "submittedAt",
+                    "updatedAt"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "submittedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    }
+                  }
                 }
               }
             }
@@ -12112,7 +12096,35 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Gate2TransferDto"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Gate2TransferDto"
+                  },
+                  {
+                    "oneOf": [
+                      {
+                        "required": [
+                          "toUserId"
+                        ],
+                        "not": {
+                          "required": [
+                            "toUserCode"
+                          ]
+                        }
+                      },
+                      {
+                        "required": [
+                          "toUserCode"
+                        ],
+                        "not": {
+                          "required": [
+                            "toUserId"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -12361,6 +12373,13 @@
                         "userId": {
                           "type": "string"
                         },
+                        "accountScope": {
+                          "type": "string",
+                          "enum": [
+                            "MAIN",
+                            "SPOT"
+                          ]
+                        },
                         "fromAsset": {
                           "type": "string"
                         },
@@ -12417,13 +12436,6 @@
                         },
                         "updatedAt": {
                           "type": "string"
-                        },
-                        "accountScope": {
-                          "type": "string",
-                          "enum": [
-                            "MAIN",
-                            "SPOT"
-                          ]
                         }
                       }
                     },
@@ -12502,6 +12514,13 @@
                         "userId": {
                           "type": "string"
                         },
+                        "accountScope": {
+                          "type": "string",
+                          "enum": [
+                            "MAIN",
+                            "SPOT"
+                          ]
+                        },
                         "fromAsset": {
                           "type": "string"
                         },
@@ -12558,13 +12577,6 @@
                         },
                         "updatedAt": {
                           "type": "string"
-                        },
-                        "accountScope": {
-                          "type": "string",
-                          "enum": [
-                            "MAIN",
-                            "SPOT"
-                          ]
                         }
                       }
                     },
@@ -17450,6 +17462,10 @@
             "type": "string",
             "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
           },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
+          },
           "asset": {
             "type": "string",
             "minLength": 2,
@@ -17464,10 +17480,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 256
-          },
-          "amount": {
-            "type": "string",
-            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
           },
           "idempotencyKey": {
             "type": "string",
@@ -17486,10 +17498,10 @@
         },
         "required": [
           "reviewedFee",
+          "amount",
           "asset",
           "network",
           "address",
-          "amount",
           "idempotencyKey",
           "securityPassword"
         ]
@@ -17497,6 +17509,10 @@
       "WalletAccountTransferDto": {
         "type": "object",
         "properties": {
+          "amount": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
+          },
           "sourceScope": {
             "type": "string",
             "minLength": 2,
@@ -17512,9 +17528,41 @@
             "minLength": 2,
             "maxLength": 32
           },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "amount",
+          "sourceScope",
+          "destinationScope",
+          "asset",
+          "idempotencyKey"
+        ]
+      },
+      "Gate2TransferDto": {
+        "type": "object",
+        "properties": {
           "amount": {
             "type": "string",
             "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
+          },
+          "toUserId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "toUserCode": {
+            "type": "number",
+            "minimum": 100000,
+            "maximum": 999999
+          },
+          "asset": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32
           },
           "idempotencyKey": {
             "type": "string",
@@ -17523,82 +17571,25 @@
           }
         },
         "required": [
-          "sourceScope",
-          "destinationScope",
-          "asset",
           "amount",
+          "asset",
           "idempotencyKey"
-        ]
-      },
-      "Gate2TransferDto": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "toUserId": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 128
-              },
-              "asset": {
-                "type": "string",
-                "minLength": 2,
-                "maxLength": 32
-              },
-              "amount": {
-                "type": "string",
-                "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
-              },
-              "idempotencyKey": {
-                "type": "string",
-                "minLength": 8,
-                "maxLength": 160
-              }
-            },
-            "required": [
-              "toUserId",
-              "asset",
-              "amount",
-              "idempotencyKey"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "toUserCode": {
-                "type": "integer",
-                "minimum": 100000,
-                "maximum": 999999
-              },
-              "asset": {
-                "type": "string",
-                "minLength": 2,
-                "maxLength": 32
-              },
-              "amount": {
-                "type": "string",
-                "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
-              },
-              "idempotencyKey": {
-                "type": "string",
-                "minLength": 8,
-                "maxLength": 160
-              }
-            },
-            "required": [
-              "toUserCode",
-              "asset",
-              "amount",
-              "idempotencyKey"
-            ],
-            "additionalProperties": false
-          }
         ]
       },
       "Gate2ConversionQuoteDto": {
         "type": "object",
         "properties": {
+          "amount": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
+          },
+          "accountScope": {
+            "type": "string",
+            "enum": [
+              "MAIN",
+              "SPOT"
+            ]
+          },
           "fromAsset": {
             "type": "string",
             "minLength": 2,
@@ -17609,33 +17600,29 @@
             "minLength": 2,
             "maxLength": 32
           },
-          "amount": {
-            "type": "string",
-            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
-          },
           "quoteKey": {
             "type": "string",
             "minLength": 8,
             "maxLength": 160
-          },
-          "accountScope": {
-            "type": "string",
-            "enum": [
-              "MAIN",
-              "SPOT"
-            ]
           }
         },
         "required": [
+          "amount",
           "fromAsset",
           "toAsset",
-          "amount",
           "quoteKey"
         ]
       },
       "Gate2ConversionAcceptDto": {
         "type": "object",
         "properties": {
+          "accountScope": {
+            "type": "string",
+            "enum": [
+              "MAIN",
+              "SPOT"
+            ]
+          },
           "quoteId": {
             "type": "string",
             "minLength": 1,
@@ -17645,13 +17632,6 @@
             "type": "string",
             "minLength": 8,
             "maxLength": 160
-          },
-          "accountScope": {
-            "type": "string",
-            "enum": [
-              "MAIN",
-              "SPOT"
-            ]
           }
         },
         "required": [
@@ -17692,6 +17672,10 @@
       "DepositClaimDto": {
         "type": "object",
         "properties": {
+          "claimedAmount": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
+          },
           "asset": {
             "type": "string",
             "minLength": 2,
@@ -17706,10 +17690,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128
-          },
-          "claimedAmount": {
-            "type": "string",
-            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
           },
           "proofObjectKey": {
             "type": "string",
@@ -17728,10 +17708,10 @@
           }
         },
         "required": [
+          "claimedAmount",
           "asset",
           "network",
           "depositAddressId",
-          "claimedAmount",
           "proofObjectKey",
           "idempotencyKey"
         ]

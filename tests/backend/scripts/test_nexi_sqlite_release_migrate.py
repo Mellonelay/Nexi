@@ -17,6 +17,9 @@ class NEXISQLiteReleaseMigrationTests(unittest.TestCase):
             db.executescript("""
                 CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL);
                 CREATE TABLE LoanPlan (id TEXT PRIMARY KEY);
+                CREATE TABLE LedgerAccount (id TEXT PRIMARY KEY);
+                CREATE TABLE Gate2ConversionQuote (id TEXT PRIMARY KEY);
+                INSERT INTO Gate2ConversionQuote VALUES ('historical-funding-quote');
                 CREATE TABLE LoanApplication (
                     id TEXT PRIMARY KEY, totalRepaymentDecimal TEXT NOT NULL
                 );
@@ -62,22 +65,31 @@ class NEXISQLiteReleaseMigrationTests(unittest.TestCase):
     def test_owner_can_explicitly_waive_backup_after_quiescence(self):
         result = self.run_cli("--apply", "--acknowledge-quiesced-owner-waives-backup")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("APPLIED migrations=0016-0020", result.stdout)
+        self.assertIn("APPLIED migrations=0016-0022", result.stdout)
 
     def test_apply_records_all_migrations_and_repeated_apply_is_safe(self):
-        for _ in range(2):
-            result = self.run_cli("--apply", "--acknowledge-quiesced-and-backed-up")
-            self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.run_cli("--apply", "--acknowledge-quiesced-and-backed-up")
+        self.assertEqual(result.returncode, 0, result.stderr)
         with sqlite3.connect(self.db_path) as db:
-            self.assertEqual(db.execute("SELECT id,name FROM d1_migrations ORDER BY id").fetchall()[-5:], [
+            db.execute("""CREATE TRIGGER refuse_replayed_loan_backfill BEFORE UPDATE ON LoanApplication
+                          BEGIN SELECT RAISE(ABORT, 'journaled migration must not rewrite loans'); END""")
+        result = self.run_cli("--apply", "--acknowledge-quiesced-and-backed-up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with sqlite3.connect(self.db_path) as db:
+            self.assertEqual(db.execute("SELECT id,name FROM d1_migrations ORDER BY id").fetchall()[-7:], [
                 (16, "0016_loan_repayment_cas.sql"),
                 (17, "0017_binary_research_controls.sql"),
                 (18, "0018_loan_plan_currency.sql"),
                 (19, "0019_admin_operator_alerts.sql"),
                 (20, "0020_deposit_qualification_referral_policy.sql"),
+                (21, "0021_binary_synthetic_funding_provenance.sql"),
+                (22, "0022_conversion_account_scope.sql"),
             ])
             self.assertEqual(db.execute('SELECT totalRepaidDecimal FROM LoanApplication WHERE id="loan-1"').fetchone()[0], "0.3")
             self.assertIn("currency", {r[1] for r in db.execute('PRAGMA table_info("LoanPlan")')})
+            self.assertEqual(db.execute("SELECT accountScope FROM Gate2ConversionQuote WHERE id='historical-funding-quote'").fetchone(), ("MAIN",))
+            scope = next(row for row in db.execute("PRAGMA table_info(Gate2ConversionQuote)") if row[1] == "accountScope")
+            self.assertEqual(scope[2:5], ("TEXT", 1, "'MAIN'"))
             self.assertIsNotNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='ReferralFirstDepositDecision'").fetchone())
             self.assertIsNotNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='AdminOperatorAlertPreference'").fetchone())
 

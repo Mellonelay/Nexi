@@ -109,21 +109,6 @@ export class MiningController {
     );
   }
 
-  @ApiBearerAuth()
-  @Post("cancel")
-  @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
-  @RequireAuthSurface("PUBLIC")
-  async cancel(
-    @Body() body: MiningSubscriptionActionDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.miningService.cancel(
-      request.user.userId,
-      body.subscriptionId,
-      body.idempotencyKey,
-    );
-  }
-
   // Admin: Create Plan
   @ApiBearerAuth()
   @Post("admin/plan")

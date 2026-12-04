@@ -53,11 +53,14 @@ describe('MiningService', () => {
     expect(d1[method]).toHaveBeenCalled();
   });
 
-  it('rejects customer cancellation without releasing any locked principal', async () => {
-    const d1: any = { releaseMiningSubscription: jest.fn() };
+  it('rejects customer redemption before maturity without releasing locked principal', async () => {
+    const d1: any = {
+      getMiningSubscription: jest.fn().mockResolvedValue({ userId: 'user-1', endDate: new Date(Date.now() + 86400000).toISOString() }),
+      releaseMiningSubscription: jest.fn(),
+    };
     const service = new MiningService({ isAvailable: () => false } as any, d1);
-    await expect(service.cancel('user-1', 'subscription-1', 'cancel-key-1'))
-      .rejects.toThrow('Mining cancellation is unavailable; redeem at maturity');
+    await expect(service.redeemForUser('user-1', 'subscription-1', 'redeem-key-1'))
+      .rejects.toThrow('Mining subscription has not matured');
     expect(d1.releaseMiningSubscription).not.toHaveBeenCalled();
   });
 

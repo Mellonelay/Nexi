@@ -77,6 +77,9 @@ describe('real NestJS local runtime and financial workflow commands', () => {
     db.prepare(`INSERT INTO "Gate2Withdrawal"
       ("id","userId","asset","network","address","amount","fee","reservedAmount","state","requestKey","reserveKey","updatedAt")
       VALUES ('withdrawal-integration',?,'USDT','TESTNET','synthetic-address','1','0','1','APPROVED','request-integration','reserve-integration',CURRENT_TIMESTAMP)`).run(userId);
+    db.prepare(`INSERT INTO "Activity"
+      ("id","userId","type","status","referenceType","referenceId","idempotencyKey","ledgerCorrelationId","asset","amount")
+      VALUES ('withdrawal-activity',?,'WITHDRAWAL','PENDING','GATE2_WITHDRAWAL_RESERVE','withdrawal-integration','reserve-integration','withdrawal-integration','USDT','1')`).run(userId);
     db.prepare(`INSERT INTO "MiningPlan"
       ("id","name","currency","lockupPeriod","dailyYield","dailyYieldDecimal","minDeposit","minDepositDecimal","maxDeposit","maxDepositDecimal","isActive","updatedAt")
       VALUES ('plan-integration','Integration Plan','USDT',30,'0.01','0.01','1','1','1000','1000',1,CURRENT_TIMESTAMP)`).run();
@@ -139,6 +142,10 @@ describe('real NestJS local runtime and financial workflow commands', () => {
     expect(withdrawal.state).toBe('SETTLED');
     expect(account).toEqual({ available: '25', locked: '0' });
     expect(postings.results).toHaveLength(1);
+    const activity = await bridge.select<any>('SELECT status,referenceType,referenceId,ledgerPostingId FROM "Activity" WHERE idempotencyKey=?',
+      ['reserve-integration']);
+    expect(activity.results).toEqual([{ status: 'COMPLETED', referenceType: 'GATE2_WITHDRAWAL_SETTLEMENT',
+      referenceId: 'withdrawal-integration', ledgerPostingId: postings.results[0].id }]);
     expect(replay).toMatchObject({ replayed: true, providerLive: false });
   });
 

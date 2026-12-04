@@ -98,7 +98,9 @@ def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
             print(f"DRY_RUN additive_statements={len(pending)} journal_entries=7; no changes made")
             return
     finally: ro.close()
-    for _, _, script in EARLY: print(run_prior(script, dbpath, True, owner_waiver))
+    for mid, _, script in EARLY:
+        if mid not in applied:
+            print(run_prior(script, dbpath, True, owner_waiver))
     db = sqlite3.connect(str(dbpath), timeout=5); db.row_factory = sqlite3.Row
     try:
         db.execute("PRAGMA busy_timeout=5000"); db.execute("BEGIN IMMEDIATE")
