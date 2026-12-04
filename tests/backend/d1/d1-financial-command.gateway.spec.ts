@@ -35,7 +35,7 @@ function sqliteFixtureSelect(ddl: string, sql: string): Record<string, unknown>[
 // These unit mocks model counts only; real SQLite rollback is covered by transaction fixtures.
 function isProjectionGuard(statement: D1BridgeBatchStatement): boolean {
   return statement.sql.includes('SELECT NULL, ?, ? WHERE changes()') &&
-    String(statement.params?.[1] ?? "").startsWith("REQUIRED_PROJECTION_");
+    /^(?:REQUIRED_PROJECTION_|LEDGER_(?:POSTING|IDEMPOTENCY_LINK|AUDIT|ACTIVITY|OUTBOX)$|PAIRED_TRANSFER_(?!DEBIT$|CREDIT$))/.test(String(statement.params?.[1] ?? ""));
 }
 function logicalBatchResults(statements: D1BridgeBatchStatement[], changes: (index: number) => number) {
   let logical = 0;
@@ -386,8 +386,10 @@ describe("D1FinancialCommandGateway", () => {
       replayed: false,
     });
     expect(bridge.batch).toHaveBeenCalledTimes(1);
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.filter(isProjectionGuard)).toHaveLength(4);
     expect(statements).toHaveLength(7);
     expect(statements[3].params).toContain("0.1");
   });
@@ -673,8 +675,10 @@ describe("D1FinancialCommandGateway", () => {
       },
     });
     expect(result.replayed).toBe(false);
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.filter(isProjectionGuard)).toHaveLength(7);
     expect(statements).toHaveLength(12);
     expect(
       statements.filter((statement) =>
@@ -866,8 +870,10 @@ describe("D1FinancialCommandGateway", () => {
       },
     });
 
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.filter(isProjectionGuard)).toHaveLength(11);
     expect(statements).toHaveLength(16);
     expect(statements[11].sql).toContain("Gate2InternalTransfer");
     expect(statements[12].sql).toContain("TRANSFER_PAIRED");
@@ -895,12 +901,7 @@ describe("D1FinancialCommandGateway", () => {
       }),
       batch: jest
         .fn()
-        .mockImplementation(async (statements: D1BridgeBatchStatement[]) => ({
-          results: statements.map((_, index) => ({
-            success: true,
-            meta: { changes: [1, 3, 7].includes(index) ? 1 : 0 },
-          })),
-        })),
+        .mockImplementation(async (statements: D1BridgeBatchStatement[]) => logicalBatchResults(statements, index => [1, 3, 7].includes(index) ? 1 : 0)),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
 
@@ -925,8 +926,9 @@ describe("D1FinancialCommandGateway", () => {
     expect(result).toEqual(
       expect.objectContaining({ id: "order-1", status: "OPEN" }),
     );
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
     expect(statements).toHaveLength(9);
     expect(statements[1].sql).toContain("LedgerAccount");
     expect(statements[7].sql).toContain("Gate2SpotOrder");
@@ -1009,12 +1011,7 @@ describe("D1FinancialCommandGateway", () => {
       }),
       batch: jest
         .fn()
-        .mockImplementation(async (statements: D1BridgeBatchStatement[]) => ({
-          results: statements.map((_, index) => ({
-            success: true,
-            meta: { changes: [1, 3, 8, 10, 14].includes(index) ? 1 : 0 },
-          })),
-        })),
+        .mockImplementation(async (statements: D1BridgeBatchStatement[]) => logicalBatchResults(statements, index => [1, 3, 8, 10, 14].includes(index) ? 1 : 0)),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
 
@@ -1046,8 +1043,9 @@ describe("D1FinancialCommandGateway", () => {
       },
     });
 
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
     expect(statements).toHaveLength(16);
     expect(statements[0].sql).toContain("LedgerIdempotency");
     expect(statements[3].sql).toContain("LedgerPosting");
@@ -1076,20 +1074,23 @@ describe("D1FinancialCommandGateway", () => {
       filled: "0",
       reservedAmount: "0",
     };
-    let recordedPosting = "";
+    let recorded: { id: string; accountId: string; asset: string; amount: string; kind: string; referenceType: string; referenceId: string; key: string } | undefined;
     const bridge = createBridge({
-      select: jest.fn().mockImplementation(async (sql: string) => {
+      select: jest.fn().mockImplementation(async (sql: string, params: unknown[]) => {
+        if (sql.includes('FROM "LedgerPosting" WHERE "id"=? AND "idempotencyKey"=?')) {
+          return { results: recorded && params[0] === recorded.id && params[1] === recorded.key ? [recorded] : [] };
+        }
         if (sql.includes('FROM "LedgerPosting" p JOIN'))
           return { results: [original] };
         if (sql.includes('FROM "Gate2SpotOrder"')) return { results: [order] };
         if (sql.includes('FROM "LedgerIdempotency"'))
           return {
-            results: recordedPosting
+            results: recorded
               ? [
                   {
                     operation: "DEBIT",
                     accountId: "account-1",
-                    debitPostingId: recordedPosting,
+                    debitPostingId: recorded.id,
                   },
                 ]
               : [],
@@ -1101,19 +1102,18 @@ describe("D1FinancialCommandGateway", () => {
       batch: jest
         .fn()
         .mockImplementation(async (statements: D1BridgeBatchStatement[]) => {
-          recordedPosting = String(statements[3].params?.[0] ?? "");
-          return {
-            results: statements.map((_, index) => ({
-              success: true,
-              meta: { changes: [1, 3, 7].includes(index) ? 1 : 0 },
-            })),
-          };
+          const posting = statements.filter(statement => !isProjectionGuard(statement))[3].params!.map(String);
+          const [id, accountId, asset, kind, amount, , , referenceType, referenceId, key] = posting;
+          recorded = { id, accountId, asset, kind, amount, referenceType, referenceId, key };
+          return logicalBatchResults(statements, index => [1, 3, 7].includes(index) ? 1 : 0);
         }),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
     await gateway.repayUnmatchedMarginBorrow("user-1", "margin-open-old");
-    const statements = (bridge.batch as jest.Mock).mock
+    const physical = (bridge.batch as jest.Mock).mock
       .calls[0][0] as D1BridgeBatchStatement[];
+    const statements = physical.filter(statement => !isProjectionGuard(statement));
+    expect(physical.filter(isProjectionGuard)).toHaveLength(5);
     expect(statements).toHaveLength(8);
     expect(statements[0].sql).toContain(
       'NOT EXISTS (\n          SELECT 1 FROM "SpotMarginPosition"',
@@ -1394,7 +1394,7 @@ describe("D1FinancialCommandGateway", () => {
     const bridge = createBridge({
       select: jest.fn().mockImplementation(async (sql: string) => {
         if (sql.includes("Gate2Withdrawal")) return { results: [withdrawal] };
-        if (sql.includes("LedgerAccount")) return { results: [account] };
+        if (sql.includes("LedgerAccount")) return { results: [{ ...account, locked: "3.00" }] };
         return { results: [] };
       }),
       batch: jest
@@ -1435,7 +1435,7 @@ describe("D1FinancialCommandGateway", () => {
       select: jest.fn().mockImplementation(async (sql: string) => {
         if (sql.includes("Gate2Withdrawal")) return { results: [withdrawal] };
         if (sql.includes("LedgerAccount"))
-          return { results: [{ ...account, locked: "1.00" }] };
+          return { results: [{ ...account, locked: "3.00" }] };
         return { results: [] };
       }),
       batch: jest

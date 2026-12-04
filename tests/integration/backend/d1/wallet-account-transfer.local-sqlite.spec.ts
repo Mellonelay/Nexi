@@ -306,7 +306,7 @@ describe('financial operations on local SQLite', () => {
   it('records mining principal redemption in unified Activity with its ledger release and outbox event', async () => {
     const db = new Database(join(directory, 'fixture.sqlite'));
     db.prepare(`INSERT INTO MiningPlan (id,name,currency,lockupPeriod,dailyYield,dailyYieldDecimal,minDeposit,minDepositDecimal,maxDeposit,maxDepositDecimal,isActive,updatedAt) VALUES ('plan-1','test','USDT',1,'0.01','0.01','1','1','100','100',1,CURRENT_TIMESTAMP)`).run();
-    db.prepare(`INSERT INTO MiningSubscription (id,userId,planId,amount,amountDecimal,status,planSnapshot,updatedAt) VALUES ('sub-1','user-1','plan-1','5','5','ACTIVE',?,CURRENT_TIMESTAMP)`).run(
+    db.prepare(`INSERT INTO MiningSubscription (id,userId,planId,amount,amountDecimal,status,planSnapshot,endDate,updatedAt) VALUES ('sub-1','user-1','plan-1','5','5','ACTIVE',?,'2020-01-02T00:00:00.000Z',CURRENT_TIMESTAMP)`).run(
       JSON.stringify({ name: 'test', currency: 'USDT', lockupPeriod: 1, dailyYield: '0.01', minDeposit: '1', maxDeposit: '100' }),
     );
     db.close();

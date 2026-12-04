@@ -4,6 +4,8 @@
 
 **Source publication checkpoint:** This Git revision integrates the reviewed VM changes on top of upstream `1ddda8a` (which changed only `index.popsql`). The focused local verification passed 53 checks. This closes publication of this source slice, not a full-suite, release, or product-acceptance claim. Staging activation, live SQLite changes, and authenticated journeys remain separate.
 
+**Hosted CI follow-up:** The original published gate failed Backend and Admin while Frontend, CodeQL and React Doctor passed. The test-only alignment and 201 local checks are recorded in [the hosted gate follow-up](../tests/README.md#december-4-hosted-gate-follow-up). Do not treat the follow-up as hosted PASS before its own result, or as product acceptance at any point.
+
 **Resolved owner scope:** Convert is Funding/Spot only, for all supported cryptocurrencies plus USDT, with direct quote-backed pairs including BTC↔ETH↔SOL. Mining Public cancellation is removed and redemption is maturity-only. Source correction is not runtime acceptance. R07 remains unresolved and is deferred per owner direction. P7 organization source work is complete; its generic root/ignored audit placeholder has no concrete target.
 
 **DEV Graphify/GraphWiki:** DEV Graphify and GraphWiki now match committed source 602fc78: 7,606 nodes, 21,783 edges, 238 communities, 248 wiki articles, zero dangling edges, and 12 self-loops (not inferred to be defects). All 689 indexed file contents matched the canonical source. Code-only AST scope: not the runtime schema, test execution or semantic document coverage. Active documentation edits are intentionally outside the graph. LIVE artifacts were unchanged. See [current evidence](../NEXI_CURRENT_STATE.md).

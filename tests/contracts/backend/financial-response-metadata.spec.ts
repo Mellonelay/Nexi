@@ -16,7 +16,8 @@ describe('Public financial response metadata', () => {
     expect(responseSchema('quote')).toMatchObject({
       required: ['quote', 'replayed'],
       properties: {
-        quote: { required: ['id', 'userId', 'fromAsset', 'toAsset', 'inputAmount', 'rate', 'outputAmount', 'provider', 'source', 'evidenceId', 'configurationVersion', 'expiresAt', 'state', 'quoteKey', 'acceptanceKey', 'conversionRef', 'createdAt', 'updatedAt'], properties: {
+        quote: { required: ['id', 'userId', 'accountScope', 'fromAsset', 'toAsset', 'inputAmount', 'rate', 'outputAmount', 'provider', 'source', 'evidenceId', 'configurationVersion', 'expiresAt', 'state', 'quoteKey', 'acceptanceKey', 'conversionRef', 'createdAt', 'updatedAt'], properties: {
+          accountScope: { type: 'string', enum: ['MAIN', 'SPOT'] },
           evidenceId: { type: 'string' }, state: { enum: ['OPEN', 'ACCEPTED', 'EXPIRED', 'REJECTED'] },
           acceptanceKey: { type: 'string', nullable: true }, conversionRef: { type: 'string', nullable: true },
           createdAt: { type: 'string' }, updatedAt: { type: 'string' },
@@ -56,7 +57,8 @@ describe('Public financial response metadata', () => {
     expect(responseSchema('accept')).toMatchObject({
       required: ['quote', 'replayed'],
       properties: {
-        quote: { required: ['id', 'userId', 'fromAsset', 'toAsset', 'inputAmount', 'rate', 'outputAmount', 'provider', 'source', 'evidenceId', 'configurationVersion', 'expiresAt', 'state', 'quoteKey', 'acceptanceKey', 'conversionRef', 'createdAt', 'updatedAt'], properties: {
+        quote: { required: ['id', 'userId', 'accountScope', 'fromAsset', 'toAsset', 'inputAmount', 'rate', 'outputAmount', 'provider', 'source', 'evidenceId', 'configurationVersion', 'expiresAt', 'state', 'quoteKey', 'acceptanceKey', 'conversionRef', 'createdAt', 'updatedAt'], properties: {
+          accountScope: { type: 'string', enum: ['MAIN', 'SPOT'] },
           inputAmount: { type: 'string' }, outputAmount: { type: 'string' },
           evidenceId: { type: 'string' }, state: { enum: ['OPEN', 'ACCEPTED', 'EXPIRED', 'REJECTED'] },
           acceptanceKey: { type: 'string', nullable: true }, conversionRef: { type: 'string', nullable: true },

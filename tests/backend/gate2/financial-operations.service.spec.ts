@@ -151,6 +151,10 @@ describe('Gate 2 financial operations', () => {
       { id: 'btc-usdt', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' },
       { id: 'eth-usdt', symbol: 'ETHUSDT', baseAsset: 'ETH', quoteAsset: 'USDT' },
     ]);
+    d1.getActiveMarketPair.mockImplementation(async (symbol: string) => ({
+      BTCUSDT: { id: 'btc-usdt', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' },
+      ETHUSDT: { id: 'eth-usdt', symbol: 'ETHUSDT', baseAsset: 'ETH', quoteAsset: 'USDT' },
+    } as Record<string, { id: string; symbol: string; baseAsset: string; quoteAsset: string }>)[symbol] ?? null);
     d1.getLiveMarketQuote.mockImplementation(async (id: string) => ({
       id, symbol: id === 'btc-usdt' ? 'BTCUSDT' : 'ETHUSDT',
       price: id === 'btc-usdt' ? '40000' : '2000',

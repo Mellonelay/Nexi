@@ -338,7 +338,7 @@
       "proposed_path": "tests/admin/nexi-api-provider-reorder.test.mjs",
       "owner": "admin",
       "lane": "node-test",
-      "sha256": "0015ee4914a9ca2d0c70cfa5812e919b5977c02ce79977fe81619b9c55ef90bf",
+      "sha256": "5be4184133a386b644e917278fca67f655bec5d9796d9c9c36028bdd7d7e907d",
       "literal_case_names": [
         "Admin session refresh refuses to restore tokens after operator logout",
         "Admin late 401 from an old operator is never refreshed under a different login",
@@ -4882,7 +4882,7 @@
       "proposed_path": "tests/contracts/backend/financial-response-metadata.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "dd128c8d17976834afa2e44417ac7c43e6eba948d60e8639a33b0e518f43a98c",
+      "sha256": "f128f5292888497b4fb8da4cf08230d27115efcd2fa39b6a2fead643c62f1793",
       "literal_case_names": [
         "describes the persisted conversion quote envelope and stable replay flag",
         "describes the private deposit proof upload and authorization responses",
@@ -5777,7 +5777,7 @@
       "proposed_path": "tests/backend/d1/conversion-acceptance-batch.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "6e0e710505ebe7e2b7e6500f6480283727faf14c07e42d8a1c044e848990d7e0",
+      "sha256": "e45f6b3b1d6fd65b63cd38aeaa91ccfc5a08292cb72dd168c925a74ec36dfd6b",
       "literal_case_names": [
         "keeps logical audit and outbox writes in one guarded batch"
       ],
@@ -5834,7 +5834,7 @@
       "proposed_path": "tests/backend/d1/d1-financial-command.gateway.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "a811b132203d01f9581f695e973b73c844ebad260c944d1e80f88b9add8dcc10",
+      "sha256": "095257185b77296d85e6a12614df30682e69905d12f1b161c0e76484e8dff089",
       "literal_case_names": [
         "keeps Margin order cancellation behind the position workflow",
         "binds exact KYC decision replay to the original actor, target, reason and audit",
@@ -6247,7 +6247,7 @@
       "proposed_path": "tests/backend/d1/financial-sql-shape.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "40025fa568da2981b7956f498ab0ba597733866844a4f80e7133fd51dca38254",
+      "sha256": "e4cf57e81550fa3dbb42d6615cd9439f8e2ad1473d320b2638c8534ee3cfadd0",
       "literal_case_names": [
         "prepares the financial posting and Margin SQL against SQLite column definitions"
       ],
@@ -6684,7 +6684,7 @@
       "proposed_path": "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts",
       "owner": "backend",
       "lane": "jest-local-sqlite",
-      "sha256": "df01fd34f32f2805aa488d59c901d4fa8281ce6714c4c6c265ef5aabc7d2df36",
+      "sha256": "cc17e4f5d19ce20cccbf1e740f313316f6f87ed76c34556c5226d8bda03f60b9",
       "literal_case_names": [
         "rolls back a withdrawal reserve if the required Withdrawal row is suppressed by SQLite",
         "preserves the original AuthSession if the rotated successor is suppressed",
@@ -7191,7 +7191,7 @@
       "proposed_path": "tests/backend/gate2/binary.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "e28698b62305850119e14d3617d0e3a5ec830d7fabff437694a7dec8f6a6e3c3",
+      "sha256": "5cbc8dc9fceb96274491b47008e565faf4d9844a670b57f422d3855f38c4ce17",
       "literal_case_names": [
         "limits expired-position settlement concurrency to four durable operations",
         "waits for all in-flight settlement attempts in a failed batch before rejecting",
@@ -7291,7 +7291,7 @@
       "proposed_path": "tests/backend/gate2/financial-operations.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "87bf4827aab0a572356c4ee2b782c9fa913d55d90e683f535c20bbadb09da068",
+      "sha256": "139805edb42b4d0f5351ee3f41f43d90458ac61def9fef57f03a05dab60a930a",
       "literal_case_names": [
         "reserves a configured withdrawal fee through D1 before review",
         "rejects a changed reviewed withdrawal fee before reservation",
@@ -7477,7 +7477,7 @@
       "proposed_path": "tests/backend/gate2/gate2-correction.semantics.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "9a8b604099505f3e0958fe55cf1f1869ea35136e82d5d48e354012a71f1ca113",
+      "sha256": "ed8a22967b6c31dc09705cb1cd83c8944fa190df000deb074855b69c7c50637b",
       "literal_case_names": [
         "pins the exact configuration version and accepts the expiry boundary",
         "delays when the latest quote is pre-expiry or not later than entry evidence",
@@ -8134,13 +8134,14 @@
       "proposed_path": "tests/integration/backend/integration/public-market-kline.http.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "655b40c304a7f11cabfd255d38a199f2e6f09e16864ee6b1410be32c2b526c45",
+      "sha256": "a970075b6beaa47c0f06782746ea7e73810c6f372bb33fcd8b2ccfb25ca9e9d0",
       "literal_case_names": [
         "proves Public-shaped query through controller, DTO validation, D1 write/read-back",
         "rejects invalid Public query input at the DTO boundary"
       ],
       "direct_literal_dependencies": [
         "backend/src/d1/d1-prisma.service.ts",
+        "backend/src/market/market-ingest.service.ts",
         "backend/src/market/market-kline-query.service.ts",
         "backend/src/market/market-kline.controller.ts",
         "backend/src/market/market-kline.dto.ts",
@@ -10459,7 +10460,7 @@
       "proposed_path": "tests/backend/market/market-kline.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "75cdd4cb3b1b173ad84711906297c265ca0de46d9887967d2c72b7bd23529992",
+      "sha256": "7121cfbeed9eeb92f7ae6da9ebaeae24aed5d830b35e764733628a2eb2980003",
       "literal_case_names": [
         "never treats a scheduled future close timestamp as proof of finality",
         "reconciles bounded recovered 1m bucket anchors without repeating a 5m bucket",

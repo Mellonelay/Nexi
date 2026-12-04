@@ -808,7 +808,7 @@ test("Admin Messages invalidates protected HTTP data on authenticated Socket.IO 
   assert.match(provider, /subscribeToCommunications\(onChange: \(\) => void\)/);
   assert.match(provider, /auth: \(callback\).*getToken/s);
   assert.match(provider, /socket\.on\("communications\.changed", notifyCommunications\)/);
-  assert.match(provider, /socket\.on\("connect", \(\) => \{\s*(?:socketAuthRefreshAttempted = false;\s*)?notifyCommunications\(\);\s*notifyBinaryPositions\(\);/);
+  assert.match(provider, /socket\.on\("connect", \(\) => \{\s*socketAuthRefreshAttempted = false;\s*\/\/[^\n]*\n\s*notifyAuthSession\(\);\s*notifyCommunications\(\);\s*notifyBinaryPositions\(\);/);
   assert.match(provider, /this\.communicationsSocket\?\.disconnect\(\)/);
   assert.match(
     route,

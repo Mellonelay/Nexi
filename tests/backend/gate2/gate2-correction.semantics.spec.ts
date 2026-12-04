@@ -3,7 +3,7 @@ import { BinaryService } from "../../../backend/src/binary/binary.service";
 
 describe('Gate 2 binary settlement correction semantics', () => {
   function createSettlement(positionState: Gate2BinaryState = Gate2BinaryState.ACTIVE, config: any = { payoutRate: new Prisma.Decimal('0.8'), lossRate: new Prisma.Decimal('0'), enabled: false }) {
-    const expiresAt = new Date(Date.now() - 1000);
+    const expiresAt = new Date(Math.floor(Date.now() / 1000) * 1000 - 1000);
     const position: any = {
       id: 'position-1', userId: 'user-1', pair: 'BTCUSDT', side: BinarySide.CALL, stake: new Prisma.Decimal('10'), entryPrice: new Prisma.Decimal('100'),
       durationSeconds: 30, expiresAt, state: positionState, entrySequence: 4n, configurationVersion: 7, idempotencyKey: 'binary-key-1', correlationId: 'binary-key-1',

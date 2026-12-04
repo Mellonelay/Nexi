@@ -1,6 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { D1PrismaService } from "../../../../backend/src/d1/d1-prisma.service";
+import { MarketIngestService } from "../../../../backend/src/market/market-ingest.service";
 import { MarketKlineController } from "../../../../backend/src/market/market-kline.controller";
 import { MarketKlineQueryService } from "../../../../backend/src/market/market-kline-query.service";
 import { MarketKlineService } from "../../../../backend/src/market/market-kline.service";
@@ -29,7 +30,7 @@ describe('Public market C2 contract path', () => {
   beforeAll(async () => {
     d1 = new D1MarketHarness();
     const providers = { fetchHistory: async () => [{ symbol: 'BTCUSDT', interval: '1h' as const, openTime: new Date('2026-09-01T00:00:00.000Z'), closeTime: new Date('2026-09-01T00:59:59.999Z'), open: '100', high: '110', low: '95', close: '105', volume: '42', provider: 'deterministic-c2', source: 'c2:history', observedAt: new Date(), receivedAt: new Date() }] };
-    const module = await Test.createTestingModule({ controllers: [MarketKlineController], providers: [MarketKlineService, MarketKlineQueryService, { provide: D1PrismaService, useValue: d1 }, { provide: MarketProviderRouterService, useValue: providers }] }).compile();
+    const module = await Test.createTestingModule({ controllers: [MarketKlineController], providers: [MarketKlineService, MarketKlineQueryService, { provide: MarketIngestService, useValue: { hasUnresolvedClosedMinute: () => false } }, { provide: D1PrismaService, useValue: d1 }, { provide: MarketProviderRouterService, useValue: providers }] }).compile();
     app = module.createNestApplication();
     await app.init();
   });

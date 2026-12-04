@@ -250,7 +250,7 @@ describe('D1 binary settlement sandbox directive', () => {
       side,
     );
     const settled: any = await service.settlePosition('position-d1-1');
-    expect(d1.getLiveMarketQuote).not.toHaveBeenCalled();
+    expect(d1.getBinaryExpiryQuote).not.toHaveBeenCalled();
     expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(
       expect.objectContaining({
         state: result,
@@ -314,7 +314,7 @@ describe('D1 binary settlement sandbox directive', () => {
       entryPrice: '100',
     });
     expect(positions[0].sandboxSimulation.candles.length).toBeGreaterThan(0);
-    expect(d1.getLiveMarketQuote).not.toHaveBeenCalled();
+    expect(d1.getBinaryExpiryQuote).not.toHaveBeenCalled();
   });
 
   it('rebuilds the same sandbox candle sequence from the persisted settlement receipt', async () => {
@@ -372,7 +372,7 @@ describe('D1 binary settlement sandbox directive', () => {
       researchControlVersion: 4,
     });
     const result: any = await service.settlePosition('position-d1-1');
-      expect(d1.getLiveMarketQuote).not.toHaveBeenCalled();
+      expect(d1.getBinaryExpiryQuote).not.toHaveBeenCalled();
       expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(expect.objectContaining({
         state: 'WIN',
         expectedResearchControlVersion: 4,

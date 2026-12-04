@@ -4,12 +4,13 @@ import {
   D1WorkerBridgeService,
 } from "../../../backend/src/d1/d1-worker-bridge.service";
 
-const quote: { id: string; userId: string; fromAsset: string; toAsset: string; state: string } = {
+const quote: { id: string; userId: string; fromAsset: string; toAsset: string; state: string; accountScope: "MAIN" } = {
   id: "quote-1",
   userId: "user-1",
   fromAsset: "USDT",
   toAsset: "BTC",
   state: "OPEN",
+  accountScope: "MAIN",
 };
 
 const accounts = {
@@ -93,6 +94,7 @@ describe("conversion acceptance D1 batch", () => {
         quoteId: "quote-1",
         userId: "user-1",
         acceptanceKey: "acceptance-1",
+        accountScope: "MAIN",
         fromAsset: "USDT",
         toAsset: "BTC",
         inputAmount: "1",

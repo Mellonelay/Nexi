@@ -530,6 +530,7 @@ describe("MarketKlineService quote aggregation", () => {
       (service as any).isFinal(
         "5m",
         open,
+        new Date("2026-09-14T12:34:59.999Z"),
         new Date("2026-09-14T12:32:59.999Z"),
       ),
     ).toBe(false);
@@ -538,12 +539,14 @@ describe("MarketKlineService quote aggregation", () => {
         "5m",
         open,
         new Date("2026-09-14T12:34:59.999Z"),
+        new Date("2026-09-14T12:34:59.999Z"),
       ),
     ).toBe(true);
     expect(
       (service as any).isFinal(
         "1M",
         new Date("2026-09-01T00:00:00.000Z"),
+        new Date("2026-09-30T23:59:59.999Z"),
         new Date("2026-09-30T23:59:59.999Z"),
       ),
     ).toBe(true);
