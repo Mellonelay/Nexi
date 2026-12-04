@@ -2277,8 +2277,8 @@ describe("D1FinancialCommandGateway", () => {
 
   it("binds every KYC decision batch statement and timestamps governance commands in D1", async () => {
     const bridge = createBridge({
-      select: jest.fn().mockResolvedValue({
-        results: [{ id: "kyc-1", userId: "user-1", status: "PENDING" }],
+      select: jest.fn().mockResolvedValueOnce({ results: [] }).mockResolvedValueOnce({
+        results: [{ id: "kyc-1", userId: "user-1", status: "PENDING", updatedAt: "2026-12-04T00:00:00Z" }],
       }),
     });
     const gateway = new D1FinancialCommandGateway(bridge);
@@ -2303,6 +2303,24 @@ describe("D1FinancialCommandGateway", () => {
     );
   });
 
+  it("binds exact KYC decision replay to the original actor, target, reason and audit", async () => {
+    const prior = {
+      commandType: "KYC_DECISION", target: "kyc-1", requestedBy: "admin-1", reason: "Checked",
+      status: "EXECUTED", payload: JSON.stringify({ decision: "APPROVED", userId: "user-1" }),
+    };
+    const bridge = createBridge({
+      select: jest.fn()
+        .mockResolvedValueOnce({ results: [prior] })
+        .mockResolvedValueOnce({ results: [{ id: "audit-1" }] })
+        .mockResolvedValueOnce({ results: [prior] }),
+    });
+    const gateway = new D1FinancialCommandGateway(bridge);
+    const command = { id: "kyc-1", decision: "APPROVED" as const, reason: "Checked", adminId: "admin-1", idempotencyKey: "key" };
+    await expect(gateway.decideKyc(command)).resolves.toEqual({ ok: true, auditId: "audit-1", replayed: true, status: "APPROVED" });
+    await expect(gateway.decideKyc({ ...command, decision: "REJECTED" })).rejects.toThrow("different original request");
+    expect(bridge.batch).not.toHaveBeenCalled();
+  });
+
   it("retains accepted Binary stake, original keys, versioned payout and active expiry as financial guards", async () => {
     const source = require('node:fs').readFileSync(
       require('node:path').resolve(__dirname, '../../../backend/src/d1/d1-financial-command.gateway.ts'), 'utf8',
@@ -2324,8 +2342,15 @@ describe("D1FinancialCommandGateway", () => {
     await expect(gateway.getMiningAccrualCheckpoint("subscription-1"))
       .resolves.toMatchObject({ rewardCount: 1, alreadyRewarded: false });
     const [sql, params] = (bridge.select as jest.Mock).mock.calls.at(-1);
-    expect(sql).toContain('LEFT JOIN "LedgerPosting" AS posting');
-    expect(sql).toContain('LEFT JOIN "Activity" AS activity');
+    expect(sql).toContain('JOIN "LedgerPosting" AS posting');
+    expect(sql).toContain('JOIN "Activity" AS activity');
+    expect(sql).toContain('account."userId"=reward."userId"');
+    await gateway.listMiningRewards("user-1");
+    await gateway.getMiningSummary("user-1");
+    for (const [readSql] of (bridge.select as jest.Mock).mock.calls.filter(([text]) => text.includes('FROM "MiningRewardAccrual"'))) {
+      expect(readSql).toContain('JOIN "LedgerPosting" AS posting');
+      expect(readSql).toContain('activity."ledgerPostingId"=posting."id"');
+    }
     expect(sql).toContain('activity."ledgerPostingId"=posting."id"');
     expect(params[1]).toBe("subscription-1");
   });

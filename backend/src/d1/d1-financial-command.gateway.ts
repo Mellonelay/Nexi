@@ -35,6 +35,22 @@ import {
 
 const MAX_MINING_PLAN_COUNT = 7;
 
+// The same receipt establishes a posted reward for workflow recovery, history and totals.
+const MINING_POSTED_REWARD_JOINS = `
+  JOIN "LedgerPosting" AS posting ON posting."id"=reward."ledgerPostingId"
+    AND posting."referenceType"='MINING_REWARD'
+    AND posting."referenceId"=reward."subscriptionId"
+    AND posting."idempotencyKey"=reward."idempotencyKey"
+    AND posting."kind"='CREDIT'
+    AND posting."amount"=reward."amount" AND posting."asset"=reward."currency"
+  JOIN "LedgerAccount" AS account ON account."id"=posting."accountId"
+    AND account."userId"=reward."userId" AND account."scope"='FINANCE'
+  JOIN "Activity" AS activity ON activity."id"=reward."activityId"
+    AND activity."ledgerPostingId"=posting."id" AND activity."userId"=reward."userId"
+    AND activity."referenceType"='MINING_REWARD'
+    AND activity."referenceId"=reward."subscriptionId"
+    AND activity."status"='COMPLETED'`;
+
 type D1AdminCurrencyCommand = {
   symbol: string;
   name: string;
@@ -2933,25 +2949,9 @@ export class D1FinancialCommandGateway {
         rewardCount: number;
         alreadyRewarded: number;
       }>(
-        `SELECT COUNT(CASE WHEN posting."id" IS NOT NULL AND activity."id" IS NOT NULL
-             THEN 1 END) AS rewardCount,
-           COALESCE(MAX(CASE WHEN reward."idempotencyKey"=?
-             AND posting."id" IS NOT NULL AND activity."id" IS NOT NULL
-             THEN 1 ELSE 0 END),0) AS alreadyRewarded
-         FROM "MiningRewardAccrual" AS reward
-         LEFT JOIN "LedgerPosting" AS posting
-           ON posting."id"=reward."ledgerPostingId"
-           AND posting."referenceType"='MINING_REWARD'
-           AND posting."referenceId"=reward."subscriptionId"
-           AND posting."idempotencyKey"=reward."idempotencyKey"
-           AND posting."amount"=reward."amount"
-         LEFT JOIN "Activity" AS activity
-           ON activity."id"=reward."activityId"
-           AND activity."ledgerPostingId"=posting."id"
-           AND activity."userId"=reward."userId"
-           AND activity."referenceType"='MINING_REWARD'
-           AND activity."referenceId"=reward."subscriptionId"
-           AND activity."status"='COMPLETED'
+        `SELECT COUNT(*) AS rewardCount,
+           COALESCE(MAX(CASE WHEN reward."idempotencyKey"=? THEN 1 ELSE 0 END),0) AS alreadyRewarded
+         FROM "MiningRewardAccrual" AS reward ${MINING_POSTED_REWARD_JOINS}
          WHERE reward."subscriptionId"=?`,
         [`mining-reward:${subscriptionId}:${day}`, subscriptionId],
       )
@@ -3144,7 +3144,9 @@ export class D1FinancialCommandGateway {
   async listMiningRewards(userId: string): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "id","subscriptionId","amount","currency","rewardedAt" FROM "MiningRewardAccrual" WHERE "userId"=? ORDER BY "rewardedAt" DESC LIMIT 100`,
+      `SELECT reward."id",reward."subscriptionId",reward."amount",reward."currency",reward."rewardedAt"
+       FROM "MiningRewardAccrual" AS reward ${MINING_POSTED_REWARD_JOINS}
+       WHERE reward."userId"=? ORDER BY reward."rewardedAt" DESC,reward."id" DESC LIMIT 100`,
       [userId],
     );
     return result.results;
@@ -3163,7 +3165,8 @@ export class D1FinancialCommandGateway {
       [userId],
     );
     const rewards = await this.bridge.select<any>(
-      `SELECT "amount" FROM "MiningRewardAccrual" WHERE "userId"=?`,
+      `SELECT reward."amount" FROM "MiningRewardAccrual" AS reward ${MINING_POSTED_REWARD_JOINS}
+       WHERE reward."userId"=?`,
       [userId],
     );
     const sum = (rows: any[], field: string) =>
@@ -6071,7 +6074,8 @@ export class D1FinancialCommandGateway {
       throw new BadRequestException("KYC already approved");
     if (existing?.status === "PENDING")
       throw new BadRequestException("KYC already pending");
-    const result = await this.bridge.batch([
+    const submissionEventKey = "event:kyc:submit:" + command.userId + ":" + randomUUID();
+    const result = await this.batchWithRequiredProjections([
       {
         sql: `INSERT INTO "KYC" ("id","userId","firstName","lastName","dob","country","documentType","documentUrl","idFront","idBack","status","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,'PENDING',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT("userId") DO UPDATE SET "firstName"=excluded."firstName","lastName"=excluded."lastName","dob"=excluded."dob","country"=excluded."country","documentType"=excluded."documentType","documentUrl"=excluded."documentUrl","idFront"=excluded."idFront","idBack"=excluded."idBack","status"='PENDING',"updatedAt"=CURRENT_TIMESTAMP WHERE "status" NOT IN ('APPROVED','PENDING')`,
         params: [
@@ -6088,15 +6092,16 @@ export class D1FinancialCommandGateway {
         ],
       },
       this.eventOutboxStatement({
-        idempotencyKey: `event:kyc:submit:${command.userId}`,
+        idempotencyKey: submissionEventKey,
         aggregateType: "KYC",
         aggregateId: command.userId,
         eventType: "KYC_SUBMITTED",
         payload: { userId: command.userId },
         guard: { sql: "changes()=1", params: [] },
       }),
-    ]);
+    ], submissionEventKey, [1]);
     this.requireChanges(result, 0, "D1 KYC submission");
+    this.requireChanges(result, 1, "D1 KYC submission outbox");
     const row = await this.getKyc(command.userId);
     if (!row) throw new BadRequestException("D1 KYC was not materialized");
     return row;
@@ -6152,73 +6157,80 @@ export class D1FinancialCommandGateway {
     idempotencyKey: string;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    const kyc = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "id","userId","status" FROM "KYC" WHERE "id"=? LIMIT 1`,
+    const action = "KYC_DECISION";
+    const originalDecision = async () => {
+      const prior = await findCommandByIdempotencyKey(this.bridge, "AdminGovernanceCommand", command.idempotencyKey);
+      if (!prior) return null;
+      let original: { decision?: string; userId?: string };
+      try {
+        original = JSON.parse(String(prior.payload));
+      } catch {
+        throw new ConflictException("Original KYC decision command is unavailable");
+      }
+      if (prior.commandType !== action || prior.target !== command.id ||
+          prior.requestedBy !== command.adminId || prior.reason !== command.reason ||
+          prior.status !== "EXECUTED" || original?.decision !== command.decision)
+        throw new ConflictException("KYC decision key belongs to a different original request");
+      const audits = await this.bridge.select<{ id: string }>(
+        `SELECT "id" FROM "AdminAuditLog" WHERE "action"=? AND "target"=? AND "adminId"=?
+          AND json_extract("details",'$.idempotencyKey')=?
+          AND json_extract("details",'$.decision')=?
+          AND json_extract("details",'$.reason')=?
+          AND json_extract("details",'$.userId')=?
+          ORDER BY "createdAt","id" LIMIT 1`,
+        [action, command.id, command.adminId, command.idempotencyKey, command.decision, command.reason, original.userId ?? ""],
+      );
+      if (!audits.results[0]?.id)
+        throw new ConflictException("Original KYC decision audit receipt is unavailable");
+      return { ok: true, auditId: audits.results[0].id, replayed: true, status: command.decision };
+    };
+    const prior = await originalDecision();
+    if (prior) return prior;
+
+    const kyc = await this.bridge.select<{ id: string; userId: string; status: string; updatedAt: string }>(
+      `SELECT "id","userId","status","updatedAt" FROM "KYC" WHERE "id"=? LIMIT 1`,
       [command.id],
     );
     const current = kyc.results[0];
     if (!current) throw new NotFoundException("KYC review not found");
-    const result = await this.bridge.batch([
-      {
-        sql: `INSERT OR IGNORE INTO "AdminGovernanceCommand" ("id","commandType","target","reason","idempotencyKey","payload","status","requestedBy","createdAt","updatedAt") VALUES (?,?,?,?,?,?, 'EXECUTED',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-        params: [
-          randomUUID(),
-          "KYC_DECISION",
-          command.id,
-          command.reason,
-          command.idempotencyKey,
-          JSON.stringify({
-            decision: command.decision,
-            userId: current.userId,
-          }),
-          command.adminId,
-        ],
-      },
-      {
-        sql: `UPDATE "KYC" SET "status"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=?`,
-        params: [command.decision, command.id],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)`,
-        params: [
-          randomUUID(),
-          command.adminId,
-          "KYC_DECISION",
-          command.id,
-          JSON.stringify({
-            decision: command.decision,
-            before: current.status,
-            after: command.decision,
-            reason: command.reason,
-            idempotencyKey: command.idempotencyKey,
-            userId: current.userId,
-          }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: "event:kyc:decision:" + command.idempotencyKey,
-        aggregateType: "KYC",
-        aggregateId: command.id,
-        eventType: "KYC_DECISION",
-        correlationId: command.idempotencyKey,
-        payload: {
-          userId: current.userId,
-          decision: command.decision,
-          adminId: command.adminId,
+    const auditId = randomUUID();
+    try {
+      await this.batchWithRequiredProjections([
+        {
+          sql: `INSERT OR IGNORE INTO "AdminGovernanceCommand" ("id","commandType","target","reason","idempotencyKey","payload","status","requestedBy","createdAt","updatedAt") VALUES (?,?,?,?,?,?, 'EXECUTED',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+          params: [
+            randomUUID(), action, command.id, command.reason, command.idempotencyKey,
+            JSON.stringify({ decision: command.decision, userId: current.userId }), command.adminId,
+          ],
         },
-      }),
-    ]);
-    if (
-      !(result.results[1] as BatchResult | undefined)?.success &&
-      !(result.results[0] as BatchResult | undefined)?.success
-    )
-      throw new BadRequestException("D1 KYC decision was not applied");
-    return {
-      ok: true,
-      auditId: command.idempotencyKey,
-      replayed: false,
-      status: command.decision,
-    };
+        {
+          sql: `UPDATE "KYC" SET "status"=?,"updatedAt"=CURRENT_TIMESTAMP
+            WHERE "id"=? AND "status"=? AND "updatedAt" IS ? AND changes()=1`,
+          params: [command.decision, command.id, current.status, current.updatedAt],
+        },
+        {
+          sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)`,
+          params: [auditId, command.adminId, action, command.id,
+            JSON.stringify({ decision: command.decision, before: current.status, after: command.decision,
+              reason: command.reason, idempotencyKey: command.idempotencyKey, userId: current.userId })],
+        },
+        this.eventOutboxStatement({
+          idempotencyKey: "event:kyc:decision:" + command.idempotencyKey,
+          aggregateType: "KYC",
+          aggregateId: command.id,
+          eventType: "KYC_DECISION",
+          correlationId: command.idempotencyKey,
+          payload: { userId: current.userId, decision: command.decision, adminId: command.adminId },
+        }),
+      ], command.idempotencyKey, [1, 2, 3]);
+    } catch (error) {
+      // If another original-key request committed first, return its actual receipt.
+      // A different decision or actor on that key is never allowed to alter the row.
+      const recovered = await originalDecision();
+      if (recovered) return recovered;
+      throw error;
+    }
+    return { ok: true, auditId, replayed: false, status: command.decision };
   }
 
   async listSystemConfig(): Promise<Record<string, unknown>[]> {

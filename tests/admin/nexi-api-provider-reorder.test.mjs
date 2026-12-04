@@ -516,7 +516,7 @@ test("Admin navigation presents eight workspaces without a standalone sandbox ro
 test("settling Binary positions are not exposed as open research-control targets", () => {
   assert.equal(mapBinaryPositionStatus("active"), "open");
   assert.equal(mapBinaryPositionStatus("settling"), "settling");
-  assert.equal(mapBinaryPositionStatus("settlement_delayed"), "settling");
+  assert.equal(mapBinaryPositionStatus("settlement_delayed"), "settlement-delayed");
   assert.equal(mapBinaryPositionStatus("win"), "won");
   assert.equal(mapBinaryPositionStatus("loss"), "lost");
   assert.equal(mapBinaryPositionStatus("unknown"), "unavailable");
@@ -533,6 +533,7 @@ test("announcement publication mapping accepts SQLite integer booleans", () => {
 test("the Binary ongoing view includes open and settling positions, but not completed positions", () => {
   assert.equal(isOngoingBinaryPositionStatus("open"), true);
   assert.equal(isOngoingBinaryPositionStatus("settling"), true);
+  assert.equal(isOngoingBinaryPositionStatus("settlement-delayed"), true);
   assert.equal(isOngoingBinaryPositionStatus("won"), false);
   assert.equal(isOngoingBinaryPositionStatus("lost"), false);
   assert.equal(isOngoingBinaryPositionStatus("error"), false);
@@ -696,7 +697,7 @@ test("Trading Binary opens on positions and separates the two control contexts",
   const source = await readFile(new URL("../../Admin/src/routes/binary.tsx", import.meta.url), "utf8");
   const clients = await readFile(new URL("../../Admin/src/routes/users.tsx", import.meta.url), "utf8");
   assert.match(source, /const view = search\.reference \? "positions" : \(search\.view \?\? "positions"\)/);
-  assert.match(source, /initialFilterValues=\{\{ status: "ongoing" \}\}/);
+  assert.match(source, /initialFilterValues=\{reference \? \{\} : \{ status: "ongoing" \}\}/);
   assert.match(
     source,
     /positions\.find\(\(position\) => isOngoingBinaryPositionStatus\(position\.status\)\)/,

@@ -2,22 +2,23 @@
 
 ## 4 December 2026 — current committed source, graph and task frontier
 
-Source commits `34e8f06775db934ebe0002de7439fa6a52bf9fdf` and `370d0b3eda52d8ddc80626002a1016293b5766ec` are on `main`; application-source checkpoint before the docs-only commit was `370d0b3eda52d8ddc80626002a1016293b5766ec`. This continuation authorizes a documentation-only local commit. Nine untracked Mining `.bak` files are preserved and excluded; the worktree is not clean. Push is not authorized.
+Local source checkpoint: the Git commit containing this note integrates the takeover changes on top of `d583b57722ddd330802c713fb106251259cc3856` (previous application source `370d0b3`). It includes one acceptance authority and the Options, Margin, Mining, KYC, withdrawals and market recovery source corrections. This checkpoint is not a deployment or a product-acceptance result.
 
 - **Convert:** Funding/Spot only; all supported cryptocurrencies plus USDT; direct quote-backed pairs include BTC↔ETH↔SOL. Account scope remains bound to quote/accept.
 - **Mining:** Public cancellation is removed; redemption is maturity-only per owner direction. Accrual, entitlement and complete maturity readback remain unverified.
-- **Contracts/dependencies:** Deposit/Withdrawal/Transfer response schemas are corrected in controller/OpenAPI; shared generated-client regeneration remains pending after source closure. R07 remains a scoped unresolved compatibility blocker; do not force major overrides.
+- **Contracts/dependencies:** Deposit/Withdrawal/Transfer response schemas are corrected in controller/OpenAPI; Hey API 0.99.0 regenerated the checked-in OpenAPI in isolation; both tracked outputs were byte-identical. R07 remains unresolved and is deferred per owner direction; do not force major overrides.
 - **Organization:** P7 source organization is complete. Ten retired scripts, Admin documentation relocation and centralized test sources are recorded in the plan/frontier evidence. The generic root/ignored audit placeholder names no concrete target and is not actionable source cleanup.
 - **DEV Graphify/GraphWiki:** promoted from HEAD `370d0b3eda52d8ddc80626002a1016293b5766ec`; 7,601 nodes, 21,767 edges, 220 communities, 230 wiki articles, zero dangling, 12 loops (11 legitimate, 1 extractor false loop), SHA `0d2a0f0a77e8a78d7dee28dde81e81337bc66be2026ea2b4a49ac0e37f23f451`; report SHA `971286f5…`; LIVE untouched. The 689-entry manifest omits tracked `prisma/schema.d1.prisma`; `tests/inventory.json` is incomplete. These coverage limits are documented.
+- **Takeover source changes:** Admin Withdrawal return-from-review, explicit additional review/failure/internal settlement, and Options delay-notification wording are corrected in source. Verify these paths later under separate authorization. Closed document consolidation; keep original current acceptance statuses unchanged.
 - **Acceptance:** all 113 current-release criteria remain `NOT_TESTED`; original historical evidence remains provenance only.
 - **Verification boundary:** no application tests, builds, deployment, migration, service action, financial operation or push was performed. Do not claim overall closure.
 
 ### First unfinished operations
 
-1. Complete Options original-result/operator and Ledger/Wallet/Activity/Public/Admin readback.
-2. Reconcile Spot/Margin fill and debt lifecycle; Mining accrual, entitlement and maturity readback; Loan eligibility and repayment.
-3. Complete Transfer/Deposit/Withdrawal, SIWE/KYC, notification and market source-to-consumer evidence.
-4. Regenerate shared client after source closure and resolve the scoped R07 compatibility blocker.
+1. Options Admin status/alert navigation corrected in source. Reconcile the original Options result identity and Ledger/Wallet/Activity/Public/Admin readback without replay.
+2. Margin pair, collateral/debt units and pending/closing refresh corrected in source. Reconcile Spot/Margin original fill and debt lifecycle; Mining maturity/reward receipt source is corrected, but historical entitlement and current proof remain. Loan eligibility and repayment still need original or newly authorized evidence.
+3. KYC submission privacy, Admin decision replay and resubmission event source corrected. Complete Transfer/Deposit/Withdrawal, SIWE/KYC, notifications and market integration evidence.
+4. Check affected consumers in the separately authorized verification phase; shared output regeneration was byte-identical. R07 is deferred.
 5. Keep P7 closed unless a specific dependency/reference-backed organization target is identified.
 
 ## Historical source continuation record — r12, 3 Dec 2026 (superseded by current status above)

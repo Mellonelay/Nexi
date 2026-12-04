@@ -156,6 +156,38 @@ describe('MarketGateway ordering and deduplication', () => {
     }
   });
 
+  it('reconnects once after a terminal Valkey end and ignores ends from a replaced subscriber', async () => {
+    jest.useFakeTimers();
+    const ended = new Map<object, () => void>();
+    const makeSubscriber = () => {
+      const subscriber = {
+        subscribe: jest.fn().mockResolvedValue(3),
+        on: jest.fn((event: string, handler: () => void) => {
+          if (event === 'end') ended.set(subscriber, handler);
+        }),
+      };
+      return subscriber;
+    };
+    const first = makeSubscriber();
+    const second = makeSubscriber();
+    const createSubscriber = jest.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    const releaseSubscriber = jest.fn().mockResolvedValue(undefined);
+    const gateway = new MarketGateway({createSubscriber, releaseSubscriber} as any, {} as any);
+    try {
+      await gateway.onModuleInit();
+      ended.get(first)!();
+      ended.get(first)!();
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(createSubscriber).toHaveBeenCalledTimes(2);
+      expect(releaseSubscriber).toHaveBeenCalledTimes(1);
+      expect(releaseSubscriber).toHaveBeenCalledWith(first);
+      expect(second.subscribe).toHaveBeenCalledWith('market:quotes:v1', 'market:klines:v1', 'market:reference:v1');
+    } finally {
+      await gateway.onModuleDestroy();
+      jest.useRealTimers();
+    }
+  });
+
   it('does not resurrect a Valkey subscriber when shutdown wins a pending subscribe race', async () => {
     let finishSubscribe!: () => void;
     const pendingSubscribe = new Promise<number>((resolve) => {

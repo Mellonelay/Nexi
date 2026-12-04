@@ -24,6 +24,7 @@ export class MarketGateway implements OnGatewayConnection, OnGatewayDisconnect, 
   private subscriberRetryTimer?: NodeJS.Timeout;
   private subscriberRetryAttempt = 0;
   private destroyed = false;
+  private connecting = false;
   private readonly lastSequenceBySymbol = new Map<string, bigint>();
   private readonly lastKlineSequenceByKey = new Map<string, number>();
 
@@ -50,7 +51,8 @@ export class MarketGateway implements OnGatewayConnection, OnGatewayDisconnect, 
   }
 
   private async connectSubscriber(): Promise<void> {
-    if (this.destroyed || this.subscriber) return;
+    if (this.destroyed || this.subscriber || this.connecting) return;
+    this.connecting = true;
     let subscriber: Redis | undefined;
     try {
       subscriber = await this.redisService.createSubscriber();
@@ -62,6 +64,7 @@ export class MarketGateway implements OnGatewayConnection, OnGatewayDisconnect, 
       this.subscriber = subscriber;
       this.subscriberRetryAttempt = 0;
       subscriber.on('message', (channel, message) => {
+        if (this.destroyed || this.subscriber !== subscriber) return;
         try {
           if (channel === MARKET_QUOTES_CHANNEL) {
             this.broadcastMarketQuote(JSON.parse(message) as MarketQuoteEvent);
@@ -74,11 +77,22 @@ export class MarketGateway implements OnGatewayConnection, OnGatewayDisconnect, 
           this.logger.warn(`Ignoring malformed market event: ${error instanceof Error ? error.message : 'invalid JSON'}`);
         }
       });
+      subscriber.on('end', () => {
+        if (this.destroyed || this.subscriber !== subscriber) return;
+        this.subscriber = undefined;
+        void this.redisService.releaseSubscriber(subscriber).catch(() => undefined);
+        this.logger.warn('Market Redis subscriber ended; retry scheduled.');
+        this.scheduleSubscriberRetry();
+      });
     } catch {
       if (subscriber) await this.redisService.releaseSubscriber(subscriber).catch(() => undefined);
       this.subscriber = undefined;
-      this.logger.warn('Market Redis subscription unavailable; retry scheduled while readiness remains false.');
-      this.scheduleSubscriberRetry();
+      if (!this.destroyed) {
+        this.logger.warn('Market Redis subscription unavailable; retry scheduled while readiness remains false.');
+        this.scheduleSubscriberRetry();
+      }
+    } finally {
+      this.connecting = false;
     }
   }
 

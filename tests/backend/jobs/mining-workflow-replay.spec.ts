@@ -19,14 +19,33 @@ describe('Mining workflow crash replay across calendar days',()=>{
   jest.useFakeTimers();jest.setSystemTime(new Date('2026-10-16T23:59:59Z'));
   const rewards:string[]=alreadyPaid?['2026-10-16']:[];
   dir=mkdtempSync(join(tmpdir(),'nexi-mining-replay-'));const filename=join(dir,'fixture.sqlite');const db=new Database(filename);
-  db.exec('CREATE TABLE MiningRewardAccrual (subscriptionId TEXT NOT NULL,idempotencyKey TEXT PRIMARY KEY)');
-  if(alreadyPaid)db.prepare('INSERT INTO MiningRewardAccrual VALUES (?,?)').run('synthetic-sub','mining-reward:synthetic-sub:2026-10-16');
-  db.prepare('INSERT INTO MiningRewardAccrual VALUES (?,?)').run('other-sub','mining-reward:other-sub:2026-10-16');db.close();
+  db.exec([
+    'CREATE TABLE MiningRewardAccrual (id TEXT PRIMARY KEY,subscriptionId TEXT,userId TEXT,idempotencyKey TEXT,ledgerPostingId TEXT,activityId TEXT,amount TEXT,currency TEXT,rewardedAt TEXT)',
+    'CREATE TABLE LedgerPosting (id TEXT PRIMARY KEY,accountId TEXT,referenceType TEXT,referenceId TEXT,idempotencyKey TEXT,kind TEXT,amount TEXT,asset TEXT)',
+    'CREATE TABLE LedgerAccount (id TEXT PRIMARY KEY,userId TEXT,scope TEXT)',
+    'CREATE TABLE Activity (id TEXT PRIMARY KEY,ledgerPostingId TEXT,userId TEXT,referenceType TEXT,referenceId TEXT,status TEXT)',
+  ].join(';'));
+  db.exec("INSERT INTO LedgerAccount VALUES ('finance-1','synthetic-owner','FINANCE')");
+  const receipt=(sub:string,day:string)=>{
+    const key='mining-reward:'+sub+':'+day;
+    return [
+      {sql:'INSERT INTO LedgerPosting VALUES (?,?,?,?,?,?,?,?)',params:[key,'finance-1','MINING_REWARD',sub,key,'CREDIT','1','USDT']},
+      {sql:'INSERT INTO Activity VALUES (?,?,?,?,?,?)',params:[key,key,'synthetic-owner','MINING_REWARD',sub,'COMPLETED']},
+      {sql:'INSERT INTO MiningRewardAccrual VALUES (?,?,?,?,?,?,?,?,?)',params:[key,sub,'synthetic-owner',key,key,key,'1','USDT',day]},
+    ];
+  };
+  for(const step of [...(alreadyPaid?receipt('synthetic-sub','2026-10-16'):[]),...receipt('other-sub','2026-10-16')]) {
+    db.prepare(step.sql).run(...step.params);
+  }
+  db.prepare('INSERT INTO MiningRewardAccrual VALUES (?,?,?,?,?,?,?,?,?)').run(
+    'orphan','synthetic-sub','synthetic-owner','orphan','missing-post','missing-activity','99','USDT','2026-10-16',
+  );
+  db.close();
   bridge=new LocalSqliteBridgeService(new ConfigService({NEXI_LOCAL_SQLITE_PATH:filename}));
   const d1=new D1FinancialCommandGateway(bridge as unknown as D1WorkerBridgeService);
   d1.getMiningSubscription=async()=>({id:'synthetic-sub',status:'ACTIVE',endDate:'2026-11-01T00:00:00Z',lastRewardPaid:rewards.at(-1)??null});
-  // Synthetic accrual rows exercise recovery decisions, not real Ledger postings.
-  const mining:any={accrue:async()=>{const day=new Date().toISOString().slice(0,10);if(!rewards.includes(day)){await bridge.batch([{sql:'INSERT INTO MiningRewardAccrual VALUES (?,?)',params:['synthetic-sub','mining-reward:synthetic-sub:'+day]}]);rewards.push(day);}return {replayed:false};}};
+  // An isolated fixture models the exact posted reward references used by native readback.
+  const mining:any={accrue:async()=>{const day=new Date().toISOString().slice(0,10);if(!rewards.includes(day)){await bridge.batch(receipt('synthetic-sub',day));rewards.push(day);}return {replayed:false};}};
   const service=new WorkflowCommandsService({} as any,mining,{} as any,d1);
   const command={workflow:'mining',instanceId:'synthetic-workflow',action:'accrue',entityId:'synthetic-sub',idempotencyKey:'synthetic-workflow:accrue:0',payload:{accrualCheckpoint:{subscriptionId:'synthetic-sub',rewardCount:rewards.length,day:'2026-10-16',alreadyRewarded:alreadyPaid}}};
   return {service,command,rewards,d1,filename};

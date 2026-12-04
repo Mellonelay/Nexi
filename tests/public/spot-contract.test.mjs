@@ -4,6 +4,12 @@ import test from 'node:test';
 
 const page = await readFile(new URL("../../frontend/app/dashboard/spot/SpotPageClient.tsx", import.meta.url), 'utf8');
 
+test('Margin positions label quote-denominated collateral separately from borrowed debt', () => {
+  assert.ok(page.includes("position.accountPair ?? position.pair ?? 'Pair unavailable'"));
+  assert.ok(page.includes("position.collateral} {position.accountQuoteAsset ?? 'unit unavailable'"));
+  assert.ok(page.includes("position.debtPrincipal ?? '—'} {position.debtAsset || ''"));
+});
+
 test('reference depth validates provider, symbol and REST snapshot sequence before applying updates', () => {
   assert.ok(page.includes("snapshotUpdateId = String(payload.lastUpdateId"));
   assert.ok(page.includes("lastUpdateId = BigInt(snapshotUpdateId)"));

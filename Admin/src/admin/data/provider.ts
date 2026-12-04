@@ -434,6 +434,7 @@ export interface AdminDataProvider {
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
   requestWithdrawalReview(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
+  returnWithdrawalFromReview(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   setWithdrawalProcessing(
     id: string,
     processing: "processing" | "completed" | "failed",

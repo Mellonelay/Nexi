@@ -2,7 +2,7 @@
 
 **Single active human-readable acceptance authority.** Owner directive 2026-12-03. Source-only; no current application or browser proof. Original IDs and criterion wording immutable. Later explicit owner amendments supersede conflicting historical details. Technical and visual authorities remain the Product Operating Model, System Architecture, Financial Integrity Requirements, Admin guide and Public DESIGN.
 
-Coverage: 113 original criteria / 15 domains (72 P0, 41 P1), 20 historical records, J01–J18, UX-01–UX-07, 21 active and 13 retired Admin destinations, approved subsequent amendments. Historical PASS/FAIL is dated evidence, not inherited. The tracker separates historical_baseline_status from current_release_status; all 113 current-candidate rows are NOT_TESTED until revision-matched acceptance. Source dispositions are independent.
+Coverage: 113 original criteria / 15 domains (72 P0, 41 P1), 20 historical records, J01–J18, UX-01–UX-07, 21 active and 13 retired Admin destinations, 30 original mobile findings, and approved subsequent amendments. Historical PASS/FAIL is dated evidence, not inherited. The tracker separates historical_baseline_status from current_release_status; all 113 current-candidate rows are NOT_TESTED until revision-matched acceptance. Source dispositions are independent.
 
 ## Current amendments and authorization
 
@@ -48,6 +48,13 @@ Current-candidate original criterion status stays **113 NOT_TESTED**. Source cha
 **Scope/evidence boundary:** Updated source, regression definitions and maintained criterion notes only. No application tests, discovery, typechecks, builds, browser, financial or release operations. All 113 current candidate criteria remain `NOT_TESTED`; 18 journeys, seven UX overlays, 20 historical records and 30 original mobile findings are not newly accepted. Source-only static checks do not prove runtime, financial correctness or completed product acceptance.
 
 ## Acceptance method and prerequisites
+
+This is the only maintained acceptance specification. Use the journey sections, overlays and evidence rules below together; the CSV is a machine-readable results register, not a second specification. Prior campaign reports are evidence, not instructions. Architecture, operating model, security, design and API documents keep their own technical ownership.
+
+**Execution order once separately authorized:** Before touching the product, pin the coordinated Backend/Public/Admin artifacts and confirm the authorized identities, device, network and funding. Start with the original **Admin Binary → Public Options** journey (J09, with the relevant J01/J16 prerequisites): save dynamic duration, payout, stake bounds and availability in Admin; read back the effective policy in Public; review and submit one authorized position; correlate the accepted terms, reserve, OPEN/countdown and Admin Ongoing; observe genuine expiry and truthful pending or final settlement; reconcile Admin/Public, Wallet, Ledger, Activity and notifications. Then progress through the remaining feasible J01–J18 and UX-01–UX-07 cases in dependency order. Isolate blocked actions rather than blocking unrelated observations. Keep the original receipt with its original identity; never replay a historic monetary action just to improve coverage.
+
+**Release identity and proof:** A new acceptance run must capture the built artifact for each coherent surface, active service and route identity, actual wallet browser provenance, and a single evidence trail for each action and durable readback. Static source, generated contracts, graph/wiki, HTTP readiness, or an older release result do not establish candidate acceptance. The later regression and run steps in this document are not permission to execute them during the current source-only phase.
+
 
 
 **OPERATE THE REAL PRODUCT.** On the actual web page, navigate, touch/click, choose, type, review, submit when authorized, wait for real feedback, navigate/reload, check persistence and compare the other signed-in surface. For finance, correlate the exact transaction with Backend durable business state and SQLite Ledger/Activity/Outbox. A page render, network/HTTP 200, DOM snapshot, successful API call, Graphify edge, static checker, Sentry status or isolated database row is insufficient to pass a customer journey. Likewise a green toast without a durable record is not financial success.
@@ -209,6 +216,8 @@ Linked: 03/13/14/15; J05/J16. Record scenario-specific disposition within this j
 
 ### J06 Withdrawal review and recovery
 
+**Current source correction (not yet accepted):** Admin maps additional review and terminal processing states from the Backend. The permissioned return action reuses the existing Backend transition; it does not move funds. Approve/reject apply only to pending review. Internal settlement does not establish network broadcast.
+
 choose network, address, amount, show fees/limits/net, validate blank or wrong destination, confirm only permitted request, verify Admin review status, Public history and Ledger; external execution requires distinct controlled destination approval. Criteria 03-05..08, 13-04..05.
 
 **Supporting behavior:** [D03](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d03-deposits-and-withdrawals). Review network, destination, gross/net, fee and limits, pass sensitive authorization and submit one original request. Compare reservation, review outcome, release or settlement with Public history. Unauthorized approvals, invalid address and insufficient funds reject visibly. Look up original request if timeout occurs. Keep non-live outcome and actual broadcast/confirmation distinct.
@@ -226,6 +235,8 @@ choose network, address, amount, show fees/limits/net, validate blank or wrong d
 **LEGACY-18 — 2026-11-15:** Historical non-live deterministic withdrawal provider; external broadcast separate approval; capability limitation, not new product feature.
 
 UX-02 also applies; single scenario definition in J10.
+
+The withdrawal settlement notification distinguishes internal settlement from an external blockchain transfer. This is source evidence, not a current acceptance result.
 
 ### J07 Transfers
 
@@ -281,7 +292,7 @@ In authenticated Public, select actual pair, an enabled duration from the curren
 
 **Supporting behavior:** [D05](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d05-binary-options). Select Admin-backed terms and show review for pair, direction, duration and stake. Fund the Options scope separately when insufficient and retain valid input. Submit one original position. Match accepted position/countdown, stake reservation and eventual economic outcome to expiry provenance, balance changes, history and Admin row. A delayed settlement or transport failure leaves the same position recoverable. A posted LOSS displays as the economic result.
 
-**Current candidate disposition:** SOURCE PRESENT / VERIFICATION — dynamic global/per-pair configuration, version fence, net profit/gross return, reserve Activity and authoritative terminal state. Verify independent global edits, availability/readback and retained accepted terms; natural position expiry, Ongoing alert, Wallet/Activity/history/Admin convergence. Historical 1-USDT discrepancy requires exact identity reconciliation. Research only disclosed and isolated.
+**Current candidate disposition:** SOURCE PRESENT / VERIFICATION — dynamic global/per-pair configuration, version fence, net profit/gross return, reserve Activity and authoritative terminal state. Verify independent global edits, availability/readback and retained accepted terms; natural position expiry, Ongoing alert, Wallet/Activity/history/Admin convergence. Historical 1-USDT discrepancy requires exact identity reconciliation. Research only disclosed and isolated. Admin Ongoing now distinguishes delayed settlement from settling and an operator alert can open its original position without an automatic Ongoing filter hiding a terminal row. The existing permissioned operator outbox and Public status queries remain the readback owners; this is source evidence only.
 
 **Primary original criteria** (overlap remains required):
 
@@ -348,7 +359,7 @@ choose long/short, leverage 2x/3x/5x as configured, collateral/borrow, review an
 
 **Supporting behavior:** [D07](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d07-isolated-margin). Review collateral, leverage, direction and borrow asset. Submit one open key. Compare principal, reserved collateral and actual position. Pending entry uses cancellation or unmatched-borrow recovery as appropriate. A keyed close/liquidation may remain CLOSING while waiting on its exit order. Reconcile Activity, debt and released collateral against the original position and exit evidence. Failed risk/ownership checks cannot move funds.
 
-**Current candidate disposition:** SOURCE CORRECTED / VERIFICATION — margin lease renewal, guarded entry/cancel and existing close/repay paths. Trace collateral, borrow, PENDING/OPEN/CLOSING, unmatched-borrow recovery and risk/Activity; no unapproved interest or premature terminal state.
+**Current candidate disposition:** SOURCE CORRECTED / VERIFICATION — margin lease renewal, guarded entry/cancel and existing close/repay paths. Trace collateral, borrow, PENDING/OPEN/CLOSING, unmatched-borrow recovery and risk/Activity; no unapproved interest or premature terminal state. Public position readback now identifies the actual pair and displays collateral in the account quote asset, separately from the borrowed asset. While the Margin panel is visible it re-reads pending/closing positions without repeating an operation. The durable entry notification confirms entry was recorded, not that the order filled. Original fill and repayment reconciliation still need release-matched evidence.
 
 **Primary original criteria** (overlap remains required):
 
@@ -370,7 +381,7 @@ select each available plan, verify rates with units/period, term/min/max, eligib
 
 **Supporting behavior:** [D08](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d08-finance-earn-mining-and-loans). Read enabled plan, bounds, term and rate units. Confirm one subscription and verify commitment, accrual, maturity and redemption separately. Inactive plan, inadmissible amount and premature redeem show rejection. Recover through the original subscription/history. Admin terms and customer entitlement refer to the same plan/subscription. Unspecified rate units remain open for display policy.
 
-**Current candidate disposition:** SOURCE CORRECTED / VERIFICATION — Mining eligibility, redeem/cancel projections, committed events and foreground query refresh. Confirm seven-plan cap including disabled, daily fractional rate, accepted terms, entitlement and reward; verify principal stays locked until maturity and that maturity redemption returns principal plus accrued reward to Finance. Early redemption is unsupported. These owner-approved requirements remain NOT_TESTED; no runtime, financial or acceptance claim is made.
+**Current candidate disposition:** SOURCE CORRECTED / VERIFICATION — Mining eligibility, redeem/cancel projections, committed events and foreground query refresh. Confirm seven-plan cap including disabled, daily fractional rate, accepted terms, entitlement and reward; verify principal stays locked until maturity and that maturity redemption returns principal plus accrued reward to Finance. Early redemption is unsupported. Public recovery can distinguish an exact manual release from a scheduler release for the same subscription using its matching Finance Ledger and Wallet Activity receipt; any posted reward requires matching durable entries. This restores truthful source readback, not proof of the historical 10-USDT subscription. These owner-approved requirements remain NOT_TESTED; no runtime, financial or acceptance claim is made.
 
 **Primary original criteria** (overlap remains required):
 
@@ -403,6 +414,8 @@ eligible/ineligible selection, product/rate period, quote principal/interest/rep
 UX-05 also applies; single scenario definition in J12.
 
 ### J14 Notifications and communications
+
+**Current source correction (not yet accepted):** A delayed Options notification describes a recorded delay and directs the customer to current Options History. It no longer asserts current position state from an old event.
 
 tap bell, filter five categories, mark read, unread count/persistence, event delivery/duplicate suppression; Messages customer/Admin conversation, emoji/attachment send and reply if authorized, support/help/topics and Admin-governed contacts distinct, reconnect and failed-send feedback. Criteria 09-01..08, 10-01..07, 13-06.
 
@@ -457,6 +470,8 @@ profile and ID, referral/VIP, KYC upload/status, session management, security/pr
 **LEGACY-06 — 2026-10-10/11:** Static About NEXI under Settings; no About-only API/database; substantiated claims.
 
 UX-05 also applies; single scenario definition in J12.
+
+KYC source correction: Public submission now returns status and timestamps only. An unavailable status is not treated as permission to resubmit. SQLite Admin decision replay must match the original actor, target, reason and decision with its audit receipt; command, state, audit and notification are committed together. A valid new submission after rejection has its own event. Current acceptance still requires both Admin permissions and matching Public readback.
 
 ### J16 Admin governance
 
@@ -592,7 +607,7 @@ Each row requires a current-source disposition plus later authenticated DApp-bro
 | O05 | U | V/S | J09 J17 UX-01 | Intentional keyboard dock hide/restore must be qualified | frontend/app/components/RootClientRuntime.tsx | INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF |
 | T01 | P2 | V/S | J09 UX-02 | Result dialog adaptive metrics without clipping | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
 | T02 | P1 | V/S | J09 UX-02 | OPEN versus settlement pending versus terminal amounts | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
-| T03 | P2 | V/S/R | J09 UX-02 | Expiry countdown versus accepted duration | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_UNQUALIFIED |
+| T03 | P2 | V/S/R | J09 UX-02 | Expiry countdown versus accepted duration | frontend/app/dashboard/binary/BinaryPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
 | T04 | U | V/S/U | J09 UX-02 | Modal focus/scroll containment and dock interaction | frontend/app/components/ModalSurface.tsx | INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF |
 | S01 | P1 | V/S | J10 UX-02 | Spot depth row price and amount two-column geometry | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
 | S02 | P1 | V/S | J10 UX-02 | Depth values align to matching header columns | frontend/app/dashboard/spot/SpotPageClient.tsx | SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED |
@@ -637,6 +652,9 @@ All original historical receipts remain unmodified. Any terminal financial/outco
 
 ## Evidence record and acceptance gate
 
+**Protected research overlay:** This is a separate, owner-authorized isolated research acceptance case, never a prerequisite to proving a genuine provider-backed trade. Where the approved integrated research control applies, capture the selected position's pair, side, configuration version, chosen outcome and expiry; record timed chart movement and final scoped readback, then verify ordinary live-chart restoration and that no genuine market, mixed/genuine position, unrelated user or withdrawable value was affected. A screenshot of the final value alone does not prove the time-based chart interaction.
+
+
 Per attempt, capture:
 run_id, scenario_id, original criterion ID, P0/P1, UTC time, all three deployed release SHAs, UI route, actual DApp browser/desktop/emulator type, wallet application/version/provider, device/OS, viewport CSS/visual dimensions, DPR/touch, masked wallet + profile/role, expected UI, exact click/tap/type/select/submit/wait sequence, screenshot/video, observed UI and feedback, business request/idempotency ref, sanitized network/Sentry when diagnostic, Public/Admin readback, exact SQLite Ledger/Outbox correlation when financial, PASS/FAIL/BLOCKED/NOT_TESTED and reason, likely causal owner, duplicate defect cluster, next dependency. Do not save seed phrases, full tokens or personal wallet data.
 
@@ -648,6 +666,6 @@ run_id, scenario_id, original criterion ID, P0/P1, UTC time, all three deployed 
 
 ## Provenance and engineering traceability
 
-Original 113, mobile procedure and Product Operating Model journey wording remain recoverable at Git 1654e9a6ef8627618fddbf1690e5692ea75805ba. Historical requirements: Library NEXI_COMPLETE_LIBRARY_FIRST_HISTORICAL_REQUIREMENTS_AUDIT_20261117.md and NEXI_ACCEPTED_REQUIREMENTS_113_PLUS.csv (version 1; 20 LEGACY records summarized above, including amendments). Historical audit distinguishes original owner exports, retrieved owner context and evidence; not exhaustive of every private conversation.
+Original 113, mobile execution procedure and Product Operating Model journey wording remain recoverable at Git `1654e9a6ef8627618fddbf1690e5692ea75805ba`. The former checklist and browser-specification files were compatibility pointers; their exact original paths at that revision are `docs/quality/NEXI_113_PUBLIC_ADMIN_ACCEPTANCE_20261101.md` and `docs/quality/NEXI_MOBILE_WEB3_UI_FIRST_BROWSER_ACCEPTANCE_20261117.md`. This consolidation does not remove historical runs or proof. Historical requirements: Library NEXI_COMPLETE_LIBRARY_FIRST_HISTORICAL_REQUIREMENTS_AUDIT_20261117.md and NEXI_ACCEPTED_REQUIREMENTS_113_PLUS.csv (version 1; 20 LEGACY records summarized above, including amendments). Historical audit distinguishes original owner exports, retrieved owner context and evidence; not exhaustive of every private conversation.
 
 [Machine-readable tracker](NEXI_113_ACCEPTANCE_TRACKER_20261101.csv) mirrors the original IDs/wording and preserves dated proof fields. [Historical component proof](NEXI_COMPONENT_INTEGRATION_PRODUCT_CORRECTNESS_REVIEW_20261119.md) is evidence, not competing specification. Technical authorities: [Product Operating Model](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md), [System Architecture](../architecture/NEXI_SYSTEM_ARCHITECTURE.md), [Financial Integrity](../security/NEXI_FINANCIAL_INTEGRITY_REQUIREMENTS.md), [Admin guide](../admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md), [DESIGN](../../frontend/DESIGN.md). [Source frontier](../../tasks/evidence/nexi-p1-p7-source-frontier-20261202.json) and [test inventory](../../tests/inventory.json) retain exact candidate/proof limitations.

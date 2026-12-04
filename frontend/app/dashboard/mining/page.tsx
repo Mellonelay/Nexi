@@ -201,6 +201,7 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
   const active = position.status === 'ACTIVE';
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [releaseNotice, setReleaseNotice] = useState('');
   const [now, setNow] = useState(() => Date.now());
   const maturityAt = Date.parse(String(position.endDate ?? ''));
   const isMatured = Number.isFinite(maturityAt) && maturityAt <= now;
@@ -240,8 +241,10 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
       setError('Verify the original wallet session and mining action before checking it.');
       return;
     }
-    const correlationId = `mining-release:${subscriptionId}:${key}`;
-    try {
+    const stillCurrent = () => operationGeneration === getSessionGeneration()
+      && sessionPrincipalId() === principal && original.current?.key === key;
+    const hasReleaseReceipt = async (releaseKey: string) => {
+      const correlationId = `mining-release:${subscriptionId}:${releaseKey}`;
       const result = await api.get<{ activities: Array<{
         type?: string; status?: string; idempotencyKey?: string; referenceId?: string; ledgerCorrelationId?: string;
         ledgerPostingId?: string; details?: unknown;
@@ -249,20 +252,26 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
       }> }>('/wallet/activity', {
         params: { limit: 1, type: 'MINING_REDEMPTION', status: 'COMPLETED', correlationId, referenceId: subscriptionId },
       });
-      if (operationGeneration !== getSessionGeneration()) return;
-      if (sessionPrincipalId() !== principal || original.current?.key !== key) return;
-      const expected = 'COMPLETED';
-      const confirmed = Array.isArray(result.data?.activities) && result.data.activities.some((item) => {
+      return Array.isArray(result.data?.activities) && result.data.activities.some((item) => {
         let details: unknown = item.details;
         try { if (typeof details === 'string') details = JSON.parse(details); } catch { return false; }
         return item.type === 'MINING_REDEMPTION' && item.status === 'COMPLETED'
           && item.referenceId === subscriptionId && item.ledgerCorrelationId === correlationId
-          && !!details && typeof details === 'object' && (details as { status?: unknown }).status === expected
+          && item.idempotencyKey === correlationId && !!item.ledgerPostingId
+          && !!details && typeof details === 'object' && (details as { status?: unknown }).status === 'COMPLETED'
           && Array.isArray(item.relatedLedgerPostings) && item.relatedLedgerPostings.some((posting) =>
             posting.id === item.ledgerPostingId && posting.kind === 'RELEASE'
-            && posting.referenceId === subscriptionId && posting.correlationId === key);
+            && posting.referenceId === subscriptionId && posting.correlationId === releaseKey);
       });
-      if (!confirmed) {
+    };
+    try {
+      const originalConfirmed = await hasReleaseReceipt(key);
+      if (!stillCurrent()) return;
+      // Automatic maturity can win the race with a manual redemption.
+      // It is a distinct receipt and must never be attributed to the manual request.
+      const maturedAutomatically = !originalConfirmed && await hasReleaseReceipt(`mature:${subscriptionId}`);
+      if (!stillCurrent()) return;
+      if (!originalConfirmed && !maturedAutomatically) {
         setError('We couldn’t confirm this action. Check Mining History before trying again.');
         return;
       }
@@ -273,6 +282,7 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
       original.current = null;
       setUnknown(null);
       setError('');
+      setReleaseNotice(maturedAutomatically ? 'This subscription matured automatically and its locked amount was released.' : 'Your Mining redemption is confirmed.');
       onChanged();
     } catch {
       if (operationGeneration !== getSessionGeneration()) return;
@@ -309,15 +319,11 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
         setError('Your Mining action has a different status than expected. Check Mining History.');
       await recheck(intent.key, operation);
       if (operationGeneration !== getSessionGeneration()) return;
-    } catch (cause) {
+    } catch {
       if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== principal) return;
-      const status = (cause as { response?: { status?: number } } | null)?.response?.status;
-      // A rejected replay can follow an earlier committed reserve/release.
-      // Only the owner-scoped durable activity can resolve this original key.
-      setError(status
-        ? `We couldn’t confirm your Mining action. Check Mining History before trying again.`
-        : 'We couldn’t confirm your Mining action. Check Mining History before trying again.');
+      // A failed response is not proof that the release did not commit.
+      await recheck(intent.key, operation);
     } finally {
       if (operationGeneration === getSessionGeneration()) {
       setBusy(null);
@@ -328,7 +334,7 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
 
   return <div className="min-w-0 rounded-xl border border-[#2B2037] bg-[#171022] p-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="min-w-0 break-words font-semibold">{authoritativeValue(position.plan && typeof position.plan === 'object' ? (position.plan as RecordValue).name : position.planId)}</span>
+      <span className="min-w-0 break-words font-semibold">{authoritativeValue(position.planName ?? (position.plan && typeof position.plan === 'object' ? (position.plan as RecordValue).name : undefined))}</span>
       <StatusBadge state={normalizeProductState(position.status, EARN_STATES)} />
     </div>
     <div className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 text-sm">
@@ -337,6 +343,7 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
       <MetricLike label="End" value={authoritativeValue(position.endDate)} />
     </div>
     {error && <p role="alert" className="mt-3 break-words text-sm text-[#FFB8C5]">{error}</p>}
+    {releaseNotice && <p role="status" className="mt-3 break-words text-sm text-[#98FCE4]">{releaseNotice}</p>}
     {unknown && <div role="alert" className="mt-3 rounded-lg border border-amber-300/30 p-3 text-sm text-amber-100">
       A previous Mining action may still be processing. Check its status before trying again.
       <button type="button" onClick={() => void recheck(unknown.key, unknown.operation)}

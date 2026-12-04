@@ -338,7 +338,7 @@
       "proposed_path": "tests/admin/nexi-api-provider-reorder.test.mjs",
       "owner": "admin",
       "lane": "node-test",
-      "sha256": "286e0342a14a8313a8f132f9222dd48bedd8c63aa70daa7622d62f18d7d8cade",
+      "sha256": "0015ee4914a9ca2d0c70cfa5812e919b5977c02ce79977fe81619b9c55ef90bf",
       "literal_case_names": [
         "Admin session refresh refuses to restore tokens after operator logout",
         "Admin late 401 from an old operator is never refreshed under a different login",
@@ -5833,8 +5833,9 @@
       "proposed_path": "tests/backend/d1/d1-financial-command.gateway.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "35279f2d950b989757e6895fbaf2f2554355751da4c4dc234f73d05c8fe6145f",
+      "sha256": "706df2533fcbf684170f6082a2c6c679050cde98dcf76040ffb8a4ad65ae80b1",
       "literal_case_names": [
+        "binds exact KYC decision replay to the original actor, target, reason and audit",
         "replays a matching original decimal amount without another financial write",
         "does not claim a successful replay without the original persisted posting",
         "executes the Admin mining subscription query against SQLite",
@@ -8676,7 +8677,7 @@
       "proposed_path": "tests/backend/jobs/local-async-runtime.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "eed40ea933a9e98acea0b058ff11ba14939a20590bbc938a4dc1f27c2e98f854",
+      "sha256": "491173c3e490c6e061446d0c0386e3942b7d1c76326d66f9a3db5203e25a33d9",
       "literal_case_names": [
         "keeps the existing Unix socket connection as the default",
         "supports authenticated rediss endpoints with certificate validation",
@@ -9364,7 +9365,7 @@
       "proposed_path": "tests/backend/jobs/mining-workflow-replay.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "126ed07f0c27f9c09e1a3aac12e537e0c362e389e3e698caed72ecc582a78789",
+      "sha256": "7ca551fbd78219627004ab718f1245bef38c43b4ac5e9862869e7dc9d6e0f57a",
       "literal_case_names": [
         "does not post a second daily reward when a committed step is replayed after midnight",
         "preserves a no-op checkpoint if that day was already rewarded",
@@ -10109,8 +10110,9 @@
       "proposed_path": "tests/backend/market/market-gateway.ordering.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "5e2ff1db35ab6604fec1b3301909df11cc00bb81a2667be06e60a8686a0bbc29",
+      "sha256": "69f2ec35f7fc13a2ac0d0d3b6b6a2138f86412aff2b743bd93855501ea8b29e5",
       "literal_case_names": [
+        "reconnects once after a terminal Valkey end and ignores ends from a replaced subscriber",
         "does not label an unavailable snapshot as live",
         "publishes a newer sequence and ignores replayed sequences",
         "does not crash when Redis adapter publication is closed",
@@ -12123,7 +12125,7 @@
       "proposed_path": "tests/backend/runtime/kyc-evidence.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "64b44cfa0564bfe408d71e1e087a8229a9a2be2ab4928157b5c18b017436d5a8",
+      "sha256": "e8cb7121328ca50c04c9ed52f154f8a75a36ef69e0b6d06925fd31f0bb25e11c",
       "literal_case_names": [
         "uses authenticated owner scope and a server-generated private key for uploads",
         "persists only server-scoped private keys and accepts evidence owned by the submitter",
@@ -14351,7 +14353,7 @@
       "proposed_path": "tests/public/code-to-code-closure-source.test.mjs",
       "owner": "public",
       "lane": "node-test",
-      "sha256": "4c75222c77f0e023311c542e3f000546d2f42652486675f1429f8aa6448bbeac",
+      "sha256": "95cd3c4dc1708dd39303986983473f7ac8a3e8b7e0826c3517a42d5089c84139",
       "literal_case_names": [
         "A02 Dashboard/market data: canonical 53 assets × required seven Public Kline intervals are wired",
         "A03 Asset Detail: canonical market state → chart → Spot/Binary navigation is wired",
@@ -16100,8 +16102,9 @@
       "proposed_path": "tests/public/spot-contract.test.mjs",
       "owner": "public",
       "lane": "node-test",
-      "sha256": "bb788837eb0b0cc49e91014fe88e6b8c8db339953e1945bfbab311ce1233b86e",
+      "sha256": "acf02c5c1d9eaaa27d9558ca49728c9a11de578a541b11fd5676ee9458715115",
       "literal_case_names": [
+        "Margin positions label quote-denominated collateral separately from borrowed debt",
         "reference depth validates provider, symbol and REST snapshot sequence before applying updates",
         "REST reference trades are bounded, symbol-isolated and merged without erasing newer socket rows",
         "recent trade rows expose quote price, base amount, local time, and Binance maker-side semantics",

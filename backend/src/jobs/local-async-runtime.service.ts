@@ -187,14 +187,14 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
       case 'WITHDRAWAL_RESERVED':
         title = 'Withdrawal requested'; body = `${field('amount')} ${field('asset')} withdrawal requested on ${field('network')}.`; break;
       case 'WITHDRAWAL_SETTLED':
-        title = 'Withdrawal completed'; body = `${field('amount')} ${field('asset')} withdrawal completed.`; break;
+        title = 'Withdrawal settlement recorded'; body = `${field('amount')} ${field('asset')} settled within NEXI. No blockchain transfer was sent.`; break;
       case 'BINARY_POSITION_OPENED':
         title = 'Options position opened'; body = `${field('side')} on ${field('pair')}: ${field('stake')} USDT stake reserved.`; break;
       case 'BINARY_POSITION_SETTLED':
         title = 'Options position settled'; body = `${field('state')}: ${field('stake')} ${field('asset')} stake, ${field('payout')} ${field('asset')} payout.`; break;
       case 'BINARY_SETTLEMENT_DELAYED':
-        title = 'Options settlement pending';
-        body = 'Your Options position is awaiting verified settlement data. The position remains open and no loss has been recorded.';
+        title = 'Options settlement delay recorded';
+        body = 'Verified settlement data was unavailable when this delay was recorded. Check Options History for the latest status.';
         break;
       case 'SPOT_ORDER_RESERVED':
         title = 'Spot order accepted'; body = `${field('side')} ${field('pair')}: ${field('amount')} order quantity reserved.`; break;
@@ -241,7 +241,7 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
         break;
       }
       case 'MARGIN_POSITION_OPENED':
-        title = 'Margin position opened'; body = `Margin position on ${field('pair')} opened.`; break;
+        title = 'Margin entry recorded'; body = `Margin entry for ${field('pair')} was recorded. Check Positions for fill status.`; break;
       case 'MARGIN_CLOSED':
         title = 'Margin position closed'; body = 'Your Margin position was closed. Review Activity for settlement details.'; break;
       case 'MARGIN_LIQUIDATED':

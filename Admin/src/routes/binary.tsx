@@ -806,7 +806,7 @@ function PositionsPanel({
     {
       key: "status",
       header: "Status",
-      cell: (p) => <StatusBadge tone={posTone(p.status)}>{p.status}</StatusBadge>,
+      cell: (p) => <StatusBadge tone={posTone(p.status)}>{binaryPositionStatusLabel(p.status)}</StatusBadge>,
     },
   ];
 
@@ -818,6 +818,7 @@ function PositionsPanel({
         { value: "ongoing", label: "Ongoing" },
         { value: "open", label: "Open" },
         { value: "settling", label: "Settling" },
+        { value: "settlement-delayed", label: "Settlement delayed" },
         { value: "won", label: "Won" },
         { value: "lost", label: "Lost" },
         { value: "error", label: "Error" },
@@ -850,7 +851,8 @@ function PositionsPanel({
           data={positions}
           columns={columns}
           filters={filters}
-          initialFilterValues={{ status: "ongoing" }}
+          key={reference ? `reference:${reference}` : "ongoing"}
+          initialFilterValues={reference ? {} : { status: "ongoing" }}
           selectedKey={selectedId}
           searchable={(p) => `${p.id} ${p.userId} ${p.pair}`}
           searchPlaceholder="Search position, user, pair…"
@@ -1052,7 +1054,7 @@ function PositionInspector({
             <h2 className="truncate font-semibold">{position.pair} position</h2>
             <p className="mono truncate text-xs text-muted-foreground">{position.id}</p>
           </div>
-          <StatusBadge tone={posTone(position.status)}>{position.status}</StatusBadge>
+          <StatusBadge tone={posTone(position.status)}>{binaryPositionStatusLabel(position.status)}</StatusBadge>
         </header>
         <PositionFacts position={position} />
         <PositionResearchControl
@@ -1275,11 +1277,16 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+function binaryPositionStatusLabel(status: BinaryPosition["status"]) {
+  return status === "settlement-delayed" ? "Settlement delayed" : status;
+}
+
 function posTone(s: BinaryPosition["status"]) {
   switch (s) {
     case "open":
       return "info" as const;
     case "settling":
+    case "settlement-delayed":
       return "warning" as const;
     case "won":
       return "success" as const;

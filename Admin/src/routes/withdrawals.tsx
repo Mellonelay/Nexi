@@ -30,6 +30,7 @@ type PendingAction =
   | { kind: "approve"; row: Withdrawal }
   | { kind: "reject"; row: Withdrawal }
   | { kind: "review"; row: Withdrawal }
+  | { kind: "return-review"; row: Withdrawal }
   | { kind: "failed"; row: Withdrawal };
 
 function Page() {
@@ -150,7 +151,7 @@ function Inner() {
       header: "Processing",
       cell: (w) =>
         w.processingState ? (
-          <StatusBadge tone={processingTone(w.processingState)}>{w.processingState}</StatusBadge>
+          <StatusBadge tone={processingTone(w.processingState)}>{w.processingState === "completed" ? "Internally settled" : w.processingState}</StatusBadge>
         ) : (
           <span className="text-xs text-muted-foreground">—</span>
         ),
@@ -363,7 +364,7 @@ function RowActions({
       <Button variant="outline" size="sm" data-testid={`wd-inspect-${row.id}`} onClick={onInspect}>
         Inspect
       </Button>
-      {approval === "pending_review" || approval === "additional_review" ? (
+      {approval === "pending_review" ? (
         <>
           <Button
             size="sm"
@@ -399,10 +400,9 @@ function DetailActions({
 }) {
   const approval = row.approvalState ?? mapLegacyApproval(row.status);
   const processing = row.processingState;
-  const canReview =
-    canApprove && (approval === "pending_review" || approval === "additional_review");
-  const canDecide =
-    canApprove && (approval === "pending_review" || approval === "additional_review");
+  const canReview = canApprove && approval === "pending_review";
+  const canDecide = canApprove && approval === "pending_review";
+  const canReturn = canApprove && approval === "additional_review";
   const canFail =
     canApprove &&
     approval === "approved" &&
@@ -420,6 +420,16 @@ function DetailActions({
           onClick={() => onAct({ kind: "review", row })}
         >
           <Search className="mr-1 h-3.5 w-3.5" /> Request additional review
+        </Button>
+      ) : null}
+      {canReturn ? (
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="wd-detail-return-review"
+          onClick={() => onAct({ kind: "return-review", row })}
+        >
+          Return to pending review
         </Button>
       ) : null}
       {canDecide ? (
@@ -485,7 +495,7 @@ function ActionDialog({
   > = {
     approve: {
       title: "Approve withdrawal",
-      description: "Approves the request and hands it to the processor.",
+      description: "Records approval and retains the reservation. No external transfer is sent.",
       actionName: "withdrawals.approve",
       submitLabel: "Approve",
       successMessage: "Withdrawal approved",
@@ -527,9 +537,19 @@ function ActionDialog({
       proposed: <StatusBadge tone="warning">additional review</StatusBadge>,
       onConfirm: (reason) => provider.requestWithdrawalReview(row.id, ctx(session, reason)),
     },
+    "return-review": {
+      title: "Return to pending review",
+      description: "Returns the request to the decision queue without moving or releasing funds.",
+      actionName: "withdrawals.return_from_review",
+      submitLabel: "Return to review",
+      successMessage: "Returned to pending review",
+      current: <StatusBadge tone={approvalTone(currentApproval)}>{currentApproval.replaceAll("_", " ")}</StatusBadge>,
+      proposed: <StatusBadge tone="warning">pending review</StatusBadge>,
+      onConfirm: (reason) => provider.returnWithdrawalFromReview(row.id, ctx(session, reason)),
+    },
     failed: {
       title: "Mark as failed",
-      description: "Records broadcast failure. Funds should be returned via reconciliation.",
+      description: "Records processing failure and releases the applicable reservation. This does not record a network broadcast.",
       actionName: "withdrawals.mark_failed",
       submitLabel: "Mark failed",
       successMessage: "Marked failed",

@@ -34,10 +34,12 @@ describe('KYC private evidence lifecycle', () => {
   it('persists only server-scoped private keys and accepts evidence owned by the submitter', async () => {
     const { service, d1, storage } = createService();
     const evidenceId = 'a8edbb2f-622f-4b20-9b0a-c3523c6432d2';
-    await service.submitKyc('user-1', {
+    d1.submitKyc.mockResolvedValue({ status: 'PENDING', idFront: 'internal-locator', dob: '1815-12-10' });
+    const response = await service.submitKyc('user-1', {
       firstName: 'Ada', lastName: 'Lovelace', dob: '1815-12-10',
       country: 'GB', documentType: 'PASSPORT', frontEvidenceId: evidenceId,
     });
+    expect(response).toEqual({ status: 'PENDING', submittedAt: null, updatedAt: null });
     expect(storage.head).toHaveBeenCalledWith(`kyc-evidence/user-1/${evidenceId}`);
     expect(d1.submitKyc).toHaveBeenCalledWith(expect.objectContaining({
       userId: 'user-1',

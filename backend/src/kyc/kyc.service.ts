@@ -76,7 +76,7 @@ export class KycService {
     const backKey = data.backEvidenceId ? evidenceKey(userId, data.backEvidenceId) : null;
     if (!await this.storage().head(frontKey)) throw new BadRequestException('Front KYC evidence is unavailable');
     if (backKey && !await this.storage().head(backKey)) throw new BadRequestException('Back KYC evidence is unavailable');
-    return this.d1.submitKyc({
+    const record = await this.d1.submitKyc({
       userId,
       firstName: data.firstName,
       lastName: data.lastName,
@@ -87,12 +87,16 @@ export class KycService {
       idFront: frontKey,
       idBack: backKey,
     });
+    return this.publicStatus(record);
   }
 
   // Public status exposes lifecycle metadata only, never identity documents or their locators.
   async getKycStatus(userId: string) {
     const kyc = await this.d1.getKyc(userId);
-    if (!kyc) return { status: 'NOT_SUBMITTED' };
+    return kyc ? this.publicStatus(kyc) : { status: 'NOT_SUBMITTED' };
+  }
+
+  private publicStatus(kyc: Record<string, unknown>) {
     return {
       status: kyc.status,
       submittedAt: kyc.createdAt ?? null,

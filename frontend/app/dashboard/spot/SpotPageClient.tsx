@@ -20,7 +20,7 @@ import { compareMarketPrices, type MarketDataStatus } from '../../lib/market-dat
 import { hasMarketTradeGap, isMarketTradeGapRecovered, marketTradeSequence } from '../../lib/market-stream';
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { readPendingEconomicIntent, persistPendingEconomicIntent, clearPendingEconomicIntent } from '../../lib/pending-economic-intent';
-import { hasAuthSession } from '../../lib/auth-session';
+import { getSessionGeneration, hasAuthSession } from '../../lib/auth-session';
 import { productStateLabel } from '../../lib/product-states';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { walletOverviewQueryOptions } from '../../lib/wallet-queries';
@@ -415,7 +415,7 @@ function MarginWorkspace({
   setMarginLeverage: React.Dispatch<React.SetStateAction<MarginLeverage>>;
   marginCollateral: string; setMarginCollateral: React.Dispatch<React.SetStateAction<string>>;
   marginQuote: MarginQuoteResponse | null; handleOpenMargin: () => void | Promise<void>; marginReady: boolean;
-  marginPositions: MarginPositionResponse[]; userId: string | null; marginSubmitting: boolean;
+  marginPositions: MarginPositionReadback[]; userId: string | null; marginSubmitting: boolean;
   handleMarkMargin: (positionId: string) => void | Promise<void>;
   handleCloseMargin: (positionId: string) => void | Promise<void>;
   handleCancelPendingMargin: (positionId: string) => void | Promise<void>; marginFeedback: string | null;
@@ -467,8 +467,8 @@ function MarginWorkspace({
           </div>
           <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3">
             <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Positions</h3><span className="text-xs text-[#8C8299]">{marginPositions.length} loaded</span></div>
-            {marginPositions.length === 0 ? <p className="mt-5 text-center text-sm text-[#8C8299]">{userId ? 'No margin positions are available.' : 'Verify the wallet to load margin positions.'}</p> : <div className="mt-3 space-y-2">{marginPositions.map((position) => <article key={position.id} className="rounded-lg border border-violet-300/10 p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><span className={position.direction === 'LONG' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}>{position.direction} {position.leverage}x</span><span className="rounded-full border border-violet-300/15 px-2 py-1 uppercase text-[#C3BBD0]">{position.status}</span></div><dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 min-[430px]:grid-cols-2">
-              <div className="min-w-0"><dt className="text-[#8C8299]">Isolated collateral</dt><dd className="break-words font-mono tabular-nums">{position.collateral} {position.debtAsset || ''}</dd></div>
+            {marginPositions.length === 0 ? <p className="mt-5 text-center text-sm text-[#8C8299]">{userId ? 'No margin positions are available.' : 'Verify the wallet to load margin positions.'}</p> : <div className="mt-3 space-y-2">{marginPositions.map((position) => <article key={position.id} className="rounded-lg border border-violet-300/10 p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><span className={position.direction === 'LONG' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}>{position.accountPair ?? position.pair ?? 'Pair unavailable'} · {position.direction} {position.leverage}x</span><span className="rounded-full border border-violet-300/15 px-2 py-1 uppercase text-[#C3BBD0]">{position.status}</span></div><dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 min-[430px]:grid-cols-2">
+              <div className="min-w-0"><dt className="text-[#8C8299]">Isolated collateral</dt><dd className="break-words font-mono tabular-nums">{position.collateral} {position.accountQuoteAsset ?? 'unit unavailable'}</dd></div>
               <div className="min-w-0"><dt className="text-[#8C8299]">Borrowed liability</dt><dd className="break-words font-mono tabular-nums">{position.debtPrincipal ?? '—'} {position.debtAsset || ''}</dd></div>
               <div className="min-w-0"><dt className="text-[#8C8299]">Accrued interest</dt><dd className="break-words font-mono tabular-nums">{position.interestAccrued ?? '—'} {position.debtAsset || ''}</dd></div>
               <div className="min-w-0"><dt className="text-[#8C8299]">Entry / mark price</dt><dd className="break-words font-mono tabular-nums">{position.entryPrice} / {position.markPrice ?? '—'}</dd></div>
@@ -994,20 +994,28 @@ function useSpotOrderState({
   };
 }
 
+// Joined fields supplied by the authenticated Margin position list.
+type MarginPositionReadback = MarginPositionResponse & {
+  accountPair?: string;
+  accountQuoteAsset?: string;
+};
+
 function useMarginTradingState({
   userId,
   displayPair,
   normalizedSymbol,
+  marginVisible,
 }: {
   userId: string | null;
   displayPair: string;
   normalizedSymbol: string;
+  marginVisible: boolean;
 }) {
   const [marginDirection, setMarginDirection] = useState<MarginDirection>('LONG');
   const [marginLeverage, setMarginLeverage] = useState<MarginLeverage>(0);
   const [marginCollateral, setMarginCollateral] = useState('');
   const [marginQuote, setMarginQuote] = useState<MarginQuoteResponse | null>(null);
-  const [marginPositions, setMarginPositions] = useState<MarginPositionResponse[]>([]);
+  const [marginPositions, setMarginPositions] = useState<MarginPositionReadback[]>([]);
   const [marginFeedback, setMarginFeedback] = useState<string | null>(null);
   const [marginUnknownIntentKey, setMarginUnknownIntentKey] = useState<string | null>(null);
   const [marginSubmitting, setMarginSubmitting] = useState(false);
@@ -1048,6 +1056,34 @@ function useMarginTradingState({
       : null);
   }, [userId]);
 
+  const hasPendingMarginPosition = marginPositions.some(
+    (position) => position.status === 'PENDING' || position.status === 'CLOSING',
+  );
+  useEffect(() => {
+    if (!marginVisible || !userId || !hasPendingMarginPosition) return;
+    let cancelled = false;
+    let reading = false;
+    const refresh = async () => {
+      if (reading || document.visibilityState !== 'visible' || sessionPrincipalId() !== userId) return;
+      // Don't supersede an explicit readback or intent recovery.
+      const revision = marginPositionReadRevision.current;
+      const sessionGeneration = getSessionGeneration();
+      reading = true;
+      try {
+        const positions = await listMarginPositions();
+        if (!cancelled && sessionPrincipalId() === userId && sessionGeneration === getSessionGeneration()
+          && revision === marginPositionReadRevision.current)
+          setMarginPositions(positions);
+      } catch {
+        // Leave the last authoritative state visible; the next interval retries.
+      } finally {
+        reading = false;
+      }
+    };
+    const timer = window.setInterval(() => void refresh(), 15_000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [marginVisible, userId, hasPendingMarginPosition, displayPair]);
+
   const marginCollateralValue = positiveNumber(marginCollateral);
   const marginLeverageOptions = useMemo(
     () => (marginQuote?.leverageOptions ?? []).filter((value) => [2, 3, 5].includes(value)),
@@ -1066,8 +1102,10 @@ function useMarginTradingState({
     const revision = ++marginPositionReadRevision.current;
     try {
       const positions = await listMarginPositions();
-      if (sessionPrincipalId() === requestUserId && revision === marginPositionReadRevision.current)
+      if (sessionPrincipalId() === requestUserId && revision === marginPositionReadRevision.current) {
+        ++marginPositionReadRevision.current;
         setMarginPositions(positions);
+      }
     } catch {
       if (sessionPrincipalId() === requestUserId && revision === marginPositionReadRevision.current)
         setMarginFeedback('Margin positions could not be refreshed.');
@@ -1080,7 +1118,10 @@ function useMarginTradingState({
     try {
       const positions = await listMarginPositions();
       if (sessionPrincipalId() !== userId || pendingMarginIntent.current?.key !== key) return;
-      if (revision === marginPositionReadRevision.current) setMarginPositions(positions);
+      if (revision === marginPositionReadRevision.current) {
+        ++marginPositionReadRevision.current;
+        setMarginPositions(positions);
+      }
       if (positions.some((position) => position.openIdempotencyKey === key)) {
         if (!clearPendingEconomicIntent('margin-open', userId, key)) {
           setMarginUnknownIntentKey(key);
@@ -1392,7 +1433,7 @@ function SpotPageBody({
     marginCollateral, setMarginCollateral, marginQuote, marginReady, marginPositions, marginSubmitting,
     handleOpenMargin, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin, marginFeedback,
     marginUnknownIntentKey, recheckUnknownMarginOpening, unknownMarginExit, recheckUnknownMarginExit,
-  } = useMarginTradingState({ userId, displayPair, normalizedSymbol });
+  } = useMarginTradingState({ userId, displayPair, normalizedSymbol, marginVisible: activeSurface === 'MARGIN' });
 
   useEffect(() => {
     const sync = () => setUserId(sessionPrincipalId());

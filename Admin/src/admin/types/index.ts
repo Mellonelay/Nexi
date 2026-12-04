@@ -422,7 +422,7 @@ export interface BinaryPosition {
   stake: string;
   openPrice: string;
   expiresAt: string;
-  status: "open" | "settling" | "won" | "lost" | "error" | "unavailable";
+  status: "open" | "settling" | "settlement-delayed" | "won" | "lost" | "error" | "unavailable";
   payout?: string;
   researchDefault?: "NORMAL" | "WIN" | "LOSS";
   researchOverride?: "NORMAL" | "WIN" | "LOSS" | null;
@@ -438,7 +438,7 @@ export function mapBinaryPositionStatus(state: string): BinaryPosition["status"]
         active: "open",
         open: "open",
         settling: "settling",
-        settlement_delayed: "settling",
+        settlement_delayed: "settlement-delayed",
         win: "won",
         won: "won",
         loss: "lost",

@@ -182,16 +182,17 @@ describe('Committed customer financial event notifications', () => {
     ['DEPOSIT_REJECTED', {userId:'user-1'}, 'Deposit rejected'],
     ['WITHDRAWAL_APPROVED', {userId:'user-1',asset:'USDT'}, 'Withdrawal approved'],
     ['WITHDRAWAL_RESERVED', {userId:'user-1',amount:'5',asset:'USDT',network:'Ethereum'}, 'Withdrawal requested'],
-    ['WITHDRAWAL_SETTLED', {userId:'user-1',amount:'5',asset:'USDT'}, 'Withdrawal completed'],
+    ['WITHDRAWAL_SETTLED', {userId:'user-1',amount:'5',asset:'USDT'}, 'Withdrawal settlement recorded'],
     ['BINARY_POSITION_OPENED', {userId:'user-1',side:'LONG',pair:'BTCUSDT',stake:'5'}, 'Options position opened'],
     ['BINARY_POSITION_SETTLED', {userId:'user-1',state:'WIN',stake:'5',payout:'9',asset:'USDT'}, 'Options position settled'],
-    ['BINARY_SETTLEMENT_DELAYED', {userId:'user-1',reason:'quote-unavailable'}, 'Options settlement pending'],
+    ['BINARY_SETTLEMENT_DELAYED', {userId:'user-1',reason:'quote-unavailable'}, 'Options settlement delay recorded'],
     ['SPOT_ORDER_RESERVED', {userId:'user-1',side:'BUY',pair:'BTCUSDT',amount:'1'}, 'Spot order accepted'],
     ['CONVERSION_ACCEPTED', {userId:'user-1',fromAsset:'USDT',toAsset:'BTC',inputAmount:'100',outputAmount:'0.001'}, 'Conversion completed'],
     ['MINING_REDEEMED', {userId:'user-1',status:'COMPLETED'}, 'Earn allocation redeemed'],
     ['MINING_CANCELLED', {userId:'user-1',status:'CANCELLED'}, 'Earn allocation cancelled'],
     ['LOAN_REPAYMENT_POSTED', {userId:'user-1',amount:'5',status:'ACTIVE'}, 'Loan repayment recorded'],
     ['LOAN_COMPLETED', {userId:'user-1',amount:'5',status:'PAID'}, 'Loan repaid'],
+    ['MARGIN_POSITION_OPENED', {userId:'user-1',pair:'BTCUSDT'}, 'Margin entry recorded'],
     ['MARGIN_PENDING_ENTRY_CANCELED', {userId:'user-1'}, 'Margin entry cancelled'],
     ['MARGIN_PENDING_BORROW_REPAID', {userId:'user-1'}, 'Margin repayment recorded'],
     ['MARGIN_ORPHAN_BORROW_REPAID', {userId:'user-1'}, 'Margin repayment recorded'],
@@ -199,6 +200,9 @@ describe('Committed customer financial event notifications', () => {
     await (runtime as any).notifyCustomerEvent(event(type, payload));
     expect(sendSystemNotification).toHaveBeenCalledWith(expect.objectContaining({
       userId:'user-1', title, type, idempotencyKey:'event:financial:123:user-1',
+      ...(type === 'MARGIN_POSITION_OPENED' ? { body: expect.stringContaining('Check Positions for fill status.') } : {}),
+      ...(type === 'WITHDRAWAL_SETTLED' ? { body: expect.stringContaining('No blockchain transfer was sent.') } : {}),
+      ...(type === 'BINARY_SETTLEMENT_DELAYED' ? { body: expect.stringContaining('Check Options History for the latest status.') } : {}),
     }));
   });
   it.each([

@@ -1803,6 +1803,17 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       rows.map((value) => {
         const row = record(value);
         const state = stringValue(row.state).toLowerCase();
+        const outcomes = {
+          pending_review: { status: "pending", approvalState: "pending_review" },
+          additional_review: { status: "pending", approvalState: "additional_review" },
+          approved: { status: "approved", approvalState: "approved" },
+          settled: { status: "confirmed", approvalState: "approved", processingState: "completed" },
+          rejected: { status: "rejected", approvalState: "rejected" },
+          failed: { status: "approved", approvalState: "approved", processingState: "failed" },
+        } as const satisfies Record<string, Pick<Withdrawal, "status" | "approvalState" | "processingState">>;
+        if (!Object.prototype.hasOwnProperty.call(outcomes, state)) {
+          throw new NexiAdminApiError(502, "Unrecognized withdrawal state from the API");
+        }
         return {
           id: stringValue(row.id),
           userId: stringValue(row.userId),
@@ -1810,14 +1821,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           network: stringValue(row.network),
           amount: stringValue(row.amount),
           destination: stringValue(row.address),
-          status:
-            state === "approved"
-              ? "approved"
-              : state === "settled"
-                ? "confirmed"
-                : state === "rejected"
-                  ? "rejected"
-                  : "pending",
+          ...outcomes[state as keyof typeof outcomes],
           createdAt: stringValue(row.createdAt, new Date(0).toISOString()),
           fee: stringValue(row.fee),
           txHash: typeof row.txHash === "string" ? row.txHash : undefined,
@@ -2531,6 +2535,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return this.requestMutation(`/admin/withdrawals/${encodeURIComponent(id)}/review`, ctx, {}, [
       id,
     ]);
+  }
+  returnWithdrawalFromReview(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
+    return this.requestMutation(
+      `/admin/withdrawals/${encodeURIComponent(id)}/review/return`, ctx, {}, [id],
+    );
   }
   setWithdrawalProcessing(
     id: string,
