@@ -166,7 +166,10 @@ test('A12 Convert: Public quote/accept → D1 atomic ledger/outbox → wallet re
 test('A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/readback is wired', () => {
   hasAll(read('frontend/app/lib/mining-queries.ts'), ['/mining/summary', '/mining/rewards/']);
   hasAll(miningPublic, [ 'api.post<RecordValue>(subscribeEndpoint', "api.post<RecordValue>('/mining/redeem'", 'await hasReleaseReceipt(`mature:${subscriptionId}`)', 'posting.kind === \'RELEASE\'', 'position.planName']);
-  hasAll(miningController, ['@Post("subscribe")', '@Post("redeem")', '@Post("cancel")']);
+  hasAll(miningController, ['@Post("subscribe")', '@Post("redeem")']);
+  assert.doesNotMatch(miningController, /@Post\([\"']cancel[\"']\)/);
+  assert.ok(!('/mining/cancel' in JSON.parse(read('docs/contracts/openapi.json')).paths));
+  assert.ok(!miningPublic.includes('/mining/cancel'));
   hasAll(miningService, ['d1.subscribeMining', "this.redis.publish('nexi:b7:mining'"]);
   hasAll(d1, ['eventType: "MINING_SUBSCRIPTION_OPENED"', 'eventType: "MINING_REWARD_POSTED"']);
   hasAll(adminProvider, ['/admin/mining-plans', '/admin/mining/subscriptions']);

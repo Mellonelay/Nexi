@@ -3023,7 +3023,7 @@
       "proposed_path": "tests/backend/auth/financial-domain-surface.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "5988ec39ca61c17750852f512b27fd2cbed153007aeade1c53addee03ab00f57",
+      "sha256": "45884d61e28091aca642b87b02575a1bb1112a69ed7a5b1696e49a4e8cedcc19",
       "literal_case_names": [],
       "direct_literal_dependencies": [
         "backend/src/auth/auth-surface.decorator.ts",
@@ -3139,7 +3139,7 @@
       "pre_relocation_sha256": "82381ea626104fb91d50aba5335349321378cc8d86972ba61df1c7985be8d460",
       "previous_proof_disposition": "HISTORICAL_PASS_CAUSAL_CHANGE",
       "continuation_after_1654e9a": {
-        "current_sha256": "5988ec39ca61c17750852f512b27fd2cbed153007aeade1c53addee03ab00f57",
+        "current_sha256": "45884d61e28091aca642b87b02575a1bb1112a69ed7a5b1696e49a4e8cedcc19",
         "test_source_changed": false,
         "new_literal_dependency_hits": [
           "backend/src/d1/d1-financial-command.gateway.ts"
@@ -14358,7 +14358,7 @@
       "proposed_path": "tests/public/code-to-code-closure-source.test.mjs",
       "owner": "public",
       "lane": "node-test",
-      "sha256": "95cd3c4dc1708dd39303986983473f7ac8a3e8b7e0826c3517a42d5089c84139",
+      "sha256": "64694ba960c5521c97817c197dce63426e94ae8fd0a614fc84cb1d250262bcdd",
       "literal_case_names": [
         "A02 Dashboard/market data: canonical 53 assets × required seven Public Kline intervals are wired",
         "A03 Asset Detail: canonical market state → chart → Spot/Binary navigation is wired",
@@ -17004,7 +17004,7 @@
       },
       {
         "path": "tests/backend/auth/financial-domain-surface.spec.ts",
-        "current_sha256": "5988ec39ca61c17750852f512b27fd2cbed153007aeade1c53addee03ab00f57",
+        "current_sha256": "45884d61e28091aca642b87b02575a1bb1112a69ed7a5b1696e49a4e8cedcc19",
         "source_hash_changed": false,
         "affected_source_paths": [
           "backend/src/d1/d1-financial-command.gateway.ts",
@@ -19845,7 +19845,7 @@
       {
         "path": "tests/backend/auth/financial-domain-surface.spec.ts",
         "lane": "jest",
-        "sha256": "5988ec39ca61c17750852f512b27fd2cbed153007aeade1c53addee03ab00f57",
+        "sha256": "45884d61e28091aca642b87b02575a1bb1112a69ed7a5b1696e49a4e8cedcc19",
         "source_changed_from_integrated_head": false,
         "sha_changed_from_previous_entry": false,
         "changed_literal_dependencies": [
