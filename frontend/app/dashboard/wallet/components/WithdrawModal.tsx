@@ -237,10 +237,10 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   };
 
   if (!isOpen) return null;
-  return <ModalSurface open={isOpen} onClose={close} title="Withdraw">
+  return <ModalSurface open={isOpen} onClose={close} title="Withdraw from Funding">
     <section className="relative flex min-h-0 w-full max-w-md flex-col overflow-hidden rounded-2xl border border-violet-300/20 bg-[#121022] shadow-2xl">
       <div className="flex items-center justify-between border-b border-violet-300/10 p-4 sm:p-6">
-        <h2 id="withdraw-title" className="text-xl font-bold text-white">Withdraw {selectedCurrency}</h2>
+        <h2 id="withdraw-title" className="text-xl font-bold text-white">Withdraw {selectedCurrency} from Funding</h2>
         <button type="button" onClick={close} aria-label="Close withdrawal dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22} /></button>
       </div>
       <form onSubmit={submit} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:space-y-4 sm:p-6">

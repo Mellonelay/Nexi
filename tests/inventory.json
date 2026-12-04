@@ -1,6 +1,6 @@
 {
   "schema": "nexi-central-test-inventory/v1",
-  "observed_utc": "2026-12-03T12:15:50.287720+00:00",
+  "observed_utc": "2026-12-04T05:17:21.444102+00:00",
   "application_revision": "aa9af8904b321e75bd54d65b52f50b3293e5301e",
   "comparison_revision": "e880a42c9277e6a265d1979f3af8059816918800",
   "phase": "CENTRALIZED_SOURCE_ONLY_UNVERIFIED",
@@ -7287,12 +7287,21 @@
       "proposed_path": "tests/backend/gate2/financial-operations.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "4d497b4bfabf24c3cf85a380fa029de942a8994192b5474839fe9278bf83b86b",
+      "sha256": "87bf4827aab0a572356c4ee2b782c9fa913d55d90e683f535c20bbadb09da068",
       "literal_case_names": [
         "reserves a configured withdrawal fee through D1 before review",
         "rejects a changed reviewed withdrawal fee before reservation",
         "rejects changed withdrawal parameters under an existing idempotency key",
         "creates an exact conversion quote from D1 configuration evidence",
+        "recovers a concurrent identical conversion from the same immutable accepted quote",
+        "rejects concurrent conversion replays with a different accepted key",
+        "binds each conversion quote to the explicitly selected Spot account",
+        "rejects a quote-key replay that switches Funding and Spot",
+        "rejects accept when requested account differs from the persisted quote",
+        "passes original Spot scope into the authoritative conversion gateway",
+        "advertises crypto-to-crypto routes through two live USDT pricing legs",
+        "uses active crypto market assets rather than the smaller deposit Currency registry",
+        "keeps healthy and configured conversion routes when another market quote provider fails",
         "lists configured conversion routes without requiring a live frontend market ticker or writing quotes",
         "lists only fresh active market routes and lets configured rates override them",
         "does not fall back to a market route when its configured conversion rate is invalid",
@@ -7308,6 +7317,7 @@
         "uses paired D1 ledger postings for an internal transfer",
         "rejects a changed destination under an existing internal transfer key",
         "recovers an existing recipient-code transfer through the original durable recipient",
+        "rejects ambiguous or missing recipient identity before durable lookup",
         "refuses a changed recipient code for a committed transfer key",
         "reports exact deposit claim replay and rejects changed payloads",
         "rejects another user’s proof key when submitting a deposit claim",
@@ -8666,7 +8676,7 @@
       "proposed_path": "tests/backend/jobs/local-async-runtime.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "861fc38e52e18b46d040020a2b8a7dad77715e55824fd0b67a48010582fa407f",
+      "sha256": "eed40ea933a9e98acea0b058ff11ba14939a20590bbc938a4dc1f27c2e98f854",
       "literal_case_names": [
         "keeps the existing Unix socket connection as the default",
         "supports authenticated rediss endpoints with certificate validation",
@@ -8681,6 +8691,7 @@
         "routes completed person-to-person transfers independently to sender and recipient",
         "rejects incomplete person-to-person transfer recipient details",
         "fails closed for an invalid scoped transfer recipient",
+        "rejects unsupported conversion notification scope without acknowledging an incorrect account",
         "notifies both Spot trade counterparties without crossing recipients",
         "does not invent notifications for unsupported event types",
         "fails on missing customer identity for retry rather than acknowledging"
@@ -11023,14 +11034,15 @@
       "proposed_path": "tests/backend/mining/mining.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "2abc9f6bf71ea0c15afda865880e1cb56b05d7a1d450e75911e39411caa6c249",
+      "sha256": "b56f36d58513459381d2e27180fc542f1a290cbbfdf30e7ea89732b676d5ad09",
       "literal_case_names": [
         "routes exact Decimal principal and idempotency through D1",
         "replays an accepted mining subscription after Admin changes its plan without quoting new terms",
         "returns a committed mining accrual when optional Redis notification fails",
         "returns an already committed mining reward without waiting for optional Redis delivery",
         "does not republish a replayed mining reward",
-        "uses the D1 scheduler query and D1 admin listing"
+        "uses the D1 scheduler query and D1 admin listing",
+        "rejects customer cancellation without releasing any locked principal"
       ],
       "direct_literal_dependencies": [
         "backend/src/mining/mining.service.ts",
@@ -16186,7 +16198,7 @@
       "proposed_path": "tests/public/wallet-activity-response.test.mjs",
       "owner": "public",
       "lane": "node-test",
-      "sha256": "2befea3d6994eb7a09befc2f3bb7ea79880ff857437cf08ee8a737841393d792",
+      "sha256": "f3f3340706a45d3dd9672601e3bad8966bb7fa814caf7b1c5029769caf73c57d",
       "literal_case_names": [
         "successful explicit empty collection is empty",
         "successful HTTP response without an activity collection is unavailable",
@@ -16194,6 +16206,7 @@
         "correlation-backed activity without a direct posting ID remains valid",
         "Binary settlement Activity preserves explicit synthetic and simulation provenance",
         "malformed or non-synthetic simulation metadata is not represented as simulated",
+        "conversion Activity retains durable Funding or Spot scope and ignores invalid labels",
         "ledger-backed activity retains real identity and values",
         "activity rejection preserves successful wallet authority",
         "successful malformed activity does not clear balances or become EMPTY",
@@ -22677,6 +22690,69 @@
       "application_tests_executed": 0,
       "native_discovery_executed": false,
       "notes": "Hash alignment only, no test discovery or execution."
+    },
+    "source_only_20261204_directive_83648": {
+      "revision": "80465b94b58d859ed27c11e3e043972620391290+dirty",
+      "updated_regression_source": "tests/backend/gate2/financial-operations.service.spec.ts",
+      "previous_sha256": "4d497b4bfabf24c3cf85a380fa029de942a8994192b5474839fe9278bf83b86b",
+      "current_sha256": "87bf4827aab0a572356c4ee2b782c9fa913d55d90e683f535c20bbadb09da068",
+      "application_tests": "NOT_EXECUTED",
+      "scope": "source-only",
+      "case_names_new_to_prior_inventory": [
+        "reserves a configured withdrawal fee through D1 before review",
+        "rejects a changed reviewed withdrawal fee before reservation",
+        "rejects changed withdrawal parameters under an existing idempotency key",
+        "creates an exact conversion quote from D1 configuration evidence",
+        "keeps healthy and configured conversion routes when another market quote provider fails",
+        "lists configured conversion routes without requiring a live frontend market ticker or writing quotes",
+        "lists only fresh active market routes and lets configured rates override them",
+        "does not fall back to a market route when its configured conversion rate is invalid",
+        "does not advertise market rates that quote creation cannot use",
+        "rejects changed conversion parameters under an existing quote key",
+        "uses a fresh D1 market quote and its lineage when conversion config is absent",
+        "fails closed when market-pair metadata disagrees with the requested conversion direction",
+        "fails closed when neither config nor an active market pair exists",
+        "moves funds between this user’s supported Wallet scopes through paired ledger postings",
+        "recovers a committed scope transfer without checking current eligibility or provisioning accounts",
+        "rejects unsupported destination assets before opening or debiting accounts",
+        "rejects same-account transfers before reaching the ledger",
+        "uses paired D1 ledger postings for an internal transfer",
+        "rejects a changed destination under an existing internal transfer key",
+        "recovers an existing recipient-code transfer through the original durable recipient",
+        "refuses a changed recipient code for a committed transfer key",
+        "reports exact deposit claim replay and rejects changed payloads",
+        "rejects another user’s proof key when submitting a deposit claim",
+        "rejects malformed financial idempotency before D1 mutation",
+        "advertises crypto-to-crypto routes through two live USDT pricing legs",
+        "binds each conversion quote to the explicitly selected Spot account",
+        "passes original Spot scope into the authoritative conversion gateway",
+        "recovers a concurrent identical conversion from the same immutable accepted quote",
+        "rejects a quote-key replay that switches Funding and Spot",
+        "rejects accept when requested account differs from the persisted quote",
+        "rejects ambiguous or missing recipient identity before durable lookup",
+        "rejects concurrent conversion replays with a different accepted key",
+        "uses active crypto market assets rather than the smaller deposit Currency registry"
+      ],
+      "mining_regression_source": {
+        "path": "tests/backend/mining/mining.service.spec.ts",
+        "previous_sha256": "2abc9f6bf71ea0c15afda865880e1cb56b05d7a1d450e75911e39411caa6c249",
+        "current_sha256": "b56f36d58513459381d2e27180fc542f1a290cbbfdf30e7ea89732b676d5ad09",
+        "new_unevaluated_case": "rejects customer cancellation without releasing any locked principal",
+        "application_tests": "NOT_EXECUTED"
+      },
+      "notification_consumer": {
+        "path": "tests/backend/jobs/local-async-runtime.spec.ts",
+        "sha256": "eed40ea933a9e98acea0b058ff11ba14939a20590bbc938a4dc1f27c2e98f854",
+        "new_literal_case": "rejects unsupported conversion notification scope without acknowledging an incorrect account",
+        "parameterized_cases": "MAIN Funding and SPOT Spot",
+        "application_tests": "NOT_EXECUTED"
+      },
+      "wallet_activity_scope": {
+        "path": "tests/public/wallet-activity-response.test.mjs",
+        "sha256": "f3f3340706a45d3dd9672601e3bad8966bb7fa814caf7b1c5029769caf73c57d",
+        "new_literal_case": "conversion Activity retains durable Funding or Spot scope and ignores invalid labels",
+        "application_tests": "NOT_EXECUTED"
+      }
     }
   }
 }

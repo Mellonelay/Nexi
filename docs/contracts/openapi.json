@@ -11799,11 +11799,111 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Withdrawal request and replay status. The non-live provider flag is always false.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "withdrawal",
+                    "replayed",
+                    "providerLive"
+                  ],
+                  "properties": {
+                    "withdrawal": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "userId",
+                        "asset",
+                        "network",
+                        "address",
+                        "amount",
+                        "fee",
+                        "reservedAmount",
+                        "state",
+                        "requestKey",
+                        "reserveKey",
+                        "reviewReason",
+                        "txHash",
+                        "providerState",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": "string"
+                        },
+                        "asset": {
+                          "type": "string"
+                        },
+                        "network": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "string"
+                        },
+                        "fee": {
+                          "type": "string"
+                        },
+                        "reservedAmount": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING_REVIEW",
+                            "ADDITIONAL_REVIEW",
+                            "REJECTED",
+                            "APPROVED",
+                            "SETTLED",
+                            "FAILED"
+                          ]
+                        },
+                        "requestKey": {
+                          "type": "string"
+                        },
+                        "reserveKey": {
+                          "type": "string"
+                        },
+                        "reviewReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "txHash": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "providerState": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "providerLive": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -12047,11 +12147,83 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Internal transfer receipt. Exact idempotent replays omit the optional postings object.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "transfer",
+                    "replayed"
+                  ],
+                  "properties": {
+                    "transfer": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "fromUserId",
+                        "toUserId",
+                        "asset",
+                        "amount",
+                        "idempotencyKey",
+                        "debitPostingId",
+                        "creditPostingId",
+                        "createdAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "fromUserId": {
+                          "type": "string"
+                        },
+                        "toUserId": {
+                          "type": "string"
+                        },
+                        "asset": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "debitPostingId": {
+                          "type": "string"
+                        },
+                        "creditPostingId": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "postings": {
+                      "type": "object",
+                      "required": [
+                        "debitPostingId",
+                        "creditPostingId",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "debitPostingId": {
+                          "type": "string"
+                        },
+                        "creditPostingId": {
+                          "type": "string"
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    }
+                  }
                 }
               }
             }
@@ -12192,6 +12364,7 @@
                       "required": [
                         "id",
                         "userId",
+                        "accountScope",
                         "fromAsset",
                         "toAsset",
                         "inputAmount",
@@ -12272,6 +12445,13 @@
                         },
                         "updatedAt": {
                           "type": "string"
+                        },
+                        "accountScope": {
+                          "type": "string",
+                          "enum": [
+                            "MAIN",
+                            "SPOT"
+                          ]
                         }
                       }
                     },
@@ -12325,6 +12505,7 @@
                       "required": [
                         "id",
                         "userId",
+                        "accountScope",
                         "fromAsset",
                         "toAsset",
                         "inputAmount",
@@ -12405,6 +12586,13 @@
                         },
                         "updatedAt": {
                           "type": "string"
+                        },
+                        "accountScope": {
+                          "type": "string",
+                          "enum": [
+                            "MAIN",
+                            "SPOT"
+                          ]
                         }
                       }
                     },
@@ -12632,11 +12820,119 @@
                       "type": "string"
                     },
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "PENDING_REVIEW",
+                        "APPROVED",
+                        "REJECTED",
+                        "CREDITED",
+                        "FAILED"
+                      ]
                     },
                     "claim": {
                       "type": "object",
-                      "additionalProperties": true
+                      "required": [
+                        "id",
+                        "userId",
+                        "asset",
+                        "network",
+                        "depositAddressId",
+                        "destinationAddressSnapshot",
+                        "claimedAmount",
+                        "proofObjectKey",
+                        "proofContentType",
+                        "proofByteSize",
+                        "txHash",
+                        "state",
+                        "idempotencyKey",
+                        "submittedAt",
+                        "reviewedAt",
+                        "reviewedBy",
+                        "reviewReason",
+                        "creditedLedgerPostingId",
+                        "linkedObservedDepositId",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": "string"
+                        },
+                        "asset": {
+                          "type": "string"
+                        },
+                        "network": {
+                          "type": "string"
+                        },
+                        "depositAddressId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "destinationAddressSnapshot": {
+                          "type": "string"
+                        },
+                        "claimedAmount": {
+                          "type": "string"
+                        },
+                        "proofObjectKey": {
+                          "type": "string"
+                        },
+                        "proofContentType": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "proofByteSize": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "txHash": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING_REVIEW",
+                            "APPROVED",
+                            "REJECTED",
+                            "CREDITED",
+                            "FAILED"
+                          ]
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewedBy": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "reviewReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "creditedLedgerPostingId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "linkedObservedDepositId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
                     },
                     "replayed": {
                       "type": "boolean"
@@ -17179,7 +17475,8 @@
         "type": "object",
         "properties": {
           "reviewedFee": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
           },
           "asset": {
             "type": "string",
@@ -17197,7 +17494,8 @@
             "maxLength": 256
           },
           "amount": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
           },
           "idempotencyKey": {
             "type": "string",
@@ -17243,7 +17541,8 @@
             "maxLength": 32
           },
           "amount": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
           },
           "idempotencyKey": {
             "type": "string",
@@ -17268,7 +17567,7 @@
             "maxLength": 128
           },
           "toUserCode": {
-            "type": "number",
+            "type": "integer",
             "minimum": 100000,
             "maximum": 999999
           },
@@ -17278,7 +17577,8 @@
             "maxLength": 32
           },
           "amount": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
           },
           "idempotencyKey": {
             "type": "string",
@@ -17306,12 +17606,20 @@
             "maxLength": 32
           },
           "amount": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
           },
           "quoteKey": {
             "type": "string",
             "minLength": 8,
             "maxLength": 160
+          },
+          "accountScope": {
+            "type": "string",
+            "enum": [
+              "MAIN",
+              "SPOT"
+            ]
           }
         },
         "required": [
@@ -17333,6 +17641,13 @@
             "type": "string",
             "minLength": 8,
             "maxLength": 160
+          },
+          "accountScope": {
+            "type": "string",
+            "enum": [
+              "MAIN",
+              "SPOT"
+            ]
           }
         },
         "required": [
@@ -17389,7 +17704,8 @@
             "maxLength": 128
           },
           "claimedAmount": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{1,18})?$"
           },
           "proofObjectKey": {
             "type": "string",

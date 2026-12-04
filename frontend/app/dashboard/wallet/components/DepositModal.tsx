@@ -279,7 +279,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   if (!isOpen) return null;
 
   return (
-    <ModalSurface open={isOpen} onClose={onClose} title="Deposit"><section className="relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-violet-300/20 bg-[#0D0A16] shadow-2xl sm:rounded-3xl">
+    <ModalSurface open={isOpen} onClose={onClose} title="Deposit to Funding"><section className="relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-violet-300/20 bg-[#0D0A16] shadow-2xl sm:rounded-3xl">
           <div className="flex items-center gap-3 border-b border-violet-300/10 px-4 py-4 sm:px-5">
             {step === 'details' && (
               <button type="button" onClick={() => setStep('asset')} aria-label="Back to deposit assets" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2B2037] bg-[#171022] text-[#C3BBD0]">
@@ -287,7 +287,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
               </button>
             )}
             <div className="min-w-0 flex-1">
-              <h2 id="deposit-title" className="break-words text-lg font-semibold text-white sm:text-xl">{step === 'asset' ? 'Deposit' : `Deposit ${selectedCurrency}`}</h2>
+              <h2 id="deposit-title" className="break-words text-lg font-semibold text-white sm:text-xl">{step === 'asset' ? 'Deposit to Funding' : `Deposit ${selectedCurrency} to Funding`}</h2>
               <p className="mt-0.5 break-words text-xs leading-5 text-[#8C8299]">{step === 'asset' ? 'Select an asset to deposit' : (destination?.networkName ?? destination?.network ?? 'Select a configured network')}</p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close deposit dialog" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#C3BBD0] hover:bg-white/5"><X size={21} /></button>

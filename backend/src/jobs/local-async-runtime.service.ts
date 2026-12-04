@@ -198,8 +198,15 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
         break;
       case 'SPOT_ORDER_RESERVED':
         title = 'Spot order accepted'; body = `${field('side')} ${field('pair')}: ${field('amount')} order quantity reserved.`; break;
-      case 'CONVERSION_ACCEPTED':
-        title = 'Conversion completed'; body = `${field('inputAmount')} ${field('fromAsset')} converted to ${field('outputAmount')} ${field('toAsset')}.`; break;
+      case 'CONVERSION_ACCEPTED': {
+        // Older conversion events without an account scope used Funding.
+        const scope = payload.accountScope ?? 'MAIN';
+        const account = scope === 'MAIN' ? 'Funding' : scope === 'SPOT' ? 'Spot' : null;
+        if (!account) throw new Error('Invalid conversion notification account scope');
+        title = 'Conversion completed';
+        body = `${field('inputAmount')} ${field('fromAsset')} converted to ${field('outputAmount')} ${field('toAsset')} in ${account}.`;
+        break;
+      }
       case 'SPOT_TRADE_EXECUTED':
         title = 'Spot trade executed'; body = `${field('amount')} units of ${field('pair')} traded at ${field('price')}.`; break;
       case 'SPOT_ORDER_CANCELLED':

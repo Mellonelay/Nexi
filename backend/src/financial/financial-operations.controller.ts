@@ -24,9 +24,9 @@ import {
 
 const conversionQuoteResponseSchema = {
   type: "object",
-  required: ["id", "userId", "fromAsset", "toAsset", "inputAmount", "rate", "outputAmount", "provider", "source", "evidenceId", "configurationVersion", "expiresAt", "state", "quoteKey", "acceptanceKey", "conversionRef", "createdAt", "updatedAt"],
+  required: ["id", "userId", "accountScope", "fromAsset", "toAsset", "inputAmount", "rate", "outputAmount", "provider", "source", "evidenceId", "configurationVersion", "expiresAt", "state", "quoteKey", "acceptanceKey", "conversionRef", "createdAt", "updatedAt"],
   properties: {
-    id: { type: "string" }, userId: { type: "string" }, fromAsset: { type: "string" }, toAsset: { type: "string" },
+    id: { type: "string" }, userId: { type: "string" }, accountScope: { type: "string", enum: ["MAIN", "SPOT"] }, fromAsset: { type: "string" }, toAsset: { type: "string" },
     inputAmount: { type: "string" }, rate: { type: "string" }, outputAmount: { type: "string" },
     provider: { type: "string" }, source: { type: "string" }, evidenceId: { type: "string" },
     configurationVersion: { type: "integer" }, expiresAt: { type: "string", format: "date-time" },
@@ -72,6 +72,39 @@ export class FinancialOperationsController {
 
   @ApiBearerAuth()
   @Post("withdrawals")
+  @ApiCreatedResponse({
+    description: "Withdrawal request and replay status. The non-live provider flag is always false.",
+    schema: {
+      type: "object",
+      required: ["withdrawal", "replayed", "providerLive"],
+      properties: {
+        withdrawal: {
+          type: "object",
+          required: ["id", "userId", "asset", "network", "address", "amount", "fee", "reservedAmount", "state", "requestKey", "reserveKey", "reviewReason", "txHash", "providerState", "createdAt", "updatedAt"],
+          properties: {
+            id: { type: "string" },
+            userId: { type: "string" },
+            asset: { type: "string" },
+            network: { type: "string" },
+            address: { type: "string" },
+            amount: { type: "string" },
+            fee: { type: "string" },
+            reservedAmount: { type: "string" },
+            state: { type: "string", enum: ["PENDING_REVIEW", "ADDITIONAL_REVIEW", "REJECTED", "APPROVED", "SETTLED", "FAILED"] },
+            requestKey: { type: "string" },
+            reserveKey: { type: "string" },
+            reviewReason: { type: "string", nullable: true },
+            txHash: { type: "string", nullable: true },
+            providerState: { type: "string", nullable: true },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+        replayed: { type: "boolean" },
+        providerLive: { type: "boolean", enum: [false] },
+      },
+    },
+  })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   async requestWithdrawal(
@@ -153,6 +186,40 @@ export class FinancialOperationsController {
       ],
     },
   })
+  @ApiCreatedResponse({
+    description: "Internal transfer receipt. Exact idempotent replays omit the optional postings object.",
+    schema: {
+      type: "object",
+      required: ["transfer", "replayed"],
+      properties: {
+        transfer: {
+          type: "object",
+          required: ["id", "fromUserId", "toUserId", "asset", "amount", "idempotencyKey", "debitPostingId", "creditPostingId", "createdAt"],
+          properties: {
+            id: { type: "string" },
+            fromUserId: { type: "string" },
+            toUserId: { type: "string" },
+            asset: { type: "string" },
+            amount: { type: "string" },
+            idempotencyKey: { type: "string" },
+            debitPostingId: { type: "string" },
+            creditPostingId: { type: "string" },
+            createdAt: { type: "string", format: "date-time" },
+          },
+        },
+        postings: {
+          type: "object",
+          required: ["debitPostingId", "creditPostingId", "replayed"],
+          properties: {
+            debitPostingId: { type: "string" },
+            creditPostingId: { type: "string" },
+            replayed: { type: "boolean" },
+          },
+        },
+        replayed: { type: "boolean" },
+      },
+    },
+  })
   @Post("transfers")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
@@ -232,6 +299,7 @@ export class FinancialOperationsController {
       request.user.userId,
       body.quoteId,
       body.acceptanceKey,
+      body.accountScope,
     );
   }
 
@@ -285,7 +353,44 @@ export class FinancialOperationsController {
   @Post("deposit-claims")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
-  @ApiCreatedResponse({ description: "Deposit claim created or replayed for the authenticated user.", schema: { type: "object", required: ["depositRequestId", "status", "claim", "replayed"], properties: { depositRequestId: { type: "string" }, status: { type: "string" }, claim: { type: "object", additionalProperties: true }, replayed: { type: "boolean" } } } })
+  @ApiCreatedResponse({
+    description: "Deposit claim created or replayed for the authenticated user.",
+    schema: {
+      type: "object",
+      required: ["depositRequestId", "status", "claim", "replayed"],
+      properties: {
+        depositRequestId: { type: "string" },
+        status: { type: "string", enum: ["PENDING_REVIEW", "APPROVED", "REJECTED", "CREDITED", "FAILED"] },
+        claim: {
+          type: "object",
+          required: ["id", "userId", "asset", "network", "depositAddressId", "destinationAddressSnapshot", "claimedAmount", "proofObjectKey", "proofContentType", "proofByteSize", "txHash", "state", "idempotencyKey", "submittedAt", "reviewedAt", "reviewedBy", "reviewReason", "creditedLedgerPostingId", "linkedObservedDepositId", "replayed"],
+          properties: {
+            id: { type: "string" },
+            userId: { type: "string" },
+            asset: { type: "string" },
+            network: { type: "string" },
+            depositAddressId: { type: "string", nullable: true },
+            destinationAddressSnapshot: { type: "string" },
+            claimedAmount: { type: "string" },
+            proofObjectKey: { type: "string" },
+            proofContentType: { type: "string", nullable: true },
+            proofByteSize: { type: "integer", nullable: true },
+            txHash: { type: "string", nullable: true },
+            state: { type: "string", enum: ["PENDING_REVIEW", "APPROVED", "REJECTED", "CREDITED", "FAILED"] },
+            idempotencyKey: { type: "string" },
+            submittedAt: { type: "string", format: "date-time" },
+            reviewedAt: { type: "string", format: "date-time", nullable: true },
+            reviewedBy: { type: "string", nullable: true },
+            reviewReason: { type: "string", nullable: true },
+            creditedLedgerPostingId: { type: "string", nullable: true },
+            linkedObservedDepositId: { type: "string", nullable: true },
+            replayed: { type: "boolean" },
+          },
+        },
+        replayed: { type: "boolean" },
+      },
+    },
+  })
   submitDepositClaim(
     @Body() body: DepositClaimDto,
     @Req() request: AuthenticatedRequest,

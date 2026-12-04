@@ -42,7 +42,6 @@ describe('MiningService', () => {
     ['subscribe', (service: MiningService) => service.subscribe('user-1', 'plan-1', '1', 'key-1'), 'getMiningPlan'],
     ['accrue', (service: MiningService) => service.accrue('subscription-1'), 'getMiningSubscription'],
     ['redeem', (service: MiningService) => service.redeem('subscription-1'), 'getMiningSubscription'],
-    ['cancel', (service: MiningService) => service.cancel('user-1', 'subscription-1', 'key-1'), 'releaseMiningSubscription'],
   ])('propagates D1 unavailability for %s without legacy storage', async (_name, operation, method) => {
     const d1: any = {
       getMiningSubscriptionForIntent: jest.fn().mockResolvedValue(null),
@@ -52,6 +51,14 @@ describe('MiningService', () => {
     };
     await expect(operation(new MiningService({ isAvailable: jest.fn().mockReturnValue(false) } as any, d1))).rejects.toThrow('D1 financial authority is unavailable');
     expect(d1[method]).toHaveBeenCalled();
+  });
+
+  it('rejects customer cancellation without releasing any locked principal', async () => {
+    const d1: any = { releaseMiningSubscription: jest.fn() };
+    const service = new MiningService({ isAvailable: () => false } as any, d1);
+    await expect(service.cancel('user-1', 'subscription-1', 'cancel-key-1'))
+      .rejects.toThrow('Mining cancellation is unavailable; redeem at maturity');
+    expect(d1.releaseMiningSubscription).not.toHaveBeenCalled();
   });
 
   it('returns a committed mining accrual when optional Redis notification fails', async () => {

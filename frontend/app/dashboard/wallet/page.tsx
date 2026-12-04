@@ -30,7 +30,7 @@ type Tab = 'Overview' | 'Funding' | 'Spot' | 'Margin' | 'Binary' | 'Finance';
 type Action = 'Deposit' | 'Withdraw' | 'Transfer' | 'Convert';
 type Category = 'All' | AssetCategory;
 type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; syntheticAvailable?: string | null; syntheticLocked?: string | null; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
-type Activity = { id: string; ledgerId?: string; type: unknown; asset: unknown; amount: unknown; status: unknown; createdAt: unknown; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string } };
+type Activity = { id: string; ledgerId?: string; type: unknown; asset: unknown; amount: unknown; status: unknown; createdAt: unknown; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string; accountScope?: 'MAIN' | 'SPOT' } };
 
 const tabs: Tab[] = ['Overview', 'Funding', 'Spot', 'Margin', 'Binary', 'Finance'];
 const assetCategories: Category[] = ['All', 'Crypto', 'Stocks', 'Metals', 'Forex'];
@@ -248,6 +248,32 @@ function isActivityIdentifier(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+function conversionAsset(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Z0-9]{2,24}$/.test(value);
+}
+
+function conversionAmount(value: unknown): value is string {
+  return typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value);
+}
+
+function conversionScope(value: unknown): 'MAIN' | 'SPOT' | undefined {
+  if (value === 'SPOT') return 'SPOT';
+  if (value === 'MAIN' || value == null) return 'MAIN';
+  return undefined;
+}
+
+function readConversionActivity(item: Record<string, unknown>, details: Record<string, unknown>) {
+  if (item.type !== 'CONVERSION') return undefined;
+  if (!conversionAsset(details.toAsset)) return undefined;
+  if (!conversionAmount(details.outputAmount)) return undefined;
+  const accountScope = conversionScope(details.accountScope);
+  return {
+    toAsset: details.toAsset,
+    outputAmount: details.outputAmount,
+    ...(accountScope ? { accountScope } : {}),
+  };
+}
+
 function readActivities(payload: unknown): Activity[] {
   const root = record(payload);
   const source = Array.isArray(payload) ? payload : root.activities;
@@ -265,12 +291,7 @@ function readActivities(payload: unknown): Activity[] {
     } else {
       details = record(item.details);
     }
-    const conversion = item.type === 'CONVERSION'
-      && typeof details.toAsset === 'string' && /^[A-Z0-9]{2,24}$/.test(details.toAsset)
-      && typeof details.outputAmount === 'string'
-      && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(details.outputAmount)
-      ? { toAsset: details.toAsset, outputAmount: details.outputAmount }
-      : undefined;
+    const conversion = readConversionActivity(item, details);
     const isBinarySettlement = item.type === 'BINARY_SETTLEMENT' || item.type === 'BINARY_PAYOUT';
     const fundingProvenance = isBinarySettlement
       && ['STANDARD', 'MIXED', 'SYNTHETIC'].includes(String(details.fundingProvenance))
@@ -368,7 +389,7 @@ function WalletActivityHistory({ state, activities }: { state: ReadState; activi
                       </div>
                       {item.conversion && (
                         <p className="mt-1 min-w-0 break-words text-xs text-[#C3BBD0]">
-                          Received <span className="font-mono tabular-nums">{item.conversion.outputAmount} {item.conversion.toAsset}</span>
+                          Received <span className="font-mono tabular-nums">{item.conversion.outputAmount} {item.conversion.toAsset}</span>{item.conversion.accountScope && <span> · {item.conversion.accountScope === 'MAIN' ? 'Funding' : 'Spot'}</span>}
                         </p>
                       )}
                       <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#8C8299]">
@@ -724,7 +745,10 @@ export default function WalletPage() {
       : walletScopedAssets;
   }, [walletScopedAssets, tab, marketCatalogRows, supportedUsdt, depositDestinations]);
   const overviewAssets = useMemo(() => readAssets(payload, 'Overview'), [payload]);
-  const fundingBalances = useMemo(() => readAssets(payload, 'Funding').filter((asset) => asset.accountExists).map((asset) => ({ asset: asset.name, available: String(asset.available ?? '0') })), [payload]);
+  const conversionBalancesByScope = useMemo(() => ({
+    MAIN: readAssets(payload, 'Funding').filter((asset) => asset.accountExists).map((asset) => ({ asset: asset.name, available: String(asset.available ?? '0') })),
+    SPOT: readAssets(payload, 'Spot').filter((asset) => asset.accountExists).map((asset) => ({ asset: asset.name, available: String(asset.available ?? '0') })),
+  }), [payload]);
   const valuation = useMemo(() => estimatePortfolio(overviewAssets, root.currencies, allMarketPairs), [overviewAssets, root.currencies, allMarketPairs]);
   const visibleAssets = useMemo(() => {
     const query = assetSearch.trim().toLowerCase();
@@ -733,6 +757,7 @@ export default function WalletPage() {
   }, [assets, category, assetSearch]);
   const authenticated = Boolean(userId);
   const currencies = useMemo(() => walletScopedAssets.map((asset) => ({ symbol: asset.name })), [walletScopedAssets]);
+  const fundingCurrencies = useMemo(() => readAssets(payload, 'Funding').map((asset) => ({ symbol: asset.name })), [payload]);
   const transferCurrencies = useMemo(() => Array.isArray(root.currencies) ? root.currencies.map((symbol) => ({ symbol: String(symbol).toUpperCase() })) : currencies, [root.currencies, currencies]);
   const [conversionRefreshKey, setConversionRefreshKey] = useState(0);
   const conversionPairsQuery = useQuery(walletConversionPairsQueryOptions(
@@ -751,6 +776,10 @@ export default function WalletPage() {
 
   const selectAction = (next: Action) => {
     setAction(next);
+    if (next === 'Deposit' || next === 'Withdraw') {
+      setCurrency(fundingCurrencies[0]?.symbol ?? '');
+      return;
+    }
     if (next !== 'Convert') setCurrency(currencies[0]?.symbol ?? '');
   };
 
@@ -772,10 +801,10 @@ export default function WalletPage() {
         <WalletAssets tab={tab} category={category} onCategoryChange={setCategory} state={state} visibleAssets={visibleAssets} search={assetSearch} onSearchChange={setAssetSearch} />
         <WalletActivityHistory state={activityState} activities={activities} />
       </div></section>
-      <DepositModal isOpen={action === 'Deposit'} onClose={() => setAction(null)} currencies={currencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
-      <WithdrawModal isOpen={action === 'Withdraw'} onClose={() => setAction(null)} currencies={currencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
+      <DepositModal isOpen={action === 'Deposit'} onClose={() => setAction(null)} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
+      <WithdrawModal isOpen={action === 'Withdraw'} onClose={() => setAction(null)} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
       <TransferModal isOpen={action === 'Transfer'} onClose={() => setAction(null)} currencies={transferCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} binaryStandardAvailableByAsset={binaryStandardAvailableByAsset} initialDestinationScope={optionsReturn ? 'BINARY' : undefined} onCompleted={loadWallet} />
-      <ConvertModal isOpen={action === 'Convert'} onClose={() => setAction(null)} eligiblePairs={conversionPairs} fundingBalances={fundingBalances} walletReadState={state === 'STALE' ? 'ERROR' : state} eligibilityStatus={conversionPairState} onRetryEligibility={() => setConversionRefreshKey((current) => current + 1)} selectedCurrency={currency} onCompleted={loadWallet} />
+      <ConvertModal isOpen={action === 'Convert'} onClose={() => setAction(null)} eligiblePairs={conversionPairs} balancesByScope={conversionBalancesByScope} walletReadState={state === 'STALE' ? 'ERROR' : state} eligibilityStatus={conversionPairState} onRetryEligibility={() => setConversionRefreshKey((current) => current + 1)} selectedCurrency={currency} onCompleted={loadWallet} />
     </WalletDashboardLayout>
   </PageShell>;
 }

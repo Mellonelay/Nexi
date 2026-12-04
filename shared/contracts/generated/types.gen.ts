@@ -961,6 +961,7 @@ export type Gate2TransferDto = {
 );
 
 export type Gate2ConversionQuoteDto = {
+    accountScope?: 'MAIN' | 'SPOT';
     fromAsset: string;
     toAsset: string;
     amount: string;
@@ -968,6 +969,7 @@ export type Gate2ConversionQuoteDto = {
 };
 
 export type Gate2ConversionAcceptDto = {
+    accountScope?: 'MAIN' | 'SPOT';
     quoteId: string;
     acceptanceKey: string;
 };
@@ -6138,6 +6140,7 @@ export type FinancialOperationsControllerQuoteResponses = {
         quote: {
             id: string;
             userId: string;
+            accountScope: 'MAIN' | 'SPOT';
             fromAsset: string;
             toAsset: string;
             inputAmount: string;
@@ -6187,6 +6190,7 @@ export type FinancialOperationsControllerAcceptResponses = {
         quote: {
             id: string;
             userId: string;
+            accountScope: 'MAIN' | 'SPOT';
             fromAsset: string;
             toAsset: string;
             inputAmount: string;

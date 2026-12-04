@@ -11,11 +11,13 @@ import { getIntentKey, type PendingIntentKey } from '../../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../../lib/pending-economic-intent';
 import { decimalAmountWithinBalance, decimalLessThanOrEqual } from '../../../lib/trading-states';
 
+type ConversionScope = "MAIN" | "SPOT";
+
 interface ConvertModalProps {
   isOpen: boolean;
   onClose: () => void;
   eligiblePairs: Array<{ from: string; to: string }>;
-  fundingBalances: Array<{ asset: string; available: string }>;
+  balancesByScope: Record<ConversionScope, Array<{ asset: string; available: string }>>;
   walletReadState: 'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR';
   eligibilityStatus: 'IDLE' | 'LOADING' | 'READY' | 'ERROR';
   onRetryEligibility: () => void;
@@ -23,13 +25,13 @@ interface ConvertModalProps {
   onCompleted?: () => void | Promise<void>;
 }
 
-type Quote = { id: string; fromAsset: string; toAsset: string; inputAmount: string; outputAmount: string; rate: string; expiresAt: string };
+type Quote = { accountScope: ConversionScope; id: string; fromAsset: string; toAsset: string; inputAmount: string; outputAmount: string; rate: string; expiresAt: string };
 
 function conversionFailureMessage(error: unknown, phase: 'quote' | 'accept') {
   const response = (error as { response?: { data?: { message?: unknown } } } | null)?.response;
   const raw = response?.data?.message;
   const message = Array.isArray(raw) ? raw.join(' ') : typeof raw === 'string' ? raw : '';
-  if (/insufficient (?:funds|balance)/i.test(message)) return 'The Funding account has insufficient available source asset. Transfer holdings from Spot to Funding, then request a fresh quote. No conversion has been confirmed.';
+  if (/insufficient (?:funds|balance)/i.test(message)) return 'The selected account has insufficient available source asset. Transfer holdings into this account or select another account before requesting a new quote. No conversion has been confirmed.';
   if (/quote expired|conversion quote expired/i.test(message)) return 'This quote expired. Request a fresh quote to continue.';
   if (/unsupported|conversion market unavailable|conversion market quote unavailable/i.test(message)) return 'This pair is no longer eligible. Refresh the pair list and try again.';
   if (!response) return phase === 'accept'
@@ -38,16 +40,17 @@ function conversionFailureMessage(error: unknown, phase: 'quote' | 'accept') {
   return phase === 'quote' ? 'A quote could not be created for this pair. Review the amount and try again.' : 'The conversion could not be confirmed. Refresh wallet activity before retrying.';
 }
 
-export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBalances, walletReadState, eligibilityStatus, onRetryEligibility, selectedCurrency, onCompleted }: ConvertModalProps) {
+export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesByScope, walletReadState, eligibilityStatus, onRetryEligibility, selectedCurrency, onCompleted }: ConvertModalProps) {
+  const [accountScope, setAccountScope] = useState<ConversionScope>('MAIN');
   const [fromAsset, setFromAsset] = useState('');
   const [toAsset, setToAsset] = useState('');
   const eligibleFrom = useMemo(() => [...new Set(eligiblePairs.map((pair) => pair.from))], [eligiblePairs]);
   const eligibleTargets = useMemo(() => [...new Set(eligiblePairs.filter((pair) => pair.from === fromAsset).map((pair) => pair.to))], [eligiblePairs, fromAsset]);
   const eligibleKey = eligiblePairs.map((pair) => `${pair.from}>${pair.to}`).sort().join('|');
   const [amount, setAmount] = useState('');
-  const fundingAvailable = fundingBalances.find((balance) => balance.asset === fromAsset)?.available ?? '0';
-  const fundingReady = walletReadState === 'LIVE' && decimalAmountWithinBalance(fundingAvailable, fundingAvailable);
-  const fundingSufficient = fundingReady && decimalAmountWithinBalance(amount.trim(), fundingAvailable);
+  const selectedAvailable = balancesByScope[accountScope].find((balance) => balance.asset === fromAsset)?.available ?? '0';
+  const scopeReady = walletReadState === 'LIVE' && decimalAmountWithinBalance(selectedAvailable, selectedAvailable);
+  const scopeSufficient = scopeReady && decimalAmountWithinBalance(amount.trim(), selectedAvailable);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -73,6 +76,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
       const stored = principal ? readPendingEconomicIntent('conversion', principal) : null;
       pendingAcceptIntent.current = stored?.intent ?? null;
       pendingAcceptedQuoteId.current = stored?.context.quoteId ?? null;
+      setAccountScope(stored?.context.accountScope === 'SPOT' ? 'SPOT' : 'MAIN');
       pendingPrincipal.current = stored?.principal ?? null;
       setUnknownAcceptKey(stored?.intent.key ?? null);
     };
@@ -125,6 +129,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
     }
     try {
       const correlationId = `gate2:conversion:${quoteId}`;
+      const acceptedScope = readPendingEconomicIntent("conversion", principal)?.context.accountScope ?? "MAIN";
       const response = await api.get<{ activities: Array<{
         type?: string; status?: string; idempotencyKey?: string; referenceId?: string; ledgerCorrelationId?: string;
         details?: string; relatedLedgerPostings?: Array<{ id?: string; kind?: string; referenceId?: string; correlationId?: string }>;
@@ -134,9 +139,10 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
         if (item?.type !== 'CONVERSION' || item.status !== 'COMPLETED'
           || item.idempotencyKey !== key || item.referenceId !== quoteId
           || item.ledgerCorrelationId !== correlationId) return false;
-        let details: { debitPostingId?: string; creditPostingId?: string };
+        let details: { debitPostingId?: string; creditPostingId?: string; accountScope?: string };
         try { details = JSON.parse(item.details ?? 'null') ?? {}; } catch { return false; }
         if (!details.debitPostingId || !details.creditPostingId || details.debitPostingId === details.creditPostingId) return false;
+        if ((details.accountScope ?? "MAIN") !== acceptedScope) return false;
         const postings = item.relatedLedgerPostings ?? [];
         return postings.some((posting) =>
           posting.id === details.debitPostingId && posting.kind === 'DEBIT'
@@ -179,26 +185,27 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
       setFeedback('Enter a valid amount greater than zero.');
       return;
     }
-    if (!fundingSufficient) {
+    if (!scopeSufficient) {
       setFeedback(walletReadState !== 'LIVE'
-        ? 'Funding balances are unavailable. Refresh Wallet before requesting a quote.'
-        : `Available Funding balance is ${fundingAvailable} ${fromAsset}. Transfer funds from Spot to Funding before requesting this conversion.`);
+        ? 'Selected account balances are unavailable. Refresh Wallet before requesting a quote.'
+        : `Available selected-account balance is ${selectedAvailable} ${fromAsset}. Transfer holdings into the selected account before requesting this conversion.`);
       return;
     }
     const quotePrincipal = sessionPrincipalId();
     const quoteGeneration = getSessionGeneration();
     if (!quotePrincipal) { setFeedback('Verify your wallet session before requesting a conversion quote.'); return; }
-    const intent = getIntentKey(pendingQuoteIntent.current, JSON.stringify([fromAsset, toAsset, amount]), 'conversion-quote');
+    const intent = getIntentKey(pendingQuoteIntent.current, JSON.stringify([accountScope, fromAsset, toAsset, amount]), 'conversion-quote');
     pendingQuoteIntent.current = intent;
     submissionLock.current = true;
     setBusy(true);
     setFeedback(null);
     try {
-      const response = await api.post<{ quote: Quote }>('/financial/conversion/quote', { fromAsset, toAsset, amount, quoteKey: intent.key });
+      const response = await api.post<{ quote: Quote }>('/financial/conversion/quote', { fromAsset, toAsset, amount, accountScope, quoteKey: intent.key });
       if (getSessionGeneration() !== quoteGeneration || sessionPrincipalId() !== quotePrincipal) return;
       const received = response.data?.quote;
       if (!received || typeof received.id !== 'string' || !received.id.trim()
         || received.fromAsset !== fromAsset || received.toAsset !== toAsset
+        || received.accountScope !== accountScope
         || !decimalAmountWithinBalance(received.inputAmount, received.inputAmount)
         || !decimalLessThanOrEqual(received.inputAmount, amount.trim())
         || !decimalLessThanOrEqual(amount.trim(), received.inputAmount)
@@ -241,7 +248,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
     const acceptGeneration = getSessionGeneration();
     if (!principal) { setFeedback('Verify your wallet session before accepting the quote.'); return; }
     const intent = getIntentKey(pendingAcceptIntent.current, `${principal}:${quote.id}`, 'conversion-accept');
-    if (!persistPendingEconomicIntent('conversion', { principal, intent, context: { quoteId: quote.id } })) {
+    if (!persistPendingEconomicIntent('conversion', { principal, intent, context: { quoteId: quote.id, accountScope: quote.accountScope } })) {
       setUnknownAcceptKey(readPendingEconomicIntent('conversion', principal)?.intent.key ?? 'unresolved');
       setFeedback('A previous conversion may still be processing. Recheck it before accepting another quote.');
       return;
@@ -253,9 +260,9 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
     setBusy(true);
     setFeedback(null);
     try {
-      const accepted = await api.post<{ quote?: { id?: string; acceptanceKey?: string; state?: string } }>('/financial/conversion/accept', { quoteId: quote.id, acceptanceKey: intent.key });
+      const accepted = await api.post<{ quote?: { id?: string; accountScope?: ConversionScope; acceptanceKey?: string; state?: string } }>('/financial/conversion/accept', { quoteId: quote.id, accountScope: quote.accountScope, acceptanceKey: intent.key });
       if (getSessionGeneration() !== acceptGeneration || sessionPrincipalId() !== principal) return;
-      if (accepted.data?.quote?.id !== quote.id || accepted.data?.quote?.acceptanceKey !== intent.key || accepted.data?.quote?.state !== 'ACCEPTED') {
+      if (accepted.data?.quote?.id !== quote.id || accepted.data?.quote?.accountScope !== quote.accountScope || accepted.data?.quote?.acceptanceKey !== intent.key || accepted.data?.quote?.state !== 'ACCEPTED') {
         setUnknownAcceptKey(intent.key);
         setFeedback('Conversion response did not confirm the original acceptance. Recheck durable activity before another conversion.');
         void recheckUnknownConversion(intent.key);
@@ -317,7 +324,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
       </div>}
       {quote ? <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:space-y-4 sm:p-6">
         {feedback && <p role="alert" className="rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">{feedback}</p>}
-        <div className="rounded-xl border border-[#2B2037] bg-[#171022] p-4"><p className="break-words text-sm text-[#C3BBD0]">{quote.inputAmount} {quote.fromAsset} → <strong className="text-white">{quote.outputAmount} {quote.toAsset}</strong></p><p className="mt-2 text-xs text-[#8C8299]">Rate {quote.rate} · expires {Number.isFinite(quoteExpiry) ? new Date(quoteExpiry).toLocaleTimeString() : 'unknown'}</p></div>
+        <div className="rounded-xl border border-[#2B2037] bg-[#171022] p-4"><p className="break-words text-sm text-[#C3BBD0]"><span className="text-violet-200">{quote.accountScope === "MAIN" ? "Funding" : "Spot"} · </span>{quote.inputAmount} {quote.fromAsset} → <strong className="text-white">{quote.outputAmount} {quote.toAsset}</strong></p><p className="mt-2 text-xs text-[#8C8299]">Rate {quote.rate} · expires {Number.isFinite(quoteExpiry) ? new Date(quoteExpiry).toLocaleTimeString() : 'unknown'}</p></div>
         {quoteExpired && <p role="status" className="text-sm text-amber-200">Quote expired. Request another quote to continue.</p>}
         <button type="button" disabled={busy || quoteExpired || Boolean(unknownAcceptKey)} onClick={() => void accept()} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Converting…' : quoteExpired ? 'Quote expired' : 'Accept quote'}</button>
         <button type="button" disabled={busy || Boolean(unknownAcceptKey)} onClick={() => { pendingQuoteIntent.current = null; pendingAcceptIntent.current = null; setQuote(null); setFeedback(null); }} className="min-h-11 w-full rounded-xl border border-[#2B2037] text-[#C3BBD0] disabled:opacity-50">Request another quote</button>
@@ -326,11 +333,12 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, fundingBa
         {loadingPairs && <p role="status" className="text-sm text-[#C3BBD0]">Loading eligible conversion pairs…</p>}
         {eligibilityStatus === 'ERROR' && <div role="alert" className="space-y-2 text-sm text-amber-100"><p>Eligible conversion pairs could not be loaded. No quote has been requested.</p><button type="button" onClick={onRetryEligibility} className="min-h-11 rounded-lg border border-amber-200/25 px-3 font-semibold">Retry pair list</button></div>}
         {eligibilityStatus === 'READY' && eligiblePairs.length === 0 && <p role="status" className="text-sm text-amber-200">No eligible conversion pairs are available right now.</p>}
+        <label className="block text-xs text-[#C3BBD0]">Account<select className="nexi-input mt-1 w-full" value={accountScope} onChange={(event) => { setAccountScope(event.target.value as ConversionScope); pendingQuoteIntent.current = null; setQuote(null); setFeedback(null); }} disabled={busy || Boolean(unknownAcceptKey)}><option value="MAIN">Funding</option><option value="SPOT">Spot</option></select></label>
         <label className="block text-xs text-[#C3BBD0]">From<select className="nexi-input mt-1 w-full" value={fromAsset} onChange={(event) => { const next = event.target.value; setFromAsset(next); setToAsset(eligiblePairs.find((pair) => pair.from === next)?.to ?? ''); }} disabled={busy || loadingPairs || eligibilityStatus !== 'READY' || !eligibleFrom.length}>{eligibleFrom.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
         <label className="block text-xs text-[#C3BBD0]">To<select className="nexi-input mt-1 w-full" value={toAsset} onChange={(event) => setToAsset(event.target.value)} disabled={busy || loadingPairs || eligibilityStatus !== 'READY' || !eligibleTargets.length}>{eligibleTargets.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
-        <p className="text-xs text-[#C3BBD0]" role="status">Funding available: {walletReadState === 'LIVE' ? `${fundingAvailable} ${fromAsset || '—'}` : 'Unavailable'}. Conversion uses your Funding balance. Transfer Spot funds to Funding first.</p>
+        <p className="text-xs text-[#C3BBD0]" role="status">{accountScope === "MAIN" ? "Funding" : "Spot"} available: {walletReadState === 'LIVE' ? `${selectedAvailable} ${fromAsset || '—'}` : 'Unavailable'}. Conversion debits and credits the selected account only.</p>
         <label className="block text-xs text-[#C3BBD0]">Amount<input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy} required /></label>
-        <button type="submit" disabled={busy || Boolean(unknownAcceptKey) || eligibilityStatus !== 'READY' || !fundingSufficient || !fromAsset || !toAsset || fromAsset === toAsset || !eligiblePairs.some((pair) => pair.from === fromAsset && pair.to === toAsset)} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Quoting…' : 'Get quote'}</button>
+        <button type="submit" disabled={busy || Boolean(unknownAcceptKey) || eligibilityStatus !== 'READY' || !scopeSufficient || !fromAsset || !toAsset || fromAsset === toAsset || !eligiblePairs.some((pair) => pair.from === fromAsset && pair.to === toAsset)} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Quoting…' : 'Get quote'}</button>
       </form>}
     </section>
   </ModalSurface>;

@@ -6,6 +6,7 @@ describe('Gate 2 financial operations', () => {
     const transfer = { id: 'transfer-1', fromUserId: 'user-1', toUserId: 'user-2', asset: 'USDT', amount: '5', debitPostingId: 'debit-1', creditPostingId: 'credit-1' };
     const d1: any = {
       listCurrencies: jest.fn().mockResolvedValue([{ symbol: 'BTC' }, { symbol: 'USDT' }]),
+      listActiveConvertibleMarketAssets: jest.fn().mockResolvedValue(['BTC', 'USDT']),
       listConversionRateConfig: jest.fn().mockResolvedValue([{ key: 'gate2.conversion.rate.USDT.BTC', value: '0.000025' }]),
       listActiveConversionMarketPairs: jest.fn().mockResolvedValue([]),
       hasAssetCapability: jest.fn().mockResolvedValue(true),
@@ -79,6 +80,132 @@ describe('Gate 2 financial operations', () => {
     d1.acceptConversion = jest.fn().mockRejectedValue(new Error('concurrent quote acceptance'));
     await expect(new FinancialOperationsService(d1).acceptConversion('user-1', 'quote-1', 'accept-key-1'))
       .rejects.toThrow('concurrent quote acceptance');
+  });
+
+
+  it('binds each conversion quote to the explicitly selected Spot account', async () => {
+    const { d1 } = createD1();
+    const result = await new FinancialOperationsService(d1).createConversionQuote('user-1', {
+      fromAsset: 'USDT', toAsset: 'BTC', amount: '10', quoteKey: 'quote-key-spot', accountScope: 'SPOT',
+    });
+    expect(result.quote.accountScope).toBe('SPOT');
+    expect(d1.createConversionQuote).toHaveBeenCalledWith(expect.objectContaining({
+      accountScope: 'SPOT', inputAmount: '10', outputAmount: '0.00025',
+    }));
+  });
+
+  it('rejects a quote-key replay that switches Funding and Spot', async () => {
+    const { d1 } = createD1();
+    d1.getConversionQuoteByKey.mockResolvedValue({
+      id: 'quote-spot', userId: 'user-1', accountScope: 'SPOT',
+      fromAsset: 'USDT', toAsset: 'BTC', inputAmount: '10',
+    });
+    await expect(new FinancialOperationsService(d1).createConversionQuote('user-1', {
+      fromAsset: 'USDT', toAsset: 'BTC', amount: '10', quoteKey: 'quote-key-spot', accountScope: 'MAIN',
+    })).rejects.toThrow('different parameters');
+    expect(d1.createConversionQuote).not.toHaveBeenCalled();
+  });
+
+  it('rejects accept when requested account differs from the persisted quote', async () => {
+    const { d1 } = createD1();
+    d1.getConversionQuoteById = jest.fn().mockResolvedValue({
+      id: 'quote-spot', userId: 'user-1', accountScope: 'SPOT', state: 'OPEN',
+      fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1',
+    });
+    d1.acceptConversion = jest.fn();
+    await expect(new FinancialOperationsService(d1).acceptConversion(
+      'user-1', 'quote-spot', 'accept-key-spot', 'MAIN',
+    )).rejects.toThrow('scope mismatch');
+    expect(d1.acceptConversion).not.toHaveBeenCalled();
+  });
+
+  it('passes original Spot scope into the authoritative conversion gateway', async () => {
+    const { d1 } = createD1();
+    const quote = {
+      id: 'quote-spot', userId: 'user-1', accountScope: 'SPOT', state: 'OPEN',
+      fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1',
+      expiresAt: new Date(Date.now() + 30000).toISOString(),
+    };
+    d1.getConversionQuoteById = jest.fn().mockResolvedValue(quote);
+    d1.acceptConversion = jest.fn().mockResolvedValue({
+      ...quote, state: 'ACCEPTED', acceptanceKey: 'accept-key-spot',
+    });
+    const result = await new FinancialOperationsService(d1).acceptConversion(
+      'user-1', 'quote-spot', 'accept-key-spot', 'SPOT',
+    );
+    expect(result.quote.accountScope).toBe('SPOT');
+    expect(d1.acceptConversion).toHaveBeenCalledWith(expect.objectContaining({
+      quoteId: 'quote-spot', userId: 'user-1', accountScope: 'SPOT',
+      acceptanceKey: 'accept-key-spot',
+    }));
+  });
+
+  it('advertises crypto-to-crypto routes through two live USDT pricing legs', async () => {
+    const { d1 } = createD1();
+    d1.listCurrencies.mockResolvedValue([
+      { symbol: 'BTC' }, { symbol: 'ETH' }, { symbol: 'USDT' },
+    ]);
+    d1.listActiveConvertibleMarketAssets.mockResolvedValue(['BTC', 'ETH', 'USDT']);
+    d1.listConversionRateConfig.mockResolvedValue([]);
+    d1.listActiveConversionMarketPairs.mockResolvedValue([
+      { id: 'btc-usdt', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' },
+      { id: 'eth-usdt', symbol: 'ETHUSDT', baseAsset: 'ETH', quoteAsset: 'USDT' },
+    ]);
+    d1.getLiveMarketQuote.mockImplementation(async (id: string) => ({
+      id, symbol: id === 'btc-usdt' ? 'BTCUSDT' : 'ETHUSDT',
+      price: id === 'btc-usdt' ? '40000' : '2000',
+      provider: 'binance-spot', source: 'websocket',
+    }));
+    const service = new FinancialOperationsService(d1);
+    expect((await service.getConversionPairs()).pairs).toContainEqual({
+      from: 'BTC', to: 'ETH', source: 'MARKET',
+    });
+    d1.getSystemConfigValue.mockResolvedValue(null);
+    const result = await service.createConversionQuote('user-1', {
+      fromAsset: 'BTC', toAsset: 'ETH', amount: '0.01', quoteKey: 'quote-btc-eth',
+    });
+    expect(result.quote.outputAmount).toBe('0.2');
+    expect(result.quote.rate).toBe('20');
+    expect(result.quote.accountScope).toBe('MAIN');
+  });
+
+
+  it('uses active crypto market assets rather than the smaller deposit Currency registry', async () => {
+    const { d1 } = createD1();
+    d1.listActiveConvertibleMarketAssets.mockResolvedValue(['BTC', 'ETH', 'USDT', 'USD', 'XAU']);
+    d1.listConversionRateConfig.mockResolvedValue([
+      { key: 'gate2.conversion.rate.ETH.BTC', value: '0.05' },
+      { key: 'gate2.conversion.rate.USD.BTC', value: '1' },
+    ]);
+    d1.listActiveConversionMarketPairs.mockResolvedValue([]);
+    const service = new FinancialOperationsService(d1);
+    const routes = (await service.getConversionPairs()).pairs;
+    expect(routes).toContainEqual({ from: 'ETH', to: 'BTC', source: 'CONFIGURED' });
+    expect(routes.some(({ from, to }) => from === 'USD' || to === 'USD' || from === 'XAU' || to === 'XAU')).toBe(false);
+    await expect(service.createConversionQuote('user-1', {
+      fromAsset: 'USD', toAsset: 'BTC', amount: '10', quoteKey: 'quote-fx-1',
+    })).rejects.toThrow('not currently eligible');
+    expect(d1.createConversionQuote).not.toHaveBeenCalled();
+  });
+
+  it('keeps healthy and configured conversion routes when another market quote provider fails', async () => {
+    const { d1 } = createD1();
+    d1.listActiveConvertibleMarketAssets.mockResolvedValue(['BTC', 'ETH', 'USDT']);
+    d1.listConversionRateConfig.mockResolvedValue([
+      { key: 'gate2.conversion.rate.BTC.ETH', value: '12' },
+    ]);
+    d1.listActiveConversionMarketPairs.mockResolvedValue([
+      { id: 'btc-usdt', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' },
+      { id: 'eth-usdt', symbol: 'ETHUSDT', baseAsset: 'ETH', quoteAsset: 'USDT' },
+    ]);
+    d1.getLiveMarketQuote.mockImplementation(async (id: string) => {
+      if (id === 'eth-usdt') throw new Error('Provider unavailable');
+      return { id, symbol: 'BTCUSDT', price: '40000', provider: 'binance-spot', source: 'websocket' };
+    });
+    const result = await new FinancialOperationsService(d1).getConversionPairs();
+    expect(result.pairs).toContainEqual({ from: 'BTC', to: 'ETH', source: 'CONFIGURED' });
+    expect(result.pairs).toContainEqual({ from: 'BTC', to: 'USDT', source: 'MARKET' });
+    expect(result.pairs).not.toContainEqual({ from: 'ETH', to: 'USDT', source: 'MARKET' });
   });
 
   it('lists configured conversion routes without requiring a live frontend market ticker or writing quotes', async () => {

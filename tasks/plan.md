@@ -1,9 +1,25 @@
 # NEXI — active release and acceptance plan
 
+## 4 December 2026 — owner-authorized execution sequence
+
+The latest owner instruction supersedes older dated prohibitions on local commit and Work-host delegation: reconcile current source work, commit it locally after review, quantify and complete the remaining feasible task frontier with concurrent Work-host subagents, then refresh DEV Graphify and GraphWiki against the resulting source identity. Work-host Codex is the ChatGPT-side orchestration runtime; VM execution remains SentinelX/RDC. Push, deployment, service changes, migration, and financial operations remain outside this authorization.
+
+Current intake baseline: `main` at `80465b94b58d859ed27c11e3e043972620391290`, 25 tracked modifications plus 2 untracked files, empty index, +614/-110 tracked diff. Refresh before commit. The measured frontier is being reviewed; do not use stale checkboxes below as proof.
+
+Review state: the conversion quote-key owner/concurrency race is fixed in source, source-reviewed and statically parsed; its regression definition is unexecuted. Convert’s all-wallet-assets scope and Mining cancellation operating-model conflict still await owner-policy answers. Options, Loan, identity/J15/J16 and core Spot/Margin reviews found no proven source defect; Spot Admin readback/reserve detail remains an acceptance gap. Deposit/Withdrawal/Transfer response schemas are corrected in controller and OpenAPI, not runtime-tested; shared client regeneration follows source closure. Notifications/market snapshot recovery is present, exact replay remains intentionally deferred, and Market subscriber `end` recovery remains unproven.
+
+Sequence:
+1. Complete disjoint source/review lanes and integrate only evidence-backed fixes; preserve one shared writer.
+2. Reconcile this plan, `tasks/todo.md`, and `NEXI_CURRENT_STATE.md` without deleting historical receipts or upgrading historical statuses.
+3. Recheck candidate status and whitespace, then create the owner-authorized local commit; do not push.
+4. Refresh the DEV graph and GraphWiki on the committed source, record graph/report hashes and coverage, and preserve the separate LIVE reference.
+5. Continue the measured remaining source frontier. Tests, typechecks, builds, migration, runtime, browser acceptance and release are distinct later phases; do not report them complete without their own execution evidence and applicable authorization.
+
+
 ## Active committed source checkpoint, development topology and remaining completion
 
-- **Source:** integrated 96-file source-only changes committed as `468c74f1d602b8b58c2f9765e781644ebc39a995`; the active plan/current-state documentation alignment follows in a separate documentation-only commit. Always read final `git rev-parse HEAD` and ensure a clean checkout, not the historical uncommitted status records below.
-- **Development graph:** `@nexi-graphify-dev` resolves `/srv/nexi/graph-enrichment/dev/graphify-out/graph.json`. Source commit, graph SHA/coverage, previous backup, and omissions live in `/srv/nexi/graph-enrichment/dev/current-run-report.json`. Require its `source_revision` and the graph's `built_at_commit` to match current HEAD. Preserve the separate enriched deployment-reference graph `@nexi-graphify-live`.
+- **Source:** cumulative committed source `468c74f1...`, current main HEAD `80465b94...`, and uncommitted Directive 83648 implementation of Options Trade Status, Funding/Spot Convert, crypto asset eligibility and Mining no-early-release; no current application test/build/deploy proof.
+- **Development graph:** the isolated dirty-candidate extract passed structural integrity (7,601 nodes, 21,765 edges, 220 communities, 230 GraphWiki articles plus index; 12 loops: 11 legitimate, 1 name-resolution false edge; zero dangling/duplicate records). It remains unpublished and must be regenerated from final committed HEAD. Record the exact source commit, graph SHA/coverage, prior backup and omissions in `/srv/nexi/graph-enrichment/dev/current-run-report.json`. Preserve `@nexi-graphify-live`.
 - **Source-first lanes:** A: Options, Spot/Margin, Mining/Loans, Convert/Transfer, Deposit/Withdrawal financial behavior; B: Admin/Public identity, authorization and authoritative consumer readbacks; C: original 113 criteria, 18 UI journeys, seven overlays, 20 historical requirements and 30 mobile findings; D: OpenAPI/contracts, ABI/dependencies, R04/R07 and historical proof applicability. Continue from first genuinely unfinished causal path, reuse completed fixes and original receipts without replay.
 - **Acceptance:** all 113 current criteria remain `NOT_TESTED`. The previous application regression files are unexecuted. Git commit + code-only Graphify prove source identity and topology, not functional completeness, acceptance or deployment. Do not run application tests/builds, financial operations, migrations, service changes, release, push, or Work without separate authorization.
 

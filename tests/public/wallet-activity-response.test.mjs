@@ -79,6 +79,18 @@ test('malformed or non-synthetic simulation metadata is not represented as simul
   assert.equal(rows[1].fundingProvenance, 'STANDARD');
 });
 
+test('conversion Activity retains durable Funding or Spot scope and ignores invalid labels', () => {
+  const create = (id, details) => ({ id, type: 'CONVERSION', asset: 'BTC', amount: '0.00001', details: JSON.stringify({ toAsset: 'USDT', outputAmount: '1', ...details }) });
+  const rows = readActivities({ activities: [
+    create('funding-old', {}),
+    create('spot-convert', { accountScope: 'SPOT' }),
+    create('unknown-convert', { accountScope: 'MARGIN' }),
+  ] });
+  assert.equal(rows[0].conversion.accountScope, 'MAIN');
+  assert.equal(rows[1].conversion.accountScope, 'SPOT');
+  assert.equal(rows[2].conversion.accountScope, undefined);
+});
+
 test('ledger-backed activity retains real identity and values', () => {
   const result = readActivities({ activities: [valid] });
   assert.equal(result.length, 1);

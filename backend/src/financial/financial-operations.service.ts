@@ -3,12 +3,19 @@ import { Gate2ConversionQuoteState, Gate2DepositState, Gate2WithdrawalState, Pri
 import { randomUUID } from 'node:crypto';
 import { D1FinancialCommandGateway, type D1MarketPairRow } from '../d1/d1-financial-command.gateway';
 import { LocalDepositProofStore } from './local-deposit-proof.store';
+import { CANONICAL_MARKET_CATALOG } from '../market/market-catalog';
 import { assertNonNegativeDecimal, assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
 
 export interface DepositObservation { userId: string; asset: string; network: string; address: string; txHash: string; amount: string; confirmations: number; requiredConfirmations: number; observationKey: string; provider: 'deterministic-test'; }
 export interface WithdrawalInput { asset: string; network: string; address: string; amount: string; reviewedFee?: string; idempotencyKey: string; }
 export interface TransferInput { toUserId?: string; toUserCode?: number; asset: string; amount: string; idempotencyKey: string; }
-export interface ConversionQuoteInput { fromAsset: string; toAsset: string; amount: string; quoteKey: string; }
+export type ConversionAccountScope = 'MAIN' | 'SPOT';
+export interface ConversionQuoteInput { fromAsset: string; toAsset: string; amount: string; quoteKey: string; accountScope?: ConversionAccountScope; }
+// The approved 17 NEXI crypto instruments plus the portfolio reference USDT.
+const CONVERTIBLE_CRYPTO_SYMBOLS = new Set<string>([
+  ...CANONICAL_MARKET_CATALOG.filter((pair) => pair.category === 'crypto').map((pair) => pair.providerSymbol.toUpperCase()),
+  'USDT',
+]);
 type ConversionAssets = Pick<ConversionQuoteInput, 'fromAsset' | 'toAsset'>;
 type ConversionRateRequest = ConversionAssets & { rateKey: string };
 type ConversionMarketPair = ConversionAssets & { pair: D1MarketPairRow; inverted: boolean };
@@ -288,24 +295,31 @@ export class FinancialOperationsService {
     const amount = assertPositiveDecimal(input.amount);
     const fromAsset = input.fromAsset.trim().toUpperCase();
     const toAsset = input.toAsset.trim().toUpperCase();
+    const accountScope = this.conversionAccountScope(input.accountScope);
     if (fromAsset === toAsset) throw new BadRequestException('Conversion assets must differ');
     const existing = await this.d1.getConversionQuoteByKey(input.quoteKey);
     if (existing) {
       if (String(existing.userId) !== userId) throw new BadRequestException('Conversion quote ownership mismatch');
-      if (String(existing.fromAsset).toUpperCase() !== fromAsset || String(existing.toAsset).toUpperCase() !== toAsset || String(existing.inputAmount) !== amount.toString()) throw new BadRequestException('Conversion quote key was reused with different parameters');
+      if (String(existing.fromAsset).toUpperCase() !== fromAsset || String(existing.toAsset).toUpperCase() !== toAsset || String(existing.inputAmount) !== amount.toString() || this.conversionAccountScope(existing.accountScope) !== accountScope) throw new BadRequestException('Conversion quote key was reused with different parameters');
       return { quote: existing, replayed: true };
+    }
+    const eligibleAssets = new Set(await this.conversionEligibleAssets());
+    if (!eligibleAssets.has(fromAsset) || !eligibleAssets.has(toAsset)) {
+      throw new BadRequestException('Conversion asset is not currently eligible');
     }
     const rateKey = `gate2.conversion.rate.${fromAsset}.${toAsset}`;
     const conversionRate = await this.resolveConversionRate({ fromAsset, toAsset, rateKey });
-    const quote = await this.d1.createConversionQuote({ id: randomUUID(), userId, fromAsset, toAsset, inputAmount: amount.toString(), rate: conversionRate.rate.toString(), outputAmount: decimalProduct(amount, conversionRate.rate).toString(), provider: conversionRate.provider, source: conversionRate.source, evidenceId: conversionRate.evidenceId, configurationVersion: 1, expiresAt: new Date(Date.now() + Number(process.env.NEXI_CONVERSION_QUOTE_TTL_MS ?? 30_000)).toISOString(), quoteKey: input.quoteKey });
+    const quote = await this.d1.createConversionQuote({ id: randomUUID(), userId, fromAsset, toAsset, accountScope, inputAmount: amount.toString(), rate: conversionRate.rate.toString(), outputAmount: decimalProduct(amount, conversionRate.rate).toString(), provider: conversionRate.provider, source: conversionRate.source, evidenceId: conversionRate.evidenceId, configurationVersion: 1, expiresAt: new Date(Date.now() + Number(process.env.NEXI_CONVERSION_QUOTE_TTL_MS ?? 30_000)).toISOString(), quoteKey: input.quoteKey });
     return { quote, replayed: false };
   }
 
-  async acceptConversion(userId: string, quoteId: string, acceptanceKey: string) {
+  async acceptConversion(userId: string, quoteId: string, acceptanceKey: string, requestedScope?: ConversionAccountScope) {
     this.assertIdempotencyKey(acceptanceKey);
+    const accountScope = this.conversionAccountScope(requestedScope);
     const quote: any = await this.d1.getConversionQuoteById(quoteId);
     if (!quote) throw new NotFoundException('Conversion quote not found');
     if (String(quote.userId) !== userId) throw new BadRequestException('Conversion quote ownership mismatch');
+    if (this.conversionAccountScope(quote.accountScope) !== accountScope) throw new BadRequestException('Conversion quote account scope mismatch');
     if (String(quote.state) === Gate2ConversionQuoteState.ACCEPTED) {
       if (String(quote.acceptanceKey) !== acceptanceKey) throw new BadRequestException('Conversion quote already accepted');
       return { quote, replayed: true };
@@ -314,7 +328,7 @@ export class FinancialOperationsService {
     if (new Date(String(quote.expiresAt)).getTime() <= Date.now()) { await this.d1.expireConversionQuote(quoteId, userId); throw new BadRequestException('Conversion quote expired'); }
     try {
       const accepted = await this.d1.acceptConversion({
-        quoteId, userId, acceptanceKey, fromAsset: String(quote.fromAsset),
+        quoteId, userId, acceptanceKey, accountScope, fromAsset: String(quote.fromAsset),
         toAsset: String(quote.toAsset), inputAmount: String(quote.inputAmount),
         outputAmount: String(quote.outputAmount),
       });
@@ -330,6 +344,7 @@ export class FinancialOperationsService {
       if (committed && String(committed.userId) === userId &&
           String(committed.state) === Gate2ConversionQuoteState.ACCEPTED &&
           String(committed.acceptanceKey) === acceptanceKey &&
+          this.conversionAccountScope(committed.accountScope) === accountScope &&
           String(committed.fromAsset) === String(quote.fromAsset) &&
           String(committed.toAsset) === String(quote.toAsset) &&
           new Prisma.Decimal(String(committed.inputAmount)).eq(new Prisma.Decimal(String(quote.inputAmount))) &&
@@ -342,12 +357,11 @@ export class FinancialOperationsService {
   getDepositDestinations() { return this.d1.listDepositDestinations(); }
 
   async getConversionPairs(): Promise<{ pairs: Array<{ from: string; to: string; source: 'CONFIGURED' | 'MARKET' }> }> {
-    const [currencies, configuredRates, marketPairs] = await Promise.all([
-      this.d1.listCurrencies(),
+    const [assets, configuredRates, marketPairs] = await Promise.all([
+      this.conversionEligibleAssets(),
       this.d1.listConversionRateConfig(),
       this.d1.listActiveConversionMarketPairs(),
     ]);
-    const assets = [...new Set(currencies.map((currency) => String(currency.symbol ?? '').trim().toUpperCase()).filter((symbol) => /^[A-Z0-9]{2,24}$/.test(symbol)))].sort();
     const supported = new Set(assets);
     const configured = new Map<string, string>();
     for (const row of configuredRates) {
@@ -362,8 +376,24 @@ export class FinancialOperationsService {
     }
     const quotes = new Map<string, Awaited<ReturnType<D1FinancialCommandGateway['getLiveMarketQuote']>>>();
     await Promise.all([...new Set([...uniquePairs.values()].map((pair) => pair.id))].map(async (id) => {
-      quotes.set(id, await this.d1.getLiveMarketQuote(id));
+      try {
+        quotes.set(id, await this.d1.getLiveMarketQuote(id));
+      } catch {
+        // A failed provider quote must suppress only its market route.
+        // Configured routes and independent healthy pairs remain discoverable.
+        quotes.set(id, null);
+      }
     }));
+    const marketRate = (from: string, to: string): Prisma.Decimal | null => {
+      const direct = uniquePairs.get(from + to);
+      const inverse = direct ? null : uniquePairs.get(to + from);
+      const pair = direct ?? inverse;
+      if (!pair) return null;
+      const quote = quotes.get(pair.id);
+      if (!quote || pair.baseAsset !== (direct ? from : to) || pair.quoteAsset !== (direct ? to : from)) return null;
+      try { return this.normalizeConversionMarketRate({ price: quote.price, inverted: !direct }); }
+      catch { return null; }
+    };
     const eligible: Array<{ from: string; to: string; source: 'CONFIGURED' | 'MARKET' }> = [];
     for (const from of assets) for (const to of assets) {
       if (from === to) continue;
@@ -377,21 +407,9 @@ export class FinancialOperationsService {
         }
         continue;
       }
-      const direct = uniquePairs.get(`${from}${to}`);
-      const inverse = direct ? null : uniquePairs.get(`${to}${from}`);
-      const pair = direct ?? inverse;
-      if (!pair) continue;
-      const quote = quotes.get(pair.id);
-      if (!quote) continue;
-      const expectedBase = direct ? from : to;
-      const expectedQuote = direct ? to : from;
-      if (pair.baseAsset !== expectedBase || pair.quoteAsset !== expectedQuote) continue;
-      try {
-        this.normalizeConversionMarketRate({ price: quote.price, inverted: !direct });
-        eligible.push({ from, to, source: 'MARKET' });
-      } catch {
-        // Invalid or unrepresentable market rates cannot produce a quote.
-      }
+      const directRate = marketRate(from, to);
+      const viaUsdt = from !== 'USDT' && to !== 'USDT' && marketRate(from, 'USDT') && marketRate('USDT', to);
+      if (directRate || viaUsdt) eligible.push({ from, to, source: 'MARKET' });
     }
     return { pairs: eligible };
   }
@@ -508,6 +526,25 @@ export class FinancialOperationsService {
   }
 
   private async resolveMarketConversionRate(assets: ConversionAssets): Promise<ConversionRateSource> {
+    try { return await this.resolveMarketConversionLeg(assets); }
+    catch (error) {
+      if (!(error instanceof ServiceUnavailableException) || assets.fromAsset === 'USDT' || assets.toAsset === 'USDT') throw error;
+    }
+    // Two independently available USDT market legs price one direct conversion.
+    // No intermediate USDT Ledger entry is created or shown to the customer.
+    const [first, second] = await Promise.all([
+      this.resolveMarketConversionLeg({ fromAsset: assets.fromAsset, toAsset: 'USDT' }),
+      this.resolveMarketConversionLeg({ fromAsset: 'USDT', toAsset: assets.toAsset }),
+    ]);
+    return {
+      rate: assertPositiveDecimal(first.rate.mul(second.rate).toDecimalPlaces(18, Prisma.Decimal.ROUND_DOWN)),
+      provider: first.provider + '+' + second.provider,
+      source: first.source + '|' + second.source,
+      evidenceId: first.evidenceId + '|' + second.evidenceId,
+    };
+  }
+
+  private async resolveMarketConversionLeg(assets: ConversionAssets): Promise<ConversionRateSource> {
     const pair = await this.getConversionMarketPair(assets);
     this.assertConversionPairDirection(pair);
     const marketQuote = await this.d1.getLiveMarketQuote(pair.pair.id);
@@ -539,6 +576,22 @@ export class FinancialOperationsService {
     const marketRate = assertPositiveDecimal(input.price);
     if (!input.inverted) return marketRate;
     return assertPositiveDecimal(new Prisma.Decimal(1).div(marketRate).toDecimalPlaces(18, Prisma.Decimal.ROUND_DOWN));
+  }
+
+  private async conversionEligibleAssets(): Promise<string[]> {
+    // Currency tracks deposit/withdraw configuration, not the entire
+    // approved market crypto universe; gate the canonical 17+USDT list
+    // against current active/trading-enabled market asset capabilities.
+    const activeAssets = await this.d1.listActiveConvertibleMarketAssets();
+    return [...new Set(activeAssets
+      .map((symbol) => String(symbol).trim().toUpperCase())
+      .filter((symbol) => CONVERTIBLE_CRYPTO_SYMBOLS.has(symbol)))].sort();
+  }
+
+  private conversionAccountScope(scope?: string): ConversionAccountScope {
+    if (scope === undefined || scope === 'MAIN') return 'MAIN';
+    if (scope === 'SPOT') return 'SPOT';
+    throw new BadRequestException('Conversion account must be Funding or Spot');
   }
 
   private assertIdempotencyKey(key: string): void { if (!key || !/^[A-Za-z0-9._:-]{8,160}$/.test(key)) throw new BadRequestException('Idempotency key is invalid'); }

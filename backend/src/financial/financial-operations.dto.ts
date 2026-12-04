@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, Length, Matches, Max, Min, MinLength } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min, MinLength } from 'class-validator';
 
 const DECIMAL = /^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/;
 
@@ -30,6 +30,7 @@ export class WalletAccountTransferDto {
 }
 
 export class Gate2ConversionQuoteDto {
+  @IsOptional() @IsIn(["MAIN", "SPOT"]) accountScope?: "MAIN" | "SPOT";
   @IsString() @Length(2, 32) fromAsset!: string;
   @IsString() @Length(2, 32) toAsset!: string;
   @IsString() @Matches(DECIMAL) amount!: string;
@@ -37,6 +38,7 @@ export class Gate2ConversionQuoteDto {
 }
 
 export class Gate2ConversionAcceptDto {
+  @IsOptional() @IsIn(["MAIN", "SPOT"]) accountScope?: "MAIN" | "SPOT";
   @IsString() @Length(1, 128) quoteId!: string;
   @IsString() @Length(8, 160) acceptanceKey!: string;
 }

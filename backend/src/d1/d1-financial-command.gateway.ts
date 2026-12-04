@@ -730,6 +730,7 @@ export class D1FinancialCommandGateway {
     userId: string;
     fromAsset: string;
     toAsset: string;
+    accountScope: "MAIN" | "SPOT";
     inputAmount: string;
     rate: string;
     outputAmount: string;
@@ -744,13 +745,14 @@ export class D1FinancialCommandGateway {
     await this.bridge.batch([
       {
         sql: `INSERT OR IGNORE INTO "Gate2ConversionQuote"
-        ("id","userId","fromAsset","toAsset","inputAmount","rate","outputAmount","provider","source","evidenceId","configurationVersion","expiresAt","state","quoteKey","createdAt","updatedAt")
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'OPEN',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+        ("id","userId","fromAsset","toAsset","accountScope","inputAmount","rate","outputAmount","provider","source","evidenceId","configurationVersion","expiresAt","state","quoteKey","createdAt","updatedAt")
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'OPEN',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
         params: [
           command.id,
           command.userId,
           this.normalizeAsset(command.fromAsset),
           this.normalizeAsset(command.toAsset),
+          command.accountScope,
           command.inputAmount,
           command.rate,
           command.outputAmount,
@@ -766,6 +768,18 @@ export class D1FinancialCommandGateway {
     const quote = await this.getConversionQuoteByKey(command.quoteKey);
     if (!quote)
       throw new BadRequestException("D1 conversion quote was not materialized");
+    // INSERT OR IGNORE can lose a concurrent global quoteKey race. Never
+    // return the winning row unless it is the same complete request identity.
+    if (
+      String(quote.userId) !== command.userId ||
+      this.normalizeAsset(String(quote.fromAsset)) !== this.normalizeAsset(command.fromAsset) ||
+      this.normalizeAsset(String(quote.toAsset)) !== this.normalizeAsset(command.toAsset) ||
+      String(quote.inputAmount) !== command.inputAmount ||
+      String(quote.accountScope ?? "MAIN") !== command.accountScope ||
+      String(quote.quoteKey) !== command.quoteKey
+    ) {
+      throw new BadRequestException("Conversion quote idempotency key conflict");
+    }
     return quote;
   }
 
@@ -784,6 +798,7 @@ export class D1FinancialCommandGateway {
     quoteId: string;
     userId: string;
     acceptanceKey: string;
+    accountScope: "MAIN" | "SPOT";
     fromAsset: string;
     toAsset: string;
     inputAmount: string;
@@ -795,6 +810,8 @@ export class D1FinancialCommandGateway {
       throw new NotFoundException("Conversion quote not found");
     if (String(quote.state) !== "OPEN")
       throw new BadRequestException("Conversion quote is not open");
+    if (String(quote.accountScope ?? "MAIN") !== command.accountScope)
+      throw new BadRequestException("Conversion quote account scope mismatch");
     if (
       String(quote.fromAsset).toUpperCase() !==
         this.normalizeAsset(command.fromAsset) ||
@@ -807,8 +824,9 @@ export class D1FinancialCommandGateway {
     const from = await this.getAccountForUser(
       command.userId,
       command.fromAsset,
+      command.accountScope,
     );
-    const to = await this.getAccountForUser(command.userId, command.toAsset);
+    const to = await this.getAccountForUser(command.userId, command.toAsset, command.accountScope);
     if (from.id === to.id)
       throw new BadRequestException("Conversion accounts must differ");
     const fromRow = await this.findAccount(from.id);
@@ -861,7 +879,7 @@ export class D1FinancialCommandGateway {
       },
       {
         sql: `UPDATE "LedgerAccount" SET "available"=?,"updatedAt"=CURRENT_TIMESTAMP
-          WHERE "id"=? AND "asset"=? AND "scope"='MAIN' AND "status"='ACTIVE'
+          WHERE "id"=? AND "asset"=? AND "scope"=? AND "status"='ACTIVE'
             AND "available"=? AND "locked"=?
             AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "idempotencyKey"=? AND "debitPostingId" IS NULL)
             AND EXISTS (SELECT 1 FROM "Gate2ConversionQuote" WHERE "id"=? AND "userId"=? AND "state"='OPEN' AND "acceptanceKey" IS NULL)`,
@@ -869,6 +887,7 @@ export class D1FinancialCommandGateway {
           fromAvailable.minus(inputAmount).toString(),
           from.id,
           fromAsset,
+          command.accountScope,
           fromRow.available,
           fromRow.locked,
           debitIdemId,
@@ -880,7 +899,7 @@ export class D1FinancialCommandGateway {
       this.rollbackIfNoChanges(debitKey, "CONVERSION_DEBIT_ACCOUNT"),
       {
         sql: `UPDATE "LedgerAccount" SET "available"=?,"updatedAt"=CURRENT_TIMESTAMP
-          WHERE "id"=? AND "asset"=? AND "scope"='MAIN' AND "status"='ACTIVE'
+          WHERE "id"=? AND "asset"=? AND "scope"=? AND "status"='ACTIVE'
             AND "available"=? AND "locked"=?
             AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "idempotencyKey"=? AND "creditPostingId" IS NULL)
             AND EXISTS (SELECT 1 FROM "Gate2ConversionQuote" WHERE "id"=? AND "userId"=? AND "state"='OPEN' AND "acceptanceKey" IS NULL)`,
@@ -888,6 +907,7 @@ export class D1FinancialCommandGateway {
           toAvailable.plus(outputAmount).toString(),
           to.id,
           toAsset,
+          command.accountScope,
           toRow.available,
           toRow.locked,
           creditIdemId,
@@ -911,7 +931,7 @@ export class D1FinancialCommandGateway {
           debitKey,
           correlationId,
           command.quoteId,
-          JSON.stringify({ toAsset, outputAmount: outputAmount.toString() }),
+          JSON.stringify({ toAsset, outputAmount: outputAmount.toString(), accountScope: command.accountScope }),
           debitIdemId,
           debitKey,
         ],
@@ -935,7 +955,7 @@ export class D1FinancialCommandGateway {
           creditKey,
           correlationId,
           command.quoteId,
-          JSON.stringify({ fromAsset, inputAmount: inputAmount.toString() }),
+          JSON.stringify({ fromAsset, inputAmount: inputAmount.toString(), accountScope: command.accountScope }),
           creditIdemId,
           creditKey,
         ],
@@ -992,6 +1012,7 @@ export class D1FinancialCommandGateway {
             outputAmount: outputAmount.toString(),
             debitPostingId,
             creditPostingId,
+            accountScope: command.accountScope,
           }),
           debitIdemId,
           debitPostingId,
@@ -1014,6 +1035,7 @@ export class D1FinancialCommandGateway {
             outputAmount: outputAmount.toString(),
             fromAsset,
             toAsset,
+            accountScope: command.accountScope,
             debitPostingId,
             creditPostingId,
           }),
@@ -1048,6 +1070,7 @@ export class D1FinancialCommandGateway {
         correlationId: correlationId,
         payload: {
           userId: command.userId,
+          accountScope: command.accountScope,
           fromAsset,
           toAsset,
           inputAmount: inputAmount.toString(),
@@ -1091,6 +1114,21 @@ export class D1FinancialCommandGateway {
       [symbol],
     );
     return result.results[0] ?? null;
+  }
+
+  async listActiveConvertibleMarketAssets(): Promise<string[]> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const result = await this.bridge.select<{ symbol: string }>(
+      `SELECT DISTINCT a."symbol" AS "symbol"
+       FROM "MarketAsset" a
+       JOIN "MarketAssetCapability" capability ON capability."assetId"=a."id"
+       WHERE a."status"='ACTIVE'
+         AND capability."status"='ACTIVE'
+         AND capability."tradingEnabled"=1
+       ORDER BY a."symbol" ASC`,
+      [],
+    );
+    return result.results.map((asset) => this.normalizeAsset(asset.symbol));
   }
 
   async listActiveConversionMarketPairs(): Promise<D1MarketPairRow[]> {
@@ -2767,6 +2805,11 @@ export class D1FinancialCommandGateway {
         throw new BadRequestException("Mining subscription already closed under a different request");
       return { ...subscription, replayed: true };
     }
+    // Preserve the accepted Finance lockup; neither a direct gateway call
+    // nor a background handler may release principal before true maturity.
+    const maturity = Date.parse(String(subscription.endDate ?? ""));
+    if (!Number.isFinite(maturity) || maturity > Date.now())
+      throw new BadRequestException("Mining principal is locked until maturity");
     const account = await this.getAccountForUser(
       userId,
       String(subscription.planCurrency),

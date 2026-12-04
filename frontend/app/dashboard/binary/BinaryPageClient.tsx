@@ -590,10 +590,13 @@ export default function BinaryPage() {
   }, [historyPositionsQuery.data, historyPositionsQuery.error, userId, sessionGeneration]);
 
   useEffect(() => {
-    if (activePositions.length === 0) return;
+    // Keep the status dialog's accepted-expiry countdown moving even when its
+    // position is temporarily absent from the current-positions snapshot.
+    if (activePositions.length === 0 && (!selectedResult || FINAL_BINARY_STATES.has(selectedResult.status))) return;
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
-  }, [activePositions.length]);
+  }, [activePositions.length, selectedResult?.id, selectedResult?.status]);
 
   const allMarkets = useMemo(() => [...marketPairs, ...metal, ...shares, ...forex], [marketPairs, metal, shares, forex]);
   const market = allMarkets.find((item) => normalizePair(item.symbol) === normalizedPair);
@@ -1015,7 +1018,11 @@ export default function BinaryPage() {
         </div>
       </ModalSurface>}
 
-      {!positionsDenied && selectedResult && <ResultDialog position={selectedResult} now={now} onClose={() => setSelectedResult(null)} />}
+      {!positionsDenied && selectedResult && <ResultDialog position={
+        history.find((position) => position.id === selectedResult.id)
+        ?? activePositions.find((position) => position.id === selectedResult.id)
+        ?? selectedResult
+      } now={now} onClose={() => setSelectedResult(null)} />}
     </>
   );
 }
@@ -1058,10 +1065,11 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
       </div>
       <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm">
         <SummaryValue label="Stake" value={position.amount === null ? '—' : `${position.amount} USDT`} />
-        <SummaryValue label="Duration" value={position.duration === null ? '—' : `${position.duration}s`} />
+        <SummaryValue label="Original duration" value={position.duration === null ? '—' : `${position.duration}s`} />
         <SummaryValue label="Realized P/L" value={publicResult ? (position.realizedProfit === null ? '—' : `${position.realizedProfit} USDT`) : 'Not settled'} />
         <SummaryValue label="Payout" value={publicResult ? (position.payout === null ? '—' : `${position.payout} USDT`) : 'Not settled'} />
       </dl>
+      <PositionCountdown position={position} now={now} />
       <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">
         <summary className="min-h-9 cursor-pointer py-1 text-sm font-medium text-[#C3BBD0]">Trade details</summary>
         <dl className="space-y-2 pb-2 pt-1 text-xs">
@@ -1074,6 +1082,47 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
       <button type="button" onClick={onClose} className="mt-3 min-h-11 w-full rounded-xl bg-[#7C3AED] font-semibold">Done</button>
     </div>
   </ModalSurface>;
+}
+
+function PositionCountdown({ position, now }: { position: BinaryPosition; now: number }) {
+  if (!INTERRUPTIBLE_BINARY_STATES.has(position.status)) return null;
+  const secondsRemaining = countdownSeconds(position.expiresAt, now);
+  const elapsedPercent = countdownProgress(position.openedAt, position.expiresAt, now);
+  const copy = countdownCopy(secondsRemaining);
+  return <div className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3">
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-[#C3BBD0]">Time remaining</span>
+      <span role="timer" aria-live="off" aria-label={copy.ariaLabel} className="font-mono tabular-nums text-white">
+        {copy.label}
+      </span>
+    </div>
+    {elapsedPercent !== null && <div role="progressbar" aria-label="Accepted position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={elapsedPercent} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5">
+      <div className="h-full rounded-full bg-[#7C3AED] transition-[width] duration-500" style={{ width: `${elapsedPercent}%` }} />
+    </div>}
+  </div>;
+}
+
+function countdownSeconds(expiresAtText: string | null, now: number): number | null {
+  if (!expiresAtText) return null;
+  const expiresAt = Date.parse(expiresAtText);
+  if (!Number.isFinite(expiresAt)) return null;
+  return Math.max(0, Math.ceil((expiresAt - now) / 1_000));
+}
+
+function countdownProgress(openedAtText: string | null, expiresAtText: string | null, now: number): number | null {
+  if (!openedAtText || !expiresAtText) return null;
+  const openedAt = Date.parse(openedAtText);
+  const expiresAt = Date.parse(expiresAtText);
+  if (!Number.isFinite(openedAt)) return null;
+  if (!Number.isFinite(expiresAt)) return null;
+  if (expiresAt <= openedAt) return null;
+  return Math.min(100, Math.max(0, Math.round(((now - openedAt) / (expiresAt - openedAt)) * 100)));
+}
+
+function countdownCopy(secondsRemaining: number | null): { label: string; ariaLabel: string } {
+  if (secondsRemaining === null) return { label: 'Unavailable', ariaLabel: 'Accepted expiry unavailable' };
+  if (secondsRemaining === 0) return { label: 'Awaiting settlement', ariaLabel: 'Expiry reached; settlement pending' };
+  return { label: `${secondsRemaining}s`, ariaLabel: `${secondsRemaining} seconds remaining` };
 }
 
 function SummaryValue({ label, value }: { label: string; value: string }) {

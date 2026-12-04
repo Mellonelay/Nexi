@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Dry-run-first ordered SQLite release migration for NEXI migrations 0016-0021.
+"""Dry-run-first ordered SQLite release migration for NEXI migrations 0016-0022.
 
-Uses the existing guarded 0016/0017 migrators, then applies additive 0018-0021
+Uses the existing guarded 0016/0017 migrators, then applies additive 0018-0022
 DDL and reconciles d1_migrations. Any interrupted sequence is safe to rerun.
 """
 import argparse, pathlib, re, sqlite3, subprocess, sys
@@ -14,7 +14,8 @@ EARLY = [
 ]
 LATE = [(18, "0018_loan_plan_currency.sql"), (19, "0019_admin_operator_alerts.sql"),
         (20, "0020_deposit_qualification_referral_policy.sql"),
-        (21, "0021_binary_synthetic_funding_provenance.sql")]
+        (21, "0021_binary_synthetic_funding_provenance.sql"),
+        (22, "0022_conversion_account_scope.sql")]
 ALTER = re.compile(r'^ALTER\s+TABLE\s+["`]?([\w]+)["`]?\s+ADD\s+COLUMN\s+["`]?([\w]+)["`]?\s+(.+)$', re.I | re.S)
 CREATE = re.compile(r'^CREATE\s+(TABLE|(?:UNIQUE\s+)?INDEX)\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([\w]+)', re.I)
 
@@ -92,9 +93,9 @@ def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
         ro.execute("PRAGMA query_only=ON"); ro.execute("PRAGMA busy_timeout=5000")
         applied = journal(ro); pending = pending_ddl(ro, applied)
         if not apply:
-            print("DRY_RUN order=0016,0017,0018,0019,0020,0021")
+            print("DRY_RUN order=0016,0017,0018,0019,0020,0021,0022")
             print("\n".join(prior))
-            print(f"DRY_RUN additive_statements={len(pending)} journal_entries=6; no changes made")
+            print(f"DRY_RUN additive_statements={len(pending)} journal_entries=7; no changes made")
             return
     finally: ro.close()
     for _, _, script in EARLY: print(run_prior(script, dbpath, True, owner_waiver))
@@ -108,7 +109,7 @@ def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
             if i not in applied: db.execute("INSERT INTO d1_migrations(id,name,applied_at) VALUES(?,?,CURRENT_TIMESTAMP)", (i,name))
         for i, name in LATE:
             if i not in applied: db.execute("INSERT INTO d1_migrations(id,name,applied_at) VALUES(?,?,CURRENT_TIMESTAMP)", (i,name))
-        db.commit(); print("APPLIED migrations=0016-0021 journal=verified")
+        db.commit(); print("APPLIED migrations=0016-0022 journal=verified")
     except BaseException:
         if db.in_transaction: db.rollback()
         raise

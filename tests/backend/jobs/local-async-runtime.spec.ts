@@ -201,6 +201,26 @@ describe('Committed customer financial event notifications', () => {
       userId:'user-1', title, type, idempotencyKey:'event:financial:123:user-1',
     }));
   });
+  it.each([
+    ['MAIN', 'Funding'],
+    ['SPOT', 'Spot'],
+  ])('names original %s conversion account in the durable customer notification', async (accountScope, label) => {
+    await (runtime as any).notifyCustomerEvent(event('CONVERSION_ACCEPTED', {
+      userId: 'user-1', accountScope,
+      fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1',
+    }));
+    expect(sendSystemNotification).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'user-1', type: 'CONVERSION_ACCEPTED',
+      body: expect.stringContaining('in ' + label),
+    }));
+  });
+  it('rejects unsupported conversion notification scope without acknowledging an incorrect account', async () => {
+    await expect((runtime as any).notifyCustomerEvent(event('CONVERSION_ACCEPTED', {
+      userId: 'user-1', accountScope: 'MARGIN',
+      fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1',
+    }))).rejects.toThrow('account scope');
+    expect(sendSystemNotification).not.toHaveBeenCalled();
+  });
   it('notifies both Spot trade counterparties without crossing recipients', async () => {
     await (runtime as any).notifyCustomerEvent(event('SPOT_TRADE_EXECUTED', {
       buyerUserId:'buyer',sellerUserId:'seller',pair:'BTCUSDT',price:'100',amount:'1',

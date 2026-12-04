@@ -110,11 +110,28 @@ export class MiningService {
     }
     const plan: any = await d1.getMiningPlan(planId);
     if (!plan || !plan.isActive) throw new NotFoundException('Mining plan not found');
-    const min = new Prisma.Decimal(String(plan.minDepositDecimal));
-    const max = new Prisma.Decimal(String(plan.maxDepositDecimal));
+    let min: Prisma.Decimal;
+    let max: Prisma.Decimal;
+    let dailyYield: Prisma.Decimal;
+    try {
+      min = new Prisma.Decimal(String(plan.minDepositDecimal));
+      max = new Prisma.Decimal(String(plan.maxDepositDecimal));
+      dailyYield = new Prisma.Decimal(String(plan.dailyYieldDecimal));
+    } catch {
+      throw new ServiceUnavailableException('Mining plan financial terms are invalid');
+    }
+    const lockupPeriod = Number(plan.lockupPeriod);
+    if (!min.isFinite() || min.isNegative() || !max.isFinite() || max.isNegative()
+      || max.lt(min) || !dailyYield.isFinite() || dailyYield.isNegative()
+      || !Number.isSafeInteger(lockupPeriod) || lockupPeriod < 1) {
+      throw new ServiceUnavailableException('Mining plan financial terms are invalid');
+    }
     if (amount.lt(min) || amount.gt(max)) throw new BadRequestException('Amount is outside plan limits');
     const startDate = new Date();
-    const endDate = new Date(startDate.getTime() + Number(plan.lockupPeriod) * 86400000);
+    const endDate = new Date(startDate.getTime() + lockupPeriod * 86400000);
+    if (!Number.isFinite(endDate.getTime())) {
+      throw new ServiceUnavailableException('Mining plan lockup period is invalid');
+    }
     return d1.subscribeMining({ subscriptionId, userId, planId, amount: amount.toString(), endDate: endDate.toISOString(), idempotencyKey, planSnapshot: planSnapshot(plan) });
   }
 
@@ -193,11 +210,11 @@ export class MiningService {
     return result;
   }
 
-  async cancel(userId: string, subscriptionId: string, idempotencyKey?: string) {
-    const d1 = this.requireD1FinancialAuthority();
-    const result = await d1.releaseMiningSubscription(subscriptionId, userId, idempotencyKey?.trim() || `cancel:${subscriptionId}`, 'CANCELLED');
-    if (!result.replayed) void this.publish('MINING_CANCELLED', subscriptionId, {});
-    return result;
+  async cancel(_userId: string, _subscriptionId: string, _idempotencyKey?: string) {
+    // A customer cannot release a locked mining principal before maturity.
+    // Preserve the API response boundary for older clients but refuse a new
+    // economic cancellation; maturity redemption remains the approved route.
+    throw new BadRequestException('Mining cancellation is unavailable; redeem at maturity');
   }
 
   async getUserSubscriptions(userId: string) { return this.d1.listMiningSubscriptions(userId); }

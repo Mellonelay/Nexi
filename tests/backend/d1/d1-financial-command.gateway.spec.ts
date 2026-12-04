@@ -91,6 +91,45 @@ describe("D1FinancialCommandGateway", () => {
     delete process.env.D1_RUNTIME_ENABLED;
   });
 
+  describe('conversion quote idempotency isolation', () => {
+    it('does not return a quote owned by another request after an insert-or-ignore race', async () => {
+      const command = {
+        id: 'quote-new',
+        userId: 'user-new',
+        fromAsset: 'BTC',
+        toAsset: 'USDT',
+        accountScope: 'SPOT' as const,
+        inputAmount: '1',
+        rate: '10',
+        outputAmount: '10',
+        provider: 'test-provider',
+        source: 'test-source',
+        evidenceId: 'test-evidence',
+        configurationVersion: 1,
+        expiresAt: '2026-12-04T00:00:30.000Z',
+        quoteKey: 'shared-quote-key',
+      };
+      const bridge = createBridge({
+        select: jest.fn(async (sql: string) => sql.includes('Gate2ConversionQuote')
+          ? { results: [{
+              id: 'private-quote',
+              userId: 'other-user',
+              fromAsset: 'ETH',
+              toAsset: 'USDT',
+              accountScope: 'MAIN',
+              inputAmount: '5',
+              quoteKey: command.quoteKey,
+            }] }
+          : { results: [] }),
+      });
+      const gateway = new D1FinancialCommandGateway(bridge);
+
+      await expect(gateway.createConversionQuote(command)).rejects.toThrow(
+        'Conversion quote idempotency key conflict',
+      );
+    });
+  });
+
   describe('generic Ledger original-intent replay', () => {
     const command = {
       accountId: 'account-1', asset: 'USDT', amount: '1.2500',

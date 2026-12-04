@@ -2026,6 +2026,7 @@ enum Gate2ConversionQuoteState {
 }
 
 model Gate2ConversionQuote {
+  accountScope         LedgerAccountScope        @default(MAIN)
   id                   String                    @id @default(uuid())
   userId               String
   fromAsset            String
