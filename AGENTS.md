@@ -106,3 +106,5 @@ The portable native Python execution route is /home/mellonelay1999/.local/share/
 ## Future-agent Python improvement and full RDC capability
 
 The existing advanced Python example is not canonical forever: future AI agents may freely improve or replace it if direct engineering evidence supports better methods. No previous assistant's assumptions or preset parallelism caps govern a new task. AI must understand and finish the full authorized assignment, using multiple independent RDC terminal/Python REPL sessions, Terminal/Search/File Manager facilities and concurrent SentinelX background jobs when appropriate. Dynamically select methods and resource budgets; serialize conflicting source, financial, schema and Git writes and honor exact owner authorization. Review the prominent correction notice at the beginning of both Python engineering documents.
+
+RDC canonical onboarding: /home/mellonelay1999/RDC_ONBOARDING.md. Read on RDC session entry or changed contract; covers multiple persistent Python REPL/terminal sessions, Search/File/Terminal Managers, and parallel SentinelX script jobs. It is not a fixed concurrency ceiling or another controller.

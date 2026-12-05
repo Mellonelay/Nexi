@@ -118,3 +118,7 @@ For optional read-only host observations use NEXI_SENTINELX_LOCAL_API.md. The ob
 ## Current AI-directed Python + SentinelX/RDC execution method
 
 AI-written Python must complete the whole authorized task, selecting tools and concurrency dynamically. Multiple RDC start_process terminal/interactive Python REPL sessions can run in parallel, using interact_with_process, read_process_output, Terminal Manager, Search Manager and File Manager. SentinelX script_run(background=true), notifications and structured local API reads can run alongside RDC on independent tasks. Never treat old helper fixtures, fixed concurrency examples or fixed two-lane routes as mandatory. Future agents are free to replace and improve present Python workflow as evidence warrants. Preserve proper host authorization, serialization of conflicting writes, effect boundaries and separate proof of actual product work. Consult the prominent CURRENT ASSISTANT MAY BE WRONG warning at the top of both Python engineering documents.
+
+### Current RDC onboarding source
+
+The canonical VM file /home/mellonelay1999/RDC_ONBOARDING.md covers RDC remote tools, concurrent persistent terminals/Python REPLs, Search/File Managers, paginated outputs, remote call IDs, documents, process recovery and simultaneous SentinelX scripts. Check live schemas/device identity; do not freeze examples into a permanent concurrency limit. The onboarding file lives in the engineering-user home, not the NEXI application/deployment tree.
