@@ -1,6 +1,18 @@
 # NEXI Fallow — Complete CLI, Analysis and MCP Runbook
 **Reconstructed 2026-11-19.** Primary sources: official Fallow documentation, live installed CLI help and the persistent NEXI MCP session. This is a new runbook, not a claim that the missing 2026-11-16 file was restored.
 
+## CURRENT — Fallow Code Mode and adaptive Python integration (2026-12-05)
+
+This section overrides stale dated version/session examples below without erasing their historical evidence. Live `fallow --version` returned **3.53.0**, while the 2026-11-19 3.42.0 line is a historical capture. Existing authenticated `@nexi-fallow` and `mcpc 0.8.0` are the primary read-only MCP route; do not start duplicate servers. For NEXI work use current source and development Graphify `@nexi-graphify-dev` rather than preserved `@nexi-graphify-live` as the default working-source owner graph.
+
+**Native Fallow Code Mode:** The current `@nexi-fallow` `code_execute` accepts read-only JavaScript with `{fallow,root}` and supports bounded independent calls via `fallow.all`, `fallow.run` and task-relevant allowlisted Fallow APIs. The 2026-12-05 receipts at `~/.cache/nexi-python-exec/tool-maintenance-20261205/fallow-code-mode.json` show two successful `project_info` calls inside one tool invocation; the current schema controls tool names, timeout, output and call bounds. This sandbox cannot run arbitrary shell, connect to ChatGPT-host plugins, mutate source or independently reason.
+
+**Python cross-tool orchestration:** Use AI-authored task-specific Python with Fallow CLI, the existing authenticated Fallow Code Mode and checker-backed exact-symbol/impact MCP analysis. The read-only qualification is under /home/mellonelay1999/.local/share/native-python-engineering/. Verify actual source revision, live session schema and signed companion version. Fallow Code Mode and source-writing Codemod/Butterflow are separate capabilities.
+
+**MCP Tasks:** MCPC's `--task`/`--detach` flags apply only when the server/tool advertises task support. Fallow 3.53.0 advertised the extension but a verified `project_info` request with detach returned a normal synchronous result. Do not confuse a synchronous result with an outstanding task or retry unknown effects. Graphify/CodeScene did not advertise the extension in that inspection.
+
+**No authorization change:** Fallow signals are supporting static analysis, not source truth or a product validation pass. Never auto-fix, launch a comprehensive source scan, change service state or publish graph updates solely because Code Mode is available.
+
 ## 1. Current VM evidence and authority
 - Repository: `/home/mellonelay1999/workspaces/Nexi`; observed Git HEAD `c7f64d8`. Backend `backend/` (NestJS/Prisma7), Public `frontend/` (Next.js), Admin `Admin/` (TanStack/Vite).
 - Fallow executable: `/usr/local/bin/fallow`, **3.42.0**; `fallow --version` reported a signed verified package. MCP executable: `/usr/local/bin/fallow-mcp`.
@@ -154,3 +166,13 @@ The following required-field inventory was retrieved from the running `@nexi-fal
 - https://fallow.tools/docs/cli/security/
 - https://fallow.tools/docs/analysis/limitations/
 - Full NEXI MCPC manual: `/srv/nexi/engineering-knowledge/20261110/KNOWLEDGE_MCPC_OPERATING_GUIDE.md`.
+
+## Native Graphify–Fallow Python integration qualification (2026-12-05)
+
+Fallow 3.53.0 source analysis was verified on an isolated read-only TypeScript fixture. The current native Python investigation uses existing MCPC Code Mode, checker-backed exact-symbol and impact tools with the matching sidecar, and retained TypeScript references. Independent receipts are under ~/.cache/native-python-engineering/evidence/; this demonstration did not modify NEXI application source.
+
+The isolated fixture lacks `node_modules`, so Fallow warned that external dependency resolution can be incomplete. Its agreement with the simple local import path is not proof of complete semantic or production impact analysis. This native CLI workflow complements rather than replaces the separate, restricted read-only Fallow MCP `code_execute` capability.
+
+## Current Python engineering freedom note
+
+The AI decides whether current Graphify/Fallow native methods materially support the full task. Older examples are not a fixed invocation sequence or ceiling on tools, workers, terminals, REPLs or graph queries. Substantial task-specific Python can coordinate multiple RDC terminal/REPL sessions and concurrent SentinelX background jobs, using dynamically selected resources, exact source/graph identity, effect authorization and outcome evidence. Future AI sessions may replace the scripting and tool-routing methodology after verifying a better approach; read the prominent uncertainty and future-agent freedom notice at the beginning of both Python engineering documents. The original approved engineering outcome is the goal, not passing a small helper test.

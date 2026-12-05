@@ -18,6 +18,31 @@ Use the same installed local Graphify CLI and MCP engine for both application da
 
 Development refresh (as repository owner): at a clean committed checkpoint, from canonical checkout, run Graphify extract with --code-only --max-workers 2 --out <fresh directory outside checkout>. Verify built_at_commit, source manifest, node/edge endpoints, counts and actual owner symbols. Publish validated graph to dev/graphify-out/graph.json atomically; query @nexi-graphify-dev graph_stats and a real source symbol, reload only that session if cached. Do not alter production-reference graph or its receipt. No semantic API calls, application builds, tests or deployment needed. Rebuild at meaningful source checkpoints, not every edit. Advanced CLI query/path/affected/diagnose and MCPC tools below work with the chosen dataset; code-only graph lacks custom enrichment layers. Production-reference refresh uses the existing enrichment pipeline only after separately authorized deployment reconciliation, with revision and deployment receipts.
 
+## CURRENT — Native Python and Graphify MCP (2026-12-05)
+
+**Scope:** Graphify is a task-fit source topology tool, not the governing AI/Python architecture. Preserve DEV versus LIVE graph provenance and source revision; use task-authored native Python with current Graphify CLI/MCP and exact tool schemas. The active native method is documented in NEXI_PYTHON_EXECUTION_WORKFLOW.md.
+
+**Read-only capability and schema discovery** (engineering user, live session):
+
+```bash
+command -v graphify git mcpc
+/home/mellonelay1999/.local/npm/bin/mcpc --json
+/home/mellonelay1999/.local/npm/bin/mcpc --json @nexi-graphify-dev tools-list
+/home/mellonelay1999/.local/npm/bin/mcpc --json @nexi-graphify-dev tools-get graph_stats
+/home/mellonelay1999/.local/npm/bin/mcpc --json @nexi-graphify-dev tools-call graph_stats '{}'
+/home/mellonelay1999/.local/npm/bin/mcpc --json @nexi-graphify-dev tools-get query_graph
+```
+
+Use `@nexi-graphify-dev` only for working-source topology, `@nexi-graphify-live` only for preserved deployment-reference data, and `@nexi-knowledge` for reference content. Before relying on a graph path, check dataset identity, graph generation/manifest, source revision and current code owners/consumers. Keep sessions distinct and never infer runtime outcomes from graph nodes.
+
+For independent read-only MCP analysis, AI can author substantial task-specific Python with bounded concurrency and exact current session/tool JSON Schemas and read effects. Reuse authenticated MCPC sessions; do not create redundant servers or treat discovery as acceptance.
+
+Fallow 3.53.0 exposes `code_execute`: bounded read-only JavaScript Code Mode inside `@nexi-fallow`. Its `{fallow,root}`, `fallow.all` and `fallow.run` may batch Fallow-specific inspection. The 2026-12-05 receipt confirms two successful `project_info` calls in one invocation. It is not a generic Graphify or VM-host Code Mode bridge. MCPC 0.8.0 can use MCP Tasks only when an individual tool/server advertises support; Graphify did not in the inspected session. Do not force detached Graphify calls; retain actual PID/job ID and verify results.
+
+**No incidental graph writes.** `graphify watch`, `extract`, `update`, `cluster-only` and DEV/LIVE graph promotion require separate revision-specific authority, fresh candidate paths, dataset/hash verification, and careful separation of DEV and deployment-reference snapshots. Python qualification never authorizes graph refresh, application build, financial mutation, database migration or deployment.
+
+**Bounded current evidence:** Read-only source-investigation receipts live under /home/mellonelay1999/.cache/native-python-engineering/evidence/. One isolated qualification used Graphify query/path/explain/affected, Fallow Code Mode with checker-backed semantics and retained TypeScript references. This does not qualify every Graphify command, application behavior or production acceptance.
+
 ## HISTORICAL VERIFIED STATE — 2026-11-16
 
 This dated section records the verified state on 2026-11-16 only. It is superseded by the revision-aware VM workflow below and must not be used as current source or model configuration. NEXI uses **LOCAL** Graphify CLI/MCPC only; not hosted Graphify Cloud tracing.
@@ -1167,3 +1192,13 @@ Run from the NEXI VM as the repository owner. Use the existing revision-aware `r
 ### Current Kilo-specific status
 
 The candidate and its cache/reconciliation evidence are retained. The redundant `graph.json.pre-final-rebuild.bak` copy was removed after its SHA-256 was confirmed identical to the timestamped `2026-11-21/graph.json` candidate snapshot. The distinct earlier `graph.json.pre-kilo-refresh.bak` remains retained. The primary Kilo candidate and its cache/reconciliation evidence remain untouched. No Kilo check-only refresh or activation was run here, so the Kilo merge status remains **NOT VALIDATED / NOT ACTIVATED**. The current unified graph and its prior activation receipt remain unchanged.
+
+## Native Graphify–Fallow Python integration qualification (2026-12-05)
+
+Graphify CLI 0.9.126 was used in a separate isolated read-only TypeScript source experiment. The current task-authored native Python investigation combines Graphify query/explain/path/affected results with Fallow Code Mode, checker-backed semantic symbol analysis and a retained TypeScript service. The documented evidence is under ~/.cache/native-python-engineering/evidence/. This does not establish that every Graphify subcommand, NEXI application behavior or production acceptance is qualified.
+
+All Graphify CLI commands are script-invocable through argument-array subprocesses, but this exercise **does not qualify each command family**. `watch`, `update`, `extract`, `label`, `export` and installation/configuration commands have distinct resource, effect and lifecycle contracts. Only `extract --code-only --no-cluster` was used to create a graph inside the isolated fixture; authoritative NEXI dev/live graphs were not rebuilt. `query/path/explain` may return exit 3 for ambiguity or 4 for no match; the Python example preserves a structured failure receipt. Before any NEXI application modification, match the graph generation to current Git/source identity and verify affected consumers directly.
+
+## Current Python engineering freedom note
+
+The AI decides whether current Graphify/Fallow native methods materially support the full task. Older examples are not a fixed invocation sequence or ceiling on tools, workers, terminals, REPLs or graph queries. Substantial task-specific Python can coordinate multiple RDC terminal/REPL sessions and concurrent SentinelX background jobs, using dynamically selected resources, exact source/graph identity, effect authorization and outcome evidence. Future AI sessions may replace the scripting and tool-routing methodology after verifying a better approach; read the prominent uncertainty and future-agent freedom notice at the beginning of both Python engineering documents. The original approved engineering outcome is the goal, not passing a small helper test.
