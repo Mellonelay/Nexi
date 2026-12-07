@@ -58,7 +58,7 @@ type ReviewedBinaryTerms = {
   direction: Direction;
   stake: string;
   durationSeconds: number;
-  payoutRate: number;
+  payoutRate: string;
   potentialReturn: string;
   configurationVersion: number;
   referencePrice: number;
@@ -615,8 +615,8 @@ export default function BinaryPage() {
       .map((item) => [item.durationSeconds, item] as const));
     return binaryDurations.filter((seconds) => configured.has(seconds)).map((seconds) => {
       const item = configured.get(seconds);
-      const raw = item ? Number(item.payoutRate) : Number.NaN;
-      const rate = Number.isFinite(raw) && raw > 0 ? raw : null;
+      const rawRate = item?.payoutRate == null ? null : String(item.payoutRate);
+      const rate = rawRate && /^\d+(?:\.\d+)?$/.test(rawRate) && /[1-9]/.test(rawRate) ? rawRate : null;
       const minimumAmount = item?.minStake == null ? null : String(item.minStake);
       const maximumAmount = item?.maxStake == null ? null : String(item.maxStake);
       const validRange = decimalLessThanOrEqual(minimumAmount, maximumAmount);
@@ -640,6 +640,8 @@ export default function BinaryPage() {
   const minimumStakeDisplay = formatStakeDisplayLimit(minimumStake);
   const maximumStakeDisplay = formatStakeDisplayLimit(maximumStake);
   const selectedStakeRange = formatStakeRange(minimumStake, maximumStake);
+  const stakeRangeWasShortened = (minimumStake !== null && minimumStakeDisplay !== null && formatStakeLimit(minimumStake) !== minimumStakeDisplay)
+    || (maximumStake !== null && maximumStakeDisplay !== null && formatStakeLimit(maximumStake) !== maximumStakeDisplay);
   const stake = toPositive(amount);
   const potentialReturn = payoutRate !== null ? binaryPotentialReturn(amount, payoutRate) : null;
   const ready = binaryOrderReady({
@@ -965,14 +967,14 @@ export default function BinaryPage() {
           </div>
           <div className="mt-2 rounded-xl border border-violet-300/10 bg-[#0B0711]/75 px-3 py-2 text-xs leading-5 text-[#AFA4BC] sm:mt-3 sm:py-2.5">{availabilityCopy}</div>
           <label className="mt-4 block text-xs text-[#C3BBD0]">Stake (USDT)
-            <div className="relative mt-1"><input type="text" inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={minimumStakeDisplay !== null && maximumStakeDisplay !== null ? `${minimumStakeDisplay}–${maximumStakeDisplay}` : '0.00'} aria-describedby="binary-stake-range" className="min-h-12 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 pr-14 text-right font-mono text-base outline-none focus:border-[#8B5CF6]" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#8C8299]">USDT</span></div>
+            <div className="relative mt-1"><input type="text" inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={'0.00'} aria-describedby="binary-stake-range" className="min-h-12 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 pr-14 text-right font-mono text-base outline-none focus:border-[#8B5CF6]" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#8C8299]">USDT</span></div>
             <span id="binary-stake-range" className="mt-1 block text-xs text-[#8C8299]">Stake range: <span className="font-mono tabular-nums text-[#C3BBD0]">{selectedStakeRange ?? 'Unavailable'}</span></span>
           </label>
-          {minimumStake !== null && maximumStake !== null && <details className="mt-1 text-xs"><summary className="inline-flex min-h-9 cursor-pointer items-center text-violet-200 underline underline-offset-2">Exact stake limits</summary><span className="block max-w-full overflow-x-auto whitespace-nowrap py-1 font-mono tabular-nums text-[#C3BBD0]">Exact: {formatStakeLimit(minimumStake)}–{formatStakeLimit(maximumStake)} USDT</span></details>}
+          {stakeRangeWasShortened && minimumStake !== null && maximumStake !== null && <details className="mt-1 text-xs"><summary className="inline-flex min-h-9 cursor-pointer items-center text-violet-200 underline underline-offset-2">View full stake range</summary><span className="block max-w-full overflow-x-auto whitespace-nowrap py-1 font-mono tabular-nums text-[#C3BBD0]">{formatStakeLimit(minimumStake)}–{formatStakeLimit(maximumStake)} USDT</span></details>}
           <dl className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-3 gap-y-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Options available</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}</dd></div>
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Payout rate</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{payoutRate === null ? '—' : `${(binaryPayoutPercent(payoutRate) ?? '—')}%`}</dd></div>
-            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Estimated potential return</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]">{potentialReturn === null ? '—' : `${potentialReturn} USDT`}</dd></div>
+            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Estimated gross return</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]">{potentialReturn === null ? '—' : `${potentialReturn} USDT`}</dd></div>
             <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Duration</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{selectedDuration ? formatDuration(duration) : '—'}</dd></div>
           </dl>
           {feedback && <p role="status" className="mt-3 text-sm text-[#C3BBD0]">{feedback}</p>}
@@ -1019,7 +1021,7 @@ export default function BinaryPage() {
             <Row label="Duration" value={reviewedTerms ? reviewedTerms.durationSeconds + 's' : '—'} />
             <Row label="Payout rate" value={reviewedTerms ? (binaryPayoutPercent(reviewedTerms.payoutRate) ?? '—') + '%' : '—'} />
             <Row label="Reference price at review" value={reviewedTerms ? new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(reviewedTerms.referencePrice) : '—'} />
-            <Row label="Potential return" value={reviewedTerms ? reviewedTerms.potentialReturn + ' USDT' : '—'} />
+            <Row label="Gross return" value={reviewedTerms ? reviewedTerms.potentialReturn + ' USDT' : '—'} />
           </dl>
           <div className="mt-5 grid grid-cols-2 gap-3"><button type="button" onClick={() => { setConfirmationOpen(false); setState('DRAFT'); }} className="min-h-12 rounded-xl border border-violet-300/15">Back</button><button type="button" onClick={submitPosition} disabled={state === 'SUBMITTING' || reviewedTerms === null} className="min-h-12 rounded-xl bg-[#7C3AED] font-semibold disabled:opacity-50">{state === 'SUBMITTING' ? 'Submitting…' : 'Confirm'}</button></div>
         </div>
@@ -1074,7 +1076,7 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
         <SummaryValue label="Stake" value={position.amount === null ? '—' : `${position.amount} USDT`} />
         <SummaryValue label="Original duration" value={position.duration === null ? '—' : `${position.duration}s`} />
         <SummaryValue label="Realized P/L" value={publicResult ? (position.realizedProfit === null ? '—' : `${position.realizedProfit} USDT`) : 'Not settled'} />
-        <SummaryValue label="Payout" value={publicResult ? (position.payout === null ? '—' : `${position.payout} USDT`) : 'Not settled'} />
+        <SummaryValue label="Gross return" value={publicResult ? (position.payout === null ? '—' : `${position.payout} USDT`) : 'Not settled'} />
       </dl>
       <PositionCountdown position={position} now={now} />
       <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">

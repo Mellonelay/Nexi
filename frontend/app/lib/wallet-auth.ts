@@ -1,5 +1,7 @@
-import api from './api';
+import axios from 'axios';
+import api, { apiBaseUrl } from './api';
 import {
+  accessTokenPrincipalId,
   clearAuthSession,
   getAccessToken,
   getAccessTokenPrincipalId,
@@ -84,6 +86,32 @@ export async function verifyWalletChallenge(message: string, signature: string, 
     ...(referralCode?.trim() ? { referralCode: referralCode.trim() } : {}),
   });
   return response.data;
+}
+
+export async function loadWalletSessionProfile(
+  payload: AuthSessionPayload,
+  address: string,
+  chainId: number,
+  signal?: AbortSignal,
+): Promise<WalletProfile> {
+  const principal = accessTokenPrincipalId(payload.access_token);
+  if (!principal) throw new Error('The verified wallet session did not provide an account identity. Retry verification.');
+  const response = await axios.get<WalletProfile>(`${apiBaseUrl}/auth/me`, {
+    signal,
+    timeout: 15_000,
+    withCredentials: true,
+    headers: {
+      Authorization: `Bearer ${payload.access_token}`,
+      'Cache-Control': 'no-cache',
+    },
+  });
+  const profile = response.data;
+  if (profile.id !== principal
+    || profile.walletAddress?.toLowerCase() !== address.toLowerCase()
+    || profile.chainId !== chainId) {
+    throw new Error('The verified session readback did not match the connected wallet and network.');
+  }
+  return profile;
 }
 
 export async function loadCurrentUser(signal?: AbortSignal) {

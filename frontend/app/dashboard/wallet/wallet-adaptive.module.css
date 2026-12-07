@@ -48,6 +48,13 @@
   font-size: 0.6875rem;
   white-space: nowrap;
 }
+.assetList {
+  max-height: var(--wallet-asset-viewport-height, none);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
 .assetContainer {
   container-type: inline-size;
   container-name: wallet-assets;
@@ -59,6 +66,7 @@
     grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
   }
   .assetHeader { display: grid; }
+  .assetList { max-height: none; overflow: visible; }
   .assetRow {
     grid-template-areas: "asset available locked total";
     align-items: center;
@@ -69,6 +77,9 @@
   .assetLocked,
   .assetTotal { text-align: right; }
   .assetTotal > div { justify-content: flex-end; }
+}
+@media (min-width: 1024px) {
+  .assetList { max-height: none; overflow: visible; }
 }
 @container wallet-assets (max-width: 17rem) {
   .assetRow {

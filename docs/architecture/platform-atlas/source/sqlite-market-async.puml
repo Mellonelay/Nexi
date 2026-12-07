@@ -7,7 +7,7 @@ entity "MarketPair" as Pair {
   * id : String <<PK>>
   --
   symbol : String
-  status : MarketPairStatus
+  status : AssetLifecycleStatus
 }
 entity "MarketQuoteSnapshot" as Quote {
   * id : String <<PK>>

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import ModalSurface from "./ModalSurface";
 import { cn } from "../lib/cn";
+import Link from "next/link";
 import { io } from "socket.io-client";
 import { bindPublicSocketSessionRecovery } from "../lib/socket-session-recovery";
 import api, { apiBaseUrl } from "../lib/api";
@@ -28,6 +29,8 @@ interface Notification {
   message: string;
   time: string;
   read: boolean;
+  activityReferenceId?: string;
+  sourceRecordType?: string;
 }
 
 const CATEGORIES: NotificationCategory[] = [
@@ -208,6 +211,14 @@ export function NotificationsPanel({
             category: categoryForType(sourceType),
             title: String(item.title ?? "Notification"),
             message: String(item.body ?? ""),
+            ...(() => {
+              let metadata: unknown = item.metadata;
+              if (typeof metadata === "string") { try { metadata = JSON.parse(metadata); } catch { metadata = null; } }
+              const reference = metadata && typeof metadata === "object" ? metadata as Record<string, unknown> : {};
+              return typeof reference.activityReferenceId === "string" && /^[A-Za-z0-9._:-]{1,160}$/.test(reference.activityReferenceId)
+                && typeof reference.sourceRecordType === "string"
+                ? { activityReferenceId: reference.activityReferenceId, sourceRecordType: reference.sourceRecordType } : {};
+            })(),
             time: item.createdAt
               ? new Date(String(item.createdAt)).toLocaleString()
               : "—",
@@ -483,15 +494,15 @@ export function NotificationsPanel({
                 const cfg = TYPE_CONFIG[notif.type];
                 const Icon = cfg.icon;
                 return (
+                  <div key={notif.id} className="border-b border-[#2B2037]/60 last:border-0">
                   <button
-                    key={notif.id}
                     type="button"
                     aria-label={`${notif.title}${notif.read ? " (read)" : " (unread)"}`}
                     onClick={() => {
                       if (!notif.read) void markRead(notif.id);
                     }}
                     className={cn(
-                      "flex w-full min-w-0 gap-3 px-4 py-3 border-b border-[#2B2037]/60 text-left last:border-0 transition-colors",
+                      "flex w-full min-w-0 gap-3 px-4 py-3 text-left transition-colors",
                       !notif.read && "bg-[#6d41ff]/5",
                     )}
                   >
@@ -524,8 +535,11 @@ export function NotificationsPanel({
                           Could not mark as read.
                         </p>
                       )}
+                      {notif.activityReferenceId && <span className="mt-1 block text-xs font-semibold text-violet-200">Receipt available · {notif.sourceRecordType}</span>}
                     </div>
                   </button>
+                  {notif.activityReferenceId && <Link href={`/dashboard/wallet?activityReferenceId=${encodeURIComponent(notif.activityReferenceId)}#wallet-activity`} onClick={() => { if (!notif.read) void markRead(notif.id); window.dispatchEvent(new CustomEvent("nexi-wallet-activity-reference", { detail: notif.activityReferenceId })); }} className="ml-[4.25rem] mb-3 inline-flex min-h-11 items-center text-xs font-semibold text-[#B9A6FF] underline underline-offset-2">Open Wallet receipt</Link>}
+                  </div>
                 );
               })}
             {!loading && !failed && hasMore && (

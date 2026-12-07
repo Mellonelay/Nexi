@@ -3,6 +3,8 @@ export type NexiEventEnvelope = {
   version: number;
   idempotencyKey: string;
   correlationId: string;
+  aggregateType?: string;
+  aggregateId?: string;
   payload: Record<string, unknown>;
 };
 
@@ -23,6 +25,8 @@ export function isNexiEventEnvelope(
     typeof event.correlationId === "string" &&
     event.correlationId.length > 0 &&
     event.correlationId.length <= 160 &&
+    (event.aggregateType === undefined || (typeof event.aggregateType === "string" && event.aggregateType.length > 0 && event.aggregateType.length <= 160)) &&
+    (event.aggregateId === undefined || (typeof event.aggregateId === "string" && event.aggregateId.length > 0 && event.aggregateId.length <= 160)) &&
     !!event.payload &&
     typeof event.payload === "object" &&
     !Array.isArray(event.payload)

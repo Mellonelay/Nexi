@@ -2636,6 +2636,10 @@ export type WalletControllerGetActivityData = {
         asset?: string;
         status?: string;
         /**
+         * Owned ledger account scope; applied before cursor pagination.
+         */
+        scope?: string;
+        /**
          * Exact owned Activity correlation ID; filtered before pagination.
          */
         correlationId?: string;

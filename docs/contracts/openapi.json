@@ -3862,6 +3862,15 @@
             }
           },
           {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "Owned ledger account scope; applied before cursor pagination.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "correlationId",
             "required": false,
             "in": "query",

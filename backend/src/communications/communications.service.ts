@@ -808,7 +808,7 @@ export class CommunicationsService {
     });
   }
 
-  private async createAndPublishNotification(data: { userId: string; type: string; title: string; body: string; idempotencyKey: string; reason?: string }, source: "admin" | "system", adminId?: string) {
+  private async createAndPublishNotification(data: { userId: string; type: string; title: string; body: string; idempotencyKey: string; reason?: string; metadata?: Record<string, unknown> }, source: "admin" | "system", adminId?: string) {
     if (adminId && !data.reason?.trim())
       throw new BadRequestException("Admin notification requires an audit reason");
     const notificationKey = source === "system" ? `notification:system:${this.id("source-event", data.idempotencyKey)}` : data.idempotencyKey;
@@ -820,6 +820,7 @@ export class CommunicationsService {
         type: data.type,
         title: data.title,
         body: data.body,
+        ...(data.metadata ? { metadata: data.metadata } : {}),
         idempotencyKey: notificationKey,
         eventType: "NOTIFICATION_SENT",
         ...(adminId ? { adminId, reason: data.reason } : {}),
@@ -841,7 +842,7 @@ export class CommunicationsService {
     return this.createAndPublishNotification(data, "admin", adminId);
   }
 
-  async sendSystemNotification(data: { userId: string; type: string; title: string; body: string; idempotencyKey: string }) {
+  async sendSystemNotification(data: { userId: string; type: string; title: string; body: string; idempotencyKey: string; metadata?: Record<string, unknown> }) {
     // The persisted Public settings apply only to optional event categories.
     // Security and account-critical notices remain visible regardless of opt-outs.
     const type = data.type.toUpperCase();

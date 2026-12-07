@@ -1150,13 +1150,24 @@ body {
   }
 }
 
-/* Wallet-browser chrome can leave little vertical room in portrait mode. */
+/* Short portrait viewports keep the candle plot large enough to read while
+   reclaiming space from lineage and values chrome. Touch controls stay at 44px. */
 @media (max-width: 767px) and (max-height: 650px) and (orientation: portrait) {
   .nexi-trading-page {
-    --nexi-trading-chart-height: clamp(180px, calc(var(--nexi-available-height) * 0.38), 220px);
+    --nexi-trading-chart-height: clamp(212px, calc(var(--nexi-available-height) * 0.44), 236px);
   }
   .nexi-trading-page .nexi-trading-chart-card {
     min-height: 0;
+  }
+  .nexi-trading-page .nexi-candle-lineage {
+    padding-block: 2px;
+    line-height: 1.25;
+  }
+  .nexi-trading-page .nexi-chart-rail {
+    padding-block: 1px;
+  }
+  .nexi-trading-page .nexi-chart-indicators {
+    padding-block: 0;
   }
 }
 
@@ -1229,4 +1240,11 @@ body {
 .nexi-dashboard-content { container-type: inline-size; container-name: nexi-content; }
 @container nexi-content (min-width: 54rem) {
   .nexi-detail-columns { grid-template-columns: minmax(0, 1fr) minmax(20rem, .72fr); }
+}
+
+/* A closed native wallet chooser must keep the browser's hidden-dialog behavior.
+   Flex layout belongs only to the open modal state. */
+dialog.nexi-wallet-chooser[open] {
+  display: flex;
+  flex-direction: column;
 }

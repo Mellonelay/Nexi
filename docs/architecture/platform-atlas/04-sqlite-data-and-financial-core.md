@@ -34,8 +34,8 @@ The selected ER views show key records and explicit relations only. The current 
 
 ## Evidence anchors
 
-- backend/prisma/schema.d1.prisma — model, enum and relation declarations.
-- backend/prisma/schema/local-durable-job.schema.sql and local-workflow.schema.sql — local async tables.
+- backend/prisma/schema.d1.prisma — model, enum and relation declarations. MarketPair.status uses AssetLifecycleStatus (ACTIVE, MAINTENANCE, INACTIVE).
+- backend/src/jobs/local-durable-job.schema.sql and local-workflow.schema.sql — VPS SQLite async tables; these are not Prisma migrations and are not D1 schemas.
 - backend/src/d1/d1-prisma.service.ts — SQLite connection and pragmas.
 - backend/src/d1/d1-financial-command.gateway.ts — transactional domain commands.
 - backend/src/events/event-outbox.service.ts and event-outbox.scheduler.ts — durable handoff.

@@ -2,8 +2,8 @@
 
 import { getSessionGeneration } from '../../lib/auth-session';
 import { standardBinaryBalance } from './balance-partitions.mjs';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock3, History, RefreshCw, WalletCards } from 'lucide-react';
 import api, { recoverPublicSession } from '../../lib/api';
@@ -30,7 +30,10 @@ type Tab = 'Overview' | 'Funding' | 'Spot' | 'Margin' | 'Binary' | 'Finance';
 type Action = 'Deposit' | 'Withdraw' | 'Transfer' | 'Convert';
 type Category = 'All' | AssetCategory;
 type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; syntheticAvailable?: string | null; syntheticLocked?: string | null; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
-type Activity = { id: string; ledgerId?: string; type: unknown; asset: unknown; amount: unknown; status: unknown; createdAt: unknown; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string; accountScope?: 'MAIN' | 'SPOT' } };
+type ActivityPosting = { id: string; asset: string; kind: string; amount: string; availableDelta: string; lockedDelta: string; scope: string; referenceType: string; referenceId: string; idempotencyKey: string; correlationId: string; createdAt: unknown };
+type ActivityTransferScopes = { sourceScope?: string; destinationScope?: string; sourceAccountId?: string; destinationAccountId?: string };
+type Activity = { id: string; ledgerId?: string; type: unknown; status: unknown; referenceType?: string; referenceId?: string; ledgerCorrelationId?: string; asset: unknown; amount: unknown; createdAt: unknown; relatedLedgerPostings?: ActivityPosting[]; transferScopes?: ActivityTransferScopes; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string; accountScope?: 'MAIN' | 'SPOT' } };
+type WalletActivityPage = { activities: Activity[]; hasMore: boolean; nextCursor: string | null };
 
 const tabs: Tab[] = ['Overview', 'Funding', 'Spot', 'Margin', 'Binary', 'Finance'];
 const assetCategories: Category[] = ['All', 'Crypto', 'Stocks', 'Metals', 'Forex'];
@@ -38,6 +41,10 @@ const actionIcons: Record<Action, typeof ArrowDownToLine> = { Deposit: ArrowDown
 
 function record(value: unknown): Record<string, unknown> { return value && typeof value === 'object' ? value as Record<string, unknown> : {}; }
 function text(value: unknown): string { return authoritativeValue(value); }
+function isVerifiedZero(value: unknown): boolean {
+  const amount = text(value);
+  return /^\+?0+(?:\.0+)?$/.test(amount);
+}
 
 function formatWalletQuantity(value: unknown): string {
   const raw = text(value);
@@ -61,7 +68,7 @@ function formatWalletDisplayQuantity(value: unknown): string {
   return sign + whole + '.' + fraction.slice(0, 6) + '…';
 }
 
-function WalletQuantity({ value, unit, className = '' }: { value: unknown; unit?: string; className?: string }) {
+function WalletQuantity({ value, unit, assetSymbol, fieldLabel, className = '' }: { value: unknown; unit?: string; assetSymbol?: string; fieldLabel: string; className?: string }) {
   const exact = formatWalletQuantity(value);
   const display = formatWalletDisplayQuantity(value);
   const hasExactDetail = display !== exact && exact !== '—';
@@ -71,8 +78,8 @@ function WalletQuantity({ value, unit, className = '' }: { value: unknown; unit?
       {unit && <span className="shrink-0 font-mono tabular-nums">{unit}</span>}
       {hasExactDetail && (
         <details className={walletAdaptive.walletExact + " min-w-0"}>
-          <summary aria-label={'View exact ' + (unit || 'asset') + ' amount'}>Exact</summary>
-          <span className={walletAdaptive.walletExactValue}>Exact: <bdi>{exact}{unit ? ' ' + unit : ''}</bdi></span>
+          <summary aria-label={'View full ' + fieldLabel + ' amount for ' + (assetSymbol || unit || 'asset')}>Full value</summary>
+          <span className={walletAdaptive.walletExactValue}>{fieldLabel}: <bdi>{exact}{(unit || assetSymbol) ? ' ' + (unit || assetSymbol) : ''}</bdi></span>
         </details>
       )}
     </div>
@@ -280,7 +287,7 @@ function readActivities(payload: unknown): Activity[] {
   if (!Array.isArray(source)) throw new Error('Wallet activity collection is unavailable.');
   const activities = source.flatMap((value) => {
     const item = record(value);
-    const id = item.activityId ?? item.id;
+    const id = item.id ?? item.activityId;
     if (!isActivityIdentifier(id)) return [];
     const ledgerId = isActivityIdentifier(item.ledgerPostingId) ? item.ledgerPostingId
       : isActivityIdentifier(item.ledgerCorrelationId) ? item.ledgerCorrelationId : undefined;
@@ -292,6 +299,9 @@ function readActivities(payload: unknown): Activity[] {
       details = record(item.details);
     }
     const conversion = readConversionActivity(item, details);
+    const scopeValue = (value: unknown) => ['MAIN', 'SPOT', 'MARGIN', 'BINARY', 'FINANCE'].includes(String(value)) ? String(value) : undefined;
+    const transferScopes: ActivityTransferScopes = { sourceScope: scopeValue(details.sourceScope), destinationScope: scopeValue(details.destinationScope), sourceAccountId: isActivityIdentifier(details.sourceAccountId) ? details.sourceAccountId : undefined, destinationAccountId: isActivityIdentifier(details.destinationAccountId) ? details.destinationAccountId : undefined };
+    const relatedLedgerPostings = Array.isArray(item.relatedLedgerPostings) ? item.relatedLedgerPostings.flatMap((rawPosting) => { const posting = record(rawPosting); if (!isActivityIdentifier(posting.id)) return []; return [{ id: posting.id, asset: String(posting.asset ?? ''), kind: String(posting.kind ?? ''), amount: String(posting.amount ?? ''), availableDelta: String(posting.availableDelta ?? ''), lockedDelta: String(posting.lockedDelta ?? ''), scope: String(posting.scope ?? ''), referenceType: String(posting.referenceType ?? ''), referenceId: String(posting.referenceId ?? ''), idempotencyKey: String(posting.idempotencyKey ?? ''), correlationId: String(posting.correlationId ?? ''), createdAt: posting.createdAt }]; }) : [];
     const isBinarySettlement = item.type === 'BINARY_SETTLEMENT' || item.type === 'BINARY_PAYOUT';
     const fundingProvenance = isBinarySettlement
       && ['STANDARD', 'MIXED', 'SYNTHETIC'].includes(String(details.fundingProvenance))
@@ -303,20 +313,31 @@ function readActivities(payload: unknown): Activity[] {
       ? details.simulationMode
       : undefined;
     return [{
-      id, ...(ledgerId ? { ledgerId } : {}), type: item.type, asset: item.asset, amount: item.amount, status: item.status, createdAt: item.createdAt,
+      id, ...(ledgerId ? { ledgerId } : {}), type: item.type, status: item.status, referenceType: isActivityIdentifier(item.referenceType) ? item.referenceType : undefined, referenceId: isActivityIdentifier(item.referenceId) ? item.referenceId : undefined, ledgerCorrelationId: isActivityIdentifier(item.ledgerCorrelationId) ? item.ledgerCorrelationId : undefined, asset: item.asset, amount: item.amount, createdAt: item.createdAt,
       ...(fundingProvenance ? { fundingProvenance, syntheticStake: typeof details.syntheticStake === 'string' ? details.syntheticStake : undefined } : {}),
       ...(simulatedOutcome ? { simulatedOutcome: true, ...(simulationMode ? { simulationMode } : {}) } : {}),
       ...(conversion ? { conversion } : {}),
+      ...(transferScopes.sourceScope || transferScopes.destinationScope ? { transferScopes } : {}),
+      ...(relatedLedgerPostings.length ? { relatedLedgerPostings } : {}),
     }];
   });
   if (activities.length !== source.length) throw new Error('Wallet activity rows are missing their Activity identifier.');
   return activities;
 }
 
+function readActivityPage(payload: unknown): WalletActivityPage {
+  const root = record(payload);
+  return {
+    activities: readActivities(payload),
+    hasMore: root.hasMore === true,
+    nextCursor: isActivityIdentifier(root.nextCursor) ? root.nextCursor : null,
+  };
+}
+
 type ReadState = 'LOADING' | 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'ERROR';
 
-async function readAuthority<T>(endpoint: string, parse: (data: unknown) => T, signal: AbortSignal): Promise<T> {
-  const response = await api.get<WalletControllerGetActivityResponse>(endpoint, { signal });
+async function readAuthority<T>(endpoint: string, parse: (data: unknown) => T, signal: AbortSignal, params?: Record<string, unknown>): Promise<T> {
+  const response = await api.get<WalletControllerGetActivityResponse>(endpoint, { signal, params });
   return parse(response.data);
 }
 
@@ -363,23 +384,122 @@ function activityTimestamp(value: unknown): string | null {
   return date.toISOString();
 }
 
-function WalletActivityHistory({ state, activities }: { state: ReadState; activities: Activity[] }) {
+const activityTypeFilters = [
+  ['BINARY_RESERVE', 'Options stake'],
+  ['BINARY_SETTLEMENT', 'Options settlement'],
+  ['BINARY_PAYOUT', 'Options payout'],
+  ['GATE2_SPOT_ORDER', 'Spot order'],
+  ['GATE2_SPOT_TRADE', 'Spot fill'],
+  ['MARGIN_POSITION_OPENED', 'Margin position'],
+  ['SPOT_MARGIN_INTEREST', 'Margin interest'],
+  ['MINING_SUBSCRIPTION', 'Mining subscription'],
+  ['MINING_REWARD', 'Mining reward'],
+  ['MINING_REDEMPTION', 'Mining maturity redemption'],
+  ['LOAN_DISBURSEMENT', 'Loan disbursement'],
+  ['LOAN_REPAYMENT', 'Loan repayment'],
+  ['DEPOSIT', 'Deposit'],
+  ['WITHDRAWAL', 'Withdrawal'],
+  ['WALLET_ACCOUNT_TRANSFER', 'Account transfer'],
+  ['GATE2_INTERNAL_TRANSFER_RECEIVED', 'Transfer received'],
+  ['CONVERSION', 'Convert'],
+] as const;
+
+function walletScopeName(scope: string): string {
+  return ({ MAIN: 'Funding', SPOT: 'Spot', MARGIN: 'Margin', BINARY: 'Options', FINANCE: 'Finance' } as Record<string, string>)[scope] ?? scope;
+}
+
+function activityTransferDirection(item: Activity, scope: string | null): string | null {
+  if (item.type !== 'WALLET_ACCOUNT_TRANSFER' || !item.transferScopes?.sourceScope || !item.transferScopes.destinationScope) return null;
+  const { sourceScope, destinationScope } = item.transferScopes;
+  const direction = scope === sourceScope ? 'Outgoing' : scope === destinationScope ? 'Incoming' : 'Transfer';
+  return `${direction} · ${walletScopeName(sourceScope)} → ${walletScopeName(destinationScope)}`;
+}
+
+function WalletActivityReceipt({ item }: { item: Activity }) {
+  const timestamp = activityTimestamp(item.createdAt);
+  return (
+    <details className="mt-1 text-xs text-[#B9A6FF]">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-2">View Wallet receipt</summary>
+      <dl className="grid gap-1 rounded-lg border border-violet-300/15 bg-[#171022] p-3 text-[#C3BBD0]">
+        <div><dt className="inline font-semibold">Activity ID: </dt><dd className="inline break-all font-mono">{item.id}</dd></div>
+        {item.referenceId && <div><dt className="inline font-semibold">Record: </dt><dd className="inline break-all">{item.referenceType ?? 'Activity'} · {item.referenceId}</dd></div>}
+        <div><dt className="inline font-semibold">Status: </dt><dd className="inline">{text(item.status)}</dd></div>
+        {timestamp && <div><dt className="inline font-semibold">Recorded: </dt><dd className="inline"><time dateTime={timestamp}><LocalDateTime value={timestamp} format="activity" /></time></dd></div>}
+        {item.transferScopes?.sourceScope && item.transferScopes.destinationScope && <div><dt className="inline font-semibold">Account scopes: </dt><dd className="inline">{walletScopeName(item.transferScopes.sourceScope)} → {walletScopeName(item.transferScopes.destinationScope)}</dd></div>}
+        {item.relatedLedgerPostings?.map((posting) => <div key={posting.id} className="break-words"><dt className="inline font-semibold">{posting.kind} · {walletScopeName(posting.scope)}: </dt><dd className="inline font-mono tabular-nums"><bdi>{posting.amount}</bdi> {posting.asset}</dd></div>)}
+      </dl>
+    </details>
+  );
+}
+
+function WalletActivityHistory({
+  state,
+  activityScope,
+  activities,
+  typeFilter,
+  assetFilter,
+  statusFilter,
+  onTypeFilter,
+  onAssetFilter,
+  onStatusFilter,
+  onRetry,
+  onLoadMore,
+  hasMore,
+  loadingMore,
+  loadMoreError,
+}: {
+  state: ReadState;
+  activityScope: string | null;
+  activities: Activity[];
+  typeFilter: string;
+  assetFilter: string;
+  statusFilter: string;
+  referenceFilter: string;
+  onTypeFilter: (value: string) => void;
+  onAssetFilter: (value: string) => void;
+  onStatusFilter: (value: string) => void;
+  onReferenceFilter: (value: string) => void;
+  onRetry: () => void;
+  onLoadMore: () => void;
+  hasMore: boolean;
+  loadingMore: boolean;
+  loadMoreError: boolean;
+}) {
   return (
     <div id="wallet-activity">
       <Panel className="p-3 sm:p-4">
-        <PanelHeading title="Recent activity" action={<History size={18} className="text-[#8C8299]" />} />
-        {state !== 'LIVE' ? (
-          <div className="min-h-12" aria-busy={state === 'LOADING'} />
-        ) : activities.length === 0 ? (
-          <DataStatePanel state="EMPTY" title="No wallet activity yet" message="Your wallet activity will appear here." />
-        ) : (
+        <PanelHeading title="Wallet activity" action={<History size={18} className="text-[#8C8299]" />} />
+        <div className="mb-3 grid min-w-0 gap-2 sm:grid-cols-3">
+          <label className="min-w-0 text-xs text-[#C3BBD0]">Record reference
+            <input aria-label="Filter wallet activity by record reference" className="nexi-input mt-1 min-h-11 w-full px-3 text-sm font-mono" value={referenceFilter} onChange={(event) => onReferenceFilter(event.target.value)} maxLength={160} placeholder="All records" />
+          </label>
+          <label className="min-w-0 text-xs text-[#C3BBD0]">Operation
+            <select aria-label="Filter wallet activity by operation" className="nexi-input mt-1 min-h-11 w-full px-3 text-sm" value={typeFilter} onChange={(event) => onTypeFilter(event.target.value)}>
+              <option value="">All operations</option>
+              {activityTypeFilters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label className="min-w-0 text-xs text-[#C3BBD0]">Asset
+            <input aria-label="Filter wallet activity by asset" className="nexi-input mt-1 min-h-11 w-full px-3 text-sm" value={assetFilter} onChange={(event) => onAssetFilter(event.target.value)} maxLength={24} placeholder="All assets" />
+          </label>
+          <label className="min-w-0 text-xs text-[#C3BBD0]">Status
+            <input aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-sm" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value.toUpperCase())} maxLength={80} placeholder="All statuses · e.g. PENDING_REVIEW" />
+          </label>
+        </div>
+        {state === 'LOADING' && <DataStatePanel state="LOADING" title="Loading wallet activity" />}
+        {state === 'UNAVAILABLE' && <DataStatePanel state="UNAVAILABLE" title="Wallet activity unavailable" message="Verify your wallet to load account activity." />}
+        {state === 'ERROR' && <div><DataStatePanel state="ERROR" title="Wallet activity unavailable" message="The latest activity page could not be loaded." /><button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Retry activity</button></div>}
+        {state === 'STALE' && <div role="status" className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-100">Showing the last loaded activity. Refresh to check for newer records.</div>}
+        {(state === 'LIVE' || state === 'STALE') && activities.length === 0 && <DataStatePanel state="EMPTY" title={referenceFilter ? 'Receipt not found' : 'No wallet activity yet'} message={referenceFilter ? 'No activity record matches this reference in the signed-in account.' : 'Matching wallet activity records will appear here.'} />}
+        {(state === 'LIVE' || state === 'STALE') && activities.length > 0 && (
           <div className="divide-y divide-[#2B2037]">
             {activities.map((item) => {
               const Icon = activityTypeIcon(item.type);
               const status = activityStatus(item.status);
               const timestamp = activityTimestamp(item.createdAt);
+              const transferDirection = activityTransferDirection(item, activityScope);
               return (
-                <article key={item.id} className="grid min-w-0 grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 py-3 first:pt-1 last:pb-1">
+                <article id={`wallet-activity-${encodeURIComponent(item.id)}`} key={item.id} className="grid min-w-0 grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 py-3 first:pt-1 last:pb-1">
                   <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full border border-violet-300/15 bg-[#211535] text-[#A78BFA]"><Icon size={18} /></span>
                   <div className="grid min-w-0 gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                     <div className="min-w-0">
@@ -387,22 +507,21 @@ function WalletActivityHistory({ state, activities }: { state: ReadState; activi
                         <h3 className="min-w-0 text-sm font-semibold text-[#F2ECFA]">{activityTypeLabel(item.type)} · {text(item.asset)}</h3>
                         {status && <StatusBadge state={status} />}
                       </div>
-                      {item.conversion && (
-                        <p className="mt-1 min-w-0 break-words text-xs text-[#C3BBD0]">
-                          Received <span className="font-mono tabular-nums">{item.conversion.outputAmount} {item.conversion.toAsset}</span>{item.conversion.accountScope && <span> · {item.conversion.accountScope === 'MAIN' ? 'Funding' : 'Spot'}</span>}
-                        </p>
-                      )}
-                      <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#8C8299]">
-                        <LocalDateTime value={timestamp} format="activity" />
-                      </time>
+                      {item.conversion && <p className="mt-1 min-w-0 break-words text-xs text-[#C3BBD0]">Received <span className="font-mono tabular-nums">{item.conversion.outputAmount} {item.conversion.toAsset}</span>{item.conversion.accountScope && <span> · {item.conversion.accountScope === 'MAIN' ? 'Funding' : 'Spot'}</span>}</p>}
+                      {item.referenceId && <p className="mt-1 break-all text-xs text-[#8C8299]">Record {item.referenceType ?? 'Activity'} · {item.referenceId}</p>}
+                      <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#8C8299]"><LocalDateTime value={timestamp} format="activity" /></time>
+                      {transferDirection && <p className="mt-1 text-xs font-semibold text-[#C3BBD0]">{transferDirection}</p>}
+                      <WalletActivityReceipt item={item} />
                     </div>
-                    <WalletQuantity value={item.amount} unit={text(item.asset) === '—' ? undefined : text(item.asset)} className="break-normal text-sm font-semibold text-[#F2ECFA] sm:justify-self-end sm:text-right" />
+                    <WalletQuantity value={item.amount} unit={text(item.asset) === '—' ? undefined : text(item.asset)} assetSymbol={text(item.asset) === '—' ? undefined : text(item.asset)} fieldLabel="Activity" className="break-normal text-sm font-semibold text-[#F2ECFA] sm:justify-self-end sm:text-right" />
                   </div>
                 </article>
               );
             })}
           </div>
         )}
+        {(state === 'LIVE' || state === 'STALE') && loadMoreError && <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-100"><span>The next activity page could not be loaded. Your current records are still available.</span><button type="button" onClick={onLoadMore} className="min-h-11 rounded-lg border border-violet-300/20 px-3 font-semibold text-[#CFC4FF]">Retry this page</button></div>}
+        {(state === 'LIVE' || state === 'STALE') && hasMore && <button type="button" disabled={loadingMore} onClick={onLoadMore} className="mt-3 min-h-11 w-full rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF] disabled:opacity-60">{loadingMore ? 'Loading more activity…' : 'Load more activity'}</button>}
       </Panel>
     </div>
   );
@@ -434,22 +553,30 @@ function useWalletSession() {
   return { userId, sessionChecked, sessionGeneration };
 }
 
-function useWalletAuthority() {
+function useWalletAuthority(filters: { type: string; asset: string; status: string; referenceId: string }, activityScope: string | null) {
   const { userId, sessionChecked, sessionGeneration } = useWalletSession();
   const queryClient = useQueryClient();
   const enabled = sessionChecked && Boolean(userId);
   const wallet = useQuery(walletOverviewQueryOptions(userId, enabled));
-  const activity = useQuery({
-    queryKey: walletQueryKeys.activity(userId),
-    queryFn: ({ signal }) => {
+  const activity = useInfiniteQuery({
+    queryKey: [...walletQueryKeys.activity(userId), filters, activityScope],
+    initialPageParam: null as string | null,
+    queryFn: ({ signal, pageParam }) => {
       if (sessionGeneration !== getSessionGeneration() || sessionPrincipalId() !== userId) throw new Error('Session changed before activity read');
-      return readAuthority('/wallet/activity', readActivities, signal);
+      return readAuthority('/wallet/activity', readActivityPage, signal, {
+        limit: 50,
+        ...(pageParam ? { cursor: pageParam } : {}),
+        ...(filters.type ? { type: filters.type } : {}),
+        ...(filters.asset.trim() ? { asset: filters.asset.trim().toUpperCase() } : {}),
+        ...(filters.status ? { status: filters.status } : {}),
+        ...(filters.referenceId ? { referenceId: filters.referenceId } : {}),
+        ...(activityScope ? { scope: activityScope } : {}),
+      });
     },
+    getNextPageParam: (lastPage) => lastPage.hasMore ? lastPage.nextCursor ?? undefined : undefined,
     retry: false,
     enabled,
     staleTime: 15_000,
-    refetchInterval: 15_000,
-    refetchIntervalInBackground: false,
   });
 
   const loadWallet = useCallback(() => {
@@ -472,7 +599,7 @@ function useWalletAuthority() {
     ? 'LOADING'
     : !userId
       ? 'UNAVAILABLE'
-      : activityDenied ? 'ERROR' : activity.data !== undefined
+      : activityDenied && !activity.data ? 'ERROR' : activity.data !== undefined
         ? activity.isError || activity.isFetching || activity.isStale ? 'STALE' : 'LIVE'
         : activity.isPending
           ? 'LOADING'
@@ -483,9 +610,14 @@ function useWalletAuthority() {
     sessionChecked,
     state,
     payload: state !== 'LIVE' ? null : wallet.data ?? null,
-    activities: activityState !== 'LIVE' ? [] : activity.data ?? [],
+    activities: activity.data?.pages.flatMap((page) => page.activities) ?? [],
     activityState,
     loadWallet,
+    retryActivity: () => void activity.refetch(),
+    loadMoreActivity: () => void activity.fetchNextPage(),
+    activityNextPageError: activity.isFetchNextPageError,
+    activityHasMore: activity.hasNextPage === true,
+    loadingMoreActivity: activity.isFetchingNextPage,
   };
 }
 
@@ -576,23 +708,23 @@ function WalletAssetRow({ item, tab }: { item: WalletAsset; tab: Tab }) {
           <span className="block break-words text-sm font-semibold leading-5">{symbol}</span>
           <span className="block break-words text-xs text-[#8C8299]">{item.displayName}</span>
           {item.depositSupported && <span className="mt-0.5 block text-[11px] leading-4 text-[#48C0CC]">Deposit available</span>}
-          {!hasBalance && <span className="mt-0.5 block text-[11px] leading-4 text-[#8C8299]">Account not opened</span>}
+          {!hasBalance && <span className="mt-0.5 block text-[11px] leading-4 text-[#8C8299]">No holdings in this account scope</span>}
         </span>
       </div>
       {hasBalance && <>
       <div className={'min-w-0 ' + walletAdaptive.assetAvailable}>
         <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>Available</span>
-        <WalletQuantity value={item.available} className="text-sm text-[#D9D1E4]" />
+        <WalletQuantity value={item.available} assetSymbol={symbol} fieldLabel="Available" className="text-sm text-[#D9D1E4]" />
 
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetLocked}>
         <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>{tab === 'Finance' ? 'Committed' : 'Locked'}</span>
-        <WalletQuantity value={item.locked} className="text-sm text-[#D9D1E4]" />
+        <WalletQuantity value={item.locked} assetSymbol={symbol} fieldLabel={tab === 'Finance' ? 'Committed' : 'Locked'} className="text-sm text-[#D9D1E4]" />
 
       </div>
       <div className={'min-w-0 ' + walletAdaptive.assetTotal}>
         <span className={walletAdaptive.assetLabel + " block text-[11px] leading-4 text-[#8C8299]"}>Total</span>
-        <WalletQuantity value={item.total} unit={symbol} className="text-sm font-semibold leading-5 text-[#F5F7FB]" />
+        <WalletQuantity value={item.total} unit={symbol} assetSymbol={symbol} fieldLabel="Total" className="text-sm font-semibold leading-5 text-[#F5F7FB]" />
       </div>
       </>}
     </div>
@@ -651,8 +783,66 @@ function WalletAccountPanel({ tab }: { tab: Tab }) {
   return <Panel className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4"><div><p className="text-sm font-semibold">Finance commitments and loans</p><p className="mt-1 text-xs text-[#8C8299]">Committed or locked funds are not available to transfer. Loan balances and repayment terms remain tied to loan records.</p></div><Link href="/dashboard/loans" className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF] hover:bg-[#2A1742]">Review loan obligations</Link></Panel>;
 }
 
-function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, search, onSearchChange }: { tab: Tab; category: Category; onCategoryChange: (category: Category) => void; state: ReadState; visibleAssets: WalletAsset[]; search: string; onSearchChange: (value: string) => void }) {
+function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, search, onSearchChange, hideZero, onHideZeroChange }: { tab: Tab; category: Category; onCategoryChange: (category: Category) => void; state: ReadState; visibleAssets: WalletAsset[]; search: string; onSearchChange: (value: string) => void; hideZero: boolean; onHideZeroChange: (value: boolean) => void }) {
   const includesMarketOnly = tab === 'Overview' && visibleAssets.some((asset) => !asset.accountExists);
+  const assetListRef = useRef<HTMLDivElement>(null);
+  const [assetViewport, setAssetViewport] = useState({ height: 0, visibleRows: 0 });
+  useLayoutEffect(() => {
+    const list = assetListRef.current;
+    if (!list) return;
+    const scrollOwner = list.closest('#nexi-primary-scroll');
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const measure = () => {
+      if (desktop.matches || (list.parentElement?.clientWidth ?? 0) >= 640) {
+        setAssetViewport((current) => current.height === 0 && current.visibleRows === visibleAssets.length ? current : { height: 0, visibleRows: visibleAssets.length });
+        return;
+      }
+      const rows = Array.from(list.children) as HTMLElement[];
+      if (!rows.length) { setAssetViewport({ height: 0, visibleRows: 0 }); return; }
+      const viewport = window.visualViewport;
+      const viewportBottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
+      const dock = document.querySelector('.nexi-mobile-dock-wrap');
+      const dockRect = dock instanceof HTMLElement && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect() : null;
+      const usableBottom = Math.min(viewportBottom, dockRect && dockRect.height > 0 ? dockRect.top : viewportBottom) - 12;
+      const usableHeight = Math.max(0, usableBottom - list.getBoundingClientRect().top);
+      let height = 0;
+      let visibleRows = 0;
+      for (let index = 0; index < Math.min(rows.length, 7); index += 1) {
+        const rect = rows[index].getBoundingClientRect();
+        const next = rows[index + 1]?.getBoundingClientRect();
+        const rowBlock = next ? next.top - rect.top : rect.height;
+        if (height + rowBlock > usableHeight) break;
+        height += rowBlock;
+        visibleRows += 1;
+      }
+      if (visibleRows === rows.length && rows.length <= 7) height = 0;
+      if (visibleRows === 0) {
+        // Keep one whole row as the scrollport minimum; the page can scroll it into view.
+        height = Math.ceil(rows[0].getBoundingClientRect().height);
+        visibleRows = 1;
+      }
+      setAssetViewport((current) => current.height === height && current.visibleRows === visibleRows ? current : { height, visibleRows });
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(list);
+    Array.from(list.children).forEach((row) => observer?.observe(row));
+    const dock = document.querySelector('.nexi-mobile-dock-wrap');
+    if (dock instanceof HTMLElement) observer?.observe(dock);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, { passive: true });
+    scrollOwner?.addEventListener('scroll', measure, { passive: true });
+    window.visualViewport?.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('scroll', measure);
+    measure();
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure);
+      scrollOwner?.removeEventListener('scroll', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('scroll', measure);
+    };
+  }, [visibleAssets, state]);
   return (
     <Panel className="p-3 sm:p-4">
       <PanelHeading title={tab === 'Overview' ? 'All account assets' : (tab === 'Binary' ? 'Options' : tab) + ' assets'} />
@@ -668,6 +858,9 @@ function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, s
           Search assets
           <input type="search" value={search} onChange={(event) => onSearchChange(event.target.value)} placeholder="Name or symbol" className="nexi-input mt-1 min-h-[44px] w-full px-3 text-base sm:text-sm" />
         </label>
+        <button type="button" aria-pressed={hideZero} onClick={() => onHideZeroChange(!hideZero)} className={'min-h-11 self-start rounded-lg border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ' + (hideZero ? 'border-[#8B5CF6] bg-[#2A1742] text-white' : 'border-[#2B2037] bg-[#171022] text-[#C3BBD0]')}>
+          {hideZero ? 'Show 0' : 'Hide 0'}
+        </button>
       </div>
       {includesMarketOnly && <p className="mt-2 text-xs leading-5 text-[#8C8299]">A dash means no balance is available.</p>}
       {state !== 'LIVE' ? (
@@ -679,7 +872,10 @@ function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, s
           <div className={walletAdaptive.assetHeader + " gap-3 bg-[#171022] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#8C8299]"}>
             <span>Asset</span><span className="text-right">Available</span><span className="text-right">{tab === 'Finance' ? 'Committed' : 'Locked'}</span><span className="text-right">Total</span>
           </div>
-          <div className="mt-1.5 space-y-1.5">{visibleAssets.map((item) => <WalletAssetRow key={item.name} item={item} tab={tab} />)}</div>
+          {visibleAssets.length > assetViewport.visibleRows && <p id="wallet-assets-scroll-hint" className="mt-2 text-xs text-[#8C8299]">Scroll within this list to reach {visibleAssets.length - assetViewport.visibleRows} remaining assets.</p>}
+          <div ref={assetListRef} style={{ maxHeight: assetViewport.height > 0 ? `${assetViewport.height}px` : undefined }} className={walletAdaptive.assetList + " mt-1.5 space-y-1.5"} role="region" tabIndex={0} aria-label="Wallet assets" aria-describedby={visibleAssets.length > assetViewport.visibleRows ? 'wallet-assets-scroll-hint' : undefined}>
+            {visibleAssets.map((item) => <WalletAssetRow key={item.name} item={item} tab={tab} />)}
+          </div>
         </div>
       )}
     </Panel>
@@ -690,7 +886,32 @@ export default function WalletPage() {
   const [tab, setTab] = useState<Tab>('Overview');
   const [category, setCategory] = useState<Category>('All');
   const [assetSearch, setAssetSearch] = useState('');
-  const { userId, sessionChecked, state, payload, activities, activityState, loadWallet } = useWalletAuthority();
+  const [hideZero, setHideZero] = useState(false);
+  const [activityTypeFilter, setActivityTypeFilter] = useState('');
+  const [activityAssetFilter, setActivityAssetFilter] = useState('');
+  const [activityStatusFilter, setActivityStatusFilter] = useState('');
+  const [activityReferenceFilter, setActivityReferenceFilter] = useState('');
+  useEffect(() => {
+    const applyReference = (value: unknown) => {
+      if (typeof value === 'string' && /^[A-Za-z0-9._:-]{1,160}$/.test(value)) {
+        // A receipt link is user-scoped, not scoped to the currently selected account tab.
+        setTab('Overview');
+        setActivityReferenceFilter(value);
+      }
+    };
+    applyReference(new URLSearchParams(window.location.search).get('activityReferenceId'));
+    const receiveReceipt = (event: Event) => {
+      setActivityTypeFilter('');
+      setActivityAssetFilter('');
+      setActivityStatusFilter('');
+      applyReference((event as CustomEvent<unknown>).detail);
+    };
+    window.addEventListener('nexi-wallet-activity-reference', receiveReceipt);
+    return () => window.removeEventListener('nexi-wallet-activity-reference', receiveReceipt);
+  }, []);
+  const activityFilters = useMemo(() => ({ type: activityTypeFilter, asset: activityAssetFilter, status: activityStatusFilter, referenceId: activityReferenceFilter }), [activityTypeFilter, activityAssetFilter, activityStatusFilter, activityReferenceFilter]);
+  const activityScope = tab === 'Overview' ? null : tab === 'Funding' ? 'MAIN' : tab === 'Binary' ? 'BINARY' : tab.toUpperCase();
+  const { userId, sessionChecked, state, payload, activities, activityState, loadWallet, retryActivity, loadMoreActivity, activityNextPageError, activityHasMore, loadingMoreActivity } = useWalletAuthority(activityFilters, activityScope);
   const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketError } = useMarketData();
   const [action, setAction] = useState<Action | null>(null);
   const [currency, setCurrency] = useState('');
@@ -753,8 +974,9 @@ export default function WalletPage() {
   const visibleAssets = useMemo(() => {
     const query = assetSearch.trim().toLowerCase();
     return assets.filter((item) => (category === 'All' || (item.category ?? assetMeta(item.name)?.category) === category)
-      && (!query || `${item.name} ${item.displayName}`.toLowerCase().includes(query)));
-  }, [assets, category, assetSearch]);
+      && (!query || `${item.name} ${item.displayName}`.toLowerCase().includes(query))
+      && (!hideZero || !item.accountExists || !isVerifiedZero(item.total)));
+  }, [assets, category, assetSearch, hideZero]);
   const authenticated = Boolean(userId);
   const currencies = useMemo(() => walletScopedAssets.map((asset) => ({ symbol: asset.name })), [walletScopedAssets]);
   const fundingCurrencies = useMemo(() => readAssets(payload, 'Funding').map((asset) => ({ symbol: asset.name })), [payload]);
@@ -798,8 +1020,8 @@ export default function WalletPage() {
       <WalletAccountTabs tab={tab} onTabChange={setTab} />
       <section className="min-w-0"><div className="min-w-0 space-y-3">
         <WalletAccountPanel tab={tab} />
-        <WalletAssets tab={tab} category={category} onCategoryChange={setCategory} state={state} visibleAssets={visibleAssets} search={assetSearch} onSearchChange={setAssetSearch} />
-        <WalletActivityHistory state={activityState} activities={activities} />
+        <WalletAssets tab={tab} category={category} onCategoryChange={setCategory} state={state} visibleAssets={visibleAssets} search={assetSearch} onSearchChange={setAssetSearch} hideZero={hideZero} onHideZeroChange={setHideZero} />
+        <WalletActivityHistory state={activityState} activityScope={activityScope} activities={activities} typeFilter={activityTypeFilter} assetFilter={activityAssetFilter} statusFilter={activityStatusFilter} referenceFilter={activityReferenceFilter} onTypeFilter={setActivityTypeFilter} onAssetFilter={setActivityAssetFilter} onStatusFilter={setActivityStatusFilter} onReferenceFilter={(value) => { setActivityTypeFilter(''); setActivityAssetFilter(''); setActivityStatusFilter(''); setActivityReferenceFilter(value); }} onRetry={retryActivity} onLoadMore={loadMoreActivity} hasMore={activityHasMore} loadingMore={loadingMoreActivity} loadMoreError={activityNextPageError} />
       </div></section>
       <DepositModal isOpen={action === 'Deposit'} onClose={() => setAction(null)} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />
       <WithdrawModal isOpen={action === 'Withdraw'} onClose={() => setAction(null)} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={loadWallet} />

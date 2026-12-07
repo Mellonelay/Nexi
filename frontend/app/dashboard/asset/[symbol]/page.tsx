@@ -6,6 +6,10 @@ import TradingChartLoading from '../../../components/TradingChartLoading';
 import { ArrowUpRight, BarChart3, ChevronRight, Info, Star } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { sessionPrincipalId } from '../../../lib/wallet-auth';
+import { walletOverviewQueryOptions, walletQueryKeys } from '../../../lib/wallet-queries';
+import api from '../../../lib/api';
+import type { WalletControllerGetActivityResponse } from '../../../../../shared/contracts/generated';
 import { useQuery } from '@tanstack/react-query';
 const RealtimeTradingChart = dynamic(() => import('../../../components/RealtimeTradingChart'), {
   ssr: false,
@@ -26,6 +30,106 @@ const placeholder = '—';
 const formatNumber = (value: number | null, precision = 2) => value === null ? placeholder : value.toLocaleString('en-US', { maximumFractionDigits: precision });
 const formatChange = (value: number | null) => value === null ? placeholder : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
 const TIMEFRAME_OPTIONS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'] as const;
+
+function WalletAssetContext({ symbol }: { symbol: string }) {
+  const userId = sessionPrincipalId();
+  const [scope, setScope] = useState<'MAIN' | 'SPOT'>('MAIN');
+  const wallet = useQuery(walletOverviewQueryOptions(userId, Boolean(userId)));
+  const activity = useQuery({
+    queryKey: [...walletQueryKeys.activity(userId), 'asset-detail', symbol],
+    queryFn: async ({ signal }) => {
+      if (!userId || sessionPrincipalId() !== userId) throw new Error('Wallet identity changed before asset activity read');
+      return (await api.get<WalletControllerGetActivityResponse>('/wallet/activity', {
+        signal,
+        params: { limit: 3, asset: symbol },
+      })).data;
+    },
+    enabled: Boolean(userId),
+    retry: false,
+    staleTime: 15_000,
+  });
+  const asset = wallet.data?.assets.find((entry) => entry.asset.toUpperCase() === symbol.toUpperCase());
+  const balance = asset?.scopes[scope];
+  const rows = activity.data?.activities ?? [];
+
+  return (
+    <section aria-labelledby="asset-wallet-context-title" className="mb-4 rounded-xl border border-violet-300/15 bg-[#100A18] p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="asset-wallet-context-title" className="font-semibold">Your {symbol} holdings</h2>
+          <p className="mt-1 text-xs text-[#8C8299]">Wallet account balances are separate from market price and USD valuation.</p>
+        </div>
+        <label className="flex min-h-11 items-center gap-2 text-xs text-[#C3BBD0]">
+          Account
+          <select aria-label="Asset holdings account scope" value={scope} onChange={(event) => setScope(event.target.value as 'MAIN' | 'SPOT')} className="nexi-input min-h-11 px-2 text-sm">
+            <option value="MAIN">Funding</option>
+            <option value="SPOT">Spot</option>
+          </select>
+        </label>
+      </div>
+      {!userId ? (
+        <p role="status" className="mt-3 text-sm text-[#C3BBD0]">Verify your wallet to view holdings and activity.</p>
+      ) : wallet.isPending && !wallet.data ? (
+        <p role="status" aria-busy="true" className="mt-3 text-sm text-[#C3BBD0]">Loading account holdings…</p>
+      ) : !wallet.data ? (
+        <div role="status" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-amber-100">
+          <span>Account holdings are unavailable.</span>
+          <button type="button" onClick={() => void wallet.refetch()} className="min-h-11 rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#CFC4FF]">Retry holdings</button>
+        </div>
+      ) : (
+        <div className="mt-3">
+          {(wallet.isError || wallet.isFetching || wallet.isStale) && <p role="status" className="mb-2 text-xs text-amber-100">Showing the last account snapshot; refresh to check for newer balances.</p>}
+          {!balance?.accountExists ? (
+            <p className="text-sm text-[#C3BBD0]">No holdings in this account scope.</p>
+          ) : (
+            <>
+              {/^[+]?0+(?:\.0+)?$/.test(balance.total) && <p role="status" className="mb-2 text-xs text-[#C3BBD0]">Verified 0 {symbol} in {scope === 'MAIN' ? 'Funding' : 'Spot'}.</p>}
+              <dl className="grid grid-cols-3 gap-2 text-xs sm:max-w-2xl">
+                {([['Available', balance.available], [scope === 'MAIN' ? 'Locked' : 'Committed', balance.locked], ['Total', balance.total]] as const).map(([label, amount]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-[#8C8299]">{label}</dt>
+                    <dd className="mt-1 break-all font-mono tabular-nums text-[#F2ECFA]"><bdi>{amount}</bdi> <span>{symbol}</span></dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </div>
+      )}
+      <div className="mt-3 border-t border-violet-300/10 pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Recent asset activity</h3>
+          {userId && <Link href="/dashboard/wallet#wallet-activity" className="min-h-11 inline-flex items-center text-xs font-semibold text-violet-200 underline underline-offset-2">Wallet history</Link>}
+        </div>
+        {!userId ? (
+          <p className="mt-1 text-xs text-[#8C8299]">Connect a verified wallet to view account records.</p>
+        ) : activity.isPending && !activity.data ? (
+          <p role="status" aria-busy="true" className="mt-1 text-xs text-[#C3BBD0]">Loading asset activity…</p>
+        ) : activity.isError && !activity.data ? (
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-amber-100">
+            <span>Asset activity is unavailable.</span>
+            <button type="button" onClick={() => void activity.refetch()} className="min-h-11 rounded-lg border border-violet-300/20 px-3 font-semibold text-[#CFC4FF]">Retry activity</button>
+          </div>
+        ) : rows.length === 0 ? (
+          <p className="mt-1 text-xs text-[#8C8299]">No recent activity for this asset.</p>
+        ) : (
+          <>
+            {(activity.isError || activity.isFetching || activity.isStale) && <p role="status" className="mt-1 text-xs text-amber-100">Showing the last loaded activity page.</p>}
+            <ul className="mt-1 divide-y divide-violet-300/10">
+              {rows.map((entry) => (
+                <li key={entry.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-xs">
+                  <span className="min-w-0 break-words text-[#C3BBD0]">{entry.type} · {entry.status}</span>
+                  <Link href={'/dashboard/wallet#wallet-activity-' + encodeURIComponent(entry.id)} className="min-h-11 inline-flex items-center break-all font-mono text-violet-200 underline underline-offset-2">{entry.referenceType} · {entry.referenceId}</Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 type MarketItem = ReturnType<typeof useMarketData>['marketPairs'][number];
 type DetailState = 'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE';
 const detailText = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value.trim() : null;
@@ -221,6 +325,8 @@ function AssetDetailView({
             </div>
           </div>
         </section>
+
+        {instrument.category === 'Crypto' && <WalletAssetContext symbol={instrument.symbol} />}
 
         <section className="mb-5 min-w-0 overflow-hidden rounded-xl border border-violet-300/15 bg-[#0B0711]">
           <div className="flex items-center justify-between border-b border-violet-300/10 px-4 py-3">

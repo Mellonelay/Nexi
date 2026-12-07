@@ -5157,6 +5157,7 @@ export class D1FinancialCommandGateway {
       status?: string;
       correlationId?: string;
       referenceId?: string;
+      scope?: string;
     },
   ): Promise<{ rows: Record<string, unknown>[]; hasMore: boolean }> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
@@ -5181,6 +5182,10 @@ export class D1FinancialCommandGateway {
     if (options.referenceId) {
       where.push('a."referenceId"=?');
       params.push(options.referenceId);
+    }
+    if (options.scope) {
+      where.push('EXISTS (SELECT 1 FROM "LedgerPosting" sp JOIN "LedgerAccount" sa ON sa."id"=sp."accountId" WHERE sa."userId"=a."userId" AND (sp."correlationId"=a."ledgerCorrelationId" OR sp."id"=a."ledgerPostingId") AND sa."scope"=?)');
+      params.push(options.scope);
     }
     if (options.beforeCreatedAt && options.beforeId) {
       where.push('(a."createdAt"<? OR (a."createdAt"=? AND a."id"<?))');

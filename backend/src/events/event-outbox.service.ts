@@ -95,6 +95,8 @@ export class EventOutboxService {
           version: row.eventVersion,
           idempotencyKey: row.idempotencyKey,
           correlationId: row.correlationId || row.id,
+          aggregateType: row.aggregateType,
+          aggregateId: row.aggregateId,
           payload,
         };
         if (journal) {

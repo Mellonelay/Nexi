@@ -114,6 +114,11 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
     const { userId, asset, amount, sourceScope, destinationScope } = event.payload;
     if (userId === undefined && sourceScope === undefined && destinationScope === undefined) {
       const { fromUserId, toUserId } = event.payload;
+      const transferReference = event.aggregateType === "INTERNAL_TRANSFER"
+        && typeof event.aggregateId === "string" && /^[A-Za-z0-9._:-]{1,160}$/.test(event.aggregateId)
+        ? event.aggregateId : null;
+      const transferMetadata = transferReference
+        ? { metadata: { activityReferenceId: transferReference, sourceRecordType: "INTERNAL_TRANSFER" } } : {};
       // Non-customer Ledger transfers have no personal notification recipient.
       if (fromUserId === undefined && toUserId === undefined) return;
       if (typeof fromUserId !== 'string' || !fromUserId.trim()
@@ -126,11 +131,13 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
         userId: fromUserId, type: 'TRANSFER_COMPLETED', title: 'Transfer sent',
         body: `${amount} ${asset} sent to another NEXI user.`,
         idempotencyKey: `${event.idempotencyKey}:sent`,
+        ...transferMetadata,
       });
       await this.communications.sendSystemNotification({
         userId: toUserId, type: 'TRANSFER_COMPLETED', title: 'Transfer received',
         body: `${amount} ${asset} received from another NEXI user.`,
         idempotencyKey: `${event.idempotencyKey}:received`,
+        ...transferMetadata,
       });
       return;
     }
@@ -142,11 +149,15 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
       || Number(amount) <= 0) throw new Error('Invalid wallet transfer notification event');
     if (!this.communications) throw new Error('Communications are required for transfer notification delivery');
     const account = (scope: string) => scope === 'MAIN' ? 'Funding' : scope === 'BINARY' ? 'Options' : scope.charAt(0) + scope.slice(1).toLowerCase();
+    const transferReference = event.aggregateType === "INTERNAL_TRANSFER"
+      && typeof event.aggregateId === "string" && /^[A-Za-z0-9._:-]{1,160}$/.test(event.aggregateId)
+      ? event.aggregateId : null;
     await this.communications.sendSystemNotification({
       userId, type: 'TRANSFER_COMPLETED',
       title: 'Wallet transfer completed',
       body: `${amount} ${asset} transferred from ${account(String(sourceScope))} to ${account(String(destinationScope))}.`,
       idempotencyKey: event.idempotencyKey,
+      ...(transferReference ? { metadata: { activityReferenceId: transferReference, sourceRecordType: "INTERNAL_TRANSFER" } } : {}),
     });
   }
 
@@ -271,10 +282,26 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
     const users = event.type === 'SPOT_TRADE_EXECUTED'
       ? [...new Set([field('buyerUserId'), field('sellerUserId')])]
       : [field('userId')];
+    const activityReferenceTypes: Record<string, string> = {
+      CONVERSION_ACCEPTED: "CONVERSION",
+      BINARY_POSITION_OPENED: "BINARY_POSITION",
+      BINARY_POSITION_SETTLED: "BINARY_POSITION",
+      SPOT_ORDER_RESERVED: "SPOT_ORDER",
+      SPOT_TRADE_EXECUTED: "SPOT_TRADE",
+      MINING_SUBSCRIPTION_OPENED: "MINING_SUBSCRIPTION",
+      LOAN_APPROVED: "LOAN_APPLICATION",
+      DEPOSIT_CLAIM_CREDITED: "DepositClaim",
+      WITHDRAWAL_RESERVED: "WITHDRAWAL",
+    };
+    const sourceRecordType = activityReferenceTypes[event.type];
+    const activityReferenceId = sourceRecordType && sourceRecordType === event.aggregateType
+      && typeof event.aggregateId === "string" && /^[A-Za-z0-9._:-]{1,160}$/.test(event.aggregateId)
+      ? event.aggregateId : null;
     for (const userId of users) {
       await this.communications.sendSystemNotification({
         userId, type: event.type, title, body,
         idempotencyKey: `${event.idempotencyKey}:${userId}`,
+        ...(activityReferenceId ? { metadata: { activityReferenceId, sourceRecordType } } : {}),
       });
     }
   }

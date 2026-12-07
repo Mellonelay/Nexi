@@ -197,7 +197,7 @@ export class WalletService {
 
   async getActivity(
     userId: string,
-    input: { limit?: string | number; cursor?: string; type?: string; asset?: string; status?: string; correlationId?: string; referenceId?: string } = {},
+    input: { limit?: string | number; cursor?: string; type?: string; asset?: string; status?: string; scope?: string; correlationId?: string; referenceId?: string } = {},
   ) {
     const d1 = this.requireD1ReadAuthority();
     const query = this.prepareActivityQuery(input);
@@ -221,6 +221,7 @@ export class WalletService {
     type?: string;
     asset?: string;
     status?: string;
+    scope?: string;
     correlationId?: string;
     referenceId?: string;
   }) {
@@ -232,6 +233,7 @@ export class WalletService {
       type: this.normalizeActivityFilter(input.type),
       asset: this.normalizeActivityAsset(input.asset),
       status: this.normalizeActivityFilter(input.status),
+      scope: this.normalizeActivityScope(input.scope),
       correlationId: this.normalizeActivityIdentity(input.correlationId),
       referenceId: this.normalizeActivityIdentity(input.referenceId),
     };
@@ -268,6 +270,14 @@ export class WalletService {
       throw new BadRequestException("Activity filter is invalid");
     }
     return asset;
+  }
+
+  private normalizeActivityScope(value?: string) {
+    const scope = this.normalizeActivityFilter(value);
+    if (scope && !["MAIN", "SPOT", "MARGIN", "BINARY", "FINANCE"].includes(scope)) {
+      throw new BadRequestException("Activity scope is invalid");
+    }
+    return scope;
   }
 
   private toActivityReceipt(row: any) {

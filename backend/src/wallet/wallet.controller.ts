@@ -52,6 +52,7 @@ export class WalletController {
   @ApiQuery({ name: "type", required: false, type: String })
   @ApiQuery({ name: "asset", required: false, type: String })
   @ApiQuery({ name: "status", required: false, type: String })
+  @ApiQuery({ name: "scope", required: false, type: String, description: "Owned ledger account scope; applied before cursor pagination." })
   @ApiQuery({ name: "correlationId", required: false, type: String, description: "Exact owned Activity correlation ID; filtered before pagination." })
   @ApiQuery({ name: "referenceId", required: false, type: String, description: "Exact owned Activity reference ID; filtered before pagination." })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
@@ -63,10 +64,11 @@ export class WalletController {
     @Query("type") type?: string,
     @Query("asset") asset?: string,
     @Query("status") status?: string,
+    @Query("scope") scope?: string,
     @Query("correlationId") correlationId?: string,
     @Query("referenceId") referenceId?: string,
   ) {
-    return this.walletService.getActivity(request.user.userId, { limit, cursor, type, asset, status, correlationId, referenceId });
+    return this.walletService.getActivity(request.user.userId, { limit, cursor, type, asset, status, scope, correlationId, referenceId });
   }
 
   @ApiBearerAuth()

@@ -13,19 +13,23 @@ queue "BullMQ through Aiven Valkey" as Queue
 participant "Socket.IO projection" as RT
 
 Customer -> UI: Select source/target asset and amount
-UI -> API: Create quote
-API -> SVC: Validate principal, Funding/Spot scope, assets
-SVC -> Catalog: Resolve eligible assets and price evidence
-alt direct or inverse market pair
+UI -> API: Create quote with Funding (MAIN) or Spot (SPOT) scope
+API -> SVC: Validate principal, selected scope and assets
+SVC -> DB: Resolve configured rate key for this asset direction
+alt Valid positive configured rate exists
+  DB --> SVC: Configured rate + config-key evidence
+else No configured rate; direct or inverse market pair
+  SVC -> Catalog: Resolve eligible assets and price evidence
   Catalog --> SVC: Price evidence + provenance/freshness
-else crypto-to-crypto needs two market legs
-  Catalog --> SVC: source/USDT and USDT/target pricing legs
+else No direct market pair; crypto-to-crypto two-leg route
+  SVC -> Catalog: Resolve source/USDT and USDT/target pricing legs
+  Catalog --> SVC: Two market legs + provenance/freshness
   note over SVC
     The USDT legs calculate a rate only.
     No intermediate USDT ledger movement is created.
   end note
 end
-SVC -> DB: Persist quote terms, key and expiry
+SVC -> DB: Persist quote terms, accountScope, key and expiry
 SVC --> API: Quote and terms
 API --> UI: Quote for explicit review
 Customer -> UI: Accept quote once

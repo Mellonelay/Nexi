@@ -13,6 +13,20 @@ export function AdminAuthGate({ children, provider }: { children: ReactNode; pro
   if (session.identityStatus === "loading") {
     return <main className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">Checking Admin session…</main>;
   }
+  if (session.identityStatus === "unassigned") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
+        <section role="alert" className="w-full max-w-lg rounded-xl border border-amber-400/30 bg-card p-6 shadow-2xl">
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">NEXI Admin</div>
+          <h1 className="mt-2 text-2xl font-semibold">Admin role assignment required</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            You are signed in, but this account has no active Admin role mapping. Protected Admin access remains disabled.
+            Ask an authorized NEXI operator to assign the approved role, then reload this page to check the assignment.
+          </p>
+        </section>
+      </main>
+    );
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

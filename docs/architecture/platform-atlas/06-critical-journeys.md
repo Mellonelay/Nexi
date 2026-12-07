@@ -16,7 +16,13 @@ Source derives crypto eligibility from the canonical market catalog plus USDT an
 
 Admin configures product terms; Public reads enabled terms and submits a position. Backend snapshots configuration/entry quote, reserves stake and persists the position. A due-position scheduler uses a Valkey lease to avoid overlapping scanner ownership, obtains valid expiry evidence and calls an atomic settlement mutation. If evidence cannot be resolved, it preserves retryable delayed state. Realtime events refresh views after durable outcome.
 
-The approved customer exit is natural maturity redemption/settlement. The Public cancellation route is removed; no early-cancel path is part of the customer product contract.
+Options are expiry-settled against valid market evidence at each position's original expiresAt; when evidence is absent or stale, the same position remains delayed for retry. The Public cancellation route is removed. Mining is a separate lifecycle: committed principal is redeemable only at configured maturity, not through Options settlement.
+
+## Wallet → Asset Detail → Activity: catalog to durable receipt
+
+The Wallet asset list starts from the supported market/catalog view, then joins holdings only for the selected authenticated account scope. A supported listing without a holding remains distinct from verified zero. Asset Detail owns market price/chart presentation and reads compact signed-in holdings plus asset-specific Activity for the selected scope. Wallet Activity pages the authenticated user’s durable records with server-side type, asset, status, reference, and account-scope filters applied before cursor pagination. A same-user Funding → Spot transfer remains one Activity ID: outgoing in Funding, incoming in Spot, and one Overview record when both scopes are selected. “View Wallet receipt” opens the existing authorized Activity read model. The current Public route map exposes no operation-ID detail route for Wallet Activity references; records without such a route remain available as truthful receipts, with no guessed deep link. Market listing and deposit network configuration do not establish Convert eligibility.
+
+Source owners: Public catalog and asset route `frontend/app/dashboard/asset/[symbol]/page.tsx`; authenticated Activity projection `backend/src/wallet/wallet.controller.ts#getActivity` and `backend/src/wallet/wallet.service.ts#getActivity`; durable Activity, scope projection, and cursor filtering `backend/src/d1/d1-financial-command.gateway.ts#listUserActivityPage`; request contract `docs/contracts/openapi.json#/paths/~1wallet~1activity/get`; Wallet Activity presentation `frontend/app/dashboard/wallet/page.tsx`. Product status remains owned by each producer (Options, Spot, Margin, Mining, Loan, Deposit, Withdrawal, Transfer or Convert); the Activity record is a durable history projection and does not replace those domain records.
 
 ## Traceability
 

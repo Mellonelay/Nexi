@@ -11,7 +11,7 @@ interface AdminSession {
   roleId: RoleId;
   roleLabel: string;
   actorName: string;
-  identityStatus: "local" | "loading" | "ready" | "unavailable";
+  identityStatus: "local" | "loading" | "ready" | "unassigned" | "unavailable";
   effectivePermissions: Permission[];
   can: (p: Permission) => boolean;
 }
@@ -70,11 +70,19 @@ export function AdminSessionProvider({
             if (!active) return;
             // A newer socket/visibility event supersedes an earlier result.
             if (refreshRequested) continue;
-            if (!identity.id || !identity.roleId || !Object.hasOwn(ROLES, identity.roleId)) {
-              throw new Error("No active Admin role assigned");
-            }
+            if (!identity.id) throw new Error("Admin identity is unavailable");
             setActorId(identity.id);
-            setRoleId(identity.roleId);
+            setRoleId(identity.roleId && Object.hasOwn(ROLES, identity.roleId) ? identity.roleId : "ADMIN");
+            if (!identity.roleId || !Object.hasOwn(ROLES, identity.roleId)
+              || identity.roleMappingStatus !== "ASSIGNED") {
+              setActorName(identity.email || "Admin account");
+              setRoleLabel("No active role assigned");
+              setEffectivePermissions([]);
+              setEnvironment(identity.environment ?? "SANDBOX");
+              setIdentityReady(true);
+              setIdentityStatus("unassigned");
+              continue;
+            }
             setActorName(identity.email || identity.roleLabel || "Unassigned admin");
             setRoleLabel(
               identity.roleLabel ??

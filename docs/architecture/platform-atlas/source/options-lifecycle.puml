@@ -47,7 +47,9 @@ else Evidence unavailable/stale
   Domain -> DB: Mark delayed/retry metadata
 end
 note over Customer,Public
-  Owner-approved customer exit is natural maturity redemption/settlement.
-  Public cancellation is not an available customer action.
+  Options settle only against valid evidence at the position's original expiry;
+  unavailable evidence keeps the same position delayed and retryable.
+  Mining principal follows a separate product lifecycle and is redeemable only at
+  configured maturity. Public Options cancellation is not an available action.
 end note
 @enduml

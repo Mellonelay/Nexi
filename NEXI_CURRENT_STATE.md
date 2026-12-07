@@ -1,5 +1,10 @@
 # NEXI — current source, release and acceptance state
 
+## Source handover: Wallet, Activity and Atlas
+- The integration that adds this note contains the Public Wallet/Activity, Options, Admin gate, notification and Atlas reconciliation. The engineering checkout is the source candidate; running services were not rebuilt or deployed.
+- Later acceptance: verify whole-row mobile Wallet scrolling in the actual dashboard scroll container; reuse an authorized existing Funding-to-Spot receipt to verify one Activity ID in both directions and notification navigation from another Wallet tab. Two-role Admin provisioning/acceptance remains separate. No application tests, builds, migrations or financial actions are implied by this checkpoint.
+- Edited Convert, Options and SQLite market/async PlantUML sources are authoritative; their checked-in SVGs still need regeneration with a qualified renderer. Do not use the existing SVGs as current evidence for those three diagrams.
+
 ## Current checkpoint — 4 December 2026
 
 | Boundary | Verified state |
@@ -14,7 +19,7 @@
 
 **Product contracts:** Owner-approved Convert scope is Funding or Spot and every currently supported wallet crypto asset plus USDT, directly interchangeable when a valid direct/inverse quote or configured rate exists; two USDT market legs may price crypto-to-crypto without an intermediate USDT Ledger movement. The source-defined supported crypto set is all 17 crypto entries in the canonical market catalog plus USDT, intersected with active/trading-enabled market assets; this aligns with the current canonical asset universe. A newly supported crypto must first enter the canonical catalog. Acceptance remains NOT_TESTED. Mining is maturity-only; the Public Cancel action and API route are absent. Withdrawal approval is not external settlement; the exactly-once isolated proof preserves the mandatory original Activity and rollback guard. Keep the two persisted Admin roles, distinct Public wallet identity, and versioned Options terms with authentic expiry provenance; technical delay is not an economic loss.
 
-**Evidence and tool limits:** Use [the test index](tests/README.md) and the [active plan](tasks/plan.md). The VM DEV graph is pinned to `602fc78` (7,606 nodes / 21,783 edges), not the deployed source; use direct source or revision-appropriate hosted evidence for later changes. The preserved LIVE graph was not changed. R07 advisory/compatibility remediation remains deferred; P7 organization is complete absent a concrete new finding. Do not treat historical results as current or replay transactions merely to fill evidence.
+**Evidence and tool limits:** Use [the test index](tests/README.md) and the [active plan](tasks/plan.md). The December 4 DEV graph receipt was pinned to `602fc78` (7,606 nodes / 21,783 edges). For a later checkout, use DEV graph metadata only when it matches Git HEAD; otherwise use direct source. The preserved LIVE graph was not changed. R07 advisory/compatibility remediation remains deferred; P7 organization is complete absent a concrete new finding. Do not treat historical results as current or replay transactions merely to fill evidence.
 
 **Next gate:** Verify Admin/API reachability on the intended access path. Then, with separately approved identities, device and actions, start Admin Binary → Public Options → genuine expiry and correlate the original position across Admin/Public, Wallet, Activity, Ledger and notifications. No rebuild or migration is required to start that verification unless a new fault invalidates the release.
 

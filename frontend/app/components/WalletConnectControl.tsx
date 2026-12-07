@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
-import { getWalletClient } from "wagmi/actions";
+import { getAccount, getWalletClient } from "wagmi/actions";
 import type { Address } from "viem";
 import axios from "axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,13 +12,14 @@ import {
   clearReferralCode,
   clearWalletSession,
   loadCurrentUser,
+  loadWalletSessionProfile,
   logoutWallet,
   requestWalletChallenge,
   sessionPrincipalId,
   setWalletSession,
   verifyWalletChallenge,
 } from "../lib/wallet-auth";
-import { hasAuthSession, getSessionGeneration } from "../lib/auth-session";
+import { accessTokenPrincipalId, hasAuthSession, getSessionGeneration } from "../lib/auth-session";
 import {
   config as wagmiConfig,
   walletChain,
@@ -34,15 +35,28 @@ function truncateAddress(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
 function walletErrorMessage(error: unknown) {
-  if (axios.isAxiosError(error))
-    return "Wallet verification failed. Check your wallet connection and try again.";
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status;
+    const detail = error.response?.data && typeof error.response.data === "object"
+      ? String((error.response.data as { message?: unknown }).message ?? "")
+      : "";
+    if (/wallet challenge.*(?:expired|already consumed)|expired or already consumed|already used|no longer valid/i.test(detail))
+      return "This wallet challenge expired. Retry verification to request a fresh challenge.";
+    if (/authentication session.*(?:expired|inactive|revoked)/i.test(detail))
+      return "The NEXI wallet session expired. Verify the connected wallet again to restore protected access.";
+    if (status === 401 || status === 410)
+      return "The wallet verification was not accepted. Retry to request a fresh challenge; your wallet remains connected.";
+    return "Wallet verification failed. Check your connection and retry; your connected wallet remains available.";
+  }
   const message = error instanceof Error ? error.message : String(error ?? "");
   if (/tab is not active|not active/i.test(message))
     return "Open the wallet, approve the request, then retry.";
-  if (/user rejected|rejected the request|denied/i.test(message))
-    return "Wallet request was rejected. Approve the connection to continue.";
+  if (/user rejected|rejected the request|denied|request rejected/i.test(message))
+    return "Wallet request was canceled. Your wallet stays connected; retry verification when ready.";
+  if (/account or network changed|account changed|chain changed|network changed|session readback did not match/i.test(message))
+    return "The wallet account or network changed during verification. Reopen the chooser and retry with the current account on Ethereum mainnet.";
   if (
-    /unsupported chain|switch chain|chain not configured|wallet network/i.test(
+    /unsupported chain|switch chain|chain not configured|wallet network|chain.*does not match/i.test(
       message,
     )
   )
@@ -70,6 +84,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const chooserRef = useRef<HTMLDialogElement>(null);
   const closeChooserRef = useRef<HTMLButtonElement>(null);
+  const authAttemptRef = useRef(0);
   const [sessionPresent, setSessionPresent] = useState(false);
   const [generation, setGeneration] = useState(getSessionGeneration);
   const [principalId, setPrincipalId] = useState<string | null>(() => sessionPrincipalId());
@@ -144,7 +159,10 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
       connector: (typeof connectors)[number],
       selectedAddress: Address,
       selectedChainId: number,
+      attemptId: number,
     ) => {
+      if (selectedChainId !== walletChain.id)
+        throw new Error(`Unsupported wallet chain. Switch to ${walletChain.name} and retry.`);
       const verified = await completeWalletSiwe<
         (typeof connectors)[number],
         Awaited<ReturnType<typeof verifyWalletChallenge>>
@@ -169,11 +187,27 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
         verifyChallenge: (message, signature, referralCode) =>
           verifyWalletChallenge(message, signature, referralCode),
       });
+      const assertCurrentAttempt = () => {
+        if (attemptId !== authAttemptRef.current) throw new Error("This wallet verification attempt was superseded.");
+        const currentWallet = getAccount(wagmiConfig);
+        if (
+          currentWallet.address?.toLowerCase() !== selectedAddress.toLowerCase() ||
+          currentWallet.chainId !== selectedChainId
+        ) throw new Error("Wallet account or network changed during authentication.");
+      };
+      assertCurrentAttempt();
+      const profile = await loadWalletSessionProfile(verified, selectedAddress, selectedChainId);
+      assertCurrentAttempt();
+      const verifiedPrincipal = accessTokenPrincipalId(verified.access_token);
+      if (!verifiedPrincipal || verifiedPrincipal !== profile.id) {
+        throw new Error("The verified wallet session did not provide a matching account identity. Retry verification.");
+      }
       setWalletSession(verified);
+      const verifiedGeneration = getSessionGeneration();
+      queryClient.setQueryData(["user", "me", verifiedPrincipal, verifiedGeneration], profile);
       clearReferralCode();
-      await queryClient.invalidateQueries({ queryKey: ["user", "me"] });
       setOpen(false);
-      setMessage("Connected");
+      setMessage("Wallet verified");
     },
     [queryClient],
   );
@@ -181,6 +215,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
   const connect = useCallback(
     async (connector: (typeof connectors)[number]) => {
       if (busy) return;
+      const attemptId = ++authAttemptRef.current;
       setBusy(true);
       setMessage("");
       try {
@@ -204,9 +239,10 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
           connector,
           selectedAddress,
           selectedChainId,
+          attemptId,
         );
       } catch (error) {
-        setMessage(walletErrorMessage(error));
+        if (attemptId === authAttemptRef.current) setMessage(walletErrorMessage(error));
       } finally {
         setBusy(false);
       }
@@ -280,7 +316,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
         aria-expanded={open}
         className={compact ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]" : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"}
       >
-        {busy ? "Connecting…" : <><Wallet size={17} aria-hidden="true" />{verifiedWalletAddress ? truncateAddress(verifiedWalletAddress) : isConnected && address ? "Verify wallet" : "Connect"}</>}
+        {busy ? (isConnected && address ? "Verifying…" : "Connecting…") : <><Wallet size={17} aria-hidden="true" />{verifiedWalletAddress ? truncateAddress(verifiedWalletAddress) : isConnected && address ? "Verify wallet" : "Connect"}</>}
       </button>
 
       <dialog
@@ -289,7 +325,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
               event.preventDefault();
               setOpen(false);
             }}
-            className="fixed inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom))] m-0 max-h-[calc(min(100dvh,var(--nexi-visible-viewport-height,100dvh))-16px-env(safe-area-inset-bottom))] max-w-none flex flex-col overflow-hidden rounded-2xl border border-violet-300/25 bg-[#0B0A0E] p-3 shadow-2xl backdrop:bg-black/55 sm:inset-x-auto sm:right-4 sm:top-16 sm:bottom-auto sm:w-80 sm:max-h-[min(70dvh,520px)]"
+            className="nexi-wallet-chooser fixed inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom))] m-0 max-h-[calc(min(100dvh,var(--nexi-visible-viewport-height,100dvh))-16px-env(safe-area-inset-bottom))] max-w-none overflow-hidden rounded-2xl border border-violet-300/25 bg-[#0B0A0E] p-3 shadow-2xl backdrop:bg-black/55 sm:inset-x-auto sm:right-4 sm:top-16 sm:bottom-auto sm:w-80 sm:max-h-[min(70dvh,520px)]"
             aria-label="Choose an Ethereum wallet"
           >
             <div className="flex items-start justify-between gap-3 px-1 pb-2">
@@ -321,7 +357,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
                     type="button"
                     key={connector.uid}
                     onClick={() => void connect(connector)}
-                    disabled={busy || connected}
+                    disabled={busy || (connected && Boolean(verifiedWalletAddress))}
                     className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm text-[#F8F6FF] transition hover:bg-[#2A1742] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"
                   >
                     <span className="min-w-0 break-words">
@@ -332,7 +368,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
                     </span>
                     {connected && (
                       <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.1em] text-[var(--nexi-cyan)]">
-                        Connected
+                        {verifiedWalletAddress ? "Verified" : "Connected — verify"}
                       </span>
                     )}
                   </button>
