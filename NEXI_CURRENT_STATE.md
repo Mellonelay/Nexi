@@ -4,15 +4,15 @@
 
 | Boundary | Verified state |
 |---|---|
-| Source | Local main contains application-source candidate 5b2446c74fc2dc602eebbcf77c07353985dd4133 and a documentation-only closure update. The candidate changes three regression contracts only; no product source changed. Nothing was pushed. |
-| Source CI | Run #509 (47811661159) on dc6b0a2 failed six stale contract assertions. Focused local checks pass: Backend OpenAPI metadata 8/8; Public regression 205/205. Full CI on this candidate is not yet verified. |
+| Source | VM and GitHub main currently point to 53401cb394b13f052b3b0e49cab6429640082770. Source CI #510 exposed a Public Wallet Activity TypeScript defect: WalletActivityHistory omitted two already-typed filter props from its parameter destructuring. The narrow correction is prepared locally with this handoff update. |
+| Source CI | Source CI #510 (47847113077) on 53401cb394b13f052b3b0e49cab6429640082770 failed only at Public typecheck; regression passed 205/205, Backend, Admin, Fallow, Graphify, and change detection passed. Backend build and OpenAPI/consumer contracts passed. CodeQL #209 (47847113400) passed. Run #509 (47811661159) on dc6b0a2 failed six stale contract assertions. Existing local receipts: Backend OpenAPI metadata 8/8 and Public regression 205/205; not rerun. |
 | Runtime | SentinelX read-only Python job job_c93709aec114 observed Backend, Admin, Public and nginx active/running. They continue to execute the 4 December staging artifacts recorded below; no build or deployment was run. |
-| DEV graph | Last graph matched dc6b0a2 (7,841 nodes / 22,274 edges). Refresh after this checkpoint's commit using the revision-specific DEV workflow; preserve LIVE. |
-| Acceptance | 136 authenticated product checkpoints remain NOT_TESTED. No wallet signature, financial action, role provisioning or mobile runtime acceptance was performed. |
+| DEV graph | DEV Graphify 0.9.126 code-only graph currently matches the published pre-fix source revision 53401cb394b13f052b3b0e49cab6429640082770: 7,841 nodes / 22,274 edges, SHA-256 be7b7bf81c10b8fad04aa224fd78389275e7fb3bf4edc068073f1d2d9196cd6b. After committing the prepared source fix, refresh DEV against that exact commit; SentinelX confirms the current publication affected DEV only and left LIVE untouched. |
+| Acceptance | 136 authenticated product checkpoints remain NOT_TESTED. The deployed artifact remains the 4 December staging build recorded below. No wallet signature, financial action, role provisioning or mobile runtime acceptance was performed. |
 
 Focused regression receipts: RDC process 1519314 passed one Backend suite / 8 tests; RDC process 1519120 passed 205/205 Public tests; RDC readback and diff check passed in process 1519844. These local checks do not establish a full Source CI pass.
 
-**Next gate:** obtain a full Source CI run on the corrected candidate when build/push authorization is available. Only after that gate is green may the chart migration begin. The focused test results do not establish the complete gate or product acceptance. The canonical Product Acceptance file remains the source of acceptance dispositions; its current filesystem ownership prevented this task's update, so the stale checkpoint there still needs reconciliation by an authorized writer.
+**Next gate:** publish the narrow Wallet Activity typecheck correction, refresh and verify DEV against its exact commit, and inspect all required jobs on the final published SHA. A prior or partial run does not establish this gate. The chart migration and product acceptance remain out of scope until the source gate is green. The canonical Product Acceptance file remains the source of acceptance dispositions; its root ownership prevents this task's update, so its stale checkpoint still needs reconciliation by an authorized writer.
 
 
 ## Source handover: Wallet, Activity and Atlas
