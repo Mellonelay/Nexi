@@ -72,6 +72,47 @@ test('Options fail closed without both configured stake limits', () => {
   assert.doesNotMatch(read('dashboard/binary/BinaryPageClient.tsx'), /raw > 1 \? raw \/ 100/);
 });
 
+test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive lifecycle', () => {
+  const chart = read('components/TradingChart.tsx');
+  assert.ok(chart.includes('CandlestickSeries,'));
+  assert.ok(chart.includes('HistogramSeries,'));
+  assert.ok(chart.includes('LineSeries,'));
+  for (const series of ['CandlestickSeries', 'HistogramSeries', 'LineSeries']) {
+    assert.ok(chart.includes('chart.addSeries(' + series + ','));
+  }
+  assert.doesNotMatch(chart, /add(?:Candlestick|Histogram|Line)Series/);
+  assert.ok(chart.includes('attributionLogo: true'));
+  assert.equal(chart.split('new ResizeObserver').length - 1, 1);
+  assert.ok(chart.includes('resizeObserver.disconnect();'));
+  assert.ok(chart.includes('chart.remove();'));
+  assert.ok(chart.includes('role="region"'));
+  assert.ok(chart.includes('candlestick chart with volume and technical overlays'));
+  assert.ok(!chart.includes('role="img"'));
+  for (const invariant of [
+    'slice(-500)',
+    'candleSeries.update(',
+    'candleSeries.setData(candleData)',
+    'getVisibleRange()',
+    'scrollPosition()',
+    'scrollToPosition(rightOffset, false)',
+    'setVisibleRange(visibleRange)',
+    'fittedKeyRef.current !== key',
+    'fitContent()',
+    'const INDICATORS: IndicatorKey[] = ["MA", "EMA", "BOLL", "RSI", "MACD", "VOL"]',
+  ]) assert.ok(chart.includes(invariant), 'chart contract retains ' + invariant);
+  const realtime = read('components/RealtimeTradingChart.tsx');
+  assert.ok(realtime.includes('stream.status === "RECONNECTING"'));
+  assert.ok(realtime.includes('marketCandleLineageLabel('));
+  for (const route of [
+    'dashboard/spot/SpotPageClient.tsx',
+    'dashboard/binary/BinaryPageClient.tsx',
+    'dashboard/asset/[symbol]/page.tsx',
+  ]) assert.ok(read(route).includes('RealtimeTradingChart'));
+  for (const key of ['O', 'H', 'L']) {
+    assert.ok(chart.includes('shrink-0 text-[#8C8299]">' + key + ' '));
+  }
+});
+
 test('chart recreation and pair changes discard rendered history from the prior chart', () => {
   const chart = read('components/TradingChart.tsx');
   const stream = read('hooks/useRealtimeMarket.ts');

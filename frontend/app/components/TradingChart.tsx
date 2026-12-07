@@ -2,13 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  CandlestickSeries,
   type CandlestickData,
   ColorType,
   createChart,
   type HistogramData,
+  HistogramSeries,
   type IChartApi,
   type ISeriesApi,
   type LineData,
+  LineSeries,
   LineStyle,
   type Time,
   type UTCTimestamp,
@@ -78,9 +81,9 @@ function ChartMetricsRail({
 }) {
   return (
     <div role="region" aria-label="Chart values. Scroll horizontally to read each active indicator value." tabIndex={0} className="nexi-chart-rail flex min-w-0 shrink-0 items-center overflow-x-auto whitespace-nowrap gap-x-3 gap-y-1 border-b border-violet-300/10 bg-black/15 px-3 py-2 font-mono text-xs sm:text-xs">
-      <span className="hidden text-[#8C8299] sm:inline">O <b className="font-medium text-[#C3BBD0]">{formatMetric(latest?.open)}</b></span>
-      <span className="hidden text-[#8C8299] sm:inline">H <b className="font-medium text-[#98FCE4]">{formatMetric(latest?.high)}</b></span>
-      <span className="hidden text-[#8C8299] sm:inline">L <b className="font-medium text-[#FF9CB0]">{formatMetric(latest?.low)}</b></span>
+      <span className="shrink-0 text-[#8C8299]">O <b className="font-medium text-[#C3BBD0]">{formatMetric(latest?.open)}</b></span>
+      <span className="shrink-0 text-[#8C8299]">H <b className="font-medium text-[#98FCE4]">{formatMetric(latest?.high)}</b></span>
+      <span className="shrink-0 text-[#8C8299]">L <b className="font-medium text-[#FF9CB0]">{formatMetric(latest?.low)}</b></span>
       <span className="text-[#8C8299]">C <b className="font-medium text-[#F8F6FF]">{formatMetric(latest?.close)}</b></span>
       {activeIndicators.has("RSI") && <span className="ml-auto text-[#8C8299]">RSI 14 <b className="font-medium text-[#48C0CC]">{rsi === null ? "—" : rsi.toFixed(1)}</b></span>}
       {activeIndicators.has("MA") && <span className="shrink-0 text-[#F4D35E]">MA(20) <b className="font-medium">{formatMetric(overlays.ma20)}</b></span>}
@@ -171,7 +174,7 @@ export default function TradingChart({
         textColor: "#9A8BAA",
         fontFamily: "var(--font-geist-mono), monospace",
         fontSize: 12,
-        attributionLogo: false,
+        attributionLogo: true,
       },
       grid: {
         vertLines: { color: "rgba(58,18,79,0.3)" },
@@ -198,14 +201,14 @@ export default function TradingChart({
       handleScale: { pinch: true },
     });
     chartRef.current = chart;
-    candleSeriesRef.current = chart.addCandlestickSeries({
+    candleSeriesRef.current = chart.addSeries(CandlestickSeries, {
       upColor: "#22D3A6",
       downColor: "#FF5C7C",
       borderVisible: false,
       wickUpColor: "#22D3A6",
       wickDownColor: "#FF5C7C",
     });
-    volumeSeriesRef.current = chart.addHistogramSeries({
+    volumeSeriesRef.current = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
       priceScaleId: "",
       lastValueVisible: false,
@@ -214,28 +217,28 @@ export default function TradingChart({
     volumeSeriesRef.current
       .priceScale()
       .applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    ma20SeriesRef.current = chart.addLineSeries({
+    ma20SeriesRef.current = chart.addSeries(LineSeries, {
       color: "#F4D35E",
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
-    ema20SeriesRef.current = chart.addLineSeries({
+    ema20SeriesRef.current = chart.addSeries(LineSeries, {
       color: "#A995FF",
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
-    ema50SeriesRef.current = chart.addLineSeries({
+    ema50SeriesRef.current = chart.addSeries(LineSeries, {
       color: "#48C0CC",
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
-    bollUpperSeriesRef.current = chart.addLineSeries({
+    bollUpperSeriesRef.current = chart.addSeries(LineSeries, {
       color: "rgba(139,92,246,0.42)",
       lineWidth: 1,
       lineStyle: LineStyle.Dashed,
@@ -243,7 +246,7 @@ export default function TradingChart({
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
-    bollLowerSeriesRef.current = chart.addLineSeries({
+    bollLowerSeriesRef.current = chart.addSeries(LineSeries, {
       color: "rgba(139,92,246,0.42)",
       lineWidth: 1,
       lineStyle: LineStyle.Dashed,
@@ -399,7 +402,7 @@ export default function TradingChart({
       <div
         ref={chartContainerRef}
         className="min-h-0 w-full flex-1"
-        role="img"
+        role="region"
         aria-label={symbol + " " + interval + " candlestick chart with volume and technical overlays"}
       />
       {showIndicatorControls && <ChartIndicatorRail activeIndicators={activeIndicators} onToggle={toggleIndicator} />}
