@@ -1,5 +1,20 @@
 # NEXI — current source, release and acceptance state
 
+## Current checkpoint — 7 December 2026
+
+| Boundary | Verified state |
+|---|---|
+| Source | Local main contains application-source candidate 5b2446c74fc2dc602eebbcf77c07353985dd4133 and a documentation-only closure update. The candidate changes three regression contracts only; no product source changed. Nothing was pushed. |
+| Source CI | Run #509 (47811661159) on dc6b0a2 failed six stale contract assertions. Focused local checks pass: Backend OpenAPI metadata 8/8; Public regression 205/205. Full CI on this candidate is not yet verified. |
+| Runtime | SentinelX read-only Python job job_c93709aec114 observed Backend, Admin, Public and nginx active/running. They continue to execute the 4 December staging artifacts recorded below; no build or deployment was run. |
+| DEV graph | Last graph matched dc6b0a2 (7,841 nodes / 22,274 edges). Refresh after this checkpoint's commit using the revision-specific DEV workflow; preserve LIVE. |
+| Acceptance | 136 authenticated product checkpoints remain NOT_TESTED. No wallet signature, financial action, role provisioning or mobile runtime acceptance was performed. |
+
+Focused regression receipts: RDC process 1519314 passed one Backend suite / 8 tests; RDC process 1519120 passed 205/205 Public tests; RDC readback and diff check passed in process 1519844. These local checks do not establish a full Source CI pass.
+
+**Next gate:** obtain a full Source CI run on the corrected candidate when build/push authorization is available. Only after that gate is green may the chart migration begin. The focused test results do not establish the complete gate or product acceptance. The canonical Product Acceptance file remains the source of acceptance dispositions; its current filesystem ownership prevented this task's update, so the stale checkpoint there still needs reconciliation by an authorized writer.
+
+
 ## Source handover: Wallet, Activity and Atlas
 - The integration that adds this note contains the Public Wallet/Activity, Options, Admin gate, notification and Atlas reconciliation. The engineering checkout is the source candidate; running services were not rebuilt or deployed.
 - Later acceptance: verify whole-row mobile Wallet scrolling in the actual dashboard scroll container; reuse an authorized existing Funding-to-Spot receipt to verify one Activity ID in both directions and notification navigation from another Wallet tab. Two-role Admin provisioning/acceptance remains separate. No application tests, builds, migrations or financial actions are implied by this checkpoint.
