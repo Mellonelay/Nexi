@@ -87,11 +87,18 @@ describe('OpenAPI bearer security metadata', () => {
       'type',
       'asset',
       'status',
+      'scope',
       'correlationId',
       'referenceId',
     ]);
     expect(parameters.every((parameter: { required: boolean }) => !parameter.required)).toBe(true);
-    // Receipt filters are optional and must be applied server-side before pagination.
+    // Scope and receipt filters are optional; scope is resolved before the cursor page.
+    const scope = parameters.find((parameter: { name: string }) => parameter.name === 'scope');
+    expect(scope).toMatchObject({
+      required: false,
+      schema: { type: 'string' },
+    });
+    expect(scope.description).toMatch(/owned ledger account scope; applied before cursor pagination/i);
     expect(parameters.slice(-2).map((parameter: { schema: { type: string } }) => parameter.schema.type))
       .toEqual(['string', 'string']);
     expect(parameters[0].schema).toMatchObject({ minimum: 1, maximum: 100 });

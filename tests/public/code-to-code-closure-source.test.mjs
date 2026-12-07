@@ -21,9 +21,17 @@ const binaryPositionQueries = read('frontend/app/lib/binary-position-queries.ts'
 const walletPublic = read('frontend/app/dashboard/wallet/page.tsx');
 const walletReadback = [
   'async function readAuthority',
-  'const response = await api.get<WalletControllerGetActivityResponse>(endpoint, { signal })',
+  'const response = await api.get<WalletControllerGetActivityResponse>(endpoint, { signal, params })',
+  "readAuthority('/wallet/activity', readActivityPage, signal, {",
+  'limit: 50',
+  '...(pageParam ? { cursor: pageParam } : {})',
+  '...(filters.type ? { type: filters.type } : {})',
+  '...(filters.asset.trim() ? { asset: filters.asset.trim().toUpperCase() } : {})',
+  '...(filters.status ? { status: filters.status } : {})',
+  '...(filters.referenceId ? { referenceId: filters.referenceId } : {})',
+  '...(activityScope ? { scope: activityScope } : {})',
+  'getNextPageParam: (lastPage) => lastPage.hasMore ? lastPage.nextCursor ?? undefined : undefined',
   'walletOverviewQueryOptions(userId, enabled)',
-  "readAuthority('/wallet/activity', readActivities, signal)",
   'invalidateWalletAuthority(queryClient, userId)',
 ];
 const walletQueries = read('frontend/app/lib/wallet-queries.ts');

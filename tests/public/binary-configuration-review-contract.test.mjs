@@ -51,8 +51,8 @@ test('configuration and wallet projections recover on visibility and lifecycle e
 
 test('Options result shows unsettled amounts as not settled and scales to dialog width', () => {
   assert.match(source, /label="Realized P\/L" value=\{publicResult \?/);
-  assert.match(source, /label="Payout" value=\{publicResult \?/);
-  assert.match(source, /'Not settled'/);
+  assert.match(source, /label="Gross return" value=\{publicResult \?/);
+  assert.equal((source.match(/'Not settled'/g) ?? []).length, 2);
   assert.ok(source.includes('grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]'));
 });
 
