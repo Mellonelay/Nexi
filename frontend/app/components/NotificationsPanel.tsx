@@ -435,21 +435,20 @@ export function NotificationsPanel({
           <div className="border-b border-[var(--nexi-border-subtle)] px-3 py-2">
             <div
               className="flex flex-wrap gap-1.5 pb-1"
-              role="tablist"
+              role="group"
               aria-label="Notification categories"
             >
               {CATEGORIES.map((item) => (
                 <button
                   key={item}
                   type="button"
-                  role="tab"
-                  aria-selected={category === item}
+                  aria-pressed={category === item}
                   onClick={() => setCategory(item)}
                   className={cn(
-                    "min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                    "min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]",
                     category === item
-                      ? "border-[#8B5CF6] bg-[#2A1742] text-white"
-                      : "border-[#2B2037] bg-[#171022] text-[#A99DB8] hover:text-white",
+                      ? "border-[#6D41FF] bg-[#6D41FF] text-white"
+                      : "border-[#2B2037] bg-[#171022] text-[#C3BBD0] hover:text-white",
                   )}
                 >
                   {item}

@@ -9,6 +9,7 @@ import { io } from 'socket.io-client';
 import { bindPublicSocketSessionRecovery } from '../../lib/socket-session-recovery';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ModalSurface from '../../components/ModalSurface';
+import OptionsLiveStatusTradingCard from './components/OptionsLiveStatusTradingCard';
 import SafeBackButton from '../../components/SafeBackButton';
 import api, { apiBaseUrl, recoverPublicSession } from '../../lib/api';
 import dynamic from 'next/dynamic';
@@ -42,6 +43,7 @@ const RealtimeTradingChart = dynamic(() => import('../../components/RealtimeTrad
 
 type Direction = 'LONG' | 'SHORT';
 type BinaryTab = 'TRADE' | 'ACTIVE' | 'HISTORY';
+const BINARY_TABS: readonly BinaryTab[] = ['TRADE', 'ACTIVE', 'HISTORY'];
 
 type BinaryConfiguration = {
   pair: string;
@@ -261,6 +263,18 @@ export default function BinaryPage() {
   const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
   const previousGeneration = useRef(-1);
   const [tab, setTab] = useState<BinaryTab>('TRADE');
+  const selectedTabRef = useRef<BinaryTab>('TRADE');
+  const optionTabRefs = useRef<Record<BinaryTab, HTMLButtonElement | null>>({ TRADE: null, ACTIVE: null, HISTORY: null });
+  const optionPanelRefs = useRef<Record<BinaryTab, HTMLDivElement | null>>({ TRADE: null, ACTIVE: null, HISTORY: null });
+  const selectTab = useCallback((next: BinaryTab) => {
+    const current = selectedTabRef.current;
+    if (next !== current && typeof document !== 'undefined'
+      && optionPanelRefs.current[current]?.contains(document.activeElement)) {
+      optionTabRefs.current[next]?.focus();
+    }
+    selectedTabRef.current = next;
+    setTab(next);
+  }, []);
   const [state, setState] = useState<BinaryPositionState>('DRAFT');
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [fundingOpen, setFundingOpen] = useState(false);
@@ -268,6 +282,7 @@ export default function BinaryPage() {
   const [history, setHistory] = useState<BinaryPosition[]>([]);
   const [selectedResult, setSelectedResult] = useState<BinaryPosition | null>(null);
   const [selectedChartTradeId, setSelectedChartTradeId] = useState<string | null>(null);
+  const [selectedLiveStatusPositionId, setSelectedLiveStatusPositionId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [unknownBinaryIntentKey, setUnknownBinaryIntentKey] = useState<string | null>(null);
   const walletOverviewQuery = useQuery(walletOverviewQueryOptions(
@@ -325,6 +340,7 @@ export default function BinaryPage() {
   const setTrackedPositionId = (id: string | null) => {
     trackedPositionIdRef.current = id;
     setRenderTrackedPositionId(id);
+    if (id) setSelectedLiveStatusPositionId(id);
   };
   const terminalPositionIds = useRef<Set<string>>(new Set());
   const positionSnapshotRequest = useRef(0);
@@ -367,7 +383,7 @@ export default function BinaryPage() {
     const requestedDuration = Number(searchParams.get('duration'));
     if (Number.isSafeInteger(requestedDuration) && requestedDuration > 0) setDuration(requestedDuration);
     setDirection(searchParams.get('side') === 'SHORT' ? 'SHORT' : 'LONG');
-    setTab('TRADE');
+    selectTab('TRADE');
     setState('DRAFT');
     setConfirmationOpen(false);
     setReviewedTerms(null);
@@ -376,8 +392,9 @@ export default function BinaryPage() {
     // history when pair or funding-return query parameters change.
     setSelectedResult(null);
     setSelectedChartTradeId(null);
+    setSelectedLiveStatusPositionId(null);
     setFeedback(null);
-  }, [normalizedPair, searchParams]);
+  }, [normalizedPair, searchParams, selectTab]);
 
   useEffect(() => {
     const sync = () => {
@@ -400,6 +417,7 @@ export default function BinaryPage() {
         setHistory([]);
         setSelectedResult(null);
         setSelectedChartTradeId(null);
+        setSelectedLiveStatusPositionId(null);
         setConfirmationOpen(false);
         setReviewedTerms(null);
         setFundingOpen(false);
@@ -530,7 +548,7 @@ export default function BinaryPage() {
         if (isTrackedPosition) {
           setSelectedResult(position);
           setSelectedChartTradeId((current) => current ?? (normalizePair(position.symbol) === chartPairRef.current ? position.id : null));
-          setTab('HISTORY');
+          selectTab('HISTORY');
           setTrackedPositionId(null);
         }
       } else {
@@ -668,6 +686,16 @@ export default function BinaryPage() {
   // Insufficient positive balance must open the funding dialog, not disable both trade actions.
   const reviewReady = !unknownBinaryIntentKey && (ready || fundingRequired);
   const trackedPosition = activePositions.find((position) => position.id === renderTrackedPositionId);
+  const liveStatusPositionCandidate = !positionsDenied && (tab === 'TRADE' || tab === 'ACTIVE')
+    ? activePositions.find((position) => position.id === selectedLiveStatusPositionId)
+      ?? trackedPosition
+      ?? activePositions.find((position) => normalizePair(position.symbol) === normalizedPair)
+      ?? activePositions[0]
+      ?? null
+    : null;
+  const inlineLivePosition = liveStatusPositionCandidate
+    && INTERRUPTIBLE_BINARY_STATES.has(liveStatusPositionCandidate.status)
+    ? liveStatusPositionCandidate : null;
   const expiredOpenPosition = state === 'OPEN' && trackedPosition
     ? binaryPositionLabel(trackedPosition, now) === 'Settling'
     : false;
@@ -778,7 +806,7 @@ export default function BinaryPage() {
       if (FINAL_BINARY_STATES.has(recovered.status)) {
         terminalPositionIds.current.add(recovered.id);
         setSelectedResult(recovered);
-        setTab('HISTORY');
+        selectTab('HISTORY');
         setState(recovered.status);
       } else if (!alreadySettled) {
         setState(recovered.status);
@@ -869,14 +897,14 @@ export default function BinaryPage() {
         setHistory((current) => [position, ...current.filter((item) => item.id !== position.id)]);
         setSelectedResult(position);
         setState(position.status);
-        setTab('HISTORY');
+        selectTab('HISTORY');
       } else if (alreadySettled) {
         // A late HTTP acknowledgement cannot reopen a position already settled by socket.
-        setTab('HISTORY');
+        selectTab('HISTORY');
       } else {
         setActivePositions((current) => [position, ...current.filter((item) => item.id !== position.id)]);
         setState(position.status);
-        setTab('ACTIVE');
+        selectTab('ACTIVE');
       }
       setFeedback(alreadySettled || FINAL_BINARY_STATES.has(position.status)
         ? 'Position confirmed. Review the final outcome in History.'
@@ -949,10 +977,44 @@ export default function BinaryPage() {
             <div className="border-b border-white/5 px-2 pb-2"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
             <div className="nexi-options-chart-frame"><RealtimeTradingChart symbol={normalizedPair} type="binary" interval={interval} marketStatus={market?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} showIndicatorControls /></div>
           </div>
+          {inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} statusLabel={binaryPositionLabel(inlineLivePosition, now)} pendingSettlement={['SETTLING', 'SETTLEMENT_DELAYED'].includes(inlineLivePosition.status) || binaryPositionLabel(inlineLivePosition, now) === 'Settling'} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
 
         </section>
 
-        <aside className="nexi-station-card h-fit min-w-0 overflow-hidden rounded-2xl p-3 sm:p-5 nexi-options-ticket" aria-labelledby="binary-ticket-heading">
+        <aside className="nexi-station-card h-fit min-w-0 overflow-hidden rounded-2xl p-3 sm:p-5 nexi-options-ticket" aria-label="Options position workspace">
+          <div id="options-tablist" className="mb-3 grid grid-cols-3 border-b border-white/5" role="tablist" aria-label="Options views">
+            {([
+              ['TRADE', 'Trade', 'trade'],
+              ['ACTIVE', 'Active trades', 'active'],
+              ['HISTORY', 'History', 'history'],
+            ] as const).map(([value, label, panel]) => <button
+              key={value}
+              ref={(element) => { optionTabRefs.current[value] = element; }}
+              id={"options-tab-" + panel}
+              type="button"
+              role="tab"
+              aria-selected={tab === value}
+              aria-controls={"options-panel-" + panel}
+              tabIndex={tab === value ? 0 : -1}
+              onClick={() => selectTab(value)}
+              onKeyDown={(event) => {
+                const currentIndex = BINARY_TABS.indexOf(value);
+                const nextIndex = event.key === 'ArrowRight'
+                  ? (currentIndex + 1) % BINARY_TABS.length
+                  : event.key === 'ArrowLeft'
+                    ? (currentIndex + BINARY_TABS.length - 1) % BINARY_TABS.length
+                    : event.key === 'Home' ? 0
+                      : event.key === 'End' ? BINARY_TABS.length - 1 : -1;
+                if (nextIndex < 0) return;
+                event.preventDefault();
+                const next = BINARY_TABS[nextIndex];
+                optionTabRefs.current[next]?.focus();
+                selectTab(next);
+              }}
+              className={"nexi-interactive min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] " + (tab === value ? 'border-b-2 border-[#6D41FF] text-white' : 'text-[#C3BBD0]')}
+            >{label}</button>)}
+          </div>
+          <div ref={(element) => { optionPanelRefs.current.TRADE = element; }} id="options-panel-trade" role="tabpanel" aria-labelledby="options-tab-trade" tabIndex={0} hidden={tab !== 'TRADE'}>
           <div className="flex items-center justify-between gap-4 sm:items-start">
             <div>
               <p className="hidden text-xs font-semibold uppercase tracking-[.12em] text-[#48C0CC] sm:block">Position ticket</p>
@@ -963,7 +1025,7 @@ export default function BinaryPage() {
             <Wallet className="hidden h-5 w-5 shrink-0 text-[#A995FF] sm:mt-1 sm:block" aria-hidden="true" />
           </div>
           <div className="mt-2 grid min-w-0 gap-1 sm:mt-4 sm:gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr))' }} role="group" aria-label="Expiry duration">
-            {durationOptions.map((option) => <button key={option.seconds} type="button" aria-pressed={duration === option.seconds} aria-label={`${formatDuration(option.seconds)} expiry`} disabled={!option.enabled} onClick={() => setDuration(option.seconds)} className={`nexi-interactive nexi-ripple group min-h-[56px] min-w-0 rounded-lg border px-1.5 py-2 text-center transition sm:min-h-[84px] sm:rounded-xl sm:px-2 sm:py-2.5 ${duration === option.seconds ? 'border-[#8B5CF6] bg-[linear-gradient(145deg,rgba(109,65,255,.22),rgba(26,16,36,.92))] text-white shadow-[0_0_22px_rgba(109,65,255,.14)]' : 'border-violet-300/10 bg-[#0B0711]/70 text-[#8C8299] hover:border-violet-300/25'} disabled:cursor-not-allowed disabled:opacity-55`}><span className="block text-center text-xs font-semibold tabular-nums">{formatDuration(option.seconds)}</span><span className="mt-1 block font-mono text-xs text-[#F5F7FB] sm:mt-2 sm:text-base">{option.rate === null ? '—' : `${(binaryPayoutPercent(option.rate) ?? '—')}%`}</span></button>)}
+            {durationOptions.map((option) => <button key={option.seconds} type="button" aria-pressed={duration === option.seconds} aria-label={`${formatDuration(option.seconds)} expiry`} disabled={!option.enabled} onClick={() => setDuration(option.seconds)} className={`nexi-interactive nexi-ripple group min-h-[56px] min-w-0 rounded-lg border px-1.5 py-2 text-center transition sm:min-h-[84px] sm:rounded-xl sm:px-2 sm:py-2.5 ${duration === option.seconds ? 'border-[#6D41FF] bg-[linear-gradient(145deg,rgba(109,65,255,.30),rgba(26,16,36,.92))] text-white shadow-[0_0_20px_rgba(109,65,255,.20)]' : 'border-violet-300/10 bg-[#0B0711]/70 text-[#8C8299] hover:border-violet-300/25'} disabled:cursor-not-allowed disabled:opacity-55`}><span className="block text-center text-xs font-semibold tabular-nums">{formatDuration(option.seconds)}</span><span className="mt-1 block font-mono text-xs text-[#F5F7FB] sm:mt-2 sm:text-base">{option.rate === null ? '—' : `${(binaryPayoutPercent(option.rate) ?? '—')}%`}</span></button>)}
           </div>
           <div className="mt-2 rounded-xl border border-violet-300/10 bg-[#0B0711]/75 px-3 py-2 text-xs leading-5 text-[#AFA4BC] sm:mt-3 sm:py-2.5">{availabilityCopy}</div>
           <label className="mt-4 block text-xs text-[#C3BBD0]">Stake (USDT)
@@ -984,15 +1046,15 @@ export default function BinaryPage() {
             <button type="button" onClick={() => openReview('SHORT')} disabled={!reviewReady} className="nexi-interactive nexi-ripple flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D9465F] font-semibold disabled:cursor-not-allowed disabled:bg-[#3A1D25] disabled:text-[#99707A]"><ArrowDown size={16} />Short</button>
           </div>
           {fundingRequired && optionWalletBalance.state === 'POSITIVE' && <button type="button" onClick={() => setFundingOpen(true)} className="mt-3 min-h-11 w-full rounded-xl border border-violet-300/20 text-sm font-semibold text-[#CFC4FF]">Add funds</button>}
+          </div>
+          <div ref={(element) => { optionPanelRefs.current.ACTIVE = element; }} id="options-panel-active" role="tabpanel" aria-labelledby="options-tab-active" tabIndex={0} hidden={tab !== 'ACTIVE'}>
+            <PositionList positions={positionsDenied ? [] : activePositions} now={now} empty="Position access unavailable." onSelect={(position) => { setSelectedLiveStatusPositionId(position.id); setSelectedChartTradeId(position.id); }} />
+          </div>
+          <div ref={(element) => { optionPanelRefs.current.HISTORY = element; }} id="options-panel-history" role="tabpanel" aria-labelledby="options-tab-history" tabIndex={0} hidden={tab !== 'HISTORY'}>
+            <PositionList positions={positionsDenied ? [] : history} now={now} empty="Position history is unavailable." onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />
+          </div>
         </aside>
 
-        <section className="nexi-station-card min-w-0 rounded-2xl nexi-options-history" aria-label="Binary activity">
-          <div className="grid grid-cols-3 border-b border-white/5" role="tablist">
-            {([['TRADE', 'Trade'], ['ACTIVE', 'Active trades'], ['HISTORY', 'History']] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={`nexi-interactive min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm ${tab === value ? 'border-b-2 border-[#8B5CF6] text-white' : 'text-[#8C8299]'}`}>{label}</button>)}
-          </div>
-          {tab === 'ACTIVE' && <PositionList positions={positionsDenied ? [] : activePositions} now={now} empty={positionsDenied ? "Position access unavailable." : "No active options positions are available."} onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />}
-          {tab === 'HISTORY' && <PositionList positions={positionsDenied ? [] : history} now={now} empty="Position history is unavailable." onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />}
-        </section>
       </div>
 
       {fundingOpen && <ModalSurface open onClose={() => setFundingOpen(false)} title="Open or fund Options">
@@ -1046,12 +1108,13 @@ function PositionList({ positions, now, empty, onSelect }: { positions: BinaryPo
     const durationMs = Number.isFinite(openedAt) && Number.isFinite(expiresAt) ? Math.max(0, expiresAt - openedAt) : 0;
     const remaining = !terminal && Number.isFinite(expiresAt) ? Math.max(0, Math.ceil((expiresAt - now) / 1_000)) : null;
     const progress = !terminal && durationMs > 0 ? Math.min(100, Math.max(0, ((now - openedAt) / durationMs) * 100)) : null;
+    const statusTone = position.status === 'WIN' ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100' : position.status === 'LOSS' ? 'border-rose-300/30 bg-rose-300/10 text-rose-100' : terminal ? 'border-violet-300/20 bg-violet-300/5 text-[#C3BBD0]' : 'border-[#6D41FF]/40 bg-[#6D41FF]/15 text-[#E3D8FF]';
     return <li key={position.id}><button type="button" onClick={() => onSelect(position)} className="nexi-interactive block min-h-20 w-full px-4 py-3 text-left hover:bg-white/[.03]">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <div className="min-w-0"><p className="break-words font-semibold">{position.symbol} · {position.direction}</p><p className="mt-1 text-xs text-[#8C8299]">{binaryPositionLabel(position, now)}</p></div>
-        <div className="text-right font-mono text-xs"><p>{position.amount === null ? '—' : `${position.amount} USDT`}</p>{!terminal && <p role="timer" aria-live="off" aria-label={remaining === null ? "Position expiry unavailable" : remaining === 0 ? "Expiry reached; result pending" : `${remaining} seconds remaining`} className="mt-1 flex items-center justify-end gap-1 text-[#8C8299]"><Clock3 size={12} aria-hidden="true" />{remaining === null ? '—' : remaining === 0 ? 'Result pending' : `${remaining}s`}</p>}</div>
+        <div className="min-w-0"><p className="break-words font-semibold">{position.symbol} · {position.direction}</p><p className="mt-1"><span className={"inline-flex rounded-full border px-2 py-1 text-xs font-medium " + statusTone}>{binaryPositionLabel(position, now)}</span></p></div>
+        <div className="text-right font-mono text-xs"><p>{position.amount === null ? '—' : `${position.amount} USDT`}</p>{!terminal && <p role="timer" aria-live="off" aria-label={remaining === null ? "Position expiry unavailable" : remaining === 0 ? "Expiry reached; result pending" : `${remaining} seconds remaining`} className={"mt-1 flex items-center justify-end gap-1 rounded-full border px-2 py-1 " + (remaining === 0 ? "border-amber-300/25 bg-amber-300/5 text-amber-100" : "border-violet-300/15 bg-violet-300/5 text-[#C3BBD0]")}><Clock3 size={12} aria-hidden="true" />{remaining === null ? '—' : remaining === 0 ? 'Result pending' : `${remaining}s`}</p>}</div>
       </div>
-      {progress !== null && <div role="progressbar" aria-label="Position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-[#7C3AED] transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>}
+      {progress !== null && <div role="progressbar" aria-label="Position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-[#6D41FF] transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>}
     </button></li>;
   })}</ul>;
 }

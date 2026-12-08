@@ -22,6 +22,7 @@ interface ConvertModalProps {
   eligibilityStatus: 'IDLE' | 'LOADING' | 'READY' | 'ERROR';
   onRetryEligibility: () => void;
   selectedCurrency: string;
+  concealed?: boolean;
   onCompleted?: () => void | Promise<void>;
 }
 
@@ -40,7 +41,7 @@ function conversionFailureMessage(error: unknown, phase: 'quote' | 'accept') {
   return phase === 'quote' ? 'A quote could not be created for this pair. Review the amount and try again.' : 'The conversion could not be confirmed. Refresh wallet activity before retrying.';
 }
 
-export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesByScope, walletReadState, eligibilityStatus, onRetryEligibility, selectedCurrency, onCompleted }: ConvertModalProps) {
+export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesByScope, walletReadState, eligibilityStatus, onRetryEligibility, selectedCurrency, concealed = false, onCompleted }: ConvertModalProps) {
   const [accountScope, setAccountScope] = useState<ConversionScope>('MAIN');
   const [fromAsset, setFromAsset] = useState('');
   const [toAsset, setToAsset] = useState('');
@@ -188,7 +189,9 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
     if (!scopeSufficient) {
       setFeedback(walletReadState !== 'LIVE'
         ? 'Selected account balances are unavailable. Refresh Wallet before requesting a quote.'
-        : `Available selected-account balance is ${selectedAvailable} ${fromAsset}. Transfer holdings into the selected account before requesting this conversion.`);
+        : concealed
+          ? 'Selected-account balance is hidden by privacy mode. Reveal Wallet amounts to review it, or enter a smaller amount.'
+          : `Available selected-account balance is ${selectedAvailable} ${fromAsset}. Transfer holdings into the selected account before requesting this conversion.`);
       return;
     }
     const quotePrincipal = sessionPrincipalId();
@@ -229,7 +232,6 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
       if (getSessionGeneration() !== quoteGeneration || sessionPrincipalId() !== quotePrincipal) return;
       const message = conversionFailureMessage(error, 'quote');
       setFeedback(message);
-      toast.error(message);
     } finally {
       if (getSessionGeneration() === quoteGeneration && sessionPrincipalId() === quotePrincipal) {
         submissionLock.current = false;
@@ -299,7 +301,6 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
         pendingPrincipal.current = null;
         const message = conversionFailureMessage(error, 'accept');
         setFeedback(message);
-        toast.error(message);
       } else {
         setUnknownAcceptKey(intent.key);
         setFeedback('Conversion outcome is unknown. Recheck Wallet activity before accepting another quote.');
@@ -336,7 +337,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
         <label className="block text-xs text-[#C3BBD0]">Account<select className="nexi-input mt-1 w-full" value={accountScope} onChange={(event) => { setAccountScope(event.target.value as ConversionScope); pendingQuoteIntent.current = null; setQuote(null); setFeedback(null); }} disabled={busy || Boolean(unknownAcceptKey)}><option value="MAIN">Funding</option><option value="SPOT">Spot</option></select></label>
         <label className="block text-xs text-[#C3BBD0]">From<select className="nexi-input mt-1 w-full" value={fromAsset} onChange={(event) => { const next = event.target.value; setFromAsset(next); setToAsset(eligiblePairs.find((pair) => pair.from === next)?.to ?? ''); }} disabled={busy || loadingPairs || eligibilityStatus !== 'READY' || !eligibleFrom.length}>{eligibleFrom.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
         <label className="block text-xs text-[#C3BBD0]">To<select className="nexi-input mt-1 w-full" value={toAsset} onChange={(event) => setToAsset(event.target.value)} disabled={busy || loadingPairs || eligibilityStatus !== 'READY' || !eligibleTargets.length}>{eligibleTargets.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
-        <p className="text-xs text-[#C3BBD0]" role="status">{accountScope === "MAIN" ? "Funding" : "Spot"} available: {walletReadState === 'LIVE' ? `${selectedAvailable} ${fromAsset || '—'}` : 'Unavailable'}. Conversion debits and credits the selected account only.</p>
+        <p className="text-xs text-[#C3BBD0]" role="status">{accountScope === "MAIN" ? "Funding" : "Spot"} available: {walletReadState === 'LIVE' ? (concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : `${selectedAvailable} ${fromAsset || '—'}`) : 'Unavailable'}. Conversion debits and credits the selected account only.</p>
         <label className="block text-xs text-[#C3BBD0]">Amount<input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy} required /></label>
         <button type="submit" disabled={busy || Boolean(unknownAcceptKey) || eligibilityStatus !== 'READY' || !scopeSufficient || !fromAsset || !toAsset || fromAsset === toAsset || !eligiblePairs.some((pair) => pair.from === fromAsset && pair.to === toAsset)} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Quoting…' : 'Get quote'}</button>
       </form>}

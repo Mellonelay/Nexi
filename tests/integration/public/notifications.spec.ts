@@ -13,7 +13,11 @@ test("notification drawer is visible and clears the mobile dock", async ({
   const dialog = page.getByRole("dialog", { name: "Notifications" });
   await expect(dialog).toBeVisible();
   for (const name of ["All", "Trading", "Wallet", "Account", "System"]) {
-    await expect(dialog.getByRole("tab", { name })).toBeVisible();
+    await expect(dialog.getByRole("button", { name })).toBeVisible();
+    await expect(dialog.getByRole("button", { name })).toHaveAttribute(
+      "aria-pressed",
+      name === "All" ? "true" : "false",
+    );
   }
   const geometry = await dialog.evaluate((element) => {
     const rect = element.getBoundingClientRect();
@@ -145,7 +149,11 @@ test("header unread count follows authenticated notifications and marking read",
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Notifications" });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("tab", { name: "Wallet" }).click();
+  await dialog.getByRole("button", { name: "Wallet" }).click();
+  await expect(dialog.getByRole("button", { name: "Wallet" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await dialog
     .getByRole("button", { name: "Deposit credited (unread)" })
     .click();

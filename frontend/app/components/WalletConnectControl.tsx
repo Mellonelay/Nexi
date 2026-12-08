@@ -314,9 +314,9 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
         aria-label={verifiedWalletAddress ? "Choose wallet, connected " + verifiedWalletAddress : "Choose wallet"}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={compact ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]" : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"}
+        className={compact ? "inline-flex min-h-11 w-full max-[359px]:w-11 items-center justify-center gap-2 max-[359px]:gap-0 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 max-[359px]:px-0 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]" : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"}
       >
-        {busy ? (isConnected && address ? "Verifying…" : "Connecting…") : <><Wallet size={17} aria-hidden="true" />{verifiedWalletAddress ? truncateAddress(verifiedWalletAddress) : isConnected && address ? "Verify wallet" : "Connect"}</>}
+        {busy ? (isConnected && address ? "Verifying…" : "Connecting…") : <><Wallet size={17} aria-hidden="true" /><span className={compact ? "max-[359px]:sr-only" : undefined}>{verifiedWalletAddress ? truncateAddress(verifiedWalletAddress) : isConnected && address ? "Verify wallet" : "Connect"}</span></>}
       </button>
 
       <dialog
@@ -325,7 +325,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
               event.preventDefault();
               setOpen(false);
             }}
-            className="nexi-wallet-chooser fixed inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom))] m-0 max-h-[calc(min(100dvh,var(--nexi-visible-viewport-height,100dvh))-16px-env(safe-area-inset-bottom))] max-w-none overflow-hidden rounded-2xl border border-violet-300/25 bg-[#0B0A0E] p-3 shadow-2xl backdrop:bg-black/55 sm:inset-x-auto sm:right-4 sm:top-16 sm:bottom-auto sm:w-80 sm:max-h-[min(70dvh,520px)]"
+            className="nexi-wallet-chooser fixed flex flex-col inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom))] m-0 max-h-[calc(min(100dvh,var(--nexi-visible-viewport-height,100dvh))-16px-env(safe-area-inset-bottom))] max-w-none overflow-hidden rounded-2xl border border-violet-300/25 bg-[#0B0A0E] p-3 shadow-2xl backdrop:bg-black/55 sm:inset-x-auto sm:right-4 sm:top-16 sm:bottom-auto sm:w-80 sm:max-h-[min(70dvh,520px)]"
             aria-label="Choose an Ethereum wallet"
           >
             <div className="flex items-start justify-between gap-3 px-1 pb-2">

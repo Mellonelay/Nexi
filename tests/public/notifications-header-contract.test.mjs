@@ -9,4 +9,7 @@ assert.match(header, /NotificationsPanel/);
 assert.match(header, /aria-controls="nexi-notifications-panel"/);
 assert.match(header, /setNotificationsOpen\(\(open\) => !open\)/);
 assert.match(panel, /id="nexi-notifications-panel"/);
-console.log('Notifications header wiring: PASS');
+assert.match(panel, /role="group"\s+aria-label="Notification categories"/);
+assert.match(panel, /aria-pressed=\{category === item\}/);
+assert.doesNotMatch(panel, /role="tab(list)?"/);
+console.log('Notifications header and category semantics: PASS');

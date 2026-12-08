@@ -146,7 +146,9 @@ test('chart controls follow the plot and Options keeps five config-driven durati
 test('wallet totals, action locks and shared sheets preserve source safety boundaries', () => {
   const wallet = read('dashboard/wallet/page.tsx');
   assert.match(wallet, /const balancesAvailable = state === 'LIVE' && valuation\.state === 'LIVE'/);
-  assert.match(wallet, /const total = balancesAvailable \? valuation\.total : '—'/);
+  assert.match(wallet, /const total = balancesAvailable \? \(concealed \? '\u2022{6}' : valuation\.total\) : '—'/);
+  assert.match(wallet, /const available = balancesAvailable \? \(concealed \? '\u2022{6}' : valuation\.available\) : '—'/);
+  assert.match(wallet, /const locked = balancesAvailable \? \(concealed \? '\u2022{6}' : valuation\.locked\) : '—'/);
   assert.match(wallet, /payload: state !== 'LIVE' \? null/);
   assert.doesNotMatch(wallet, /freshnessNotice|showing the last available/);
   assert.match(wallet, /actionsEnabled = authenticated && state === 'LIVE'/);
@@ -164,6 +166,23 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   assert.match(read('dashboard/spot/SpotPageClient.tsx'), /socket.on\('disconnect', handleConnectionLoss\)/);
   assert.match(read('dashboard/spot/SpotPageClient.tsx'), /socket.off\('disconnect', handleConnectionLoss\)/);
   assert.match(read('components/BottomNav.tsx'), /grid-cols-5/);
+  const chooser = read('components/WalletConnectControl.tsx');
+  assert.match(chooser, /nexi-wallet-chooser fixed flex flex-col/);
+  assert.match(chooser, /min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain/);
+  assert.ok(chooser.includes('max-[359px]:w-11'));
+  assert.ok(chooser.includes('max-[359px]:sr-only'));
+  const header = read('components/AppHeader.tsx');
+  assert.ok(header.includes('relative z-40 flex h-auto min-h-14 w-full max-w-full min-w-0 flex-nowrap'));
+  assert.ok(header.includes('ml-auto flex max-w-full min-w-0 flex-nowrap items-center'));
+  const convert = read('dashboard/wallet/components/ConvertModal.tsx');
+  assert.match(wallet, /ConvertModal.*concealed=\{walletAmountsHidden\}/);
+  assert.match(convert, /concealed \? <span aria-label="Amount hidden by privacy mode">/);
+  assert.match(convert, /Selected-account balance is hidden by privacy mode/);
+  assert.match(convert, /const scopeSufficient = scopeReady && decimalAmountWithinBalance\(amount\.trim\(\), selectedAvailable\)/);
+  assert.match(convert, /setFeedback\(message\)/);
+  assert.doesNotMatch(convert, /setFeedback\(message\);\s*toast\.error\(message\)/);
+  assert.match(convert, /toast\.success\('Conversion completed\.'/);
+  assert.match(convert, /Conversion outcome is unknown\. Recheck Wallet activity/);
 });
 
 
@@ -238,7 +257,7 @@ test('Options funding journey preserves intent and preselects the safe wallet tr
   const transfer = read('dashboard/wallet/components/TransferModal.tsx');
   assert.match(binary, /from: 'options', symbol: normalizedPair, stake: amount, duration: String\(duration\), side: direction/);
   assert.match(binary, /searchParams\.get\('stake'\)/);
-  assert.match(binary, /\}, \[normalizedPair, searchParams\]\);/, 'Funding return updates the Options ticket when the query changes but the pair stays the same');
+  assert.match(binary, /\}, \[normalizedPair, searchParams, selectTab\]\);/, 'Funding return updates the Options ticket when the query changes but the pair stays the same');
   assert.match(binary, /setDuration\(requestedDuration\)/, 'Funding return restores the requested duration before configuration validation');
   assert.match(binary, /optionWalletBalance\.state === 'MISSING_ACCOUNT'\s*\|\| optionWalletBalance\.state === 'ZERO'/);
   assert.match(binary, /if \(account\.accountExists !== true\) return \{ state: 'MISSING_ACCOUNT' \}/);
@@ -272,7 +291,7 @@ test('Settings uses client navigation for internal support links and determinist
 
 test('Options navigation never clears principal-scoped positions without reloading them', () => {
   const source = read('dashboard/binary/BinaryPageClient.tsx');
-  const routeEffect = source.split('chartPairRef.current = normalizedPair;', 2)[1].split('}, [normalizedPair, searchParams]);', 1)[0];
+  const routeEffect = source.split('chartPairRef.current = normalizedPair;', 2)[1].split('}, [normalizedPair, searchParams, selectTab]);', 1)[0];
   assert.doesNotMatch(routeEffect, /setActivePositions\(\[\]\)/);
   assert.doesNotMatch(routeEffect, /setHistory\(\[\]\)/);
   assert.match(source, /if \(previousUserId\.current !== next \|\| previousGeneration\.current !== generation\)/);
@@ -294,4 +313,101 @@ test('trading route shells and failure boundaries preserve native App Router str
     assert.match(read('dashboard/' + route + '/' + client + '.tsx'), /use client/);
   }
   assert.match(read('components/TradingWorkspaceError.tsx'), /verify its status before submitting another/);
+});
+
+
+
+test('Options uses linked keyboard tabs and retains the mounted Trade panel', () => {
+  const source = read('dashboard/binary/BinaryPageClient.tsx');
+  assert.ok(source.includes("const BINARY_TABS: readonly BinaryTab[] = ['TRADE', 'ACTIVE', 'HISTORY']"));
+  assert.ok(source.includes('role="tablist" aria-label="Options views"'));
+  assert.equal((source.match(/role="tab"/g) ?? []).length, 1);
+  assert.equal((source.match(/role="tabpanel"/g) ?? []).length, 3);
+  assert.ok(source.includes('id={"options-tab-" + panel}'));
+  assert.ok(source.includes('aria-controls={"options-panel-" + panel}'));
+  for (const name of ['trade', 'active', 'history']) {
+    assert.ok(source.includes('id="options-panel-' + name + '"'));
+    assert.ok(source.includes('aria-labelledby="options-tab-' + name + '"'));
+  }
+  assert.ok(source.includes('tabIndex={tab === value ? 0 : -1}'));
+  for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) assert.ok(source.includes("event.key === '" + key + "'"));
+  assert.ok(source.includes('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]'));
+  assert.ok(source.includes('const selectTab = useCallback'));
+  assert.ok(source.includes('optionPanelRefs.current[current]?.contains(document.activeElement)'));
+  assert.ok(source.includes("hidden={tab !== 'TRADE'}"));
+  assert.ok(source.includes('<RealtimeTradingChart symbol={normalizedPair} type="binary"'));
+});
+
+test('Stitch component refinements preserve NEXI data and lifecycle owners', () => {
+  const spot = read('dashboard/spot/SpotPageClient.tsx');
+  assert.ok(spot.includes("activeSurface === value ? 'border border-[#6D41FF] bg-[#6D41FF] text-white"));
+  assert.ok(spot.includes("orderType === value ? 'border border-[#6D41FF] bg-[#6D41FF]/15 text-white"));
+  assert.ok(spot.includes("const fillProgress = statusCode === 'PARTIALLY_FILLED'"));
+  assert.ok(spot.includes('role="progressbar" aria-label={`${pair} partial fill`}'));
+  assert.ok(spot.includes('formatMarketDecimal(filled)} / {formatMarketDecimal(String(orderTotal))}'));
+  assert.ok(spot.includes('Held for order'));
+  assert.ok(spot.includes('Isolated collateral'));
+  assert.ok(spot.includes('Borrowed liability'));
+  assert.ok(spot.includes('Accrued interest'));
+
+  const wallet = read('dashboard/wallet/page.tsx');
+  assert.ok(wallet.includes('const balancesAvailable = state === \'LIVE\' && valuation.state === \'LIVE\''));
+  assert.ok(wallet.includes('>{total}{balancesAvailable && <span'));
+  assert.ok(wallet.includes('>{available}{balancesAvailable && <span'));
+  assert.ok(wallet.includes('>{locked}{balancesAvailable && <span'));
+  assert.ok(wallet.includes("category === item ? 'border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_12px_rgba(109,65,255,.18)]'"));
+  assert.ok(wallet.includes("hideZero ? 'border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_12px_rgba(109,65,255,.18)]'"));
+
+  const options = read('dashboard/binary/BinaryPageClient.tsx');
+  assert.ok(options.includes('binaryPositionLabel(position, now)'));
+  assert.ok(options.includes("tab === value ? 'border-b-2 border-[#6D41FF] text-white' : 'text-[#C3BBD0]'"));
+  assert.ok(options.includes('remaining === 0 ? "border-amber-300/25'));
+  assert.ok(options.includes("duration === option.seconds ? 'border-[#6D41FF] bg-[linear-gradient(145deg,rgba(109,65,255,.30),rgba(26,16,36,.92))]"));
+  assert.ok(options.includes('Expiry reached; result pending'));
+  assert.ok(options.includes('Result pending'));
+  assert.ok(options.includes('position.status === \'WIN\''));
+  assert.ok(options.includes('position.status === \'LOSS\''));
+
+  const settings = read('dashboard/settings/page.tsx');
+  assert.ok(settings.includes('role="group" aria-label="Language"'));
+  assert.ok(settings.includes('aria-pressed={locale===item.code}'));
+  assert.ok(settings.includes('aria-pressed={preferences.theme===\'dark\'}'));
+  assert.ok(settings.includes('aria-pressed={preferences.theme===\'system\'}'));
+
+  const notifications = read('components/NotificationsPanel.tsx');
+  assert.ok(notifications.includes('role="group"'));
+  assert.ok(notifications.includes('aria-pressed={category === item}'));
+  assert.ok(notifications.includes('focus-visible:outline-[#B996FF]'));
+  assert.doesNotMatch(notifications, /role="tablist"/);
+});
+
+
+test('Options exposes an inline live status card from real Active position state', () => {
+  const source = read('dashboard/binary/BinaryPageClient.tsx');
+  assert.ok(source.includes("tab === 'TRADE' || tab === 'ACTIVE'"));
+  assert.ok(source.includes('<OptionsLiveStatusTradingCard position={inlineLivePosition} statusLabel='));
+  assert.ok(source.indexOf('<OptionsLiveStatusTradingCard') > source.indexOf('<RealtimeTradingChart'));
+  assert.ok(source.includes('INTERRUPTIBLE_BINARY_STATES.has(liveStatusPositionCandidate.status)'));
+  const card = read('dashboard/binary/components/OptionsLiveStatusTradingCard.tsx');
+  assert.ok(source.includes('countdown={<PositionCountdown position={inlineLivePosition} now={now} />}'));
+  assert.ok(card.includes('aria-label="Options live status"'));
+  assert.ok(card.includes('statusLabel'));
+  assert.ok(card.includes('Settlement" value="Not settled"'));
+  assert.ok(card.includes('<details'));
+});
+
+test('Wallet privacy masks all scopes and recovery opens an existing original-operation flow', () => {
+  const wallet = read('dashboard/wallet/page.tsx');
+  assert.ok(wallet.includes('aria-pressed={concealed}'));
+  assert.ok(wallet.includes("concealed && exact !== '—' ? '••••••'"));
+  assert.ok(wallet.includes('concealed={walletAmountsHidden}'));
+  assert.ok(wallet.includes('readPendingEconomicIntent(intentKind, principal)'));
+  const recovery = read('dashboard/wallet/components/WalletRecoveryCard.tsx');
+  assert.ok(recovery.includes('Check an earlier operation'));
+  assert.ok(recovery.includes('No new operation is sent from this card.'));
+  assert.ok(recovery.includes('onClick={() => onSelect(action)}'));
+  assert.ok(wallet.includes('WalletRecoveryCard actions={pendingWalletRecoveries}'));
+  const transfer = read('dashboard/wallet/components/TransferModal.tsx');
+  assert.ok(transfer.includes('Amount hidden by privacy mode'));
+  assert.ok(wallet.includes('binaryStandardAvailableByAsset={binaryStandardAvailableByAsset} concealed={walletAmountsHidden}'));
 });
