@@ -127,3 +127,15 @@ R07 is deferred; DEV graph is revision-bound; P7 is closed unless a concrete new
 - [x] Replace separate order and full trade reads with one user-scoped order/fill SQL snapshot for open and history views.
 - [x] Reconcile persisted filled quantity against the joined fills before returning a fee; keep missing/mismatched records unavailable and confirmed zero semantics.
 - [x] Focused Spot service regression passed 13/13 on the integrated candidate; Public Spot contract regression passed 9/9 after updating the stale assertion; final git diff --check passed. No build or browser run.
+
+## Adaptive source closure and production preflight — 2026-12-09
+
+- [x] Recover canonical checkout and GitHub main; preserve chart, Stitch, Options and Spot implementation.
+- [x] Fix two CI-confirmed Public test defects only: v5 attribution assertion and incomplete Binary principal-change fixture.
+- [x] Focused Public regressions 7/7, full CI-equivalent Public regression 220/220, diff check pass; Fallow results classified in evidence.
+- [x] Run task-specific VM Python orchestration, Graphify/Knowledge/Fallow/GitHub queries, read-only preflight and Observer readback; see tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_20261209.md.
+- [x] Reuse active DEV Watch graph at ec68308; 7,903 nodes / 22,383 edges / 241 communities; LIVE untouched.
+- [x] Confirm active services, promoted SQLite/Valkey and 4 Dec artifact read-only.
+- [ ] Commit and publish reviewed candidate; require hosted Source CI on exact SHA.
+- [ ] Resolve complete rollback set, public dependency-store sizing, production Admin provisioning, traffic hold and approved maintenance window.
+- [ ] Keep phone/wallet acceptance and product criteria open. No build, deployment, role mutation, migration, wallet signing or financial action in this phase.

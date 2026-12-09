@@ -1,0 +1,432 @@
+{
+  "run_id": "source-closure-1796816486",
+  "scope": "NEXI public CI repair and read-only release preflight",
+  "lanes": {
+    "release_discovery": {
+      "admin_release_docs": [],
+      "acceptance": {
+        "path": "docs/quality/NEXI_PRODUCT_ACCEPTANCE.md",
+        "sha256": "4696d752baee3dc809eb477a616f1570f3919734fec7175e95c745d6b72f4383",
+        "hits": [
+          {
+            "line": 7,
+            "text": "**Current release status:** 136 NOT_TESTED for authenticated product acceptance. [Staging release 602912c](../../tasks/evidence/NEXI_STAGING_RELEASE_20261204.md) is built and active, migration 0022 is verified, source CI is green, and the P"
+          },
+          {
+            "line": 9,
+            "text": "- **Start with Admin Binary → Public Options → natural settlement** once authorized. Use J09 and OPT-01–06; isolated research is separate from genuine funding and provider behavior."
+          },
+          {
+            "line": 10,
+            "text": "- **Active later requirements:** dynamic Options and immutable accepted terms; explicit Funding/Spot Convert with approved Wallet crypto and USDT; maturity-only Mining; two persisted Admin roles with protected Deposit Wallet Settings. Exact"
+          },
+          {
+            "line": 17,
+            "text": "**Execution order once separately authorized:** Before touching the product, pin the coordinated Backend/Public/Admin artifacts and confirm the authorized identities, device, network and funding. Start with the original **Admin Binary → Pub"
+          },
+          {
+            "line": 25,
+            "text": "For every scenario: (1) capture before-state and intent; (2) perform authentic UI action; (3) observe the displayed feedback; (4) correlate the exact receipt/role/asset/account/status on Public and Admin; (5) refresh/reconnect; (6) document"
+          },
+          {
+            "line": 27,
+            "text": "**Status standard:** PASS only for demonstrated same-release expected UI outcome plus needed durable financial proof. FAIL only when an actually attempted required behavior contradicts expectation. BLOCKED(reason) means genuine missing acce"
+          },
+          {
+            "line": 31,
+            "text": "These are source dispositions for the current dirty checkout, not verification results. Existing acceptance criteria remain NOT_TESTED unless a later release-matched campaign records evidence. The current edit set is not built or deployed."
+          },
+          {
+            "line": 39,
+            "text": "| Admin two-role access | **Source correct; live mapping proof blocked:** unassigned identity has no effective permissions and an explicit role-assignment gate; backend guards the seven Deposit Wallet Settings mutations; view remains separa"
+          },
+          {
+            "line": 49,
+            "text": "| NEXI Work Engineering: Next.js Public and TanStack Admin | Keep browser session/UI gates in Public and server permission guards as Admin authority; preserve source ownership at existing routes/contracts. | `frontend/app/components/WalletC"
+          },
+          {
+            "line": 53,
+            "text": "| Karpathy / Ponytail | Use the smallest owner-local changes that close the complete behavior; keep screenshot values illustrative and use one guarded integration writer. | Current Public, Backend, Admin and Atlas source owners; acceptance "
+          },
+          {
+            "line": 57,
+            "text": "Every item in the attached audit scope has a source disposition. This table reuses its scope; it is not a second acceptance tracker. All product outcomes remain NOT_TESTED until the later authorized, release-matched verification."
+          },
+          {
+            "line": 82,
+            "text": "| U22 Route coverage / visual regression / release proof | Source work integrated; build/release proof deferred | Changed public/admin/backend/docs owners are identified; this dirty source tree remains distinct from the deployed artifact. |"
+          },
+          {
+            "line": 85,
+            "text": "**Owner prerequisite for the blocked live Admin mapping:** provide or authorize the current audited provisioning procedure that resolves exact identities, records before/after role assignment and revokes affected sessions. Do not use the st"
+          },
+          {
+            "line": 94,
+            "text": "**W5:** authorized desktop Admin browser and desktop wallet regression."
+          },
+          {
+            "line": 96,
+            "text": "Viewport coverage: 320x480, 320x568, 360x640, 390x844, 412x932, 430x932, 440x956 CSS px; small-height, landscape, text zoom and tablet as relevant. Admin: about 979x715 and 1365x723. Real DApp-browser chrome can reduce visual viewport even "
+          },
+          {
+            "line": 107,
+            "text": "- The NEXI VM has previously used Chrome DevTools MCP and a persistent Chrome profile for authorized wallet acceptance; those historical tabs/profile IDs are **not live-session authority**. Discover and reuse existing signed-in Public/Admin"
+          },
+          {
+            "line": 110,
+            "text": "- Attach release, account, viewport, capability and screenshot provenance to every observation. If real phone access is missing, mark REAL_DAPP_BROWSER_NOT_TESTED, keep independent desktop/UI journeys moving."
+          },
+          {
+            "line": 114,
+            "text": "Use one designated owner-authorized test customer/wallet on chain 1, an already permitted Admin identity, and only bounded specific test-amount operations. Real Admin adjustments, Options/Spot/Margin trades, Mining subscriptions, Loan appro"
+          },
+          {
+            "line": 124,
+            "text": "**Supporting behavior:** [D01](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d01-wallet-authentication-and-onboarding). Select an injected provider on chain 1, review the address and sign the server challenge once. Compare /auth/me and Wa"
+          },
+          {
+            "line": 132,
+            "text": "| NEXI-01-01 | P0 | One successful SIWE sign-in establishes or retrieves the correct NEXI user | NOT_TESTED | NOT_TESTED |"
+          }
+        ]
+      }
+    },
+    "github": {
+      "main": {
+        "name": "GitHub main SHA",
+        "argv": [
+          "gh",
+          "api",
+          "repos/Mellonelay/Nexi/commits/main",
+          "--jq",
+          ".sha"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 1.776,
+        "output": "4ff564bc8f37a807defef9f259669f039b0b9102\n"
+      },
+      "runs": {
+        "name": "Hosted required workflow status",
+        "argv": [
+          "gh",
+          "run",
+          "list",
+          "--limit",
+          "15",
+          "--json",
+          "databaseId,workflowName,headSha,event,status,conclusion,createdAt,url,displayTitle"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 2.166,
+        "output": "[{\"conclusion\":\"success\",\"createdAt\":\"2026-12-09T09:56:30Z\",\"databaseId\":48275940296,\"displayTitle\":\"chore(deps): bump glob from 13.0.6 to 13.0.7 in /Admin\",\"event\":\"pull_request\",\"headSha\":\"57b8abd91fbfe0facfef9efda86d4ed4e7a3f8e8\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/48275940296\",\"workflowName\":\"React Doctor\"},{\"conclusion\":\"success\",\"createdAt\":\"2026-12-09T09:56:30Z\",\"databaseId\":48275940269,\"displayTitle\":\"chore(deps): bump glob from 13.0.6 to 13.0.7 in /Admin\",\"event\":\"pull_request\",\"headSha\":\"57b8abd91fbfe0facfef9efda86d4ed4e7a3f8e8\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/48275940269\",\"workflowName\":\"NEXI CodeQL\"},{\"conclusion\":\"failure\",\"createdAt\":\"2026-12-09T09:56:30Z\",\"databaseId\":48275940148,\"displayTitle\":\"chore(deps): bump glob from 13.0.6 to 13.0.7 in /Admin\",\"event\":\"pull_request\",\"headSha\":\"57b8abd91fbfe0facfef9efda86d4ed4e7a3f8e8\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/48275940148\",\"workflowName\":\"NEXI VPS Source CI\"},{\"conclusion\":\"failure\",\"createdAt\":\"2026-12-09T09:55:20Z\",\"databaseId\":48275742968,\"displayTitle\":\"npm_and_yarn in /backend for minimatch - Update #1772993648\",\"event\":\"dynamic\",\"headSha\":\"4ff564bc8f37a807defef9f259669f039b0b9102\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/48275742968\",\"workflowName\":\"Dependabot Updates\"},{\"conclusion\":\"success\",\"createdAt\":\"2026-12-09T09:55:20Z\",\"databaseId\":48275740360,\"displayTitle\":\"npm_and_yarn in /Admin for glob - Update #1772993607\",\"event\":\"dynamic\",\"headSha\":\"4ff564bc8f37a807defef9f259669f039b0b9102\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/48275740360\",\"workflowName\":\"Dependabot Updates\"},{\"conclusion\":\"failure\",\"createdAt\":\"2026-12-09T09:55:07Z\",\"databaseId\":48275702464,\"displayTitle\":\"docs: reconcile current state and Graphify workflow\",\"event\":\"push\",\"headSha\":\"4ff564bc8f37a807defef9f259669f039b0b9102\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/48275702464\",\"workflowName\":\"NEXI VPS Source CI\"},{\"conclusion\":\"success\",\"createdAt\":\"2026-12-09T09:55:07Z\",\"databaseId\":48275702434,\"displayTitle\":\"docs: reconcile current state and Graphify workflow\",\"event\":\"push\",\"headSha\":\"4ff564bc8f37a807defef9f259669f039b0b9102\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/48275702434\",\"workflowName\":\"React Doctor\"},{\"conclusion\":\"success\",\"createdAt\":\"2026-12-09T09:55:07Z\",\"databaseId\":48275702379,\"displayTitle\":\"docs: reconcile current state and Graphify workflow\",\"event\":\"push\",\"headSha\":\"4ff564bc8f37a807defef9f259669f039b0b9102\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/48275702379\",\"workflowName\":\"NEXI CodeQL\"},{\"conclusion\":\"success\",\"createdAt\":\"2026-12-07T15:07:34Z\",\"databaseId\":47850156723,\"displayTitle\":\"docs: reconcile DEV graph and source gate handoff\",\"event\":\"push\",\"headSha\":\"2d2ab0f01e4d9ee8ed4a35ea5467a1ae96d22e46\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/47850156723\",\"workflowName\":\"NEXI CodeQL\"},{\"conclusion\":\"success\",\"createdAt\":\"2026-12-07T15:07:33Z\",\"databaseId\":47850156427,\"displayTitle\":\"docs: reconcile DEV graph and source gate handoff\",\"event\":\"push\",\"headSha\":\"2d2ab0f01e4d9ee8ed4a35ea5467a1ae96d22e46\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/47850156427\",\"workflowName\":\"NEXI VPS Source CI\"},{\"conclusion\":\"success\",\"createdAt\":\"2026-12-07T15:07:33Z\",\"databaseId\":47850156394,\"displayTitle\":\"docs: reconcile DEV graph and source gate handoff\",\"event\":\"push\",\"headSha\":\"2d2ab0f01e4d9ee8ed4a35ea5467a1ae96d22e46\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/47850156394\",\"workflowName\":\"React Doctor\"},{\"conclusion\":\"success\",\"createdAt\":\"2026-12-07T14:52:36Z\",\"databaseId\":47847113400,\"displayTitle\":\"docs: reconcile NEXI source gate checkpoint\",\"event\":\"push\",\"headSha\":\"53401cb394b13f052b3b0e49cab6429640082770\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/47847113400\",\"workflowName\":\"NEXI CodeQL\"},{\"conclusion\":\"failure\",\"createdAt\":\"2026-12-07T14:52:36Z\",\"databaseId\":47847113077,\"displayTitle\":\"docs: reconcile NEXI source gate checkpoint\",\"event\":\"push\",\"headSha\":\"53401cb394b13f052b3b0e49cab6429640082770\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/47847113077\",\"workflowName\":\"NEXI VPS Source CI\"},{\"conclusion\":\"success\",\"createdAt\":\"2026-12-07T11:35:45Z\",\"databaseId\":47811661177,\"displayTitle\":\"Reconcile Wallet activity, mobile layout and source handoff\",\"event\":\"push\",\"headSha\":\"dc6b0a2b7586d89b3c9586619dcb97d8b0299c1b\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/47811661177\",\"workflowName\":\"NEXI CodeQL\"},{\"conclusion\":\"failure\",\"createdAt\":\"2026-12-07T11:35:45Z\",\"databaseId\":47811661159,\"displayTitle\":\"Reconcile Wallet activity, mobile layout and source handoff\",\"event\":\"push\",\"headSha\":\"dc6b0a2b7586d89b3c9586619dcb97d8b0299c1b\",\"status\":\"completed\",\"url\":\"https://github.com/Mellonelay/Nexi/actions/runs/47811661159\",\"workflowName\":\"NEXI VPS Source CI\"}]\n"
+      }
+    },
+    "knowledge": {
+      "result": {
+        "name": "Knowledge MCP search_knowledge",
+        "argv": [
+          "/usr/local/bin/nexi-mcpc",
+          "@nexi-knowledge",
+          "tools-call",
+          "search_knowledge",
+          "{\"question\": \"NEXI public chart attribution must be preserved in Lightweight Charts v5; tests must match upstream attribution requirements. Options wallet principal changes clear principal-scoped state and accepted-terms readback attempts.\", \"limit\": 4}",
+          "--json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 14.745,
+        "output": "{\n  \"content\": [\n    {\n      \"type\": \"text\",\n      \"text\": \"{\\\"question\\\": \\\"NEXI public chart attribution must be preserved in Lightweight Charts v5; tests must match upstream attribution requirements. Options wallet principal changes clear principal-scoped state and accepted-terms readback attempts.\\\", \\\"domain\\\": null, \\\"hits\\\": [{\\\"id\\\": \\\"passage::4d748e21013781d2dbfdb4ca\\\", \\\"source_file\\\": \\\"v4.0/10_PUBLIC_UI/05_CURRENT_SOURCE_AND_PROOF_FRONTIER_20261110.md\\\", \\\"domain\\\": \\\"10_PUBLIC_UI\\\", \\\"title\\\": \\\"NEXI Public Wallet UI — Current Source Reconciliation and Remaining Proof\\\", \\\"source_line\\\": 26, \\\"end_line\\\": 35, \\\"section\\\": \\\"legacy slice / 2. Matters still worth source examination (not automatically bugs)\\\", \\\"source_revision\\\": \\\"209ff203189d95dafae198f899e2dcf271d3d76c2d344745d23e5c23fe2c06c0\\\", \\\"excerpt\\\": \\\"- No v5 chart API adoption. Live `frontend/package.json` records Lightweight Charts `^4.1.0`; current API documentation must use v4.1 or a verified resolved lockfile version.\\\\n\\\\n## 3. Domain-stage acceptance matrix\\\\n\\\\n| Component / domain | Source proof | Required subsequent proof (only AFTER owner-authorized source closure) |\\\\n|---|---|---|\\\\n| Shared Metric + Wallet Summary | Revised JSX source present | 320/360/390/412/430, short-height, 200% text, 0, 5,000, 51,700, 1,000,000.12345678, extended decimals, actual account state |\\\\n| Wallet asset list and category search | Responsive row structure plus controls present | Correct categories, held vs market-only vs deposit-enabled, native precision and zero/unavailable/unpriced distinctions |\\\\n| Five-destination shell | Current `frontend/DESIGN.md` accepted | Real safe-area/dock clearance, keyboard focus, dialogs on small heights |\\\\n| Trading chart |\\\", \\\"score\\\": 0.042344, \\\"cosine\\\": 0.8224, \\\"lexical_rank\\\": 1, \\\"source_class\\\": \\\"hybrid\\\", \\\"evidence\\\": \\\"canonical_source_passage\\\"}, {\\\"id\\\": \\\"passage::3b858be57a1b029c6d0f63f9\\\", \\\"source_file\\\": \\\"v4.0/01_CHECKLIST_TRACEABILITY.md\\\", \\\"domain\\\": \\\"00_ROOT\\\", \\\"title\\\": \\\"01 — Full checklist traceability\\\", \\\"source_line\\\": 1, \\\"end_line\\\": 16, \\\"section\\\": \\\"legacy slice / 01 — Full checklist traceability\\\", \\\"source_revision\\\": \\\"be5b0a684c15bec9874c452db84fb329ada57c73ef937ba7e647d7cfd7a4f663\\\", \\\"excerpt\\\": \\\"# 01 — Full checklist traceability\\\\n\\\\n**113 acceptance requirements / 15 domains; all statuses are initial requirements, not newly executed acceptance tests.**\\\\n\\\\n## 1. Wallet authentication and user onboarding (P0)\\\\n\\\\nSource owners (navigation candidates): `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts`, `backend/src/referral-vip/referral-vip.service.ts`.\\\\n\\\\nRisks: Unauthenticated or wrong-principal access; replayed/rejected signatures; duplicate user onboarding; duplicate signature for ordinary product navigation.\\\\n\\\\nAcceptance method: Prove one nonce consumption, one user identity across same-wallet re-entry, first-use default initialization, account switching and sign-out cache isolation; test browser signature only with owner permission.\\\\n\\\\n- **NEXI-01-01** [ ] One successful SIWE sign-in establishes or retrieves the correct NEXI user\\\\n- **NEXI-01-02** [ ] UUID, publ\\\", \\\"score\\\": 0.036088, \\\"cosine\\\": 0.772, \\\"lexical_rank\\\": 8, \\\"source_class\\\": \\\"hybrid\\\", \\\"evidence\\\": \\\"canonical_source_passage\\\"}, {\\\"id\\\": \\\"passage::4d9b753dd9908b7f6dae1aa7\\\", \\\"source_file\\\": \\\"v4.0/90_RESEARCH_INPUTS/NEXI_PUBLIC_MOBILE_FIRST_UI_RESEARCH_20261108.md\\\", \\\"domain\\\": \\\"90_RESEARCH_INPUTS\\\", \\\"title\\\": \\\"NEXI Public — Mobile-first UI Engineering Research and Read-only Source Audit\\\", \\\"source_line\\\": 50, \\\"end_line\\\": 55, \\\"section\\\": \\\"legacy slice / P1 — Unsupported/wallet-held/tradable statuses conflated\\\", \\\"source_revision\\\": \\\"df960eccf4209961e7ba14a1d56acb551a4249f589acd1ec354820fe2a5c4051\\\", \\\"excerpt\\\": \\\"- **Correction contract:** separate catalog visibility, deposit support, actual held balance and scope ledger existence. Display zero balance where backend supports a genuine zero state, and unavailability where custody is not supported. For stocks/FX/metals, market quote availability must not be misrepresented as custodial wallet ownership. Actual asset count and deposit-network availability remain backend-owned.\\\\n\\\\n### P2 — Category selector and six scope tabs need bounded responsive organization\\\\n\\\\n- `frontend/app/dashboard/wallet/page.tsx:293–294` already contains a native select with All/Crypto/Stocks/Metals/Forex; it is **not absent**. This is a usability/placement/readback issue, not necessarily a missing implementation.\\\\n- `:284–285` has a six-button horizontal tab rail with overflow-x-auto: **appropriate bounded scrolling** if selected tab stays visible, labels aren't cut off, and th\\\", \\\"score\\\": 0.033261, \\\"cosine\\\": 0.7819, \\\"lexical_rank\\\": 30, \\\"source_class\\\": \\\"hybrid\\\", \\\"evidence\\\": \\\"canonical_source_passage\\\"}, {\\\"id\\\": \\\"passage::5989e69f4f55e09ecadbe22d\\\", \\\"source_file\\\": \\\"v4.0/09_PUBLIC_UI_CROSS_SURFACE_INTEGRATION_20261108.md\\\", \\\"domain\\\": \\\"00_ROOT\\\", \\\"title\\\": \\\"NEXI Public Mobile-first UI and Frontend ↔ Backend Integration Reference\\\", \\\"source_line\\\": 34, \\\"end_line\\\": 36, \\\"section\\\": \\\"legacy slice / Component contracts: adopt, adapt, and prove\\\", \\\"source_revision\\\": \\\"75ec32cd77d59507dc65b5720a8efb9253ec6ec49c02b08cef5c9f59de010eb8\\\", \\\"excerpt\\\": \\\"| Chart/order book | Responsive chart container with resize lifecycle; phone chart and ticket stack. Use current lightweight-charts v4 API as source currently records ^4.1; do not paste v5 constructors blindly. Keep critical prices/depth legible. | Resize/rotate/tab change, no-data/live/stale states, actual timeframes and source-backed feed status. |\\\\n| Order ticket/status | Validate and review actual order values. Render truthful pending/accepted/rejected/partial/filled/cancelled states. Do not turn an infrastructure/settlement failure into a user loss or success. | Check UI against API/order/ledger/history readback; avoid duplicate submissions and reconcile uncertain responses before retry. |\\\\n| Options countdown/settlement | Countdown derives from authoritative expiry and synchronized server time. At zero show SETTLING while result is unknown; show SETTLED only on canonical outcome. A t\\\", \\\"score\\\": 0.033156, \\\"cosine\\\": 0.7473, \\\"lexical_rank\\\": 2, \\\"source_class\\\": \\\"hybrid\\\", \\\"evidence\\\": \\\"canonical_source_passage\\\"}], \\\"retrieval_mode\\\": \\\"hybrid_local_offline\\\", \\\"matched_passages\\\": 211, \\\"coverage\\\": \\\"matching_source_passages_found\\\", \\\"search_scope\\\": \\\"all eligible active sources\\\", \\\"method\\\": \\\"active-only BM25 and compact dense RRF; upstream competes directly\\\", \\\"index_digest\\\": \\\"714e873f18eb2d8efade55ec4bbfb243c53146f4e083932ed2792e1ee59e9b7c\\\", \\\"warning\\\": \\\"Reference relevance is not runtime proof.\\\", \\\"semantic_candidates\\\": [{\\\"id\\\": \\\"semantic::6d62f6439b8f8f85::wallet_connection_auth_journey\\\", \\\"label\\\": \\\"Wallet connection → auth → balance scope → Spot ticket → order review → placed/readback → chart/positions → activity\\\", \\\"source_document_id\\\": \\\"doc::40_PRODUCT_CORRECTNESS/05_WEB3_MOBILE_PRODUCT_UX_20261119.md\\\", \\\"source_file\\\": \\\"v4.0/40_PRODUCT_CORRECTNESS/05_WEB3_MOBILE_PRODUCT_UX_20261119.md\\\", \\\"matched_terms\\\": [\\\"chart\\\", \\\"readback\\\", \\\"wallet\\\"], \\\"provenance\\\": \\\"LLM_INFERRED\\\", \\\"note\\\": \\\"Concept candidate; verify original source with get_evidence\\\"}, {\\\"id\\\": \\\"semantic::0b04b4e8fb0aa91d::lightweight_charts_library\\\", \\\"label\\\": \\\"Lightweight Charts\\\", \\\"source_document_id\\\": \\\"doc::10_PUBLIC_UI/05_CURRENT_SOURCE_AND_PROOF_FRONTIER_20261110.md\\\", \\\"source_file\\\": \\\"v4.0/10_PUBLIC_UI/05_CURRENT_SOURCE_AND_PROOF_FRONTIER_20261110.md\\\", \\\"matched_terms\\\": [\\\"charts\\\", \\\"lightweight\\\"], \\\"provenance\\\": \\\"LLM_INFERRED\\\", \\\"note\\\": \\\"Concept candidate; verify original source with get_evidence\\\"}, {\\\"id\\\": \\\"semantic::210dacbbe09e041d::03_frameworks_and_official_references_ref_045_tradingview_lightweight_charts_4_2_reference\\\", \\\"label\\\": \\\"TradingView Lightweight Charts 4.2 reference\\\", \\\"source_document_id\\\": \\\"doc::03_FRAMEWORKS_AND_OFFICIAL_REFERENCES.md\\\", \\\"source_file\\\": \\\"v4.0/03_FRAMEWORKS_AND_OFFICIAL_REFERENCES.md\\\", \\\"matched_terms\\\": [\\\"charts\\\", \\\"lightweight\\\"], \\\"provenance\\\": \\\"LLM_INFERRED\\\", \\\"note\\\": \\\"Concept candidate; verify original source with get_evidence\\\"}, {\\\"id\\\": \\\"semantic::210dacbbe09e041d::03_frameworks_and_official_references_ref_066_tradingview_lightweight_charts_ichartapi\\\", \\\"label\\\": \\\"TradingView Lightweight Charts IChartApi\\\", \\\"source_document_id\\\": \\\"doc::03_FRAMEWORKS_AND_OFFICIAL_REFERENCES.md\\\", \\\"source_file\\\": \\\"v4.0/03_FRAMEWORKS_AND_OFFICIAL_REFERENCES.md\\\", \\\"matched_terms\\\": [\\\"charts\\\", \\\"lightweight\\\"], \\\"provenance\\\": \\\"LLM_INFERRED\\\", \\\"note\\\": \\\"Concept candidate; verify original source with get_evidence\\\"}, {\\\"id\\\": \\\"semantic::4fd99673559158fd::90_research_inputs_nexi_public_proven_exchange_ui_component_standard_20261108_tradingview_lightweight_charts\\\", \\\"label\\\": \\\"TradingView Lightweight Charts\\\", \\\"source_document_id\\\": \\\"doc::90_RESEARCH_INPUTS/NEXI_PUBLIC_PROVEN_EXCHANGE_UI_COMPONENT_STANDARD_20261108.md\\\", \\\"source_file\\\": \\\"v4.0/90_RESEARCH_INPUTS/NEXI_PUBLIC_PROVEN_EXCHANGE_UI_COMPONENT_STANDARD_20261108.md\\\", \\\"matched_terms\\\": [\\\"charts\\\", \\\"lightweight\\\"], \\\"provenance\\\": \\\"LLM_INFERRED\\\", \\\"note\\\": \\\"Concept candidate; verify original source with get_evidence\\\"}], \\\"retrieval_status\\\": \\\"hybrid_local_offline\\\", \\\"generation\\\": \\\"20261129-intelligence-v3\\\"}\"\n    }\n  ],\n  \"isError\": false\n}\n"
+      },
+      "parsed": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"question\": \"NEXI public chart attribution must be preserved in Lightweight Charts v5; tests must match upstream attribution requirements. Options wallet principal changes clear principal-scoped state and accepted-terms readback attempts.\", \"domain\": null, \"hits\": [{\"id\": \"passage::4d748e21013781d2dbfdb4ca\", \"source_file\": \"v4.0/10_PUBLIC_UI/05_CURRENT_SOURCE_AND_PROOF_FRONTIER_20261110.md\", \"domain\": \"10_PUBLIC_UI\", \"title\": \"NEXI Public Wallet UI — Current Source Reconciliation and Remaining Proof\", \"source_line\": 26, \"end_line\": 35, \"section\": \"legacy slice / 2. Matters still worth source examination (not automatically bugs)\", \"source_revision\": \"209ff203189d95dafae198f899e2dcf271d3d76c2d344745d23e5c23fe2c06c0\", \"excerpt\": \"- No v5 chart API adoption. Live `frontend/package.json` records Lightweight Charts `^4.1.0`; current API documentation must use v4.1 or a verified resolved lockfile version.\\n\\n## 3. Domain-stage acceptance matrix\\n\\n| Component / domain | Source proof | Required subsequent proof (only AFTER owner-authorized source closure) |\\n|---|---|---|\\n| Shared Metric + Wallet Summary | Revised JSX source present | 320/360/390/412/430, short-height, 200% text, 0, 5,000, 51,700, 1,000,000.12345678, extended decimals, actual account state |\\n| Wallet asset list and category search | Responsive row structure plus controls present | Correct categories, held vs market-only vs deposit-enabled, native precision and zero/unavailable/unpriced distinctions |\\n| Five-destination shell | Current `frontend/DESIGN.md` accepted | Real safe-area/dock clearance, keyboard focus, dialogs on small heights |\\n| Trading chart |\", \"score\": 0.042344, \"cosine\": 0.8224, \"lexical_rank\": 1, \"source_class\": \"hybrid\", \"evidence\": \"canonical_source_passage\"}, {\"id\": \"passage::3b858be57a1b029c6d0f63f9\", \"source_file\": \"v4.0/01_CHECKLIST_TRACEABILITY.md\", \"domain\": \"00_ROOT\", \"title\": \"01 — Full checklist traceability\", \"source_line\": 1, \"end_line\": 16, \"section\": \"legacy slice / 01 — Full checklist traceability\", \"source_revision\": \"be5b0a684c15bec9874c452db84fb329ada57c73ef937ba7e647d7cfd7a4f663\", \"excerpt\": \"# 01 — Full checklist traceability\\n\\n**113 acceptance requirements / 15 domains; all statuses are initial requirements, not newly executed acceptance tests.**\\n\\n## 1. Wallet authentication and user onboarding (P0)\\n\\nSource owners (navigation candidates): `backend/src/auth/wallet-auth.service.ts`, `frontend/app/lib/wallet-siwe.ts`, `backend/src/referral-vip/referral-vip.service.ts`.\\n\\nRisks: Unauthenticated or wrong-principal access; replayed/rejected signatures; duplicate user onboarding; duplicate signature for ordinary product navigation.\\n\\nAcceptance method: Prove one nonce consumption, one user identity across same-wallet re-entry, first-use default initialization, account switching and sign-out cache isolation; test browser signature only with owner permission.\\n\\n- **NEXI-01-01** [ ] One successful SIWE sign-in establishes or retrieves the correct NEXI user\\n- **NEXI-01-02** [ ] UUID, publ\", \"score\": 0.036088, \"cosine\": 0.772, \"lexical_rank\": 8, \"source_class\": \"hybrid\", \"evidence\": \"canonical_source_passage\"}, {\"id\": \"passage::4d9b753dd9908b7f6dae1aa7\", \"source_file\": \"v4.0/90_RESEARCH_INPUTS/NEXI_PUBLIC_MOBILE_FIRST_UI_RESEARCH_20261108.md\", \"domain\": \"90_RESEARCH_INPUTS\", \"title\": \"NEXI Public — Mobile-first UI Engineering Research and Read-only Source Audit\", \"source_line\": 50, \"end_line\": 55, \"section\": \"legacy slice / P1 — Unsupported/wallet-held/tradable statuses conflated\", \"source_revision\": \"df960eccf4209961e7ba14a1d56acb551a4249f589acd1ec354820fe2a5c4051\", \"excerpt\": \"- **Correction contract:** separate catalog visibility, deposit support, actual held balance and scope ledger existence. Display zero balance where backend supports a genuine zero state, and unavailability where custody is not supported. For stocks/FX/metals, market quote availability must not be misrepresented as custodial wallet ownership. Actual asset count and deposit-network availability remain backend-owned.\\n\\n### P2 — Category selector and six scope tabs need bounded responsive organization\\n\\n- `frontend/app/dashboard/wallet/page.tsx:293–294` already contains a native select with All/Crypto/Stocks/Metals/Forex; it is **not absent**. This is a usability/placement/readback issue, not necessarily a missing implementation.\\n- `:284–285` has a six-button horizontal tab rail with overflow-x-auto: **appropriate bounded scrolling** if selected tab stays visible, labels aren't cut off, and th\", \"score\": 0.033261, \"cosine\": 0.7819, \"lexical_rank\": 30, \"source_class\": \"hybrid\", \"evidence\": \"canonical_source_passage\"}, {\"id\": \"passage::5989e69f4f55e09ecadbe22d\", \"source_file\": \"v4.0/09_PUBLIC_UI_CROSS_SURFACE_INTEGRATION_20261108.md\", \"domain\": \"00_ROOT\", \"title\": \"NEXI Public Mobile-first UI and Frontend ↔ Backend Integration Reference\", \"source_line\": 34, \"end_line\": 36, \"section\": \"legacy slice / Component contracts: adopt, adapt, and prove\", \"source_revision\": \"75ec32cd77d59507dc65b5720a8efb9253ec6ec49c02b08cef5c9f59de010eb8\", \"excerpt\": \"| Chart/order book | Responsive chart container with resize lifecycle; phone chart and ticket stack. Use current lightweight-charts v4 API as source currently records ^4.1; do not paste v5 constructors blindly. Keep critical prices/depth legible. | Resize/rotate/tab change, no-data/live/stale states, actual timeframes and source-backed feed status. |\\n| Order ticket/status | Validate and review actual order values. Render truthful pending/accepted/rejected/partial/filled/cancelled states. Do not turn an infrastructure/settlement failure into a user loss or success. | Check UI against API/order/ledger/history readback; avoid duplicate submissions and reconcile uncertain responses before retry. |\\n| Options countdown/settlement | Countdown derives from authoritative expiry and synchronized server time. At zero show SETTLING while result is unknown; show SETTLED only on canonical outcome. A t\", \"score\": 0.033156, \"cosine\": 0.7473, \"lexical_rank\": 2, \"source_class\": \"hybrid\", \"evidence\": \"canonical_source_passage\"}], \"retrieval_mode\": \"hybrid_local_offline\", \"matched_passages\": 211, \"coverage\": \"matching_source_passages_found\", \"search_scope\": \"all eligible active sources\", \"method\": \"active-only BM25 and compact dense RRF; upstream competes directly\", \"index_digest\": \"714e873f18eb2d8efade55ec4bbfb243c53146f4e083932ed2792e1ee59e9b7c\", \"warning\": \"Reference relevance is not runtime proof.\", \"semantic_candidates\": [{\"id\": \"semantic::6d62f6439b8f8f85::wallet_connection_auth_journey\", \"label\": \"Wallet connection → auth → balance scope → Spot ticket → order review → placed/readback → chart/positions → activity\", \"source_document_id\": \"doc::40_PRODUCT_CORRECTNESS/05_WEB3_MOBILE_PRODUCT_UX_20261119.md\", \"source_file\": \"v4.0/40_PRODUCT_CORRECTNESS/05_WEB3_MOBILE_PRODUCT_UX_20261119.md\", \"matched_terms\": [\"chart\", \"readback\", \"wallet\"], \"provenance\": \"LLM_INFERRED\", \"note\": \"Concept candidate; verify original source with get_evidence\"}, {\"id\": \"semantic::0b04b4e8fb0aa91d::lightweight_charts_library\", \"label\": \"Lightweight Charts\", \"source_document_id\": \"doc::10_PUBLIC_UI/05_CURRENT_SOURCE_AND_PROOF_FRONTIER_20261110.md\", \"source_file\": \"v4.0/10_PUBLIC_UI/05_CURRENT_SOURCE_AND_PROOF_FRONTIER_20261110.md\", \"matched_terms\": [\"charts\", \"lightweight\"], \"provenance\": \"LLM_INFERRED\", \"note\": \"Concept candidate; verify original source with get_evidence\"}, {\"id\": \"semantic::210dacbbe09e041d::03_frameworks_and_official_references_ref_045_tradingview_lightweight_charts_4_2_reference\", \"label\": \"TradingView Lightweight Charts 4.2 reference\", \"source_document_id\": \"doc::03_FRAMEWORKS_AND_OFFICIAL_REFERENCES.md\", \"source_file\": \"v4.0/03_FRAMEWORKS_AND_OFFICIAL_REFERENCES.md\", \"matched_terms\": [\"charts\", \"lightweight\"], \"provenance\": \"LLM_INFERRED\", \"note\": \"Concept candidate; verify original source with get_evidence\"}, {\"id\": \"semantic::210dacbbe09e041d::03_frameworks_and_official_references_ref_066_tradingview_lightweight_charts_ichartapi\", \"label\": \"TradingView Lightweight Charts IChartApi\", \"source_document_id\": \"doc::03_FRAMEWORKS_AND_OFFICIAL_REFERENCES.md\", \"source_file\": \"v4.0/03_FRAMEWORKS_AND_OFFICIAL_REFERENCES.md\", \"matched_terms\": [\"charts\", \"lightweight\"], \"provenance\": \"LLM_INFERRED\", \"note\": \"Concept candidate; verify original source with get_evidence\"}, {\"id\": \"semantic::4fd99673559158fd::90_research_inputs_nexi_public_proven_exchange_ui_component_standard_20261108_tradingview_lightweight_charts\", \"label\": \"TradingView Lightweight Charts\", \"source_document_id\": \"doc::90_RESEARCH_INPUTS/NEXI_PUBLIC_PROVEN_EXCHANGE_UI_COMPONENT_STANDARD_20261108.md\", \"source_file\": \"v4.0/90_RESEARCH_INPUTS/NEXI_PUBLIC_PROVEN_EXCHANGE_UI_COMPONENT_STANDARD_20261108.md\", \"matched_terms\": [\"charts\", \"lightweight\"], \"provenance\": \"LLM_INFERRED\", \"note\": \"Concept candidate; verify original source with get_evidence\"}], \"retrieval_status\": \"hybrid_local_offline\", \"generation\": \"20261129-intelligence-v3\"}"
+          }
+        ],
+        "isError": false
+      }
+    },
+    "fallow": {
+      "audit": {
+        "name": "Fallow changed-source audit",
+        "argv": [
+          "fallow",
+          "audit",
+          "--base",
+          "origin/main",
+          "--format",
+          "json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 21.641,
+        "output": "precated_exports_in_use\":0,\"unused_dependencies\":0,\"unused_enum_members\":0,\"unused_class_members\":0,\"unused_namespace_members\":0,\"unused_store_members\":0,\"unprovided_injects\":0,\"unrendered_components\":0,\"unused_component_props\":0,\"absent_component_props\":0,\"unused_component_emits\":0,\"unused_component_inputs\":0,\"unused_component_outputs\":0,\"unused_svelte_events\":0,\"unused_effect_layers\":0,\"unused_tagged_errors\":0,\"unproduced_catch_tags\":0,\"unused_server_actions\":0,\"unused_load_data_keys\":0,\"unresolved_imports\":0,\"unlisted_dependencies\":0,\"unlisted_binaries\":0,\"duplicate_exports\":0,\"duplicate_export_aliases\":0,\"type_only_dependencies\":0,\"test_only_dependencies\":0,\"dev_dependencies_in_production\":0,\"circular_dependencies\":0,\"re_export_cycles\":0,\"package_cycles\":0,\"boundary_violations\":0,\"boundary_coverage_violations\":0,\"boundary_call_violations\":0,\"policy_violations\":0,\"stale_suppressions\":0,\"unused_catalog_entries\":0,\"empty_catalog_groups\":0,\"unresolved_catalog_references\":0,\"unused_dependency_overrides\":0,\"misconfigured_dependency_overrides\":0,\"invalid_client_exports\":0,\"mixed_client_server_barrels\":0,\"misplaced_directives\":0,\"route_collisions\":0,\"dynamic_segment_name_conflicts\":0},\"unused_files\":[{\"path\":\"tests/public/design-system-conformance.test.mjs\",\"finding_id\":\"dc1:unused-file:5199a52c682c280d\",\"actions\":[{\"type\":\"delete-file\",\"auto_fixable\":false,\"description\":\"Delete this file\",\"note\":\"File deletion may remove runtime functionality not visible to static analysis\"},{\"type\":\"suppress-file\",\"auto_fixable\":false,\"description\":\"Suppress with a file-level comment at the top of the file\",\"comment\":\"// fallow-ignore-file unused-file\"}],\"introduced\":false,\"effective_severity\":\"error\"},{\"path\":\"tests/public/principal-response-race.test.mjs\",\"finding_id\":\"dc1:unused-file:3c5b3bced147fc21\",\"actions\":[{\"type\":\"delete-file\",\"auto_fixable\":false,\"description\":\"Delete this file\",\"note\":\"File deletion may remove runtime functionality not visible to static analysis\"},{\"type\":\"suppress-file\",\"auto_fixable\":false,\"description\":\"Suppress with a file-level comment at the top of the file\",\"comment\":\"// fallow-ignore-file unused-file\"}],\"introduced\":false,\"effective_severity\":\"error\"}],\"unused_exports\":[],\"unused_types\":[],\"private_type_leaks\":[],\"deprecated_exports_in_use\":[],\"unused_dependencies\":[],\"unused_dev_dependencies\":[],\"unused_optional_dependencies\":[],\"unused_enum_members\":[],\"unused_class_members\":[],\"unresolved_imports\":[],\"unlisted_dependencies\":[],\"unlisted_binaries\":[],\"duplicate_exports\":[],\"type_only_dependencies\":[],\"test_only_dependencies\":[],\"dev_dependencies_in_production\":[],\"circular_dependencies\":[],\"re_export_cycles\":[],\"package_cycles\":[],\"boundary_violations\":[],\"boundary_coverage_violations\":[],\"boundary_call_violations\":[],\"policy_violations\":[],\"stale_suppressions\":[],\"unused_catalog_entries\":[],\"empty_catalog_groups\":[],\"unresolved_catalog_references\":[],\"unused_dependency_overrides\":[],\"misconfigured_dependency_overrides\":[],\"invalid_client_exports\":[],\"mixed_client_server_barrels\":[],\"misplaced_directives\":[],\"route_collisions\":[],\"dynamic_segment_name_conflicts\":[],\"cascade_hidden\":25,\"workspace_diagnostics\":[{\"path\":\"node_modules\",\"kind\":\"node-modules-missing\",\"message\":\"'node_modules' does not exist. Package exports and conditional exports cannot be read, framework plugins that activate on an installed package stay inactive, and dependency classification degrades, so imports and dependencies can be misreported. Run npm install / pnpm install / yarn / bun install first.\",\"degrades_analysis\":true},{\"path\":\".\",\"kind\":\"rule-packs-not-configured\",\"message\":\"No rule packs are configured, so the policy detector did not run and its violation counts are zero because nothing was measured. Add `rulePacks` to the config, or set `policy-violation` to off to state that the check is not wanted.\"}]},\"duplication\":{\"clone_groups\":[],\"clone_families\":[],\"stats\":{\"total_files\":361,\"files_with_clones\":0,\"total_lines\":83611,\"duplicated_lines\":0,\"total_tokens\":515814,\"duplicated_tokens\":0,\"clone_groups\":0,\"clone_families\":0,\"clone_instances\":0,\"duplication_percentage\":0.0}},\"complexity\":{\"findings\":[],\"summary\":{\"files_analyzed\":2,\"functions_analyzed\":43,\"functions_above_threshold\":0,\"max_cyclomatic_threshold\":20,\"max_cognitive_threshold\":15,\"max_crap_threshold\":30.0,\"max_unit_size_threshold\":60,\"severity_critical_count\":0,\"severity_high_count\":0,\"severity_moderate_count\":0},\"sections\":[\"complexity\",\"vital-signs\",\"css\"],\"vital_signs\":{\"dead_file_pct\":100.0,\"dead_export_pct\":0.0,\"avg_cyclomatic\":1.2,\"critical_complexity_pct\":0.0,\"p90_cyclomatic\":2,\"cyclomatic_population\":{\"functions\":{\"count\":43,\"sum\":50,\"max\":3},\"modules\":{\"count\":0,\"sum\":0,\"max\":null},\"templates\":{\"count\":0,\"sum\":0,\"max\":null}},\"maintainability_avg\":71.9,\"maintainability_low_pct\":50.0,\"unused_dep_count\":0,\"unused_deps_per_k_files\":0.0,\"circular_dep_count\":0,\"circular_deps_per_k_files\":0.0,\"counts\":{\"total_files\":2,\"total_exports\":0,\"dead_files\":2,\"dead_exports\":0,\"total_lines\":192,\"files_scored\":2,\"total_deps\":0},\"unit_size_profile\":{\"low_risk\":95.3,\"medium_risk\":0.0,\"high_risk\":4.7,\"very_high_risk\":0.0},\"functions_over_60_loc_per_k\":0.0,\"unit_interfacing_profile\":{\"low_risk\":100.0,\"medium_risk\":0.0,\"high_risk\":0.0,\"very_high_risk\":0.0},\"p95_fan_in\":0,\"coupling_high_pct\":0.0,\"p95_render_fan_in\":10,\"render_fan_in_high_pct\":4.6,\"max_render_fan_in\":51,\"top_render_fan_in\":[{\"component\":\"StatusBadge\",\"path\":\"Admin/src/admin/components/StatusBadge.tsx\",\"render_sites\":193,\"distinct_parents\":51},{\"component\":\"Button\",\"path\":\"Admin/src/components/ui/button.tsx\",\"render_sites\":140,\"distinct_parents\":40},{\"component\":\"RouteGuard\",\"path\":\"Admin/src/admin/components/RouteGuard.tsx\",\"render_sites\":31,\"distinct_parents\":25},{\"component\":\"DataTable\",\"path\":\"Admin/src/admin/components/DataTable.tsx\",\"render_sites\":26,\"distinct_parents\":24},{\"component\":\"ProviderBadge\",\"path\":\"Admin/src/admin/components/ProviderBadge.tsx\",\"render_sites\":23,\"distinct_parents\":23},{\"component\":\"PageHeader\",\"path\":\"Admin/src/admin/components/PageHeader.tsx\",\"render_sites\":22,\"distinct_parents\":22},{\"component\":\"Panel\",\"path\":\"frontend/app/components/PagePrimitives.tsx\",\"render_sites\":35,\"distinct_parents\":21},{\"component\":\"Input\",\"path\":\"Admin/src/components/ui/input.tsx\",\"render_sites\":73,\"distinct_parents\":19},{\"component\":\"ConsequentialActionDialog\",\"path\":\"Admin/src/admin/components/ConsequentialActionDialog.tsx\",\"render_sites\":28,\"distinct_parents\":18},{\"component\":\"AuditTimeline\",\"path\":\"Admin/src/admin/components/AuditTimeline.tsx\",\"render_sites\":18,\"distinct_parents\":17},{\"component\":\"PanelHeading\",\"path\":\"frontend/app/components/PagePrimitives.tsx\",\"render_sites\":28,\"distinct_parents\":15},{\"component\":\"Label\",\"path\":\"Admin/src/components/ui/label.tsx\",\"render_sites\":28,\"distinct_parents\":14},{\"component\":\"FormDrawer\",\"path\":\"Admin/src/admin/components/FormDrawer.tsx\",\"render_sites\":14,\"distinct_parents\":13},{\"component\":\"DetailDrawer\",\"path\":\"Admin/src/admin/components/DetailDrawer.tsx\",\"render_sites\":13,\"distinct_parents\":13},{\"component\":\"DataStatePanel\",\"path\":\"frontend/app/components/PagePrimitives.tsx\",\"render_sites\":42,\"distinct_parents\":10},{\"component\":\"ModalSurface\",\"path\":\"frontend/app/components/ModalSurface.tsx\",\"render_sites\":11,\"distinct_parents\":10},{\"component\":\"LocalDateTime\",\"path\":\"frontend/app/components/LocalDateTime.tsx\",\"render_sites\":9,\"distinct_parents\":9},{\"component\":\"PageShell\",\"path\":\"frontend/app/components/PagePrimitives.tsx\",\"render_sites\":11,\"distinct_parents\":7},{\"component\":\"StatusBadge\",\"path\":\"frontend/app/components/PagePrimitives.tsx\",\"render_sites\":7,\"distinct_parents\":7},{\"component\":\"SafeBackButton\",\"path\":\"frontend/app/components/SafeBackButton.tsx\",\"render_sites\":7,\"distinct_parents\":7}],\"total_loc\":192},\"framework_health\":{\"detected_frameworks\":[\"next\",\"react\"],\"detectors\":[{\"id\":\"invalid-client-export\",\"framework\":\"next\",\"status\":\"active\"},{\"id\":\"mixed-client-server-barrel\",\"framework\":\"next\",\"status\":\"active\"},{\"id\":\"misplaced-directive\",\"framework\":\"next\",\"status\":\"active\"},{\"id\":\"route-collision\",\"framework\":\"next\",\"status\":\"active\"},{\"id\":\"dynamic-segment-name-conflict\",\"framework\":\"next\",\"status\":\"active\"},{\"id\":\"unused-server-action\",\"framework\":\"next\",\"status\":\"active\"},{\"id\":\"unused-component-prop\",\"framework\":\"react\",\"status\":\"active\"},{\"id\":\"prop-drilling\",\"framework\":\"react\",\"status\":\"disabled_by_config\",\"reason\":\"disabled_by_config\"},{\"id\":\"thin-wrapper\",\"framework\":\"react\",\"status\":\"disabled_by_config\",\"reason\":\"disabled_by_config\"},{\"id\":\"duplicate-prop-shape\",\"framework\":\"react\",\"status\":\"disabled_by_config\",\"reason\":\"disabled_by_config\"}]},\"css_analytics\":{\"files\":[],\"summary\":{\"files_analyzed\":4,\"total_rules\":196,\"total_declarations\":660,\"important_declarations\":4,\"empty_rules\":0,\"max_nesting_depth\":0,\"unique_colors\":194,\"unique_font_sizes\":5,\"unique_z_indexes\":2,\"unique_box_shadows\":19,\"unique_border_radii\":3,\"unique_line_heights\":1,\"custom_properties_defined\":192,\"custom_properties_unreferenced\":86,\"custom_properties_undefined\":8,\"keyframes_defined\":0,\"keyframes_unreferenced\":0,\"keyframes_undefined\":0,\"keyframes_unchecked\":0,\"scoped_unused_classes\":0,\"duplicate_declaration_blocks\":0,\"duplicate_declarations_total\":0,\"tailwind_arbitrary_values\":0,\"tailwind_arbitrary_value_uses\":0,\"preprocessor_stylesheets\":0,\"preprocessor_reachability_abstained\":false,\"raw_style_values\":0,\"unused_property_registrations\":0,\"unused_layers\":0,\"unresolved_class_references\":0,\"unreferenced_css_classes\":15,\"unused_font_faces\":0,\"unused_theme_tokens\":0,\"near_duplicate_theme_tokens\":0,\"near_duplicate_css_in_js_tokens\":0,\"font_size_units_used\":2,\"notable_truncated_files\":0}},\"styling_health\":{\"formula_version\":3,\"score\":95.1,\"grade\":\"A\",\"penalties\":{\"duplication\":0.0,\"dead_surface\":3.4,\"broken_references\":0.0,\"token_erosion\":1.5,\"structural\":0.0},\"confidence\":\"high\"}},\"_meta\":{\"telemetry\":{\"analysis_run_id\":\"run_081aa407a45ffad3\"}}}\n"
+      },
+      "scope": "working tree vs origin/main; interpret findings against source"
+    },
+    "graphify": {
+      "dev_graph": {
+        "path": "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json",
+        "sha256": "af2d078afb25c55d2ce146143367e8edf40c72c917048a1e7de0d3176e78d67f",
+        "matches_recorded_artifact": false,
+        "recorded_source": "3b8a9bec7b67ce16b609db146c395758b60ae06f"
+      },
+      "query": {
+        "name": "Graphify DEV neighborhood",
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "query",
+          "TradingChart attributionLogo design conformance",
+          "--graph",
+          "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json",
+          "--budget",
+          "900",
+          "--depth",
+          "2"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 12.609,
+        "output": "Graph: /srv/nexi/graph-enrichment/dev/graphify-out/graph.json (7903 nodes) | Traversal: BFS depth=2 | Start: ['TradingChart()', 'design-system-conformance.test.mjs'] | 93 nodes found\n\n[!] TRUNCATED: showing 26 of 93 nodes (~900-token budget). The answer may be among the 67 cut nodes — raise the token budget to 3432 to get all 93 (CLI: --budget 3432, MCP: token_budget=3432). To narrow the result, lower the traversal depth or get_node for a specific symbol.\n\nNODE TradingChart() [src=frontend/app/components/TradingChart.tsx loc=L116 community=market-stream.ts]\nNODE design-system-conformance.test.mjs [src=tests/public/design-system-conformance.test.mjs loc=L1 community=ref_node_fs]\nNODE TradingChart.tsx [src=frontend/app/components/TradingChart.tsx loc=L1 community=market-stream.ts]\nNODE TradingChartProps [src=frontend/app/components/TradingChart.tsx loc=L27 community=market-stream.ts]\nNODE ChartMetricsRail() [src=frontend/app/components/TradingChart.tsx loc=L69 community=market-stream.ts]\nNODE ChartIndicatorRail() [src=frontend/app/components/TradingChart.tsx loc=L98 community=market-stream.ts]\nNODE ChartStatusOverlay() [src=frontend/app/components/TradingChart.tsx loc=L109 community=market-stream.ts]\nNODE lineData() [src=frontend/app/components/TradingChart.tsx loc=L41 community=market-stream.ts]\nNODE toggleIndicator() [src=frontend/app/components/TradingChart.tsx loc=L159 community=market-stream.ts]\nNODE formatMetric() [src=frontend/app/components/TradingChart.tsx loc=L48 community=market-stream.ts]\nNODE EMPTY_CANDLES [src=frontend/app/components/TradingChart.tsx loc=L39 community=market-stream.ts]\nNODE IndicatorKey [src=frontend/app/components/TradingChart.tsx loc=L37 community=market-stream.ts]\nNODE INDICATORS [src=frontend/app/components/TradingChart.tsx loc=L38 community=market-stream.ts]\nNODE marketStateCopy [src=frontend/app/components/TradingChart.tsx loc=L55 community=market-stream.ts]\nNODE chart [src=tests/public/design-system-conformance.test.mjs loc=L6 community=ref_node_fs]\nNODE css [src=tests/public/design-system-conformance.test.mjs loc=L10 community=ref_node_fs]\nNODE nav [src=tests/public/design-system-conformance.test.mjs loc=L9 community=ref_node_fs]\nNODE read() [src=tests/public/design-system-conformance.test.mjs loc=L5 community=ref_node_fs]\nNODE root [src=tests/public/design-system-conformance.test.mjs loc=L4 community=ref_node_fs]\nNODE RealtimeTradingChart.tsx [src=frontend/app/components/RealtimeTradingChart.tsx loc=L1 community=market-stream.ts]\nNODE RealtimeTradingChart() [src=frontend/app/components/RealtimeTradingChart.tsx loc=L8 community=market-stream.ts]\nNODE RealtimeTradingChart [src=frontend/app/dashboard/asset/[symbol]/page.tsx loc=L14 community=[symbol]/page.tsx]\nNODE RealtimeTradingChart [src=frontend/app/dashboard/binary/BinaryPageClient.tsx loc=L40 community=BinaryPageClient.tsx]\nNODE RealtimeTradingChart [src=frontend/app/dashboard/spot/SpotPageClient.tsx loc=L49 community=SpotPageClient.tsx]\nNODE ref_node_fs [src= loc= community=ref_node_fs]\nNODE ref_node_assert [src= loc= community=ref_node_fs]\n... (truncated — 67 more nodes cut by ~900-token budget)\n"
+      },
+      "query_nodes": [
+        "TradingChart()",
+        "design-system-conformance.test.mjs",
+        "TradingChart.tsx",
+        "TradingChartProps"
+      ],
+      "explain": [
+        {
+          "name": "Graphify explain TradingChart()",
+          "argv": [
+            "/home/mellonelay1999/.local/bin/graphify",
+            "explain",
+            "TradingChart()",
+            "--graph",
+            "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi",
+          "rc": 0,
+          "seconds": 9.619,
+          "output": "Node: TradingChart()\n  ID:        frontend_app_components_tradingchart_tradingchart\n  Source:    frontend/app/components/TradingChart.tsx L116\n  Type:      code\n  Community: market-stream.ts\n  Degree:    13\n\nConnections (13):\n  <-- TradingChart.tsx [contains] [EXTRACTED] frontend/app/components/TradingChart.tsx:L116\n  <-- RealtimeTradingChart.tsx [imports] [EXTRACTED] frontend/app/components/RealtimeTradingChart.tsx:L3\n  --> latestChartMetrics() [calls] [EXTRACTED] frontend/app/components/TradingChart.tsx:L152\n  --> exponentialMovingAverage() [calls] [EXTRACTED] frontend/app/components/TradingChart.tsx:L155\n  --> marketChartDisplayStatus() [calls] [EXTRACTED] frontend/app/components/TradingChart.tsx:L138\n  --> simpleMovingAverage() [calls] [EXTRACTED] frontend/app/components/TradingChart.tsx:L154\n  --> bollingerBands() [calls] [EXTRACTED] frontend/app/components/TradingChart.tsx:L311\n  <-- RealtimeTradingChart() [calls] [EXTRACTED] frontend/app/components/RealtimeTradingChart.tsx:L36\n  --> ChartMetricsRail() [calls] [EXTRACTED] frontend/app/components/TradingChart.tsx:L401\n  --> lineData() [calls] [EXTRACTED] frontend/app/components/TradingChart.tsx:L308\n  --> ChartIndicatorRail() [calls] [EXTRACTED] frontend/app/components/TradingChart.tsx:L408\n  --> ChartStatusOverlay() [calls] [EXTRACTED] frontend/app/components/TradingChart.tsx:L409\n  --> toggleIndicator() [contains] [EXTRACTED] frontend/app/components/TradingChart.tsx:L159\n"
+        },
+        {
+          "name": "Graphify explain design-system-conformance.test.mjs",
+          "argv": [
+            "/home/mellonelay1999/.local/bin/graphify",
+            "explain",
+            "design-system-conformance.test.mjs",
+            "--graph",
+            "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi",
+          "rc": 0,
+          "seconds": 6.574,
+          "output": "Node: design-system-conformance.test.mjs\n  ID:        tests_public_design_system_conformance_test\n  Source:    tests/public/design-system-conformance.test.mjs L1\n  Type:      code\n  Community: ref_node_fs\n  Degree:    7\n\nConnections (7):\n  --> ref_node_fs [imports_from] [EXTRACTED] tests/public/design-system-conformance.test.mjs:L2\n  --> ref_node_assert [imports_from] [EXTRACTED] tests/public/design-system-conformance.test.mjs:L1\n  --> css [contains] [EXTRACTED] tests/public/design-system-conformance.test.mjs:L10\n  --> root [contains] [EXTRACTED] tests/public/design-system-conformance.test.mjs:L4\n  --> read() [contains] [EXTRACTED] tests/public/design-system-conformance.test.mjs:L5\n  --> chart [contains] [EXTRACTED] tests/public/design-system-conformance.test.mjs:L6\n  --> nav [contains] [EXTRACTED] tests/public/design-system-conformance.test.mjs:L9\n"
+        }
+      ],
+      "directed_path": {
+        "skipped": "query did not return both exact endpoints; do not invent a route"
+      },
+      "affected": {
+        "name": "Graphify affected chart",
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "affected",
+          "TradingChart()",
+          "--depth",
+          "2",
+          "--graph",
+          "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 4.329,
+        "output": "Affected nodes for TradingChart()\nRelations: calls, indirect_call, references, imports, imports_from, dynamic_import, re_exports, inherits, extends, implements, uses, mixes_in, embeds, defines, requires\nDepth: 2\n- RealtimeTradingChart() [calls] frontend/app/components/RealtimeTradingChart.tsx:L36\n- RealtimeTradingChart.tsx [imports] frontend/app/components/RealtimeTradingChart.tsx:L3\n- RealtimeTradingChart [imports_from] frontend/app/dashboard/asset/[symbol]/page.tsx:L14\n- RealtimeTradingChart [imports_from] frontend/app/dashboard/binary/BinaryPageClient.tsx:L40\n- RealtimeTradingChart [imports_from] frontend/app/dashboard/spot/SpotPageClient.tsx:L49\n- [symbol]/page.tsx [dynamic_import] frontend/app/dashboard/asset/[symbol]/page.tsx:L1\n- BinaryPageClient.tsx [dynamic_import] frontend/app/dashboard/binary/BinaryPageClient.tsx:L1\n- SpotPageClient.tsx [dynamic_import] frontend/app/dashboard/spot/SpotPageClient.tsx:L1\n"
+      },
+      "mcp_graph_stats": {
+        "name": "Graphify DEV graph_stats",
+        "argv": [
+          "/usr/local/bin/nexi-mcpc",
+          "@nexi-graphify-dev",
+          "tools-call",
+          "graph_stats",
+          "{}",
+          "--json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 0.926,
+        "output": "{\n  \"content\": [\n    {\n      \"type\": \"text\",\n      \"text\": \"Nodes: 7903\\nEdges: 22383\\nCommunities: 241\\nEXTRACTED: 96%\\nINFERRED: 4%\\nAMBIGUOUS: 0%\\nBuilt at commit: ec68308bd1a4b8154c96466a305762faa746528d\\n\"\n    }\n  ],\n  \"isError\": false\n}\n"
+      },
+      "mcp_query": {
+        "name": "Graphify DEV query_graph",
+        "argv": [
+          "/usr/local/bin/nexi-mcpc",
+          "@nexi-graphify-dev",
+          "tools-call",
+          "query_graph",
+          "{\"question\": \"TradingChart shared owner and callers; attributionLogo setting and its design conformance test\", \"depth\": 2, \"token_budget\": 900}",
+          "--json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 0.666,
+        "output": "{\n  \"content\": [\n    {\n      \"type\": \"text\",\n      \"text\": \"Graph: /srv/nexi/graph-enrichment/dev/graphify-out/graph.json (7903 nodes) | Traversal: BFS depth=2 | Start: ['design-system-conformance.test.mjs', 'TradingChart()', '{ test }', 'SharedFinancialState', 'ownership.guard.ts', 'settings/page.tsx'] | 507 nodes found\\n\\n[!] TRUNCATED: showing 25 of 507 nodes (~900-token budget). The answer may be among the 482 cut nodes — raise the token budget to 17654 to get all 507 (CLI: --budget 17654, MCP: token_budget=17654). To narrow the result, lower the traversal depth or get_node for a specific symbol.\\n\\nNODE design-system-conformance.test.mjs [src=tests/public/design-system-conformance.test.mjs loc=L1 community=ref_node_fs]\\nNODE TradingChart() [src=frontend/app/components/TradingChart.tsx loc=L116 community=market-stream.ts]\\nNODE SharedFinancialState [src=tests/integration/backend/integration/c3-financial-causality.http.spec.ts loc=L30 community=SharedFinancialState]\\nNODE ownership.guard.ts [src=backend/src/auth/ownership.guard.ts loc=L1 community=@nestjs/common]\\nNODE settings/page.tsx [src=frontend/app/dashboard/settings/page.tsx loc=L1 community=loans/page.tsx]\\nNODE { test } [src=tests/contracts/backend/generate-openapi.test.cjs loc=L4 community=auth.controller.ts]\\nNODE chart [src=tests/public/design-system-conformance.test.mjs loc=L6 community=ref_node_fs]\\nNODE css [src=tests/public/design-system-conformance.test.mjs loc=L10 community=ref_node_fs]\\nNODE nav [src=tests/public/design-system-conformance.test.mjs loc=L9 community=ref_node_fs]\\nNODE read() [src=tests/public/design-system-conformance.test.mjs loc=L5 community=ref_node_fs]\\nNODE root [src=tests/public/design-system-conformance.test.mjs loc=L4 community=ref_node_fs]\\nNODE TradingChart.tsx [src=frontend/app/components/TradingChart.tsx loc=L1 community=market-stream.ts]\\nNODE TradingChartProps [src=frontend/app/components/TradingChart.tsx loc=L27 community=market-stream.ts]\\nNODE ChartMetricsRail() [src=frontend/app/components/TradingChart.tsx loc=L69 community=market-stream.ts]\\nNODE ChartIndicatorRail() [src=frontend/app/components/TradingChart.tsx loc=L98 community=market-stream.ts]\\nNODE ChartStatusOverlay() [src=frontend/app/components/TradingChart.tsx loc=L109 community=market-stream.ts]\\nNODE lineData() [src=frontend/app/components/TradingChart.tsx loc=L41 community=market-stream.ts]\\nNODE toggleIndicator() [src=frontend/app/components/TradingChart.tsx loc=L159 community=market-stream.ts]\\nNODE formatMetric() [src=frontend/app/components/TradingChart.tsx loc=L48 community=market-stream.ts]\\nNODE EMPTY_CANDLES [src=frontend/app/components/TradingChart.tsx loc=L39 community=market-stream.ts]\\nNODE IndicatorKey [src=frontend/app/components/TradingChart.tsx loc=L37 community=market-stream.ts]\\nNODE INDICATORS [src=frontend/app/components/TradingChart.tsx loc=L38 community=market-stream.ts]\\nNODE marketStateCopy [src=frontend/app/components/TradingChart.tsx loc=L55 community=market-stream.ts]\\nNODE public-settings.test.mjs [src=tests/public/state/public-settings.test.mjs loc=L1 community=public-settings.ts]\\nNODE c3-financial-causality.http.spec.ts [src=tests/integration/backend/integration/c3-financial-causality.http.spec.ts loc=L1 community=@nestjs/common]\\n... (truncated — 482 more nodes cut by ~900-token budget)\"\n    }\n  ],\n  \"isError\": false\n}\n"
+      },
+      "returned_node_ids": []
+    },
+    "source_acceptance": {
+      "head": {
+        "name": "source HEAD",
+        "argv": [
+          "git",
+          "rev-parse",
+          "HEAD"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 0.114,
+        "output": "ec68308bd1a4b8154c96466a305762faa746528d\n"
+      },
+      "status": {
+        "name": "source status",
+        "argv": [
+          "git",
+          "status",
+          "--short",
+          "--branch"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 0.192,
+        "output": "## main...origin/main [ahead 1]\n M tests/public/design-system-conformance.test.mjs\n M tests/public/principal-response-race.test.mjs\n?? tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_20261209.py\n?? tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_source-closure-1796816390.json\n"
+      },
+      "target_tests": {
+        "name": "focused Public regressions",
+        "argv": [
+          "node",
+          "--test",
+          "tests/public/design-system-conformance.test.mjs",
+          "tests/public/principal-response-race.test.mjs"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 9.461,
+        "output": "PPTX visual-system source conformance: PASS\n✔ tests/public/design-system-conformance.test.mjs (749.303976ms)\n✔ Loan private reads reject a stale generation before sending a request (666.713152ms)\n✔ Mining Query keys isolate subscription, summary and rewards by principal (975.817211ms)\n✔ Mining GET owners pass TanStack AbortSignal through to the API transport (371.903565ms)\n✔ Mining keeps cached read values explicitly stale and disables financial actions (499.980491ms)\n✔ Mining logout cancels and removes only the previous principal query scope (1036.337736ms)\n✔ binary clears private snapshots when the wallet principal changes (796.655667ms)\nℹ tests 7\nℹ suites 0\nℹ pass 7\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 8637.991292\n"
+      },
+      "public_regression": {
+        "name": "Public regression suite",
+        "argv": [
+          "npm",
+          "run",
+          "test:regression",
+          "--prefix",
+          "frontend"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 54.344,
+        "output": ": 0.345994\n  type: 'test'\n  ...\n# Subtest: recent trade rows expose quote price, base amount, local time, and Binance maker-side semantics\nok 184 - recent trade rows expose quote price, base amount, local time, and Binance maker-side semantics\n  ---\n  duration_ms: 0.533767\n  type: 'test'\n  ...\n# Subtest: reference order-book price and amount share aligned grid tracks while prices retain raw click-to-fill values\nok 185 - reference order-book price and amount share aligned grid tracks while prices retain raw click-to-fill values\n  ---\n  duration_ms: 0.497666\n  type: 'test'\n  ...\n# Subtest: spot order adapter matches the authoritative PlaceOrderDto boundary\nok 186 - spot order adapter matches the authoritative PlaceOrderDto boundary\n  ---\n  duration_ms: 0.560369\n  type: 'test'\n  ...\n# Subtest: owned Spot activity displays authenticated actual fees as exact amount-unit strings\nok 187 - owned Spot activity displays authenticated actual fees as exact amount-unit strings\n  ---\n  duration_ms: 1.444057\n  type: 'test'\n  ...\n# Subtest: Spot cancellation uses its bound order work surface and authenticated readback\nok 188 - Spot cancellation uses its bound order work surface and authenticated readback\n  ---\n  duration_ms: 0.736257\n  type: 'test'\n  ...\n# Subtest: Margin position and intent readbacks cannot settle into a newer login of the same wallet\nok 189 - Margin position and intent readbacks cannot settle into a newer login of the same wallet\n  ---\n  duration_ms: 0.680845\n  type: 'test'\n  ...\n# (node:1658027) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/mellonelay1999/workspaces/Nexi/frontend/app/state/active-instrument.ts is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /home/mellonelay1999/workspaces/Nexi/frontend/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: normalizes pair identifiers without changing the displayed pair\nok 190 - normalizes pair identifiers without changing the displayed pair\n  ---\n  duration_ms: 1.402615\n  type: 'test'\n  ...\n# Subtest: derives safe direct-route metadata without carrying the previous asset name\nok 191 - derives safe direct-route metadata without carrying the previous asset name\n  ---\n  duration_ms: 0.504832\n  type: 'test'\n  ...\n# Subtest: creates an unavailable instrument without inventing market values\nok 192 - creates an unavailable instrument without inventing market values\n  ---\n  duration_ms: 0.398915\n  type: 'test'\n  ...\n# Subtest: maps a market row into shared instrument state\nok 193 - maps a market row into shared instrument state\n  ---\n  duration_ms: 2.739166\n  type: 'test'\n  ...\n# Subtest: does not expose stale market values as usable public state\nok 194 - does not expose stale market values as usable public state\n  ---\n  duration_ms: 0.493481\n  type: 'test'\n  ...\n# Subtest: maps canonical stock rows to the backend Kline symbol without provider suffix leakage\nok 195 - maps canonical stock rows to the backend Kline symbol without provider suffix leakage\n  ---\n  duration_ms: 0.278091\n  type: 'test'\n  ...\n# (node:1658034) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/mellonelay1999/workspaces/Nexi/frontend/app/state/locale.ts is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /home/mellonelay1999/workspaces/Nexi/frontend/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: accepts exactly the six supported locale codes\nok 196 - accepts exactly the six supported locale codes\n  ---\n  duration_ms: 1.505165\n  type: 'test'\n  ...\n# Subtest: normalizes stored labels and invalid values to a supported locale\nok 197 - normalizes stored labels and invalid values to a supported locale\n  ---\n  duration_ms: 0.463673\n  type: 'test'\n  ...\n# (node:1658041) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/mellonelay1999/workspaces/Nexi/frontend/app/state/messages.ts is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /home/mellonelay1999/workspaces/Nexi/frontend/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: provides shell translations for every supported locale\nok 198 - provides shell translations for every supported locale\n  ---\n  duration_ms: 2.63051\n  type: 'test'\n  ...\n# (node:1658048) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/mellonelay1999/workspaces/Nexi/frontend/app/lib/asset-registry.ts is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /home/mellonelay1999/workspaces/Nexi/frontend/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: normalizes Quotes categories to the four existing catalog categories\nok 199 - normalizes Quotes categories to the four existing catalog categories\n  ---\n  duration_ms: 2.385507\n  type: 'test'\n  ...\n# Subtest: uses the built-in Quotes categories for absent, malformed, or fully hidden config\nok 200 - uses the built-in Quotes categories for absent, malformed, or fully hidden config\n  ---\n  duration_ms: 0.354696\n  type: 'test'\n  ...\n# Subtest: applies only existing Public message keys and supported non-empty translations\nok 201 - applies only existing Public message keys and supported non-empty translations\n  ---\n  duration_ms: 0.529611\n  type: 'test'\n  ...\n# Subtest: normalizes route state only for the existing Public dashboard paths\nok 202 - normalizes route state only for the existing Public dashboard paths\n  ---\n  duration_ms: 0.741055\n  type: 'test'\n  ...\n# Subtest: applies a configured route state to its nested Public pages, but not sibling paths\nok 203 - applies a configured route state to its nested Public pages, but not sibling paths\n  ---\n  duration_ms: 0.428807\n  type: 'test'\n  ...\n# Subtest: filters route navigation without replacing application authorization\nok 204 - filters route navigation without replacing application authorization\n  ---\n  duration_ms: 0.846315\n  type: 'test'\n  ...\n# Subtest: normalizes active Public banners for their placement and preserves saved order\nok 205 - normalizes active Public banners for their placement and preserves saved order\n  ---\n  duration_ms: 0.689497\n  type: 'test'\n  ...\n# Subtest: successful explicit empty collection is empty\nok 206 - successful explicit empty collection is empty\n  ---\n  duration_ms: 2.415271\n  type: 'test'\n  ...\n# Subtest: successful HTTP response without an activity collection is unavailable\nok 207 - successful HTTP response without an activity collection is unavailable\n  ---\n  duration_ms: 0.781577\n  type: 'test'\n  ...\n# Subtest: nonempty invalid ledger rows never masquerade as an empty collection\nok 208 - nonempty invalid ledger rows never masquerade as an empty collection\n  ---\n  duration_ms: 1.150816\n  type: 'test'\n  ...\n# Subtest: correlation-backed activity without a direct posting ID remains valid\nok 209 - correlation-backed activity without a direct posting ID remains valid\n  ---\n  duration_ms: 0.262349\n  type: 'test'\n  ...\n# Subtest: Binary settlement Activity preserves explicit synthetic and simulation provenance\nok 210 - Binary settlement Activity preserves explicit synthetic and simulation provenance\n  ---\n  duration_ms: 0.640038\n  type: 'test'\n  ...\n# Subtest: malformed or non-synthetic simulation metadata is not represented as simulated\nok 211 - malformed or non-synthetic simulation metadata is not represented as simulated\n  ---\n  duration_ms: 0.442866\n  type: 'test'\n  ...\n# Subtest: conversion Activity retains durable Funding or Spot scope and ignores invalid labels\nok 212 - conversion Activity retains durable Funding or Spot scope and ignores invalid labels\n  ---\n  duration_ms: 0.818118\n  type: 'test'\n  ...\n# Subtest: ledger-backed activity retains real identity and values\nok 213 - ledger-backed activity retains real identity and values\n  ---\n  duration_ms: 0.323751\n  type: 'test'\n  ...\n# Subtest: activity rejection preserves successful wallet authority\nok 214 - activity rejection preserves successful wallet authority\n  ---\n  duration_ms: 2.170599\n  type: 'test'\n  ...\n# Subtest: successful malformed activity does not clear balances or become EMPTY\nok 215 - successful malformed activity does not clear balances or become EMPTY\n  ---\n  duration_ms: 1.955951\n  type: 'test'\n  ...\n# Subtest: only successful explicit empty activity produces LIVE empty data\nok 216 - only successful explicit empty activity produces LIVE empty data\n  ---\n  duration_ms: 1.065857\n  type: 'test'\n  ...\n# Subtest: wallet failure does not revoke successful ledger activity\nok 217 - wallet failure does not revoke successful ledger activity\n  ---\n  duration_ms: 0.669669\n  type: 'test'\n  ...\n# Subtest: ordinary portfolio projection excludes synthetic Binary available and locked funds exactly\nok 218 - ordinary portfolio projection excludes synthetic Binary available and locked funds exactly\n  ---\n  duration_ms: 2.72467\n  type: 'test'\n  ...\n# Subtest: unpartitioned legacy Binary balances are not treated as ordinary portfolio value\nok 219 - unpartitioned legacy Binary balances are not treated as ordinary portfolio value\n  ---\n  duration_ms: 0.843077\n  type: 'test'\n  ...\n# Subtest: inconsistent synthetic partition fails closed\nok 220 - inconsistent synthetic partition fails closed\n  ---\n  duration_ms: 1.103555\n  type: 'test'\n  ...\n1..220\n# tests 220\n# suites 0\n# pass 220\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 48363.919868\n"
+      },
+      "diff_check": {
+        "name": "Git diff whitespace check",
+        "argv": [
+          "git",
+          "diff",
+          "--check"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 0.012,
+        "output": ""
+      },
+      "source_contract": {
+        "frontend/app/components/TradingChart.tsx": {
+          "sha256": "0296795fc34704dace33ab5789f30f627d02f4cd28a92305ab48e7069cdf4350",
+          "matches": [
+            {
+              "line": 27,
+              "text": "interface TradingChartProps {"
+            },
+            {
+              "line": 116,
+              "text": "export default function TradingChart({"
+            },
+            {
+              "line": 124,
+              "text": "}: TradingChartProps) {"
+            },
+            {
+              "line": 177,
+              "text": "        attributionLogo: true,"
+            }
+          ]
+        },
+        "tests/public/design-system-conformance.test.mjs": {
+          "sha256": "bf08954c4241d83913408d06184ef32721f7b6a2f3ff70328ab0ed4ea53712cd",
+          "matches": [
+            {
+              "line": 19,
+              "text": "assert.match(chart, /attributionLogo:\\s*true/);"
+            }
+          ]
+        },
+        "frontend/app/dashboard/binary/BinaryPageClient.tsx": {
+          "sha256": "4507cc933c7801d1bb2b27b644e2e0c09776b0d8fed05eb688629b1c9aa77f19",
+          "matches": [
+            {
+              "line": 360,
+              "text": "  const acceptedTermsReadbackAttempts = useRef<Set<string>>(new Set());"
+            },
+            {
+              "line": 397,
+              "text": "      if (acceptedTermsReadbackAttempts.current.has(key)) continue;"
+            },
+            {
+              "line": 398,
+              "text": "      acceptedTermsReadbackAttempts.current.add(key);"
+            },
+            {
+              "line": 434,
+              "text": "    const sync = () => {"
+            },
+            {
+              "line": 449,
+              "text": "        acceptedTermsReadbackAttempts.current.clear();"
+            }
+          ]
+        },
+        "tests/public/principal-response-race.test.mjs": {
+          "sha256": "fb45cb7e608f297a4a6c2268203c226123c0b8b76ed900cca6a0a245390352fa",
+          "matches": [
+            {
+              "line": 142,
+              "text": "    acceptedTermsReadbackAttempts: { current: new Set(['user-a:ETH/USDT:60:4']) },"
+            },
+            {
+              "line": 155,
+              "text": "  assert.equal(context.acceptedTermsReadbackAttempts.current.size, 0, 'principal changes clear accepted-terms readback attempts');"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "final_status": {
+    "name": "final source status",
+    "argv": [
+      "git",
+      "status",
+      "--short",
+      "--branch"
+    ],
+    "cwd": "/home/mellonelay1999/workspaces/Nexi",
+    "rc": 0,
+    "seconds": 0.021,
+    "output": "## main...origin/main [ahead 1]\n M tests/public/design-system-conformance.test.mjs\n M tests/public/principal-response-race.test.mjs\n?? tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_20261209.py\n?? tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_source-closure-1796816390.json\n"
+  }
+}

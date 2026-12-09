@@ -16,7 +16,7 @@ assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 assert.match(controls, /disabled:opacity-40/);
 assert.match(controls, /#6D41FF/);
 assert.match(controls, /#9B55FF/);
-assert.match(chart, /attributionLogo:\s*false/);
+assert.match(chart, /attributionLogo:\s*true/);
 assert.match(chart, /horzTouchDrag:\s*true/);
 assert.match(chart, /vertTouchDrag:\s*false/);
 assert.match(chart, /pinch:\s*true/);

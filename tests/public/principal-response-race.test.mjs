@@ -139,11 +139,12 @@ test('binary clears private snapshots when the wallet principal changes', () => 
     setSessionGeneration: () => {}, setReviewedTerms: () => {}, submissionLock: { current: false },
     queryClient: { cancelQueries: () => {}, removeQueries: () => {} },
     positionSnapshotRequest: { current: 0 }, positionSocketRevision: { current: 0 },
+    acceptedTermsReadbackAttempts: { current: new Set(['user-a:ETH/USDT:60:4']) },
     latestPositionEventRevision: { current: new Map() }, terminalPositionIds: { current: new Set() },
     pendingBinaryIntent: { current: null }, readPendingEconomicIntent: () => null,
     sessionPrincipalId: () => principal,
   };
-  for (const name of ['setActivePositions', 'setHistory', 'setSelectedResult', 'setSelectedChartTradeId', 'setConfirmationOpen', 'setFundingOpen', 'setState', 'setTrackedPositionId', 'setUnknownBinaryIntentKey', 'setUserId']) {
+  for (const name of ['setActivePositions', 'setHistory', 'setSelectedResult', 'setSelectedChartTradeId', 'setSelectedLiveStatusPositionId', 'setConfirmationOpen', 'setReviewedTerms', 'setFundingOpen', 'setState', 'setTrackedPositionId', 'setUnknownBinaryIntentKey', 'setUserId']) {
     context[name] = (value) => writes.push({ name, value });
   }
   vm.runInNewContext(ts.transpileModule(`exports.sync = ${sync};`, {
@@ -151,10 +152,12 @@ test('binary clears private snapshots when the wallet principal changes', () => 
   }).outputText, context);
 
   context.exports.sync();
+  assert.equal(context.acceptedTermsReadbackAttempts.current.size, 0, 'principal changes clear accepted-terms readback attempts');
   assert.ok(source.text.includes('walletOverviewQueryOptions('), 'Binary page uses the shared wallet Query owner');
-  assert.deepEqual(writes.slice(0, 7).map(({ name, value }) => [name, Array.isArray(value) ? Array.from(value) : value]), [
+  assert.deepEqual(writes.slice(0, 9).map(({ name, value }) => [name, Array.isArray(value) ? Array.from(value) : value]), [
     ['setActivePositions', []], ['setHistory', []], ['setSelectedResult', null],
-    ['setSelectedChartTradeId', null], ['setConfirmationOpen', false], ['setFundingOpen', false], ['setState', 'DRAFT'],
+    ['setSelectedChartTradeId', null], ['setSelectedLiveStatusPositionId', null],
+    ['setConfirmationOpen', false], ['setReviewedTerms', null], ['setFundingOpen', false], ['setState', 'DRAFT'],
   ]);
   assert.deepEqual(writes.at(-1), { name: 'setUserId', value: 'user-b' });
 });
