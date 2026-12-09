@@ -1,4 +1,5 @@
 import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from "../../../backend/src/prisma/d1-client";
+import { D1FinancialCommandGateway } from "../../../backend/src/d1/d1-financial-command.gateway";
 import { SpotService } from "../../../backend/src/spot/spot.service";
 
 describe('Gate 2 Spot authority', () => {
@@ -17,6 +18,9 @@ describe('Gate 2 Spot authority', () => {
       cancelSpotOrder: jest.fn().mockResolvedValue({ ...order, status: 'CANCELED' }),
       getSpotOrderBook: jest.fn().mockResolvedValue({}),
       listSpotTradesForPair: jest.fn().mockResolvedValue([]),
+      listSpotOrders: jest.fn().mockResolvedValue([]),
+      listSpotTrades: jest.fn().mockResolvedValue([]),
+      listSpotOrdersWithExecutions: jest.fn().mockResolvedValue([]),
     };
     const spotGateway = { emitOrderBookUpdate: jest.fn() };
     return { service: new SpotService(d1, spotGateway as any), d1, spotGateway, order };
@@ -101,6 +105,132 @@ describe('Gate 2 Spot authority', () => {
     await service.placeOrder('user-1', { pair: 'BTC/USDT', side: OrderSide.BUY, type: Gate2SpotOrderType.MARKET, amount: '1', idempotencyKey: 'market-key-1' });
     expect(d1.reserveSpotOrder).toHaveBeenCalledWith(expect.objectContaining({ price: '101', reservedAmount: '101.101' }));
     expect(d1.matchSpotOrder).toHaveBeenCalledWith({ pair: 'BTCUSDT' });
+  });
+
+  it('uses one order-scoped snapshot and only reports reconciled execution fees', async () => {
+    const { service, d1 } = createService();
+    d1.listSpotOrdersWithExecutions.mockResolvedValue([
+      {
+        id: 'buy-1', side: 'BUY', quoteAsset: 'USDT', filled: '0.125',
+        executionTradeId: 'fill-buy', executionAmount: '0.125', executionPrice: '24000',
+        executionFee: '3.000000000000000001',
+      },
+      {
+        id: 'sell-1', side: 'SELL', quoteAsset: 'USDT', filled: '0.125',
+        executionTradeId: 'fill-sell', executionAmount: '0.125', executionPrice: '24000',
+        executionFee: '0.000125000000000001',
+      },
+      {
+        id: 'empty-1', side: 'BUY', quoteAsset: 'USDT', filled: '0',
+        executionTradeId: null, executionAmount: null, executionPrice: null, executionFee: null,
+      },
+      {
+        id: 'zero-fee-1', side: 'BUY', quoteAsset: 'USDT', filled: '0.1',
+        executionTradeId: 'fill-zero', executionAmount: '0.1', executionPrice: '100',
+        executionFee: '0',
+      },
+      {
+        id: 'mismatch-1', side: 'BUY', quoteAsset: 'USDT', filled: '0.3',
+        executionTradeId: 'fill-partial', executionAmount: '0.2', executionPrice: '100',
+        executionFee: '0.1',
+      },
+      {
+        id: 'missing-fee-1', side: 'SELL', quoteAsset: 'USDT', filled: '0.1',
+        executionTradeId: 'fill-missing-fee', executionAmount: '0.1', executionPrice: '100',
+        executionFee: null,
+      },
+      {
+        id: 'missing-fill-1', side: 'SELL', quoteAsset: 'USDT', filled: '0.1',
+        executionTradeId: null, executionAmount: null, executionPrice: null, executionFee: null,
+      },
+    ]);
+
+    const history = await service.getOrderHistory('user-1');
+    expect(d1.listSpotOrdersWithExecutions).toHaveBeenCalledTimes(1);
+    expect(d1.listSpotOrdersWithExecutions).toHaveBeenCalledWith('user-1', false);
+    expect(d1.listSpotOrders).not.toHaveBeenCalled();
+    expect(d1.listSpotTrades).not.toHaveBeenCalled();
+    expect(history).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: 'buy-1', executedBase: '0.125', executedQuote: '3000',
+        feePaid: '3.000000000000000001', feeAsset: 'USDT',
+      }),
+      expect.objectContaining({
+        id: 'sell-1', executedBase: '0.125', executedQuote: '3000',
+        feePaid: '0.000125000000000001', feeAsset: 'USDT',
+      }),
+      expect.objectContaining({ id: 'empty-1', feePaid: '0', feeAsset: 'USDT' }),
+      expect.objectContaining({ id: 'zero-fee-1', feePaid: '0', feeAsset: 'USDT' }),
+      expect.objectContaining({ id: 'mismatch-1', feePaid: null, feeAsset: 'USDT' }),
+      expect.objectContaining({ id: 'missing-fee-1', feePaid: null, feeAsset: 'USDT' }),
+      expect.objectContaining({ id: 'missing-fill-1', feePaid: null, feeAsset: 'USDT' }),
+    ]));
+
+    d1.listSpotOrdersWithExecutions.mockResolvedValueOnce([{
+      id: 'open-partial', quoteAsset: 'USDT', filled: '0.5',
+      executionTradeId: 'open-fill', executionAmount: '0.25', executionPrice: '100',
+      executionFee: '0.025',
+    }]);
+    await expect(service.getOpenOrders('user-1')).resolves.toEqual([
+      expect.objectContaining({ id: 'open-partial', feePaid: null, feeAsset: 'USDT' }),
+    ]);
+    expect(d1.listSpotOrdersWithExecutions).toHaveBeenLastCalledWith('user-1', true);
+    expect(d1.listSpotOrders).not.toHaveBeenCalled();
+    expect(d1.listSpotTrades).not.toHaveBeenCalled();
+  });
+
+  it('queries owned orders and their fills with one user-scoped SQL read', async () => {
+    const rows = [{
+      id: 'order-1',
+      userId: 'user-1',
+      filled: '0.25',
+      executionTradeId: 'fill-1',
+      executionAmount: '0.25',
+      executionPrice: '100',
+      executionFee: '0.025',
+    }];
+    const select = jest.fn().mockResolvedValue({ results: rows });
+    const gateway = new D1FinancialCommandGateway({
+      isEnabled: () => true,
+      select,
+    } as any);
+
+    await expect(gateway.listSpotOrdersWithExecutions('user-1', true)).resolves.toEqual(rows);
+    expect(select).toHaveBeenCalledTimes(1);
+    const [sql, params] = select.mock.calls[0];
+    expect(sql).toContain('LEFT JOIN "Gate2SpotTrade" AS t');
+    expect(sql).toContain('CASE WHEN t."buyerOrderId"=o."id" THEN t."buyerFee"');
+    expect(sql).toContain('WHERE o."userId"=? AND o."status" IN (?,?)');
+    expect(params).toEqual(['user-1', 'OPEN', 'PARTIALLY_FILLED']);
+  });
+
+  it("returns only the authenticated user's persisted fee in trade history and marks missing legacy fees unavailable", async () => {
+    const { service, d1 } = createService();
+    d1.listSpotTrades.mockResolvedValue([
+      {
+        id: 'trade-buy', pair: 'BTCUSDT', side: 'BUY', baseAsset: 'BTC', quoteAsset: 'USDT',
+        price: '24000', amount: '0.125', createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        buyerFee: '3.000000000000000001', sellerFee: '0.000125000000000001',
+        buyerOrderId: 'owned-order', sellerOrderId: 'counterparty-order', idempotencyKey: 'internal-key',
+      },
+      {
+        id: 'trade-old', pair: 'BTCUSDT', side: 'SELL', baseAsset: 'BTC', quoteAsset: 'USDT',
+        price: '24000', amount: '0.125', createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        buyerFee: null, sellerFee: undefined, buyerOrderId: 'other-buy', sellerOrderId: 'owned-sell',
+      },
+    ]);
+    await expect(service.getTradeHistory('user-1')).resolves.toEqual([
+      {
+        id: 'trade-buy', pair: 'BTCUSDT', side: 'BUY', baseAsset: 'BTC', quoteAsset: 'USDT',
+        price: '24000', amount: '0.125', createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        feePaid: '3.000000000000000001', feeAsset: 'USDT',
+      },
+      {
+        id: 'trade-old', pair: 'BTCUSDT', side: 'SELL', baseAsset: 'BTC', quoteAsset: 'USDT',
+        price: '24000', amount: '0.125', createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        feePaid: null, feeAsset: 'USDT',
+      },
+    ]);
   });
 
   it('returns market-wide recent trades from the D1 read surface', async () => {

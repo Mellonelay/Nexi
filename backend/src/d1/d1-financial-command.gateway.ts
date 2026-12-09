@@ -11188,6 +11188,27 @@ export class D1FinancialCommandGateway {
     return result.results;
   }
 
+  async listSpotOrdersWithExecutions(
+    userId: string,
+    openOnly = false,
+  ): Promise<Record<string, unknown>[]> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const status = openOnly ? ' AND o."status" IN (?,?)' : "";
+    const params = openOnly ? [userId, "OPEN", "PARTIALLY_FILLED"] : [userId];
+    const result = await this.bridge.select<Record<string, unknown>>(
+      'SELECT o.*, t."id" AS "executionTradeId", t."amount" AS "executionAmount", ' +
+        't."price" AS "executionPrice", CASE ' +
+        'WHEN t."buyerOrderId"=o."id" THEN t."buyerFee" ' +
+        'WHEN t."sellerOrderId"=o."id" THEN t."sellerFee" END AS "executionFee" ' +
+        'FROM "Gate2SpotOrder" AS o LEFT JOIN "Gate2SpotTrade" AS t ' +
+        'ON t."buyerOrderId"=o."id" OR t."sellerOrderId"=o."id" ' +
+        'WHERE o."userId"=?' + status +
+        ' ORDER BY o."createdAt" DESC, t."createdAt" DESC, t."id" DESC',
+      params,
+    );
+    return result.results;
+  }
+
   async listSpotTrades(userId: string): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(

@@ -206,3 +206,22 @@ The working tree based on HEAD `2a646058dd47f0ee247682426a2db97df6f44753` now in
 ### Execution closure — Options source + DEV Graphify (2026-12-09)
 
 The intended 20-file source batch was committed as `5eec6c4ba68b4aacac6280bd349d082ead17a66f`. DEV Graphify 0.9.126 was rebuilt from an exact clean detached snapshot and read back through `@nexi-graphify-dev`; source SHA and graph/manifest hashes, counts, integrity checks and representative owner lookups are recorded in `tasks/evidence/NEXI_PUBLIC_FRONTEND_CONVERGENCE_20261207.md`. The separate `NEXI_CURRENT_STATE.md` edit remains untouched. Only candidate-matched browser/device review and later acceptance gates remain; no build, browser suite, push or deployment was run.
+
+
+## Spot fee readback and Options card identity — 2026-12-09
+
+- The Spot fill writer persists exact buyerFee/sellerFee decimal strings on each Gate2SpotTrade; the authenticated listSpotTrades(userId) query already constrains rows to fills where the principal owns either side and supplies that principal's BUY/SELL side.
+- Adapted that source to consumers: SpotService now aggregates the persisted fee for each owned order using Prisma.Decimal, exposes feePaid/feeAsset on open and historical order rows, and emits a sanitized trade-history shape with only the authenticated user's side fee. Missing historical fee data remains null/Unavailable; no-fill order fee is zero. Counterparty fees, order IDs and internal idempotency metadata are not returned by the trade-history API.
+- The existing Spot Activity cards show Fee paid / Fees paid as exact decimal strings with the quote-asset unit. No fee formula, reserve, matching, settlement or execution rule changed.
+- OpenAPI and generated shared API contracts now declare these fields; focused service and source regressions were added.
+- Options card expanded details now include the authenticated position's existing durable ID. No generated ID, mock receipt, route or lifecycle behavior was introduced.
+- Source files: backend/src/spot/spot.service.ts, backend/src/spot/spot.controller.ts, frontend/app/dashboard/spot/SpotPageClient.tsx, frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx; regressions: tests/backend/gate2/spot.service.spec.ts and tests/public/spot-contract.test.mjs; contracts generated from the annotated source into docs/contracts/openapi.json and shared/contracts/generated/types.gen.ts.
+- Parent is current task-only commit 97f306b9b4368393746027a5c6dca9413cda406c. The prior DEV graph indexes 5eec6c4ba68b4aacac6280bd349d082ead17a66f; it does not cover this source batch.
+
+
+## Spot fee snapshot reconciliation correction — 2026-12-09
+
+- SpotService now gets each owned order and its persisted fill rows through one order-scoped D1 SELECT with a LEFT JOIN; the order state and execution rows therefore come from the same SQLite statement snapshot. Open-order requests filter to the two existing open statuses in that same query.
+- The gateway selects only the authenticated user's orders and the fee on that order's own side. No full user trade-history scan is used for open/history fee aggregation.
+- Fee is zero only for a confirmed no-fill order (filled is exactly zero) or complete fills whose persisted fees sum to zero. When summed fill quantity does not equal the order's persisted filled quantity, a fill is missing, or any persisted fee is absent, the service returns null; the existing UI displays Unavailable.
+- Existing execution base/quote totals, fee math, reserves, matching, API fields, Options, and financial rules remain unchanged.

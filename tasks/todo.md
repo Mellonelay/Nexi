@@ -110,3 +110,20 @@ R07 is deferred; DEV graph is revision-bound; P7 is closed unless a concrete new
 - [x] Commit the reviewed candidate; exact included-file list and SHA recorded in the evidence record.
 - [x] Refresh and independently read back DEV Graphify at source commit `5eec6c4ba68b4aacac6280bd349d082ead17a66f`; LIVE untouched.
 - [ ] Combined candidate-matched phone and wallet-browser pass; build/deploy and product acceptance remain separate authorization/evidence gates.
+
+
+## Remaining source closure — 2026-12-09
+
+- [x] Options Live Status card: expose its existing authenticated position identity in expandable details; preserve existing card placement, chart, tabs and lifecycle.
+- [x] Spot: read actual persisted per-side fill fees through the authenticated owned-trade query, aggregate exact Decimal totals for open/history orders, and display the fee plus unit in Activity.
+- [x] Keep missing legacy fees unavailable, distinguish no-fill zero, and omit counterparty fee/order/idempotency fields from trade-history response.
+- [x] Update controller OpenAPI and generated shared client declarations with feePaid/feeAsset; add focused backend behavior and Public contract regressions.
+- [x] Run focused regressions and diff review on the integrated candidate; no build/browser acceptance. Backend SpotService 12/12, Public Spot contract 9/9, Options live-status 8/8, generated API client check passed, and git diff --check passed after integration.
+- [ ] Candidate-matched phone/device and wallet-browser pass remains separate. The current DEV graph is pinned to source commit 5eec6c4 and does not include these edits.
+
+
+## Spot order/fill snapshot consistency — 2026-12-09
+
+- [x] Replace separate order and full trade reads with one user-scoped order/fill SQL snapshot for open and history views.
+- [x] Reconcile persisted filled quantity against the joined fills before returning a fee; keep missing/mismatched records unavailable and confirmed zero semantics.
+- [x] Focused Spot service regression passed 13/13 on the integrated candidate; Public Spot contract regression passed 9/9 after updating the stale assertion; final git diff --check passed. No build or browser run.

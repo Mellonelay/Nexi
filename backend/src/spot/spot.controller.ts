@@ -93,6 +93,21 @@ export class SpotController {
 
   @ApiBearerAuth()
   @Get("orders/open")
+  @ApiOkResponse({
+    description: "Owned open orders with actual fees from matched fills. feePaid is an exact decimal string; historical missing fill-fee data is null and a no-fill order is zero.",
+    schema: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["feePaid", "feeAsset"],
+        properties: {
+          feePaid: { type: "string", nullable: true, description: "Actual fees paid on fills, in feeAsset units." },
+          feeAsset: { type: "string", nullable: true, description: "Quote asset charged for Spot execution fees." },
+        },
+        additionalProperties: true,
+      },
+    },
+  })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   async getOpenOrders(@Req() request: AuthenticatedRequest) {
@@ -107,7 +122,7 @@ export class SpotController {
       type: "array",
       items: {
         type: "object",
-        required: ["id", "amount", "executedBase", "executedQuote"],
+        required: ["id", "amount", "executedBase", "executedQuote", "feePaid", "feeAsset"],
         properties: {
           id: { type: "string" },
           amount: { type: "string", description: "Requested base quantity." },
@@ -115,6 +130,8 @@ export class SpotController {
           executedBase: { type: "string", description: "Matched base quantity as an exact decimal." },
           executedQuote: { type: "string", description: "Matched quote notional before fees as an exact decimal." },
           averageExecutionPrice: { type: "string", nullable: true, description: "Matched quote divided by executed base, or null with no fills." },
+          feePaid: { type: "string", nullable: true, description: "Exact actual fee on matched fills; null when legacy persisted fee data is missing, zero with no fills." },
+          feeAsset: { type: "string", nullable: true, description: "Quote asset in which the execution fee was charged." },
           reservedAmount: { type: "string", nullable: true, description: "Initial reserved amount, not final execution cost." },
         },
         additionalProperties: true,
@@ -138,6 +155,28 @@ export class SpotController {
 
   @ApiBearerAuth()
   @Get("trades/history")
+  @ApiOkResponse({
+    description: "Authenticated user's owned Spot fills with only that user's actual persisted fee and no counterparty fee or order identifiers.",
+    schema: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "pair", "side", "price", "amount", "feePaid", "feeAsset"],
+        properties: {
+          id: { type: "string" },
+          pair: { type: "string" },
+          side: { type: "string", enum: ["BUY", "SELL"] },
+          baseAsset: { type: "string" },
+          quoteAsset: { type: "string" },
+          price: { type: "string" },
+          amount: { type: "string" },
+          createdAt: { type: "string", format: "date-time" },
+          feePaid: { type: "string", nullable: true, description: "Exact fee paid by the authenticated user's side; null if historical fee data is unavailable." },
+          feeAsset: { type: "string" },
+        },
+      },
+    },
+  })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   async getTradeHistory(@Req() request: AuthenticatedRequest) {

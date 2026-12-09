@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 export type OptionsLivePosition = Readonly<{
+  id: string;
   symbol: string;
   direction: string;
   amount: string | number | null;
@@ -126,6 +127,7 @@ export default function OptionsLiveStatusTradingCard({
             label="Expiry (UTC)"
             value={timestampLabel(position.expiresAt)}
           />
+          <Metric label="Position ID" value={position.id} />
           <Metric label="Settlement" value="Not settled" />
         </dl>
       </details>

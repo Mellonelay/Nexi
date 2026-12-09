@@ -100,43 +100,124 @@ export class SpotService {
     return this.d1.getSpotOrderByIntent(userId, idempotencyKey);
   }
 
-  getOpenOrders(userId: string) {
-    return this.d1.listSpotOrders(userId, true);
+  async getOpenOrders(userId: string) {
+    const rows = await this.d1.listSpotOrdersWithExecutions(userId, true);
+    return this.orderExecutionSnapshot(rows).map(({ order, execution }) => ({
+      ...order,
+      ...this.feeReadback(order, execution),
+    }));
   }
 
   async getOrderHistory(userId: string) {
-    const [orders, trades] = await Promise.all([
-      this.d1.listSpotOrders(userId, false),
-      this.d1.listSpotTrades(userId),
-    ]);
-    const executions = new Map<string, { base: Prisma.Decimal; quote: Prisma.Decimal }>();
-    for (const trade of trades) {
-      const quantity = new Prisma.Decimal(String(trade.amount));
-      const quote = quantity.mul(new Prisma.Decimal(String(trade.price)));
-      for (const orderId of [trade.buyerOrderId, trade.sellerOrderId]) {
-        if (typeof orderId !== 'string') continue;
-        const prior = executions.get(orderId);
-        executions.set(orderId, {
-          base: (prior?.base ?? new Prisma.Decimal(0)).add(quantity),
-          quote: (prior?.quote ?? new Prisma.Decimal(0)).add(quote),
-        });
-      }
-    }
-    return orders.map((order) => {
-      const execution = executions.get(String(order.id));
+    const rows = await this.d1.listSpotOrdersWithExecutions(userId, false);
+    return this.orderExecutionSnapshot(rows).map(({ order, execution }) => ({
+      ...order,
+      executedBase: execution?.base.toString() ?? '0',
+      executedQuote: execution?.quote.toString() ?? '0',
+      averageExecutionPrice: execution && execution.base.gt(0)
+        ? execution.quote.div(execution.base).toString()
+        : null,
+      ...this.feeReadback(order, execution),
+    }));
+  }
+
+  async getTradeHistory(userId: string) {
+    const trades = await this.d1.listSpotTrades(userId);
+    return trades.map((trade) => {
+      const side = String(trade.side);
+      const rawFee = side === 'BUY' ? trade.buyerFee : side === 'SELL' ? trade.sellerFee : null;
       return {
-        ...order,
-        executedBase: execution?.base.toString() ?? '0',
-        executedQuote: execution?.quote.toString() ?? '0',
-        averageExecutionPrice: execution && execution.base.gt(0)
-          ? execution.quote.div(execution.base).toString()
-          : null,
+        id: String(trade.id),
+        pair: String(trade.pair),
+        side,
+        baseAsset: String(trade.baseAsset),
+        quoteAsset: String(trade.quoteAsset),
+        price: String(trade.price),
+        amount: String(trade.amount),
+        createdAt: trade.createdAt,
+        feePaid: rawFee === null || rawFee === undefined ? null : String(rawFee),
+        feeAsset: String(trade.quoteAsset),
       };
     });
   }
 
-  getTradeHistory(userId: string) {
-    return this.d1.listSpotTrades(userId);
+  private orderExecutionSnapshot(rows: Record<string, unknown>[]) {
+    type Execution = {
+      base: Prisma.Decimal;
+      quote: Prisma.Decimal;
+      fee: Prisma.Decimal;
+      feeAvailable: boolean;
+    };
+    const orders = new Map<string, Record<string, unknown>>();
+    const executions = new Map<string, Execution>();
+    for (const row of rows) {
+      const {
+        executionTradeId,
+        executionAmount,
+        executionPrice,
+        executionFee,
+        ...order
+      } = row;
+      const orderId = String(order.id);
+      orders.set(orderId, order);
+      if (executionTradeId === null || executionTradeId === undefined) continue;
+
+      const quantity = new Prisma.Decimal(String(executionAmount));
+      const quote = quantity.mul(new Prisma.Decimal(String(executionPrice)));
+      const previous = executions.get(orderId) ?? {
+        base: new Prisma.Decimal(0),
+        quote: new Prisma.Decimal(0),
+        fee: new Prisma.Decimal(0),
+        feeAvailable: true,
+      };
+      const feeAvailable = executionFee !== null && executionFee !== undefined;
+      executions.set(orderId, {
+        base: previous.base.add(quantity),
+        quote: previous.quote.add(quote),
+        fee: feeAvailable
+          ? previous.fee.add(new Prisma.Decimal(String(executionFee)))
+          : previous.fee,
+        feeAvailable: previous.feeAvailable && feeAvailable,
+      });
+    }
+    return [...orders.entries()].map(([id, order]) => ({
+      order,
+      execution: executions.get(id),
+    }));
+  }
+
+  private feeReadback(
+    order: Record<string, unknown>,
+    execution?: {
+      base: Prisma.Decimal;
+      fee: Prisma.Decimal;
+      feeAvailable: boolean;
+    },
+  ) {
+    const filledValue = order.filled;
+    let filled: Prisma.Decimal | null = null;
+    if (filledValue !== null && filledValue !== undefined) {
+      try {
+        filled = new Prisma.Decimal(String(filledValue));
+      } catch {
+        filled = null;
+      }
+    }
+    const confirmedNoFills = !execution && filled?.eq(0);
+    const completeFills = Boolean(
+      execution &&
+      filled &&
+      execution.feeAvailable &&
+      execution.base.eq(filled),
+    );
+    return {
+      feePaid: confirmedNoFills
+        ? '0'
+        : completeFills && execution
+          ? execution.fee.toString()
+          : null,
+      feeAsset: order.quoteAsset == null ? null : String(order.quoteAsset),
+    };
   }
 
   private async placeOrderOnD1(

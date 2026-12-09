@@ -324,3 +324,64 @@ The exact final Stitch export and cached frontend guidance were reused; no phone
 - Promoted atomically to `/srv/nexi/graph-enrichment/dev/graphify-out/graph.json` after preserving the previous DEV graph as `graph.json.backup.ed0537e74a3510db7c562e34859be845505eafd1f6aaed3e2fc87b3e9c2f629e`. Existing `@nexi-graphify-dev` readback reports the exact source SHA, 7,880 nodes, 22,368 edges, 239 communities; `get_node` independently resolved `BinaryService` to `backend/src/binary/binary.service.ts` and `BinaryPageClient.tsx` to `frontend/app/dashboard/binary/BinaryPageClient.tsx`. LIVE was not modified.
 - Final NEXI source checks remain those reported above. The authored Options Playwright case and combined phone/wallet-browser review remain the first next gate. No app build, browser suite, push, deployment, financial action or product acceptance was performed.
 - The DEV graph is a code-only snapshot pinned to source commit `5eec6c4...`; task/evidence Markdown is excluded from its manifest.
+
+
+## Remaining source corrections — 2026-12-09
+
+Current verified parent: VM main HEAD 97f306b9b4368393746027a5c6dca9413cda406c. Initial status contained only the pre-existing owner edit NEXI_CURRENT_STATE.md; it remains untouched. No source files were staged. SentinelX independently confirmed the same HEAD/status but runs as root, so it was used read-only only; all repository edits and generation ran through RDC as mellonelay1999.
+
+### Findings and integrated corrections
+
+- **Options identity:** OptionsLiveStatusTradingCard already receives the selected authenticated BinaryPosition; its id is available. The expandable details lacked it. Added Position ID from position.id; no new identifier, receipt, link or lifecycle inference.
+- **Spot producer/readback:** D1FinancialCommandGateway.listSpotTrades(userId) joins both orders, filters to the user's order on either side, and computes the user's side. Matched trades persist rounded buyerFee and sellerFee. The UI previously received raw internal trade rows and did not display those persisted fees.
+- **Spot service fix:** SpotService now sums the corresponding persisted side fee using Prisma.Decimal for each owned order in open and historical views; existing executed base/quote aggregates remain. Trade history returns a narrow user-owned DTO with only that user's actual fee, excluding counterparty fee fields, buyer/seller order IDs and internal idempotency metadata. A legacy missing fee remains null; an order with no fills reports zero. Quote asset is the fee unit.
+- **Spot UI/contract:** Existing Spot Activity rows now show Fee paid / Fees paid with its exact decimal string and quote-asset unit. Controller OpenAPI was updated and regenerated into docs/contracts/openapi.json and shared/contracts/generated/types.gen.ts. Matching and fee calculation rules were not changed.
+
+The fix was applied through a guarded single-writer Python patch over RDC after confirming HEAD/status and requiring exact anchors. The documented npm --prefix backend run generate:contracts command generated OpenAPI and shared declarations successfully (exit 0). At generator start, backend/.openapi-preview.sqlite did not exist. The existing DEV graph remains at 5eec6c4ba68b4aacac6280bd349d082ead17a66f, predating this work; no graph refresh, commit, push, build, browser run, deployment, or financial action was performed. Focused checks and final file hashes/status will be recorded below after integration.
+
+
+### Focused verification and final candidate boundary — 2026-12-09
+
+- Adaptive Python coordinator used RDC as mellonelay1999 with 2 workers on the VM's 2 reported CPU cores; Spot service Jest, Public Spot contract, Options live-status, generated API contract check, and diff check ran as independent lanes. The generated-client checker matched the newly generated OpenAPI contract.
+- Backend command: backend/node_modules/.bin/jest --runInBand ../tests/backend/gate2/spot.service.spec.ts with NODE_OPTIONS=--experimental-vm-modules. Result: 1 suite, 12/12 passed, exit 0. This covers exact buyer/seller side aggregation, no-fill zero, authenticated-only history fee projection, and missing legacy fee unavailable.
+- Public Spot command: node --test tests/public/spot-contract.test.mjs. Result: 9/9 passed, exit 0.
+- Options command: node --test tests/public/options-live-status.test.mjs. Result: 8/8 passed, exit 0, including durable position identity in expandable card details and prior accepted-terms/freshness/expiry cases. Node emitted the known MODULE_TYPELESS_PACKAGE_JSON warning for options-live-status.ts.
+- Contract check: npm run check:client-types from backend. Result: exit 0; generated declarations match docs/contracts/openapi.json. Generator command npm --prefix backend run generate:contracts exited 0 and no preview SQLite file was left behind.
+- Whitespace: git diff --check exit 0. The initial backend test attempt caught a quote in the new test description; corrected the test source and reran the entire focused batch successfully. The failed first attempt ran zero assertions and is not counted as a passing receipt.
+- No NEXI build, browser suite, wallet/browser acceptance, deployment, graph refresh, commit, push or financial action occurred. The existing DEV graph remains pinned to 5eec6c4 and does not cover this dirty source candidate. The unrelated NEXI_CURRENT_STATE.md edit remains unmodified by this batch.
+
+
+### Final source batch state — 2026-12-09
+
+Verified final parent HEAD remains 97f306b9b4368393746027a5c6dca9413cda406c on main. No staged changes. Intended dirty source/evidence paths are:
+- backend/src/spot/spot.controller.ts
+- backend/src/spot/spot.service.ts
+- docs/contracts/openapi.json
+- frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx
+- frontend/app/dashboard/spot/SpotPageClient.tsx
+- shared/contracts/generated/types.gen.ts
+- tasks/evidence/NEXI_PUBLIC_FRONTEND_CONVERGENCE_20261207.md
+- tasks/plan.md
+- tasks/todo.md
+- tests/backend/gate2/spot.service.spec.ts
+- tests/public/options-live-status.test.mjs
+- tests/public/spot-contract.test.mjs
+
+The separately pre-existing NEXI_CURRENT_STATE.md remains dirty and was not edited in this pass. The focused Python coordinator's final integrated run used 2 workers / 2 reported CPU cores; backend SpotService 12/12, Public Spot contract 9/9, Options live-status 8/8, generated client contract check exit 0, and git diff --check exit 0. Generated declarations mark order-row feePaid and feeAsset required (nullable as appropriate), matching runtime projection. No application build, Playwright/browser run, commit, push, graph refresh or deployment occurred. First remaining gate is candidate-matched combined phone/device and wallet-browser acceptance; prior DEV graph is pinned to 5eec6c4, not this dirty candidate.
+
+
+## Spot fee snapshot reconciliation correction — 2026-12-09
+
+Mari identified a race in the preceding Spot fix: separately reading open/history orders and all user fills could combine different database snapshots. The Spot matcher writes the fill row and both order filled quantities in one D1 financial command batch. The correction uses one user-scoped SELECT joining each owned order to its exact persisted fills, so the order's filled quantity and its fill rows are read in one SQLite statement snapshot. Open/history aggregation no longer loads the customer's entire fill history.
+
+The service now requires reconciliation before showing the total fee: a no-fill row returns zero only when persisted filled quantity is exactly zero; otherwise fills must sum exactly to the persisted filled quantity and every fill must include its persisted own-side fee. A mismatch, missing fill or null fee yields null and the existing Spot Activity presents Unavailable. No fee calculation, reserve, matcher, settlement or Options behavior changed. Added service regression coverage for complete BUY/SELL fills, confirmed no fills, zero-fee complete fills, an incomplete quantity snapshot, missing fee data, an open-order partial snapshot, and the gateway's single user-scoped joined query.
+
+The source write is guarded to parent HEAD 97f306b9b4368393746027a5c6dca9413cda406c and preserves the separately dirty NEXI_CURRENT_STATE.md owner edit. Verification: the focused `tests/backend/gate2/spot.service.spec.ts` Jest suite passed 13/13 on this integrated dirty candidate. A concurrent read-only SentinelX `git diff --check` returned exit 0. The first attempted focused run had two wiring failures from patch assembly and was corrected before the passing rerun; it is not counted as a pass. No contract generation is required because existing feePaid/feeAsset response shapes already represent null/unavailable. No build, browser suite, commit, push, graph refresh, deployment, or financial action occurred.
+
+
+### Final focused regression after snapshot correction — 2026-12-09
+
+- Updated the Public Spot source contract assertion that still expected the former separate-read aggregation. It now guards the joined snapshot call and the service's confirmed-zero / fill-quantity-reconciliation branches; fee display remains exact-string with the asset unit.
+- `node --test tests/public/spot-contract.test.mjs`: 9/9 passed on the current integrated candidate.
+- Spot service behavior suite remains the already-recorded 13/13 pass on this exact source candidate. No broader tests, build, browser suite, commit/push, graph refresh, deployment, or financial action was performed during this focused correction.
+- The pre-existing `NEXI_CURRENT_STATE.md` change is excluded from the intended source batch and remains untouched.

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
@@ -66,6 +67,21 @@ test('spot order adapter matches the authoritative PlaceOrderDto boundary', () =
   assert.match(orderCall, /type: orderType,[\s\S]*amount: amount\.trim\(\),[\s\S]*price: price\.trim\(\),[\s\S]*idempotencyKey:/);
   assert.doesNotMatch(orderCall, /userId,/);
   assert.doesNotMatch(orderCall, /amount: Number\(amount\)/);
+});
+
+test('owned Spot activity displays authenticated actual fees as exact amount-unit strings', () => {
+  const service = readFileSync(new URL("../../backend/src/spot/spot.service.ts", import.meta.url), "utf8");
+  const controller = readFileSync(new URL("../../backend/src/spot/spot.controller.ts", import.meta.url), "utf8");
+  assert.match(service, /feePaid:\s*rawFee === null \|\| rawFee === undefined \? null : String\(rawFee\)/);
+  assert.match(service, /\.\.\.this\.feeReadback\(order, execution\)/);
+  assert.match(service, /const confirmedNoFills = !execution && filled\?\.eq\(0\)/);
+  assert.match(service, /execution\.base\.eq\(filled\)/);
+  assert.match(service, /listSpotOrdersWithExecutions\(userId, (?:true|false)\)/);
+  assert.match(controller, /feePaid: \{ type: "string", nullable: true/);
+  assert.match(page, /const feePaid = row\.feePaid === null \|\| row\.feePaid === undefined \? null : String\(row\.feePaid\)/);
+  assert.match(page, /formatMarketDecimal\(feePaid\)/);
+  assert.match(page, /const feeLabel = historyTab === 'TRADES' \? 'Fee paid' : 'Fees paid'/);
+  assert.doesNotMatch(page, /Number\(feePaid\)/);
 });
 
 test('Spot cancellation uses its bound order work surface and authenticated readback', () => {

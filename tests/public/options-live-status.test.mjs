@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   acceptedPayoutRateForPosition,
   canEstimatePositionGrossReturn,
@@ -9,6 +10,13 @@ import {
   positionReferencePrice,
   preserveAcceptedTermsOnOmission,
 } from "../../frontend/app/dashboard/binary/options-live-status.ts";
+const cardSource = await readFile(new URL("../../frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx", import.meta.url), "utf8");
+
+test("Options live card exposes the selected position identity in expandable details", () => {
+  assert.match(cardSource, /id: string;/);
+  assert.match(cardSource, /<Metric label="Position ID" value=\{position\.id\} \/>/);
+});
+
 const norm = (x) =>
   String(x)
     .trim()
