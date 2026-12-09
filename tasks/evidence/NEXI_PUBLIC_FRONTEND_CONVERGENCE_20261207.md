@@ -295,3 +295,32 @@ One RDC Python coordinator ran seven independent check lanes as mellonelay1999 w
 ### Proof boundary and pending integration
 
 The exact final Stitch export and cached frontend guidance were reused; no phone-width Stitch render was available in this phase. Playwright browser execution, mobile browser/device acceptance, real wallet-browser evidence, build, deployment and product acceptance remain separate and open. The DEV graph still indexes 2a646058dd47f0ee247682426a2db97df6f44753, not this dirty source candidate; LIVE remains untouched. Commit and candidate-pinned DEV refresh are pending this final diff review. The pre-existing NEXI_CURRENT_STATE.md edit remains excluded and untouched.
+
+
+### Commit and DEV Graphify readback — 2026-12-09
+
+- Source checkpoint commit: `5eec6c4ba68b4aacac6280bd349d082ead17a66f` (`fix(options): preserve accepted terms and prioritize Active`). The unrelated `NEXI_CURRENT_STATE.md` edit remained excluded. Included paths:
+  - `backend/src/binary/binary.dto.ts`
+  - `backend/src/binary/binary.service.ts`
+  - `backend/src/d1/d1-financial-command.gateway.ts`
+  - `docs/contracts/openapi.json`
+  - `frontend/app/dashboard/binary/BinaryPageClient.tsx`
+  - `frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx`
+  - `frontend/app/dashboard/binary/options-live-status.ts`
+  - `frontend/app/dashboard/wallet/page.tsx`
+  - `frontend/app/globals.css`
+  - `frontend/app/lib/binary-position-queries.ts`
+  - `shared/contracts/generated/index.ts`
+  - `shared/contracts/generated/types.gen.ts`
+  - `tasks/evidence/NEXI_PUBLIC_FRONTEND_CONVERGENCE_20261207.md`
+  - `tasks/plan.md`
+  - `tasks/todo.md`
+  - `tests/backend/binary/binary-position-accepted-terms.spec.ts`
+  - `tests/backend/gate2/binary-configuration.gateway.spec.ts`
+  - `tests/integration/public/options-tabs.spec.ts`
+  - `tests/public/frontend-convergence.test.mjs`
+  - `tests/public/options-live-status.test.mjs`
+- Graphify CLI 0.9.126 extracted a clean detached worktree of that exact commit using `extract --code-only --max-workers 2`. Candidate source manifest SHA-256 `d6d1a0061bf6663c1b037d31da4dacbdc3cd7b4bc94bea3226e510bb6c2b9bac` (706 manifest entries); Graph SHA-256 `c31eef507e429c55bb040063e9cd97e571d17f6e68e3b70a6a8f132c9d9aecab`; 7,880 nodes, 22,368 links, 239 communities; all node IDs unique and all link endpoints resolve. Standard code-only scope found 703 code files, skipped 42 non-code files (32 docs, 10 images), ignored 82 paths, and found 134 code files with no supported symbols; this is not documentation/media coverage.
+- Promoted atomically to `/srv/nexi/graph-enrichment/dev/graphify-out/graph.json` after preserving the previous DEV graph as `graph.json.backup.ed0537e74a3510db7c562e34859be845505eafd1f6aaed3e2fc87b3e9c2f629e`. Existing `@nexi-graphify-dev` readback reports the exact source SHA, 7,880 nodes, 22,368 edges, 239 communities; `get_node` independently resolved `BinaryService` to `backend/src/binary/binary.service.ts` and `BinaryPageClient.tsx` to `frontend/app/dashboard/binary/BinaryPageClient.tsx`. LIVE was not modified.
+- Final NEXI source checks remain those reported above. The authored Options Playwright case and combined phone/wallet-browser review remain the first next gate. No app build, browser suite, push, deployment, financial action or product acceptance was performed.
+- The DEV graph is a code-only snapshot pinned to source commit `5eec6c4...`; task/evidence Markdown is excluded from its manifest.

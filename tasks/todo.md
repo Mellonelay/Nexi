@@ -106,7 +106,7 @@ R07 is deferred; DEV graph is revision-bound; P7 is closed unless a concrete new
 - [x] Put the Active panel before chart in phone DOM/focus order while preserving chart/form instances; keep the Trade chart/card order and wrap the card metrics.
 - [x] Author regression coverage for policy advance, unavailable terms, exact same-pair reference/freshness, expiry before settlement, REST-to-socket preservation, Active-first layout and chart/form continuity.
 - [x] Focused backend 9/9, Public/source 29/29, OpenAPI client check and diff check passed on the integrated dirty candidate. Playwright was authored but not run.
-- [ ] Review full intended diff and explicitly stage only the source/task batch; leave NEXI_CURRENT_STATE.md untouched.
-- [ ] Commit the reviewed candidate and record exact SHA/files.
-- [ ] Refresh and read back DEV Graphify pinned to the exact source commit; leave LIVE untouched.
+- [x] Review and stage the intended 20-file source/task batch only; exclude unrelated NEXI_CURRENT_STATE.md. Commit `5eec6c4ba68b4aacac6280bd349d082ead17a66f`.
+- [x] Commit the reviewed candidate; exact included-file list and SHA recorded in the evidence record.
+- [x] Refresh and independently read back DEV Graphify at source commit `5eec6c4ba68b4aacac6280bd349d082ead17a66f`; LIVE untouched.
 - [ ] Combined candidate-matched phone and wallet-browser pass; build/deploy and product acceptance remain separate authorization/evidence gates.
