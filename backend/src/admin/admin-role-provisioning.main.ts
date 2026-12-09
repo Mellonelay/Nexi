@@ -18,6 +18,7 @@ async function readSecret(prompt: string): Promise<string> {
     const finish = (error?: Error) => {
       stdin.off('data', onData);
       stdin.setRawMode(Boolean(wasRaw));
+      stdin.pause();
       process.stdout.write('\n');
       if (error) reject(error); else resolve(value);
     };
