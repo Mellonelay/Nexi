@@ -1,0 +1,102 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  acceptedPayoutRateForPosition,
+  canEstimatePositionGrossReturn,
+  mergeBinaryPositionEvent,
+  normalizeAcceptedTerms,
+  positionAwaitingSettlement,
+  positionReferencePrice,
+  preserveAcceptedTermsOnOmission,
+} from "../../frontend/app/dashboard/binary/options-live-status.ts";
+const norm = (x) =>
+  String(x)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+const terms = () =>
+  normalizeAcceptedTerms({
+    pair: "ETH/USDT",
+    durationSeconds: 60,
+    configurationVersion: 4,
+    payoutRate: "0.80",
+    minStake: "1",
+    maxStake: "100",
+    settlementDelaySeconds: 12,
+  });
+test("accepted payout remains versioned after policy advances", () => {
+  const p = {
+    symbol: "ETH/USDT",
+    duration: 60,
+    configurationVersion: 4,
+    acceptedTerms: terms(),
+  };
+  const current = { version: 5, payoutRate: "0.95" };
+  assert.equal(current.version, 5);
+  assert.equal(acceptedPayoutRateForPosition(p, norm), "0.80");
+});
+test("missing accepted terms are unavailable", () =>
+  assert.equal(
+    acceptedPayoutRateForPosition(
+      {
+        symbol: "ETH/USDT",
+        duration: 60,
+        configurationVersion: 4,
+        acceptedTerms: null,
+      },
+      norm,
+    ),
+    null,
+  ));
+test("reference resolves for position pair rather than chart pair", () =>
+  assert.equal(
+    positionReferencePrice(
+      "ETH/USDT",
+      [
+        { symbol: "BTCUSDT", dataState: "LIVE", price: "64000" },
+        { symbol: "ETHUSDT", dataState: "LIVE", price: "3200" },
+      ],
+      norm,
+    ),
+    3200,
+  ));
+test("stale references are unavailable", () =>
+  assert.equal(
+    positionReferencePrice(
+      "ETH/USDT",
+      [{ symbol: "ETHUSDT", dataState: "STALE", price: "3200" }],
+      norm,
+    ),
+    null,
+  ));
+test("expiry without WIN or LOSS remains not settled and has no estimate", () => {
+  const p = { status: "ACTIVE", expiresAt: "2026-12-09T12:00:00.000Z" };
+  const now = Date.parse("2026-12-09T12:00:01.000Z");
+  assert.equal(positionAwaitingSettlement(p, now), true);
+  assert.equal(canEstimatePositionGrossReturn(p, now), false);
+});
+
+test("socket omission retains terms only for the same position and accepted version", () => {
+  const prior = { id: "p1", pair: "ETH/USDT", durationSeconds: 60, configurationVersion: 4, acceptedTerms: terms() };
+  const omitted = { id: "p1", pair: "ETHUSDT", durationSeconds: 60, configurationVersion: 4, state: "ACTIVE" };
+  assert.deepEqual(preserveAcceptedTermsOnOmission(omitted, [prior]).acceptedTerms, terms());
+  assert.equal(preserveAcceptedTermsOnOmission({ ...omitted, acceptedTerms: null }, [prior]).acceptedTerms, null);
+  assert.equal(preserveAcceptedTermsOnOmission({ ...omitted, configurationVersion: 5 }, [prior]).acceptedTerms, undefined);
+  assert.equal(preserveAcceptedTermsOnOmission({ ...omitted, pair: "BTC/USDT" }, [prior]).acceptedTerms, undefined);
+});
+
+test("REST readback terms survive an omitted socket update for the same position", () => {
+  const restPosition = { id: "p1", pair: "ETH/USDT", durationSeconds: 60, configurationVersion: 4, acceptedTerms: terms(), state: "ACTIVE" };
+  const snapshot = { rows: [restPosition], startedAtSocketRevision: 2 };
+  const socketPosition = mergeBinaryPositionEvent(
+    { id: "p1", pair: "ETHUSDT", durationSeconds: 60, configurationVersion: 4, state: "ACTIVE" },
+    [undefined, snapshot],
+  );
+  assert.deepEqual(socketPosition.acceptedTerms, terms());
+
+  const explicitNull = mergeBinaryPositionEvent(
+    { id: "p1", pair: "ETH/USDT", durationSeconds: 60, configurationVersion: 4, acceptedTerms: null, state: "ACTIVE" },
+    [snapshot],
+  );
+  assert.equal(explicitNull.acceptedTerms, null);
+});

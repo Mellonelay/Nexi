@@ -64,3 +64,49 @@ R07 is deferred; DEV graph is revision-bound; P7 is closed unless a concrete new
 - [ ] At the end of the initial source pass, no build, deployment, commit, push, graph refresh, financial action or product acceptance had occurred. The current owner directive now authorizes a local checkpoint commit and DEV graph refresh; it still excludes build, push, deployment, financial action and product acceptance.
 
 - [x] Mask Convert sheet’s available-balance readout and insufficient-balance message while privacy is enabled. Guarded SentinelX write preserved root ownership (0:0) and mode 0644; real balance still governs validation. Focused source checks remain unrun.
+
+
+### Current checkpoint and source closure — 2026-12-08
+
+- [x] Commit the integrated UI checkpoint after reviewing staged, unstaged and untracked files: `2a646058dd47f0ee247682426a2db97df6f44753`; exact 19-file manifest and DEV graph receipt are in the convergence evidence.
+- [x] Refresh and independently read back DEV Graphify at checkpoint SHA: 7,856 nodes / 22,305 links, graph SHA-256 `ed0537e74a3510db7c562e34859be845505eafd1f6aaed3e2fc87b3e9c2f629e`. LIVE untouched. Later dirty edits are outside this graph.
+- [x] Complete Options card provenance: position-owned current pair, fresh LIVE quote, exact accepted configuration version/pair/duration, gross-return helper; unavailable when provenance is absent and Not settled after expiry.
+- [x] Correct Options Playwright chart locator and same-node persistence assertion. **The browser spec remains unrun.**
+- [x] Apply phone readability refinements: Options metric labels and Wallet small units/helper text use 12px tokens; Wallet Activity fields use 16px on mobile / 14px from `sm`.
+- [x] Final source gate after edits: focused Node regressions 23/23; `git diff --check` exit 0; ESLint exit 0 (0 errors, 4 existing Wallet hook/memo warnings); React Doctor design scan has no Options-card or changed Wallet typography/control findings.
+- [ ] Fallow changed-source audit: blocked because its base analysis requires a temporary Git worktree under root-owned `.git/worktrees` (0755); no ownership/permission changes attempted. CodeScene change-risk result also unavailable (no CLI/MCP exposed; earlier hosted analysis timed out).
+- [ ] Combined exact-candidate phone browser review and later real wallet-browser/product acceptance remain separate. Do not use the checkpoint graph as evidence for post-checkpoint source.
+- [ ] Preserve unrelated dirty `NEXI_CURRENT_STATE.md`; current candidate source/test and the three updated task/evidence records remain uncommitted and unpushed.
+
+
+## Options accepted-terms and mobile live-card source closure — 2026-12-09
+
+- [x] Confirm live HEAD `2a646058dd47f0ee247682426a2db97df6f44753`; preserve the existing dirty UI batch and leave `NEXI_CURRENT_STATE.md` untouched.
+- [x] Trace authenticated current/history position reads, principal scoping, and exact versioned configuration lookup against the settlement path; do not use current-policy configuration to reconstruct accepted terms.
+- [x] Add optional nullable accepted terms to the position DTO/OpenAPI/shared generated contract; preserve positions with unavailable terms and make UI payout unavailable when identity mismatches.
+- [x] Keep Current Reference tied to the position pair and LIVE freshness; preserve “Not settled” after expiry without confirmed WIN/LOSS.
+- [x] Place the card under chart on Trade and first in Active panel without moving/remounting chart; wrap metrics at small widths; preserve tab state and Trade form.
+- [x] Add focused backend and helper regressions and update Playwright to capture actual chart-canvas identity plus tab-cycle input retention.
+- [x] Generate root-owned API contract through RDC elevated process without changing ownership; OpenAPI generator exited 0.
+- [x] Focused results on HEAD 2a646058: backend 2/2; Public convergence 22/22; Options helper lifecycle 5/5; Postman/OpenAPI 1/1; `git diff --check` exit 0.
+- [x] Use Fallow, React Doctor, CodeScene and API impact review; record coverage gaps in the source evidence record. Fallow architecture degraded; React Doctor incomplete; API Impact Mapper partial. No CI/build/browser success inferred.
+- [ ] Run the candidate-matched Playwright Options interaction and combined phone/device review after separately authorized build/preview. Keep real wallet-browser proof and product acceptance open.
+- [ ] Candidate graph evidence still refers to checkpoint HEAD, not later edits; refresh only at the authorized phase. No commit or push was made.
+
+
+## Canonical checkout ownership maintenance — 2026-12-09
+
+- [x] Transfer all root UID-owned entries in the NEXI checkout to `mellonelay1999` via RDC; preserve contents, modes, groups, worktree changes and external dependency symlink targets.
+- [x] Verify zero root UID-owned entries remain in the checkout, HEAD/status are unchanged, no staged changes exist, and `git diff --check` passes.
+
+## Options accepted-terms and mobile source closure — 2026-12-09
+
+- [x] Use exact persisted accepted policy version for Current and History, deduplicate/bound lookups, and keep settlement policy unchanged.
+- [x] Preserve verified terms through omitted socket/create payloads only for matching position identity; do not inherit explicit null, mismatched identity/version or other session data.
+- [x] Put the Active panel before chart in phone DOM/focus order while preserving chart/form instances; keep the Trade chart/card order and wrap the card metrics.
+- [x] Author regression coverage for policy advance, unavailable terms, exact same-pair reference/freshness, expiry before settlement, REST-to-socket preservation, Active-first layout and chart/form continuity.
+- [x] Focused backend 9/9, Public/source 29/29, OpenAPI client check and diff check passed on the integrated dirty candidate. Playwright was authored but not run.
+- [ ] Review full intended diff and explicitly stage only the source/task batch; leave NEXI_CURRENT_STATE.md untouched.
+- [ ] Commit the reviewed candidate and record exact SHA/files.
+- [ ] Refresh and read back DEV Graphify pinned to the exact source commit; leave LIVE untouched.
+- [ ] Combined candidate-matched phone and wallet-browser pass; build/deploy and product acceptance remain separate authorization/evidence gates.

@@ -483,19 +483,19 @@ function WalletActivityHistory({
         <PanelHeading title="Wallet activity" action={<History size={18} className="text-[#8C8299]" />} />
         <div className="mb-3 grid min-w-0 gap-2 sm:grid-cols-3">
           <label className="min-w-0 text-xs text-[#C3BBD0]">Record reference
-            <input aria-label="Filter wallet activity by record reference" className="nexi-input mt-1 min-h-11 w-full px-3 text-sm font-mono" value={referenceFilter} onChange={(event) => onReferenceFilter(event.target.value)} maxLength={160} placeholder="All records" />
+            <input aria-label="Filter wallet activity by record reference" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm font-mono" value={referenceFilter} onChange={(event) => onReferenceFilter(event.target.value)} maxLength={160} placeholder="All records" />
           </label>
           <label className="min-w-0 text-xs text-[#C3BBD0]">Operation
-            <select aria-label="Filter wallet activity by operation" className="nexi-input mt-1 min-h-11 w-full px-3 text-sm" value={typeFilter} onChange={(event) => onTypeFilter(event.target.value)}>
+            <select aria-label="Filter wallet activity by operation" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={typeFilter} onChange={(event) => onTypeFilter(event.target.value)}>
               <option value="">All operations</option>
               {activityTypeFilters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
           <label className="min-w-0 text-xs text-[#C3BBD0]">Asset
-            <input aria-label="Filter wallet activity by asset" className="nexi-input mt-1 min-h-11 w-full px-3 text-sm" value={assetFilter} onChange={(event) => onAssetFilter(event.target.value)} maxLength={24} placeholder="All assets" />
+            <input aria-label="Filter wallet activity by asset" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={assetFilter} onChange={(event) => onAssetFilter(event.target.value)} maxLength={24} placeholder="All assets" />
           </label>
           <label className="min-w-0 text-xs text-[#C3BBD0]">Status
-            <input aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-sm" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value.toUpperCase())} maxLength={80} placeholder="All statuses · e.g. PENDING_REVIEW" />
+            <input aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value.toUpperCase())} maxLength={80} placeholder="All statuses · e.g. PENDING_REVIEW" />
           </label>
         </div>
         {state === 'LOADING' && <DataStatePanel state="LOADING" title="Loading wallet activity" />}
@@ -680,8 +680,8 @@ function WalletSummary({ root, state, valuation, authenticated, action, conceale
           <p className="text-xs font-medium text-[#C3BBD0]">Total</p>
           <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] font-mono text-[length:var(--nexi-balance-size)] font-semibold leading-snug tabular-nums text-[#48C0CC]">{total}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</p>
           <dl className="mt-3 grid min-w-0 grid-cols-2 gap-2 border-t border-violet-300/10 pt-3">
-            <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-xs text-[#C3BBD0]">Available</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#48C0CC]">{available}{balancesAvailable && <span className="ml-1 text-[10px] font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
-            <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-xs text-[#C3BBD0]">Locked</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#48C0CC]">{locked}{balancesAvailable && <span className="ml-1 text-[10px] font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
+            <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-xs text-[#C3BBD0]">Available</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#48C0CC]">{available}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
+            <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-xs text-[#C3BBD0]">Locked</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#48C0CC]">{locked}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
           </dl>
         </div>
         <WalletPerformance root={root} state={state} concealed={concealed} />
@@ -722,8 +722,8 @@ function WalletAssetRow({ item, tab, concealed }: { item: WalletAsset; tab: Tab;
         <span className="min-w-0">
           <span className="block break-words text-sm font-semibold leading-5">{symbol}</span>
           <span className="block break-words text-xs text-[#8C8299]">{item.displayName}</span>
-          {item.depositSupported && <span className="mt-0.5 block text-[11px] leading-4 text-[#48C0CC]">Deposit available</span>}
-          {!hasBalance && <span className="mt-0.5 block text-[11px] leading-4 text-[#8C8299]">No holdings in this account scope</span>}
+          {item.depositSupported && <span className="mt-0.5 block text-xs leading-4 text-[#48C0CC]">Deposit available</span>}
+          {!hasBalance && <span className="mt-0.5 block text-xs leading-4 text-[#8C8299]">No holdings in this account scope</span>}
         </span>
       </div>
       {hasBalance && <>

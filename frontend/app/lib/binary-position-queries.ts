@@ -1,3 +1,4 @@
+import { preserveAcceptedTermsOnOmission } from '../dashboard/binary/options-live-status';
 import { getSessionGeneration } from './auth-session';
 import { queryOptions } from '@tanstack/react-query';
 import api from './api';
@@ -7,6 +8,7 @@ export type BinaryPositionSnapshot = {
   rows: unknown[];
   startedAtSocketRevision: number;
 };
+
 
 export const binaryPositionQueryKeys = {
   all: ['binary', 'positions'] as const,
@@ -55,16 +57,18 @@ export function updateBinaryPositionSnapshot(
   terminal: boolean,
   socketRevision: number,
 ): BinaryPositionSnapshot {
-  const row = rawPosition && typeof rawPosition === 'object' ? rawPosition as Record<string, unknown> : {};
+  const incoming = rawPosition && typeof rawPosition === 'object' ? rawPosition as Record<string, unknown> : {};
+  const existing = snapshot?.rows ?? [];
+  const raw = preserveAcceptedTermsOnOmission(incoming, existing);
+  const row = raw as Record<string, unknown>;
   const id = typeof row.id === 'string' ? row.id : '';
   if (!id) return snapshot ?? { rows: [], startedAtSocketRevision: socketRevision };
-  const existing = snapshot?.rows ?? [];
   const withoutPosition = existing.filter((value) =>
     !value || typeof value !== 'object' || String((value as Record<string, unknown>).id ?? '') !== id,
   );
   const shouldInclude = collection === 'current' ? !terminal : terminal;
   return {
-    rows: shouldInclude ? [rawPosition, ...withoutPosition] : withoutPosition,
+    rows: shouldInclude ? [raw, ...withoutPosition] : withoutPosition,
     startedAtSocketRevision: socketRevision,
   };
 }

@@ -187,3 +187,111 @@ The integrated Wallet category/Hide 0 and Options duration/Trade-Active-History 
 - This is source-test evidence for the dirty working tree only. Candidate-matched Playwright/browser review, device rendering, full UI acceptance, build, commit, push, graph refresh and deploy remain unperformed.
 
 - Final integrated candidate check: git diff --check passed with exit 0 after the Convert privacy source fix, updated convergence assertions, and task/evidence reconciliation.
+
+
+## Checkpoint DEV graph and remaining source closure — 2026-12-08
+
+The current checkpoint/source boundary is now recorded explicitly. The integrated Stitch UI checkpoint was reviewed and committed on VM branch `main` at `2a646058dd47f0ee247682426a2db97df6f44753` (`feat(public): converge Stitch UI source batch`); no push occurred. Its exact 19-file manifest is recorded in `tasks/plan.md` above. The checkpoint included the Options inline card, Wallet privacy/recovery, Spot/Margin, shell, notification, Settings, source tests and task evidence.
+
+DEV Graphify was refreshed from a clean snapshot pinned to that exact commit because the canonical checkout had unrelated dirty `NEXI_CURRENT_STATE.md`. Published graph identity: source SHA `2a646058dd47f0ee247682426a2db97df6f44753`; 7,856 nodes; 22,305 links; SHA-256 `ed0537e74a3510db7c562e34859be845505eafd1f6aaed3e2fc87b3e9c2f629e`. SentinelX independently read the DEV graph source SHA and hash. Local Graphify CLI targeted `query` initially from the Options page was too broad (371 nodes at depth 2); the follow-up seed on `OptionsLiveStatusTradingCard()` narrowed to 6 nodes / 9 edges and confirmed `BinaryPage()` calls the card. Targeted `explain` then confirmed `WalletPage()` calls `WalletRecoveryCard()`. The published DEV graph is a checkpoint snapshot, not the later dirty candidate; LIVE was untouched. The hosted Graphify MCP returned revision `2d2ab0f`, so it was treated as stale.
+
+### Post-checkpoint findings and source edits
+
+- `frontend/app/dashboard/binary/BinaryPageClient.tsx`: live card quote now resolves from the active position's own pair and only a fresh positive LIVE quote; quote units derive from the position asset. Estimated gross return uses the exact accepted persisted configuration version only when pair and duration also match, then the existing `binaryPotentialReturn` helper. Missing quote/config says Unavailable. Expired/settling positions say Not settled and do not show estimated return. Position lifecycle, chart/form state, terms and financial actions are unchanged.
+- `frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx`: card metrics retained identity/status/countdown/disclosure; label typography is 12px and redundant axis padding was simplified. No demo values were added.
+- `tests/integration/public/options-tabs.spec.ts`: replaced the inaccurate chart region locator with `options-chart-frame`; captures the actual element and asserts it remains connected and identical after tab changes. This Playwright test was authored but not run.
+- `tests/public/frontend-convergence.test.mjs`: source assertions cover pair-owned fresh quote, exact accepted config, gross-return helper, unavailable/not-settled behavior and same-chart-element regression wiring.
+- `frontend/app/dashboard/wallet/page.tsx`: Wallet Activity inputs/select are 16px on mobile and 14px at `sm`; Available/Locked unit labels and deposit/no-holdings helpers use 12px. Earlier checkpoint behavior remains: privacy masks all scopes and recovery checks the original operation through existing modal flows.
+- Stitch screen map, cached R-104 financial UI guidance, Ssych trading composition, Impeccable and mobile references were reused from the current task files; no route census/archive restudy occurred. Spot/Margin, chart, shell/dock/sheets, Settings and notification patterns already have the documented checkpoint disposition. Demo data and unsupported product actions remain rejected.
+
+### Final candidate verification
+
+An adaptive RDC Python coordinator ran independent lanes on the VM's measured 2 CPU cores (2 workers), overlapping focused source tests, diff check, targeted ESLint, React Doctor design scan and Graphify explanation. Final results:
+
+- `node --test tests/public/frontend-convergence.test.mjs tests/public/notifications-header-contract.test.mjs`: exit 0, **23 passed / 0 failed / 0 skipped**.
+- `git diff --check`: exit 0.
+- ESLint on the changed Options card and Wallet page: exit 0, 0 errors. Options card has 0 warnings; Wallet page has 4 existing hook/effect/memo warnings at lines 939, 951, 965 and 987. These are outside the typography edits and were not expanded into this UI pass.
+- React Doctor full design scan: exit 0, 0 errors, 57 warnings across 20 files; no Options card diagnostics and no remaining Wallet typography/control diagnostics among the findings.
+- Next CLI `next info`: exit 0; Next 16.4.5, React 19.3.0, Node 24.21.0. No build/server was started.
+- Fallow CLI help confirmed the supported `audit` operation. `audit --changed-since HEAD`, then `audit --diff-file`, and a no-package-baseline attempt all failed before analysis with inability to create a temporary worktree for base `2d2ab0f01e4d9ee8ed4a35ea5467a1ae96d22e46`. Canonical `.git/worktrees` is verified `root:root 0755`; we did not change ownership/permissions. Fallow therefore remains blocked for this candidate.
+- CodeScene binary is absent and no CodeScene MCP tool was exposed in this session; the earlier change-set analysis timed out. No change-risk verdict is claimed.
+
+### Current worktree and proof boundary
+
+HEAD remains `2a646058dd47f0ee247682426a2db97df6f44753`, branch `main`. No staged paths. Dirty tracked paths are unrelated `NEXI_CURRENT_STATE.md` (preserved); source/test candidate files `frontend/app/dashboard/binary/BinaryPageClient.tsx`, `frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx`, `frontend/app/dashboard/wallet/page.tsx`, `tests/integration/public/options-tabs.spec.ts`, and `tests/public/frontend-convergence.test.mjs`; plus task records `tasks/plan.md`, `tasks/todo.md`, and `tasks/evidence/NEXI_PUBLIC_FRONTEND_CONVERGENCE_20261207.md` updated after the checkpoint. SentinelX backup artifacts created during these edits were removed; no untracked files remain. Source/static checks do not establish rendered acceptance.
+
+The embedded Stitch export viewer reports desktop mode and did not expose viewport control; no narrow portrait, short portrait or landscape render is claimed. The next gate is the combined candidate-matched phone browser pass. The Playwright browser case, real wallet-browser proof, deployed-artifact proof and product acceptance remain open and distinct. No post-checkpoint commit, push, build, preview, graph refresh/publication, deploy, wallet signing or financial operation occurred.
+
+
+## Options accepted-terms and mobile live-card source closure — 2026-12-09
+
+### Candidate and source integration
+
+- Canonical checkout: `/home/mellonelay1999/workspaces/Nexi`; engineering identity `mellonelay1999`; branch `main`; HEAD remained `2a646058dd47f0ee247682426a2db97df6f44753` throughout this uncommitted batch. Source changes remain dirty; no commit, push, build, graph refresh, deployment, wallet signature, or financial action occurred.
+- Preserved all carried Wallet, Spot/Margin, shell, Notification, Settings, chart and Options tab changes. Left the pre-existing `NEXI_CURRENT_STATE.md` edit untouched.
+- Accepted-terms trace: authenticated `GET positions/current` and `GET positions/history` remain JWT + PUBLIC surface guarded and pass the request principal’s userId. Both service paths enrich returned positions from the exact stored `pair + durationSeconds + configurationVersion` using `getBinaryConfiguration(pair, duration, version)`, the same exact versioned lookup used by `settlePositionOnD1`. The current-policy configuration list is not used. A missing or unavailable historical row yields `acceptedTerms: null` while preserving the position. DTO/OpenAPI documents optional nullable readback; generated shared types were updated.
+- Root-owned contract artifacts were generated via RDC process `sudo -n npm run generate:contracts` (PID 1627844, exit 0), only after confirming the target files were root-owned. No ownership or mode changed. Changed contract outputs: `docs/contracts/openapi.json`, `shared/contracts/generated/types.gen.ts`, `shared/contracts/generated/index.ts`.
+- Options UI: Trade keeps the inline live card below the chart; Active shows the selected-position card first in its panel while the chart stays in the original mounted slot. Current Reference requires the position’s pair and `dataState === LIVE`; payout estimation requires accepted pair/duration/version equality. Expired positions remain “Not settled” until WIN/LOSS is confirmed. Metrics wrap on narrow widths, and secondary values remain expandable.
+- Regression edits: `tests/backend/binary/binary-position-accepted-terms.spec.ts`; `tests/public/options-live-status.test.mjs`; updated source assertions in `tests/public/frontend-convergence.test.mjs`; updated `tests/integration/public/options-tabs.spec.ts` to hold the actual chart canvas node and assert identity across Trade → Active → History → Trade plus Trade input retention. The browser case was not run.
+
+### Concurrent evidence and limitations
+
+A single task-specific Python coordinator ran independent lanes concurrently through SentinelX under the engineering identity; RDC was used for the root-owned OpenAPI generation and the final focused runner. Recorded parallel lanes included Options helper tests, Public convergence regression, focused Jest backend test, Fallow symbol-impact and architecture checks, React Doctor changed-lines diagnostics, and CodeScene reviews of Binary service and Public Options component. The focused backend test passed 2/2 in 87.393 seconds; the coordinator finished in 98.5 seconds. The later final parallel runner ran as `uid=1000(mellonelay1999)` on the same HEAD and reported:
+
+- `node --test tests/public/frontend-convergence.test.mjs`: 22/22 passed.
+- `node --experimental-strip-types --test tests/public/options-live-status.test.mjs`: 5/5 passed (advanced policy, absent/mismatched accepted terms, position pair vs chart pair, stale market reference, expiry before settlement).
+- `node --test tests/contracts/backend/postman-openapi-contract.test.mjs`: 1/1 passed against generated OpenAPI.
+- `git diff --check`: exit 0.
+
+The initial run exposed stale source-shape assertions after component/guard formatting; those assertions were corrected to match the real source, and the final focused suite then passed. They were test expectation mismatches, not product behavior failures.
+
+Fallow 3.53.0 exact-symbol impact was complete and found the direct consumer in `BinaryPageClient.tsx`; the architecture report returned zero measured issues but analysis was degraded because frontend node_modules is absent at the analysis root. React Doctor 0.9.23 returned `ok: true`, zero diagnostics, but `complete: false` with 0 analyzed / 4 scanned files and `isCurrentChanges: false`, so this is limited evidence only. CodeScene reviewed the two changed owners; it reported method-complexity hotspots including the accepted-terms enrichment method (CC 14). No CodeScene score gate was authorized or claimed. API Impact Mapper returned partial/insufficient classifications despite the supplied before/after OpenAPI facts; compatibility conclusion is based on the direct OpenAPI diff: only an optional nullable response field was added, without endpoint/request/auth/status changes. Postman’s local read-only OpenAPI baseline passed; no network request was made.
+
+### Remaining proof
+
+The exact artifact has not been built or opened in candidate-matched browser/device review. The Options Playwright interaction case and narrow portrait / short portrait / landscape review remain for the combined authorized pass; real wallet-browser proof and product acceptance also remain open. The prior DEV Graphify still identifies checkpoint `2a646058dd47f0ee247682426a2db97df6f44753`, not these later working-tree edits; LIVE remains untouched. Keep the candidate uncommitted and do not use this source evidence as runtime acceptance.
+
+
+### Final source snapshot readback
+
+At final review, HEAD was still `2a646058dd47f0ee247682426a2db97df6f44753` on `main`, the staged diff was empty, the worktree retained the in-progress changes, and final `git diff --check` exited 0. Exact tracked paths changed in the current tree: `NEXI_CURRENT_STATE.md` (pre-existing owner edit, left untouched); `backend/src/binary/binary.dto.ts`; `backend/src/binary/binary.service.ts`; `docs/contracts/openapi.json`; `frontend/app/dashboard/binary/BinaryPageClient.tsx`; `frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx`; `frontend/app/dashboard/wallet/page.tsx` (carried Wallet work); `shared/contracts/generated/index.ts`; `shared/contracts/generated/types.gen.ts`; `tasks/evidence/NEXI_PUBLIC_FRONTEND_CONVERGENCE_20261207.md`; `tasks/plan.md`; `tasks/todo.md`; `tests/integration/public/options-tabs.spec.ts`; `tests/public/frontend-convergence.test.mjs`. Exact new untracked paths: `frontend/app/dashboard/binary/options-live-status.ts`; `tests/backend/binary/binary-position-accepted-terms.spec.ts`; `tests/public/options-live-status.test.mjs`. No files were staged.
+
+Generated artifact SHA-256: `docs/contracts/openapi.json` = `bdbd008f2206e4c2d2a0a76a653658d5a8ecd3141dcc573479e2b2cf78475724`; `shared/contracts/generated/types.gen.ts` = `88a167fc21fc8e73379469086b597d20e7030eff382740f4e57c20f0f953d3b6`; `shared/contracts/generated/index.ts` = `86c4cbb8b91dc9f542ac960a51a025e44ed19efd10668803a7acba4ca8db4aa9`. Immediately after generation, all three were still `root:root 0644`; the later ownership remediation below transferred their UID to `mellonelay1999` without changing group or modes. Final post-review rerun on the same HEAD and engineering identity reconfirmed Public 22/22, lifecycle 5/5, Postman/OpenAPI 1/1 and whitespace check exit 0. Backend accepted-terms suite remains 2/2 on the same source batch.
+
+
+## Canonical checkout ownership remediation — 2026-12-09
+
+At the owner’s request, RDC elevated execution changed the UID owner of every root-owned entry inside `/home/mellonelay1999/workspaces/Nexi` to `mellonelay1999`, including Git metadata, source, task/evidence files, Graphify/Fallow local caches, generated artifacts and the local Admin output node_modules bundle. The initial inventory found 2,605 root-owned entries outside node_modules plus 3 root-owned directories in `Admin/.output/server/node_modules`; the final inventory found zero UID-0 entries anywhere in the checkout. Commands used `chown -h` and did not follow symlinks. Modes, contents and existing group ownership were preserved; for example, generated OpenAPI/shared type files are now `mellonelay1999:root 0644`. The checkout stayed at HEAD `2a646058dd47f0ee247682426a2db97df6f44753`; staged diff remained empty; the exact pre-change Git status was unchanged after ownership transfer; `git diff --check` still exits 0. The pre-existing `NEXI_CURRENT_STATE.md` edit remains untouched.
+
+The checkout’s symlinks to `~/.cache/nexi-dev-deps-20261202/{backend,frontend,Admin}/node_modules` and `/srv/nexi/public/shared/node_modules` point outside the checkout and were not followed or changed. No content edits, tests, builds, commits, pushes, graph updates or deployments were performed for this ownership maintenance.
+
+## Options accepted-terms and Active-first mobile source closure — 2026-12-09
+
+### Source decisions and owners
+
+- BinaryService.getCurrentPositions / getHistory now attach accepted terms from the exact persisted (pair, durationSeconds, configurationVersion) used by settlement. The read path does not reconstruct acceptance from the latest public configuration list or its global overlay. getBinaryConfigurationsByVersions deduplicates exact keys per request and chunks unique key lookups; no global cache or settlement rule changed. Missing rows remain explicitly unavailable.
+- Authenticated REST readback is the first-arrival authority. The source only preserves terms across an omitted create/socket field when the cached row has the same position identity, pair, duration and accepted version. Explicit REST null, changed pair/version, and a new principal/session do not reuse prior terms; the existing session-generation query keys, socket-session guard, event revision ordering and terminal protections remain in place. A pure merge helper is shared by the socket owner and regression test.
+- On narrow layout, the Options Active ticket/panel is rendered before the chart workspace in DOM and keyboard order; Trade keeps the chart before the ticket/card. Stable keys preserve the chart and Trade form across reorder. The 3-value card metrics wrap, reference pricing stays on the selected position’s pair and freshness state, and expiry remains Not settled until a confirmed result.
+- The Options Playwright case now starts with omitted accepted terms and requires a second authenticated current-position readback; it also checks canvas node identity across Trade → Active → History → Trade, Trade input retention, tab/panel identity, Left wraparound, Home/End, focus ring, pointer activation, and Active card-first ordering. The browser case was authored but deliberately not executed.
+
+### Source-to-decision references
+
+- Current NEXI BinaryService and settlement persistence owner → exact versioned accepted terms and bounded request-level lookup; DTO/OpenAPI/generated response contracts and Current/History consumers updated together.
+- Current BinaryPageClient, session-keyed position queries and shared chart owner → reorder existing keyed workspaces, preserving chart and form instances while keeping DOM, focus and visual order aligned.
+- Final Stitch Options screen + R-104 Ssych trading-card hierarchy + Financial UI lifecycle/freshness guidance + Impeccable/mobile reflow guidance → concise scannable metrics and Active-first phone layout; prototype values and handlers were not used.
+- React / Next retained-state guidance and W3C APG tabs informed stable keyed sibling movement and the existing linked, roving-focus tab behavior. Playwright’s DOM locator model informed asserting the same actual canvas element, not merely its outer frame.
+
+### Exact candidate checks
+
+One RDC Python coordinator ran seven independent check lanes as mellonelay1999 with measured 2-worker VM capacity. Measured overlap was 79.08 seconds.
+
+- Focused backend Jest: 2 suites, 9/9 assertions passed.
+- Public/source regressions: 29/29 passed, including exact policy versioning, missing terms, mismatched pair/version, stale reference, expiry without settlement, and REST-row → omitted-socket merge.
+- OpenAPI generated-client check: passed; declarations match the contract.
+- git diff --check: passed.
+- Frontend tsc --noEmit: exits 2 only on 11 diagnostics in frontend/app/components/TradingChart.tsx; this VM resolves installed lightweight-charts 4.2.3 while the committed frontend lockfile resolves 5.3.0. There are no remaining Options-file diagnostics. No package install or chart migration was performed.
+- Fallow 3.53.0 changed-since audit ran after the ownership remediation. It exits 1 for 187 above-threshold findings across the affected workspace and reports four changed complexity regressions; it excludes 1,147 inherited findings and is not a green quality gate. This is recorded rather than suppressed. React Doctor 0.9.23 exits 0 with 0 errors / 12 warnings; remaining warnings are in the existing large Options page/recovery logic and are not evidence of behavior acceptance.
+
+### Proof boundary and pending integration
+
+The exact final Stitch export and cached frontend guidance were reused; no phone-width Stitch render was available in this phase. Playwright browser execution, mobile browser/device acceptance, real wallet-browser evidence, build, deployment and product acceptance remain separate and open. The DEV graph still indexes 2a646058dd47f0ee247682426a2db97df6f44753, not this dirty source candidate; LIVE remains untouched. Commit and candidate-pinned DEV refresh are pending this final diff review. The pre-existing NEXI_CURRENT_STATE.md edit remains excluded and untouched.

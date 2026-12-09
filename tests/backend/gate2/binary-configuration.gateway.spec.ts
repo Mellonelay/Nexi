@@ -8,6 +8,18 @@ describe('D1 Binary configuration reads', () => {
     return gateway;
   }
 
+  it("deduplicates exact-version keys and bounds batched query parameters", async () => {
+    const gateway = createGateway({});
+    gateway.bridge.select.mockImplementation(async () => ({ results: [] }));
+    const keys = Array.from({ length: 101 }, (_, index) => ({
+      pair: "PAIR" + index + "/USDT", durationSeconds: 60, version: 2,
+    }));
+    await gateway.getBinaryConfigurationsByVersions([...keys, keys[0]]);
+    expect(gateway.bridge.select).toHaveBeenCalledTimes(2);
+    expect(gateway.bridge.select.mock.calls[0][1]).toHaveLength(300);
+    expect(gateway.bridge.select.mock.calls[1][1]).toHaveLength(3);
+  });
+
   it('loads a position configuration version even after it is disabled', async () => {
     const row = { pair: 'BTCUSDT', durationSeconds: 60, version: 2, enabled: 0, payoutRate: '0.85' };
     const gateway = createGateway(row);

@@ -38,6 +38,32 @@ export class SettleBinaryPositionDto {
 }
 
 
+export class BinaryAcceptedTermsDto {
+  @ApiProperty({ type: String })
+  pair!: string;
+
+  @ApiProperty({ type: "integer", minimum: 1 })
+  durationSeconds!: number;
+
+  @ApiProperty({ type: "integer", minimum: 1 })
+  configurationVersion!: number;
+
+  @ApiProperty({
+    type: String,
+    description: "Payout rate from the persisted version accepted by this position.",
+  })
+  payoutRate!: string;
+
+  @ApiProperty({ type: String })
+  minStake!: string;
+
+  @ApiProperty({ type: String })
+  maxStake!: string;
+
+  @ApiProperty({ type: "integer", minimum: 0 })
+  settlementDelaySeconds!: number;
+}
+
 @ApiSchema({ name: "BinaryPositionResponse" })
 export class BinaryPositionResponseDto {
   @ApiProperty({ type: String }) id!: string;
@@ -50,6 +76,12 @@ export class BinaryPositionResponseDto {
   @ApiProperty({ enum: ["STANDARD", "SYNTHETIC", "MIXED"], description: "Authoritative source classification for the position funding." }) fundingProvenance!: string;
   @ApiProperty({ type: "integer", minimum: 1 }) configurationVersion!: number;
   @ApiProperty({ type: "integer" }) durationSeconds!: number;
+  @ApiPropertyOptional({
+    type: () => BinaryAcceptedTermsDto,
+    nullable: true,
+    description: "Exact persisted accepted terms used by settlement; null when unavailable.",
+  })
+  acceptedTerms?: BinaryAcceptedTermsDto | null;
   @ApiProperty({ enum: ["ACTIVE", "SETTLING", "SETTLEMENT_DELAYED", "WIN", "LOSS", "ERROR"] }) state!: string;
   @ApiProperty({ type: String, format: "date-time" }) expiresAt!: string;
   @ApiProperty({ type: String }) entryPrice!: string;

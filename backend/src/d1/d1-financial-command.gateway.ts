@@ -1288,6 +1288,32 @@ export class D1FinancialCommandGateway {
     };
   }
 
+  async getBinaryConfigurationsByVersions(
+    keys: ReadonlyArray<{ pair: string; durationSeconds: number; version: number }>,
+  ): Promise<Record<string, unknown>[]> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const unique = new Map<string, { pair: string; durationSeconds: number; version: number }>();
+    for (const key of keys) {
+      if (!key.pair || !Number.isSafeInteger(key.durationSeconds) || key.durationSeconds <= 0 ||
+          !Number.isSafeInteger(key.version) || key.version <= 0) continue;
+      unique.set(JSON.stringify([key.pair, key.durationSeconds, key.version]), key);
+    }
+    const rows: Record<string, unknown>[] = [];
+    const values = [...unique.values()];
+    // Three bound values per tuple; 100 rows stay below SQLite's common variable limit.
+    for (let offset = 0; offset < values.length; offset += 100) {
+      const chunk = values.slice(offset, offset + 100);
+      const clauses = chunk.map(() => '("pair"=? AND "durationSeconds"=? AND "version"=?)');
+      const params = chunk.flatMap((key) => [key.pair, key.durationSeconds, key.version]);
+      const result = await this.bridge.select<Record<string, unknown>>(
+        'SELECT * FROM "Gate2BinaryConfiguration" WHERE ' + clauses.join(" OR "),
+        params,
+      );
+      rows.push(...result.results);
+    }
+    return rows;
+  }
+
   async getBinaryConfiguration(
     pair: string,
     durationSeconds: number,

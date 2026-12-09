@@ -72,6 +72,28 @@ test('Options fail closed without both configured stake limits', () => {
   assert.doesNotMatch(read('dashboard/binary/BinaryPageClient.tsx'), /raw > 1 \? raw \/ 100/);
 });
 
+test("Options live card consumes accepted readback and keeps lifecycle truthful", () => {
+  const binary = read("dashboard/binary/BinaryPageClient.tsx");
+  const helper = read("dashboard/binary/options-live-status.ts");
+  const card = read("dashboard/binary/components/OptionsLiveStatusTradingCard.tsx");
+
+  assert.ok(binary.includes("acceptedTerms: normalizeAcceptedTerms(row.acceptedTerms)"));
+  assert.ok(binary.includes("acceptedPayoutRateForPosition(inlineLivePosition,normalizePair)"));
+  assert.ok(binary.includes("positionReferencePrice(inlineLivePosition.symbol, allMarkets, normalizePair)"));
+  assert.ok(binary.includes("tab === 'TRADE' && inlineLivePosition"));
+  assert.ok(binary.includes("tab === 'ACTIVE' && inlineLivePosition"));
+  assert.ok(helper.includes("t.configurationVersion !== p.configurationVersion"));
+  assert.ok(helper.includes('m.dataState !== "LIVE"'));
+  assert.ok(helper.includes("expiry <= now && !confirmed"));
+  assert.ok(card.includes('label="Current reference"'));
+  assert.ok(card.includes('label="Estimated gross return"'));
+  assert.ok(card.includes('? "Not settled"'));
+  const spec = read("../../tests/integration/public/options-tabs.spec.ts");
+  assert.ok(spec.includes("options-chart-frame"));
+  assert.ok(spec.includes("original === current"));
+  assert.ok(spec.includes("ArrowRight"));
+});
+
 test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive lifecycle', () => {
   const chart = read('components/TradingChart.tsx');
   assert.ok(chart.includes('CandlestickSeries,'));
@@ -385,7 +407,7 @@ test('Stitch component refinements preserve NEXI data and lifecycle owners', () 
 test('Options exposes an inline live status card from real Active position state', () => {
   const source = read('dashboard/binary/BinaryPageClient.tsx');
   assert.ok(source.includes("tab === 'TRADE' || tab === 'ACTIVE'"));
-  assert.ok(source.includes('<OptionsLiveStatusTradingCard position={inlineLivePosition} statusLabel='));
+  assert.ok(source.includes('<OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Live position" statusLabel='));
   assert.ok(source.indexOf('<OptionsLiveStatusTradingCard') > source.indexOf('<RealtimeTradingChart'));
   assert.ok(source.includes('INTERRUPTIBLE_BINARY_STATES.has(liveStatusPositionCandidate.status)'));
   const card = read('dashboard/binary/components/OptionsLiveStatusTradingCard.tsx');

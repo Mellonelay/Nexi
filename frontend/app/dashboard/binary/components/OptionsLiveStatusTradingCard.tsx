@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
 export type OptionsLivePosition = Readonly<{
   symbol: string;
@@ -12,50 +12,123 @@ export type OptionsLivePosition = Readonly<{
 
 export interface OptionsLiveStatusTradingCardProps {
   readonly position: OptionsLivePosition;
+  readonly contextLabel?: string;
   readonly statusLabel: string;
   readonly pendingSettlement: boolean;
+  readonly currentReference: string | null;
+  readonly estimatedGrossReturn: string | null;
   readonly countdown: ReactNode;
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 rounded-lg bg-white/[.025] px-2 py-2">
-    <dt className="text-[11px] leading-4 text-[#A99DB8]">{label}</dt>
-    <dd className="mt-1 break-words font-mono text-xs font-semibold tabular-nums text-white">{value}</dd>
-  </div>;
+  return (
+    <div className="min-w-0 rounded-lg bg-white/[.025] p-2">
+      <dt className="text-xs leading-4 text-[#A99DB8]">{label}</dt>
+      <dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-xs font-semibold tabular-nums text-white">
+        {value}
+      </dd>
+    </div>
+  );
 }
 
 function timestampLabel(value: string | null) {
-  if (!value) return 'Unavailable';
+  if (!value) return "Unavailable";
   const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString().replace('T', ' ').replace('.000Z', ' UTC').replace('Z', ' UTC') : 'Unavailable';
+  return Number.isFinite(timestamp)
+    ? new Date(timestamp)
+        .toISOString()
+        .replace("T", " ")
+        .replace(".000Z", " UTC")
+        .replace("Z", " UTC")
+    : "Unavailable";
 }
 
-export default function OptionsLiveStatusTradingCard({ position, statusLabel, pendingSettlement, countdown }: OptionsLiveStatusTradingCardProps) {
-  const quoteAsset = position.symbol.split('/')[1]?.trim();
+export default function OptionsLiveStatusTradingCard({
+  position,
+  contextLabel = "Live position",
+  statusLabel,
+  pendingSettlement,
+  currentReference,
+  estimatedGrossReturn,
+  countdown,
+}: OptionsLiveStatusTradingCardProps) {
+  const quoteAsset = position.symbol.split("/")[1]?.trim();
   const statusTone = pendingSettlement
-    ? 'border-amber-300/30 bg-amber-300/10 text-amber-100'
-    : 'border-violet-300/25 bg-violet-300/10 text-[#E3D8FF]';
-  return <article className="nexi-station-card min-w-0 rounded-2xl p-3 sm:p-4" aria-label="Options live status">
-    <header className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[.12em] text-[#48C0CC]">Live position</p>
-        <h2 className="mt-1 min-w-0 break-words text-base font-semibold text-white sm:text-lg">{position.symbol} · {position.direction}</h2>
-      </div>
-      <span className={"shrink-0 rounded-full border px-3 py-1 text-xs font-semibold " + statusTone}>{statusLabel}</span>
-    </header>
-    {countdown}
-    <dl className="mt-3 grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
-      <Metric label="Stake" value={position.amount === null ? '—' : `${position.amount} USDT`} />
-      <Metric label="Entry price" value={position.entryPrice === null ? '—' : `${position.entryPrice}${quoteAsset ? ` ${quoteAsset}` : ''}`} />
-      <Metric label="Duration" value={position.duration === null ? '—' : `${position.duration}s`} />
-    </dl>
-    <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">
-      <summary className="inline-flex min-h-10 cursor-pointer items-center text-sm font-medium text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]">Trade details</summary>
-      <dl className="mt-2 grid min-w-0 gap-2 border-t border-violet-300/10 pt-2 sm:grid-cols-3">
-        <Metric label="Opened (UTC)" value={timestampLabel(position.openedAt)} />
-        <Metric label="Expiry (UTC)" value={timestampLabel(position.expiresAt)} />
-        <Metric label="Settlement" value="Not settled" />
+    ? "border-amber-300/30 bg-amber-300/10 text-amber-100"
+    : "border-violet-300/25 bg-violet-300/10 text-[#E3D8FF]";
+  return (
+    <article
+      data-testid="options-live-status-card"
+      className="nexi-station-card min-w-0 rounded-2xl p-3 sm:p-4"
+      aria-label="Options live status"
+    >
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[.12em] text-[#48C0CC]">
+            {contextLabel}
+          </p>
+          <h2 className="mt-1 min-w-0 break-words text-base font-semibold text-white sm:text-lg">
+            {position.symbol} · {position.direction}
+          </h2>
+        </div>
+        <span
+          className={
+            "shrink-0 rounded-full border px-3 py-1 text-xs font-semibold " +
+            statusTone
+          }
+        >
+          {statusLabel}
+        </span>
+      </header>
+      {countdown}
+      <dl className="mt-3 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
+        <Metric
+          label="Stake"
+          value={position.amount === null ? "—" : `${position.amount} USDT`}
+        />
+        <Metric
+          label="Entry price"
+          value={
+            position.entryPrice === null
+              ? "—"
+              : `${position.entryPrice}${quoteAsset ? ` ${quoteAsset}` : ""}`
+          }
+        />
+        <Metric
+          label="Current reference"
+          value={currentReference ?? "Unavailable"}
+        />
+        <Metric
+          label="Estimated gross return"
+          value={
+            pendingSettlement
+              ? "Not settled"
+              : estimatedGrossReturn === null
+                ? "Unavailable"
+                : `${estimatedGrossReturn} USDT`
+          }
+        />
+        <Metric
+          label="Duration"
+          value={position.duration === null ? "—" : `${position.duration}s`}
+        />
       </dl>
-    </details>
-  </article>;
+      <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">
+        <summary className="inline-flex min-h-10 cursor-pointer items-center text-sm font-medium text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]">
+          Trade details
+        </summary>
+        <dl className="mt-2 grid min-w-0 gap-2 border-t border-violet-300/10 pt-2 sm:grid-cols-3">
+          <Metric
+            label="Opened (UTC)"
+            value={timestampLabel(position.openedAt)}
+          />
+          <Metric
+            label="Expiry (UTC)"
+            value={timestampLabel(position.expiresAt)}
+          />
+          <Metric label="Settlement" value="Not settled" />
+        </dl>
+      </details>
+    </article>
+  );
 }

@@ -250,56 +250,118 @@ export class BinaryService {
     return results;
   }
 
+  private async withAcceptedTerms(positions: any[]) {
+    const keys = new Map<string, { pair: string; durationSeconds: number; version: number }>();
+    for (const position of positions) {
+      const pair = String(position.pair ?? "");
+      const durationSeconds = Number(position.durationSeconds);
+      const version = Number(position.configurationVersion);
+      if (!pair || !Number.isSafeInteger(durationSeconds) || durationSeconds <= 0 ||
+          !Number.isSafeInteger(version) || version <= 0) continue;
+      keys.set(JSON.stringify([pair, durationSeconds, version]), { pair, durationSeconds, version });
+    }
+    const termsByKey = new Map<string, Record<string, unknown>>();
+    if (keys.size) {
+      try {
+        const configurations = await this.d1.getBinaryConfigurationsByVersions([...keys.values()]);
+        for (const row of configurations) {
+          const pair = String(row.pair ?? "");
+          const durationSeconds = Number(row.durationSeconds);
+          const version = Number(row.version);
+          const key = JSON.stringify([pair, durationSeconds, version]);
+          if (!keys.has(key) || row.payoutRate == null || row.minStake == null || row.maxStake == null) continue;
+          termsByKey.set(key, {
+            pair, durationSeconds, configurationVersion: version,
+            payoutRate: String(row.payoutRate), minStake: String(row.minStake), maxStake: String(row.maxStake),
+            settlementDelaySeconds: Math.max(0, Number(row.settlementDelaySeconds) || 0),
+          });
+        }
+      } catch {
+        this.logger.warn("Exact accepted Binary terms lookup failed during position readback.");
+      }
+    }
+    return positions.map((position) => {
+      const key = JSON.stringify([String(position.pair ?? ""), Number(position.durationSeconds), Number(position.configurationVersion)]);
+      return { ...position, acceptedTerms: termsByKey.get(key) ?? null };
+    });
+  }
+
   async getCurrentPositions(userId: string) {
     const positions: any[] = await this.d1.listBinaryPositions(userId, true);
-    return Promise.all(positions.map(async (position) => {
-      const researchMode = position.fundingProvenance === "SYNTHETIC"
-        ? this.binaryMode(position.researchOverride ?? position.researchDefault)
-        : "NORMAL";
-      if (researchMode !== "NORMAL") {
-        const directive = {
-          commandId: `position-${position.id}-v${Number(position.researchControlVersion ?? 0)}`,
-          mode: researchMode === "WIN" ? "forced_win" : "forced_loss",
-          result: researchMode,
-          expiresAt: new Date(String(position.expiresAt)),
-        } as const;
-        const expiryPrice = this.sandboxExpiryPrice(
-          new Prisma.Decimal(String(position.entryPrice)),
-          String(position.side) as BinarySide,
-          directive.result,
-        );
-        return {
-          ...position,
-          sandboxSimulation: this.buildSandboxSimulation(position, directive, expiryPrice, false),
-        };
-      }
-      if (position.fundingProvenance !== "SYNTHETIC") return position;
-      const directive = await this.sandboxScenarios.findBinaryDirective(this.prisma, userId, String(position.id));
-      if (!directive) return position;
-      const expiryPrice = this.sandboxExpiryPrice(
-        new Prisma.Decimal(String(position.entryPrice)),
-        String(position.side) as BinarySide,
-        directive.result,
-      );
-      return {
-        ...position,
-        sandboxSimulation: this.buildSandboxSimulation(position, directive, expiryPrice, false),
-      };
-    }));
+
+    const readbacks = await Promise.all(
+      positions.map(async (position) => {
+        let readback = position;
+        const mode =
+          position.fundingProvenance === "SYNTHETIC"
+            ? this.binaryMode(
+                position.researchOverride ?? position.researchDefault,
+              )
+            : "NORMAL";
+
+        if (mode !== "NORMAL") {
+          const directive = {
+            commandId:
+              "position-" +
+              position.id +
+              "-v" +
+              Number(position.researchControlVersion ?? 0),
+            mode: mode === "WIN" ? "forced_win" : "forced_loss",
+            result: mode,
+            expiresAt: new Date(String(position.expiresAt)),
+          } as const;
+          const price = this.sandboxExpiryPrice(
+            new Prisma.Decimal(String(position.entryPrice)),
+            String(position.side) as BinarySide,
+            directive.result,
+          );
+          readback = {
+            ...position,
+            sandboxSimulation: this.buildSandboxSimulation(
+              position,
+              directive,
+              price,
+              false,
+            ),
+          };
+        } else if (position.fundingProvenance === "SYNTHETIC") {
+          const directive = await this.sandboxScenarios.findBinaryDirective(
+            this.prisma,
+            userId,
+            String(position.id),
+          );
+          if (directive) {
+            const price = this.sandboxExpiryPrice(
+              new Prisma.Decimal(String(position.entryPrice)),
+              String(position.side) as BinarySide,
+              directive.result,
+            );
+            readback = {
+              ...position,
+              sandboxSimulation: this.buildSandboxSimulation(
+                position,
+                directive,
+                price,
+                false,
+              ),
+            };
+          }
+        }
+
+        return readback;
+      }),
+    );
+    return this.withAcceptedTerms(readbacks);
   }
+
 
   async getHistory(userId: string) {
     const positions: any[] = await this.d1.listBinaryPositions(userId, false);
-    // Current positions and settled history are separate public read models.
-    // Do not surface ACTIVE/SETTLING/SETTLEMENT_DELAYED as completed trades.
-    const terminalStates = new Set<string>([
-      Gate2BinaryState.WIN,
-      Gate2BinaryState.LOSS,
-      Gate2BinaryState.ERROR,
-    ]);
-    return positions
+    const terminalStates = new Set<string>([Gate2BinaryState.WIN,Gate2BinaryState.LOSS,Gate2BinaryState.ERROR]);
+    const history = positions
       .filter((position) => terminalStates.has(String(position.state)))
       .map((position) => this.withPersistedSandboxSimulation(position));
+    return this.withAcceptedTerms(history);
   }
 
   async getConfig() {

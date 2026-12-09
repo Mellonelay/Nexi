@@ -315,6 +315,19 @@ export type ClaimReferralDto = {
     referralCode?: string;
 };
 
+export type BinaryAcceptedTermsDto = {
+    pair: string;
+    durationSeconds: number;
+    configurationVersion: number;
+    /**
+     * Payout rate from the persisted version accepted by this position.
+     */
+    payoutRate: string;
+    minStake: string;
+    maxStake: string;
+    settlementDelaySeconds: number;
+};
+
 export type BinaryPositionResponse = {
     id: string;
     /**
@@ -332,6 +345,10 @@ export type BinaryPositionResponse = {
     fundingProvenance: 'STANDARD' | 'SYNTHETIC' | 'MIXED';
     configurationVersion: number;
     durationSeconds: number;
+    /**
+     * Exact persisted accepted terms used by settlement; null when unavailable.
+     */
+    acceptedTerms?: BinaryAcceptedTermsDto | null;
     state: 'ACTIVE' | 'SETTLING' | 'SETTLEMENT_DELAYED' | 'WIN' | 'LOSS' | 'ERROR';
     expiresAt: string;
     entryPrice: string;

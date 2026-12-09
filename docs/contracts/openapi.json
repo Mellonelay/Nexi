@@ -14937,6 +14937,45 @@
           }
         }
       },
+      "BinaryAcceptedTermsDto": {
+        "type": "object",
+        "properties": {
+          "pair": {
+            "type": "string"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "configurationVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "payoutRate": {
+            "type": "string",
+            "description": "Payout rate from the persisted version accepted by this position."
+          },
+          "minStake": {
+            "type": "string"
+          },
+          "maxStake": {
+            "type": "string"
+          },
+          "settlementDelaySeconds": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "pair",
+          "durationSeconds",
+          "configurationVersion",
+          "payoutRate",
+          "minStake",
+          "maxStake",
+          "settlementDelaySeconds"
+        ]
+      },
       "BinaryPositionResponse": {
         "type": "object",
         "properties": {
@@ -14981,6 +15020,16 @@
           },
           "durationSeconds": {
             "type": "integer"
+          },
+          "acceptedTerms": {
+            "nullable": true,
+            "description": "Exact persisted accepted terms used by settlement; null when unavailable.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BinaryAcceptedTermsDto"
+              }
+            ]
           },
           "state": {
             "type": "string",
