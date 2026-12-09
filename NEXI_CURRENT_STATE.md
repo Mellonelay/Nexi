@@ -2,12 +2,14 @@
 
 This block supersedes earlier table values where they conflict. Detailed receipts: tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_20261209.md.
 
-- Local main ec68308bd1a4b8154c96466a305762faa746528d is one docs-only commit ahead of GitHub main 4ff564bc8f37a807defef9f259669f039b0b9102. Existing implementation through 3b8a9bec7b67ce16b609db146c395758b60ae06f is preserved. Two CI test corrections are uncommitted and do not change product code.
-- Hosted Source CI run 48275702464 failed at 4ff564b on the stale chart-attribution assertion and incomplete Binary principal-race fixture. Both are corrected locally; focused regressions passed 7/7 and the CI-equivalent Public regression passed 220/220. Exact-candidate hosted CI is pending.
-- Active DEV Watch Graphify 0.9.129 readback matches ec68308: 7,903 nodes, 22,383 edges, 241 communities; graph SHA-256 af2d078afb25c55d2ce146143367e8edf40c72c917048a1e7de0d3176e78d67f. LIVE unchanged.
-- Read-only preflight confirms services active and Public BUILD_ID 602912c3749f1daccb26875fc7f3f2d549dd7f13 (4 Dec staging activation). Promoted SQLite is 6.26 GB with nonempty WAL; Valkey PING passes; disk has 8.2 GB free. A Backend rollback artifact exists, but complete three-surface rollback readiness is unproven; Public dependency sizing timed out.
-- Admin guide documents an audited role transition, but no production role-assignment endpoint exists; the existing service helper requires D1 fixture runtime. No role mutation was made. A controlled traffic hold and approved maintenance window are also unestablished. No build, deployment, service stop, migration, wallet signing or financial operation occurred.
-- Candidate-matched phone/wallet acceptance and product criteria remain open. Source closure, exact-SHA CI, release and acceptance are separate.
+- Candidate 11ad98c5e054943d62037aec2572f4ed1633a0e2 is committed and pushed to GitHub main; local main is clean and tracks origin/main. It preserves the completed implementation series through 3b8a9bec7b67ce16b609db146c395758b60ae06f and adds two test-only contract/harness corrections.
+- Exact-SHA hosted Source CI run 48296422556 (run 514) passed all 11 jobs, including Backend regression/integration/contracts/build, Admin and Public regression/typecheck/build, Fallow, NestJS Doctor and four Graphify jobs. CodeQL run 48296422448 (run 213) also passed on the same SHA. Local Public tests passed 220/220; focused fixes 7/7.
+- Active DEV Watch Graphify 0.9.129 processed the changed test sources at ec68308; graph readback: 7,903 nodes, 22,383 edges, 241 communities; graph SHA-256 af2d078afb25c55d2ce146143367e8edf40c72c917048a1e7de0d3176e78d67f. No graph rebuild or LIVE change. The test-only commit does not alter graph topology.
+- Read-only preflight confirms active services and Public BUILD_ID 602912c3749f1daccb26875fc7f3f2d549dd7f13 from the 4 Dec staging activation. Unit files use pinned Node 24.22.0 Backend and 24.21.0 Admin/Public. SQLite /var/lib/nexi/sqlite/nexi-staging.sqlite remains durable truth (6.26 GB with nonempty WAL); Valkey responds PONG and has 88 db0 keys. EventOutbox schema/indexes were inspected; outstanding BullMQ work/worker recovery was not fully reconciled. Disk has 8.2 GB free.
+- The 4 Dec activation receipt contains three artifact hashes and sync manifest hashes, but those artifacts are not the new candidate. A Backend rollback artifact exists; complete three-surface rollback coverage is unproven, and Public dependency sizing timed out.
+- Admin guide describes audited role transitions, but no production role-assignment endpoint exists; the service helper requires D1 fixture runtime. No role mutation was made. A controlled traffic hold, full rollback proof, queue recovery ownership and approved maintenance window remain unestablished. No source sync, build, deployment, service stop, migration, wallet signing or financial operation occurred.
+- Candidate-matched phone/wallet acceptance and product criteria remain open. Source closure, exact-SHA CI, deployment and acceptance are separate.
+
 
 # NEXI — current source, release and acceptance state
 

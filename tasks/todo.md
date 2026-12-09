@@ -136,6 +136,6 @@ R07 is deferred; DEV graph is revision-bound; P7 is closed unless a concrete new
 - [x] Run task-specific VM Python orchestration, Graphify/Knowledge/Fallow/GitHub queries, read-only preflight and Observer readback; see tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_20261209.md.
 - [x] Reuse active DEV Watch graph at ec68308; 7,903 nodes / 22,383 edges / 241 communities; LIVE untouched.
 - [x] Confirm active services, promoted SQLite/Valkey and 4 Dec artifact read-only.
-- [ ] Commit and publish reviewed candidate; require hosted Source CI on exact SHA.
-- [ ] Resolve complete rollback set, public dependency-store sizing, production Admin provisioning, traffic hold and approved maintenance window.
+- [x] Commit and publish candidate 11ad98c5e054943d62037aec2572f4ed1633a0e2; exact-SHA Source CI run 48296422556 and CodeQL run 48296422448 passed.
+- [ ] Resolve complete three-surface rollback set, public dependency-store sizing, production Admin provisioning path, queue worker/job recovery ownership, controlled traffic hold and approved maintenance window.
 - [ ] Keep phone/wallet acceptance and product criteria open. No build, deployment, role mutation, migration, wallet signing or financial action in this phase.
