@@ -39,6 +39,17 @@ describe('AdminRoleProvisioningService', () => {
     ]);
   });
 
+  it('reports an existing account with no role assignment as unmapped', async () => {
+    const { service, tx } = subject();
+    tx.user.findMany = jest.fn(async () => [
+      { id: 'admin-id', email: 'admin@nexitrading.app', role: 'ADMIN', adminRoleAssignment: null },
+    ]);
+    await expect(service.inspect()).resolves.toEqual([
+      { email: 'admin@nexitrading.app', id: 'admin-id', baseRole: 'ADMIN', assignedRole: null },
+      { email: 'superadmin@nexitrading.app', id: null, baseRole: null, assignedRole: null },
+    ]);
+  });
+
   it('reconciles legacy Admin mapping and assigns Superadmin in one audited transaction', async () => {
     const { service, tx, prisma, calls } = subject();
     const result = await service.reconcile({ actor: 'operator' });

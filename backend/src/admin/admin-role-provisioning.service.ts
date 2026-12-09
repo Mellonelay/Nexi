@@ -22,7 +22,7 @@ type ReconciliationTarget = {
 };
 
 function toSnapshot(email: (typeof TARGETS)[number]['email'], user: any): AdminRoleProvisioningSnapshot {
-  return { email, id: user.id, baseRole: user.role, assignedRole: user.adminRoleAssignment.roleId };
+  return { email, id: user.id, baseRole: user.role, assignedRole: user.adminRoleAssignment?.roleId ?? null };
 }
 
 /**
