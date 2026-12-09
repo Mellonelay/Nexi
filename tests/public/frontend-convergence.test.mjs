@@ -189,7 +189,10 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   assert.match(read('dashboard/spot/SpotPageClient.tsx'), /socket.off\('disconnect', handleConnectionLoss\)/);
   assert.match(read('components/BottomNav.tsx'), /grid-cols-5/);
   const chooser = read('components/WalletConnectControl.tsx');
-  assert.match(chooser, /nexi-wallet-chooser fixed flex flex-col/);
+  const dialogClass = chooser.match(/className="(nexi-wallet-chooser[^"]*)"/)?.[1];
+  assert.ok(dialogClass);
+  assert.doesNotMatch(dialogClass, /(?:^|\s)(?:flex|grid|block|inline-flex|contents)(?:\s|$)/);
+  assert.match(read('globals.css'), /dialog\.nexi-wallet-chooser\[open\]\s*\{\s*display:\s*flex;/);
   assert.match(chooser, /min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain/);
   assert.ok(chooser.includes('max-[359px]:w-11'));
   assert.ok(chooser.includes('max-[359px]:sr-only'));
