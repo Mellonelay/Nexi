@@ -45,7 +45,7 @@ export class AdminRoleProvisioningService {
       },
     });
     const missing = { id: null, role: null, adminRoleAssignment: { roleId: null } };
-    const byEmail = new Map(TARGETS.map((target) => [target.email, missing]));
+    const byEmail = new Map<string, any>(TARGETS.map((target) => [target.email, missing]));
     for (const user of users) byEmail.set(user.email, user);
     return [
       toSnapshot(NORMAL_ADMIN.email, byEmail.get(NORMAL_ADMIN.email)!),
