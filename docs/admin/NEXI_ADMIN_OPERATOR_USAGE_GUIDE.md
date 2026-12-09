@@ -165,3 +165,19 @@ Source inspection and this guide are not tests, deployed evidence, or browser ac
 **CONFIRMED source distinction:** A permissioned ledger adjustment is a direct, reasoned and audited financial operation. It does not automatically enter the separate Governance approval queue. Governance requests use their own command/decision permissions and reject requester self-approval. The API route and permission attached to the selected action determine which process applies; do not promise a second reviewer for a direct adjustment or use a direct correction to simulate a governance workflow.
 
 **CONFLICT / UNKNOWN:** This guide and current owner architecture identify SQLite as financial authority; backend Admin/service source still contains conditional D1FinancialCommandGateway branches. The class/service path is backed by the local SQLite bridge in source, but active runtime flags and deployed artifact are not established by this guide. Use the maintained [system architecture](../architecture/NEXI_SYSTEM_ARCHITECTURE.md) and exact release evidence for runtime claims.
+
+
+## Operator-only Admin identity reconciliation
+
+The canonical source now provides a narrow operator CLI for the two designated production identities. It is not registered as an HTTP controller or API route. The command starts only the standalone SQLite/Admin persistence context; it does not start HTTP listeners, schedulers, or workers.
+
+Before using it, pin and build the approved release, hold public traffic, stop the affected applications in the SQLite runbook order, and complete the approved database recovery step. Run it as the Backend service account against the canonical SQLite file:
+
+```bash
+sudo -u mellonelay1999 env NEXI_LOCAL_SQLITE_PATH=/var/lib/nexi/sqlite/nexi-staging.sqlite node /srv/nexi/backend/dist/src/admin/admin-role-provisioning.main.js inspect
+sudo -u mellonelay1999 env NEXI_LOCAL_SQLITE_PATH=/var/lib/nexi/sqlite/nexi-staging.sqlite node /srv/nexi/backend/dist/src/admin/admin-role-provisioning.main.js reconcile
+```
+
+`inspect` is read-only. `reconcile` maps `admin@nexitrading.app` to `ADMIN` and `superadmin@nexitrading.app` to `SUPER_ADMIN`, requires each account's persisted base role to be `ADMIN`, and refuses to create the Normal Admin identity. If the Superadmin account is absent, it prompts twice for a new 12+ character password with terminal echo disabled, hashes it using the existing bcrypt cost, and creates the account with its zero-balance Wallet in the same transaction. Existing passwords are never replaced.
+
+One SQLite transaction records each prior and resulting role in `AdminAuditLog`, updates `AdminRoleAssignment`, and revokes every active session for both designated accounts with reason `ADMIN_ROLE_RECONCILIATION`. The output contains account IDs, role mappings, creation state and revoked-session counts; it never returns credential material. Do not pass credentials through arguments or environment variables, capture the password prompt, or copy secrets into evidence. After reconciliation, verify both persisted mappings, fresh authentication and effective server permissions. Normal Admin may read Deposit Wallet Settings but must be denied all seven guarded mutations; Superadmin permission may be proven through safe authorization checks without changing real destinations.

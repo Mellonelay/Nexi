@@ -1,0 +1,238 @@
+{
+  "run_id": "admin-release-1796824853",
+  "scope": "Admin authorization source closure and read-only release preflight",
+  "lanes": {
+    "graphify": {
+      "graph_path": "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json",
+      "graph_sha256": "412efe70c8f52d529f8a2c73f419df8f8d0efda8730c18fc8ebe4f35fd801206",
+      "query": {
+        "name": "DEV Graphify Admin role query",
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "query",
+          "AdminRoleProvisioningService persisted role assignment audit session revocation AdminPermissionGuard",
+          "--graph",
+          "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json",
+          "--budget",
+          "1200",
+          "--depth",
+          "2"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 8.243,
+        "output": "Graph: /srv/nexi/graph-enrichment/dev/graphify-out/graph.json (7927 nodes) | Traversal: BFS depth=2 | Start: ['AdminRoleProvisioningService', 'AdminPermissionGuard', 'role()', 'Session', 'AuditTimeline()', '.withPersistedSandboxSimulation()', '\"AdminRoleAssignment\"'] | 540 nodes found\n\n[!] TRUNCATED: showing 29 of 540 nodes (~1200-token budget). The answer may be among the 511 cut nodes — raise the token budget to 18364 to get all 540 (CLI: --budget 18364, MCP: token_budget=18364). To narrow the result, lower the traversal depth or get_node for a specific symbol.\n\nNODE AdminRoleProvisioningService [src=backend/src/admin/admin-role-provisioning.service.ts loc=L34 community=admin-role-provisioning.service.ts]\nNODE AdminPermissionGuard [src=backend/src/admin/admin-permission.guard.ts loc=L10 community=@nestjs/common]\nNODE role() [src=Admin/src/admin/data/nexi-api-provider.ts loc=L313 community=stringValue]\nNODE Session [src=Admin/src/admin/types/index.ts loc=L191 community=stringValue]\nNODE \"AdminRoleAssignment\" [src=backend/prisma/migrations-d1/0001_initial.sql loc=L369 community=\"User\"]\nNODE AuditTimeline() [src=Admin/src/admin/components/AuditTimeline.tsx loc=L25 community=frontend-control.tsx]\nNODE .withPersistedSandboxSimulation() [src=backend/src/binary/binary.service.ts loc=L447 community=BinaryService]\nNODE admin-role-provisioning.service.ts [src=backend/src/admin/admin-role-provisioning.service.ts loc=L1 community=admin-role-provisioning.service.ts]\nNODE AdminRoleProvisioningSnapshot [src=backend/src/admin/admin-role-provisioning.service.ts loc=L10 community=admin-role-provisioning.service.ts]\nNODE .reconcileInTransaction() [src=backend/src/admin/admin-role-provisioning.service.ts loc=L67 community=admin-role-provisioning.service.ts]\nNODE .getOrCreateSuperAdmin() [src=backend/src/admin/admin-role-provisioning.service.ts loc=L88 community=admin-role-provisioning.service.ts]\nNODE .allocateUserCode() [src=backend/src/admin/admin-role-provisioning.service.ts loc=L109 community=admin-role-provisioning.service.ts]\nNODE .constructor() [src=backend/src/admin/admin-role-provisioning.service.ts loc=L35 community=D1PrismaService]\nNODE .inspect() [src=backend/src/admin/admin-role-provisioning.service.ts loc=L37 community=admin-role-provisioning.service.ts]\nNODE .reconcile() [src=backend/src/admin/admin-role-provisioning.service.ts loc=L56 community=admin-role-provisioning.service.ts]\nNODE .reconcileTarget() [src=backend/src/admin/admin-role-provisioning.service.ts loc=L120 community=admin-role-provisioning.service.ts]\nNODE .requireBaseAdmin() [src=backend/src/admin/admin-role-provisioning.service.ts loc=L80 community=admin-role-provisioning.service.ts]\nNODE toSnapshot() [src=backend/src/admin/admin-role-provisioning.service.ts loc=L24 community=admin-role-provisioning.service.ts]\nNODE NORMAL_ADMIN [src=backend/src/admin/admin-role-provisioning.service.ts loc=L6 community=admin-role-provisioning.service.ts]\nNODE ReconciliationTarget [src=backend/src/admin/admin-role-provisioning.service.ts loc=L17 community=admin-role-provisioning.service.ts]\nNODE SUPER_ADMIN [src=backend/src/admin/admin-role-provisioning.service.ts loc=L7 community=admin-role-provisioning.service.ts]\nNODE TARGETS [src=backend/src/admin/admin-role-provisioning.service.ts loc=L8 community=admin-role-provisioning.service.ts]\nNODE .listRoleDefinitions() [src=Admin/src/admin/data/nexi-api-provider.ts loc=L2998 community=stringValue]\nNODE .listAudit() [src=Admin/src/admin/data/nexi-api-provider.ts loc=L1904 community=ConsequentialContext]\nNODE .listSessions() [src=Admin/src/admin/data/nexi-api-provider.ts loc=L1162 community=stringValue]\nNODE RoleId [src=Admin/src/admin/types/index.ts loc=L6 community=types/index.ts]\nNODE AuditEvent [src=Admin/src/admin/types/index.ts loc=L687 community=types/index.ts]\nNODE AdminRoleAssignment_roleId_idx [src=backend/prisma/migrations-d1/0001_initial.sql loc=L1411 community=\"User\"]\nNODE AdminRoleAssignment_userId_key [src=backend/prisma/migrations-d1/0001_initial.sql loc=L1408 community=\"User\"]\n... (truncated — 511 more nodes cut by ~1200-token budget)\n"
+      },
+      "returned_symbols": [
+        "AdminRoleProvisioningService",
+        "AdminPermissionGuard",
+        "role()",
+        "Session",
+        "\"AdminRoleAssignment\"",
+        "AuditTimeline()",
+        ".withPersistedSandboxSimulation()",
+        "admin-role-provisioning.service.ts",
+        "AdminRoleProvisioningSnapshot",
+        ".reconcileInTransaction()",
+        ".getOrCreateSuperAdmin()",
+        ".allocateUserCode()"
+      ],
+      "explain": {
+        "name": "DEV Graphify exact provisioning owner",
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "explain",
+          "AdminRoleProvisioningService",
+          "--graph",
+          "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 3.427,
+        "output": "Node: AdminRoleProvisioningService\n  ID:        backend_src_admin_admin_role_provisioning_service_adminroleprovisioningservice\n  Source:    backend/src/admin/admin-role-provisioning.service.ts L34\n  Type:      code\n  Community: admin-role-provisioning.service.ts\n  Degree:    14\n\nConnections (14):\n  <-- admin-role-provisioning.service.ts [contains] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L34\n  <-- admin-role-provisioning.main.ts [imports] [EXTRACTED] backend/src/admin/admin-role-provisioning.main.ts:L5\n  <-- admin-role-provisioning.module.ts [imports] [EXTRACTED] backend/src/admin/admin-role-provisioning.module.ts:L4\n  --> .reconcileInTransaction() [method] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L67\n  --> .getOrCreateSuperAdmin() [method] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L88\n  <-- admin-role-provisioning.spec.ts [imports] [EXTRACTED] tests/backend/admin/admin-role-provisioning.spec.ts:L1\n  --> .allocateUserCode() [method] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L109\n  --> .reconcileTarget() [method] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L120\n  --> .constructor() [method] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L35\n  --> .inspect() [method] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L37\n  --> .reconcile() [method] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L56\n  --> .requireBaseAdmin() [method] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L80\n  <-- subject() [calls] [EXTRACTED] tests/backend/admin/admin-role-provisioning.spec.ts:L28\n  --> Injectable [references] [EXTRACTED] backend/src/admin/admin-role-provisioning.service.ts:L33\n"
+      },
+      "affected": {
+        "name": "DEV Graphify provisioning impact",
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "affected",
+          "AdminRoleProvisioningService",
+          "--depth",
+          "2",
+          "--graph",
+          "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 3.972,
+        "output": "Affected nodes for AdminRoleProvisioningService\nRelations: calls, indirect_call, references, imports, imports_from, dynamic_import, re_exports, inherits, extends, implements, uses, mixes_in, embeds, defines, requires\nDepth: 2\n- subject() [calls] tests/backend/admin/admin-role-provisioning.spec.ts:L28\n- admin-role-provisioning.main.ts [imports] backend/src/admin/admin-role-provisioning.main.ts:L5\n- admin-role-provisioning.module.ts [imports] backend/src/admin/admin-role-provisioning.module.ts:L4\n- admin-role-provisioning.spec.ts [imports] tests/backend/admin/admin-role-provisioning.spec.ts:L1\n"
+      },
+      "path": {
+        "name": "DEV Graphify writer to permission reader",
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "path",
+          "AdminRoleProvisioningService",
+          "AdminService.getAdminIdentity",
+          "--graph",
+          "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 4.044,
+        "output": "No directed path found between 'AdminRoleProvisioningService' and 'AdminService.getAdminIdentity'. Re-run with --undirected to search ignoring edge direction.\n"
+      }
+    },
+    "fallow": {
+      "guard": {
+        "name": "Fallow guard provisioning owner",
+        "argv": [
+          "fallow",
+          "guard",
+          "backend/src/admin/admin-role-provisioning.service.ts",
+          "--format",
+          "json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 1.907,
+        "output": "{\"files\":[{\"path\":\"backend/src/admin/admin-role-provisioning.service.ts\",\"exists\":true,\"zone\":{\"name\":\"backend\",\"patterns\":[\"src/**/*.{ts,tsx,js,jsx,mts,mjs}\",\"test/**/*.{ts,tsx,js,jsx,mts,mjs}\"]},\"boundary\":{\"configured\":true,\"unrestricted\":false,\"allowed_zones\":[\"backend\"],\"allowed_type_only_zones\":[],\"forbidden_calls\":[],\"coverage_required\":false},\"policy_rules\":[],\"severities\":{\"boundary_violation\":\"warn\",\"policy_violation\":\"warn\"},\"notes\":[\"Same-zone imports are always allowed.\"]}],\"kind\":\"guard\"}\n"
+      },
+      "inspect": {
+        "name": "Fallow inspect provisioning owner",
+        "argv": [
+          "fallow",
+          "inspect",
+          "--file",
+          "backend/src/admin/admin-role-provisioning.service.ts",
+          "--format",
+          "json"
+        ],
+        "cwd": "/home/mellonelay1999/workspaces/Nexi",
+        "rc": 0,
+        "seconds": 8.046,
+        "output": "{\"kind\":\"inspect_target\",\"target\":{\"type\":\"file\",\"file\":\"backend/src/admin/admin-role-provisioning.service.ts\"},\"identity\":{\"file\":\"backend/src/admin/admin-role-provisioning.service.ts\",\"is_reachable\":true,\"is_entry_point\":true,\"export_count\":2,\"import_count\":1,\"imported_by_count\":3},\"evidence\":{\"trace_file\":{\"status\":\"ok\",\"scope\":\"file\",\"data\":{\"kind\":\"trace\",\"file\":\"backend/src/admin/admin-role-provisioning.service.ts\",\"is_reachable\":true,\"is_entry_point\":true,\"exports\":[{\"name\":\"AdminRoleProvisioningSnapshot\",\"is_type_only\":true,\"reference_count\":0,\"referenced_by\":[]},{\"name\":\"AdminRoleProvisioningService\",\"is_type_only\":false,\"reference_count\":3,\"referenced_by\":[{\"from_file\":\"backend/src/admin/admin-role-provisioning.main.ts\",\"kind\":\"named import\"},{\"from_file\":\"backend/src/admin/admin-role-provisioning.module.ts\",\"kind\":\"named import\"},{\"from_file\":\"tests/backend/admin/admin-role-provisioning.spec.ts\",\"kind\":\"named import\"}]}],\"imports_from\":[\"backend/src/d1/d1-prisma.service.ts\"],\"imported_by\":[\"backend/src/admin/admin-role-provisioning.main.ts\",\"backend/src/admin/admin-role-provisioning.module.ts\",\"tests/backend/admin/admin-role-provisioning.spec.ts\"],\"re_exports\":[],\"_meta\":{\"telemetry\":{\"analysis_run_id\":\"run_9181456a6b7396e5\"}}}},\"dead_code\":{\"status\":\"ok\",\"scope\":\"file\",\"data\":{\"kind\":\"dead-code\",\"schema_version\":11,\"version\":\"3.53.0\",\"elapsed_ms\":2989,\"total_issues\":0,\"entry_points\":{\"total\":211,\"sources\":{\"default_index\":1,\"package.json\":15,\"plugin\":195}},\"summary\":{\"total_issues\":0,\"unused_files\":0,\"unused_exports\":0,\"unused_types\":0,\"private_type_leaks\":0,\"deprecated_exports_in_use\":0,\"unused_dependencies\":0,\"unused_enum_members\":0,\"unused_class_members\":0,\"unused_namespace_members\":0,\"unused_store_members\":0,\"unprovided_injects\":0,\"unrendered_components\":0,\"unused_component_props\":0,\"absent_component_props\":0,\"unused_component_emits\":0,\"unused_component_inputs\":0,\"unused_component_outputs\":0,\"unused_svelte_events\":0,\"unused_effect_layers\":0,\"unused_tagged_errors\":0,\"unproduced_catch_tags\":0,\"unused_server_actions\":0,\"unused_load_data_keys\":0,\"unresolved_imports\":0,\"unlisted_dependencies\":0,\"unlisted_binaries\":0,\"duplicate_exports\":0,\"duplicate_export_aliases\":0,\"type_only_dependencies\":0,\"test_only_dependencies\":0,\"dev_dependencies_in_production\":0,\"circular_dependencies\":0,\"re_export_cycles\":0,\"package_cycles\":0,\"boundary_violations\":0,\"boundary_coverage_violations\":0,\"boundary_call_violations\":0,\"policy_violations\":0,\"stale_suppressions\":0,\"unused_catalog_entries\":0,\"empty_catalog_groups\":0,\"unresolved_catalog_references\":0,\"unused_dependency_overrides\":0,\"misconfigured_dependency_overrides\":0,\"invalid_client_exports\":0,\"mixed_client_server_barrels\":0,\"misplaced_directives\":0,\"route_collisions\":0,\"dynamic_segment_name_conflicts\":0},\"unused_files\":[],\"unused_exports\":[],\"unused_types\":[],\"private_type_leaks\":[],\"deprecated_exports_in_use\":[],\"unused_dependencies\":[],\"unused_dev_dependencies\":[],\"unused_optional_dependencies\":[],\"unused_enum_members\":[],\"unused_class_members\":[],\"unresolved_imports\":[],\"unlisted_dependencies\":[],\"unlisted_binaries\":[],\"duplicate_exports\":[],\"type_only_dependencies\":[],\"test_only_dependencies\":[],\"dev_dependencies_in_production\":[],\"circular_dependencies\":[],\"re_export_cycles\":[],\"package_cycles\":[],\"boundary_violations\":[],\"boundary_coverage_violations\":[],\"boundary_call_violations\":[],\"policy_violations\":[],\"stale_suppressions\":[],\"unused_catalog_entries\":[],\"empty_catalog_groups\":[],\"unresolved_catalog_references\":[],\"unused_dependency_overrides\":[],\"misconfigured_dependency_overrides\":[],\"invalid_client_exports\":[],\"mixed_client_server_barrels\":[],\"misplaced_directives\":[],\"route_collisions\":[],\"dynamic_segment_name_conflicts\":[],\"gate_outcomes\":{\"error-severity-findings\":{\"status\":\"pass\",\"enforced\":true,\"observed\":0.0,\"threshold_label\":\"error\"}},\"workspace_diagnostics\":[{\"path\":\"node_modules\",\"kind\":\"node-modules-missing\",\"message\":\"'node_modules' does not exist. Package exports and conditional exports cannot be read, framework plugins that activate on an installed package stay inactive, and dependency classification degrades, so imports and dependencies can be misreported. Run npm install / pnpm install / yarn / bun install first.\",\"degrades_analysis\":true},{\"path\":\".\",\"kind\":\"rule-packs-not-configured\",\"message\":\"No rule packs are configured, so the policy detector did not run and its violation counts are zero because nothing was measured. Add `rulePacks` to the config, or set `policy-violation` to off to state that the check is not wanted.\"}],\"_meta\":{\"telemetry\":{\"analysis_run_id\":\"run_ebcc0f379bc7746c\"}}}},\"duplication\":{\"status\":\"ok\",\"scope\":\"project_filtered_to_file\",\"data\":{\"clone_groups\":[],\"matched_count\":0,\"summary\":null,\"stats\":{\"total_files\":363,\"files_with_clones\":74,\"total_lines\":83832,\"duplicated_lines\":2934,\"total_tokens\":517404,\"duplicated_tokens\":10179,\"clone_groups\":131,\"clone_families\":65,\"clone_instances\":273,\"duplication_percentage\":3.499856856570283}}},\"complexity\":{\"status\":\"ok\",\"scope\":\"project_filtered_to_file\",\"data\":{\"findings\":[],\"matched_count\":0,\"summary\":{\"files_analyzed\":634,\"functions_analyzed\":9029,\"functions_above_threshold\":916,\"max_cyclomatic_threshold\":20,\"max_cognitive_threshold\":15,\"max_crap_threshold\":30.0,\"max_unit_size_threshold\":60,\"coverage_source_consistency\":\"uniform\",\"severity_critical_count\":354,\"severity_high_count\":223,\"severity_moderate_count\":339},\"stats\":null}},\"security\":{\"status\":\"ok\",\"scope\":\"file\",\"data\":{\"kind\":\"security\",\"schema_version\":\"8\",\"version\":\"3.53.0\",\"elapsed_ms\":4811,\"config\":{\"rules\":{\"security_client_server_leak\":{\"configured\":\"off\",\"effective\":\"warn\"},\"security_sink\":{\"configured\":\"off\",\"effective\":\"warn\"}},\"categories_include\":null,\"categories_exclude\":null},\"gate_outcomes\":{\"security-advisory\":{\"status\":\"pass\",\"enforced\":false}},\"workspace_diagnostics\":[{\"path\":\"node_modules\",\"kind\":\"node-modules-missing\",\"message\":\"'node_modules' does not exist. Package exports and conditional exports cannot be read, framework plugins that activate on an installed package stay inactive, and dependency classification degrades, so imports and dependencies can be misreported. Run npm install / pnpm install / yarn / bun install first.\",\"degrades_analysis\":true},{\"path\":\".\",\"kind\":\"rule-packs-not-configured\",\"message\":\"No rule packs are configured, so the policy detector did not run and its violation counts are zero because nothing was measured. Add `rulePacks` to the config, or set `policy-violation` to off to state that the check is not wanted.\"}],\"security_findings\":[],\"unresolved_edge_files\":0,\"unresolved_callee_sites\":1133,\"_meta\":{\"telemetry\":{\"analysis_run_id\":\"run_5c74f0fefc710a11\"}}}},\"impact_closure\":{\"status\":\"ok\",\"scope\":\"project_filtered_to_file\",\"data\":{\"kind\":\"trace\",\"seed\":\"backend/src/admin/admin-role-provisioning.service.ts\",\"affected_not_shown\":[\"backend/src/admin/admin-role-provisioning.main.ts\",\"backend/src/admin/admin-role-provisioning.module.ts\",\"tests/backend/admin/admin-role-provisioning.spec.ts\"],\"coordination_gap\":[{\"consumer_file\":\"backend/src/admin/admin-role-provisioning.main.ts\",\"consumed_symbols\":[\"AdminRoleProvisioningService\"],\"note\":\"syntactic attention pointer, not a correctness proof\",\"search_visibility\":\"found\",\"search_symbol\":\"AdminRoleProvisioningService\"},{\"consumer_file\":\"backend/src/admin/admin-role-provisioning.module.ts\",\"consumed_symbols\":[\"AdminRoleProvisioningService\"],\"note\":\"syntactic attention pointer, not a correctness proof\",\"search_visibility\":\"found\",\"search_symbol\":\"AdminRoleProvisioningService\"}],\"_meta\":{\"telemetry\":{\"analysis_run_id\":\"run_aa85c44b4b9dcee9\"}}}}},\"warnings\":[],\"_meta\":{\"telemetry\":{\"analysis_run_id\":\"run_5032d965b534c1dc\"}}}\n"
+      },
+      "target": "canonical Admin provisioning source",
+      "working_directory": "/home/mellonelay1999/workspaces/Nexi"
+    },
+    "source": {
+      "state_reads": [
+        {
+          "name": "Canonical source HEAD",
+          "argv": [
+            "git",
+            "rev-parse",
+            "HEAD"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi",
+          "rc": 0,
+          "seconds": 0.167,
+          "output": "69fc84d65ea4e34f461d0187394bbd269169544b\n"
+        },
+        {
+          "name": "Canonical source status",
+          "argv": [
+            "git",
+            "status",
+            "--short",
+            "--branch"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi",
+          "rc": 0,
+          "seconds": 0.157,
+          "output": "## main...origin/main\n M docs/admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md\n M tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_20261209.py\n?? backend/src/admin/admin-role-provisioning.main.ts\n?? backend/src/admin/admin-role-provisioning.module.ts\n?? backend/src/admin/admin-role-provisioning.service.ts\n?? tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_admin-release-1796824292.json\n?? tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_admin-release-1796824547.json\n?? tests/backend/admin/admin-role-provisioning.spec.ts\n"
+        },
+        {
+          "name": "Tracked whitespace check",
+          "argv": [
+            "git",
+            "diff",
+            "--check"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi",
+          "rc": 0,
+          "seconds": 0.122,
+          "output": ""
+        },
+        {
+          "name": "Focused Admin provisioning tests",
+          "argv": [
+            "bash",
+            "-lc",
+            "NODE_OPTIONS=--experimental-vm-modules npm exec -- jest --runInBand ../tests/backend/admin/admin-role-provisioning.spec.ts"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi/backend",
+          "rc": 0,
+          "seconds": 46.81,
+          "output": "(node:1667303) ExperimentalWarning: VM Modules is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\nPASS ../tests/backend/admin/admin-role-provisioning.spec.ts (38.768 s)\n  AdminRoleProvisioningService\n    ✓ reads persisted base roles and role assignments for the exact two target identities (11 ms)\n    ✓ reconciles legacy Admin mapping and assigns Superadmin in one audited transaction (5 ms)\n    ✓ requires the designated Normal Admin account with base role ADMIN (16 ms)\n    ✓ requires a secure TTY password before creating a missing Superadmin account (4 ms)\n    ✓ creates a missing Superadmin with a bcrypt hash and never returns credential material (307 ms)\n\nTest Suites: 1 passed, 1 total\nTests:       5 passed, 5 total\nSnapshots:   0 total\nTime:        40.455 s, estimated 74 s\nRan all test suites matching ../tests/backend/admin/admin-role-provisioning.spec.ts.\n"
+        },
+        {
+          "name": "GitHub main SHA",
+          "argv": [
+            "gh",
+            "api",
+            "repos/Mellonelay/Nexi/commits/main",
+            "--jq",
+            ".sha"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi",
+          "rc": 4,
+          "seconds": 0.55,
+          "output": "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+        },
+        {
+          "name": "Latest GitHub workflow runs",
+          "argv": [
+            "gh",
+            "run",
+            "list",
+            "--limit",
+            "12",
+            "--json",
+            "databaseId,workflowName,headSha,status,conclusion,createdAt,url"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi",
+          "rc": 4,
+          "seconds": 0.634,
+          "output": "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN environment variable with a GitHub API authentication token.\n"
+        }
+      ],
+      "new_source_sha256": {
+        "backend/src/admin/admin-role-provisioning.service.ts": "4b46cbeeb72c84adf2770fb2d6a8d9db51c098b3afce292ae1f9d345f142b2c8",
+        "backend/src/admin/admin-role-provisioning.module.ts": "975c13ed138a1b8f99c55bd92aeecf7f948c5a26539b7191ae690b67d207c7d1",
+        "backend/src/admin/admin-role-provisioning.main.ts": "abdd0bc30e9b9984b333c3161c477e65414bd0be45f373d6fd56578feaa14474",
+        "tests/backend/admin/admin-role-provisioning.spec.ts": "b38106368931fcb1826513d7b954fd74f10080f230d0d39d92380e7dc6ae0b99"
+      },
+      "hosted_gate": "Must run on the final committed candidate; existing hosted CI applies only to unchanged source."
+    },
+    "runtime": {
+      "name": "Runtime and traffic read-only preflight",
+      "argv": [
+        "bash",
+        "-lc",
+        "printf 'services\\n'; systemctl is-active nexi-api nexi-admin nexi-public nginx nexi-graphify-dev-watch.service; printf 'roots\\n'; readlink -f /srv/nexi/backend /srv/nexi/admin/current /srv/nexi/public/current; printf 'disk\\n'; df -Pk /srv/nexi /var/lib/nexi; printf 'maintenance-config\\n'; rg -n 'maintenance|return 503' /etc/nginx/conf.d/nexi-staging.conf /etc/nginx/conf.d/nexi-api.conf || true; printf 'sqlite-size\\n'; stat -c '%s %n' /var/lib/nexi/sqlite/nexi-staging.sqlite /var/lib/nexi/sqlite/nexi-staging.sqlite-wal; printf 'rollback-dirs\\n'; find /srv/nexi -maxdepth 3 -type d -iname '*rollback*' -print"
+      ],
+      "cwd": "/home/mellonelay1999/workspaces/Nexi",
+      "rc": 0,
+      "seconds": 0.327,
+      "output": "services\nactive\nactive\nactive\nactive\nactive\nroots\n/srv/nexi/backend\n/srv/nexi/admin/current\n/srv/nexi/public/current\ndisk\nFilesystem     1024-blocks     Used Available Capacity Mounted on\n/dev/sda1         63743960 52809324   8219644      87% /\n/dev/sda1         63743960 52809324   8219644      87% /\nmaintenance-config\nsqlite-size\n6256934912 /var/lib/nexi/sqlite/nexi-staging.sqlite\n18610072 /var/lib/nexi/sqlite/nexi-staging.sqlite-wal\nrollback-dirs\n/srv/nexi/backend/dist.rollback-queuefix-20261122T1013Z\n"
+    }
+  },
+  "observer_start": false,
+  "receipt": "tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_admin-release-1796824853.json",
+  "observer_finish": false,
+  "observer_readback": {
+    "name": "Unified Observer assignment readback",
+    "argv": [
+      "/usr/local/bin/nexi-watch",
+      "--json",
+      "--assignment",
+      "nexi-source-closure-20261209"
+    ],
+    "cwd": "/home/mellonelay1999/workspaces/Nexi",
+    "rc": 0,
+    "seconds": 0.2,
+    "output": "{\"schema\": \"nexi.unified-observation.v1\", \"observed_at_utc\": \"2026-12-09T14:01:40.579928+00:00\", \"services\": {\"rdc\": {\"state\": \"active\", \"substate\": \"running\", \"pid\": 1262160}, \"sentinelx\": {\"state\": \"active\", \"substate\": \"running\", \"pid\": 1135623}, \"sampler\": {\"state\": \"active\", \"substate\": \"running\", \"pid\": 1136433}}, \"processes\": [{\"pid\": 1667203, \"start_ticks\": 119562678, \"boot_id\": \"8e67357f-e1e6-4fb7-a7bc-8ff2877519ef\", \"transport\": \"sentinelx\", \"process_name\": \"bash\"}], \"process_count\": 1, \"sampler\": {\"status\": \"UNAVAILABLE\"}, \"event_store\": {\"duplicates\": 0, \"invalid\": 0, \"unavailable\": 1, \"truncated\": false}, \"assignment\": {\"assignment_id\": \"nexi-source-closure-20261209\", \"authority_revision\": null, \"operations\": [], \"auxiliary\": [], \"requirements\": {\"total\": null, \"verified_reported\": null, \"implemented_reported\": null, \"remaining\": null, \"blocked_reported\": null, \"evidence\": \"no_scope_reported\"}, \"cross_transport_overlap_pairs\": 0, \"auxiliary_summary\": {\"known_generations\": 0, \"known_cost_usd\": null, \"unknown_cost_attempts\": 0}, \"operations_count\": 0, \"auxiliary_count\": 0}, \"recent_package_receipts\": [], \"historical_auxiliary\": [], \"historical_receipt_issues\": 0, \"limits\": [\"service active is not cloud connectivity\", \"cgroup attribution is process-level, not job/session history\", \"unobserved operations and unreported requirements remain unknown\", \"producer reports are not independent engineering acceptance\", \"historical costs are not account totals\"]}\n"
+  }
+}
