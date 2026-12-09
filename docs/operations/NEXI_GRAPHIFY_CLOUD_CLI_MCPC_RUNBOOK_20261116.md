@@ -4,6 +4,101 @@
 
 **Historical installation snapshot captured 2026-11-16:** owner-user Graphify v0.9.111, Python 3.12, local source graph at /home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json, CLI /home/mellonelay1999/.local/bin/graphify, MCPC /usr/local/bin/nexi-mcpc, source session @nexi-graphify-live and separate engineering knowledge session @nexi-knowledge. Verify current versions and connections before use. Graph statistics are recorded in the build-receipt section after a successful refresh; **never infer current coverage from a historical node count**.
 
+## CURRENT FAST PATH AND VERIFIED GRAPHIFY UPDATE — 2026-12-09
+
+**Authoritative current state:** Graphify CLI and local Graphify MCP package are 0.9.129 with the `[all]` extra installed in the existing Python 3.12 tool environment. Both existing `@nexi-graphify-dev` and `@nexi-graphify-live` sessions respond with 13 tools. The DEV watcher is now enabled as systemd service `nexi-graphify-dev-watch.service`, watching the canonical checkout and routing output explicitly to `/srv/nexi/graph-enrichment/dev/graphify-out`. It runs as `mellonelay1999`, is read-only on source and has write access only to the DEV graph output. Startup did not rebuild the graph: DEV remains 7,883 nodes / 22,380 edges / 232 communities, built at source commit `3b8a9bec7b67ce16b609db146c395758b60ae06f`, SHA-256 `29cf777cf9b2ea142ae85f888c1957259024ba7d6286d0bcdbeef8be0593f2bd`. LIVE remains unchanged at SHA-256 `78c04497fcb7a9bc59cce05116a869e77285bdfbb88315a1ad83e556742ece58`, built at `602912c3749f1daccb26875fc7f3f2d549dd7f13`; its stale-versus-HEAD notice is expected. Package/MCP installation alone does not rewrite or upgrade either graph.
+
+### Fast path: query first, rebuild only for a real graph need
+
+1. Read the existing graph's revision/hash and MCP `graph_stats`. If the graph is at the source revision relevant to the question, reuse it; do not create a candidate or refresh merely because Graphify was upgraded or the runbook changed.
+2. For precise source lookups use the new terse CLI commands first; they print concise file/line evidence and accept `--graph <path>`. Point them explicitly at the selected dataset so the default cannot silently query LIVE:
+
+   ```bash
+   GRAPH=/srv/nexi/graph-enrichment/dev/graphify-out/graph.json
+   graphify def 'ExactSymbol' --graph "$GRAPH"
+   graphify callers 'ExactSymbol' --graph "$GRAPH"       # includes rg cross-check
+   graphify callees 'ExactSymbol' --graph "$GRAPH"
+   graphify chain 'SourceSymbol' 'TargetSymbol' --graph "$GRAPH"
+   graphify importers 'relative/path/file.ts' --graph "$GRAPH"
+   graphify tests 'ExactSymbol' --graph "$GRAPH"         # discovers; does not execute tests
+   graphify outline 'relative/path/file.ts' --graph "$GRAPH"
+   ```
+
+   `callers` reports call sites with no graph edge, so do not repeat its `rg` cross-check. Use `FILE:NAME` to select among duplicate symbols. Reserve `query` for broad cross-file questions and `path`/MCP `shortest_path` for a specific relation path.
+3. Reuse an existing revision-matched source snapshot and its manifest/hash if unchanged. Do not re-scan, re-copy, re-hash, run provider/quota checks, or issue duplicate broad queries when existing receipts already establish those facts. Code-only refreshes need no LLM/provider setup.
+4. Only when a source revision or required coverage has actually changed and refresh is authorized: extract once into a fresh revision-specific candidate outside the checkout, validate the revision/manifest, node IDs and edge endpoints, source coverage and a few owner symbols, then atomically publish to DEV. Read back DEV `graph_stats` and one representative symbol. Preserve the previous graph/hash and LIVE. Stop if the revision or scope does not match; do not add semantic extraction, builds, tests, deployment, or duplicated MCP servers to this code-only operation.
+5. Record one compact receipt containing source revision, CLI/MCP version, graph SHA, manifest/scope, counts, validation results, publish result and readback. Reuse that receipt until a relevant input changes.
+
+### Updating CLI and local MCP without touching graph data
+
+Preserve Graphify optional features and the existing Python runtime when upgrading the uv tool. The verified environment uses Python 3.12; pass that interpreter explicitly so uv does not silently move Graphify to another Python. A bare install can omit optional MCP dependencies; the first 0.9.129 session restart exposed that omission. The verified repair/update command is:
+
+```bash
+uv tool install --force --python /home/mellonelay1999/.local/share/uv/python/cpython-3.12-linux-x86_64-gnu/bin/python3.12 'graphifyy[all]@latest'
+graphify --version
+mcpc restart @nexi-graphify-dev
+mcpc restart @nexi-graphify-live
+mcpc --json @nexi-graphify-dev tools-call graph_stats '{}'
+mcpc --json @nexi-graphify-live tools-call graph_stats '{}'
+mcpc --json @nexi-graphify-dev tools-list
+```
+
+Confirm package/server version and tool schemas after restart. Restarting the MCP reloads the installed server code; it does not rebuild the selected graph. Restart only the existing Graphify sessions, not NEXI application services. The current v0.9.129 local MCP exposes 13 tools. New since the 11-tool schema snapshot in Appendix C: `affected` for reverse-dependency impact; `import_cycles` for file-level circular imports. `query_graph` now accepts optional `seeds` (exact node id, unique label, or file path); an unresolved or ambiguous seed is reported, not guessed. Re-run `tools-list` / `tools-get NAME` after future upgrades; Appendix C is a dated 0.9.112 schema archive, not the current contract.
+
+### Graphify Watch: active DEV auto-update service
+
+Graphify v0.9.129 Watch is enabled for the working DEV graph. It observes the canonical source checkout at `/home/mellonelay1999/workspaces/Nexi`, debounces file bursts for 3 seconds, and routes output through `GRAPHIFY_OUT=/srv/nexi/graph-enrichment/dev/graphify-out`. This absolute `GRAPHIFY_OUT` override is read when Graphify starts and prevents the canonical checkout's default `graphify-out` (the preserved LIVE graph) from being touched. The watcher runs as `mellonelay1999` under systemd, with the checkout mounted read-only and write access restricted to the DEV output tree. Startup only registers filesystem watches; it does not perform an initial rebuild. Graphify code changes trigger an automatic code-only AST refresh; documentation/media changes set `needs_update` for a separately authorized semantic update and are not LLM-processed by Watch.
+
+```bash
+sudo systemctl status nexi-graphify-dev-watch.service
+sudo journalctl -u nexi-graphify-dev-watch.service -f
+sudo systemctl restart nexi-graphify-dev-watch.service   # after upgrading Graphify
+sudo systemctl stop nexi-graphify-dev-watch.service     # pause DEV graph writes
+sudo systemctl start nexi-graphify-dev-watch.service    # resume
+sudo systemctl disable --now nexi-graphify-dev-watch.service  # disable boot start and stop
+```
+
+This is an explicit owner-authorized exception to the pinned-candidate publication workflow for the mutable DEV navigation graph only. Watch writes the active DEV graph in place using Graphify's own atomic graph-file replacement; it does not run NEXI's candidate coverage/promotion checks. The existing v0.9.129 DEV MCP checks graph-file modification time and size on tool requests and reloads its cached graph after replacement; read back `graph_stats` after an update and restart the session only if reload fails. Its `built_at_commit` records Git HEAD at refresh time and does not encode a dirty worktree diff. Therefore an auto-updated DEV graph is a live working-source aid, not immutable revision or release proof. For a fixed source checkpoint, a coverage change, an auditable release artifact, or a graph destined for LIVE, stop relying on Watch and use the isolated revision-specific candidate, manifest/hash validation and atomic promotion procedure below. Never point Watch at LIVE, a deployment-reference artifact, or any graph-enrichment artifact.
+
+The existing DEV graph was already current when Watch was activated; its SHA did not change. Watch uses the current 0.9.129 extractor for future code-change rebuilds, but startup does not re-extract every language affected by 0.9.127–0.9.129 cache-schema changes. Do not expect a package upgrade alone to upgrade the graph; an explicit pinned candidate refresh is still required when complete new-version coverage is needed.
+
+### 0.9.121–0.9.129 upstream reconciliation and runbook change log — 2026-12-09
+
+Reviewed the v8 Graphify skill, architecture, changelog and releases, plus the official query, CLI, MCP and language documentation. The installed NEXI CLI/MCP is 0.9.129; the notes below distinguish new commands, graph extraction changes, and same-output maintenance. This is documentation reconciliation only: it does not rebuild DEV or LIVE.
+
+| Upstream release | Material additions and corrections | Upgrade impact on an existing cached graph |
+|---|---|---|
+| 0.9.121 | C#, TypeScript, Rust, COBOL and Python extractor corrections; incremental identity/edge fixes; large-graph Canvas renderer. | AST schema 56→57; affected language inputs refresh on the next extraction. |
+| 0.9.122 | Shopify theme/Liquid graph support; TypeScript/C++ resolution and Markdown frontmatter cache-key fixes; incremental correctness. | AST schema 57→58; TypeScript, C++, Markdown and Shopify-theme inputs refresh. |
+| 0.9.123 | `graphify cycles` and MCP `import_cycles`; semantic cache sharding; query path exclusions; TypeScript/C++/Bash fixes. | AST schema 58→59; TypeScript, C++ and Bash inputs refresh. |
+| 0.9.124 | GitHub Actions `run:` parsing as Bash; Swift, Apex, TypeScript, Bash fixes; incremental importer/deletion handling. | AST schema 59→60; Swift, Apex, Python, TypeScript and Bash inputs refresh. |
+| 0.9.125 | Byte-identical cold-build performance; TypeScript resolution and generic-parameter accuracy; robustness in exports, report and MCP serving. | AST schema 60→61; TypeScript and Python inputs refresh. |
+| 0.9.126 | Java interface dispatch, VB.NET cross-file calls, Dart/Rust generic accuracy, TypeScript and incremental fixes. | AST schema 61→62; Dart, Rust, Java, VB.NET and TypeScript inputs refresh. |
+| 0.9.127 | Terse `def/callers/callees/chain/importers/tests/outline` commands; `callers` also cross-checks with rg and reports graph misses. Query remains the broad cross-file context tool. | AST schema 62→63; C++, Bash, JavaScript, Python, Dart and Rust inputs refresh. |
+| 0.9.128 | Terse-command Windows/path fixes; Python and Go resolution; incremental correctness and same-output Watch performance. | AST schema 63→65; Python and Go inputs refresh. |
+| 0.9.129 | Terse lookup ambiguity/cycle/path hardening; Python fresh-instance/package resolution; Java/Kotlin references; TypeScript/JavaScript resolution. | AST schema 65→66; Python, Java and Kotlin inputs refresh. JS/TS fixes and the Python package-import fix do not require cache invalidation. |
+
+**How to read upgrade impact:** the schema bump identifies cached extractor inputs that must be regenerated to benefit from changed extraction output; it is not a reason to rebuild merely to answer a source question. Package upgrade and Watch startup alone do not retroactively refresh an unchanged existing graph. Watch reacts to filesystem changes; for a complete graph refresh against the new extractor, use the authorized pinned-candidate workflow and verify the resulting source revision and coverage. The DEV graph remains unchanged by this runbook edit.
+
+### Correct query, trace and evidence workflow
+
+Pick the command by question rather than using one traversal mode for every investigation:
+
+1. **Find an exact definition or call site:** use `graphify def`, `callers`, `callees`, or `chain` with the selected graph. The 0.9.127+ terse commands are the low-token route for structural lookups; `callers` also compares graph results with rg so missing graph call edges are visible.
+2. **Gather a feature neighborhood:** use `graphify query` with recognizable code vocabulary, a known `--seed`, a bounded `--budget`, and only observed `--context` values. BFS gathers nearby context; `--dfs` explores deeper. Query matches graph labels/content vocabulary and traverses relationships; it is not an LLM or semantic natural-language engine. Narrow the question when output truncates; Graphify reports the larger budget needed when it can.
+3. **Trace a specific relationship:** resolve both nodes first, then use directed `graphify path SOURCE TARGET` or MCP `shortest_path`. Direction is respected by default; use `--undirected` / `undirected=true` only for connectivity, not call direction. CLI path provides hop relations and confidence but not file/line for every hop; query the relevant caller edge or use the terse call-site command, then open source for line-level proof.
+4. **Inspect a node:** `explain` / MCP `get_node` shows source and relationships. Use CLI `explain --all` if all connections are needed, subject to graph size and truncation.
+5. **Keep uncertainty visible:** preserve `EXTRACTED`, `INFERRED`, and `AMBIGUOUS` labels. `INFERRED` may come from static resolution and does not necessarily mean an LLM guessed it. A graph omits dynamic behavior and unsupported syntax; absent/ambiguous edges require source or other evidence, never an independence claim.
+
+**Defaults differ by interface:** CLI `query` output budget defaults to 2,000 tokens; NEXI's project `.graphifyrc` overrides CLI query defaults to `query_budget=4000` and `query_depth=2`, while explicit CLI flags win. The local MCP `query_graph` defaults to BFS, depth 3 and `token_budget=2000`; it accepts optional context filtering and the current local schema's `seeds`. MCP `shortest_path` defaults to directed search and max_hops 8. Do not transfer CLI flag names/defaults to MCP or vice versa. Check the live local schema after an upgrade; historical Appendix C is explicitly version-pinned.
+
+**Graph construction and support boundary:** the pipeline is detect → extract → build/resolve → cluster → analyze/report → export. Code parsing is local structural extraction and requires no model; documents/media can use a separate optional semantic model path. Graphify stores typed relationships and provenance in graph.json, not an embedding index/vector database. The public language page lists 68 hosted grammars while the open-source CLI parses about 40 locally; optional extras and construct-level coverage vary. Use the installed CLI/version and its local extras as authority for NEXI; do not copy hosted language coverage into a local completeness claim. Static graph results are a map of indexed evidence, not runtime proof.
+
+Primary sources reviewed: [Graphify v8 skill](https://github.com/Graphify-Labs/graphify/blob/v8/skills/graphify/SKILL.md), [architecture](https://github.com/Graphify-Labs/graphify/blob/v8/ARCHITECTURE.md), [changelog](https://github.com/Graphify-Labs/graphify/blob/v8/CHANGELOG.md), [releases](https://github.com/Graphify-Labs/graphify/releases), [querying](https://docs.graphify.com/open-source/features/querying), [CLI reference](https://docs.graphify.com/open-source/configuration/cli), [MCP tools](https://docs.graphify.com/open-source/features/mcp-tools), [GraphRAG](https://graphify.com/glossary/graphrag), [traversal](https://graphify.com/glossary/traversal), [code graph](https://graphify.com/glossary/code-graph), [languages](https://graphify.com/languages).
+
+
+**Why prior refresh work took longer than the extraction:** the recorded 0.9.126 extraction took about 67 seconds; the available record from build start through publication/readback spans about seven minutes, not the full reported fifteen. The record cannot account for all fifteen minutes. It does show time spent preparing a new snapshot/candidate and performing several overlapping validations/lookups after the graph already matched the requested source revision. The fast path above eliminates that work when there is no graph change to publish; a real refresh still keeps the revision, scope, integrity, atomic-publication and readback gates.
+
 ## CURRENT DUAL-GRAPH OPERATING CONTRACT — 2026-11-29
 
 This section governs all subsequent examples. Earlier single-graph routing, counts, paths and promotion recipes are historical or dataset-specific, not authority to overwrite the production-reference graph.
@@ -14,11 +109,13 @@ This section governs all subsequent examples. Earlier single-graph routing, coun
 | Development source | /srv/nexi/graph-enrichment/dev/graphify-out/graph.json ; @nexi-graphify-dev | Standard local code-only AST for the pinned working checkout. Default implementation/impact route. |
 | Engineering knowledge | @nexi-knowledge | Active generation via /srv/nexi/engineering-knowledge/20261110/active-generation.json. Reference, not application source. |
 
-Use the same installed local Graphify CLI and MCP engine for both application datasets; no cloud upload or extra application environment. Do not merge graphs across revisions. Preserve the unified artifact and its receipt, never run extract/update/watch/cluster-only or graph-writing hooks against the canonical checkout's default graphify-out. For development builds use a fresh revision-specific output directory, then validate and publish only to the dev destination. Select exact dataset via --graph and MCPC session; keep source revision/hash, scope and confidence in every receipt. No cross-graph node identity assumptions. Use direct source for unresolved or stale paths; graph extraction cannot prove dynamic HTTP/Socket.IO/DI/Prisma relations or runtime success.
+Use the same installed local Graphify CLI and MCP engine for both application datasets; no cloud upload or extra application environment. Do not merge graphs across revisions. Preserve the unified artifact and its receipt; never run graph-writing commands against the canonical checkout's default `graphify-out`. The systemd DEV Watch service is the sole standing automatic writer and must always set `GRAPHIFY_OUT=/srv/nexi/graph-enrichment/dev/graphify-out`; it must never target LIVE or deployment-reference data. DEV Watch is for current working-source navigation. For a fixed checkpoint, coverage audit, or artifact promotion, stop Watch and use a revision-specific candidate with source/manifest/hash validation and atomic publication. Select exact dataset via `--graph` and MCPC session; keep source revision/hash, scope and confidence in every receipt. No cross-graph node identity assumptions. Use direct source for unresolved or stale paths; graph extraction cannot prove dynamic HTTP/Socket.IO/DI/Prisma relations or runtime success.
 
-Development refresh (as repository owner): at a clean committed checkpoint, from canonical checkout, run Graphify extract with --code-only --max-workers 2 --out <fresh directory outside checkout>. Verify built_at_commit, source manifest, node/edge endpoints, counts and actual owner symbols. Publish validated graph to dev/graphify-out/graph.json atomically; query @nexi-graphify-dev graph_stats and a real source symbol, reload only that session if cached. Do not alter production-reference graph or its receipt. No semantic API calls, application builds, tests or deployment needed. Rebuild at meaningful source checkpoints, not every edit. Advanced CLI query/path/affected/diagnose and MCPC tools below work with the chosen dataset; code-only graph lacks custom enrichment layers. Production-reference refresh uses the existing enrichment pipeline only after separately authorized deployment reconciliation, with revision and deployment receipts.
+Development graph workflow: the supervised Watch service automatically updates the active DEV graph after code changes in the canonical checkout. Use `systemctl` status/journal readback to confirm it is healthy; after a Graphify package upgrade restart the service so the watcher loads the new package. Do not start a second watcher. DEV auto-watch does not run at startup and does not refresh for package-only, docs-only or schema-cache changes. For a fixed source checkpoint, complete coverage refresh, or promotion, pause Watch; use the exact committed snapshot and a fresh revision-specific candidate outside the checkout; verify `built_at_commit`, source manifest, node/edge endpoints, required coverage and owner symbols; then atomically publish to DEV and read back MCP stats plus a representative symbol. Preserve LIVE and its receipt. No semantic API calls, application builds, tests or deployment are needed for the code-only graph workflow. Production-reference refresh uses the existing enrichment pipeline only after separately authorized deployment reconciliation, with revision and deployment receipts.
 
-## CURRENT — Native Python and Graphify MCP (2026-12-05)
+## Historical native Python and Graphify MCP qualification — 2026-12-05
+
+This is a dated qualification snapshot. The current CLI/MCP version, tool inventory, installation, Watch suitability, and refresh workflow are governed by the 2026-12-09 section at the beginning of this runbook.
 
 **Scope:** Graphify is a task-fit source topology tool, not the governing AI/Python architecture. Preserve DEV versus LIVE graph provenance and source revision; use task-authored native Python with current Graphify CLI/MCP and exact tool schemas. The active native method is documented in NEXI_PYTHON_EXECUTION_WORKFLOW.md.
 
@@ -93,7 +190,7 @@ After any authorized promotion, verify local MCPC `graph_stats`, exact built com
 |---|---|---|---|
 | Exact error string or known file | rg/search and source read | Inspect caller or DTO only if needed | Do not insert Graphify ceremony |
 | Unknown implementation owner | CLI query with exact code vocabulary **or** MCP query_graph | explain/get_node; nearest neighbors | Read current matching source |
-| Caller/callee chain | query --context call **or** MCP query_graph with context_filter | path/shortest_path; confirm direction and confidence | Trace actual code and dynamic registrations |
+| Exact caller/callee/call chain | CLI `callers`, `callees`, or `chain` on a resolved symbol; `callers` includes an rg cross-check | `query --context <observed-context>` / MCP `query_graph` for bounded neighborhood; `path` / `shortest_path` for a directed route | Read the cited call sites and source; query traversal is context gathering, not a guaranteed directed execution chain |
 | Change blast radius | CLI affected with an observed relation | Local MCPC get_neighbors + bounded query_graph | Inspect consumers/source; local MCPC has no dedicated tests_for tool; graph may omit dynamic edges |
 | Entire subsystem | god-nodes, report, get_community | Bounded seeded BFS | Inspect selected actual files |
 | Cross-repository | CLI global or merge-graphs (only when the task is actually multi-repository) | Scoped local CLI/MCPC query/path | Validate every input graph revision and identity joins; one NEXI checkout normally uses its single enriched graph |
@@ -109,7 +206,7 @@ After any authorized promotion, verify local MCPC `graph_stats`, exact built com
 - **Edge:** typed claim between two nodes; inspect direction, relation, context, source location and EXTRACTED/INFERRED/AMBIGUOUS provenance. Confidence applies to evidence for that edge, not full runtime correctness.
 - **Code graph:** source-derived classes, functions, imports, calls and dependencies, subject to language and static-analysis limits.
 - **Knowledge graph:** broader entity/relation representation, potentially including documents, decisions, media and references. Knowledge v4 and source graph must remain separate.
-- **Traversal/hop:** following one edge; BFS gives nearby coverage, DFS follows deeper chains, path searches two endpoints, affected reverses dependencies.
+- **Traversal/hop:** one hop follows one edge. CLI `query` selects matching start nodes then gathers a bounded neighborhood (BFS breadth-first, `--dfs` depth-first); this is context retrieval, not proof of a directed caller-to-callee route. Use `callers` / `callees` for precise call-site lookup and directed CLI `path` / MCP `shortest_path` between resolved endpoints. `affected` answers reverse-impact questions. An absent path means no represented path in that graph, not independence.
 - **Community:** structurally dense group useful for source orientation, never an authoritative team or financial owner.
 - **God node:** high-degree hub; useful navigation clue, but generic helpers can create noise.
 - **Provenance:** EXTRACTED = parsed source claim, INFERRED = resolver/semantic candidate, AMBIGUOUS = unresolved. Distinguish them in every consequential trace.
@@ -318,11 +415,11 @@ Interpretation and safe-use rules:
 
 **Observed 2026-11-22 on the live local NEXI graph:** Graphify CLI and local `@nexi-graphify-live` were both 0.9.112; graph stats reported 9,743 nodes / 24,368 edges / 245 communities, built at `6b3d04868caa37d32540bd2fb76dce8f19516ea6`, while repository HEAD was `f3515cf76d46` and MCP warned it may be stale. Read-only `export wiki` wrote 255 articles; `export callflow-html` wrote 17 sections, 16 Mermaid diagrams, and 15 call tables to `graphify-out/NEXI_CALLFLOW_20261122.html`; `tree` wrote `graphify-out/NEXI_TREE_20261122.html` (480,224 bytes). Export warned that `.graphify_analysis.json` was stale and communities were reconstructed in memory; no sidecar refresh or graph rebuild was run. The current runbook was not indexed in that graph revision. These are dated observations, not permanent defaults.
 
-**Not enabled by this runbook:** automatic Git hooks, OpenClaw/Codex/Claude integration installers, Cloud indexing, database pushes, or persistent watcher. Follow the actual CLI --help appendix for complete installed command/flag coverage; a CLI option appearing in help is not an instruction to execute it.
+**Not enabled by this runbook:** automatic Git hooks, OpenClaw/Codex/Claude integration installers, Cloud indexing, or database pushes. The DEV systemd Watch service is explicitly enabled and governed by the current section above; it is not an LLM semantic updater. Appendix B is a dated 0.9.112 CLI snapshot. Use the live `graphify --help` for exact 0.9.129 syntax and this runbook's current fast path at the beginning; a CLI option appearing in help is not an instruction to execute it.
 
-## 5. Local MCP/MCPC: exact eleven-tool command cookbook
+## 5. Local MCP/MCPC: current v0.9.129 command cookbook
 
-Select the session first, then use the same local MCP tool contracts; avoid automatically querying both graphs. The eleven tools are source-independent, but graph content is not.
+Select the session first; avoid automatically querying both graphs. The current v0.9.129 local server exposes 13 tools. Graph content remains dataset-specific, and exact argument schemas must be read from the selected session after upgrades.
 
 ~~~bash
 export MCPC=/usr/local/bin/nexi-mcpc
@@ -331,6 +428,8 @@ export MCPC=/usr/local/bin/nexi-mcpc
 "$MCPC" @nexi-graphify-live tools-get query_graph
 "$MCPC" @nexi-graphify-live tools-call graph_stats '{}'
 "$MCPC" @nexi-graphify-live tools-call god_nodes '{"top_n":10}'
+"$MCPC" @nexi-graphify-live tools-call affected '{"target":"ResolvedNodeID","depth":2}'
+"$MCPC" @nexi-graphify-live tools-call import_cycles '{"max_cycle_length":5,"top_n":20}'
 "$MCPC" @nexi-graphify-live tools-call query_graph '{"question":"MarketAuthorityService MarketQuoteLatest","mode":"bfs","depth":2,"token_budget":1200}'
 "$MCPC" @nexi-graphify-live tools-call query_graph '{"question":"MarketAuthorityService","mode":"dfs","depth":3,"context_filter":["call"],"token_budget":1500}'
 "$MCPC" @nexi-graphify-live tools-call get_node '{"label":"ResolvedNodeID"}'
@@ -341,7 +440,7 @@ export MCPC=/usr/local/bin/nexi-mcpc
 "$MCPC" @nexi-graphify-live tools-call get_section '{"label":"docs/operations/<file>.md::Heading","max_chars":4000}'
 ~~~
 
-**Local MCP tools and their complete argument sets (live Graphify MCP v0.9.112; `tools-list --full` captured 2026-11-22):**
+**Historical base argument reference (Graphify MCP v0.9.112; `tools-list --full` captured 2026-11-22):**
 - query_graph: **question** string; mode bfs|dfs (bfs); depth integer 1–6 (3); token_budget (2000); context_filter array[string]; demote_docs boolean (true); project_path optional absolute project directory. Set demote_docs=false for a genuinely docs-first corpus.
 - get_node: label or node_id; optional project_path. Use the exact graph identifier from query_graph, not a guessed name.
 - get_section: label/node_id heading, node ID, `path/file.md::Heading`, or whole Markdown page; max_chars (8000); project_path. Returns the underlying source text and subsections when resolvable; verify the source location and current file.
@@ -376,9 +475,9 @@ Graphify-mcp accepts project_path for a different authorized graph. Avoid using 
 
 ### MCP combination recipes
 
-1. **Locate a feature:** graph_stats → query_graph BFS/keywords → get_node exact ID → get_neighbors → read source. Stop when relevant source is located.
-2. **Trace dependencies:** query_graph DFS with context_filter → shortest_path directed → check weakest confidence and all exact file lines; fallback to source search.
-3. **Impact audit:** get_neighbors direct/inbound + query_graph depth=2 + exact source consumers. Local MCP has no dedicated "affected" tool: use CLI affected when reverse traversal is the actual question.
+1. **Locate a feature:** graph_stats → bounded query_graph BFS/keywords or an exact MCP find → get_node exact ID → get_neighbors → read source. Treat query_graph as neighborhood retrieval, not a directed trace; stop when relevant source is located.
+2. **Trace dependencies:** resolve exact endpoints with CLI `def` and `callers`/`callees` or MCP `find`/`callers` → use directed `path`/`shortest_path` → inspect each hop's edge confidence and source evidence. Use bounded BFS/DFS `query_graph` only to gather surrounding context; it does not establish the direction of a specific execution chain. If a path is absent or ambiguous, inspect source and search results.
+3. **Impact audit:** use MCP `affected` for bounded reverse-dependency traversal, then inspect exact source consumers; use `get_neighbors` for immediate relations. Confirm the current schema first.
 4. **Large-system navigation:** god_nodes → get_community → bounded query_graph from a discovered real symbol; avoid including every community in the prompt.
 5. **Cross-check knowledge:** @nexi-knowledge with demote_docs=false → @nexi-graphify-live for code owner → actual file and revision verification.
 6. **Review scope:** list_prs → get_pr_impact → triage_prs; no PR mutation, CI execution or Git checkout implied.
@@ -510,7 +609,7 @@ The `search`/`fetch` pair counts as two tools; total **21**, verified through th
 
 **Artifact-writing, use only with explicit ownership:** `graphify extract PATH --code-only`; `graphify update PATH`; `graphify watch PATH`; `graphify cluster-only PATH`; `graphify add URL`; `graphify merge-graphs`; `graphify export ...`; `graphify hook install`; `graphify install --platform agents`; `graphify save-result`; `graphify reflect`. Confirm exact syntax in installed `graphify --help` and official https://docs.graphify.com/open-source/configuration/cli .
 
-#### A.3.2 Local MCP/MCPC actual eleven tools
+#### A.3.2 Historical local MCP/MCPC tool snapshot (v0.9.112; 11 tools)
 
 | Local MCP tool | Intent and important distinction |
 |---|---|
