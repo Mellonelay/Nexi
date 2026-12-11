@@ -34,6 +34,7 @@ class D1FinancialHarness {
     this.activities.push({ id: `activity-${this.activities.length + 1}`, type: 'WITHDRAWAL', status: 'PENDING_REVIEW', asset: withdrawal.asset, amount: withdrawal.amount, ledgerCorrelationId: input.requestKey, ledgerPostingId: `posting-${this.withdrawals.length}` });
     return withdrawal;
   }
+  async listDepositDestinations() { return [{ asset: 'USDT', network: 'TRC20', depositAddressId: 'configured-only', address: 'T-configured-not-verified', label: 'manual address' }]; }
   async listLedgerAccounts(userId: string) { return [...this.accounts.values()].filter((account) => account.userId === userId); }
   async listUserActivity(userId: string) { return userId === 'user-1' ? this.activities : []; }
 }
@@ -55,6 +56,14 @@ describe('Public financial C2 contract path', () => {
   });
 
   afterAll(async () => { if (app) await app.close(); });
+
+  it('marks configured destinations as non-operational without a verified provider', async () => {
+    const destinations = await app.get(FinancialOperationsController).getDepositDestinations();
+    expect(destinations).toEqual([{
+      asset: 'USDT', network: 'TRC20', depositAddressId: 'configured-only',
+      address: 'T-configured-not-verified', label: 'manual address', providerLive: false,
+    }]);
+  });
 
   it('proves Public-shaped JSON through controller, DTO validation, D1 reservation, and wallet read-back', async () => {
     const financial = app.get(FinancialOperationsController);

@@ -354,7 +354,12 @@ export class FinancialOperationsService {
     }
   }
 
-  getDepositDestinations() { return this.d1.listDepositDestinations(); }
+  async getDepositDestinations() {
+    const rows = await this.d1.listDepositDestinations();
+    // Enabled configuration is not proof of operational blockchain receipt monitoring.
+    // Fail closed until a verified provider capability is integrated.
+    return rows.map((row) => ({ ...row, providerLive: false }));
+  }
 
   async getConversionPairs(): Promise<{ pairs: Array<{ from: string; to: string; source: 'CONFIGURED' | 'MARKET' }> }> {
     const [assets, configuredRates, marketPairs] = await Promise.all([
