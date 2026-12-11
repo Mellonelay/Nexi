@@ -138,7 +138,7 @@ test('binary clears private snapshots when the wallet principal changes', () => 
     previousUserId: { current: 'user-a' }, previousGeneration: { current: 1 }, getSessionGeneration: () => 2,
     setSessionGeneration: () => {}, setReviewedTerms: () => {}, submissionLock: { current: false },
     queryClient: { cancelQueries: () => {}, removeQueries: () => {} },
-    positionSnapshotRequest: { current: 0 }, positionSocketRevision: { current: 0 },
+    positionSnapshotRequest: { current: 0 }, positionSocketRevision: { reset: () => {} },
     acceptedTermsReadbackAttempts: { current: new Set(['user-a:ETH/USDT:60:4']) },
     latestPositionEventRevision: { current: new Map() }, terminalPositionIds: { current: new Set() },
     pendingBinaryIntent: { current: null }, readPendingEconomicIntent: () => null,

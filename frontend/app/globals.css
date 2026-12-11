@@ -638,8 +638,11 @@ body {
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 4px;
+  height: 4px;
+}
+@media (min-width: 768px) {
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
 }
 
 ::-webkit-scrollbar-track {
@@ -1024,6 +1027,10 @@ body {
 
 /* Portal bounds and actual navigation clearance share a single height owner. */
 .nexi-modal-viewport {
+  top: var(--nexi-visible-viewport-top, 0px);
+  left: var(--nexi-visible-viewport-left, 0px);
+  right: auto;
+  width: var(--nexi-visible-viewport-width, 100%);
   height: var(--nexi-overlay-height);
   max-height: var(--nexi-overlay-height);
 }
@@ -1062,6 +1069,16 @@ body {
   height: auto;
 }
 .nexi-trading-page .nexi-trading-chart { height: auto; }
+.nexi-trading-page .nexi-trading-chart[data-expanded="true"] {
+  --nexi-trading-chart-height: clamp(240px, calc(var(--nexi-available-height) * 0.72), 640px);
+}
+.nexi-toast-provider[data-sonner-toaster] {
+  max-width: min(420px, calc(100vw - 24px));
+}
+.nexi-toast-provider [data-sonner-toast] {
+  padding: 12px;
+  border-radius: 12px;
+}
 .nexi-trading-page .nexi-chart-canvas-host {
   flex: none;
   height: var(--nexi-trading-chart-height);

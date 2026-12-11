@@ -17,6 +17,7 @@ import {
   LineStyle,
   type Time,
   type UTCTimestamp,
+  type WhitespaceData,
 } from "lightweight-charts";
 import {
   bollingerBands,
@@ -25,6 +26,9 @@ import {
   simpleMovingAverage,
 } from "../lib/market-indicators";
 import { marketChartDisplayStatus, type Candle, type MarketDataStatus } from "../lib/market-data";
+
+import { classifyChartWindow, chartInspectionWindow } from "../lib/chart-window";
+import { findAsset } from "../lib/asset-registry";
 
 interface TradingChartProps {
   symbol: string;
@@ -108,6 +112,13 @@ function ChartIndicatorRail({ activeIndicators, onToggle }: { activeIndicators: 
   );
 }
 
+function sizeVolumePane(chart: IChartApi) {
+  const panes = chart.panes();
+  if (panes.length !== 2) return;
+  const budget = panes.reduce((total, pane) => total + pane.getHeight(), 0);
+  if (budget > 0) panes[1].setHeight(Math.round(budget * 0.2));
+}
+
 function ChartStatusOverlay({ blocksChart, stateCopy }: { blocksChart: [string, string] | false | null; stateCopy: [string, string] | null }) {
   return <>
     {blocksChart && <div className="absolute inset-x-0 bottom-0 top-9 z-10 flex items-center justify-center bg-[var(--nexi-surface-execution)] px-6 text-center" role="status"><div><p className="text-sm font-semibold text-white">{blocksChart[0]}</p><p className="mt-1 max-w-xs text-xs leading-5 text-[var(--nexi-text-secondary)]">{blocksChart[1]}</p></div></div>}
@@ -125,6 +136,10 @@ export default function TradingChart({
   showIndicatorControls = type === "spot",
 }: TradingChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
+  const [inspection, setInspection] = useState<{ key: string; time: number } | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const viewBeforeOutage = useRef<{ key: string; range: { from: Time; to: Time }; offset: number; following: boolean } | null>(null);
+  const chartKey = symbol + ":" + interval;
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const areaSeriesRef = useRef<ISeriesApi<"Area"> | null>(null);
@@ -152,12 +167,14 @@ export default function TradingChart({
     }
     return [...unique.values()].sort((left, right) => left.time - right.time).slice(-500);
   }, [candles, displayStatus]);
-  const metrics = useMemo(() => latestChartMetrics(chartCandles), [chartCandles]);
+  const inspected = inspection?.key === chartKey ? chartCandles.find((bar) => bar.time === inspection.time) : undefined;
+  const metricCandles = useMemo(() => chartInspectionWindow(chartCandles, inspected?.time), [chartCandles, inspected?.time]);
+  const metrics = useMemo(() => latestChartMetrics(metricCandles), [metricCandles]);
   const overlays = useMemo(() => ({
-    ma20: simpleMovingAverage(chartCandles, 20).at(-1)?.value,
-    ema20: exponentialMovingAverage(chartCandles, 20).at(-1)?.value,
-    ema50: exponentialMovingAverage(chartCandles, 50).at(-1)?.value,
-  }), [chartCandles]);
+    ma20: simpleMovingAverage(metricCandles, 20).at(-1)?.value,
+    ema20: exponentialMovingAverage(metricCandles, 20).at(-1)?.value,
+    ema50: exponentialMovingAverage(metricCandles, 50).at(-1)?.value,
+  }), [metricCandles]);
   const [activeIndicators, setActiveIndicators] = useState<Set<IndicatorKey>>(
     () => new Set<IndicatorKey>(type === "spot" ? ["VOL"] : []),
   );
@@ -189,12 +206,12 @@ export default function TradingChart({
       height: container.clientHeight,
       rightPriceScale: {
         borderColor: "rgba(139,92,246,0.18)",
-        scaleMargins: { top: 0.08, bottom: type === "binary" ? 0.08 : 0.2 },
+        scaleMargins: { top: 0.08, bottom: 0.08 },
       },
       timeScale: {
         borderColor: "rgba(139,92,246,0.18)",
         timeVisible: true,
-        secondsVisible: interval.endsWith("s"),
+        secondsVisible: false,
         rightOffset: 2,
         barSpacing: container.clientWidth < 640 ? 6 : 8,
       },
@@ -223,15 +240,7 @@ export default function TradingChart({
         priceLineVisible: true,
       });
     }
-    volumeSeriesRef.current = chart.addSeries(HistogramSeries, {
-      priceFormat: { type: "volume" },
-      priceScaleId: "",
-      lastValueVisible: false,
-      priceLineVisible: false,
-    });
-    volumeSeriesRef.current
-      .priceScale()
-      .applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+
     ma20SeriesRef.current = chart.addSeries(LineSeries, {
       color: "#F4D35E",
       lineWidth: 1,
@@ -270,8 +279,27 @@ export default function TradingChart({
       crosshairMarkerVisible: false,
     });
 
+    chart.subscribeCrosshairMove((event) => {
+      const time = typeof event.time === "number" ? Number(event.time) : null;
+      setInspection((current) => time === null ? null :
+        current?.key === renderedKeyRef.current && current.time === time ? current :
+          { key: renderedKeyRef.current, time });
+    });
     const resizeObserver = new ResizeObserver(() => {
+      if (container.clientWidth <= 0 || container.clientHeight <= 0) return;
       chart.resize(container.clientWidth, container.clientHeight);
+      if (volumeSeriesRef.current) sizeVolumePane(chart);
+      const key = renderedKeyRef.current;
+      const bars = renderedCandlesRef.current;
+      if (key && bars.length && fittedKeyRef.current !== key) {
+        const scale = chart.timeScale();
+        const width = scale.width();
+        if (width <= 0) return;
+        const spacing = width < 640 ? 6 : 8;
+        const count = Math.min(bars.length, Math.max(1, Math.floor(width / spacing) - 2));
+        scale.setVisibleLogicalRange({ from: bars.length - count - 0.5, to: bars.length - 0.5 + 2 });
+        fittedKeyRef.current = key;
+      }
     });
     resizeObserver.observe(container);
 
@@ -281,6 +309,7 @@ export default function TradingChart({
       fittedKeyRef.current = "";
       renderedKeyRef.current = "";
       renderedCandlesRef.current = [];
+      viewBeforeOutage.current = null;
       chartRef.current = null;
       candleSeriesRef.current = null;
       areaSeriesRef.current = null;
@@ -291,7 +320,7 @@ export default function TradingChart({
       bollUpperSeriesRef.current = null;
       bollLowerSeriesRef.current = null;
     };
-  }, [interval, type]);
+  }, [type]);
 
   useEffect(() => {
     ma20SeriesRef.current?.applyOptions({ visible: activeIndicators.has("MA") });
@@ -299,13 +328,41 @@ export default function TradingChart({
     ema50SeriesRef.current?.applyOptions({ visible: activeIndicators.has("EMA") });
     bollUpperSeriesRef.current?.applyOptions({ visible: activeIndicators.has("BOLL") });
     bollLowerSeriesRef.current?.applyOptions({ visible: activeIndicators.has("BOLL") });
-    volumeSeriesRef.current?.applyOptions({ visible: activeIndicators.has("VOL") });
-  }, [activeIndicators, interval]);
+    // Volume is created or removed by the data owner below, never hidden in an empty pane.
+  }, [activeIndicators, type]);
+
+  useEffect(() => {
+    chartRef.current?.timeScale().applyOptions({ secondsVisible: interval.endsWith("s") });
+  }, [interval, type]);
+
+  useEffect(() => {
+    const precision = findAsset(symbol)?.precision;
+    if (precision === undefined || !Number.isInteger(precision) || precision < 0 || precision > 12) return;
+    const priceFormat = { type: "price" as const, precision, minMove: 10 ** -precision };
+    candleSeriesRef.current?.applyOptions({ priceFormat });
+    areaSeriesRef.current?.applyOptions({ priceFormat });
+  }, [symbol, type]);
 
   useEffect(() => {
     const candleSeries = candleSeriesRef.current;
-    const volumeSeries = volumeSeriesRef.current;
-    if (!candleSeries || !volumeSeries) return;
+    const chart = chartRef.current;
+    if (!candleSeries || !chart) return;
+    const wantsVolume = activeIndicators.has("VOL") && chartCandles.some((bar) => bar.volume !== undefined);
+    let volumeSeries = volumeSeriesRef.current;
+    const newVolumePane = wantsVolume && !volumeSeries;
+    if (newVolumePane) {
+      volumeSeries = chart.addSeries(HistogramSeries, {
+        priceFormat: { type: "volume" },
+        lastValueVisible: false,
+        priceLineVisible: false,
+      }, 1);
+      volumeSeriesRef.current = volumeSeries;
+      volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.05, bottom: 0 } });
+    } else if (!wantsVolume && volumeSeries) {
+      chart.removeSeries(volumeSeries);
+      volumeSeriesRef.current = null;
+      volumeSeries = null;
+    }
 
     const areaData: AreaData<Time>[] = chartCandles.map((candle) => ({
       time: candle.time as UTCTimestamp, value: candle.close,
@@ -318,13 +375,12 @@ export default function TradingChart({
       low: candle.low,
       close: candle.close,
     }));
-    const volumeData: HistogramData<Time>[] = chartCandles
-      .filter((candle) => candle.volume !== undefined)
-      .map((candle) => ({
+    const volumeData: (HistogramData<Time> | WhitespaceData<Time>)[] = chartCandles.map((candle) =>
+      candle.volume === undefined ? { time: candle.time as UTCTimestamp } : {
         time: candle.time as UTCTimestamp,
-        value: candle.volume ?? 0,
+        value: candle.volume,
         color: candle.close >= candle.open ? "rgba(34,211,166,0.38)" : "rgba(255,92,124,0.38)",
-      }));
+      });
     const maData = lineData(simpleMovingAverage(chartCandles, 20));
     const ema20Data = lineData(exponentialMovingAverage(chartCandles, 20));
     const ema50Data = lineData(exponentialMovingAverage(chartCandles, 50));
@@ -333,21 +389,12 @@ export default function TradingChart({
     const bollLowerData = lineData(bands.lower);
     const key = `${symbol}:${interval}`;
     const previous = renderedCandlesRef.current;
-    const sameBar = (left: Candle, right: Candle) => left.time === right.time
-      && left.open === right.open && left.high === right.high && left.low === right.low
-      && left.close === right.close && left.volume === right.volume;
-    const samePrefix = (left: Candle[], right: Candle[]) => left.length === right.length
-      && left.every((candle, index) => sameBar(candle, right[index]));
     const sameKey = renderedKeyRef.current === key;
     const previousLatest = previous.at(-1);
     const nextLatest = chartCandles.at(-1);
-    const replacingLatest = sameKey && previous.length === chartCandles.length && previous.length > 0
-      && samePrefix(previous.slice(0, -1), chartCandles.slice(0, -1))
-      && previousLatest?.time === nextLatest?.time;
-    const appendingLatest = sameKey && previous.length > 0 && chartCandles.length === previous.length + 1
-      && samePrefix(previous.slice(0, -1), chartCandles.slice(0, -2));
-    const slidingWindow = sameKey && previous.length === chartCandles.length && previous.length >= 3
-      && samePrefix(previous.slice(1, -1), chartCandles.slice(0, -2));
+    const transition = classifyChartWindow(previous, chartCandles, sameKey);
+    const replacingLatest = transition === "latest";
+    const appendingLatest = transition === "append";
     // An append/update cannot evict the oldest bar retained by the chart
     // library. Once the 500-candle input window slides, replace every series
     // so plotted price, volume and indicator histories remain bounded.
@@ -367,7 +414,7 @@ export default function TradingChart({
         if (previousCandle) candleSeries.update(previousCandle);
         const previousArea = areaData.find((point) => Number(point.time) === previousLatest.time);
         if (areaSeries && previousArea) areaSeries.update(previousArea);
-        if (previousVolume) volumeSeries.update(previousVolume);
+        if (previousVolume && !newVolumePane) volumeSeries?.update(previousVolume);
         for (const [series, points] of indicatorSeries) {
           const priorPoint = points.find((point) => Number(point.time) === previousLatest.time);
           if (series && priorPoint) series.update(priorPoint);
@@ -376,7 +423,7 @@ export default function TradingChart({
       candleSeries.update(candleData[candleData.length - 1]);
       if (areaSeries) areaSeries.update(areaData[areaData.length - 1]);
       const latestVolume = volumeData.find((volume) => Number(volume.time) === nextLatest.time);
-      if (latestVolume) volumeSeries.update(latestVolume);
+      if (latestVolume && !newVolumePane) volumeSeries?.update(latestVolume);
       for (const [series, points] of indicatorSeries) {
         const latestPoint = points.at(-1);
         if (series && latestPoint) series.update(latestPoint);
@@ -386,13 +433,20 @@ export default function TradingChart({
       // At the live right edge preserve the existing scroll offset instead
       // of snapping a chart the user has deliberately panned into history.
       const timeScale = chartRef.current?.timeScale();
-      const wasSliding = slidingWindow && previousLatest !== undefined;
-      const visibleRange = wasSliding ? timeScale?.getVisibleRange() : null;
-      const rightOffset = wasSliding ? timeScale?.scrollPosition() : null;
-      const atLiveEdge = visibleRange && previousLatest && Number(visibleRange.to) >= previousLatest.time;
+      const currentRange = sameKey && previousLatest ? timeScale?.getVisibleRange() : null;
+      const currentOffset = sameKey && previousLatest ? timeScale?.scrollPosition() : null;
+      if (!nextLatest && currentRange && previousLatest && currentOffset != null) {
+        viewBeforeOutage.current = { key, range: currentRange, offset: currentOffset,
+          following: Number(currentRange.to) >= previousLatest.time };
+      } else if (!sameKey) viewBeforeOutage.current = null;
+      const saved = viewBeforeOutage.current?.key === key ? viewBeforeOutage.current : null;
+      const visibleRange = nextLatest ? currentRange ?? saved?.range : null;
+      const rightOffset = currentOffset ?? saved?.offset ?? null;
+      const atLiveEdge = currentRange && previousLatest
+        ? Number(currentRange.to) >= previousLatest.time : saved?.following ?? false;
       candleSeries.setData(candleData);
       areaSeries?.setData(areaData);
-      volumeSeries.setData(volumeData);
+      volumeSeries?.setData(volumeData);
       ma20SeriesRef.current?.setData(maData);
       ema20SeriesRef.current?.setData(ema20Data);
       ema50SeriesRef.current?.setData(ema50Data);
@@ -400,11 +454,23 @@ export default function TradingChart({
       bollLowerSeriesRef.current?.setData(bollLowerData);
       if (atLiveEdge && rightOffset !== null && rightOffset !== undefined) {
         timeScale?.scrollToPosition(rightOffset, false);
-      } else if (visibleRange) {
-        timeScale?.setVisibleRange(visibleRange);
+        fittedKeyRef.current = key;
+      } else if (visibleRange && chartCandles.length) {
+        const from = Math.max(Number(visibleRange.from), chartCandles[0].time);
+        const to = Math.min(Number(visibleRange.to), chartCandles[chartCandles.length - 1].time);
+        if (from < to) {
+          timeScale?.setVisibleRange({ from: from as UTCTimestamp, to: to as UTCTimestamp });
+          fittedKeyRef.current = key;
+        } else fittedKeyRef.current = "";
       }
+      if (!chartCandles.length) fittedKeyRef.current = "";
+      else viewBeforeOutage.current = null;
     }
 
+    if (newVolumePane) {
+      volumeSeries?.setData(volumeData);
+      sizeVolumePane(chart);
+    }
     if (chartCandles.length > 0 && fittedKeyRef.current !== key) {
       const timeScale = chartRef.current?.timeScale();
       const width = timeScale?.width() ?? 0;
@@ -413,23 +479,31 @@ export default function TradingChart({
         const count = Math.min(chartCandles.length, Math.max(1, Math.floor(width / spacing) - 2));
         timeScale.applyOptions({ barSpacing: spacing, rightOffset: 2 });
         timeScale.setVisibleLogicalRange({
-          from: chartCandles.length - count,
-          to: chartCandles.length + 1,
+          from: chartCandles.length - count - 0.5,
+          to: chartCandles.length - 0.5 + 2,
         });
         fittedKeyRef.current = key;
       }
     }
     renderedKeyRef.current = key;
     renderedCandlesRef.current = chartCandles;
-  }, [chartCandles, interval, symbol]);
+  }, [chartCandles, interval, symbol, type, activeIndicators]);
 
   const latest = metrics.latest;
+  const inspectByKey = (key: string) => {
+    if (!chartCandles.length) return;
+    const index = inspected ? chartCandles.findIndex((bar) => bar.time === inspected.time) : chartCandles.length - 1;
+    const next = key === "Home" ? 0 : key === "End" ? chartCandles.length - 1 :
+      Math.min(chartCandles.length - 1, Math.max(0, index + (key === "ArrowLeft" ? -1 : 1)));
+    setInspection({ key: chartKey, time: chartCandles[next].time });
+  };
   const macdHistogram = metrics.macd?.histogram ?? null;
   const stateCopy = displayStatus === "LIVE" ? null : marketStateCopy[displayStatus];
   const blocksChart = chartCandles.length === 0 && stateCopy;
   return (
     <div
       className={`nexi-trading-chart relative flex ${type === "asset" ? "h-full" : "h-auto"} w-full flex-col overflow-hidden rounded-lg ${responsiveHeight}`}
+      data-expanded={expanded && type !== "asset" ? "true" : undefined}
     >
       {candleLineageLabel && <div className="nexi-candle-lineage border-b border-sky-300/15 bg-sky-300/5 px-3 py-1 text-center text-xs font-medium text-sky-100" aria-label={candleLineageLabel}>{candleLineageLabel}</div>}
       {type !== "asset" && <ChartMetricsRail latest={latest} rsi={metrics.rsi} macdHistogram={macdHistogram} activeIndicators={activeIndicators} overlays={overlays} />}
@@ -437,8 +511,20 @@ export default function TradingChart({
         ref={chartContainerRef}
         className="nexi-chart-canvas-host min-h-0 w-full flex-1"
         role="region"
+        tabIndex={0}
+        onKeyDown={(event) => {
+          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+            event.preventDefault();
+            inspectByKey(event.key);
+          }
+        }}
         aria-label={symbol + " " + interval + (type === "asset" ? " market area chart" : " candlestick chart with volume and technical overlays")}
       />
+      {type !== "asset" && <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
+        {inspected && <time className="min-w-0 break-words text-[#C3BBD0]" dateTime={new Date(inspected.time * 1000).toISOString()}>{new Date(inspected.time * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time>}
+        <button type="button" onClick={() => { setInspection(null); chartRef.current?.timeScale().scrollToRealTime(); }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200">Return to live</button>
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>
+      </div>}
       {showIndicatorControls && <ChartIndicatorRail activeIndicators={activeIndicators} onToggle={toggleIndicator} />}
       <ChartStatusOverlay blocksChart={blocksChart} stateCopy={stateCopy} />
     </div>

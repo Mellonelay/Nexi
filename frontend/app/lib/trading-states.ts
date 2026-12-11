@@ -195,6 +195,33 @@ export function binaryOrderReady(input: {
     && decimalAmountWithinBalance(input.amount, input.maximumAmount);
 }
 
+// Estimates are presentation-only; the signed/approved agreement remains authoritative.
+export function estimateLoanRepayment(principal: string, rate: unknown): { interest: string; total: string } | null {
+  if (!positiveDecimalAmount(principal)) return null;
+  const parse = (input: string) => {
+    const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d{1,3}))?$/i.exec(input);
+    if (!match || input.length > 256) return null;
+    const digits = match[1] + (match[2] ?? "");
+    let scale = (match[2] ?? "").length - Number(match[3] ?? 0);
+    if (Math.abs(scale) > 256) return null;
+    let units = BigInt(digits);
+    if (scale < 0) { units *= BigInt(10) ** BigInt(-scale); scale = 0; }
+    return { units, scale };
+  };
+  const a = parse(principal.trim()), b = parse(String(rate ?? "").trim());
+  if (!a || !b) return null;
+  const scale = a.scale + b.scale;
+  const interest = a.units * b.units;
+  const total = a.units * BigInt(10) ** BigInt(b.scale) + interest;
+  const decimal = (units: bigint) => {
+    if (!scale) return units.toString();
+    const digits = units.toString().padStart(scale + 1, "0");
+    const fraction = digits.slice(-scale).replace(/0+$/, "");
+    return digits.slice(0, -scale) + (fraction ? "." + fraction : "");
+  };
+  return { interest: decimal(interest), total: decimal(total) };
+}
+
 export function formatDecimalRatePercent(value: unknown, suffix: string): string {
   const rate = String(value ?? '').trim();
   const parsed = /^(0|[1-9]\d*)(?:\.(\d+))?(?:e([+-]?\d{1,3}))?$/i.exec(rate);

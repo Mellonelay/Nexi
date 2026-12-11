@@ -459,7 +459,9 @@ function WalletActivityHistory({
     <div id="wallet-activity">
       <Panel className="p-3 sm:p-4">
         <PanelHeading title="Wallet activity" action={<History size={18} className="text-[#8C8299]" />} />
-        <div className="mb-3 grid min-w-0 gap-2 sm:grid-cols-3">
+        <details className="mb-3 rounded-lg border border-violet-300/15" open={referenceFilter ? true : undefined}>
+          <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold text-[#C3BBD0]">Activity filters{typeFilter || assetFilter || statusFilter || referenceFilter ? " · Applied" : ""}</summary>
+          <div className="grid min-w-0 gap-2 p-3 pt-0 sm:grid-cols-2">
           <label className="min-w-0 text-xs text-[#C3BBD0]">Record reference
             <input aria-label="Filter wallet activity by record reference" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm font-mono" value={referenceFilter} onChange={(event) => onReferenceFilter(event.target.value)} maxLength={160} placeholder="All records" />
           </label>
@@ -473,14 +475,17 @@ function WalletActivityHistory({
             <input aria-label="Filter wallet activity by asset" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={assetFilter} onChange={(event) => onAssetFilter(event.target.value)} maxLength={24} placeholder="All assets" />
           </label>
           <label className="min-w-0 text-xs text-[#C3BBD0]">Status
-            <input aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value.toUpperCase())} maxLength={80} placeholder="All statuses · e.g. PENDING_REVIEW" />
+            <input aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value.toUpperCase())} maxLength={80} placeholder="All statuses" />
           </label>
-        </div>
+        </div></details>
         {state === 'LOADING' && <DataStatePanel state="LOADING" title="Loading wallet activity" />}
         {state === 'UNAVAILABLE' && <DataStatePanel state="UNAVAILABLE" title="Wallet activity unavailable" message="Verify your wallet to load account activity." />}
         {state === 'ERROR' && <div><DataStatePanel state="ERROR" title="Wallet activity unavailable" message="The latest activity page could not be loaded." /><button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Retry activity</button></div>}
-        {state === 'STALE' && <div role="status" className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-100">Showing the last loaded activity. Refresh to check for newer records.</div>}
-        {(state === 'LIVE' || state === 'STALE') && activities.length === 0 && <DataStatePanel state="EMPTY" title={referenceFilter ? 'Receipt not found' : 'No wallet activity yet'} message={referenceFilter ? 'No activity record matches this reference in the signed-in account.' : 'Matching wallet activity records will appear here.'} />}
+        {state === 'STALE' && <div role="status" className="mb-3 rounded-lg border border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-100">
+          <p>{activities.length === 0 ? 'The last activity read contained no matching records; current activity is not confirmed.' : 'Showing the last loaded activity. Refresh to check for newer records.'}</p>
+          <button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3 font-semibold text-[#CFC4FF]">Refresh activity</button>
+        </div>}
+        {state === 'LIVE' && activities.length === 0 && <DataStatePanel state="EMPTY" title={referenceFilter ? 'Receipt not found' : 'No wallet activity yet'} message={referenceFilter ? 'No activity record matches this reference in the signed-in account.' : 'Matching wallet activity records will appear here.'} />}
         {(state === 'LIVE' || state === 'STALE') && activities.length > 0 && (
           <div className="divide-y divide-[#2B2037]">
             {activities.map((item) => {
@@ -571,7 +576,7 @@ function useWalletAuthority(filters: { type: string; asset: string; status: stri
 
   const loadWallet = useCallback(() => {
     if (!userId) return;
-    void invalidateWalletAuthority(queryClient, userId);
+    return invalidateWalletAuthority(queryClient, userId);
   }, [queryClient, userId]);
   const walletDenied = authorizationFailure(wallet.error);
   const activityDenied = authorizationFailure(activity.error);
@@ -589,7 +594,7 @@ function useWalletAuthority(filters: { type: string; asset: string; status: stri
     ? 'LOADING'
     : !userId
       ? 'UNAVAILABLE'
-      : activityDenied && !activity.data ? 'ERROR' : activity.data !== undefined
+      : activityDenied ? 'ERROR' : activity.data !== undefined
         ? activity.isError || activity.isFetching || activity.isStale ? 'STALE' : 'LIVE'
         : activity.isPending
           ? 'LOADING'
@@ -600,7 +605,7 @@ function useWalletAuthority(filters: { type: string; asset: string; status: stri
     sessionChecked,
     state,
     payload: state !== 'LIVE' ? null : wallet.data ?? null,
-    activities: activity.data?.pages.flatMap((page) => page.activities) ?? [],
+    activities: activityState === 'LIVE' || activityState === 'STALE' ? activity.data?.pages.flatMap((page) => page.activities) ?? [] : [],
     activityState,
     loadWallet,
     retryActivity: () => void activity.refetch(),

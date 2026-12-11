@@ -105,6 +105,7 @@ export class BinaryPositionResponseDto {
   @ApiPropertyOptional({ type: String, nullable: true }) expirySequence?: string | null;
   @ApiProperty({ type: "integer", minimum: 0 }) quoteFreshnessMs!: number;
   @ApiPropertyOptional({ type: String, nullable: true }) settlementReceiptId?: string | null;
+  @ApiPropertyOptional({ type: String, format: "date-time", nullable: true, description: "Recorded time of the matching durable settlement event; unavailable if its evidence is missing." }) settlementRecordedAt?: string | null;
   @ApiProperty({ type: String, description: "Correlation key for durable events and settlement records." }) correlationId!: string;
   @ApiProperty({ type: String, format: "date-time" }) createdAt!: string;
   @ApiProperty({ type: String, format: "date-time" }) updatedAt!: string;

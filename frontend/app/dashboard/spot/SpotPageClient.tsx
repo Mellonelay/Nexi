@@ -40,10 +40,10 @@ import {
 } from '../../lib/margin-api';
 import {
   normalizeSpotOrderState,
+  decimalNonNegativeDifference,
   positiveNumber,
   spotOrderReady,
   SpotOrderState,
-  TpSlState,
 } from '../../lib/trading-states';
 
 const RealtimeTradingChart = dynamic(() => import('../../components/RealtimeTradingChart'), {
@@ -518,8 +518,6 @@ type SpotWorkspaceProps = {
   orderType: OrderType; setOrderType: React.Dispatch<React.SetStateAction<OrderType>>;
   price: string; stopPrice: string; setStopPrice: React.Dispatch<React.SetStateAction<string>>;
   amount: string; setAmount: React.Dispatch<React.SetStateAction<string>>; baseSymbol: string; quoteSymbol: string;
-  tpSlState: TpSlState; configureTpSl: (enabled: boolean) => void; tp: string;
-  setTp: React.Dispatch<React.SetStateAction<string>>; sl: string; setSl: React.Dispatch<React.SetStateAction<string>>;
   total: number | null; orderState: SpotOrderState; feedback: string | null; reviewReady: boolean; ready: boolean;
   unknownSpotIntentKey: string | null; recheckUnknownSpotOrder: (key: string) => void | Promise<void>;
   availableBalance: string; openReview: () => void;
@@ -564,8 +562,10 @@ function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartIn
 }
 
 function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, baseSymbol, quoteSymbol}: SpotWorkspaceProps) {
+  const [fullDepth, setFullDepth] = useState(false);
   const visibleBids = bookStatus === 'LIVE' ? bids : [];
   const visibleAsks = bookStatus === 'LIVE' ? asks : [];
+  const spread = visibleBids[0] && visibleAsks[0] ? decimalNonNegativeDifference(visibleAsks[0].price, visibleBids[0].price) : null;
   return (
             <section className={`nexi-depth-panel nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'BOOK' ? 'block' : 'hidden'}`} aria-labelledby="order-book-heading">
               <div className="flex items-center justify-between border-b border-white/5 px-4 py-3">
@@ -575,13 +575,17 @@ function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, bas
               <div className="nexi-depth-grid grid min-w-0 text-xs">
                 <div className="min-w-0 p-3">
                   <div className="mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 text-xs text-[#8C8299]"><span>Bid · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
-                  {visibleBids.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5"><span className="min-w-0 break-words text-sm text-[#22D3A6]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
+                  {visibleBids.slice(0, fullDepth ? 12 : 3).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5"><span className="min-w-0 break-words text-sm text-[#22D3A6]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
                 </div>
                 <div className="min-w-0 p-3">
                   <div className="mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 text-xs text-[#8C8299]"><span>Ask · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
-                  {visibleAsks.slice(0, 12).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-rose-400/5"><span className="min-w-0 break-words text-sm text-[#FF5C7C]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
+                  {visibleAsks.slice(0, fullDepth ? 12 : 3).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-rose-400/5"><span className="min-w-0 break-words text-sm text-[#FF5C7C]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
                 </div>
               </div>
+              {(visibleBids.length > 0 || visibleAsks.length > 0) && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-white/5 px-3">
+                <p className="text-xs text-[#C3BBD0]">Spread: {spread === null ? 'Unavailable' : formatMarketDecimal(spread) + ' ' + quoteSymbol}</p>
+                {(visibleBids.length > 3 || visibleAsks.length > 3) && <button type="button" aria-expanded={fullDepth} onClick={() => setFullDepth(value => !value)} className="min-h-11 px-2 text-xs font-semibold text-violet-200">{fullDepth ? 'Show compact depth' : 'Show full depth'}</button>}
+              </div>}
               {visibleBids.length === 0 && visibleAsks.length === 0 && (
                 <p className="px-4 pb-6 text-center text-sm text-[#8C8299]">
                   {bookStatus === 'LOADING'
@@ -709,7 +713,7 @@ function SpotMarketArea(props: SpotWorkspaceProps) {
   );
 }
 
-function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPrice, stopPrice, setStopPrice, amount, setAmount, baseSymbol, tpSlState, configureTpSl, tp, setTp, sl, setSl, total, orderState, feedback, reviewReady, ready, unknownSpotIntentKey, recheckUnknownSpotOrder, availableBalance, openReview}: SpotWorkspaceProps) {
+function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPrice, stopPrice, setStopPrice, amount, setAmount, baseSymbol, total, orderState, feedback, reviewReady, ready, unknownSpotIntentKey, recheckUnknownSpotOrder, availableBalance, openReview}: SpotWorkspaceProps) {
   return (
         <aside className="nexi-spot-ticket nexi-ticket-container nexi-station-card order-5 h-fit min-w-0 overflow-hidden rounded-xl p-3 sm:rounded-2xl sm:p-5" aria-labelledby="spot-ticket-heading">
           <div className="hidden items-start justify-between gap-3 sm:flex">
@@ -734,17 +738,10 @@ function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPric
               <input type="number" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
             </label>
             <div className="grid min-w-0 grid-cols-4 gap-1.5">
-              {[25, 50, 75, 100].map((percentage) => <button key={percentage} type="button" disabled aria-label={`${percentage}% allocation requires an available balance`} className="min-h-11 min-w-0 rounded-lg border border-violet-300/10 px-0 text-xs text-[#8C8299] disabled:cursor-not-allowed">{percentage}%</button>)}
+              {[25, 50, 75, 100].map((percentage) => <button key={percentage} type="button" disabled aria-label={`${percentage}% allocation is unavailable`} className="min-h-11 min-w-0 rounded-lg border border-violet-300/10 px-0 text-xs text-[#8C8299] disabled:cursor-not-allowed">{percentage}%</button>)}
             </div>
-            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-violet-300/10 px-3 text-xs sm:min-h-9">
-              <input type="checkbox" checked={tpSlState !== 'NOT_CONFIGURED'} onChange={(event) => configureTpSl(event.target.checked)} className="h-4 w-4 accent-violet-500" />
-              Configure TP/SL
-            </label>
-            {tpSlState !== 'NOT_CONFIGURED' && <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
-              <label className="min-w-0 text-xs text-[#C3BBD0]">Take profit<input type="number" inputMode="decimal" value={tp} onChange={(event) => setTp(event.target.value)} placeholder="—" className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-violet-300/15 bg-[#0B0711] px-2 text-right font-mono" /></label>
-              <label className="min-w-0 text-xs text-[#C3BBD0]">Stop loss<input type="number" inputMode="decimal" value={sl} onChange={(event) => setSl(event.target.value)} placeholder="—" className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-violet-300/15 bg-[#0B0711] px-2 text-right font-mono" /></label>
-              <p className="col-span-full text-xs text-amber-200/80">Take-profit and stop-loss are not available for this order yet.</p>
-            </div>}
+            <p className="text-xs text-[#C3BBD0]">Automatic percentage allocation is unavailable. Enter the amount manually.</p>
+            <p className="text-xs text-[#C3BBD0]">Take-profit and stop-loss are unavailable for Spot orders.</p>
           </div>
 
           <dl className="mt-1.5 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
@@ -773,11 +770,11 @@ function SpotWorkspace(props: SpotWorkspaceProps) {
 }
 
 function SpotOrderReview({
-  displayPair, side, orderType, amount, baseSymbol, price, stopPrice, tpSlState, tp, sl,
+  displayPair, side, orderType, amount, baseSymbol, price, stopPrice,
   onClose, submitOrder, orderState,
 }: {
   displayPair: string; side: 'BUY' | 'SELL'; orderType: OrderType; amount: string; baseSymbol: string;
-  price: string; stopPrice: string; tpSlState: TpSlState; tp: string; sl: string;
+  price: string; stopPrice: string;
   onClose: () => void; submitOrder: () => void | Promise<void>; orderState: SpotOrderState;
 }) {
   return (
@@ -790,7 +787,6 @@ function SpotOrderReview({
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Amount</dt><dd className="min-w-0 break-words text-right font-mono">{amount} {baseSymbol}</dd></div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Price</dt><dd className="min-w-0 break-words text-right font-mono">{orderType === 'MARKET' ? 'Market' : `${price} USDT`}</dd></div>
             {orderType === 'STOP' && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Stop price</dt><dd className="min-w-0 break-words text-right font-mono">{stopPrice} USDT</dd></div>}
-            {tpSlState !== 'NOT_CONFIGURED' && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">TP / SL</dt><dd className="min-w-0 break-words text-right font-mono">{tp || '—'} / {sl || '—'}</dd></div>}
           </dl>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <button type="button" onClick={() => onClose()} className="min-h-12 rounded-xl border border-violet-300/15">Back</button>
@@ -831,9 +827,6 @@ function useSpotOrderState({
   const [price, setPrice] = useState('');
   const [stopPrice, setStopPrice] = useState('');
   const [amount, setAmount] = useState('');
-  const [tp, setTp] = useState('');
-  const [sl, setSl] = useState('');
-  const [tpSlState, setTpSlState] = useState<TpSlState>('NOT_CONFIGURED');
   const [orderState, setOrderState] = useState<SpotOrderState>('DRAFT');
   const [unknownSpotIntentKey, setUnknownSpotIntentKey] = useState<string | null>(null);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
@@ -848,9 +841,6 @@ function useSpotOrderState({
     setPrice('');
     setStopPrice('');
     setAmount('');
-    setTp('');
-    setSl('');
-    setTpSlState('NOT_CONFIGURED');
     setOrderState('DRAFT');
     setConfirmationOpen(false);
     const stored = userId ? readPendingEconomicIntent('spot-order', userId) : null;
@@ -863,14 +853,8 @@ function useSpotOrderState({
     if (currentPrice !== null) setPrice((current) => current || String(currentPrice));
   }, [currentPrice]);
 
-  const backendSupportsTpSl = tpSlState === 'NOT_CONFIGURED';
-  const tpSlReady = tpSlState === 'NOT_CONFIGURED' || (
-    (tp.trim() !== '' || sl.trim() !== '')
-    && (tp.trim() === '' || positiveNumber(tp) !== null)
-    && (sl.trim() === '' || positiveNumber(sl) !== null)
-  );
   // The backend requires an approved live quote even for LIMIT/STOP reserves.
-  const ready = !unknownSpotIntentKey && currentPrice !== null && backendSupportsTpSl && spotOrderReady({
+  const ready = !unknownSpotIntentKey && currentPrice !== null && spotOrderReady({
     authenticated: Boolean(userId),
     backendConfigured,
     amount,
@@ -894,11 +878,7 @@ function useSpotOrderState({
         ? 'A fresh market quote is required before any Spot order can be submitted.'
       : !userId
         ? 'Sign in to submit an order.'
-        : !backendSupportsTpSl
-          ? 'Take-profit and stop-loss are not available for this order yet. Disable them to continue.'
-          : !tpSlReady
-            ? 'Enter a valid take-profit or stop-loss value.'
-            : 'Enter valid order values.');
+        : 'Enter valid order values.');
   };
 
   const recheckUnknownSpotOrder = async (key: string) => {
@@ -1011,19 +991,11 @@ function useSpotOrderState({
     }
   };
 
-  const configureTpSl = (enabled: boolean) => {
-    setTpSlState(enabled ? 'CONFIGURED' : 'NOT_CONFIGURED');
-    if (!enabled) {
-      setTp('');
-      setSl('');
-    }
-  };
-
   return {
     mobileMarketPanel, setMobileMarketPanel, side, setSide, orderType, setOrderType, price, setPrice,
-    stopPrice, setStopPrice, amount, setAmount, tp, setTp, sl, setSl, tpSlState, orderState,
+    stopPrice, setStopPrice, amount, setAmount, orderState,
     confirmationOpen, setConfirmationOpen, feedback, total, reviewReady: ready, ready, openReview,
-    unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder, configureTpSl,
+    unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder,
   };
 }
 
@@ -1471,9 +1443,9 @@ function SpotPageBody({
   const [activeSurface, setActiveSurface] = useState<SpotSurface>('SPOT');
   const {
     mobileMarketPanel, setMobileMarketPanel, side, setSide, orderType, setOrderType, price, setPrice,
-    stopPrice, setStopPrice, amount, setAmount, tp, setTp, sl, setSl, tpSlState, orderState,
+    stopPrice, setStopPrice, amount, setAmount, orderState,
     confirmationOpen, setConfirmationOpen, feedback, total, reviewReady, ready, openReview,
-    unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder, configureTpSl,
+    unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder,
   } = useSpotOrderState({ normalizedSymbol, currentPrice, userId, backendConfigured, displayPair, onOrderChanged: () => setHistoryRevision((value) => value + 1) });
   const {
     marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
@@ -1641,8 +1613,8 @@ function SpotPageBody({
         onCancelOrder={openCancelReview} cancellingOrderId={cancellingOrderId} cancelFeedback={cancelFeedback}
         unknownSpotCancelOrderId={unknownSpotCancelOrderId} recheckSpotCancel={recheckSpotCancel}
         side={side} setSide={setSide} orderType={orderType} setOrderType={setOrderType} price={price} stopPrice={stopPrice}
-        setStopPrice={setStopPrice} amount={amount} setAmount={setAmount} baseSymbol={baseSymbol} quoteSymbol={quoteSymbol} tpSlState={tpSlState}
-        configureTpSl={configureTpSl} tp={tp} setTp={setTp} sl={sl} setSl={setSl} total={total} orderState={orderState}
+        setStopPrice={setStopPrice} amount={amount} setAmount={setAmount} baseSymbol={baseSymbol} quoteSymbol={quoteSymbol}
+        total={total} orderState={orderState}
         feedback={feedback} reviewReady={reviewReady} ready={ready} openReview={openReview}
         unknownSpotIntentKey={unknownSpotIntentKey} recheckUnknownSpotOrder={recheckUnknownSpotOrder}
       />}
@@ -1665,7 +1637,7 @@ function SpotPageBody({
 
       {confirmationOpen && <SpotOrderReview
         displayPair={displayPair} side={side} orderType={orderType} amount={amount} baseSymbol={baseSymbol} price={price}
-        stopPrice={stopPrice} tpSlState={tpSlState} tp={tp} sl={sl} onClose={() => setConfirmationOpen(false)}
+        stopPrice={stopPrice} onClose={() => setConfirmationOpen(false)}
         submitOrder={submitOrder} orderState={orderState}
       />}
     </>

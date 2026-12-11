@@ -19,7 +19,7 @@ export default function DashboardLayout({
       <div className="hidden lg:block">
         <Sidebar />
       </div>
-      <main id="nexi-primary-scroll" className="nexi-primary-scroll min-h-0 min-w-0 flex flex-1 flex-col overflow-x-clip overflow-y-auto">
+      <main id="nexi-primary-scroll" tabIndex={-1} className="nexi-primary-scroll min-h-0 min-w-0 flex flex-1 flex-col overflow-x-clip overflow-y-auto">
         <AppHeader />
         <PublicRouteGate>
           <PublicBanners />

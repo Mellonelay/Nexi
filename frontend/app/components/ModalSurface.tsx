@@ -20,7 +20,12 @@ export default function ModalSurface({ open, onClose, title, children, align = '
       <div className={`${bounds} nexi-modal-frame pointer-events-none z-[81] flex min-h-0 p-2 sm:p-4 ${align === 'left' ? 'items-stretch justify-start' : align === 'right' ? 'items-stretch justify-end' : 'items-center justify-center'}`}>
         <Dialog.Content asChild aria-describedby={undefined}
           onOpenAutoFocus={() => { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }}
-          onCloseAutoFocus={(event) => { event.preventDefault(); previousFocus.current?.focus(); }}>
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const trigger = previousFocus.current;
+            if (trigger?.isConnected && !trigger.matches(":disabled") && !trigger.closest("[inert]")) trigger.focus({ preventScroll: true });
+            else document.getElementById("nexi-primary-scroll")?.focus({ preventScroll: true });
+          }}>
           {cloneElement(children, { className: cn(children.props.className, 'pointer-events-auto max-h-full overflow-y-auto overscroll-contain') },
             <Dialog.Title className="sr-only">{title}</Dialog.Title>, children.props.children)}
         </Dialog.Content>

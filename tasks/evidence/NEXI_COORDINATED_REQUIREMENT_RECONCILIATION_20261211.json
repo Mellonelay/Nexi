@@ -1,0 +1,4257 @@
+{
+  "kind": "nexi.coordinated-requirement-reconciliation.v1",
+  "base_source": "2dd8fa95aa5a57bb3c83a1e093532862294cbfbe",
+  "scope": "Inventory accounting with scoped source evidence; not comprehensive individual source qualification or a second acceptance register.",
+  "original_inventory_sha256": "d313920cb0000b563bf48d1f91e17302f835ff8ffa1586c95af1cdc28380710c",
+  "canonical_acceptance_sha256": "547d53e126740da4d0fff01eee70001b7af567920c8738d55e0cf63c9b680721",
+  "qualification_receipt": ".local/share/native-python-evidence/coordinated-r2-source-batch-20261211/options-time-20261211T091822Z/qualification-reconciled.json",
+  "qualification_receipt_sha256": "933ee8490e6cb0c93d89079f50a8eb39630e28f788c5c907a55e5d6a7a2fd329",
+  "source_manifest": {
+    "frontend/app/lib/chart-window.ts": "3dc3cb0cb4d19bb93f2b7bb948af8e58d19626cc05173b15ba251d1307fd6fde",
+    "frontend/app/components/TradingChart.tsx": "d1da7c80d1b47ecb98fec6fd4e00d58160412c6a157651d1b867d7cf913a1cea",
+    "frontend/app/hooks/useRealtimeMarket.ts": "e149be35ba778f24901f026010edc235082bf1f3d171799628d0c41feab013d1",
+    "tests/public/code-to-code-closure-source.test.mjs": "68a789cda916ac36ade2c27fe121aa817dff6cdecd3149ccd554b5eafe30d792",
+    "frontend/app/dashboard/asset/[symbol]/page.tsx": "2409d249421b2bad4fd62a794b07dff117190028b549a9fc9b71b91fe2b3a346",
+    "frontend/app/components/PagePrimitives.tsx": "3bf49711f64286c40bb569e3adf229b8919db69cd345e9ed45ee3bfdee860e8d",
+    "frontend/app/dashboard/wallet/page.tsx": "568c28ed31069147663033e8b5e8868266af23e137d56c17ad76888946f7a25d",
+    "frontend/app/dashboard/mining/page.tsx": "3846321a8c205a89fb5448ad3a1ba06ec8cefae04d993fb5c590e4a9d03288df",
+    "frontend/app/dashboard/loans/page.tsx": "217340a1fa36e6f9e17ae2d1e3c43568484f33116ac9682f3cc40c83cc3122eb",
+    "frontend/app/components/NotificationsPanel.tsx": "d16c686faf6bccae2f5356f8be12eee34edc6a184ef4939afcdee37ad58f254f",
+    "tests/public/lib/chart-window.test.mjs": "e47a0e8b06122f9c46a003fba1bd51f9e6c0232f4b542667e5b374dc403ddf41",
+    "frontend/app/dashboard/spot/SpotPageClient.tsx": "a567699132190b8f36bb6b46faa56966ce92d7318e6f04e84a0f6793207e02d0",
+    "frontend/app/dashboard/binary/BinaryPageClient.tsx": "1bc16bd2fa9350fc3d65a5dc0d18028078e6c036066265336c1070768b0ffafe",
+    "frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx": "96c21de281d6ccc6c061e9d261a81d2c7813cc57af36e8dae77c954a97ecd168",
+    "frontend/app/lib/trading-states.ts": "1d4a44157afc2f2145a749c13a5200f3a1cc711ce9559755bf612fe00926bd19",
+    "frontend/app/components/ModalSurface.tsx": "091899e7ab31e6763b578ce10b02e44f3f43865c96ade0ecd039f7ab47d0b149",
+    "frontend/app/dashboard/layout.tsx": "cb005236f686eb621e4a67b167c6b5c840710978ea7fc6e0ad48bfa1184887e7",
+    "frontend/app/providers.tsx": "07db855c3676f00859577002c2053dfade17158e90f73be579e27daf7a14822e",
+    "frontend/app/globals.css": "83c2129812e1ad3e2afad9fb8bc953213d35fcac879eeac381b94b5bfa67ce49",
+    "tests/public/frontend-convergence.test.mjs": "2203505d707ed4a0089793c4806f76b0e03922134937d1c413496b523418abfd",
+    "tests/public/lib/loan-estimate.test.mjs": "f7fe90e302c4b1bd9e4136eaec8336d9d1f0e0bf5e93a07ba7702e8a17ecdcac",
+    "tests/public/options-live-status.test.mjs": "279e8143124af2e8bc09643f6d234eb9312af8bdc8958ba2fc8c74bcc1837cee",
+    "frontend/app/dashboard/binary/options-live-status.ts": "ce6ab484149924a7e7bdac444fb2dacd44fad68c5bc3bfb7ce50b108a9efe24d",
+    "tests/public/principal-response-race.test.mjs": "6d037ac94a02f25bdbceb74e499f6fe6db9b158bce217c030e979fd726bc04ff",
+    "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts": "880ab2975718e0ac2fd5a727b95c104ec9b9743dd1ac67761a0e6930adb55de6",
+    "backend/src/d1/d1-financial-command.gateway.ts": "d6f2102257980d8783dba825807206fbaae6bd889759359e7c6190a4f8655af8",
+    "backend/src/binary/binary.dto.ts": "99df58ac0dbd520a727e48c005e4f1937144f82108c49ab8b77e02b5acb8974b",
+    "tests/contracts/backend/binary-settlement-time-contract.test.mjs": "2f2091fada2a32dee758f029572dc788323052484563d963c9ab7fb7e3f50bf4",
+    "docs/contracts/openapi.json": "5ee09650d2674eac357942c7d0b819f8f977e4b11748782447e1d2e573a8c768",
+    "shared/contracts/generated/types.gen.ts": "d718571f42e536b91e209d177ccc6e3ce976dec8e91733f17aa9a68d9e08974c"
+  },
+  "totals": {
+    "inventory": 482,
+    "canonical_acceptance": {
+      "NOT_TESTED": 130,
+      "FAIL": 2,
+      "PASS": 4
+    },
+    "canonical_acceptance_open": 132,
+    "dispositions": {
+      "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING": 184,
+      "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED": 11,
+      "PARTIAL_SOURCE_EVIDENCE": 3,
+      "SOURCE_CORRECTION_PRESENT": 5,
+      "CAPABILITY_CORRECTION_PRESENT": 2,
+      "INVESTIGATION_OPEN": 3,
+      "PRESERVED_HISTORICAL_EVIDENCE": 35,
+      "ACCEPTANCE_RECORD_OPEN": 19,
+      "QUESTION_OPEN": 5,
+      "RULE_RESOLVED": 1,
+      "CANONICAL_ACCEPTANCE_NOT_TESTED": 130,
+      "CANONICAL_ACCEPTANCE_FAIL": 2,
+      "CANONICAL_ACCEPTANCE_PASS": 4,
+      "PRESERVED_SCOPE_REQUIRES_RECONCILIATION": 48,
+      "HISTORICAL_MOBILE_FINDING_OPEN": 30
+    },
+    "deferred_fix_breakdown": {
+      "PARTIAL_SOURCE_EVIDENCE": 3,
+      "SOURCE_CORRECTION_PRESENT": 5,
+      "CAPABILITY_CORRECTION_PRESENT": 2
+    }
+  },
+  "entries": [
+    {
+      "id": "R2:GEO-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "FIX-07"
+    },
+    {
+      "id": "R2:GEO-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-11",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-12",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-13",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-14",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-15",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-16",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GEO-17",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "111-188",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-11",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-12",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-13",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-14",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-15",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-16",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-17",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-18",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-19",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-20",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-21",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:REACT-22",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "242-265",
+      "owner_group": "SHELL",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GLASS-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "266-289",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GLASS-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "266-289",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GLASS-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "266-289",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GLASS-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "266-289",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GLASS-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "266-289",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GLASS-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "266-289",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GLASS-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "266-289",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GLASS-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "266-289",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:GLASS-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "266-289",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:HAPTIC-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "290-301",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:HAPTIC-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "290-301",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:HAPTIC-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "290-301",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:HAPTIC-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "290-301",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:HAPTIC-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "290-301",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:HAPTIC-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "290-301",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:HAPTIC-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "290-301",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:HAPTIC-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "290-301",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-11",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-12",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-13",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:DS-14",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "522-539",
+      "owner_group": "DESIGN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "Historical chart inspection prefix regression"
+    },
+    {
+      "id": "R2:CHART-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "Historical chart inspection prefix regression"
+    },
+    {
+      "id": "R2:CHART-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-11",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-12",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-13",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-14",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-15",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-16",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-17",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-18",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-19",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-20",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-21",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-22",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-23",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-24",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-25",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:CHART-26",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "302-389",
+      "owner_group": "CHART",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-11",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-12",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "Unsupported TP/SL configurator removed; allocation remains explicitly disabled."
+    },
+    {
+      "id": "R2:SPOT-13",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-14",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:SPOT-15",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MARGIN-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MARGIN-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MARGIN-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MARGIN-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MARGIN-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "390-408",
+      "owner_group": "TRADING",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-11",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-12",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "INV-02"
+    },
+    {
+      "id": "R2:OPT-13",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "INV-02"
+    },
+    {
+      "id": "R2:OPT-14",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "INV-02"
+    },
+    {
+      "id": "R2:OPT-15",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "INV-02"
+    },
+    {
+      "id": "R2:OPT-16",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-17",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:OPT-18",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "409-436",
+      "owner_group": "OPTIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "FIX-04"
+    },
+    {
+      "id": "R2:WALLET-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "FIX-05"
+    },
+    {
+      "id": "R2:WALLET-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "SOURCE_EVIDENCE_LINKED_NOT_FULLY_RECONCILED",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ],
+      "scoped_evidence": "FIX-10"
+    },
+    {
+      "id": "R2:WALLET-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-11",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-12",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-13",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-14",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-15",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:WALLET-16",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "437-463",
+      "owner_group": "WALLET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-11",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-12",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-13",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:ASSET-14",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "464-490",
+      "owner_group": "ASSET",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MINING-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MINING-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MINING-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MINING-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MINING-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MINING-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MINING-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MINING-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:MINING-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:LOAN-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "491-498",
+      "owner_group": "EARN",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-01",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-02",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-03",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-04",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-05",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-06",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-07",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-08",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-09",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-10",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-11",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "R2:NOTIFY-12",
+      "original_source": "byte-exact Revision 2 original archive",
+      "original_source_lines": "499-521",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "INDIVIDUAL_SOURCE_QUALIFICATION_PENDING",
+      "remaining": "Check exact original requirement against current owner and behavior; do not infer closure from group-level tests."
+    },
+    {
+      "id": "FIX-01",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "23",
+      "owner_group": "FINANCIAL",
+      "disposition": "PARTIAL_SOURCE_EVIDENCE",
+      "remaining": "Unified one-account source implementation and isolated regression exist; non-real-value isolation and compatibility disposition remain to be verified.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "FIX-02",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "24",
+      "owner_group": "FINANCIAL",
+      "disposition": "PARTIAL_SOURCE_EVIDENCE",
+      "remaining": "Current reserve-provenance guard and 42/42 SQLite proof; historical journal cause and any separately authorized remediation remain open.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "FIX-03",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "25",
+      "owner_group": "OPTIONS",
+      "disposition": "SOURCE_CORRECTION_PRESENT",
+      "remaining": "Authorized empty Active result is distinct from errors; candidate interaction and reconnect acceptance remain.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "FIX-04",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "26",
+      "owner_group": "WALLET",
+      "disposition": "SOURCE_CORRECTION_PRESENT",
+      "remaining": "Single denomination and verified decimal presentation; rendered scope/privacy acceptance remains.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "FIX-05",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "27",
+      "owner_group": "WALLET",
+      "disposition": "SOURCE_CORRECTION_PRESENT",
+      "remaining": "Scoped Activity invalidation and stale/denied handling; original lifecycle acceptance remains.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "FIX-06",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "28",
+      "owner_group": "TRADING",
+      "disposition": "SOURCE_CORRECTION_PRESENT",
+      "remaining": "Margin presentation precision separated from exact arithmetic; rendered reconciliation remains.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "FIX-07",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "29",
+      "owner_group": "SHELL",
+      "disposition": "SOURCE_CORRECTION_PRESENT",
+      "remaining": "Compact accessible five-destination dock and six locale variants; physical geometry remains.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "FIX-08",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "30",
+      "owner_group": "WALLET",
+      "disposition": "CAPABILITY_CORRECTION_PRESENT",
+      "remaining": "Unqualified deposit addresses cannot expose usable QR/copy/new claim in Public; actual operational destination and configuration propagation remain.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "FIX-09",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "31",
+      "owner_group": "WALLET",
+      "disposition": "CAPABILITY_CORRECTION_PRESENT",
+      "remaining": "Internal review explicitly distinguished from non-live external delivery; actual supported provider rails remain.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "FIX-10",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "32",
+      "owner_group": "WALLET",
+      "disposition": "PARTIAL_SOURCE_EVIDENCE",
+      "remaining": "Verified balances and absent/invalid account semantics improved; all scopes and lifecycle proof remain.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "INV-01",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "33",
+      "owner_group": "TRADING",
+      "disposition": "INVESTIGATION_OPEN",
+      "remaining": "Recorded cancellation is zero fill with release; exact eligible contemporaneous NEXI orders unavailable in reviewed evidence.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "INV-02",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "34",
+      "owner_group": "OPTIONS",
+      "disposition": "INVESTIGATION_OPEN",
+      "remaining": "Current receipt ID and recorded event timestamp implemented; original older exact historical readback remains.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "INV-03",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "35",
+      "owner_group": "SHELL",
+      "disposition": "INVESTIGATION_OPEN",
+      "remaining": "Physical wallet modal reachability, keyboard and focus proof remains.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "RG-01",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "43",
+      "owner_group": "OPTIONS",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-02",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "44",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-03",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "45",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-04",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "46",
+      "owner_group": "OPTIONS",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-05",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "47",
+      "owner_group": "OPTIONS",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-06",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "48",
+      "owner_group": "WALLET",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-07",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "49",
+      "owner_group": "AUTH",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-08",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "50",
+      "owner_group": "WALLET",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-09",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "51",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-10",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "52",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-11",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "53",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-12",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "54",
+      "owner_group": "TRADING",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-13",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "55",
+      "owner_group": "ADMIN",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-14",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "56",
+      "owner_group": "SHELL",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-15",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "57",
+      "owner_group": "WALLET",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RG-16",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "58",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "AC-01",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "89",
+      "owner_group": "FINANCIAL",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-02",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "90",
+      "owner_group": "FINANCIAL",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-03",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "91",
+      "owner_group": "FINANCIAL",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-04",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "92",
+      "owner_group": "OPTIONS",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-05",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "93",
+      "owner_group": "AUTH",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-06",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "94",
+      "owner_group": "WALLET",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-07",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "95",
+      "owner_group": "WALLET",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-08",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "96",
+      "owner_group": "FINANCIAL",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-09",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "97",
+      "owner_group": "FINANCIAL",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-10",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "98",
+      "owner_group": "TRADING",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-11",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "99",
+      "owner_group": "TRADING",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-12",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "100",
+      "owner_group": "EARN",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-13",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "101",
+      "owner_group": "EARN",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-14",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "102",
+      "owner_group": "ADMIN",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-15",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "103",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-16",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "104",
+      "owner_group": "SHELL",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-17",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "105",
+      "owner_group": "DESIGN",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-18",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "106",
+      "owner_group": "AUTH",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "AC-19",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "107",
+      "owner_group": "FINANCIAL",
+      "disposition": "ACCEPTANCE_RECORD_OPEN",
+      "remaining": "Retain original partial/blocked status; candidate verification required."
+    },
+    {
+      "id": "EV-01",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "117",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-02",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "118",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-03",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "119",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-04",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "120",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-05",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "121",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-06",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "122",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-07",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "123",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-08",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "124",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-09",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "125",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-10",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "126",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-11",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "127",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-12",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "128",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-13",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "129",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-14",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "130",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-15",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "131",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-16",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "132",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-17",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "133",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-18",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "134",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "EV-19",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "135",
+      "owner_group": "EVIDENCE",
+      "disposition": "PRESERVED_HISTORICAL_EVIDENCE",
+      "remaining": "Reuse only unchanged applicable evidence; reconcile preservation/coverage on candidate."
+    },
+    {
+      "id": "RQ-01",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "143",
+      "owner_group": "FINANCIAL",
+      "disposition": "QUESTION_OPEN",
+      "remaining": "Historical compatibility fields and non-real-value isolation decision/proof remain.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "RQ-02",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "144",
+      "owner_group": "FINANCIAL",
+      "disposition": "QUESTION_OPEN",
+      "remaining": "Historical Mining exact deployment-time provenance and remediation decision remain.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "RQ-03",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "145",
+      "owner_group": "WALLET",
+      "disposition": "QUESTION_OPEN",
+      "remaining": "Actual qualified deposit destination readiness remains; source fails closed.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "RQ-04",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "146",
+      "owner_group": "WALLET",
+      "disposition": "QUESTION_OPEN",
+      "remaining": "Actual external withdrawal rail readiness remains; internal review clearly distinguished.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "RQ-05",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "147",
+      "owner_group": "WALLET",
+      "disposition": "QUESTION_OPEN",
+      "remaining": "Cross-scope confirmed-zero authority remains to be fully proven.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "RQ-06",
+      "original_source": "exact original deferred review table",
+      "original_source_lines": "148",
+      "owner_group": "FINANCIAL",
+      "disposition": "RULE_RESOLVED",
+      "remaining": "Sequencing rule resolved; explicit blocked exceptions and later acceptance remain.",
+      "evidence": [
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+        "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md"
+      ]
+    },
+    {
+      "id": "CHECKPOINT:NEXI-01-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "337",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 337,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-01-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "338",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 338,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-01-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "339",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 339,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-01-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "340",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 340,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-01-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "341",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 341,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-01-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "342",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 342,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-01-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "343",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 343,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-01-08",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "344",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 344,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-11-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "362",
+      "owner_group": "CHART",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 362,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-11-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "363",
+      "owner_group": "CHART",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 363,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-11-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "364",
+      "owner_group": "CHART",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 364,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-11-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "365",
+      "owner_group": "CHART",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 365,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-14-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "366",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_FAIL",
+      "canonical_line": 366,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-14-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "367",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 367,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-14-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "368",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 368,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-14-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "369",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_FAIL",
+      "canonical_line": 369,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-14-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "370",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 370,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-14-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "371",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 371,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-14-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "372",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 372,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-02-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "406",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 406,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-02-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "407",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 407,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-02-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "408",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 408,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-02-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "409",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 409,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-02-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "410",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 410,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-02-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "411",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 411,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-02-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "412",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 412,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-02-08",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "413",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 413,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-03-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "434",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 434,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-03-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "435",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 435,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-03-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "436",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 436,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-03-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "437",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 437,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-03-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "438",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 438,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-03-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "457",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 457,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-03-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "458",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 458,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-03-08",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "459",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 459,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-04-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "479",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 479,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-04-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "480",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 480,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-04-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "481",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 481,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-04-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "482",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 482,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-04-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "483",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 483,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-04-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "484",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 484,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-04-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "485",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 485,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-04-08",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "507",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 507,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "527",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 527,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "528",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_PASS",
+      "canonical_line": 528,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "529",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 529,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "530",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 530,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "531",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_PASS",
+      "canonical_line": 531,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "532",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_PASS",
+      "canonical_line": 532,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "533",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_PASS",
+      "canonical_line": 533,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-08",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "534",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 534,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-09",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "535",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 535,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-05-10",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "536",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 536,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-06-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "561",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 561,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-06-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "562",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 562,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-06-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "563",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 563,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-06-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "564",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 564,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-06-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "565",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 565,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-06-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "566",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 566,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-06-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "567",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 567,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-06-08",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "568",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 568,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-11-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "569",
+      "owner_group": "CHART",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 569,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-11-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "570",
+      "owner_group": "CHART",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 570,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-11-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "571",
+      "owner_group": "CHART",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 571,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-07-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "598",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 598,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-07-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "599",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 599,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-07-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "600",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 600,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-07-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "601",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 601,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-07-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "602",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 602,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-07-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "603",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 603,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-07-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "604",
+      "owner_group": "TRADING",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 604,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-08-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "624",
+      "owner_group": "EARN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 624,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-08-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "625",
+      "owner_group": "EARN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 625,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-08-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "626",
+      "owner_group": "EARN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 626,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-08-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "627",
+      "owner_group": "EARN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 627,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-08-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "628",
+      "owner_group": "EARN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 628,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-08-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "629",
+      "owner_group": "EARN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 629,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-08-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "646",
+      "owner_group": "EARN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 646,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-09-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "664",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 664,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-09-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "665",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 665,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-09-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "666",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 666,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-09-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "667",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 667,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-09-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "668",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 668,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-09-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "669",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 669,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-09-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "670",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 670,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-09-08",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "671",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 671,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-10-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "672",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 672,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-10-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "673",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 673,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-10-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "674",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 674,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-10-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "675",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 675,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-10-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "676",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 676,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-10-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "677",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 677,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-10-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "678",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 678,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-12-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "695",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 695,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-12-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "696",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 696,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-12-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "697",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 697,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-12-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "698",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 698,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-12-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "699",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 699,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-12-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "700",
+      "owner_group": "AUTH",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 700,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-13-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "724",
+      "owner_group": "ADMIN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 724,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-13-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "725",
+      "owner_group": "ADMIN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 725,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-13-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "726",
+      "owner_group": "ADMIN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 726,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-13-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "727",
+      "owner_group": "ADMIN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 727,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-13-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "728",
+      "owner_group": "ADMIN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 728,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-13-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "729",
+      "owner_group": "ADMIN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 729,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-13-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "730",
+      "owner_group": "ADMIN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 730,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-15-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "775",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 775,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-15-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "776",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 776,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-15-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "777",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 777,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-15-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "778",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 778,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-15-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "779",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 779,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-15-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "780",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 780,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:NEXI-15-07",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "781",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 781,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:OPT-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "905",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 905,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:OPT-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "906",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 906,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:OPT-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "907",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 907,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:OPT-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "908",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 908,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:OPT-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "909",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 909,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:OPT-06",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "910",
+      "owner_group": "OPTIONS",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 910,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:CNV-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "911",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 911,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:CNV-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "912",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 912,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:DEP-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "913",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 913,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:WDR-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "914",
+      "owner_group": "WALLET",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 914,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:ERN-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "915",
+      "owner_group": "EARN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 915,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:ERN-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "916",
+      "owner_group": "EARN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 916,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:ADM-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "917",
+      "owner_group": "ADMIN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 917,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:ADM-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "918",
+      "owner_group": "ADMIN",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 918,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:MOB-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "919",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 919,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:MOB-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "920",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 920,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:MOB-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "921",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 921,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:MOB-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "922",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 922,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:MOB-05",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "923",
+      "owner_group": "SHELL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 923,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:REL-01",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "924",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 924,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:REL-02",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "925",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 925,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:REL-03",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "926",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 926,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "CHECKPOINT:REL-04",
+      "original_source": "Product Acceptance canonical checkpoint",
+      "original_source_lines": "927",
+      "owner_group": "FINANCIAL",
+      "disposition": "CANONICAL_ACCEPTANCE_NOT_TESTED",
+      "canonical_line": 927,
+      "remaining": "Preserve recorded result; candidate-matched proof remains required where not passed or invalidated."
+    },
+    {
+      "id": "J01",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "325",
+      "owner_group": "AUTH",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J02",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "350",
+      "owner_group": "SHELL",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J03",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "380",
+      "owner_group": "ADMIN",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J04",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "394",
+      "owner_group": "WALLET",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J05",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "422",
+      "owner_group": "WALLET",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J06",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "443",
+      "owner_group": "WALLET",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J07",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "467",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J08",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "493",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J09",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "513",
+      "owner_group": "OPTIONS",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J10",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "547",
+      "owner_group": "TRADING",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J11",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "584",
+      "owner_group": "TRADING",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J12",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "610",
+      "owner_group": "EARN",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J13",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "634",
+      "owner_group": "EARN",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J14",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "650",
+      "owner_group": "COMMUNICATIONS",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J15",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "683",
+      "owner_group": "AUTH",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J16",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "710",
+      "owner_group": "ADMIN",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J17",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "743",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "J18",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "763",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U01",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "222",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U02",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "231",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U03",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "232",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U04",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "233",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U05",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "234",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U06",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "235",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U07",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "236",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U08",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "237",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U09",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "238",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U10",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "239",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U11",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "240",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U12",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "241",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U13",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "242",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U14",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "243",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U15",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "244",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U16",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "245",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U17",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "246",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U18",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "247",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U19",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "248",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U20",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "249",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U21",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "250",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U22",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "251",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "U23",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "222",
+      "owner_group": "CROSS_SURFACE",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "UX-01",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "186",
+      "owner_group": "SHELL",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "UX-02",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "463",
+      "owner_group": "OPTIONS",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "UX-03",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "544",
+      "owner_group": "FINANCIAL",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "UX-04",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "440",
+      "owner_group": "WALLET",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "UX-05",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "420",
+      "owner_group": "EARN",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "UX-06",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "348",
+      "owner_group": "AUTH",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "UX-07",
+      "original_source": "canonical acceptance journey / overlay / source audit",
+      "original_source_lines": "392",
+      "owner_group": "ADMIN",
+      "disposition": "PRESERVED_SCOPE_REQUIRES_RECONCILIATION",
+      "remaining": "Retain original scope and reuse linked acceptance/source evidence; no inferred PASS."
+    },
+    {
+      "id": "MOBILE:W01",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "837",
+      "owner_group": "WALLET",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 837,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:W02",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "838",
+      "owner_group": "WALLET",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 838,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:W03",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "839",
+      "owner_group": "WALLET",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 839,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:W04",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "840",
+      "owner_group": "WALLET",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 840,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:W05",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "841",
+      "owner_group": "WALLET",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 841,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:W06",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "842",
+      "owner_group": "WALLET",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 842,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:W07",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "843",
+      "owner_group": "WALLET",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 843,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:C01",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "844",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 844,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:C02",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "845",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 845,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:C03",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "846",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 846,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:C04",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "847",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 847,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:C05",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "848",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 848,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:O01",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "849",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 849,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:O02",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "850",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 850,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:O03",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "851",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 851,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:O04",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "852",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 852,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:O05",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "853",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 853,
+      "inherited_source_disposition": "INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:T01",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "854",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 854,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:T02",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "855",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 855,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:T03",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "856",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 856,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:T04",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "857",
+      "owner_group": "OPTIONS",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 857,
+      "inherited_source_disposition": "INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:S01",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "858",
+      "owner_group": "TRADING",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 858,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:S02",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "859",
+      "owner_group": "TRADING",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 859,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:S03",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "860",
+      "owner_group": "TRADING",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 860,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:S04",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "861",
+      "owner_group": "TRADING",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 861,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:R01",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "862",
+      "owner_group": "TRADING",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 862,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:R02",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "863",
+      "owner_group": "TRADING",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 863,
+      "inherited_source_disposition": "SOURCE_CORRECTION_PRESENT_NOT_ACCEPTED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:R03",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "864",
+      "owner_group": "TRADING",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 864,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:R04",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "865",
+      "owner_group": "TRADING",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 865,
+      "inherited_source_disposition": "SOURCE_UNQUALIFIED",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    },
+    {
+      "id": "MOBILE:R05",
+      "original_source": "original historical 30 mobile findings",
+      "original_source_lines": "866",
+      "owner_group": "TRADING",
+      "disposition": "HISTORICAL_MOBILE_FINDING_OPEN",
+      "canonical_line": 866,
+      "inherited_source_disposition": "INTENTIONAL_BEHAVIOR_REQUIRES_INTERACTION_PROOF",
+      "remaining": "Current source disposition and actual mobile proof remain distinct."
+    }
+  ]
+}

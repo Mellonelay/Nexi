@@ -19,13 +19,15 @@ export interface OptionsLiveStatusTradingCardProps {
   readonly currentReference: string | null;
   readonly estimatedGrossReturn: string | null;
   readonly countdown: ReactNode;
+  readonly acceptedRate?: string | null;
+  readonly assetIcon?: ReactNode;
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-lg bg-white/[.025] p-2">
+    <div className="min-w-0 p-1">
       <dt className="text-xs leading-4 text-[#A99DB8]">{label}</dt>
-      <dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-xs font-semibold tabular-nums text-white">
+      <dd className="mt-1 break-words [overflow-wrap:anywhere] text-sm leading-5 font-semibold tabular-nums text-white">
         {value}
       </dd>
     </div>
@@ -52,6 +54,8 @@ export default function OptionsLiveStatusTradingCard({
   currentReference,
   estimatedGrossReturn,
   countdown,
+  acceptedRate,
+  assetIcon,
 }: OptionsLiveStatusTradingCardProps) {
   const quoteAsset = position.symbol.split("/")[1]?.trim();
   const statusTone = pendingSettlement
@@ -69,7 +73,7 @@ export default function OptionsLiveStatusTradingCard({
             {contextLabel}
           </p>
           <h2 className="mt-1 min-w-0 break-words text-base font-semibold text-white sm:text-lg">
-            {position.symbol} · {position.direction}
+            <span className="flex min-w-0 flex-wrap items-center gap-2">{assetIcon}{position.symbol} · {position.direction}</span>
           </h2>
         </div>
         <span
@@ -82,11 +86,12 @@ export default function OptionsLiveStatusTradingCard({
         </span>
       </header>
       {countdown}
-      <dl className="mt-3 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
+      <dl className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 sm:gap-3">
         <Metric
           label="Stake"
           value={position.amount === null ? "—" : `${position.amount} USDT`}
         />
+        <Metric label="Accepted payout rate" value={acceptedRate == null ? "Unavailable" : acceptedRate + "%"} />
         <Metric
           label="Entry price"
           value={
@@ -115,7 +120,7 @@ export default function OptionsLiveStatusTradingCard({
         />
       </dl>
       <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">
-        <summary className="inline-flex min-h-10 cursor-pointer items-center text-sm font-medium text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]">
           Trade details
         </summary>
         <dl className="mt-2 grid min-w-0 gap-2 border-t border-violet-300/10 pt-2 sm:grid-cols-3">

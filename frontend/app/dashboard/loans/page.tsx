@@ -18,7 +18,7 @@ import api from '../../lib/api';
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../lib/pending-economic-intent';
 import { finiteMarketNumber } from '../../lib/market-data';
-import { decimalAmountWithinBalance, decimalLessThanOrEqual, decimalNonNegativeDifference, formatDecimalRatePercent } from '../../lib/trading-states';
+import { decimalAmountWithinBalance, decimalLessThanOrEqual, decimalNonNegativeDifference, formatDecimalRatePercent, estimateLoanRepayment, positiveDecimalAmount } from '../../lib/trading-states';
 import {
   authoritativeValue,
   LoanState,
@@ -158,7 +158,7 @@ export default function LoansPage() {
   }, [activeLoans]);
   const nextDue = useLocalDateTime(nextDueAt, { dateStyle: 'medium' });
 
-  const principal = positiveNumber(amount);
+  const principal = positiveDecimalAmount(amount.trim()) ? amount.trim() : null;
   const durationDays = positiveInteger(duration);
   const selectedPlan = plans.find((plan) => String(plan.id) === selectedPlanId);
   const selectedRate = selectedPlan ? finiteMarketNumber(selectedPlan.interestRate) : null;
@@ -166,8 +166,9 @@ export default function LoansPage() {
     && decimalAmountWithinBalance(amount.trim(), selectedPlan.maxAmount));
   const durationMatchesPlan = selectedPlan !== undefined && durationDays !== null
     && durationDays === Number(selectedPlan.durationDays);
-  const interestPreview = principal !== null && selectedRate !== null && selectedRate >= 0 ? principal * selectedRate : null;
-  const totalPreview = principal !== null && interestPreview !== null ? principal + interestPreview : null;
+  const preview = principal !== null && selectedPlan ? estimateLoanRepayment(principal, selectedPlan.interestRate) : null;
+  const interestPreview = preview?.interest ?? null;
+  const totalPreview = preview?.total ?? null;
   const recheckLoanApplication = async (key: string) => {
     const operationGeneration = sessionGeneration;
     if (operationGeneration !== getSessionGeneration()) return;
@@ -486,7 +487,7 @@ function LoanProductsPanel({ plans, plansState }: { plans: LoanPlan[]; plansStat
       {plansState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading loan products" />}
       {plansState === 'ERROR' && <DataStatePanel state="ERROR" title="Loan plans are unavailable" message="Loan products could not be loaded." />}
       {plansState === 'STALE' && <DataStatePanel state="ERROR" title="Loan products unavailable" message="Current loan terms could not be confirmed. Refresh to try again." />}
-      {(plansState === 'LIVE') && plans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No active loan products" message="No active loan products are available." />}
+      {(plansState === 'LIVE') && plans.length === 0 && <DataStatePanel state="EMPTY" title="No active loan products" message="No active loan products are available." />}
       {(plansState === 'LIVE') && plans.length > 0 && (
         <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))" }}>
           {plans.map((plan) => (
@@ -520,7 +521,7 @@ function LoanHistoryPanel({ state, loans, backendConfigured }: { state: LoadStat
       )}
       {state === 'ERROR' && <DataStatePanel state="ERROR" title="Loan history unavailable" />}
       {state === 'STALE' && <DataStatePanel state="ERROR" title="Loan history unavailable" message="Current loan records could not be confirmed. Refresh to try again." />}
-      {(state === 'LIVE') && loans.length === 0 && <DataStatePanel state="UNAVAILABLE" title="No loan history yet" message="Loan activity will appear here when available." />}
+      {(state === 'LIVE') && loans.length === 0 && <DataStatePanel state="EMPTY" title="No loan history yet" message="Loan activity will appear here when available." />}
       {(state === 'LIVE') && loans.length > 0 && <div className="space-y-3">{loans.map((loan) => <LoanRecordCard key={loanKey(loan)} loan={loan} />)}</div>}
     </Panel>
   );
@@ -560,10 +561,10 @@ function LoanApplicationPanel({
   onCollateralChange: (value: string) => void;
   collateralImg: string;
   onCollateralImgChange: (value: string) => void;
-  principal: number | null;
+  principal: string | null;
   durationDays: number | null;
-  interestPreview: number | null;
-  totalPreview: number | null;
+  interestPreview: string | null;
+  totalPreview: string | null;
   message: string | null;
   submitting: boolean;
   blocked: boolean;
@@ -617,8 +618,8 @@ function LoanApplicationPanel({
           <dl className="mt-3 grid grid-cols-1 gap-3 text-xs min-[430px]:grid-cols-2">
             <ProductFact label="Principal" value={principal === null || !selectedPlan ? '—' : `${principal} ${authoritativeValue(selectedPlan.currency)}`} compact />
             <ProductFact label="Duration" value={durationDays === null ? '—' : `${durationDays} days`} compact />
-            <ProductFact label="Estimated interest" value={interestPreview === null || !selectedPlan ? '—' : `${interestPreview.toFixed(4)} ${authoritativeValue(selectedPlan.currency)}`} compact />
-            <ProductFact label="Estimated total repayment" value={totalPreview === null || !selectedPlan ? '—' : `${totalPreview.toFixed(4)} ${authoritativeValue(selectedPlan.currency)}`} compact />
+            <ProductFact label="Estimated total repayment" value={totalPreview === null || !selectedPlan ? '—' : `${totalPreview} ${authoritativeValue(selectedPlan.currency)}`} compact />
+            <ProductFact label="Estimated interest" value={interestPreview === null || !selectedPlan ? '—' : `${interestPreview} ${authoritativeValue(selectedPlan.currency)}`} compact />
           </dl>
         </div>
         <p className="text-xs text-[#8C8299]">Estimate only. Your approved loan agreement contains the final repayment terms.</p>
@@ -666,8 +667,10 @@ function LoanRepaymentCenter({
   return (
     <Panel>
       <PanelHeading title="Repayment center" description="Due dates, payment amounts, and completion details appear for active loans." action={<CalendarClock size={18} className="text-[#A995FF]" />} />
-      {activeLoans.length === 0 ? (
-        <DataStatePanel state="UNAVAILABLE" title="No active repayment available" message="No active or overdue loan is available for repayment." />
+      {readState !== 'LIVE' ? (
+        <DataStatePanel state={readState} title={readState === 'LOADING' ? "Loading repayment records" : "Current repayment records unavailable"} message={readState === 'LOADING' ? undefined : "Refresh loan history or verify your wallet before making a repayment."} />
+      ) : activeLoans.length === 0 ? (
+        <DataStatePanel state="EMPTY" title="No active repayment available" message="No active or overdue loan is available for repayment." />
       ) : (
         <div className="space-y-3">
           {activeLoans.map((loan) => (
@@ -676,7 +679,7 @@ function LoanRepaymentCenter({
               <dl className="mt-3 space-y-2 text-sm"><ReviewRow label="Total repayment" value={authoritativeValue(loan.totalRepaymentDecimal ?? loan.totalRepayment)} /><ReviewRow label="Outstanding" value={authoritativeValue(decimalNonNegativeDifference(loan.totalRepaymentDecimal ?? loan.totalRepayment, loan.totalRepaidDecimal))} /><ReviewRow label="Due date" value={<LocalDateTime value={typeof loan.dueDate === 'string' ? loan.dueDate : null} dateStyle="medium" />} /></dl>
               <div className="mt-3 flex flex-col gap-2 min-[430px]:flex-row">
                 <input aria-label="Repayment amount" className={`${inputClass} min-w-0`} value={repaymentLoanId === String(loan.id) ? repaymentAmount : ''} onChange={(event) => { onRepaymentLoanIdChange(String(loan.id)); onRepaymentAmountChange(event.target.value); }} inputMode="decimal" placeholder="Payment amount" />
-                <SecondaryButton onClick={() => void onRepay()} disabled={repaying || blocked || repaymentLoanId !== String(loan.id) || !repaymentAmountValid}>{readState !== 'LIVE' ? 'Refresh loan history' : blocked ? 'Recheck prior repayment' : repaying && repaymentLoanId === String(loan.id) ? 'Paying…' : 'Repay'}</SecondaryButton>
+                <SecondaryButton onClick={() => void onRepay()} disabled={readState !== 'LIVE' || repaying || blocked || repaymentLoanId !== String(loan.id) || !repaymentAmountValid}>{readState !== 'LIVE' ? 'Refresh loan history' : blocked ? 'Recheck prior repayment' : repaying && repaymentLoanId === String(loan.id) ? 'Paying…' : 'Repay'}</SecondaryButton>
               </div>
             </div>
           ))}

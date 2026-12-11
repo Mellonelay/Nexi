@@ -108,3 +108,42 @@ test("REST readback terms survive an omitted socket update for the same position
   );
   assert.equal(explicitNull.acceptedTerms, null);
 });
+
+test("position socket revision clock is stable, isolated, and resettable", async () => {
+  const { createPositionRevisionClock } = await import("../../frontend/app/dashboard/binary/options-live-status.ts");
+  assert.equal(typeof createPositionRevisionClock, "function");
+  const first = createPositionRevisionClock();
+  const second = createPositionRevisionClock();
+  const readAtRequest = first.read;
+  assert.equal(readAtRequest(), 0);
+  assert.equal(first.advance(), 1);
+  assert.equal(readAtRequest(), 1);
+  assert.equal(first.advance(), 2);
+  assert.equal(second.read(), 0);
+  first.reset();
+  assert.equal(readAtRequest(), 0);
+});
+
+
+test("settlement evidence does not mislabel expiry or last update as completion", async () => {
+  const { readPositionSettlementEvidence } = await import("../../frontend/app/dashboard/binary/options-live-status.ts");
+  assert.deepEqual(readPositionSettlementEvidence({ state: "WIN", expiryProvider: "binance", expirySource: "rest", expiryObservedAt: "2026-12-09T12:00:00Z", settlementReceiptId: "receipt:123", expiresAt: "2026-12-09T12:00:00Z", updatedAt: "2026-12-09T12:00:05Z" }), {
+    receiptId: "receipt:123", provider: "binance", source: "rest", observedAt: "2026-12-09T12:00:00Z", recordedAt: null, simulated: false
+  });
+  assert.equal(readPositionSettlementEvidence({ state: "LOSS", expiryProvider: "nexi-sandbox-simulation", expirySource: "sandbox:command:forced_loss" }).simulated, true);
+  assert.equal(readPositionSettlementEvidence({ state: "WIN", settlementReceiptId: "receipt:123", settlementRecordedAt: "2026-12-09T12:00:06.000Z" }).recordedAt, "2026-12-09T12:00:06.000Z");
+  assert.equal(readPositionSettlementEvidence({ state: "WIN", settlementRecordedAt: "2026-12-09T12:00:06.000Z" }).recordedAt, null);
+  assert.equal(readPositionSettlementEvidence({ state: "LOSS", settlementReceiptId: "receipt:123", settlementRecordedAt: "invalid" }).recordedAt, null);
+  assert.deepEqual(readPositionSettlementEvidence({ state: "ACTIVE", expiryProvider: "binance", settlementReceiptId: "stale" }), {
+    receiptId: null, provider: null, source: null, observedAt: null, recordedAt: null, simulated: false
+  });
+});
+test("result dialog displays full position identity and truthful settlement provenance", async () => {
+  const source = await readFile(new URL("../../frontend/app/dashboard/binary/BinaryPageClient.tsx", import.meta.url), "utf8");
+  const dialog = source.slice(source.indexOf("function ResultDialog("), source.indexOf("function PositionCountdown("));
+  assert.match(dialog, /label="Position ID" value=\{position\.id\}/);
+  assert.match(dialog, /label="Settlement receipt"/);
+  assert.match(dialog, /label="Result observed at"/);
+  assert.match(dialog, /label="Settlement recorded at"/);
+  assert.match(dialog, /Simulated outcome — not a market-price settlement/);
+});

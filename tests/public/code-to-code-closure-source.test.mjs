@@ -84,7 +84,7 @@ test('A02 Dashboard/market data: canonical 53 assets × required seven Public Kl
     assert.ok(marketContract.includes(`'${interval}'`), `backend missing ${interval}`);
     assert.ok(assetDetail.includes(`'${interval}'`), `Public Asset Detail missing ${interval}`);
   }
-  hasAll(realtime, ['new URLSearchParams({ symbol, interval, limit: "240" })', '/api/market/klines']);
+  hasAll(realtime, ['new URLSearchParams({ symbol, interval, limit: "500" })', '/api/market/klines']);
   hasAll(marketProxy, ['/market/klines', 'symbol', 'interval']);
   hasAll(marketController, ['@Get("klines")', 'MarketKlineQueryDto']);
 });

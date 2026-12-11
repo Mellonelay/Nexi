@@ -10,7 +10,8 @@ import { bindPublicSocketSessionRecovery } from '../../lib/socket-session-recove
 import { useRouter, useSearchParams } from 'next/navigation';
 import ModalSurface from '../../components/ModalSurface';
 import OptionsLiveStatusTradingCard from './components/OptionsLiveStatusTradingCard';
-import { acceptedPayoutRateForPosition, canEstimatePositionGrossReturn, mergeBinaryPositionEvent, normalizeAcceptedTerms, positionAwaitingSettlement, positionReferencePrice, preserveAcceptedTermsOnOmission } from './options-live-status';
+import AssetIcon from '../../components/AssetIcon';
+import { createPositionRevisionClock, acceptedPayoutRateForPosition, canEstimatePositionGrossReturn, mergeBinaryPositionEvent, normalizeAcceptedTerms, positionAwaitingSettlement, positionReferencePrice, preserveAcceptedTermsOnOmission, readPositionSettlementEvidence } from './options-live-status';
 import SafeBackButton from '../../components/SafeBackButton';
 import api, { apiBaseUrl, recoverPublicSession } from '../../lib/api';
 import dynamic from 'next/dynamic';
@@ -88,6 +89,7 @@ type BinaryPosition = {
   side: 'CALL' | 'PUT' | 'UNKNOWN';
   fundingProvenance: 'STANDARD' | 'SYNTHETIC' | 'MIXED';
   syntheticStake: string | null;
+  settlementEvidence: ReturnType<typeof readPositionSettlementEvidence>;
 };
 
 const toPositive = (value: unknown) => {
@@ -146,6 +148,7 @@ const normalizePosition = (value: unknown): BinaryPosition | null => {
     side: ['SHORT', 'PUT', 'DOWN'].includes(rawSide) ? 'PUT' : ['LONG', 'CALL', 'UP'].includes(rawSide) ? 'CALL' : 'UNKNOWN',
     fundingProvenance: row.fundingProvenance === 'SYNTHETIC' || row.fundingProvenance === 'MIXED' ? row.fundingProvenance : 'STANDARD',
     syntheticStake: financialDecimal(row.syntheticStake),
+    settlementEvidence: readPositionSettlementEvidence(row),
     amount: financialDecimal(row.amount ?? row.stake),
     entryPrice: financialDecimal(row.entryPrice),
     closePrice: financialDecimal(row.closePrice ?? row.resultPrice ?? row.expiryPrice),
@@ -355,7 +358,7 @@ export default function BinaryPage() {
   };
   const terminalPositionIds = useRef<Set<string>>(new Set());
   const positionSnapshotRequest = useRef(0);
-  const positionSocketRevision = useRef(0);
+  const [positionSocketRevision] = useState(createPositionRevisionClock);
   const latestPositionEventRevision = useRef<Map<string, number>>(new Map());
   const acceptedTermsReadbackAttempts = useRef<Set<string>>(new Set());
   const queryClient = useQueryClient();
@@ -369,14 +372,14 @@ export default function BinaryPage() {
     userId,
     'current',
     positionQueriesEnabled,
-    () => positionSocketRevision.current,
+    positionSocketRevision.read,
     recoverPositionsInForeground,
   ));
   const historyPositionsQuery = useQuery(binaryPositionQueryOptions(
     userId,
     'history',
     positionQueriesEnabled,
-    () => positionSocketRevision.current,
+    positionSocketRevision.read,
     recoverPositionsInForeground,
   ));
   const positionsDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(currentPositionsQuery.error) || authorizationFailure(historyPositionsQuery.error));
@@ -444,7 +447,7 @@ export default function BinaryPage() {
         }
         submissionLock.current = false;
         positionSnapshotRequest.current += 1;
-        positionSocketRevision.current = 0;
+        positionSocketRevision.reset();
         latestPositionEventRevision.current.clear();
         acceptedTermsReadbackAttempts.current.clear();
         terminalPositionIds.current.clear();
@@ -502,7 +505,7 @@ export default function BinaryPage() {
           refreshBinaryConfiguration();
       }
       const snapshotRequest = ++positionSnapshotRequest.current;
-      const startedAtEventRevision = positionSocketRevision.current;
+      const startedAtEventRevision = positionSocketRevision.read();
       // Resnapshot even on first socket connect: REST may have completed
       // before the authenticated socket joined the user's event room.
       Promise.allSettled([
@@ -556,13 +559,13 @@ export default function BinaryPage() {
       if (!position) return;
       // An older opened event cannot overturn an already observed terminal result.
       if (!FINAL_BINARY_STATES.has(position.status) && terminalPositionIds.current.has(position.id)) return;
-      latestPositionEventRevision.current.set(position.id, ++positionSocketRevision.current);
+      latestPositionEventRevision.current.set(position.id, positionSocketRevision.advance());
       const isTerminalPosition = FINAL_BINARY_STATES.has(position.status);
       queryClient.setQueryData<BinaryPositionSnapshot>(binaryPositionQueryKeys.current(userId), (snapshot) =>
-        updateBinaryPositionSnapshot(snapshot, mergedPosition, 'current', isTerminalPosition, positionSocketRevision.current),
+        updateBinaryPositionSnapshot(snapshot, mergedPosition, 'current', isTerminalPosition, positionSocketRevision.read()),
       );
       queryClient.setQueryData<BinaryPositionSnapshot>(binaryPositionQueryKeys.history(userId), (snapshot) =>
-        updateBinaryPositionSnapshot(snapshot, mergedPosition, 'history', isTerminalPosition, positionSocketRevision.current),
+        updateBinaryPositionSnapshot(snapshot, mergedPosition, 'history', isTerminalPosition, positionSocketRevision.read()),
       );
       const receivedIntentKey = mergedPosition && typeof mergedPosition === 'object'
         ? (mergedPosition as Record<string, unknown>).idempotencyKey : null;
@@ -741,6 +744,9 @@ export default function BinaryPage() {
   const inlineCurrentReference = inlinePositionPrice !== null && inlinePositionQuoteAsset
     ? `${OPTIONS_REFERENCE_NUMBER_FORMAT.format(inlinePositionPrice)} ${inlinePositionQuoteAsset}` : null;
   const inlineAcceptedPayoutRate = inlineLivePosition ? acceptedPayoutRateForPosition(inlineLivePosition,normalizePair) : null;
+  const inlineAsset = inlineLivePosition ? findAsset(inlineLivePosition.symbol) : undefined;
+  const inlineAssetIcon = inlineAsset ? <AssetIcon item={{assetId:inlineAsset.id,symbol:inlineAsset.symbol,displaySymbol:inlineAsset.displaySymbol,name:inlineAsset.name}} /> : null;
+  const inlineAcceptedPercent = inlineAcceptedPayoutRate === null ? null : binaryPayoutPercent(inlineAcceptedPayoutRate);
   const inlineEstimatedGrossReturn = inlineLivePosition && canEstimatePositionGrossReturn(inlineLivePosition,now)
     && inlineLivePosition.amount && inlineAcceptedPayoutRate ? binaryPotentialReturn(inlineLivePosition.amount,inlineAcceptedPayoutRate) : null;
   const expiredOpenPosition = state === 'OPEN' && trackedPosition
@@ -813,7 +819,7 @@ export default function BinaryPage() {
     if (operationGeneration !== getSessionGeneration()) return;
     if (!userId) return;
     const snapshotRequest = ++positionSnapshotRequest.current;
-    const startedAtEventRevision = positionSocketRevision.current;
+    const startedAtEventRevision = positionSocketRevision.read();
     const [currentResult, historyResult] = await Promise.allSettled([
       currentPositionsQuery.refetch().then((result) => ({ data: authorizationFailure(result.error) ? undefined : result.data?.rows })),
       historyPositionsQuery.refetch().then((result) => ({ data: authorizationFailure(result.error) ? undefined : result.data?.rows })),
@@ -928,10 +934,10 @@ export default function BinaryPage() {
       window.dispatchEvent(new Event('nexi:wallet-authority-changed'));
       const isTerminalPosition = FINAL_BINARY_STATES.has(position.status);
       queryClient.setQueryData<BinaryPositionSnapshot>(binaryPositionQueryKeys.current(userId), (snapshot) =>
-        updateBinaryPositionSnapshot(snapshot, mergedResponse, 'current', isTerminalPosition, positionSocketRevision.current),
+        updateBinaryPositionSnapshot(snapshot, mergedResponse, 'current', isTerminalPosition, positionSocketRevision.read()),
       );
       queryClient.setQueryData<BinaryPositionSnapshot>(binaryPositionQueryKeys.history(userId), (snapshot) =>
-        updateBinaryPositionSnapshot(snapshot, mergedResponse, 'history', isTerminalPosition, positionSocketRevision.current),
+        updateBinaryPositionSnapshot(snapshot, mergedResponse, 'history', isTerminalPosition, positionSocketRevision.read()),
       );
       const alreadySettled = terminalPositionIds.current.has(position.id);
       if (!alreadySettled && !FINAL_BINARY_STATES.has(position.status)) setTrackedPositionId(position.id);
@@ -1018,7 +1024,7 @@ export default function BinaryPage() {
             <div className="border-b border-white/5 px-2 pb-2"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
             <div className="nexi-options-chart-frame" data-testid="options-chart-frame"><RealtimeTradingChart symbol={normalizedPair} type="binary" interval={interval} marketStatus={market?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} showIndicatorControls /></div>
           </div>
-          {tab === 'TRADE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Live position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
+          {tab === 'TRADE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Live position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} acceptedRate={inlineAcceptedPercent} assetIcon={inlineAssetIcon} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
 
         </section>
   );
@@ -1090,7 +1096,7 @@ export default function BinaryPage() {
           {fundingRequired && optionWalletBalance.state === 'POSITIVE' && <button type="button" onClick={() => setFundingOpen(true)} className="mt-3 min-h-11 w-full rounded-xl border border-violet-300/20 text-sm font-semibold text-[#CFC4FF]">Add funds</button>}
           </div>
           <div ref={(element) => { optionPanelRefs.current.ACTIVE = element; }} id="options-panel-active" role="tabpanel" aria-labelledby="options-tab-active" tabIndex={0} hidden={tab !== 'ACTIVE'}>
-            {tab === 'ACTIVE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Selected active position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
+            {tab === 'ACTIVE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Selected active position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} acceptedRate={inlineAcceptedPercent} assetIcon={inlineAssetIcon} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
             <PositionList positions={positionsDenied ? [] : activePositions} now={now} empty={positionsDenied || currentPositionsQuery.isError ? "Position access unavailable." : currentPositionsQuery.isPending ? "Loading positions…" : "No active positions."} onSelect={(position) => { setSelectedLiveStatusPositionId(position.id); setSelectedChartTradeId(position.id); }} />
           </div>
           <div ref={(element) => { optionPanelRefs.current.HISTORY = element; }} id="options-panel-history" role="tabpanel" aria-labelledby="options-tab-history" tabIndex={0} hidden={tab !== 'HISTORY'}>
@@ -1207,7 +1213,16 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
         <dl className="space-y-2 pb-2 pt-1 text-xs">
           <Row label="Entry price" value={position.entryPrice === null ? '—' : String(position.entryPrice)} />
           <Row label="Result price" value={position.closePrice === null ? '—' : String(position.closePrice)} />
-          <Row label="Opened / expiry" value={`${position.openedAt ?? '—'} / ${position.expiresAt ?? '—'}`} />
+          <Row label="Position ID" value={position.id} />
+          <Row label="Opened" value={position.openedAt ?? '—'} />
+          <Row label="Expiry" value={position.expiresAt ?? '—'} />
+          {publicResult && <>
+            <Row label="Settlement receipt" value={position.settlementEvidence.receiptId ?? 'Unavailable'} />
+            <Row label="Settlement recorded at" value={position.settlementEvidence.recordedAt ?? "Unavailable"} />
+            <Row label="Result observed at" value={position.settlementEvidence.observedAt ?? 'Unavailable'} />
+            <Row label="Result provenance" value={position.settlementEvidence.simulated ? 'Simulated outcome — not a market-price settlement' : position.settlementEvidence.provider ?? 'Unavailable'} />
+            <Row label="Result source" value={position.settlementEvidence.simulated ? 'Simulation' : position.settlementEvidence.source ?? 'Unavailable'} />
+          </>}
           <Row label="Settlement" value={binaryPositionLabel(position, now)} />
         </dl>
       </details>
@@ -1224,11 +1239,11 @@ function PositionCountdown({ position, now }: { position: BinaryPosition; now: n
   return <div className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3">
     <div className="flex items-center justify-between gap-3 text-sm">
       <span className="text-[#C3BBD0]">Time remaining</span>
-      <span role="timer" aria-live="off" aria-label={copy.ariaLabel} className="font-mono tabular-nums text-white">
+      <span role="timer" aria-live="off" aria-label={copy.ariaLabel} className="font-mono text-[26px] leading-[30px] tabular-nums text-white">
         {copy.label}
       </span>
     </div>
-    {elapsedPercent !== null && <div role="progressbar" aria-label="Accepted position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={elapsedPercent} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5">
+    {elapsedPercent !== null && <div role="progressbar" aria-label="Accepted position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={elapsedPercent} className="mt-3 h-1 overflow-hidden rounded-full bg-white/5">
       <div className="h-full rounded-full bg-[#7C3AED] transition-[width] duration-500" style={{ width: `${elapsedPercent}%` }} />
     </div>}
   </div>;

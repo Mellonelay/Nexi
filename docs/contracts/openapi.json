@@ -15286,6 +15286,12 @@
             "type": "string",
             "nullable": true
           },
+          "settlementRecordedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Recorded time of the matching durable settlement event; unavailable if its evidence is missing."
+          },
           "correlationId": {
             "type": "string",
             "description": "Correlation key for durable events and settlement records."

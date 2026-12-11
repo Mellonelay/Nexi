@@ -31,6 +31,6 @@ export async function invalidateWalletAuthority(queryClient: QueryClient, userId
   if (!userId) return;
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: walletQueryKeys.overview(userId), exact: true }),
-    queryClient.invalidateQueries({ queryKey: walletQueryKeys.activity(userId), exact: true }),
+    queryClient.invalidateQueries({ queryKey: walletQueryKeys.activity(userId) }),
   ]);
 }

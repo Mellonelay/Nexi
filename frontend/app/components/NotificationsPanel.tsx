@@ -520,7 +520,7 @@ export function NotificationsPanel({
                       if (!notif.read) void markRead(notif.id);
                     }}
                     className={cn(
-                      "flex w-full min-w-0 gap-3 px-4 py-3 text-left transition-colors",
+                      "flex w-full min-w-0 gap-3 px-3 py-3 text-left transition-colors",
                       !notif.read && "bg-[#6d41ff]/5",
                     )}
                   >
@@ -528,7 +528,7 @@ export function NotificationsPanel({
                       className="w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
                       style={{ background: cfg.bg }}
                     >
-                      <Icon size={14} style={{ color: cfg.color }} />
+                      <Icon size={24} aria-hidden="true" style={{ color: cfg.color }} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">

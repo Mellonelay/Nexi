@@ -58,7 +58,7 @@ test('MA EMA BOLL RSI MACD calculations preserve flat and rising-series semantic
   assert.equal(relativeStrengthIndex(candles), 50);
   assert.equal(movingAverageConvergenceDivergence(candles).histogram, 0);
   assert.equal(relativeStrengthIndex(candles.map((c, i) => ({ ...c, close: i + 1 }))), 100);
-  assert.match(read('components/TradingChart.tsx'), /\[activeIndicators, interval\]/);
+  assert.match(read('components/TradingChart.tsx'), /\[activeIndicators, type\]/);
 });
 
 test('Options fail closed without both configured stake limits', () => {
@@ -117,7 +117,7 @@ test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive
     'getVisibleRange()',
     'scrollPosition()',
     'scrollToPosition(rightOffset, false)',
-    'setVisibleRange(visibleRange)',
+    'setVisibleRange({ from: from as UTCTimestamp, to: to as UTCTimestamp })',
     'fittedKeyRef.current !== key',
     'setVisibleLogicalRange(',
     'const INDICATORS: IndicatorKey[] = ["MA", "EMA", "BOLL", "RSI", "MACD", "VOL"]',
@@ -435,4 +435,11 @@ test('Wallet privacy masks all scopes and recovery opens an existing original-op
   const transfer = read('dashboard/wallet/components/TransferModal.tsx');
   assert.ok(transfer.includes('Amount hidden by privacy mode'));
   assert.ok(wallet.includes('binaryAvailableByAsset={binaryAvailableByAsset} concealed={walletAmountsHidden}'));
+});
+
+test('unsupported Spot TP/SL does not expose an unusable configurator', () => {
+  const spot = read('dashboard/spot/SpotPageClient.tsx');
+  assert.doesNotMatch(spot, /configureTpSl|tpSlState|setTpSlState/);
+  assert.ok(spot.includes('Take-profit and stop-loss are unavailable for Spot orders.'));
+  assert.ok(spot.includes('currentPrice !== null && spotOrderReady({'));
 });

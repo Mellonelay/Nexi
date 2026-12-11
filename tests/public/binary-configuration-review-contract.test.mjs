@@ -69,7 +69,7 @@ test('Wallet Activity refreshes after Binary financial lifecycle events', () => 
   assert.match(source, /dispatchEvent\(new Event\('nexi:wallet-authority-changed'\)\)/);
   assert.match(providers, /invalidateWalletAuthority\(queryClient, principal\)/);
   assert.match(walletQueries, /queryKey: walletQueryKeys\.overview\(userId\), exact: true/);
-  assert.match(walletQueries, /queryKey: walletQueryKeys\.activity\(userId\), exact: true/);
+  assert.match(walletQueries, /invalidateQueries\(\{ queryKey: walletQueryKeys\.activity\(userId\) \}\)/);
   assert.match(wallet, /walletQueryKeys.activity\(userId\)/);
 });
 

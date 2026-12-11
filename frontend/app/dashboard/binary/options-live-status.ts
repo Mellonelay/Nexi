@@ -115,3 +115,30 @@ export function mergeBinaryPositionEvent(
   const priorRows = snapshots.flatMap((snapshot) => snapshot?.rows ?? []);
   return preserveAcceptedTermsOnOmission(rawPosition as Record<string, unknown>, priorRows);
 }
+
+// A component-lifetime clock used only by asynchronous queries and socket handlers.
+// Its read callback retains the live revision, without passing a React ref through render.
+export function createPositionRevisionClock() {
+  let revision = 0;
+  return {
+    read: () => revision,
+    advance: () => ++revision,
+    reset: () => { revision = 0; },
+  };
+}
+
+// These persisted fields identify the actual result source. Expiry and
+// position updatedAt are not a separately verified settlement timestamp.
+export function readPositionSettlementEvidence(row: Readonly<Record<string, unknown>>) {
+  const terminal = ["WIN", "LOSS"].includes(String(row.state ?? row.status).toUpperCase());
+  const field = (key: string): string | null => terminal && typeof row[key] === "string" && (row[key] as string).trim() ? row[key] as string : null;
+  const provider = field("expiryProvider");
+  return {
+    receiptId: field("settlementReceiptId"),
+    provider,
+    source: field("expirySource"),
+    observedAt: field("expiryObservedAt"),
+    recordedAt: field("settlementReceiptId") && Number.isFinite(Date.parse(field("settlementRecordedAt") ?? "")) ? field("settlementRecordedAt") : null,
+    simulated: provider === "nexi-sandbox-simulation",
+  };
+}

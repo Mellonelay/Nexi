@@ -26,6 +26,7 @@ const stateTone: Record<string, string> = {
   FAILED: 'border-rose-300/35 bg-rose-300/10 text-rose-100',
   LOADING: 'border-violet-300/30 bg-violet-300/10 text-violet-100',
   SUBMITTING: 'border-violet-300/30 bg-violet-300/10 text-violet-100',
+  EMPTY: 'border-slate-400/30 bg-slate-400/5 text-slate-200',
   STALE: 'border-amber-300/35 bg-amber-300/10 text-amber-100',
   DISCONNECTED: 'border-slate-400/35 bg-slate-400/10 text-slate-200',
   DISABLED: 'border-slate-400/35 bg-slate-400/10 text-slate-300',
@@ -81,14 +82,18 @@ export function PanelHeading({ title, description, action }: { title: string; de
 
 export function StatusBadge({ state }: { state: string }) {
   const label = productStateLabel(state);
-  return <span className={`inline-flex min-h-7 items-center rounded-full border px-2.5 text-xs font-semibold tracking-[0.04em] ${stateTone[state] ?? stateTone.UNAVAILABLE}`}>{label}</span>;
+  return <span className={`inline-flex min-h-[22px] items-center rounded-full border px-2.5 text-xs font-semibold tracking-[0.04em] ${stateTone[state] ?? stateTone.UNAVAILABLE}`}>{label}</span>;
 }
 
 export function DataStatePanel({ state, title = 'Data is not available right now', message }: { state: string; title?: string; message?: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-[#49335E] bg-[#0B0711] p-5" role="status" aria-live="polite">
+    <div className={cn("min-w-0 rounded-xl border p-3 sm:p-4",
+      state === "EMPTY" ? "border-violet-300/10 bg-transparent" :
+      state === "ERROR" || state === "CONNECTION_ERROR" ? "border-rose-300/25 bg-rose-300/5" :
+      state === "UNAVAILABLE" || state === "STALE" ? "border-amber-300/20 bg-amber-300/5" :
+      "border-violet-300/15 bg-[#0B0711]")} role="status" aria-live="polite" aria-busy={state === "LOADING" || undefined}>
       <div className="flex flex-wrap items-center gap-3"><StatusBadge state={state} /><h3 className="text-sm font-semibold text-[#F2ECFA]">{title}</h3></div>
-      {message && <p className="mt-3 text-base leading-6 text-[#8C8299]">{message}</p>}
+      {message && <p className="mt-2 break-words text-sm leading-5 text-[#C3BBD0]">{message}</p>}
     </div>
   );
 }

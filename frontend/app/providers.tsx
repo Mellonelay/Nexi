@@ -5,7 +5,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import { Toaster } from 'sonner';
+import { Toaster, toast } from 'sonner';
 import { ActivePairProvider } from './state/ActivePairProvider';
 import { LocaleProvider } from './state/LocaleProvider';
 import { MarketDataProvider } from './hooks/useMarketData';
@@ -29,6 +29,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       const kind = (event as CustomEvent<unknown>).detail;
       if (nextPrincipal === principalRef.current && kind !== 'login' && kind !== 'logout') return;
       principalRef.current = nextPrincipal;
+      toast.dismiss();
       const isPrivate = (query: { queryKey: readonly unknown[] }) => privateQueryKey(query.queryKey);
       void queryClient.cancelQueries({ predicate: isPrivate });
       queryClient.removeQueries({ predicate: isPrivate });
@@ -58,6 +59,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <Toaster
             position="top-center"
             theme="dark"
+            visibleToasts={1}
+            offset={{ top: "max(12px, var(--nexi-safe-top))", left: 12, right: 12 }}
+            mobileOffset={{ top: "max(12px, var(--nexi-safe-top))", left: 12, right: 12 }}
+            className="nexi-toast-provider"
             toastOptions={{
               classNames: {
                 toast: 'nexi-shell-glass border-violet-300/20 text-white',

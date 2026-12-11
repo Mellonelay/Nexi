@@ -379,6 +379,10 @@ export type BinaryPositionResponse = {
     quoteFreshnessMs: number;
     settlementReceiptId?: string | null;
     /**
+     * Recorded time of the matching durable settlement event; unavailable if its evidence is missing.
+     */
+    settlementRecordedAt?: string | null;
+    /**
      * Correlation key for durable events and settlement records.
      */
     correlationId: string;

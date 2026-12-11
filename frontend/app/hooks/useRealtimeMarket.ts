@@ -39,7 +39,7 @@ async function loadBaseline(
   symbol: string,
   interval: string,
 ): Promise<MarketStreamSnapshot> {
-  const params = new URLSearchParams({ symbol, interval, limit: "240" });
+  const params = new URLSearchParams({ symbol, interval, limit: "500" });
   const response = await fetch(`/api/market/klines?${params}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(5_000),

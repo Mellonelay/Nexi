@@ -368,17 +368,50 @@ describe('financial operations on local SQLite', () => {
     expect(events.results.map((event) => event.eventType)).toEqual(['MINING_REDEEMED', 'MINING_SUBSCRIPTION_OPENED']);
   });
 
+  it.each(['MISSING', 'MAIN', 'AMOUNT'] as const)('rejects an unverified mining reservation (%s) without consuming another Finance lock', async (scenario) => {
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    const id = 'legacy-sub';
+    try {
+      db.prepare(`INSERT INTO MiningPlan (id,name,currency,lockupPeriod,dailyYield,dailyYieldDecimal,minDeposit,minDepositDecimal,maxDeposit,maxDepositDecimal,isActive,updatedAt) VALUES ('legacy-plan','test','USDT',1,'0.01','0.01','1','1','100','100',1,CURRENT_TIMESTAMP)`).run();
+      db.prepare(`INSERT INTO MiningSubscription (id,userId,planId,amount,amountDecimal,status,planSnapshot,endDate,updatedAt) VALUES (?,'user-1','legacy-plan','3','3','ACTIVE',?,'2020-01-02T00:00:00.000Z',CURRENT_TIMESTAMP)`).run(
+        id, JSON.stringify({ name: 'test', currency: 'USDT', lockupPeriod: 1, dailyYield: '0.01', minDeposit: '1', maxDeposit: '100' }),
+      );
+      if (scenario !== 'MISSING') {
+        const accountId = scenario === 'MAIN' ? 'main-1' : 'finance-1';
+        const amount = scenario === 'AMOUNT' ? '2' : '3';
+        if (scenario === 'MAIN') db.prepare("UPDATE LedgerAccount SET available='7',locked='3' WHERE id='main-1'").run();
+        db.prepare(`INSERT INTO LedgerPosting (id,accountId,asset,kind,amount,availableDelta,lockedDelta,referenceType,referenceId,idempotencyKey,correlationId,economicGroup) VALUES ('legacy-posting',?,'USDT','RESERVE',?,?,?,'MINING_SUBSCRIPTION',?,'mining-reserve:legacy-sub','legacy-intent',?)`).run(accountId, amount, '-' + amount, amount, id, id);
+        db.prepare(`INSERT INTO LedgerIdempotency (id,idempotencyKey,operation,accountId,debitPostingId,updatedAt) VALUES ('legacy-receipt','mining-reserve:legacy-sub','RESERVE',?,'legacy-posting',CURRENT_TIMESTAMP)`).run(accountId);
+      }
+    } finally { db.close(); }
+    const before = await Promise.all([gateway.getBalance('main-1'), gateway.getBalance('finance-1')]);
+    await expect(gateway.releaseMiningSubscription(id, 'user-1', 'legacy-redeem', 'COMPLETED'))
+      .rejects.toThrow('Mining principal reservation could not be verified');
+    expect(await Promise.all([gateway.getBalance('main-1'), gateway.getBalance('finance-1')])).toEqual(before);
+    expect((await bridge.select("SELECT id FROM LedgerPosting WHERE referenceId=? AND kind='RELEASE'", [id])).results).toHaveLength(0);
+    expect((await bridge.select("SELECT id FROM Activity WHERE referenceId=? AND type='MINING_REDEMPTION'", [id])).results).toHaveLength(0);
+    expect((await bridge.select("SELECT id FROM EventOutbox WHERE aggregateId=? AND eventType='MINING_REDEEMED'", [id])).results).toHaveLength(0);
+    expect((await gateway.getMiningSubscription(id, 'user-1'))?.status).toBe('ACTIVE');
+  });
+
   it('records mining principal redemption in unified Activity with its ledger release and outbox event', async () => {
     const db = new Database(join(directory, 'fixture.sqlite'));
+    db.prepare("UPDATE LedgerAccount SET available='5',locked='0' WHERE id='finance-1'").run();
     db.prepare(`INSERT INTO MiningPlan (id,name,currency,lockupPeriod,dailyYield,dailyYieldDecimal,minDeposit,minDepositDecimal,maxDeposit,maxDepositDecimal,isActive,updatedAt) VALUES ('plan-1','test','USDT',1,'0.01','0.01','1','1','100','100',1,CURRENT_TIMESTAMP)`).run();
-    db.prepare(`INSERT INTO MiningSubscription (id,userId,planId,amount,amountDecimal,status,planSnapshot,endDate,updatedAt) VALUES ('sub-1','user-1','plan-1','5','5','ACTIVE',?,'2020-01-02T00:00:00.000Z',CURRENT_TIMESTAMP)`).run(
-      JSON.stringify({ name: 'test', currency: 'USDT', lockupPeriod: 1, dailyYield: '0.01', minDeposit: '1', maxDeposit: '100' }),
-    );
     db.close();
+    await gateway.subscribeMining({
+      subscriptionId: 'sub-1', userId: 'user-1', planId: 'plan-1', amount: '5',
+      endDate: '2099-01-01T00:00:00.000Z',
+      planSnapshot: { name: 'test', currency: 'USDT', lockupPeriod: 1, dailyYield: '0.01', minDeposit: '1', maxDeposit: '100' },
+      idempotencyKey: 'mining-reserve-key-1',
+    });
+    const maturity = new Database(join(directory, 'fixture.sqlite'));
+    try { maturity.prepare("UPDATE MiningSubscription SET endDate='2020-01-02T00:00:00.000Z' WHERE id='sub-1'").run(); }
+    finally { maturity.close(); }
     await gateway.releaseMiningSubscription('sub-1', 'user-1', 'mining-redeem-key-1', 'COMPLETED');
     await expect(bridge.select<{ available: string; locked: string }>(`SELECT available,locked FROM LedgerAccount WHERE id='finance-1'`)).resolves.toMatchObject({ results: [{ available: '5', locked: '0' }] });
-    await expect(bridge.select<{ type: string; amount: string }>(`SELECT type,amount FROM Activity WHERE referenceId='sub-1'`)).resolves.toMatchObject({ results: [{ type: 'MINING_REDEMPTION', amount: '5' }] });
-    await expect(bridge.select<{ eventType: string }>(`SELECT eventType FROM EventOutbox WHERE aggregateId='sub-1'`)).resolves.toMatchObject({ results: [{ eventType: 'MINING_REDEEMED' }] });
+    await expect(bridge.select<{ type: string; amount: string }>(`SELECT type,amount FROM Activity WHERE referenceId='sub-1' AND type='MINING_REDEMPTION'`)).resolves.toMatchObject({ results: [{ type: 'MINING_REDEMPTION', amount: '5' }] });
+    await expect(bridge.select<{ eventType: string }>(`SELECT eventType FROM EventOutbox WHERE aggregateId='sub-1' ORDER BY eventType`)).resolves.toMatchObject({ results: [{ eventType: 'MINING_REDEEMED' }, { eventType: 'MINING_SUBSCRIPTION_OPENED' }] });
   });
 
   it('replays Binary configuration updates by exact payload and rejects changed terms', async () => {
@@ -1092,6 +1125,17 @@ describe('financial operations on local SQLite', () => {
     });
 
     expect(settled.state).toBe('WIN');
+    expect(opened.settlementRecordedAt ?? null).toBeNull();
+    const recorded = await bridge.select<{ recordedAt: string }>(
+      "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', createdAt) AS recordedAt FROM EventOutbox WHERE idempotencyKey=?",
+      ["event:binary:settle:" + String(opened.id) + ":" + idempotencyKey],
+    );
+    expect(recorded.results[0].recordedAt).toBeTruthy();
+    expect(settled.settlementRecordedAt).toBe(recorded.results[0].recordedAt);
+    expect((await gateway.getBinaryPosition(String(opened.id)))?.settlementRecordedAt).toBe(recorded.results[0].recordedAt);
+    expect((await gateway.getBinaryPositionForIntent('user-1', idempotencyKey))?.settlementRecordedAt).toBe(recorded.results[0].recordedAt);
+    expect((await gateway.listBinaryPositions('user-1')).find(row => row.id === opened.id)?.settlementRecordedAt).toBe(recorded.results[0].recordedAt);
+    expect(await gateway.listBinaryPositions('user-2')).not.toEqual(expect.arrayContaining([expect.objectContaining({id: opened.id})]));
     await expect(bridge.select<{ available: string; locked: string }>(
       'SELECT "available","locked" FROM "LedgerAccount" WHERE "id"=?', ['binary-1'],
     )).resolves.toMatchObject({ results: [{ available: '3.0625', locked: '0' }] });
@@ -1129,6 +1173,9 @@ describe('financial operations on local SQLite', () => {
       userId: 'user-1', state: 'WIN', stake: '1.25', payout: '2.3125', realizedProfit: '1.0625',
     });
 
+    await bridge.batch([{ sql: "UPDATE EventOutbox SET correlationId=? WHERE idempotencyKey=?", params: ['unrelated-correlation', 'event:binary:settle:' + String(opened.id) + ':' + idempotencyKey] }]);
+    expect((await gateway.getBinaryPosition(String(opened.id)))?.settlementRecordedAt).toBeNull();
+    await bridge.batch([{ sql: "UPDATE EventOutbox SET correlationId=? WHERE idempotencyKey=?", params: [idempotencyKey, 'event:binary:settle:' + String(opened.id) + ':' + idempotencyKey] }]);
     const lossKey = 'binary-local-loss-001';
     const lossPosition = await gateway.openBinaryPosition({
       ...openCommand, stake: '0.5', idempotencyKey: lossKey, correlationId: lossKey,

@@ -2858,13 +2858,36 @@ export class D1FinancialCommandGateway {
     const maturity = Date.parse(String(subscription.endDate ?? ""));
     if (!Number.isFinite(maturity) || maturity > Date.now())
       throw new BadRequestException("Mining principal is locked until maturity");
-    const account = await this.getAccountForUser(
-      userId,
-      String(subscription.planCurrency),
-      "FINANCE",
-    );
-    const current = await this.findAccount(account.id);
     const amount = this.decimal(String(subscription.amountDecimal));
+    // A total locked balance cannot establish that this subscription owns the
+    // lock. Bind redemption to its original durable reserve; a legacy MAIN
+    // reservation or incomplete journal requires reconciliation, not a debit
+    // against another subscription's Finance lock.
+    const reservation = await this.bridge.select<{
+      accountId: string; asset: string; amount: string;
+      availableDelta: string; lockedDelta: string;
+    }>(
+      `SELECT p."accountId",p."asset",p."amount",p."availableDelta",p."lockedDelta"
+       FROM "LedgerIdempotency" i JOIN "LedgerPosting" p
+         ON p."id"=i."debitPostingId" AND p."accountId"=i."accountId"
+         AND p."idempotencyKey"=i."idempotencyKey"
+       WHERE i."idempotencyKey"=? AND i."operation"='RESERVE'
+         AND p."kind"='RESERVE' AND p."referenceType"='MINING_SUBSCRIPTION'
+         AND p."referenceId"=? LIMIT 2`,
+      ["mining-reserve:" + subscriptionId, subscriptionId],
+    );
+    const original = reservation.results[0];
+    if (reservation.results.length !== 1 || !original ||
+        original.asset !== String(subscription.planCurrency) ||
+        !this.nonNegativeOrSignedDecimal(original.amount).eq(amount) ||
+        !this.nonNegativeOrSignedDecimal(original.availableDelta).eq(amount.negated()) ||
+        !this.nonNegativeOrSignedDecimal(original.lockedDelta).eq(amount))
+      throw new BadRequestException("Mining principal reservation could not be verified");
+    const account = await this.findAccount(original.accountId);
+    if (account.userId !== userId || account.asset !== original.asset ||
+        account.scope !== "FINANCE" || account.status !== "ACTIVE")
+      throw new BadRequestException("Mining principal reservation could not be verified");
+    const current = account;
     const available = this.nonNegativeDecimal(current.available);
     const locked = this.nonNegativeDecimal(current.locked);
     if (locked.lt(amount)) throw new BadRequestException("Insufficient locked mining principal for release");
@@ -7235,13 +7258,25 @@ export class D1FinancialCommandGateway {
     return { ...created.results[0], replayed: false };
   }
 
+  // The terminal transition and this exact outbox event are committed in the
+  // same SQLite transaction. Never substitute quote expiry or mutable updatedAt.
+  private binaryPositionReadbackProjection(): string {
+    return `p.*, CASE WHEN p."state" IN ('WIN','LOSS')
+      AND p."settlementReceiptId"=('gate2:binary:settlement:' || p."id")
+      THEN (SELECT strftime('%Y-%m-%dT%H:%M:%fZ', e."createdAt") FROM "EventOutbox" e
+        WHERE e."idempotencyKey"=('event:binary:settle:' || p."id" || ':' || p."idempotencyKey")
+          AND e."aggregateType"='BINARY_POSITION' AND e."aggregateId"=p."id"
+          AND e."eventType"='BINARY_POSITION_SETTLED' AND e."correlationId"=p."correlationId"
+        LIMIT 1) ELSE NULL END AS "settlementRecordedAt"`;
+  }
+
   async getBinaryPositionForIntent(
     userId: string,
     idempotencyKey: string,
   ): Promise<Record<string, unknown> | null> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Gate2BinaryPosition" WHERE "userId"=? AND "idempotencyKey"=? LIMIT 1`,
+      `SELECT ${this.binaryPositionReadbackProjection()} FROM "Gate2BinaryPosition" p WHERE p."userId"=? AND p."idempotencyKey"=? LIMIT 1`,
       [userId, idempotencyKey],
     );
     return result.results[0] ?? null;
@@ -7252,7 +7287,7 @@ export class D1FinancialCommandGateway {
   ): Promise<Record<string, unknown> | null> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Gate2BinaryPosition" WHERE "id"=? LIMIT 1`,
+      `SELECT ${this.binaryPositionReadbackProjection()} FROM "Gate2BinaryPosition" p WHERE p."id"=? LIMIT 1`,
       [positionId],
     );
     return result.results[0] ?? null;
@@ -7303,7 +7338,7 @@ export class D1FinancialCommandGateway {
       : "";
     const owner = userId === undefined ? "" : ' AND "userId"=?';
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Gate2BinaryPosition" WHERE 1=1${owner}${active} ORDER BY "createdAt" DESC`,
+      `SELECT ${this.binaryPositionReadbackProjection()} FROM "Gate2BinaryPosition" p WHERE 1=1${owner}${active} ORDER BY p."createdAt" DESC`,
       userId === undefined ? [] : [userId],
     );
     return result.results;

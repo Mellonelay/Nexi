@@ -7,6 +7,7 @@ import { ArrowUpRight, BarChart3, ChevronRight, Info, Star } from 'lucide-react'
 import { useParams } from 'next/navigation';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { sessionPrincipalId } from '../../../lib/wallet-auth';
+import { authorizationFailure } from '../../../lib/query-error-state';
 import { walletOverviewQueryOptions, walletQueryKeys } from '../../../lib/wallet-queries';
 import api from '../../../lib/api';
 import type { WalletControllerGetActivityResponse } from '../../../../../shared/contracts/generated';
@@ -48,6 +49,10 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
     retry: false,
     staleTime: 15_000,
   });
+  const walletDenied = authorizationFailure(wallet.error);
+  const activityDenied = authorizationFailure(activity.error);
+  const activityStale = activity.isError || activity.isFetching || activity.isStale;
+  const walletStale = wallet.isError || wallet.isFetching || wallet.isStale;
   const asset = wallet.data?.assets.find((entry) => entry.asset.toUpperCase() === symbol.toUpperCase());
   const balance = asset?.scopes[scope];
   const rows = activity.data?.activities ?? [];
@@ -71,7 +76,7 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
         <p role="status" className="mt-3 text-sm text-[#C3BBD0]">Verify your wallet to view holdings and activity.</p>
       ) : wallet.isPending && !wallet.data ? (
         <p role="status" aria-busy="true" className="mt-3 text-sm text-[#C3BBD0]">Loading account holdings…</p>
-      ) : !wallet.data ? (
+      ) : walletDenied || !wallet.data ? (
         <div role="status" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-amber-100">
           <span>Account holdings are unavailable.</span>
           <button type="button" onClick={() => void wallet.refetch()} className="min-h-11 rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#CFC4FF]">Retry holdings</button>
@@ -80,11 +85,11 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
         <div className="mt-3">
           {(wallet.isError || wallet.isFetching || wallet.isStale) && <p role="status" className="mb-2 text-xs text-amber-100">Showing the last account snapshot; refresh to check for newer balances.</p>}
           {!balance?.accountExists ? (
-            <p className="text-sm text-[#C3BBD0]">No holdings in this account scope.</p>
+            <p role="status" className="text-sm text-[#C3BBD0]">{walletStale ? "Current holdings are not confirmed." : "No holdings in this account scope."}</p>
           ) : (
             <>
-              {/^[+]?0+(?:\.0+)?$/.test(balance.total) && <p role="status" className="mb-2 text-xs text-[#C3BBD0]">Verified 0 {symbol} in {scope === 'MAIN' ? 'Funding' : 'Spot'}.</p>}
-              <dl className="grid grid-cols-3 gap-2 text-xs sm:max-w-2xl">
+              {!walletStale && /^[+]?0+(?:\.0+)?$/.test(balance.total) && <p role="status" className="mb-2 text-xs text-[#C3BBD0]">Verified 0 {symbol} in {scope === 'MAIN' ? 'Funding' : 'Spot'}.</p>}
+              <dl className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 text-xs sm:max-w-2xl">
                 {([['Available', balance.available], [scope === 'MAIN' ? 'Locked' : 'Committed', balance.locked], ['Total', balance.total]] as const).map(([label, amount]) => (
                   <div key={label} className="min-w-0">
                     <dt className="text-[#8C8299]">{label}</dt>
@@ -105,13 +110,16 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
           <p className="mt-1 text-xs text-[#8C8299]">Connect a verified wallet to view account records.</p>
         ) : activity.isPending && !activity.data ? (
           <p role="status" aria-busy="true" className="mt-1 text-xs text-[#C3BBD0]">Loading asset activity…</p>
-        ) : activity.isError && !activity.data ? (
+        ) : activityDenied || (activity.isError && !activity.data) ? (
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-amber-100">
             <span>Asset activity is unavailable.</span>
             <button type="button" onClick={() => void activity.refetch()} className="min-h-11 rounded-lg border border-violet-300/20 px-3 font-semibold text-[#CFC4FF]">Retry activity</button>
           </div>
         ) : rows.length === 0 ? (
-          <p className="mt-1 text-xs text-[#8C8299]">No recent activity for this asset.</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#C3BBD0]">
+            <p role="status">{activityStale ? 'Current asset activity is not confirmed. Refresh to check for newer records.' : 'No recent activity for this asset.'}</p>
+            {activityStale && <button type="button" onClick={() => void activity.refetch()} className="min-h-11 rounded-lg border border-violet-300/20 px-3 font-semibold text-[#CFC4FF]">Refresh activity</button>}
+          </div>
         ) : (
           <>
             {(activity.isError || activity.isFetching || activity.isStale) && <p role="status" className="mt-1 text-xs text-amber-100">Showing the last loaded activity page.</p>}
@@ -119,7 +127,7 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
               {rows.map((entry) => (
                 <li key={entry.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-xs">
                   <span className="min-w-0 break-words text-[#C3BBD0]">{entry.type} · {entry.status}</span>
-                  <Link href={'/dashboard/wallet#wallet-activity-' + encodeURIComponent(entry.id)} className="min-h-11 inline-flex items-center break-all font-mono text-violet-200 underline underline-offset-2">{entry.referenceType} · {entry.referenceId}</Link>
+                  <Link href={'/dashboard/wallet?activityReferenceId=' + encodeURIComponent(entry.referenceId) + '#wallet-activity'} className="min-h-11 inline-flex items-center break-all font-mono text-violet-200 underline underline-offset-2">{entry.referenceType} · {entry.referenceId}</Link>
                 </li>
               ))}
             </ul>
@@ -326,17 +334,17 @@ function AssetDetailView({
         <section className="mb-4 rounded-xl border border-violet-300/15 bg-[#100A18] p-3 sm:p-4 md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/20 bg-[#21152F] sm:h-12 sm:w-12"><AssetIcon item={{ assetId: definition?.id ?? instrument.symbol, symbol: instrument.symbol, displaySymbol: definition?.displaySymbol ?? instrument.symbol, name: instrument.name }} size="sm" /></div>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/20 bg-[#21152F]"><AssetIcon item={{ assetId: definition?.id ?? instrument.symbol, symbol: instrument.symbol, displaySymbol: definition?.displaySymbol ?? instrument.symbol, name: instrument.name }} size="sm" /></div>
               <div>
                 <p className="break-words text-base font-semibold leading-snug sm:text-lg">{instrument.name}</p>
                 <p className="text-sm text-[#8C8299]">{instrument.category}</p>
               </div>
             </div>
             <div className="ml-auto min-w-0 text-right">
-              <p className="min-w-0 break-words font-mono text-[clamp(1.125rem,4.8vw,1.5rem)] tabular-nums leading-tight">{item.dataState === 'LIVE' ? formatNumber(instrument.price, instrument.precision ?? 8) : placeholder}</p>
+              <p className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] tabular-nums leading-[2.125rem]">{item.dataState === 'LIVE' ? formatNumber(instrument.price, instrument.precision ?? 8) : placeholder}</p>
               <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
                 <span className={`inline-flex rounded border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-[0.06em] ${statusClass}`}>{displayStatus}</span>
-                <p className="font-mono text-xs text-[#8C8299]">24h {item.dataState === 'LIVE' ? formatChange(instrument.change24h) : placeholder}</p>
+                <p className="text-sm leading-5 tabular-nums text-[#C3BBD0]">24h {item.dataState === 'LIVE' ? formatChange(instrument.change24h) : placeholder}</p>
               </div>
             </div>
           </div>
