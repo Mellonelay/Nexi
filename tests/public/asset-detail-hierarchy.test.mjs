@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const source = readFileSync(new URL('../../frontend/app/dashboard/asset/[symbol]/page.tsx', import.meta.url), 'utf8');
+test('Asset Detail prioritizes analytical chart, actions, holdings then research', () => {
+ const chart = source.indexOf('>Market chart</h2>');
+ const spot = source.indexOf('/dashboard/spot?symbol=');
+ const options = source.indexOf('/dashboard/binary?symbol=');
+ const holding = source.indexOf('<WalletAssetContext symbol={instrument.symbol} />');
+ const research = source.indexOf('>Market data</h2>');
+ assert.ok(chart >= 0 && chart < spot && spot < options && options < holding && holding < research);
+ assert.match(source, /h-\[clamp\(180px,calc\(var\(--nexi-available-height\)\*0\.34\),280px\)\]/);
+ assert.equal((source.match(/<WalletAssetContext symbol=\{instrument\.symbol\} \/>/g) ?? []).length, 1);
+ assert.doesNotMatch(source, /<dt className="text-\[#8C8299\]">Last price<\/dt>/);
+ assert.doesNotMatch(source, /<dt className="text-\[#8C8299\]">24h change<\/dt>/);
+ assert.match(source, /type="asset"/);
+ const chartSource = readFileSync(new URL('../../frontend/app/components/TradingChart.tsx', import.meta.url), 'utf8');
+ assert.match(chartSource, /chart\.addSeries\(AreaSeries/);
+ assert.match(chartSource, /type === "asset" \? "h-full" : "h-auto"/);
+ assert.match(source, /role="tablist" aria-label="Asset information"/);
+ assert.match(source, /aria-selected=\{detailTab === tab\}/);
+ assert.match(source, /onDetailTabKeyDown/);
+ assert.match(source, /role="tabpanel" aria-labelledby="asset-tab-holdings"/);
+ assert.match(source, /role="tabpanel" aria-labelledby="asset-tab-info"/);
+ assert.match(chartSource, /areaSeries\?\.setData\(areaData\)/);
+ assert.match(chartSource, /areaSeries\.update\(areaData\[areaData\.length - 1\]\)/);
+});

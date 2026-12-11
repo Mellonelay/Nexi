@@ -62,6 +62,25 @@ function categoryForType(type: string): Exclude<NotificationCategory, "All"> {
   return "System";
 }
 
+// Keep durable event identifiers as internal metadata; never expose raw
+// backend event codes or record-type identifiers in the customer interface.
+function notificationEventLabel(type: string, category: Notification["category"]): string {
+  const source = type.toUpperCase();
+  if (/BINARY|OPTIONS?/.test(source))
+    return /SETTLED|RESULT/.test(source) ? "Options result" : "Options update";
+  if (/SPOT|MARGIN|ORDER|TRADE|POSITION|SETTLEMENT/.test(source))
+    return "Trading update";
+  if (/WITHDRAW/.test(source)) return "Withdrawal update";
+  if (/DEPOSIT/.test(source)) return "Deposit update";
+  if (/TRANSFER/.test(source)) return "Transfer update";
+  if (/CONVERT|CONVERSION/.test(source)) return "Convert update";
+  if (/MINING/.test(source)) return "Mining update";
+  if (/LOAN/.test(source)) return "Loan update";
+  if (/KYC|VERIFICATION/.test(source)) return "Verification update";
+  if (/SESSION|AUTH|LOGIN|SECURITY/.test(source)) return "Security update";
+  return category + " update";
+}
+
 const TYPE_CONFIG = {
   success: { icon: CheckCircle, color: "#22D3A6", bg: "rgba(34,211,166,0.1)" },
   warning: {
@@ -526,7 +545,7 @@ export function NotificationsPanel({
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#8C8299]">
                         <span>{notif.time}</span>
                         <span className="uppercase tracking-[0.08em]">
-                          {notif.sourceType}
+                          {notificationEventLabel(notif.sourceType, notif.category)}
                         </span>
                       </div>
                       {readErrors[notif.id] && (
@@ -534,7 +553,7 @@ export function NotificationsPanel({
                           Could not mark as read.
                         </p>
                       )}
-                      {notif.activityReferenceId && <span className="mt-1 block text-xs font-semibold text-violet-200">Receipt available · {notif.sourceRecordType}</span>}
+                      {notif.activityReferenceId && <span className="mt-1 block text-xs font-semibold text-violet-200">Related Wallet receipt available</span>}
                     </div>
                   </button>
                   {notif.activityReferenceId && <Link href={`/dashboard/wallet?activityReferenceId=${encodeURIComponent(notif.activityReferenceId)}#wallet-activity`} onClick={() => { if (!notif.read) void markRead(notif.id); window.dispatchEvent(new CustomEvent("nexi-wallet-activity-reference", { detail: notif.activityReferenceId })); }} className="ml-[4.25rem] mb-3 inline-flex min-h-11 items-center text-xs font-semibold text-[#B9A6FF] underline underline-offset-2">Open Wallet receipt</Link>}

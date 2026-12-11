@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import TradingChartLoading from '../../../components/TradingChartLoading';
 import { ArrowUpRight, BarChart3, ChevronRight, Info, Star } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { sessionPrincipalId } from '../../../lib/wallet-auth';
 import { walletOverviewQueryOptions, walletQueryKeys } from '../../../lib/wallet-queries';
 import api from '../../../lib/api';
@@ -281,9 +281,25 @@ function AssetDetailView({
       ? details ? 'STALE' : 'UNAVAILABLE'
       : details ? 'READY' : 'UNAVAILABLE';
   const currentDetails = detailState === 'READY' ? details : null;
-  const favorites = useFavoriteAssets();
-
   const { instrument, definition, aboutCopy, aboutFacts, aboutLinks, technicalFacts, provenance, displayStatus, statusClass, availableCryptoMarketFacts } = assetDetailModel(item, currentDetails, detailState);
+  const favorites = useFavoriteAssets();
+  const [detailSelection, setDetailSelection] = useState<{ symbol: string; tab: 'Overview' | 'Holdings' | 'Info' }>(
+    () => ({ symbol: item.symbol, tab: 'Overview' }),
+  );
+  const detailTab = detailSelection.symbol === item.symbol ? detailSelection.tab : 'Overview';
+  const detailTabs = (instrument.category === 'Crypto'
+    ? ['Overview', 'Holdings', 'Info']
+    : ['Overview', 'Info']) as Array<'Overview' | 'Holdings' | 'Info'>;
+  const onDetailTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const key = event.key;
+    if (key !== 'ArrowRight' && key !== 'ArrowLeft' && key !== 'Home' && key !== 'End') return;
+    event.preventDefault();
+    const nextIndex = key === 'Home' ? 0 : key === 'End' ? detailTabs.length - 1
+      : (index + (key === 'ArrowRight' ? 1 : -1) + detailTabs.length) % detailTabs.length;
+    setDetailSelection({ symbol: item.symbol, tab: detailTabs[nextIndex] });
+    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+  };
+
 
   return (
     <div className="nexi-page-shell relative min-h-full w-full min-w-0 overflow-x-clip px-3 pb-6 pt-3 text-[#F8F6FF] sm:px-4 md:px-8 md:pb-8 md:pt-8">
@@ -326,17 +342,15 @@ function AssetDetailView({
           </div>
         </section>
 
-        {instrument.category === 'Crypto' && <WalletAssetContext symbol={instrument.symbol} />}
-
         <section className="mb-5 min-w-0 overflow-hidden rounded-xl border border-violet-300/15 bg-[#0B0711]">
           <div className="flex items-center justify-between border-b border-violet-300/10 px-4 py-3">
             <div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-[#A995FF]" aria-hidden="true" /><h2 className="font-semibold">Market chart</h2></div>
             <span className="text-xs text-[#8C8299]">{timeframe === '1d' ? '1D' : timeframe}</span>
           </div>
-          <div className="min-w-0 h-[clamp(200px,calc(var(--nexi-available-height)*0.36),400px)] sm:h-[clamp(260px,calc(var(--nexi-available-height)*0.46),560px)] lg:h-[clamp(260px,calc(var(--nexi-available-height)*0.62),640px)]">
+          <div className="min-w-0 h-[clamp(180px,calc(var(--nexi-available-height)*0.34),280px)]">
             <RealtimeTradingChart
               symbol={normalizePair(instrument.pair)}
-              type="spot"
+              type="asset"
               interval={timeframe}
               marketStatus={item.sessionState === 'CLOSED' ? 'CLOSED' : undefined}
               showIndicatorControls={false}
@@ -347,18 +361,43 @@ function AssetDetailView({
           </div>
         </section>
 
-        <section className="mb-5 grid gap-4 md:grid-cols-2">
+        <div className="mb-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+          <Link href={`/dashboard/spot?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg bg-[#8B5CF6] px-4 text-sm font-semibold text-white transition hover:bg-[#A375FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">Open Spot / Margin <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
+          <Link href={`/dashboard/binary?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg border border-violet-300/25 bg-[#21152F] px-4 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">Open Options <ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>
+        </div>
+        <div role="tablist" aria-label="Asset information" className={"mb-4 grid min-w-0 gap-2 " + (detailTabs.length === 3 ? "grid-cols-3" : "grid-cols-2")} >
+          {detailTabs.map((tab, index) => (
+            <button key={tab} type="button" role="tab"
+              id={'asset-tab-' + tab.toLowerCase()}
+              aria-controls={'asset-panel-' + tab.toLowerCase()}
+              aria-selected={detailTab === tab}
+              tabIndex={detailTab === tab ? 0 : -1}
+              onClick={() => setDetailSelection({ symbol: item.symbol, tab })}
+              onKeyDown={(event) => onDetailTabKeyDown(event, index)}
+              className={'min-h-11 min-w-0 rounded-lg border px-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A995FF] ' + (detailTab === tab ? 'border-violet-300/40 bg-[#2A1742] text-white' : 'border-violet-300/15 text-[#C3BBD0]')}
+            >{tab}</button>
+          ))}
+        </div>
+        <section id="asset-panel-holdings" role="tabpanel" aria-labelledby="asset-tab-holdings" tabIndex={0}
+          hidden={detailTab !== 'Holdings'} style={{ display: detailTab !== 'Holdings' ? 'none' : undefined }}>
+          {detailTab === 'Holdings' && instrument.category === 'Crypto' && <WalletAssetContext symbol={instrument.symbol} />}
+        </section>
+        <section id="asset-panel-overview" role="tabpanel" aria-labelledby="asset-tab-overview" tabIndex={0}
+          hidden={detailTab !== 'Overview'} style={{ display: detailTab !== 'Overview' ? 'none' : undefined }}
+          className="mb-5 grid gap-4">
           <div className="min-w-0 rounded-xl border border-violet-300/15 bg-[#100A18] p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Market data</h2>{instrument.category === 'Crypto' && <span className={`text-xs ${detailState === 'STALE' || details?.status === 'STALE' ? 'text-amber-200' : 'text-[#8C8299]'}`}>{detailState === 'STALE' || details?.status === 'STALE' ? 'Crypto profile data may be delayed' : details?.status === 'FRESH' ? 'Crypto profile data · USD' : 'Additional crypto market data unavailable'}</span>}</div>
             <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-4 gap-y-4 text-sm">
-              <div><dt className="text-[#8C8299]">Last price</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? formatNumber(instrument.price, instrument.precision ?? 8) : placeholder}</dd></div>
-              <div><dt className="text-[#8C8299]">24h change</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? formatChange(instrument.change24h) : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Volume (24h)</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? formatNumber(instrument.volume24h) : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Source</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? provider ?? placeholder : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Updated</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? <LocalDateTime value={item.observedAt} timeStyle="short" /> : placeholder}</dd></div>
               {availableCryptoMarketFacts.map(([label, value]) => <div key={label}><dt className="text-[#8C8299]">{label}</dt><dd className="mt-1 break-words font-mono">{value}</dd></div>)}
             </dl>
           </div>
+        </section>
+        <section id="asset-panel-info" role="tabpanel" aria-labelledby="asset-tab-info" tabIndex={0}
+          hidden={detailTab !== 'Info'} style={{ display: detailTab !== 'Info' ? 'none' : undefined }}
+          className="mb-5 grid gap-4">
           <div className="min-w-0 rounded-xl border border-violet-300/15 bg-[#100A18] p-4">
             <div className="mb-3 flex items-center gap-2"><Info className="h-4 w-4 text-[#A995FF]" aria-hidden="true" /><h2 className="font-semibold">About {instrument.name}</h2></div>
             <p className="text-sm leading-6 text-[#C3BBD0]">{aboutCopy}</p>
@@ -388,10 +427,7 @@ function AssetDetailView({
           </div>
         </section>
 
-        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-          <Link href={`/dashboard/spot?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg bg-[#8B5CF6] px-4 text-sm font-semibold text-white transition hover:bg-[#A375FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">Open Spot / Margin <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
-          <Link href={`/dashboard/binary?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg border border-violet-300/25 bg-[#21152F] px-4 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">Open Options <ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>
-        </div>
+
       </div>
     </div>
   );

@@ -81,18 +81,22 @@ test('Admin loans never report an unprovided repayment total as zero', async () 
   assert.match(source, /totalRepaid: stringValue\(row\.totalRepaidDecimal, "unavailable"\)/);
 });
 
-test("Binary research controls follow synthetic-funds provenance without account enrollment", async () => {
+test("Binary account and open-position outcome controls do not depend on funding origin", async () => {
   const users = await readFile(new URL("../../Admin/src/routes/users.tsx", import.meta.url), "utf8");
   const binary = await readFile(new URL("../../Admin/src/routes/binary.tsx", import.meta.url), "utf8");
   const provider = await readFile(new URL("../../Admin/src/admin/data/nexi-api-provider.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(users, /binaryResearchEligible/);
-  assert.match(users, /operator-designated synthetic/);
-  assert.match(binary, /fundingProvenance !== "SYNTHETIC"/);
-  assert.match(binary, /Mixed standard and synthetic funds/);
-  assert.match(binary, /Synthetic stake/);
-  assert.match(binary, /fundingProvenance !== "SYNTHETIC"/);
-  assert.match(provider, /row\.fundingProvenance === "MIXED"/);
-  assert.match(provider, /syntheticStake/);
+  const service = await readFile(new URL("../../backend/src/binary/binary.service.ts", import.meta.url), "utf8");
+  const admin = await readFile(new URL("../../backend/src/admin/admin.service.ts", import.meta.url), "utf8");
+  const gateway = await readFile(new URL("../../backend/src/d1/d1-financial-command.gateway.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(users, /operator-designated synthetic|future synthetic positions/);
+  assert.doesNotMatch(binary, /fundingProvenance !== "SYNTHETIC"|Mixed standard and synthetic funds|Synthetic stake/);
+  assert.doesNotMatch(service, /fundingProvenance === "SYNTHETIC"/);
+  assert.doesNotMatch(admin, /position\.fundingProvenance !== "SYNTHETIC"/);
+  assert.doesNotMatch(gateway, /Simulated Binary outcomes require a fully synthetic research position/);
+  assert.match(binary, /position\.status !== "open"/);
+  assert.match(binary, /Date\.parse\(position\.expiresAt\)/);
+  assert.match(binary, /expiryMs <= Date\.now\(\)/);
+  assert.match(binary, /This position has expired/);
   // An explicit NORMAL per-position override is not equivalent to DEFAULT
   // (inherit); the admin adapter must preserve this operator decision.
   assert.match(provider, /row\.researchOverride === "NORMAL"/);

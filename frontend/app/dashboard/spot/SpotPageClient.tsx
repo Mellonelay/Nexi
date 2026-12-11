@@ -91,12 +91,28 @@ function readWalletOverview(payload: unknown): WalletOverviewRead {
   return { state: 'LIVE', scopes };
 }
 
+// Readable monetary display is rounded with integer decimal arithmetic, not
+// JavaScript floating point. The API balance remains the exact authority.
+function displayScopedAmount(value: string, asset: string): string {
+  const found = /^([0-9]+)(?:\.([0-9]+))?$/.exec(value);
+  if (!found) return value;
+  const precision = asset.toUpperCase() === 'USDT' ? 2 : 8;
+  const unit = BigInt(10) ** BigInt(precision);
+  const fraction = found[2] ?? '';
+  const base = BigInt(found[1]) * unit + BigInt(fraction.slice(0, precision).padEnd(precision, '0') || '0');
+  const scaled = base + (fraction.length > precision && fraction[precision] >= '5' ? BigInt(1) : BigInt(0));
+  const integer = (scaled / unit).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fixed = (scaled % unit).toString().padStart(precision, '0');
+  const visible = precision === 2 ? fixed : fixed.replace(/0+$/, '');
+  return visible ? integer + '.' + visible : integer;
+}
+
 function walletAmountLabel(state: WalletReadState, balance: ScopedBalance | undefined, asset: string, kind: 'available' | 'locked' = 'available') {
   if (state === 'UNAUTHENTICATED') return 'Verify wallet';
   if (state === 'LOADING') return 'Loading…';
   if (state === 'ERROR') return 'Balance unavailable';
   if (state === 'STALE') return 'Balance unavailable';
-  return balance ? `${balance[kind]} ${asset}` : `Account balance unavailable · ${asset}`;
+  return balance ? displayScopedAmount(balance[kind], asset) + ' ' + asset : 'Account balance unavailable · ' + asset;
 }
 
 

@@ -19,7 +19,7 @@ interface TransferModalProps {
   selectedCurrency: string;
   onSelectCurrency: (symbol: string) => void;
   onCompleted?: () => void | Promise<void>;
-  binaryStandardAvailableByAsset: Record<string, string | null>;
+  binaryAvailableByAsset: Record<string, string | null>;
   concealed: boolean;
   initialDestinationScope?: 'BINARY';
 }
@@ -37,7 +37,7 @@ const sameAmount = (left: unknown, right: unknown) =>
   positiveDecimalAmount(left) && positiveDecimalAmount(right)
   && decimalLessThanOrEqual(left, right) && decimalLessThanOrEqual(right, left);
 
-export default function TransferModal({ isOpen, onClose, currencies, selectedCurrency, onSelectCurrency, onCompleted, binaryStandardAvailableByAsset, concealed, initialDestinationScope }: TransferModalProps) {
+export default function TransferModal({ isOpen, onClose, currencies, selectedCurrency, onSelectCurrency, onCompleted, binaryAvailableByAsset, concealed, initialDestinationScope }: TransferModalProps) {
   const [mode, setMode] = useState<'WALLETS' | 'USER'>('WALLETS');
   const [sourceScope, setSourceScope] = useState<WalletScope>('MAIN');
   const [destinationScope, setDestinationScope] = useState<WalletScope>('SPOT');
@@ -163,12 +163,12 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         return;
       }
       if (sourceScope === 'BINARY') {
-        const standardAvailable = binaryStandardAvailableByAsset[asset.toUpperCase()];
-        if (standardAvailable === null || standardAvailable === undefined) {
-          toast.error('Options balance partitions are unavailable. Refresh Wallet before transferring.');
+        const availableOptions = binaryAvailableByAsset[asset.toUpperCase()];
+        if (availableOptions === null || availableOptions === undefined) {
+          toast.error('Options balance is unavailable. Refresh Wallet before transferring.');
           return;
         }
-        if (!decimalLessThanOrEqual(amount, standardAvailable)) {
+        if (!decimalLessThanOrEqual(amount, availableOptions)) {
           toast.error('This amount exceeds the transferable balance. Enter a smaller amount.');
           return;
         }
@@ -264,9 +264,9 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
 
   if (!isOpen) return null;
   const accountName = (scope: WalletScope) => walletScopes.find((item) => item.value === scope)?.label ?? scope;
-  const binaryStandardAvailable = binaryStandardAvailableByAsset[internalAsset.toUpperCase()] ?? null;
+  const binaryAvailable = binaryAvailableByAsset[internalAsset.toUpperCase()] ?? null;
   const binaryAmountAllowed = sourceScope !== 'BINARY'
-    || (binaryStandardAvailable !== null && validAmount(amount) && decimalLessThanOrEqual(amount, binaryStandardAvailable));
+    || (binaryAvailable !== null && validAmount(amount) && decimalLessThanOrEqual(amount, binaryAvailable));
   const chooseDestination = (value: WalletScope) => {
     setDestinationScope(value);
     if ((value === 'MARGIN' || value === 'BINARY') && internalAsset.toUpperCase() !== 'USDT' && currencies.some((currency) => currency.symbol.toUpperCase() === 'USDT')) setInternalAsset('USDT');
@@ -278,7 +278,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       <label className="block text-xs text-[#C3BBD0]">Destination account<select className="nexi-input mt-1 w-full" value={destinationScope} onChange={(event) => chooseDestination(event.target.value as WalletScope)}>{walletScopes.map((scope) => <option key={scope.value} value={scope.value} disabled={scope.value === sourceScope}>{scope.label}</option>)}</select></label>
       <label className="block text-xs text-[#C3BBD0]">Asset<select className="nexi-input mt-1 w-full" value={internalAsset} onChange={(event) => setInternalAsset(event.target.value)} required>{currencies.map((currency) => <option key={currency.symbol} value={currency.symbol} disabled={(destinationScope === 'MARGIN' || destinationScope === 'BINARY') && currency.symbol.toUpperCase() !== 'USDT'}>{currency.symbol}</option>)}</select></label>
       <p className="text-xs leading-5 text-[#8C8299]">Same asset moves from {accountName(sourceScope)} to {accountName(destinationScope)}. No conversion is applied; only available funds can transfer.</p>
-      {sourceScope === 'BINARY' && <p role="status" className="text-xs leading-5 text-[#CFC4FF]">{binaryStandardAvailable === null ? 'Standard Options balance unavailable; refresh Wallet before transferring.' : <>Transferable standard Options balance: {concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : binaryStandardAvailable} {internalAsset}.</>}</p>}
+      {sourceScope === 'BINARY' && <p role="status" className="text-xs leading-5 text-[#CFC4FF]">{binaryAvailable === null ? 'Options balance unavailable; refresh Wallet before transferring.' : <>Available Options balance: {concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : binaryAvailable} {internalAsset}.</>}</p>}
       <label className="block text-xs text-[#C3BBD0]">Amount<input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" required /></label>
     </> : <>
       <div className="flex gap-2 overflow-x-auto">{currencies.map((currency) => <button key={currency.symbol} type="button" onClick={() => onSelectCurrency(currency.symbol)} className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold ${selectedCurrency === currency.symbol ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>{currency.symbol}</button>)}</div>

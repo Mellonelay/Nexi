@@ -216,15 +216,15 @@ describe('D1 binary settlement sandbox directive', () => {
     pair: 'BTCUSDT', side: BinarySide.CALL, entryPrice: '100', entrySequence: 3,
     durationSeconds: 30, expiresAt: new Date(Date.now() - 1000).toISOString(),
     configurationVersion: 7, idempotencyKey: 'idem-key-1', correlationId: 'corr-1',
-    fundingProvenance: 'SYNTHETIC', syntheticStake: '10',
+    fundingProvenance: 'STANDARD', syntheticStake: '0',
   };
   const config = { pair: 'BTCUSDT', durationSeconds: 30, payoutRate: '0.85', lossRate: '0', minStake: '1', maxStake: '1000', version: 7, enabled: true };
 
-  function createD1Service(directive: unknown, quotePrice = '90', side: BinarySide = BinarySide.CALL) {
+  function createD1Service(researchDefault: 'NORMAL' | 'WIN' | 'LOSS' | null, quotePrice = '90', side: BinarySide = BinarySide.CALL) {
     const d1 = {
       isEnabled: jest.fn().mockReturnValue(true),
       listBinaryPositions: jest.fn().mockResolvedValue([]),
-      getBinaryPosition: jest.fn().mockResolvedValue({ ...rawPosition, side }),
+      getBinaryPosition: jest.fn().mockResolvedValue({ ...rawPosition, side, researchDefault: researchDefault ?? 'NORMAL', researchControlVersion: 3 }),
       getActiveMarketPair: jest.fn().mockResolvedValue({ id: 'pair-1', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' }),
       getMarketPairForSettlement: jest.fn().mockResolvedValue({ id: 'pair-1', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' }),
       getBinaryExpiryQuote: jest.fn().mockResolvedValue({ id: 'quote-1', price: quotePrice, provider: 'deterministic-test', source: 'gate2', observedAt: new Date().toISOString(), receivedAt: new Date().toISOString(), sequence: 4, freshnessMs: 2 }),
@@ -232,7 +232,7 @@ describe('D1 binary settlement sandbox directive', () => {
       settleBinaryPositionAtomic: jest.fn().mockResolvedValue({ ...rawPosition, state: 'WIN' }),
     };
     const prisma = { adminGovernanceCommand: { findMany: jest.fn() } };
-    const sandboxScenarios = { findBinaryDirective: jest.fn().mockResolvedValue(directive) };
+    const sandboxScenarios = { findBinaryDirective: jest.fn().mockResolvedValue(null) };
     const service = new BinaryService(prisma as any, { emitPositionUpdate: jest.fn() } as any, sandboxScenarios as any, d1 as any);
     return { service, d1, sandboxScenarios };
   }
@@ -243,12 +243,7 @@ describe('D1 binary settlement sandbox directive', () => {
     { side: BinarySide.PUT, mode: 'forced_win', result: 'WIN', quotePrice: '110', expiryAboveEntry: false },
     { side: BinarySide.PUT, mode: 'forced_loss', result: 'LOSS', quotePrice: '90', expiryAboveEntry: true },
   ])('keeps $side $mode settlement price and candles consistent with its result', async ({ side, mode, result, quotePrice, expiryAboveEntry }) => {
-    const commandId = `cmd-${side}-${mode}`;
-    const { service, d1 } = createD1Service(
-      { commandId, mode, result, expiresAt: new Date(Date.now() + 60_000) },
-      quotePrice,
-      side,
-    );
+    const { service, d1 } = createD1Service(result as 'WIN' | 'LOSS', quotePrice, side);
     const settled: any = await service.settlePosition('position-d1-1');
     expect(d1.getBinaryExpiryQuote).not.toHaveBeenCalled();
     expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(
@@ -256,7 +251,8 @@ describe('D1 binary settlement sandbox directive', () => {
         state: result,
         expiryQuoteId: null,
         expiryProvider: 'nexi-sandbox-simulation',
-        expirySource: `sandbox:${commandId}:${mode}`,
+        expirySource: `sandbox:position-position-d1-1-v3:${mode}`,
+        expectedResearchControlVersion: 3,
       }),
     );
     const command = d1.settleBinaryPositionAtomic.mock.calls[0][0];
@@ -280,12 +276,10 @@ describe('D1 binary settlement sandbox directive', () => {
     { mode: 'forced_win', result: 'WIN', payout: '4', profit: '3' },
     { mode: 'forced_loss', result: 'LOSS', payout: '0', profit: '-1' },
   ])('uses the accepted 480s 300% configuration for $mode settlement', async ({ mode, result, payout, profit }) => {
-    const { service, d1 } = createD1Service({
-      commandId: 'admin-480-control', mode, result,
-      expiresAt: new Date(Date.now() + 60_000),
-    });
+    const { service, d1 } = createD1Service(result as 'WIN' | 'LOSS');
     d1.getBinaryPosition.mockResolvedValueOnce({
-      ...rawPosition, stake: '1', syntheticStake: '1', durationSeconds: 480,
+      ...rawPosition, stake: '1', syntheticStake: '0', durationSeconds: 480,
+      researchDefault: result, researchControlVersion: 3,
     });
     d1.getBinaryConfiguration.mockResolvedValueOnce({
       ...config, durationSeconds: 480, payoutRate: '3', version: 1,
@@ -304,10 +298,10 @@ describe('D1 binary settlement sandbox directive', () => {
       result: 'WIN',
       expiresAt: new Date(Date.now() + 60_000),
     };
-    const { service, d1, sandboxScenarios } = createD1Service(directive);
-    d1.listBinaryPositions = jest.fn().mockResolvedValue([rawPosition]);
+    const { service, d1, sandboxScenarios } = createD1Service('WIN');
+    d1.listBinaryPositions = jest.fn().mockResolvedValue([{ ...rawPosition, researchDefault: 'WIN', researchControlVersion: 3 }]);
     const positions: any[] = await service.getCurrentPositions('user-1');
-    expect(sandboxScenarios.findBinaryDirective).toHaveBeenCalledWith(expect.anything(), 'user-1', rawPosition.id);
+    expect(sandboxScenarios.findBinaryDirective).not.toHaveBeenCalled();
     expect(positions[0].sandboxSimulation).toMatchObject({
       source: 'nexi-sandbox-simulation',
       plannedResult: 'WIN',
@@ -362,11 +356,12 @@ describe('D1 binary settlement sandbox directive', () => {
     );
   });
 
-  it('applies the eligible position research override and sends its version fence into settlement', async () => {
+  it('applies the position research override to standard-funding history with version-fenced settlement', async () => {
     const { service, d1 } = createD1Service(null, '90');
     d1.getBinaryPosition.mockResolvedValue({
       ...rawPosition,
-      fundingProvenance: 'SYNTHETIC',
+      fundingProvenance: 'STANDARD',
+      syntheticStake: '0',
       researchDefault: 'NORMAL',
       researchOverride: 'WIN',
       researchControlVersion: 4,
@@ -382,10 +377,30 @@ describe('D1 binary settlement sandbox directive', () => {
       expect(result.position.sandboxSimulation.candles.at(-1).close).toBe(command.expiryPrice);
   });
 
+  it('honors account default forced LOSS for positions without synthetic origin', async () => {
+    const { service, d1 } = createD1Service(null, '110');
+    d1.getBinaryPosition.mockResolvedValue({
+      ...rawPosition,
+      fundingProvenance: 'STANDARD',
+      syntheticStake: '0',
+      researchDefault: 'LOSS',
+      researchOverride: null,
+      researchControlVersion: 2,
+    });
+    await service.settlePosition('position-d1-1');
+    expect(d1.getBinaryExpiryQuote).not.toHaveBeenCalled();
+    expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(expect.objectContaining({
+      state: 'LOSS',
+      expectedResearchControlVersion: 2,
+      expiryProvider: 'nexi-sandbox-simulation',
+    }));
+  });
+
   it('does not apply a legacy scenario directive to a standard-funded position', async () => {
     const directive = { commandId: 'legacy', mode: 'forced_win', result: 'WIN', expiresAt: new Date(Date.now() + 60_000) };
-    const { service, d1, sandboxScenarios } = createD1Service(directive, '90');
-    d1.getBinaryPosition.mockResolvedValue({ ...rawPosition, fundingProvenance: 'STANDARD', syntheticStake: '0' });
+    const { service, d1, sandboxScenarios } = createD1Service(null, '90');
+    sandboxScenarios.findBinaryDirective.mockResolvedValue(directive);
+    d1.getBinaryPosition.mockResolvedValue({ ...rawPosition, fundingProvenance: 'STANDARD', syntheticStake: '0', researchDefault: 'NORMAL' });
     await service.settlePosition('position-d1-1');
     expect(sandboxScenarios.findBinaryDirective).not.toHaveBeenCalled();
     expect(d1.getBinaryExpiryQuote).toHaveBeenCalled();

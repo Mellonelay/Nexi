@@ -1,0 +1,117 @@
+{
+  "schema": "nexi.coordinated-source-repair.evidence.v1",
+  "recorded_utc": "2026-12-11T03:41:56.567443+00:00",
+  "scope": "SOURCE_AND_ISOLATED_TESTS_ONLY",
+  "completion": "PARTIAL_ORIGINAL_R2_SCOPE_NOT_CLOSED",
+  "authority": {
+    "owner_decision": "One Options/BINARY balance; no synthetic balance or funding-origin eligibility for persisted Admin NORMAL/WIN/LOSS future controls and DEFAULT/NORMAL/WIN/LOSS unexpired open-position overrides; preserve ledger/accepted terms/permissions/audit/idempotence; source edits authorized, no live financial operations/migrations/build/release",
+    "baseline_head": "a111a10a3a5e0221227f1555f006c3b217f52747"
+  },
+  "original_scope": {
+    "matrix": "tasks/evidence/NEXI_COORDINATED_REPAIR_PREPARATION_20261211.json",
+    "original_requirement_count": 482,
+    "dependency_workstreams": "G0-G15",
+    "original_acceptance_outcomes": "136 preexisting checkpoints preserved; not reclassified"
+  },
+  "proof": {
+    "sqlite": {
+      "status": "PASS",
+      "tests_passed": 38,
+      "tests_total": 38,
+      "runtime": "isolated SQLite fixture, no live data",
+      "result_json": "/tmp/nexi_options_forced_finance_result.json",
+      "log": "/tmp/nexi_options_forced_finance_verify.log",
+      "source_fingerprint_stable": true,
+      "scope": [
+        "unified Options funding origin neutrality",
+        "legacy marker conservation",
+        "standard funded forced WIN and LOSS",
+        "mismatched simulated mode rejection",
+        "exact ledger postings, outbox and idempotent replay"
+      ]
+    },
+    "public_asset_contract": {
+      "status": "PASS",
+      "tests": "23/23",
+      "log": "/tmp/nexi_light_public_asset.log"
+    },
+    "admin_contract": {
+      "status": "PASS",
+      "tests": "44/44",
+      "log": "/tmp/nexi_light_admin_contract.log"
+    },
+    "wallet_contract": {
+      "status": "PASS",
+      "tests": "26/26",
+      "log": "/tmp/nexi_frontier_wallet.log"
+    },
+    "chart_market_contract": {
+      "status": "PASS",
+      "tests": "31/31",
+      "log": "/tmp/nexi_frontier_chart_market.log"
+    },
+    "options_notify_contract": {
+      "status": "PASS",
+      "tests": "23/23",
+      "log": "/tmp/nexi_frontier_options_notify.log"
+    },
+    "notification_and_admin_expiry_contract": {
+      "status": "PASS",
+      "tests": "11/11",
+      "log": "/tmp/nexi-admin-expiry-and-notify.log"
+    },
+    "latest_tsc_before_admin_expiry": {
+      "backend": 0,
+      "admin": 0,
+      "frontend": 0,
+      "result": "/tmp/nexi_latest_typechecks.json",
+      "source_stable": true
+    },
+    "admin_tsc_after_expiry": {
+      "status": "PASS",
+      "exit": 0,
+      "log": "/tmp/nexi-admin-after-expiry-tsc.log"
+    },
+    "public_tsc_after_notification": {
+      "status": "PASS",
+      "exit": 0,
+      "log": "/tmp/nexi-public-after-notify-tsc.log"
+    },
+    "git_diff_check": {
+      "exit": 0,
+      "stderr": ""
+    }
+  },
+  "source_sha256_by_file": {
+    "backend/src/binary/binary.service.ts": "853e1d42b3a397587db761789d47e217b49ca1c2514448ccbfe82ad02fb19c55",
+    "backend/src/d1/d1-financial-command.gateway.ts": "99d1e64450fed1213933446fdc29b80d8f3970d0cf28a64d1df9db0982334c49",
+    "backend/src/admin/admin.service.ts": "d890249182a521d726bc34d0ed16638b063ede4d0de7d6772620b36f078e8226",
+    "Admin/src/routes/binary.tsx": "e9d40117422dbdb39a7830f57c7c2372082724f22ef6685806b6859b66c5ef69",
+    "Admin/src/routes/users.tsx": "4d3758a03c0687cefa5a310f0a981171cbf81da146fc41138b88eb3ae374c6e7",
+    "frontend/app/dashboard/wallet/page.tsx": "909e70dd4ed6b784e0673df88d8998b2fa369b99f82f617024993d47693ed273",
+    "frontend/app/dashboard/wallet/components/TransferModal.tsx": "d6f482ee51fec5c15ca4fd013602b0708b9efa09f733ac0b73c1f84ceaa112da",
+    "frontend/app/dashboard/binary/BinaryPageClient.tsx": "13a464782f689ce6f3c343914c6a6a11750040c05e9122c958e2cf0baa0b1a13",
+    "frontend/app/components/NotificationsPanel.tsx": "cfee0ebb04e2a0a9e74a525068f9849bebea1eb94ee1422f279e92be567382e7",
+    "frontend/app/components/TradingChart.tsx": "6f7a5ddd06b45998858e2ea833ad401d126488c68cba627956e55cde44b9a8d3",
+    "frontend/app/dashboard/asset/[symbol]/page.tsx": "5661d93a2ee9e9159eba78e7c06a0bbd0d4ee1b6248e948c5ea8499ada2ee617",
+    "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts": "da15f1568dab3914bbf2a78949c5b6470dfebac2a420a9879e4e48dc24687668",
+    "tests/admin/operator-capability-regressions.test.mjs": "3e16187070cb7c31d64a2b93ed465a144e17948fe52f6a520ca810a39c12f34c",
+    "tests/public/notifications-header-contract.test.mjs": "9415daf2ef5d814a51b2625e366266087c889e71c5c2266bc7a41cf27d9fa0b8"
+  },
+  "integration_state": {
+    "git_committed": false,
+    "git_pushed": false,
+    "build_performed": false,
+    "deployment_performed": false,
+    "live_database_modified": false,
+    "mobile_wallet_acceptance_performed": false,
+    "concurrent_writer_note": "Additional source/docs/Asset/Chart changes originated from another concurrent session; combine only after same-source review and one semantic integration writer."
+  },
+  "remaining": [
+    "Reconcile all 482 original requirements and finish G1-G13 source scope, not only FIX-01",
+    "Verify full candidate source after all other concurrent writers and changes finish",
+    "Resolve historical Mining accounting discrepancy without unauthorized live postings",
+    "Physical wallet-browser viewport, keyboard, chart, Admin and Public acceptance still pending",
+    "One cohesive source commit after full authorized scope closure, separate build and release gates"
+  ]
+}

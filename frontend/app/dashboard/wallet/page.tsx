@@ -1,8 +1,7 @@
 'use client';
 
 import { getSessionGeneration } from '../../lib/auth-session';
-import { standardBinaryBalance } from './balance-partitions.mjs';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Clock3, Eye, EyeOff, History, RefreshCw, WalletCards } from 'lucide-react';
@@ -126,30 +125,14 @@ function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
       .filter((entry): entry is readonly [string, Record<string, unknown>] => Boolean(entry[1]))
       .map(([scope, balance]) => [scope, record(balance)] as const)
       .filter(([, balance]) => balance.accountExists === true);
-    // Overview totals represent ordinary portfolio value. If an older API
-    // projection cannot split the BINARY partition, exclude that scope instead
-    // of accidentally valuing modeled research funds as withdrawable wealth.
-    if (selectedTab === 'Overview') {
-      scopedBalances = scopedBalances.filter(([scope, balance]) =>
-        scope !== 'BINARY' || standardBinaryBalance(balance) !== null,
-      );
-    }
     const balances = scopedBalances.map(([, balance]) => balance);
     const currencyCatalogEntry = supported.has(symbol);
     if (!balances.length && !(selectedTab === 'Overview' && currencyCatalogEntry)) return [];
-    const ordinaryAvailable = scopedBalances.map(([scope, balance]) =>
-      selectedTab === 'Overview' && scope === 'BINARY'
-        ? standardBinaryBalance(balance)!.available
-        : balance.available,
-    );
-    const ordinaryLocked = scopedBalances.map(([scope, balance]) =>
-      selectedTab === 'Overview' && scope === 'BINARY'
-        ? standardBinaryBalance(balance)!.locked
-        : balance.locked,
-    );
-    const available = balances.length ? sumDecimalStrings(ordinaryAvailable) : null;
-    const locked = balances.length ? sumDecimalStrings(ordinaryLocked) : null;
-    const total = balances.length ? sumDecimalStrings([...ordinaryAvailable, ...ordinaryLocked]) : null;
+    const availableValues = scopedBalances.map(([, balance]) => balance.available);
+    const lockedValues = scopedBalances.map(([, balance]) => balance.locked);
+    const available = balances.length ? sumDecimalStrings(availableValues) : null;
+    const locked = balances.length ? sumDecimalStrings(lockedValues) : null;
+    const total = balances.length ? sumDecimalStrings([...availableValues, ...lockedValues]) : null;
     const syntheticAvailable = targetScope === 'BINARY' ? optionalSubset(balances, 'syntheticAvailable') : null;
     const syntheticLocked = targetScope === 'BINARY' ? optionalSubset(balances, 'syntheticLocked') : null;
     return [{
@@ -255,7 +238,7 @@ function estimatePortfolio(assets: WalletAsset[], currencies: unknown, quotes: W
     if (Number.isFinite(lockedAmount)) locked += lockedAmount * price;
     total += nativeTotal * price;
   }
-  const format = (amount: number) => `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
+  const format = (amount: number) => amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return { available: format(available), locked: format(locked), total: format(total), state: unpriced === 0 ? 'LIVE' : stale ? 'STALE' : 'UNAVAILABLE', unpriced };
 }
 
@@ -315,7 +298,7 @@ function readActivities(payload: unknown): Activity[] {
       && ['STANDARD', 'MIXED', 'SYNTHETIC'].includes(String(details.fundingProvenance))
       ? details.fundingProvenance as Activity['fundingProvenance']
       : undefined;
-    const simulatedOutcome = fundingProvenance === 'SYNTHETIC' && details.simulatedOutcome === true;
+    const simulatedOutcome = isBinarySettlement && details.simulatedOutcome === true;
     const simulationMode = simulatedOutcome && typeof details.simulationMode === 'string'
       && ['normal', 'forced_win', 'forced_loss'].includes(details.simulationMode)
       ? details.simulationMode
@@ -800,64 +783,6 @@ function WalletAccountPanel({ tab }: { tab: Tab }) {
 
 function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, search, onSearchChange, hideZero, onHideZeroChange, concealed }: { tab: Tab; category: Category; onCategoryChange: (category: Category) => void; state: ReadState; visibleAssets: WalletAsset[]; search: string; onSearchChange: (value: string) => void; hideZero: boolean; onHideZeroChange: (value: boolean) => void; concealed: boolean }) {
   const includesMarketOnly = tab === 'Overview' && visibleAssets.some((asset) => !asset.accountExists);
-  const assetListRef = useRef<HTMLDivElement>(null);
-  const [assetViewport, setAssetViewport] = useState({ height: 0, visibleRows: 0 });
-  useLayoutEffect(() => {
-    const list = assetListRef.current;
-    if (!list) return;
-    const scrollOwner = list.closest('#nexi-primary-scroll');
-    const desktop = window.matchMedia('(min-width: 1024px)');
-    const measure = () => {
-      if (desktop.matches || (list.parentElement?.clientWidth ?? 0) >= 640) {
-        setAssetViewport((current) => current.height === 0 && current.visibleRows === visibleAssets.length ? current : { height: 0, visibleRows: visibleAssets.length });
-        return;
-      }
-      const rows = Array.from(list.children) as HTMLElement[];
-      if (!rows.length) { setAssetViewport({ height: 0, visibleRows: 0 }); return; }
-      const viewport = window.visualViewport;
-      const viewportBottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
-      const dock = document.querySelector('.nexi-mobile-dock-wrap');
-      const dockRect = dock instanceof HTMLElement && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect() : null;
-      const usableBottom = Math.min(viewportBottom, dockRect && dockRect.height > 0 ? dockRect.top : viewportBottom) - 12;
-      const usableHeight = Math.max(0, usableBottom - list.getBoundingClientRect().top);
-      let height = 0;
-      let visibleRows = 0;
-      for (let index = 0; index < Math.min(rows.length, 7); index += 1) {
-        const rect = rows[index].getBoundingClientRect();
-        const next = rows[index + 1]?.getBoundingClientRect();
-        const rowBlock = next ? next.top - rect.top : rect.height;
-        if (height + rowBlock > usableHeight) break;
-        height += rowBlock;
-        visibleRows += 1;
-      }
-      if (visibleRows === rows.length && rows.length <= 7) height = 0;
-      if (visibleRows === 0) {
-        // Keep one whole row as the scrollport minimum; the page can scroll it into view.
-        height = Math.ceil(rows[0].getBoundingClientRect().height);
-        visibleRows = 1;
-      }
-      setAssetViewport((current) => current.height === height && current.visibleRows === visibleRows ? current : { height, visibleRows });
-    };
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    observer?.observe(list);
-    Array.from(list.children).forEach((row) => observer?.observe(row));
-    const dock = document.querySelector('.nexi-mobile-dock-wrap');
-    if (dock instanceof HTMLElement) observer?.observe(dock);
-    window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, { passive: true });
-    scrollOwner?.addEventListener('scroll', measure, { passive: true });
-    window.visualViewport?.addEventListener('resize', measure);
-    window.visualViewport?.addEventListener('scroll', measure);
-    measure();
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure);
-      scrollOwner?.removeEventListener('scroll', measure);
-      window.visualViewport?.removeEventListener('resize', measure);
-      window.visualViewport?.removeEventListener('scroll', measure);
-    };
-  }, [visibleAssets, state]);
   return (
     <Panel className="p-3 sm:p-4">
       <PanelHeading title={tab === 'Overview' ? 'All account assets' : (tab === 'Binary' ? 'Options' : tab) + ' assets'} />
@@ -887,8 +812,7 @@ function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, s
           <div className={walletAdaptive.assetHeader + " gap-3 bg-[#171022] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#8C8299]"}>
             <span>Asset</span><span className="text-right">Available</span><span className="text-right">{tab === 'Finance' ? 'Committed' : 'Locked'}</span><span className="text-right">Total</span>
           </div>
-          {visibleAssets.length > assetViewport.visibleRows && <p id="wallet-assets-scroll-hint" className="mt-2 text-xs text-[#8C8299]">Scroll within this list to reach {visibleAssets.length - assetViewport.visibleRows} remaining assets.</p>}
-          <div ref={assetListRef} style={{ maxHeight: assetViewport.height > 0 ? `${assetViewport.height}px` : undefined }} className={walletAdaptive.assetList + " mt-1.5 space-y-1.5"} role="region" tabIndex={0} aria-label="Wallet assets" aria-describedby={visibleAssets.length > assetViewport.visibleRows ? 'wallet-assets-scroll-hint' : undefined}>
+          <div className={walletAdaptive.assetList + " mt-1.5 space-y-1.5"} aria-label="Wallet assets">
             {visibleAssets.map((item) => <WalletAssetRow key={item.name} item={item} tab={tab} concealed={concealed} />)}
           </div>
         </div>
@@ -974,15 +898,15 @@ export default function WalletPage() {
   }, [optionsReturn, userId, state]);
 
   const root = record(payload);
-  const binaryStandardAvailableByAsset = useMemo(() => {
+  const binaryAvailableByAsset = useMemo(() => {
     const assets = Array.isArray(root.assets) ? root.assets : [];
     return Object.fromEntries(assets.flatMap((value) => {
       const asset = record(value);
       const symbol = typeof asset.asset === 'string' ? asset.asset.trim().toUpperCase() : '';
       if (!symbol) return [];
       const scopes = record(asset.scopes);
-      const ordinary = standardBinaryBalance(record(scopes.BINARY));
-      return [[symbol, ordinary?.available ?? null]];
+      const binary = record(scopes.BINARY);
+      return [[symbol, binary.accountExists === true ? text(binary.available) : null]];
     })) as Record<string, string | null>;
   }, [payload]);
   const allMarketPairs = useMemo(() => [...marketPairs, ...metal, ...shares, ...forex], [marketPairs, metal, shares, forex]);
@@ -1056,7 +980,7 @@ export default function WalletPage() {
       </div></section>
       <DepositModal isOpen={action === 'Deposit'} onClose={closeWalletAction} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} />
       <WithdrawModal isOpen={action === 'Withdraw'} onClose={closeWalletAction} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} />
-      <TransferModal isOpen={action === 'Transfer'} onClose={closeWalletAction} currencies={transferCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} binaryStandardAvailableByAsset={binaryStandardAvailableByAsset} concealed={walletAmountsHidden} initialDestinationScope={optionsReturn ? 'BINARY' : undefined} onCompleted={refreshWalletAfterOperation} />
+      <TransferModal isOpen={action === 'Transfer'} onClose={closeWalletAction} currencies={transferCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} binaryAvailableByAsset={binaryAvailableByAsset} concealed={walletAmountsHidden} initialDestinationScope={optionsReturn ? 'BINARY' : undefined} onCompleted={refreshWalletAfterOperation} />
       <ConvertModal isOpen={action === 'Convert'} onClose={closeWalletAction} eligiblePairs={conversionPairs} balancesByScope={conversionBalancesByScope} walletReadState={state === 'STALE' ? 'ERROR' : state} eligibilityStatus={conversionPairState} onRetryEligibility={() => setConversionRefreshKey((current) => current + 1)} selectedCurrency={currency} concealed={walletAmountsHidden} onCompleted={refreshWalletAfterOperation} />
     </WalletDashboardLayout>
   </PageShell>;

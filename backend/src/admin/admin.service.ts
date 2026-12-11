@@ -1372,8 +1372,8 @@ export class AdminService {
     );
   }
 
-  // Legacy governance scenarios remain production-disabled; approved research funding and
-  // outcome controls use Admin balance corrections plus persisted BINARY provenance.
+  // Legacy governance scenarios remain production-disabled; persisted Options
+  // outcome controls use one Options balance regardless of funding origin.
   async requestSandboxControl(input: {
     scope: "binary" | "spot" | "balance";
     target: string;
@@ -1956,7 +1956,7 @@ export class AdminService {
         });
     return rows.map((position) => ({
       ...position,
-      researchEligible: String(position.fundingProvenance ?? "STANDARD") === "SYNTHETIC",
+      researchEligible: String(position.state) === "ACTIVE" && new Date(String(position.expiresAt)).getTime() > Date.now(),
     }));
   }
 
@@ -2046,14 +2046,9 @@ export class AdminService {
       } else {
         const position = await tx.gate2BinaryPosition.findUnique({
           where: { id: input.target },
-          select: { userId: true, fundingProvenance: true },
+          select: { userId: true },
         });
         if (!position) throw new NotFoundException("Binary position not found");
-        if (position.fundingProvenance !== "SYNTHETIC") {
-          throw new ForbiddenException(
-            "Position outcome controls require synthetic research funding",
-          );
-        }
         const changed = await tx.gate2BinaryPosition.updateMany({
           where: {
             id: input.target,

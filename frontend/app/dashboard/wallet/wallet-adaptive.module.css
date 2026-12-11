@@ -49,11 +49,8 @@
   white-space: nowrap;
 }
 .assetList {
-  max-height: var(--wallet-asset-viewport-height, none);
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-gutter: stable;
-  -webkit-overflow-scrolling: touch;
+  max-height: none;
+  overflow: visible;
 }
 .assetContainer {
   container-type: inline-size;

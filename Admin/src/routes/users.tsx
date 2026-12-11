@@ -668,11 +668,11 @@ function Inner() {
                   content: (
                     <div className="flex flex-wrap items-end gap-2">
                       <p className="max-w-md text-xs text-muted-foreground">
-                        Applies only to future positions funded from the operator-designated synthetic
-                        BINARY balance. Standard funds cannot use simulated outcomes.
+                        Applies to future Options positions using the same Options balance.
+                        Normal follows the market; Win or Loss uses the audited research outcome.
                       </p>
                       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                        Default for future synthetic positions
+                        Default for future Options positions
                         <select
                           aria-label="Binary account default"
                           value={binaryDefaultDraft}
@@ -1043,7 +1043,7 @@ function Inner() {
             if (!open) setPendingBinaryDefault(null);
           }}
           title="Save Binary default"
-          description="Applies only to future positions funded from this client’s operator-designated synthetic BINARY balance."
+          description="Applies to future Options positions on this client’s existing Options balance. The choice is audited."
           target={<span>{pendingBinaryDefault.user.displayName}</span>}
           targetId={pendingBinaryDefault.user.id}
           action="binary.research_account_default"

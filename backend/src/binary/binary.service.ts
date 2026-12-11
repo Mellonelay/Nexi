@@ -89,9 +89,7 @@ export class BinaryService {
     // A missing versioned configuration is not a terminal financial loss or refund.
     // Preserve the locked stake and retryable position until settlement authority is restored.
     if (!configuration) return this.delayedSettlement(raw, 'configuration-unavailable');
-    const researchMode = raw.fundingProvenance === "SYNTHETIC"
-      ? this.binaryMode(raw.researchOverride ?? raw.researchDefault)
-      : "NORMAL";
+    const researchMode = this.binaryMode(raw.researchOverride ?? raw.researchDefault);
     if (researchMode !== "NORMAL") {
       const directive = {
         commandId: `position-${raw.id}-v${Number(raw.researchControlVersion ?? 0)}`,
@@ -101,10 +99,6 @@ export class BinaryService {
       } as const;
       return this.settleSandboxPosition({ raw, pair, configuration, expiresAt, sandbox: directive, adminAudit });
     }
-    const sandbox = raw.fundingProvenance === "SYNTHETIC"
-      ? await this.sandboxScenarios.findBinaryDirective(this.prisma, String(raw.userId), String(raw.id))
-      : null;
-    if (sandbox) return this.settleSandboxPosition({ raw, pair, configuration, expiresAt, sandbox, adminAudit });
     const quote = await this.getApprovedExpiryQuote(
       pair, expiresAt.toISOString(), String(raw.entrySequence),
     );
@@ -292,12 +286,7 @@ export class BinaryService {
     const readbacks = await Promise.all(
       positions.map(async (position) => {
         let readback = position;
-        const mode =
-          position.fundingProvenance === "SYNTHETIC"
-            ? this.binaryMode(
-                position.researchOverride ?? position.researchDefault,
-              )
-            : "NORMAL";
+        const mode = this.binaryMode(position.researchOverride ?? position.researchDefault);
 
         if (mode !== "NORMAL") {
           const directive = {
@@ -324,28 +313,6 @@ export class BinaryService {
               false,
             ),
           };
-        } else if (position.fundingProvenance === "SYNTHETIC") {
-          const directive = await this.sandboxScenarios.findBinaryDirective(
-            this.prisma,
-            userId,
-            String(position.id),
-          );
-          if (directive) {
-            const price = this.sandboxExpiryPrice(
-              new Prisma.Decimal(String(position.entryPrice)),
-              String(position.side) as BinarySide,
-              directive.result,
-            );
-            readback = {
-              ...position,
-              sandboxSimulation: this.buildSandboxSimulation(
-                position,
-                directive,
-                price,
-                false,
-              ),
-            };
-          }
         }
 
         return readback;

@@ -144,40 +144,58 @@ describe('financial operations on local SQLite', () => {
     expect(rows.results.find(row => row.userId === 'user-2' && row.scope === 'MAIN')).toMatchObject({ available: '0', locked: '0' });
   });
 
-  it('keeps operator-funded BINARY synthetic funds partitioned and blocks transfer of the synthetic subset to MAIN', async () => {
+  it('credits one Options balance and transfers from it with durable replay', async () => {
     await gateway.applyAdminFinancialCorrection({
       userId: 'user-1', asset: 'USDT', scope: 'BINARY', amount: '3',
-      direction: 'CREDIT', idempotencyKey: 'binary-synthetic-credit-001',
-      reason: 'fund isolated research', adminId: 'admin-1',
+      direction: 'CREDIT', idempotencyKey: 'binary-unified-credit-001',
+      reason: 'fund test Options', adminId: 'admin-1',
     });
     const binary = await gateway.getAccountForUser('user-1', 'USDT', 'BINARY');
     await expect(gateway.getBalance(binary.id)).resolves.toEqual({
-      available: '5', locked: '0', standardAvailable: '2', standardLocked: '0',
-      syntheticAvailable: '3', syntheticLocked: '0',
+      available: '5', locked: '0', standardAvailable: '5', standardLocked: '0',
+      syntheticAvailable: '0', syntheticLocked: '0',
     });
-    const credit = await bridge.select<{ metadata: string }>(
-      'SELECT metadata FROM LedgerPosting WHERE idempotencyKey=?', ['admin-correction:binary-synthetic-credit-001'],
+    const posting = await bridge.select<{ metadata: string }>(
+      'SELECT metadata FROM LedgerPosting WHERE idempotencyKey=?', ['admin-correction:binary-unified-credit-001'],
     );
-    expect(JSON.parse(credit.results[0].metadata)).toMatchObject({
-      scope: 'BINARY', fundingProvenance: 'SYNTHETIC', syntheticAvailableDelta: '3',
+    expect(JSON.parse(posting.results[0].metadata)).toMatchObject({
+      scope: 'BINARY', fundingProvenance: 'STANDARD', syntheticAvailableDelta: '0',
     });
-
-    await expect(operations.transferBetweenAccounts('user-1', {
-      sourceScope: 'BINARY', destinationScope: 'MAIN', asset: 'USDT', amount: '2.01',
-      idempotencyKey: 'binary-synthetic-transfer-rejected',
-    })).rejects.toThrow('Synthetic research funds cannot be transferred');
-    await operations.transferBetweenAccounts('user-1', {
-      sourceScope: 'BINARY', destinationScope: 'MAIN', asset: 'USDT', amount: '2',
-      idempotencyKey: 'binary-standard-transfer-allowed',
-    });
+    const request = {
+      sourceScope: 'BINARY' as const, destinationScope: 'MAIN' as const,
+      asset: 'USDT', amount: '2.01', idempotencyKey: 'binary-unified-transfer-001',
+    };
+    await operations.transferBetweenAccounts('user-1', request);
+    await operations.transferBetweenAccounts('user-1', request);
     await expect(gateway.getBalance(binary.id)).resolves.toEqual({
-      available: '3', locked: '0', standardAvailable: '0', standardLocked: '0',
-      syntheticAvailable: '3', syntheticLocked: '0',
+      available: '2.99', locked: '0', standardAvailable: '2.99', standardLocked: '0',
+      syntheticAvailable: '0', syntheticLocked: '0',
     });
-    await expect(operations.transferBetweenAccounts('user-1', {
-      sourceScope: 'BINARY', destinationScope: 'MAIN', asset: 'USDT', amount: '0.01',
-      idempotencyKey: 'binary-all-synthetic-transfer-rejected',
-    })).rejects.toThrow('Synthetic research funds cannot be transferred');
+  });
+
+  it('consumes legacy synthetic-marked amounts without blocking the single Options balance', async () => {
+    await gateway.applyAdminFinancialCorrection({
+      userId: 'user-1', asset: 'USDT', scope: 'BINARY', amount: '3',
+      direction: 'CREDIT', idempotencyKey: 'binary-legacy-setup',
+      reason: 'legacy fixture', adminId: 'admin-1',
+    });
+    // Deliberately seed an old-style marker only in this isolated test SQLite.
+    await bridge.batch([{ sql: 'UPDATE "LedgerAccount" SET "syntheticAvailable"=? WHERE "id"=?', params: ['3', 'binary-1'] }]);
+    const binary = await gateway.getAccountForUser('user-1', 'USDT', 'BINARY');
+    await operations.transferBetweenAccounts('user-1', {
+      sourceScope: 'BINARY', destinationScope: 'MAIN', asset: 'USDT',
+      amount: '2.01', idempotencyKey: 'binary-legacy-exit-1',
+    });
+    await expect(gateway.getBalance(binary.id)).resolves.toMatchObject({
+      available: '2.99', standardAvailable: '0', syntheticAvailable: '2.99',
+    });
+    await operations.transferBetweenAccounts('user-1', {
+      sourceScope: 'BINARY', destinationScope: 'MAIN', asset: 'USDT',
+      amount: '2.99', idempotencyKey: 'binary-legacy-exit-2',
+    });
+    await expect(gateway.getBalance(binary.id)).resolves.toMatchObject({
+      available: '0', standardAvailable: '0', syntheticAvailable: '0',
+    });
   });
 
   it('debits standard BINARY funds first, then synthetic funds, preserving provenance on replay', async () => {
@@ -186,6 +204,7 @@ describe('financial operations on local SQLite', () => {
       direction: 'CREDIT', idempotencyKey: 'binary-debit-partition-credit-001',
       reason: 'fund isolated research', adminId: 'admin-1',
     });
+    await bridge.batch([{ sql: 'UPDATE "LedgerAccount" SET "syntheticAvailable"=? WHERE "id"=?', params: ['3', 'binary-1'] }]);
     const standardDebit = {
       userId: 'user-1', asset: 'USDT', scope: 'BINARY' as const, amount: '1',
       direction: 'DEBIT' as const, idempotencyKey: 'binary-debit-partition-standard-001',
@@ -1092,7 +1111,7 @@ describe('financial operations on local SQLite', () => {
     expect(lossOutbox.results[0].count).toBe(2);
   });
 
-  it('settles a mixed-funded Binary position naturally while conserving synthetic and standard partitions', async () => {
+  it('settles a new unified Options position while conserving historical markers and exact payouts', async () => {
     await seedReviewedBinaryConfiguration();
     await seedBinaryExpirySnapshot('expiry-mixed-natural', '402', '60001');
     const positionKey = 'binary-mixed-natural-settlement-001';
@@ -1101,6 +1120,7 @@ describe('financial operations on local SQLite', () => {
       direction: 'CREDIT', idempotencyKey: 'binary-mixed-synthetic-credit-001',
       reason: 'fund isolated research', adminId: 'admin-1',
     });
+    await bridge.batch([{ sql: 'UPDATE "LedgerAccount" SET "syntheticAvailable"=? WHERE "id"=?', params: ['3', 'binary-1'] }]);
     const opened = await gateway.openBinaryPosition({
       userId: 'user-1', pair: 'BTCUSDT', asset: 'USDT', side: 'CALL', stake: '4',
       durationSeconds: 60, expiresAt: '2020-01-01T00:01:00.000Z', entryPrice: '60000',
@@ -1109,11 +1129,11 @@ describe('financial operations on local SQLite', () => {
       entrySequence: '401', quoteFreshnessMs: 10, configurationVersion: 1,
       researchDefault: 'NORMAL', idempotencyKey: positionKey, correlationId: positionKey,
     });
-    expect(opened).toMatchObject({ fundingProvenance: 'MIXED', syntheticStake: '3' });
+    expect(opened).toMatchObject({ fundingProvenance: 'STANDARD', syntheticStake: '0' });
     await expect(bridge.select<{ available: string; locked: string; syntheticAvailable: string; syntheticLocked: string }>(
       'SELECT "available","locked","syntheticAvailable","syntheticLocked" FROM "LedgerAccount" WHERE "id"=?',
       ['binary-1'],
-    )).resolves.toMatchObject({ results: [{ available: '1', locked: '4', syntheticAvailable: '0', syntheticLocked: '3' }] });
+    )).resolves.toMatchObject({ results: [{ available: '1', locked: '4', syntheticAvailable: '1', syntheticLocked: '0' }] });
 
     const settlement = {
       positionId: String(opened.id), userId: 'user-1', asset: 'USDT', stake: '4', payout: '7.4',
@@ -1123,7 +1143,7 @@ describe('financial operations on local SQLite', () => {
       realizedProfit: '3.4', idempotencyKey: positionKey, correlationId: positionKey,
     };
     await expect(gateway.settleBinaryPositionAtomic(settlement)).resolves.toMatchObject({
-      state: 'WIN', fundingProvenance: 'MIXED', syntheticStake: '3',
+      state: 'WIN', fundingProvenance: 'STANDARD', syntheticStake: '0',
     });
     await expect(gateway.settleBinaryPositionAtomic(settlement)).resolves.toMatchObject({
       state: 'WIN', replayed: true,
@@ -1131,10 +1151,10 @@ describe('financial operations on local SQLite', () => {
     await expect(bridge.select<{ available: string; locked: string; syntheticAvailable: string; syntheticLocked: string }>(
       'SELECT "available","locked","syntheticAvailable","syntheticLocked" FROM "LedgerAccount" WHERE "id"=?',
       ['binary-1'],
-    )).resolves.toMatchObject({ results: [{ available: '8.4', locked: '0', syntheticAvailable: '5.55', syntheticLocked: '0' }] });
+    )).resolves.toMatchObject({ results: [{ available: '8.4', locked: '0', syntheticAvailable: '1', syntheticLocked: '0' }] });
     const terminal = await gateway.getBinaryPosition(String(opened.id));
     expect(terminal).toMatchObject({
-      state: 'WIN', fundingProvenance: 'MIXED', syntheticStake: '3',
+      state: 'WIN', fundingProvenance: 'STANDARD', syntheticStake: '0',
       expiryProvider: 'binance', expirySource: 'rest',
     });
     const settlementEvent = await bridge.select<{ payload: string }>(
@@ -1142,7 +1162,108 @@ describe('financial operations on local SQLite', () => {
       [String(opened.id), 'BINARY_POSITION_SETTLED'],
     );
     expect(JSON.parse(settlementEvent.results[0].payload)).toMatchObject({
-      state: 'WIN', fundingProvenance: 'MIXED', syntheticStake: '3', syntheticPayout: '5.55',
+      state: 'WIN', fundingProvenance: 'STANDARD', syntheticStake: '0', syntheticPayout: '0',
+    });
+  });
+
+  it('standard-funded Options outcome uses recorded WIN control once without synthetic eligibility', async () => {
+    await seedReviewedBinaryConfiguration();
+    await seedBinaryExpirySnapshot('simulation-test-quote', '403', '60001');
+    const idempotencyKey = 'binary-standard-research-win-001';
+    const opened = await gateway.openBinaryPosition({
+      userId: 'user-1', pair: 'BTCUSDT', asset: 'USDT', side: 'CALL', stake: '0.25',
+      durationSeconds: 60, expiresAt: '2020-01-01T00:01:00.000Z', entryPrice: '60000',
+      entryQuoteId: 'entry-standard-research', entryProvider: 'binance', entrySource: 'rest',
+      entryObservedAt: '2020-01-01T00:00:00.000Z', entryReceivedAt: '2020-01-01T00:00:00.010Z',
+      entrySequence: '401', quoteFreshnessMs: 10, configurationVersion: 1,
+      researchDefault: 'WIN', idempotencyKey, correlationId: idempotencyKey,
+    });
+    expect(opened).toMatchObject({ fundingProvenance: 'STANDARD', syntheticStake: '0', researchDefault: 'WIN' });
+    const command = {
+      positionId: String(opened.id), userId: 'user-1', asset: 'USDT', stake: '0.25',
+      payout: '0.4625', state: 'WIN' as const, expiryPrice: '60001',
+      expiryQuoteId: null, expiryProvider: 'nexi-sandbox-simulation',
+      expirySource: 'sandbox:position-' + String(opened.id) + '-v0:forced_win',
+      expiryObservedAt: '2020-01-01T00:01:00.000Z',
+      expiryReceivedAt: '2020-01-01T00:01:00.010Z',
+      expirySequence: '401', realizedProfit: '0.2125',
+      idempotencyKey, correlationId: idempotencyKey, expectedResearchControlVersion: 0,
+    };
+    const settled = await gateway.settleBinaryPositionAtomic(command);
+    expect(settled).toMatchObject({ state: 'WIN', fundingProvenance: 'STANDARD', syntheticStake: '0' });
+    await expect(gateway.settleBinaryPositionAtomic(command)).resolves.toMatchObject({
+      state: 'WIN', replayed: true,
+    });
+    await expect(bridge.select<{ available: string; locked: string }>(
+      'SELECT "available","locked" FROM "LedgerAccount" WHERE "id"=?', ['binary-1'],
+    )).resolves.toMatchObject({ results: [{ available: '2.2125', locked: '0' }] });
+    const postings = await bridge.select<{ kind: string; referenceType: string }>(
+      'SELECT "kind","referenceType" FROM "LedgerPosting" WHERE "referenceId"=? OR "idempotencyKey"=?',
+      [String(opened.id), idempotencyKey],
+    );
+    expect(postings.results).toHaveLength(3);
+    const events = await bridge.select<{ payload: string }>(
+      'SELECT "payload" FROM "EventOutbox" WHERE "aggregateId"=? AND "eventType"=?',
+      [String(opened.id), 'BINARY_POSITION_SETTLED'],
+    );
+    expect(events.results).toHaveLength(1);
+    expect(JSON.parse(events.results[0].payload)).toMatchObject({
+      state: 'WIN', fundingProvenance: 'STANDARD', syntheticStake: '0',
+      syntheticPayout: '0', simulatedOutcome: true, simulationMode: 'forced_win',
+    });
+  });
+
+  it('standard-funded Options LOSS respects persisted account setting and rejects mismatched modes', async () => {
+    await seedReviewedBinaryConfiguration();
+    await seedBinaryExpirySnapshot('simulation-loss-quote', '504', '59999');
+    const idempotencyKey = 'binary-standard-research-loss-001';
+    const opened = await gateway.openBinaryPosition({
+      userId: 'user-1', pair: 'BTCUSDT', asset: 'USDT', side: 'CALL', stake: '0.5',
+      durationSeconds: 60, expiresAt: '2020-01-01T00:01:00.000Z', entryPrice: '60000',
+      entryQuoteId: 'entry-standard-loss', entryProvider: 'binance', entrySource: 'rest',
+      entryObservedAt: '2020-01-01T00:00:00.000Z', entryReceivedAt: '2020-01-01T00:00:00.010Z',
+      entrySequence: '502', quoteFreshnessMs: 10, configurationVersion: 1,
+      researchDefault: 'LOSS', idempotencyKey, correlationId: idempotencyKey,
+    });
+    expect(opened).toMatchObject({ fundingProvenance: 'STANDARD', syntheticStake: '0', researchDefault: 'LOSS' });
+    const command = {
+      positionId: String(opened.id), userId: 'user-1', asset: 'USDT',
+      stake: '0.5', payout: '0', state: 'LOSS' as const,
+      expiryPrice: '59999', expiryQuoteId: null, expiryProvider: 'nexi-sandbox-simulation',
+      expirySource: 'sandbox:position-' + String(opened.id) + '-v0:forced_loss',
+      expiryObservedAt: '2020-01-01T00:01:00.000Z',
+      expiryReceivedAt: '2020-01-01T00:01:00.010Z',
+      expirySequence: '502', realizedProfit: '-0.5',
+      idempotencyKey, correlationId: idempotencyKey, expectedResearchControlVersion: 0,
+    };
+    await expect(gateway.settleBinaryPositionAtomic({
+      ...command, expirySource: 'sandbox:position-' + String(opened.id) + '-v0:forced_win',
+    })).rejects.toThrow();
+    await expect(bridge.select<{ available: string; locked: string }>(
+      'SELECT "available","locked" FROM "LedgerAccount" WHERE "id"=?', ['binary-1'],
+    )).resolves.toMatchObject({ results: [{ available: '1.5', locked: '0.5' }] });
+    await expect(gateway.settleBinaryPositionAtomic(command)).resolves.toMatchObject({
+      state: 'LOSS', fundingProvenance: 'STANDARD', syntheticStake: '0',
+    });
+    await expect(gateway.settleBinaryPositionAtomic(command)).resolves.toMatchObject({
+      state: 'LOSS', replayed: true,
+    });
+    await expect(bridge.select<{ available: string; locked: string }>(
+      'SELECT "available","locked" FROM "LedgerAccount" WHERE "id"=?', ['binary-1'],
+    )).resolves.toMatchObject({ results: [{ available: '1.5', locked: '0' }] });
+    const records = await bridge.select<{ referenceType: string }>(
+      'SELECT "referenceType" FROM "LedgerPosting" WHERE "referenceId"=? OR "idempotencyKey"=?',
+      [String(opened.id), idempotencyKey],
+    );
+    expect(records.results).toHaveLength(2);
+    const events = await bridge.select<{ payload: string }>(
+      'SELECT "payload" FROM "EventOutbox" WHERE "aggregateId"=? AND "eventType"=?',
+      [String(opened.id), 'BINARY_POSITION_SETTLED'],
+    );
+    expect(events.results).toHaveLength(1);
+    expect(JSON.parse(events.results[0].payload)).toMatchObject({
+      state: 'LOSS', fundingProvenance: 'STANDARD', syntheticStake: '0',
+      syntheticPayout: '0', simulatedOutcome: true, simulationMode: 'forced_loss',
     });
   });
 

@@ -705,7 +705,7 @@ test("Trading Binary opens on positions and separates the two control contexts",
   assert.match(source, /validateSearch: binarySearchSchema/);
   assert.match(source, /data-testid="binary-position-inspector"/);
   assert.match(source, /if \(position\.status !== "open"\)/);
-  assert.match(source, /if \(position\.fundingProvenance !== "SYNTHETIC"\)/);
+  assert.doesNotMatch(source, /if \(position\.fundingProvenance !== "SYNTHETIC"\)/);
   assert.match(clients, /aria-label="Binary account default"/);
 });
 

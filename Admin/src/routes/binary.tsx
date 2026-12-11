@@ -964,7 +964,7 @@ function PositionActionDialogs({
           open
           onOpenChange={onCloseResearch}
           title="Save Binary trade setting"
-          description="Available only for an open position with synthetic-funds provenance. The setting is version-checked before settlement."
+          description="Available on any open Options position before expiry, regardless of funding origin. The choice is version-checked and audited."
           target={
             <span className="mono">
               {pendingResearch.id} · {pendingResearch.pair}
@@ -1097,21 +1097,11 @@ function PositionFacts({ position }: { position: BinaryPosition }) {
       />
       <PositionFact label="Duration" value={`${position.duration}s`} />
       <PositionFact label="Stake" value={position.stake} />
-      <PositionFact label="Funding provenance" value={fundingProvenanceLabel(position.fundingProvenance)} />
-      {position.fundingProvenance === "MIXED" ? (
-        <PositionFact label="Synthetic stake" value={position.syntheticStake ?? "Unavailable"} />
-      ) : null}
       <PositionFact label="Open price" value={position.openPrice} />
       <PositionFact label="Expires" value={formatPositionExpiry(position.expiresAt)} />
       <PositionFact label="Payout" value={position.payout ?? "—"} />
     </dl>
   );
-}
-
-function fundingProvenanceLabel(provenance: BinaryPosition["fundingProvenance"]): string {
-  if (provenance === "SYNTHETIC") return "Synthetic funds";
-  if (provenance === "MIXED") return "Mixed standard and synthetic funds";
-  return "Standard funds";
 }
 
 function PositionFact({ label, value }: { label: string; value: string }) {
@@ -1141,12 +1131,11 @@ function PositionResearchControl({
       <ResearchControlNotice message="This position is no longer open, so its research setting cannot be changed." />
     );
   }
-  if (position.fundingProvenance !== "SYNTHETIC") {
-    const message =
-      position.fundingProvenance === "MIXED"
-        ? "This position includes standard financial funds. Simulated outcomes are available only when the full stake is synthetic."
-        : "This position uses standard financial funds. Simulated outcomes are available only for positions opened from operator-designated synthetic BINARY funds.";
-    return <ResearchControlNotice message={message} />;
+  // The Backend also checks the expiry inside its guarded versioned mutation.
+  // Do not present an expired position as eligible even when settlement is delayed.
+  const expiryMs = Date.parse(position.expiresAt);
+  if (!Number.isFinite(expiryMs) || expiryMs <= Date.now()) {
+    return <ResearchControlNotice message="This position has expired. Its outcome setting can no longer be changed." />;
   }
   return (
     <PositionResearchEditor

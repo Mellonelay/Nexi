@@ -6799,11 +6799,11 @@ export class D1FinancialCommandGateway {
     const ordinaryAvailable = currentAvailable.minus(currentSynthetic);
     if (ordinaryAvailable.isNegative())
       throw new ConflictException("Synthetic Ledger balance exceeds available balance");
-    const syntheticDelta = command.scope !== "BINARY"
+    // New credits use one ordinary Options account; only preexisting legacy
+    // markers are consumed for old-position bookkeeping and replay.
+    const syntheticDelta = command.scope !== "BINARY" || command.direction === "CREDIT"
       ? new Prisma.Decimal(0)
-      : command.direction === "CREDIT"
-        ? amount
-        : Prisma.Decimal.max(new Prisma.Decimal(0), amount.minus(ordinaryAvailable)).negated();
+      : Prisma.Decimal.max(new Prisma.Decimal(0), amount.minus(ordinaryAvailable)).negated();
     const standardDelta = command.direction === "CREDIT"
       ? amount.minus(syntheticDelta.abs())
       : amount.minus(syntheticDelta.abs()).negated();
@@ -6995,17 +6995,19 @@ export class D1FinancialCommandGateway {
     const locked = this.nonNegativeDecimal(current.locked);
     const syntheticAvailable = this.nonNegativeDecimal(current.syntheticAvailable);
     const syntheticLocked = this.nonNegativeDecimal(current.syntheticLocked);
-    const ordinaryAvailable = available.minus(syntheticAvailable);
-    if (ordinaryAvailable.isNegative()) throw new ConflictException("Synthetic Ledger balance exceeds available balance");
-    const syntheticStake = syntheticAvailable.lt(stake) ? syntheticAvailable : stake;
-    const standardStake = stake.minus(syntheticStake);
-    if (ordinaryAvailable.lt(standardStake))
+    // One Options balance is spendable for new positions. Retain old marker
+    // fields only for already-reserved historical positions and compatibility.
+    // Never create a new synthetic stake or funding-origin eligibility rule.
+    if (syntheticAvailable.gt(available) || syntheticLocked.gt(locked))
+      throw new ConflictException("Historical Options accounting exceeds aggregate balance");
+    if (available.lt(stake))
       throw new BadRequestException("Insufficient available funds");
-    const fundingProvenance = syntheticStake.isZero()
-      ? "STANDARD"
-      : standardStake.isZero() ? "SYNTHETIC" : "MIXED";
-    const nextSyntheticAvailable = syntheticAvailable.minus(syntheticStake);
-    const nextSyntheticLocked = syntheticLocked.plus(syntheticStake);
+    const syntheticStake = new Prisma.Decimal(0);
+    const fundingProvenance = "STANDARD";
+    // When old available markers exceed the remaining balance, retire only
+    // the excess marker inside the same idempotent stake-reserve transaction.
+    const nextSyntheticAvailable = Prisma.Decimal.min(syntheticAvailable, available.minus(stake));
+    const nextSyntheticLocked = syntheticLocked;
     const idemId = randomUUID();
     const postingId = randomUUID();
     const positionId = randomUUID();
@@ -9534,13 +9536,18 @@ export class D1FinancialCommandGateway {
     const simulationMode = simulatedOutcome
       ? String(command.expirySource ?? "").split(":").at(-1) ?? ""
       : null;
+    // The persisted, versioned operator decision authorizes test outcomes.
+    // Historical accounting provenance does not determine eligibility.
     if (simulatedOutcome && (
-      fundingProvenance !== "SYNTHETIC" ||
-      !syntheticStake.eq(stake) ||
-      !simulationMode
+      !simulationMode ||
+      String(existing.researchOverride ?? existing.researchDefault ?? "NORMAL") !== command.state ||
+      !String(command.expirySource ?? "").startsWith(
+        `sandbox:position-${command.positionId}-v${expectedResearchControlVersion}:`
+      ) ||
+      simulationMode !== (command.state === "WIN" ? "forced_win" : "forced_loss")
     )) {
       throw new ConflictException(
-        "Simulated Binary outcomes require a fully synthetic research position",
+        "Simulated Binary outcome differs from its persisted, audited control",
       );
     }
     const settlementProvenance = {
@@ -11796,11 +11803,16 @@ export class D1FinancialCommandGateway {
     const debitAvailable = this.nonNegativeDecimal(debit.available);
     if (debitAvailable.lt(amount))
       throw new BadRequestException("Insufficient available funds");
-    if (debit.scope === "BINARY" && debit.scope !== credit.scope) {
-      const syntheticAvailable = this.nonNegativeDecimal(debit.syntheticAvailable);
-      if (debitAvailable.minus(syntheticAvailable).lt(amount))
-        throw new BadRequestException("Synthetic research funds cannot be transferred to another account scope");
-    }
+    // All available Options amounts are transferable. Consume legacy internal
+    // markers only as needed to maintain historical subset <= aggregate.
+    const legacyAvailable = debit.scope === "BINARY"
+      ? this.nonNegativeDecimal(debit.syntheticAvailable)
+      : new Prisma.Decimal(0);
+    const ordinaryAvailable = debitAvailable.minus(legacyAvailable);
+    if (ordinaryAvailable.isNegative())
+      throw new ConflictException("Historical Options funding metadata exceeds available balance");
+    const consumedLegacy = Prisma.Decimal.max(new Prisma.Decimal(0), amount.minus(ordinaryAvailable));
+    const debitNextLegacyAvailable = legacyAvailable.minus(consumedLegacy).toString();
     const debitNextAvailable = debitAvailable.minus(amount).toString();
     const creditNextAvailable = this.nonNegativeDecimal(credit.available)
       .plus(amount)
@@ -11842,12 +11854,13 @@ export class D1FinancialCommandGateway {
       },
       {
         sql: `UPDATE "LedgerAccount"
-          SET "available" = ?, "updatedAt" = CURRENT_TIMESTAMP
+          SET "available" = ?, "syntheticAvailable" = ?, "updatedAt" = CURRENT_TIMESTAMP
           WHERE "id" = ? AND "asset" = ? AND "status" = 'ACTIVE'
             AND "available" = ? AND "locked" = ? AND "syntheticAvailable" = ? AND "syntheticLocked" = ?
             AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id" = ? AND "idempotencyKey" = ? AND "debitPostingId" IS NULL)`,
         params: [
           debitNextAvailable,
+          debitNextLegacyAvailable,
           debit.id,
           asset,
           debit.available,

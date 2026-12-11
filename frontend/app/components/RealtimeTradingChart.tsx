@@ -13,7 +13,7 @@ export default function RealtimeTradingChart({
   showIndicatorControls,
 }: {
   symbol: string;
-  type: "binary" | "spot";
+  type: "binary" | "spot" | "asset";
   interval?: string;
   marketStatus?: MarketDataStatus;
   showIndicatorControls?: boolean;

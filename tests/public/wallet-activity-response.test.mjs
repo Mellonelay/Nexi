@@ -69,13 +69,14 @@ test('Binary settlement Activity preserves explicit synthetic and simulation pro
   assert.equal(result[0].simulationMode, 'forced_win');
 });
 
-test('malformed or non-synthetic simulation metadata is not represented as simulated', () => {
+test('malformed metadata is ignored while recorded research outcomes do not depend on funding origin', () => {
   const rows = readActivities({ activities: [
     { id: 'malformed', type: 'BINARY_SETTLEMENT', details: '{' },
-    { id: 'forged', type: 'BINARY_SETTLEMENT', details: JSON.stringify({ fundingProvenance: 'STANDARD', simulatedOutcome: true }) },
+    { id: 'standard-research', type: 'BINARY_SETTLEMENT', details: JSON.stringify({ fundingProvenance: 'STANDARD', simulatedOutcome: true, simulationMode: 'forced_win' }) },
   ] });
   assert.equal(rows[0].simulatedOutcome, undefined);
-  assert.equal(rows[1].simulatedOutcome, undefined);
+  assert.equal(rows[1].simulatedOutcome, true);
+  assert.equal(rows[1].simulationMode, 'forced_win');
   assert.equal(rows[1].fundingProvenance, 'STANDARD');
 });
 

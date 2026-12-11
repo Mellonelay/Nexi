@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { BarChart3, Coins, Home, LineChart, Wallet } from "lucide-react";
 import { useLocale } from "../state/LocaleProvider";
+import type { LocaleCode } from "../state/locale";
 import { usePublicNavigation } from "../state/public-navigation";
 import { hasAuthSession } from "../lib/auth-session";
 
@@ -25,6 +26,15 @@ const navItems = [
   { key: "wallet", label: "Wallet", href: "/dashboard/wallet", icon: Wallet },
   { key: "earn", label: "Earn", href: "/dashboard/mining", icon: Coins },
 ];
+// Compact visible labels preserve complete localized accessible names.
+const compactNavLabels: Record<LocaleCode, Record<"dashboard" | "spot" | "options" | "wallet" | "earn", string>> = {
+  en: { dashboard: "Home", spot: "Spot", options: "Options", wallet: "Wallet", earn: "Earn" },
+  "zh-CN": { dashboard: "首页", spot: "现货", options: "期权", wallet: "钱包", earn: "赚取" },
+  ko: { dashboard: "홈", spot: "현물", options: "옵션", wallet: "지갑", earn: "수익" },
+  ru: { dashboard: "Дом", spot: "Спот", options: "Опц.", wallet: "Кош.", earn: "Доход" },
+  es: { dashboard: "Inicio", spot: "Spot", options: "Opc.", wallet: "Billetera", earn: "Ganar" },
+  ms: { dashboard: "Utama", spot: "Spot", options: "Opsyen", wallet: "Dompet", earn: "Hasil" },
+};
 const navTargets = navItems.map((item) => item.href);
 
 export default function BottomNav() {
@@ -51,7 +61,7 @@ export default function BottomNav() {
     };
   }, []);
   const authenticated = hasAuthSession();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const configuredTargets = usePublicNavigation("bottom", navTargets);
   const configuredItems = configuredTargets.flatMap((target) =>
     navItems.filter((item) => item.href === target.target).map((item) => ({ ...item, ...target })),
@@ -80,7 +90,7 @@ export default function BottomNav() {
               href={item.href}
               aria-disabled={disabled || undefined}
               aria-current={active ? "page" : undefined}
-              aria-label={disabled ? `${item.label ?? t(item.key as Parameters<typeof t>[0])} — ${item.unavailableMessage}` : item.key === "spot" ? item.label : undefined}
+              aria-label={disabled ? `${item.label ?? t(item.key as Parameters<typeof t>[0])} — ${item.unavailableMessage}` : item.label ?? t(item.key as Parameters<typeof t>[0])}
               title={disabled ? item.unavailableMessage : undefined}
               onClick={(event) => {
                 if (disabled) event.preventDefault();
@@ -98,10 +108,8 @@ export default function BottomNav() {
                 strokeWidth={1.7}
                 aria-hidden="true"
               />
-              <span className="relative max-w-full break-words text-center">
-                {item.key === "spot"
-                  ? <><span className="sm:hidden">Spot</span><span className="hidden sm:inline">{item.label}</span></>
-                  : t(item.key as Parameters<typeof t>[0])}
+              <span className="relative max-w-full whitespace-nowrap text-center leading-[14px]">
+                {compactNavLabels[locale][item.key as keyof typeof compactNavLabels.en]}
               </span>
             </Link>
           );

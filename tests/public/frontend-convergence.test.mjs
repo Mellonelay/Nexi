@@ -119,7 +119,7 @@ test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive
     'scrollToPosition(rightOffset, false)',
     'setVisibleRange(visibleRange)',
     'fittedKeyRef.current !== key',
-    'fitContent()',
+    'setVisibleLogicalRange(',
     'const INDICATORS: IndicatorKey[] = ["MA", "EMA", "BOLL", "RSI", "MACD", "VOL"]',
   ]) assert.ok(chart.includes(invariant), 'chart contract retains ' + invariant);
   const realtime = read('components/RealtimeTradingChart.tsx');
@@ -434,5 +434,5 @@ test('Wallet privacy masks all scopes and recovery opens an existing original-op
   assert.ok(wallet.includes('WalletRecoveryCard actions={pendingWalletRecoveries}'));
   const transfer = read('dashboard/wallet/components/TransferModal.tsx');
   assert.ok(transfer.includes('Amount hidden by privacy mode'));
-  assert.ok(wallet.includes('binaryStandardAvailableByAsset={binaryStandardAvailableByAsset} concealed={walletAmountsHidden}'));
+  assert.ok(wallet.includes('binaryAvailableByAsset={binaryAvailableByAsset} concealed={walletAmountsHidden}'));
 });

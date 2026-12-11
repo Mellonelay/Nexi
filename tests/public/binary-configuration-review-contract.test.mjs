@@ -73,11 +73,11 @@ test('Wallet Activity refreshes after Binary financial lifecycle events', () => 
   assert.match(wallet, /walletQueryKeys.activity\(userId\)/);
 });
 
-test('Wallet keeps Binary balance partitions internal while preserving aggregate values', () => {
+test('Wallet displays one complete Options balance while retaining historical provenance internally', () => {
   const wallet = readFileSync(new URL("../../frontend/app/dashboard/wallet/page.tsx", import.meta.url), 'utf8');
-  assert.match(wallet, /optionalSubset\(balances, 'syntheticAvailable'\)/);
-  assert.match(wallet, /const available = balances\.length \? sumDecimalStrings\(ordinaryAvailable\) : null/);
-  assert.doesNotMatch(wallet, /Available \(aggregate\)|Synthetic research:/);
+  assert.match(wallet, /const available = balances\.length \? sumDecimalStrings\(availableValues\) : null/);
+  assert.match(wallet, /const locked = balances\.length \? sumDecimalStrings\(lockedValues\) : null/);
+  assert.doesNotMatch(wallet, /standardBinaryBalance|Available \(aggregate\)|Synthetic research:/);
 });
 
 test('mixed funding provenance remains in source data and out of customer copy', () => {
