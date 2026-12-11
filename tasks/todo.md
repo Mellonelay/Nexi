@@ -16,7 +16,7 @@ Use the [current release state](../NEXI_CURRENT_STATE.md), [verification order](
 - [x] Recover exact original Deferred Fix Review, final supplied Stitch HTML and Revision 2; verify hashes, reconcile 16 RG / 19 AC / 19 EV / 6 RQ / 13 authority records and compare static design to approved geometry. Preserve original evidence without treating it as rendered proof.
 - [x] Owner approved accessible compact localized dock labels, adaptive primary-scroll Wallet holdings, Asset Intelligence and optional in-route expanded chart (11 Dec 2026); canonical DESIGN and acceptance authority updated.
 - [ ] AC-17 candidate rendered behavior, physical wallet/device geometry and accessibility proof remain open.
-- [ ] Resume owner-directed remaining feasible pre-fix acceptance using read-only browser behavior where permitted; reuse original natural financial receipts and record incomplete/blocked evidence in canonical register.
+- [ ] Continue remaining pre-fix acceptance: [11 Dec scoped read-only receipt](evidence/NEXI_PRE_FIX_READ_ONLY_UI_20261211.md) verified notification filter/Escape, drawer/Escape and calibrated Wallet Activity scroll; physical wallet, durable/lifecycle requirements and broader test matrix remain. Reuse original natural financial receipts; do not duplicate the 19-route survey or fabricate missing results.
 - [ ] Confirm implementation authorization after pre-fix acceptance/owner review for one coordinated source repair; candidate build/proof and release retain separate gates. Owner approval of four designs does not authorize financial mutations or deployment.
 
 ## Public frontend Stitch convergence source batch (working tree)

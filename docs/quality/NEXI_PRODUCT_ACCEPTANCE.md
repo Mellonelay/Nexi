@@ -175,6 +175,8 @@ Historical gaps/actions are the review's original record. Latest documentation-f
 
 **Next phase:** Reuse dated natural J09 WIN/LOSS, Admin Ongoing, financial receipts and navigation evidence; complete remaining feasible pre-fix authenticated checks without replaying transactions, moving money or signing wallets; mark inaccessible/unsafe cases BLOCKED or NOT_TESTED. After source/acceptance owner review, execute one coordinated repair batch only with applicable implementation authorization, followed by separately authorized candidate verification and release. No new acceptance results follow from these design approvals.
 
+**Latest scoped read-only continuation (11 Dec):** [Authenticated UI observations](../../tasks/evidence/NEXI_PRE_FIX_READ_ONLY_UI_20261211.md) on deployed Public build cf50a95 cover notification category filter/pressed state and Escape focus restoration, Wallet View activity primary scroll, navigation drawer Escape/focus and calibrated CSS 390x844 document width. The browser was a zoom-calibrated headed VM Chromium, *not* a physical wallet DApp browser; no monetary or persistent notification writes were initiated. No original checkpoint status has been promoted by these partial observations. Continue open acceptance using original evidence and exact source identity.
+
 ## Acceptance method and prerequisites
 
 Use the journey, checkpoint, overlay and evidence sections together. A result is authoritative only for its recorded release. Prior campaign reports are evidence, not instructions.
