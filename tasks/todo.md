@@ -14,9 +14,10 @@ Use the [current release state](../NEXI_CURRENT_STATE.md), [verification order](
 ## Documentation-first frontier — 2026-12-11
 - [x] Reconcile Revision 2 and exported conversation messages 30–60 against DESIGN, product/security authority, AGENTS, operator guide, Atlas and Product Acceptance. Retain exact source/receipt provenance and outstanding original-artifact comparison; no application repair.
 - [x] Recover exact original Deferred Fix Review, final supplied Stitch HTML and Revision 2; verify hashes, reconcile 16 RG / 19 AC / 19 EV / 6 RQ / 13 authority records and compare static design to approved geometry. Preserve original evidence without treating it as rendered proof.
-- [ ] Resolve approval-dependent compact locale labels, seven-row Wallet deviation, Asset Intelligence and optional expanded chart; AC-17 actual rendered candidate/physical-device proof remains open.
-- [ ] Resume authorized remaining feasible acceptance; reconcile existing evidence per canonical register, not a second results table.
-- [ ] Obtain separate authorization for one coordinated repair batch, then candidate proof and separate release authorization. No code changes, builds or deployment in documentation phase.
+- [x] Owner approved accessible compact localized dock labels, adaptive primary-scroll Wallet holdings, Asset Intelligence and optional in-route expanded chart (11 Dec 2026); canonical DESIGN and acceptance authority updated.
+- [ ] AC-17 candidate rendered behavior, physical wallet/device geometry and accessibility proof remain open.
+- [ ] Resume owner-directed remaining feasible pre-fix acceptance using read-only browser behavior where permitted; reuse original natural financial receipts and record incomplete/blocked evidence in canonical register.
+- [ ] Confirm implementation authorization after pre-fix acceptance/owner review for one coordinated source repair; candidate build/proof and release retain separate gates. Owner approval of four designs does not authorize financial mutations or deployment.
 
 ## Public frontend Stitch convergence source batch (working tree)
 

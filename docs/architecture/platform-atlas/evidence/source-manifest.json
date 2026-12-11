@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T01:34:21.815Z",
+  "generatedAt": "2026-12-11T01:50:30.188Z",
   "repository": {
-    "commit": "66dec551fda641603d496f7ba591274aa6392e97",
-    "dirtyPathCount": 11
+    "commit": "13c00dbdd16a87db64b788e4d379a4b67875eaea",
+    "dirtyPathCount": 7
   },
   "counts": {
     "publicTsxFiles": 66,
@@ -38,7 +38,7 @@
     "backend/src/jobs/local-async-runtime.service.ts": "5e10927d933b8cc53c5ea68b1116578d1166f00f021c89e92525c28948ad65b1",
     "backend/src/jobs/local-durable-job.schema.sql": "52a719dba55e811afb8ff8d74f8bd83eaa4b0a3a02fcde4bd6d6629eb23155b4",
     "backend/src/jobs/local-workflow.schema.sql": "b4f4bd5d32a48afe6e7ae83d5d0f0b4a0a5d19933c2eff3ce2780aadec618907",
-    "docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md": "ea942faf8b00ff5fbabb708ae3d1e53777d04bcb3c600fbfd3d78cf18b3d7038",
+    "docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md": "206e4c156e82a731b655d55c2213daa26dc5042835968ecc55baf9f63f358505",
     "docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md": "211ed8886fa01ffba5089b7499015ee918f6179f702aac8ca99fe499e3901421",
     "docs/architecture/platform-atlas/01-public-frontend.md": "94208efea980e3a3987e65d0dacfc77979e9ea767a32d20707410e99c29f928e",
     "docs/architecture/platform-atlas/02-backend-platform.md": "7a905064df48b61325e749216412db63f23e0a6cb1481423984e717f72a3d023",
@@ -62,7 +62,7 @@
     "docs/architecture/platform-atlas/source/sqlite-market-async.puml": "6a8fa526e357259b48a86fb81883061cf78a82d3b962f6fb9c61df8eef4edc4d",
     "docs/contracts/NEXI_API_OPERATION_MAP.md": "717e41f79d5423def0e075dfb45be6e94552e93ec7e99cb44513c81b6e952b63",
     "docs/contracts/openapi.json": "1a6ccdfff2ee6c3ac334b27ddd6f28eded4215b8d9aef1375612660a5a6b8913",
-    "frontend/DESIGN.md": "61bb0de9e625c044d206de2ef1d929b3725e9007d3ffdeb943a6006633a59d01",
+    "frontend/DESIGN.md": "8c2b12089e848ae3022c541fe2bec1cfdf8ceeda9958ed047a30b3c83121d10a",
     "frontend/app/components/AppHeader.tsx": "83b057ad31cee9290fe0ca6dbe4e400b669c88825b1df32f9b3dd8b3e44e9067",
     "frontend/app/components/BottomNav.tsx": "a064422a52af0a022296db952275c0c9bbdcdafc0b47610a26d38562d08b9fdb",
     "frontend/app/components/ModalSurface.tsx": "9146aa83561a690e8fc99f5081f9606fd560ac5b1762b2156b149912a24b1c8e",
