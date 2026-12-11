@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T01:08:58.440Z",
+  "generatedAt": "2026-12-11T01:34:21.815Z",
   "repository": {
-    "commit": "cf50a95083f915ad039fdc1a23ba56a7f0995adc",
-    "dirtyPathCount": 25
+    "commit": "66dec551fda641603d496f7ba591274aa6392e97",
+    "dirtyPathCount": 11
   },
   "counts": {
     "publicTsxFiles": 66,
@@ -62,7 +62,7 @@
     "docs/architecture/platform-atlas/source/sqlite-market-async.puml": "6a8fa526e357259b48a86fb81883061cf78a82d3b962f6fb9c61df8eef4edc4d",
     "docs/contracts/NEXI_API_OPERATION_MAP.md": "717e41f79d5423def0e075dfb45be6e94552e93ec7e99cb44513c81b6e952b63",
     "docs/contracts/openapi.json": "1a6ccdfff2ee6c3ac334b27ddd6f28eded4215b8d9aef1375612660a5a6b8913",
-    "frontend/DESIGN.md": "03c821eb63152bf33e2202fae2fc1feae97ba901c8225acb2e6e99361f1bda15",
+    "frontend/DESIGN.md": "61bb0de9e625c044d206de2ef1d929b3725e9007d3ffdeb943a6006633a59d01",
     "frontend/app/components/AppHeader.tsx": "83b057ad31cee9290fe0ca6dbe4e400b669c88825b1df32f9b3dd8b3e44e9067",
     "frontend/app/components/BottomNav.tsx": "a064422a52af0a022296db952275c0c9bbdcdafc0b47610a26d38562d08b9fdb",
     "frontend/app/components/ModalSurface.tsx": "9146aa83561a690e8fc99f5081f9606fd560ac5b1762b2156b149912a24b1c8e",

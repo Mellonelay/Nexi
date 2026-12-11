@@ -13,7 +13,8 @@ Use the [current release state](../NEXI_CURRENT_STATE.md), [verification order](
 
 ## Documentation-first frontier — 2026-12-11
 - [x] Reconcile Revision 2 and exported conversation messages 30–60 against DESIGN, product/security authority, AGENTS, operator guide, Atlas and Product Acceptance. Retain exact source/receipt provenance and outstanding original-artifact comparison; no application repair.
-- [ ] Resolve approval-dependent compact locale labels, seven-row Wallet deviation, Asset Intelligence and optional expanded chart; recover exact final Stitch HTML and original review-pack tables (16/13/19/6) before claiming literal artifact equivalence. See AC-17 and the existing acceptance register.
+- [x] Recover exact original Deferred Fix Review, final supplied Stitch HTML and Revision 2; verify hashes, reconcile 16 RG / 19 AC / 19 EV / 6 RQ / 13 authority records and compare static design to approved geometry. Preserve original evidence without treating it as rendered proof.
+- [ ] Resolve approval-dependent compact locale labels, seven-row Wallet deviation, Asset Intelligence and optional expanded chart; AC-17 actual rendered candidate/physical-device proof remains open.
 - [ ] Resume authorized remaining feasible acceptance; reconcile existing evidence per canonical register, not a second results table.
 - [ ] Obtain separate authorization for one coordinated repair batch, then candidate proof and separate release authorization. No code changes, builds or deployment in documentation phase.
 
