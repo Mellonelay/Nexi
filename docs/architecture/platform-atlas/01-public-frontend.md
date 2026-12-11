@@ -32,7 +32,7 @@ There are also four Next.js route.ts handler files; they are server route handle
 
 ## Component census: the unit matters
 
-The frontend/app tree contains 64 TSX files and 124 named uppercase function/const declarations whose AST bodies contain JSX. The latter includes pages, loading/error boundaries and helper declarations. It is not 124 unique mounted React components, nor does it count framework/package internals. Use imports, route composition, and the declaration source locations to understand ownership; do not present this as a product feature count.
+The frontend/app tree contains 66 TSX files and 129 named uppercase function/const declarations whose AST bodies contain JSX. The latter includes pages, loading/error boundaries and helper declarations. It is not 129 unique mounted React components, nor does it count framework/package internals. Use imports, route composition, and the declaration source locations to understand ownership; do not present this as a product feature count.
 
 ## Composition and state
 
@@ -42,7 +42,7 @@ The realtime market hook starts from REST snapshot state and consumes Socket.IO 
 
 | State | Owner | Recovery/authority |
 |---|---|---|
-| Route, form, selected pair/timeframe | Public route/component | Recreated from URL/defaults and user input |
+| Route, form, selected pair/timeframe | Public route/component | Route/URL and compatible principal/chain/instrument-scoped draft; restore only valid context, no automatic resubmission |
 | API query cache | TanStack Query | Refresh/invalidate from Backend; clear across principal changes |
 | Session and wallet identity | Public providers/hooks | Auth/session API establishes identity and scope |
 | Market chart | REST snapshot + bounded Socket.IO updates | Re-snapshot and re-anchor after reconnect |
@@ -65,3 +65,21 @@ The realtime market hook starts from REST snapshot state and consumes Socket.IO 
 - frontend/app/dashboard — Public route and feature ownership.
 - frontend/package.json — framework/client dependency declaration.
 - docs/contracts/openapi.json — API contract, with handler mapping in NEXI_API_OPERATION_MAP.md.
+
+## Shared shell, chart and financial presentation ownership
+
+Current source owners (Revision 2 targets are pending in [DESIGN](../../../frontend/DESIGN.md), not new implemented nodes):
+
+| Responsibility | Source |
+|---|---|
+| Viewport measurement and focus | frontend/app/components/RootClientRuntime.tsx |
+| Primary scroll and shared shell | frontend/app/dashboard/layout.tsx; frontend/app/components/AppHeader.tsx; BottomNav.tsx |
+| Overlay, symbol fit and history restoration | frontend/app/components/ModalSurface.tsx; SymbolSelector.tsx; SafeBackButton.tsx |
+| Chart instance, resize and actual series | frontend/app/components/TradingChart.tsx; RealtimeTradingChart.tsx |
+| Spot/Margin and Options presentation | frontend/app/dashboard/spot/SpotPageClient.tsx; frontend/app/dashboard/binary/BinaryPageClient.tsx; binary/components/OptionsLiveStatusTradingCard.tsx |
+| Wallet balance, activity and original recovery | frontend/app/dashboard/wallet/page.tsx; wallet/components/WalletRecoveryCard.tsx |
+| Asset market detail | frontend/app/dashboard/asset/[symbol]/page.tsx |
+| Notification and toast owners | frontend/app/components/NotificationsPanel.tsx; frontend/app/providers.tsx |
+| Shared primitives and generated tokens | frontend/app/components/PagePrimitives.tsx; frontend/app/styles/nexi-tokens.generated.css |
+
+The current renderer retains 500 candles, uses ResizeObserver and chart.remove, enables attributionLogo, and calls fitContent; the pending independent canvas/profile/initial-range contract belongs only in DESIGN. The current viewport runtime uses visualViewport and scale guard; candidate safe-area/keyboard refinements are not implemented. A single existing client cache owner maintains principal isolation. Financial state remains backend-derived. Candidate Asset Intelligence changes hierarchy, not data ownership. A graph edge or compatibility screenshot is not live behavior or acceptance.

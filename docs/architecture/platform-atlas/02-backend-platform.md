@@ -8,7 +8,7 @@ NestJS owns authentication, permission enforcement, product rules, command orche
 
 ## Responsibilities, not fake microservices
 
-The current AppModule imports 29 feature modules. The number represents explicit feature-module composition, not business capabilities, HTTP routes, or independent deployment units. The same source census finds 25 controller files, 46 service files, and seven gateway files; filename suffix counts are not endpoint or runtime-process counts. The system architecture's 30 reachable local module declarations counts transitive module reachability, a different census.
+The current AppModule imports 29 feature modules. The number represents explicit feature-module composition, not business capabilities, HTTP routes, or independent deployment units. The same source census finds 25 controller files, 47 service files, and seven gateway files; filename suffix counts are not endpoint or runtime-process counts. The system architecture's 30 reachable local module declarations counts transitive module reachability, a different census.
 
 | Responsibility | Example source owner | Architectural ownership |
 |---|---|---|

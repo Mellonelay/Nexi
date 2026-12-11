@@ -21,7 +21,7 @@ SQLite is NEXI’s local durable application and financial system of record. Pri
 
 The local adapter configures SQLite WAL, FULL synchronous mode, foreign-key enforcement and a busy timeout. Critical financial commands use SQLite transaction boundaries in the command gateway. A committed command is durable before its outbox intent is dispatched. The dispatcher hands work to BullMQ via Aiven Valkey; queues/workers are constructed inside the NestJS local runtime. EventInbox and local job/workflow records support dedupe/recovery on the paths that use them; consumers still need idempotent domain effects.
 
-For Binary expiry, the source scheduler finds due work under a distributed Valkey lease. BinaryService resolves a valid expiry quote and calls an atomic settlement command. If required market evidence is unavailable, the source retains retryable delayed state rather than inventing a price.
+For normal market-based Binary expiry, the source scheduler finds due work under a distributed Valkey lease. BinaryService resolves a valid expiry quote and calls an atomic settlement command. If required market evidence is unavailable, the source retains retryable delayed state rather than inventing a price.
 
 ## Schema scope and limits
 

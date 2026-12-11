@@ -54,6 +54,31 @@
         "docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md",
         "docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md"
       ]
+    },
+    {
+      "id": "public-presentation-owners",
+      "claim": "Existing Public source owners and pending design authority; hashes establish file identity, not implementation or acceptance of target behavior.",
+      "paths": [
+        "frontend/app/components/RootClientRuntime.tsx",
+        "frontend/app/dashboard/layout.tsx",
+        "frontend/app/components/AppHeader.tsx",
+        "frontend/app/components/BottomNav.tsx",
+        "frontend/app/components/ModalSurface.tsx",
+        "frontend/app/components/SymbolSelector.tsx",
+        "frontend/app/components/SafeBackButton.tsx",
+        "frontend/app/components/TradingChart.tsx",
+        "frontend/app/dashboard/spot/SpotPageClient.tsx",
+        "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+        "frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx",
+        "frontend/app/dashboard/wallet/page.tsx",
+        "frontend/app/dashboard/wallet/components/WalletRecoveryCard.tsx",
+        "frontend/app/dashboard/asset/[symbol]/page.tsx",
+        "frontend/app/components/NotificationsPanel.tsx",
+        "frontend/app/components/PagePrimitives.tsx",
+        "frontend/app/styles/nexi-tokens.generated.css",
+        "frontend/app/globals.css",
+        "frontend/DESIGN.md"
+      ]
     }
   ]
 }

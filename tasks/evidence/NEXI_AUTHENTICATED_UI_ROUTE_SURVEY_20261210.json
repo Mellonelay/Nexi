@@ -1,0 +1,335 @@
+[
+  {
+    "surface": "Public",
+    "path": "/dashboard",
+    "at": 1796921189.3425763,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=28_0 RootWebArea \"NEXI\" url=\"https://www.nexitrading.app/dashboard\"",
+    "headings": [
+      "uid=28_13 heading \"Quotes Hub\" level=\"1\""
+    ],
+    "errors": [],
+    "links": [
+      "uid=28_15 link \"Bitcoin icon BTC/USDT SPOT\" url=\"https://www.nexitrading.app/dashboard/asset/BTCUSDT\"",
+      "uid=28_33 link \"Dashboard\" url=\"https://www.nexitrading.app/dashboard\"",
+      "uid=28_35 link \"Spot/Margin\" url=\"https://www.nexitrading.app/dashboard/spot\"",
+      "uid=28_37 link \"Options\" url=\"https://www.nexitrading.app/dashboard/binary\"",
+      "uid=28_39 link \"Wallet\" url=\"https://www.nexitrading.app/dashboard/wallet\"",
+      "uid=28_41 link \"Earn\" url=\"https://www.nexitrading.app/dashboard/mining\""
+    ]
+  },
+  {
+    "surface": "Public",
+    "path": "/dashboard/spot",
+    "at": 1796921197.3085747,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=29_0 RootWebArea \"NEXI\" url=\"https://www.nexitrading.app/dashboard/spot\"",
+    "headings": [],
+    "errors": [],
+    "links": [
+      "uid=29_16 link \"Dashboard\" url=\"https://www.nexitrading.app/dashboard\"",
+      "uid=29_18 link \"Spot/Margin\" url=\"https://www.nexitrading.app/dashboard/spot\"",
+      "uid=29_20 link \"Options\" url=\"https://www.nexitrading.app/dashboard/binary\"",
+      "uid=29_22 link \"Wallet\" url=\"https://www.nexitrading.app/dashboard/wallet\"",
+      "uid=29_24 link \"Earn\" url=\"https://www.nexitrading.app/dashboard/mining\""
+    ]
+  },
+  {
+    "surface": "Public",
+    "path": "/dashboard/wallet",
+    "at": 1796921205.9778342,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=30_0 RootWebArea \"NEXI\" url=\"https://www.nexitrading.app/dashboard/wallet\"",
+    "headings": [
+      "uid=30_13 heading \"Wallet\" level=\"1\"",
+      "uid=30_16 heading \"WALLET BALANCE\" level=\"2\"",
+      "uid=30_25 heading \"Quick actions\" level=\"3\"",
+      "uid=30_38 heading \"All account assets\" level=\"2\"",
+      "uid=30_48 heading \"Wallet activity\" level=\"2\"",
+      "uid=30_77 heading \"Loading wallet activity\" level=\"3\""
+    ],
+    "errors": [
+      "uid=30_26 button \"Deposit unavailable\" disableable disabled",
+      "uid=30_27 button \"Withdraw unavailable\" disableable disabled",
+      "uid=30_28 button \"Transfer unavailable\" disableable disabled",
+      "uid=30_29 button \"Convert unavailable\" disableable disabled"
+    ],
+    "links": [
+      "uid=30_79 link \"Dashboard\" url=\"https://www.nexitrading.app/dashboard\"",
+      "uid=30_81 link \"Spot/Margin\" url=\"https://www.nexitrading.app/dashboard/spot\"",
+      "uid=30_83 link \"Options\" url=\"https://www.nexitrading.app/dashboard/binary\"",
+      "uid=30_85 link \"Wallet\" url=\"https://www.nexitrading.app/dashboard/wallet\"",
+      "uid=30_87 link \"Earn\" url=\"https://www.nexitrading.app/dashboard/mining\""
+    ]
+  },
+  {
+    "surface": "Public",
+    "path": "/dashboard/mining",
+    "at": 1796921214.8135283,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=31_0 RootWebArea \"NEXI\" url=\"https://www.nexitrading.app/dashboard/mining\"",
+    "headings": [
+      "uid=31_13 heading \"Mining\" level=\"1\"",
+      "uid=31_28 heading \"Available plans\" level=\"2\"",
+      "uid=31_32 heading \"Loading plans\" level=\"3\"",
+      "uid=31_33 heading \"Reward history\" level=\"2\"",
+      "uid=31_37 heading \"Loading reward history\" level=\"3\"",
+      "uid=31_38 heading \"My subscriptions\" level=\"2\"",
+      "uid=31_41 heading \"Loading positions\" level=\"3\"",
+      "uid=31_44 heading \"Select a product to review\" level=\"3\""
+    ],
+    "errors": [
+      "uid=31_18 \"Summary unavailable\"",
+      "uid=31_21 \"Summary unavailable\"",
+      "uid=31_24 \"Summary unavailable\""
+    ],
+    "links": [
+      "uid=31_47 link \"Dashboard\" url=\"https://www.nexitrading.app/dashboard\"",
+      "uid=31_49 link \"Spot/Margin\" url=\"https://www.nexitrading.app/dashboard/spot\"",
+      "uid=31_51 link \"Options\" url=\"https://www.nexitrading.app/dashboard/binary\"",
+      "uid=31_53 link \"Wallet\" url=\"https://www.nexitrading.app/dashboard/wallet\"",
+      "uid=31_55 link \"Earn\" url=\"https://www.nexitrading.app/dashboard/mining\""
+    ]
+  },
+  {
+    "surface": "Public",
+    "path": "/dashboard/binary",
+    "at": 1796921223.3099673,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=32_0 RootWebArea \"NEXI\" url=\"https://www.nexitrading.app/dashboard/binary\"",
+    "headings": [],
+    "errors": [],
+    "links": [
+      "uid=32_16 link \"Dashboard\" url=\"https://www.nexitrading.app/dashboard\"",
+      "uid=32_18 link \"Spot/Margin\" url=\"https://www.nexitrading.app/dashboard/spot\"",
+      "uid=32_20 link \"Options\" url=\"https://www.nexitrading.app/dashboard/binary\"",
+      "uid=32_22 link \"Wallet\" url=\"https://www.nexitrading.app/dashboard/wallet\"",
+      "uid=32_24 link \"Earn\" url=\"https://www.nexitrading.app/dashboard/mining\""
+    ]
+  },
+  {
+    "surface": "Admin",
+    "path": "/overview",
+    "at": 1796921236.0478942,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=33_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/overview\"",
+    "headings": [
+      "uid=33_37 heading \"Operations Overview\" level=\"1\"",
+      "uid=33_40 heading \"Operations queue\" level=\"2\"",
+      "uid=33_43 heading \"Selected item\" level=\"2\"",
+      "uid=33_45 heading \"Recent admin actions\" level=\"2\""
+    ],
+    "errors": [],
+    "links": [
+      "uid=33_6 link \"Overview\" url=\"https://admin.nexitrading.app/overview\"",
+      "uid=33_8 link \"Clients\" url=\"https://admin.nexitrading.app/users\"",
+      "uid=33_10 link \"Trading\" url=\"https://admin.nexitrading.app/binary\"",
+      "uid=33_12 link \"Wallet & Finance\" url=\"https://admin.nexitrading.app/networks\"",
+      "uid=33_14 link \"Markets\" url=\"https://admin.nexitrading.app/assets\"",
+      "uid=33_16 link \"Products\" url=\"https://admin.nexitrading.app/mining\"",
+      "uid=33_18 link \"Communications\" url=\"https://admin.nexitrading.app/messages\"",
+      "uid=33_20 link \"Administration & Settings\" url=\"https://admin.nexitrading.app/frontend-control\""
+    ]
+  },
+  {
+    "surface": "Admin",
+    "path": "/users",
+    "at": 1796921245.0522187,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=34_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/users\"",
+    "headings": [],
+    "errors": [],
+    "links": []
+  },
+  {
+    "surface": "Admin",
+    "path": "/binary?view=positions",
+    "at": 1796921251.9702165,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=35_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/binary?view=positions\"",
+    "headings": [],
+    "errors": [],
+    "links": []
+  },
+  {
+    "surface": "Admin",
+    "path": "/settlements",
+    "at": 1796921259.2972186,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=36_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/settlements\"",
+    "headings": [
+      "uid=36_46 heading \"Trade Settlements\" level=\"1\""
+    ],
+    "errors": [],
+    "links": [
+      "uid=36_6 link \"Overview\" url=\"https://admin.nexitrading.app/overview\"",
+      "uid=36_8 link \"Clients\" url=\"https://admin.nexitrading.app/users\"",
+      "uid=36_10 link \"Trading\" url=\"https://admin.nexitrading.app/binary\"",
+      "uid=36_12 link \"Wallet & Finance\" url=\"https://admin.nexitrading.app/networks\"",
+      "uid=36_14 link \"Markets\" url=\"https://admin.nexitrading.app/assets\"",
+      "uid=36_16 link \"Products\" url=\"https://admin.nexitrading.app/mining\"",
+      "uid=36_18 link \"Communications\" url=\"https://admin.nexitrading.app/messages\"",
+      "uid=36_20 link \"Administration & Settings\" url=\"https://admin.nexitrading.app/frontend-control\""
+    ]
+  },
+  {
+    "surface": "Admin",
+    "path": "/spot",
+    "at": 1796921268.7799647,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=37_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/spot\"",
+    "headings": [],
+    "errors": [],
+    "links": []
+  },
+  {
+    "surface": "Admin",
+    "path": "/networks",
+    "at": 1796921277.9864078,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=38_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/networks\"",
+    "headings": [],
+    "errors": [],
+    "links": []
+  },
+  {
+    "surface": "Admin",
+    "path": "/deposits",
+    "at": 1796921283.550904,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=39_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/deposits\"",
+    "headings": [],
+    "errors": [],
+    "links": []
+  },
+  {
+    "surface": "Admin",
+    "path": "/withdrawals",
+    "at": 1796921287.3169942,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=40_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/withdrawals\"",
+    "headings": [],
+    "errors": [],
+    "links": []
+  },
+  {
+    "surface": "Admin",
+    "path": "/ledger",
+    "at": 1796921290.1307414,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=41_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/ledger\"",
+    "headings": [],
+    "errors": [],
+    "links": []
+  },
+  {
+    "surface": "Admin",
+    "path": "/assets",
+    "at": 1796921293.684591,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=42_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/assets\"",
+    "headings": [],
+    "errors": [],
+    "links": []
+  },
+  {
+    "surface": "Admin",
+    "path": "/mining",
+    "at": 1796921296.9893596,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=43_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/mining\"",
+    "headings": [],
+    "errors": [],
+    "links": [
+      "uid=43_6 link \"Overview\" url=\"https://admin.nexitrading.app/overview\"",
+      "uid=43_8 link \"Clients\" url=\"https://admin.nexitrading.app/users\"",
+      "uid=43_10 link \"Trading\" url=\"https://admin.nexitrading.app/binary\"",
+      "uid=43_12 link \"Wallet & Finance\" url=\"https://admin.nexitrading.app/networks\"",
+      "uid=43_14 link \"Markets\" url=\"https://admin.nexitrading.app/assets\"",
+      "uid=43_16 link \"Products\" url=\"https://admin.nexitrading.app/mining\"",
+      "uid=43_18 link \"Communications\" url=\"https://admin.nexitrading.app/messages\"",
+      "uid=43_20 link \"Administration & Settings\" url=\"https://admin.nexitrading.app/frontend-control\""
+    ]
+  },
+  {
+    "surface": "Admin",
+    "path": "/messages",
+    "at": 1796921302.2020798,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=44_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/messages\"",
+    "headings": [],
+    "errors": [],
+    "links": [
+      "uid=44_6 link \"Overview\" url=\"https://admin.nexitrading.app/overview\"",
+      "uid=44_8 link \"Clients\" url=\"https://admin.nexitrading.app/users\"",
+      "uid=44_10 link \"Trading\" url=\"https://admin.nexitrading.app/binary\"",
+      "uid=44_12 link \"Wallet & Finance\" url=\"https://admin.nexitrading.app/networks\"",
+      "uid=44_14 link \"Markets\" url=\"https://admin.nexitrading.app/assets\"",
+      "uid=44_16 link \"Products\" url=\"https://admin.nexitrading.app/mining\"",
+      "uid=44_18 link \"Communications\" url=\"https://admin.nexitrading.app/messages\"",
+      "uid=44_20 link \"Administration & Settings\" url=\"https://admin.nexitrading.app/frontend-control\""
+    ]
+  },
+  {
+    "surface": "Admin",
+    "path": "/notifications",
+    "at": 1796921311.8671336,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=45_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/notifications\"",
+    "headings": [
+      "uid=45_47 heading \"Operator alerts No unread alerts\" level=\"2\""
+    ],
+    "errors": [],
+    "links": [
+      "uid=45_6 link \"Overview\" url=\"https://admin.nexitrading.app/overview\"",
+      "uid=45_8 link \"Clients\" url=\"https://admin.nexitrading.app/users\"",
+      "uid=45_10 link \"Trading\" url=\"https://admin.nexitrading.app/binary\"",
+      "uid=45_12 link \"Wallet & Finance\" url=\"https://admin.nexitrading.app/networks\"",
+      "uid=45_14 link \"Markets\" url=\"https://admin.nexitrading.app/assets\"",
+      "uid=45_16 link \"Products\" url=\"https://admin.nexitrading.app/mining\"",
+      "uid=45_18 link \"Communications\" url=\"https://admin.nexitrading.app/messages\"",
+      "uid=45_20 link \"Administration & Settings\" url=\"https://admin.nexitrading.app/frontend-control\""
+    ]
+  },
+  {
+    "surface": "Admin",
+    "path": "/frontend-control",
+    "at": 1796921322.4114017,
+    "nav_ok": true,
+    "snapshot_ok": true,
+    "title": "uid=46_0 RootWebArea \"NEXI Admin Control Plane\" url=\"https://admin.nexitrading.app/frontend-control\"",
+    "headings": [
+      "uid=46_44 heading \"Public App Settings\" level=\"1\"",
+      "uid=46_53 heading \"Public navigation\" level=\"2\""
+    ],
+    "errors": [],
+    "links": [
+      "uid=46_6 link \"Overview\" url=\"https://admin.nexitrading.app/overview\"",
+      "uid=46_8 link \"Clients\" url=\"https://admin.nexitrading.app/users\"",
+      "uid=46_10 link \"Trading\" url=\"https://admin.nexitrading.app/binary\"",
+      "uid=46_12 link \"Wallet & Finance\" url=\"https://admin.nexitrading.app/networks\"",
+      "uid=46_14 link \"Markets\" url=\"https://admin.nexitrading.app/assets\"",
+      "uid=46_16 link \"Products\" url=\"https://admin.nexitrading.app/mining\"",
+      "uid=46_18 link \"Communications\" url=\"https://admin.nexitrading.app/messages\"",
+      "uid=46_20 link \"Administration & Settings\" url=\"https://admin.nexitrading.app/frontend-control\""
+    ]
+  }
+]

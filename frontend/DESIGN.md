@@ -14,13 +14,15 @@ It does not replace:
 
 When this document conflicts with a newer explicit owner correction, the newer owner correction wins and this document should be reconciled.
 
+**Revision 2 reconciliation (2026-12-11; documentation only).** The supplied NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.md, Revision 2, SHA-256 d137baa7c63fba619166f41bffd11a4f17af27f9cc368e8349d60df5590a1361, informs the pending coordinated repair. Requirements here distinguish verified existing behavior, owner-confirmed corrections, proposed numerical/design targets and open investigations. Targets below are a candidate design contract, not an assertion that source, tokens, build or real-device behavior already meet them. No implementation or release is authorized by this reconciliation. Record proof and issue dispositions only in [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md). Explicit owner approval remains required for the compact-label translation changes, Wallet scroll-owner deviation and optional expanded chart/Asset Intelligence composition. Do not silently accept proposals as product decisions.
+
 ## 2. Visual authority order
 
 Use this order for frontend design decisions:
 
-1. Current explicit owner corrections and the owner's latest selected Stitch visual references.
-2. The current Deep Liquid Violet design system in Stitch (project `4500708190782074176`, asset `7322610ef87d497293dc4f41092335a8`, version 9), including selected screen HTML/CSS and screenshots.
-3. Current NEXI-specific implementation decisions that adapt those references while preserving supported behavior.
+1. Latest explicit owner product/design corrections and canonical product, financial and security contracts.
+2. This reconciled NEXI design authority and separately owner-approved adaptations. The current Deep Liquid Violet design system in Stitch (project `4500708190782074176`, asset `7322610ef87d497293dc4f41092335a8`, version 9), including selected screen HTML/CSS and screenshots.
+3. Selected final Stitch prototype as visual/reference evidence; actual product state, permissions, operations and data come only from NEXI. Current implementation decisions must preserve supported behavior.
 4. Current rendered source only when visual review confirms an intentional, usable adaptation.
 5. The Sep-16 frontend implementation specification for requirements that remain current and do not conflict with newer owner decisions.
 6. Older visual lineage only when it does not conflict with newer decisions.
@@ -134,6 +136,22 @@ Secondary/muted:
 
 Financial values should use stable/tabular numeric rendering where practical.
 
+### Material hierarchy — GLASS-01–09 (pending candidate)
+Keep Deep Liquid Violet, Ribbon-N and the established palette; use the existing token source/generation mechanism, not another theme or hand-edited generated CSS. Candidate values (RGBA, blur in CSS px, saturation):
+
+| Surface | Color | Blur / saturation |
+|---|---|---|
+| Shell | rgba(11,9,36,.82) | 24 / 160% |
+| Panel | rgba(12,10,38,.78) | 12 / 145% |
+| Raised overlay | rgba(22,18,57,.90) | 24 / 160% |
+| Focused execution | rgba(8,7,32,.96) | <=12 / 145% |
+| Row | rgba(12,10,38,.72) | no additional blur |
+| Row hover / active | rgba(22,18,57,.78) / rgba(34,18,89,.69) | no nested blur |
+| Backdrop | rgba(1,1,14,.80) | no nested blur |
+| Chart / tonal nested surfaces | #080720 | 0 |
+
+Use opaque fallback for reduced transparency/unsupported effects; no animated blur or repeated nested glass. Measure compositing, contrast and responsiveness on genuine wallet hardware. Preserve existing tonal roles rather than mechanically applying glass to every surface.
+
 ## 5. Typography
 
 Geist is the current NEXI type identity.
@@ -156,6 +174,21 @@ These are system targets, not a requirement to use the same size in every respon
 
 Do not create oversized marketing typography that pushes trading information below the first viewport.
 
+### Financial type roles (pending candidate; CSS px size/line-height)
+| Role | Size / line-height |
+|---|---|
+| Portfolio total, price hero, settlement result | 28/34 |
+| Options countdown (Geist Mono) | 26/30 |
+| Page / section heading | 24/30 / 16/22 |
+| Principal metric / standard financial data | 16/22 / 14/20 |
+| Body / supporting text | 14/21 / 12/16 |
+| Address, reference (Mono) | 12/18 |
+| Dock label | 11/14 |
+| Mobile text input, select, textarea | minimum 16/22 |
+| Chart axes | 11 mobile / 12 desktop |
+
+Geist and Geist Mono remain the font owners. Tabular figures; decimal-safe source values, explicit denomination once, signed movements and truthful precision, exact accessible full-value disclosure when abbreviated; no float artifacts or invented fiat parity. Use measured content fit (two financial columns at narrow widths, three only if they fit); grow rather than clip long values or translated labels.
+
 ## 6. Shape, density, spacing
 
 Current radius family:
@@ -175,6 +208,9 @@ Current operational dimensions:
 Density is intentional. Preserve information density while keeping controls operable.
 
 Prefer spacing and dividers over additional cards when a new card adds no useful hierarchy.
+
+### Candidate dimensions and spacing
+All dimensions are CSS px and must pass content-fit and accessibility checks. Mobile gutter/panel 12; spacious panel 16; micro/related/section gaps 4/8/16. At >=640 use gutter 24, panel 20, gap 24; retain gutter 32 at >=1024. Header min 56; compact trading pair context 48; icon/action/control/input hit area >=44 by 44 (glyph 18–24); noninteractive read-only dense row 28, badge 22; standard control/input/financial card/chart/dock/sheet radii 8/12/16/12/18/16–20. These are product design targets, not a WCAG claim or permission to shrink actionable rows. Existing token measurements remain baseline until revised and verified.
 
 ## 7. Shared application shell
 
@@ -212,6 +248,22 @@ Nested surfaces such as Asset Detail, Loans, Support, Learn, Messages, Settings,
 
 The dock must remain clear of the device safe area and must never cover primary actions, sheet controls, or content needed to finish a task.
 
+### Adaptive header and dock — GEO-01–17 (pending)
+Header is normally in flow and scrolls with primary content. Use measured container fit to switch to icon-only identity; preserve Ribbon-N, account state, locale control and stable notification badge (99+ display). Do not stack full 24h market statistics in sticky chrome. Compact pair context 48px only when usable main height is at least 240px. When main height is below 160px or enlarged-text task controls cannot fit, use ordinary document/task flow with navigation accessible.
+
+Dock candidate: inner min-height 60 (existing 64), icons 22 (existing 24), label 11/14 (existing 11/16), 4px top/bottom wrapper padding = 68 nominal excluding safe inset (existing nominal 72); max width 420; five equal minmax(0,1fr) cells, min 44 hit size, equal height, no midword breaking. Actual measured outer border-box owns reserved size, not a hard-coded inset added again. At <360px or actual text-fit failure, candidate compact labels require owner approval and preservation of full accessible labels and server translation overrides.
+
+| Locale | Dashboard | Spot | Options | Wallet | Earn |
+|---|---|---|---|---|---|
+| en | Home | Spot | Options | Wallet | Earn |
+| zh-CN | 仪表盘 | 现货 | 期权 | 钱包 | 赚取 |
+| ko | 대시보드 | 현물 | 옵션 | 지갑 | 수익 |
+| ru | Обзор | Спот | Опционы | Кошелёк | Доход |
+| es | Panel | Spot | Opciones | Billetera | Ganar |
+| ms | Utama | Spot | Opsyen | Dompet | Dapatkan |
+
+These translations are candidates, not a replacement of configured locale data. Isolated 24 locale-width checks in substitute fonts do not prove genuine Geist fit. Preserve existing five logical routes.
+
 ## 8. Quotes Hub
 
 Reference intent:
@@ -248,13 +300,18 @@ It should:
 - avoid becoming a duplicate market-state owner;
 - keep primary actions visible without turning into a marketing page.
 
+### Asset Intelligence — ASSET-01–14 (proposed composition; owner approval)
+Identity (36px local icon) → price 28/34 and movement 14/20 → independent area-chart host → supported trade links early → Overview/Holdings/Info. Shared market context remains one owner; Holdings shows actual Funding/Spot exposure and scoped Activity, not duplicated balances. Preserve favorite, pair, market status and real available actions. Candidate chart host clamp(180px, .34H, 280px); for H=450/568/640/689/820 expect 180/193/218/234/279px. Statistics row min 32 growing; gutter 12, gap 16, actions >=44. No volume or indicators by default; optional advanced chart only if approved, supported and measured. Historical ranges must be supplied by actual data, not relabeled candle intervals.
+
+Crypto: market cap, volume, circulating supply, FDV, rank, supply/official links if available. Stocks: exchange/session, sector and available fundamentals; no implication of underlying ownership. Forex: base/quote, session and actual pair fields. Metals: actual unit and contract fields. Show unavailable fields honestly, clarify provider scope, exact values for abbreviated figures and denomination. Investigate incomplete descriptions (e.g. the observed Bitcoin text ending “peer-t”) without fabricating content. Preserve 53 instrument identities and existing local assets, not new custody entitlements.
+
 ## 10. Spot/Margin — primary trading reference
 
 The attached Spot/Margin screen is the strongest trading-layout visual reference.
 
 ### Required hierarchy
 
-On mobile, conceptual order:
+On mobile, conceptual order (pending Revision 2 refinement):
 
 ```text
 compact pair / price context
@@ -263,8 +320,8 @@ Spot | Margin selector
 dominant K-line workspace
   timeframe rail
   OHLC/current change context
-  candle chart + volume
-  indicator rail
+  independent candle plot + valid volume (Spot/Margin profile)
+  accessible indicator chooser; no permanent six-button overhead
 
 execution + market depth relationship
 recent market context where needed
@@ -317,13 +374,13 @@ Available chart controls:
 - MACD
 - VOL
 
-On Spot/asset chart surfaces, keep these controls in the compact rail below the plotted region, matching the accepted reference hierarchy. Binary may retain the selected overlays without adding the six-button rail to the trade-ticket composition. Controls remain keyboard-operable and preserve selected state. Do not overload the plotted region with decorative UI.
+Existing rail and enabled-indicator behavior are baseline. The pending candidate replaces permanent six-control overhead with a 44px accessible indicator chooser and preserves selected state. Spot/Margin use candles and valid volume by default; MA/EMA/BOLL off, RSI/MACD optional real panes. Options use candles with volume and indicators off by default. Asset overview uses area, volume off; optional advanced experience requires approval. Native data and supported indicators only; no decorative or fabricated series.
 
 ### Chart
 
-The chart should retain:
-- readable candlesticks;
-- volume;
+The chart should retain, according to its supported profile:
+- readable candlesticks (or area for Asset overview);
+- actual volume where enabled and available;
 - price scale;
 - time scale;
 - current-price context;
@@ -335,6 +392,34 @@ The chart should retain:
 Chart motion should represent actual data or user interaction, not decorative animation.
 
 Chart accessibility requires surrounding textual pair/status/value context. Do not claim chart accessibility from candle colors alone.
+
+### CHART-01–26 — independent plot and lifecycle contract (pending)
+Source owners: TradingChart.tsx, RealtimeTradingChart.tsx, route consumers and app/globals.css. Existing frame clamps (208,.36H,288; >=640 208,.52H,420; >=1280 240,.60H,500; short landscape 160,.62H,220; short portrait 212,.44H,236) can consume the plot with surrounding controls. Replace conflicting frame-size declarations only during the coordinated implementation; preserve unrelated layout. Define H as usable application visible height before header/dock; W as outer route workspace width before local gutters. Landscape is layout orientation, not keyboard-induced aspect ratio. Independent nonshrinking chart host C:
+
+- landscape W=560–1023: clamp(160px,.62H,300px);
+- otherwise W>=768: clamp(240px,.52H,500px);
+- otherwise clamp(192px,.40H,320px).
+
+| Workspace | C target |
+|---|---:|
+| 320×450 | 192 |
+| 320×568 | 227 |
+| 360×640 | 256 |
+| 395×689 | 276 |
+| 430×820 | 320 |
+| 667×375 | 233 |
+| 768×1024 | 500 |
+| 1280×800 | 416 |
+
+Canvas and host match within 1 CSS px (DPR raster pixels separate). Measure actual price pane excluding time axis and divider; 80/20 price/volume when volume is valid (axis ~24, separator ~2 for estimates only). Aim 55–65% card price-plot utilization and >=180px price pane at 395×689 with volume; if accessibility needs larger host, document evidence. No forced above-fold fit. Short landscape H<=500: collapse extended stats, retain title semantics without extra visible chrome, compact controls, chart first; no sticky obstruction, one ordinary scroll gesture to chart. Expanded chart action is optional pending approval.
+
+Timeframe/toolbar hit height 44, selected visual 32; OHLC nominal 40, narrow 2×2 or four if fit, border 1, gutter 12, radius 12. Seven intervals require >=308px touch widths before gaps: bounded rail or accessible picker. Horizontal chart drag may own chart gesture, vertical page scrolling remains available; do not blanket disable zoom. Default optional panes zero. Chart background #080720; axes #93A4BD, positive/negative candles and wicks #22D3A6/#FF5C7C, crosshair #48C0CC, subtle rgba(58,18,79,.3) grid; price precision from instrument metadata. Resolve actual computed font-family when fonts are ready instead of assuming canvas accepts unresolved CSS variables. Verify true library behavior.
+
+Retain up to 500 candles. For actual timeScale width Wt and spacing S=6 mobile / 8 desktop with right offset 2, target visible count N=max(1,min(M,floor(Wt/S)-2)), where M is available price bars (>0); handle empty independently. Example Wt=240/280/300/340/380/600 mobile → 38/44/48/54/61/98; desktop 600→73 if enough history. Initial logical range candidate [M-N-0.5,M-0.5+2] only for pure contiguous price-bar timeline; derive actual final price index if markers/other series extend time scale; verify actual bar count and avoid double-counting right offset. Never invent bars. Initialize at first valid layout per new instrument/interval; preserve user inspection on resize, corrections, history eviction, reconnect and compatible route state; explicit return to live. Do not repeatedly fitContent. For Options use actual accepted expiry/entry annotations and position selection; never infer execution or settlement price from reference chart.
+
+Keep one chart and one resize owner per intended mounted host, separate data, configuration, interval, geometry and indicator updates, no recreation on ticks, cleanup subscriptions/observer and chart.remove on unmount (including Strict Mode), guard zero/hidden host. Fence data by instrument/interval; ascending unique finite OHLC. Latest correction only same latest timestamp; incremental append only exact prior prefix and strictly newer last point; sliding window only verified prefix eviction and prior latest match. Otherwise replace data and restore by time intersection. Price independent of volume; absent/removed/corrected volume is not fake zero. Never show previous symbol data as the new symbol; error/closed/reconnect may preserve qualified last history but not pretend it is executable/live. Crosshair exposes selected candle/time zone and actual OHLC via textual/keyboard alternative; no per-tick live announcements.
+
+Version authority: installed Lightweight Charts 5.3.0 declarations in node_modules/lightweight-charts/dist/typings.d.ts; v5 addSeries, native panes, logical/time range, series updates and supported primitives, not v4 API. See [core skill](https://github.com/tradingview/lightweight-charts/blob/master/.github/skills/lightweight-charts/SKILL.md), [plugin authoring](https://github.com/tradingview/lightweight-charts/blob/master/.github/skills/lightweight-charts-plugin-authoring/SKILL.md), [plugins](https://tradingview.github.io/lightweight-charts/plugins), [examples](https://tradingview.github.io/lightweight-charts/examples), [API](https://tradingview.github.io/lightweight-charts/docs/api), and [v5.3.0 layout options](https://github.com/tradingview/lightweight-charts/blob/v5.3.0/src/model/layout-options.ts). Online examples may target other versions: local declarations and tests govern. Prefer native panes/price lines/series; evaluate accessible chart plugin compatibility before adoption; anchored text only meaningful labels, vertical lines only actual event/expiry, sessions actual sessions, optional user price lines not orders. No blanket plugin install. Preserve attributionLogo until compliant accessible public TradingView link (https://www.tradingview.com/) and [NOTICE](https://github.com/tradingview/lightweight-charts/blob/v5.3.0/NOTICE)/license have been verified; only then use supported option, never CSS hiding. Distinguish chart drawing from actual price/outcome authority.
 
 ### Order ticket and depth
 
@@ -356,6 +441,9 @@ The execution ticket must retain:
 - truthful unavailable/disabled state.
 
 No fake depth or trade rows.
+
+### SPOT-01–15 / MARGIN-01–05 (pending candidate)
+Keep Spot/Margin selector, pair context and market-view selector ahead of selected content. Compact reference-depth preview uses five asks and five bids (Revision 2 §20 supersedes §8's three); read-only rows/heading 28px, full depth action >=44, two-column depth when measured container >=384px and content fits. Keep full existing depth/action capability (12 per side baseline; actionable rows >=44), valid best bid/ask/spread, explicit provider reference—not executable NEXI liquidity. Workspace/depth/ticket container baselines 64/24/22rem; adapt by available geometry, not device name. Precise tick formatting with aligned tabular values and required trailing zeros; inputs 44/16px text, pad12 gap8 section16; available amount and unit, only real supported allocations and TP/SL. Disabled controls explain unsupported capability. Review before submit: total, debit, fee and estimate vs actual, unknown fee != zero; original quantity, filled/remaining, actual execution price/fee, cancel and durable history IDs. Margin removes redundant nested surfaces and preserves exposure, collateral, leverage, liabilities, risk, accepted interest/repayment terms, exact financial values and recovery. Do not invent orders or fills.
 
 ## 11. Options / Binary
 
@@ -381,7 +469,10 @@ The main decision area should emphasize:
 - Long/Short action;
 - result state.
 
-Keep WIN/LOSS presentation direct and unambiguous.
+Keep WIN/LOSS presentation direct and unambiguous; explicitly distinguish normal market settlement from research simulation, and actual durable result from estimated return.
+
+### R2:OPT-01–18 — live card and settlement feedback (pending candidate)
+Empty authorized Active list is normal, not access denied (FIX-03). Keep Trade/Active/History tabs, selected position/chart synchronization, compatible draft, authoritative versioned terms, seconds-only durations and actual accepted expiry. Existing OptionsLiveStatusTradingCard: inline state, icon 28, badge 22, pad12 gap8 radius16, countdown26/30, elapsed progress4px (time only, not probability); entry/current reference14/20, expected gross return16/22, details>=44, two columns only if fit. Expiry and pending settlement differ; no automatic repeat dialog. ResultDialog: pad16, actual realized result28/34, badge22, rows28 growing, Done>=44. Exact stake, gross payout, P/L, duration, source/result ID and applicable timestamps. Winning return includes principal: 1000 at 55% means gross1550 and profit550, not a fixed policy. Preserve exact dynamic configured terms and original receipts, refresh and notification dedup. No confetti, outcome vibration or deceptive celebration. Clearly distinguish simulated research outcomes from market-derived results; [product model](../docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md) and financial invariants govern, not UI.
 
 ## 12. Wallet
 
@@ -419,6 +510,11 @@ Deposit remains a two-step flow:
 
 Do not fabricate address, network, QR code, minimum, confirmation count, or instructions.
 
+### WALLET-01–16 (pending)
+Fix duplicate denomination, stale Activity and confirmed-zero rendering; keep balance privacy, aggregate and scoped totals, actual available/locked, exact numeric truth. Total 28/34; quick actions >=44, gap8, four columns only if fit (current 272px container baseline), otherwise two. Bound scope/category rails; preserve search and Hide Zero. Existing accepted maximum seven whole-row list remains until owner approves change to primary-flow holdings (avoid a dynamically shrinking one-row nested scrollport). Never convert unavailable/unknown/error to zero; confirmed supported zero displays a conventional numeric zero. Refresh after successful durable operations or reconnect; stale empty is not verified empty. Recent actual Activity first; advanced filters may use sheet; icon24, pad12, title/amount14, time/scope12, badge22, action>=44; wrap values without losing precision. Existing recovery card: use actual pending record only; candidate pad12 radius16, heading/amount16/22, badge22, secondary12 and original recheck action>=44. Unknown is not necessarily reserved; no automatic resubmission or invented receipt.
+
+Deposit: actual network/asset, valid destination/QR/minimum/confirmations and copy/claim steps; no internal TEST_ONLY_PRELIVE labels, no pretending unsupported rail works. Withdrawal: actual supported scope/network/destination, amount, fee/net/debit, security requirements, review and original recheck. Transfer: supported source→destination or recipient UID, asset/scope limits, amount and review. Convert: Funding/Spot only, supported crypto + USDT, actual quote/rate/expiry/acceptance; not equities/metals/forex. No new rails or extra wallet signatures for internal operations. Distinguish UI acceptance, durable operation, ledger posting and external settlement.
+
 ## 13. Wallet chooser / sheets
 
 The accepted wallet chooser is a bottom-sheet reference.
@@ -435,6 +531,9 @@ Requirements:
 - escape/back/dismiss behavior should be predictable.
 
 Never silently auto-select a wallet provider.
+
+### Sheet and symbol selector geometry (pending)
+Use one body scroll owner, header/footer reachable, 44px actions, focus restoration including disconnected-trigger fallback. Measure visible safe rectangle and clamp overlay once; clip to visible dock top minus 4px when dock visible; 8px mobile/16px wider frame padding. Respect portal stacking contexts; no simultaneously actionable underlying dock. SymbolSelector anchored max height 0–360 and width 320; if both above and below space <180, switch to adaptive full-width accessible sheet within safe bounds. No hidden controls or hard fixed viewport heights. INV-03 requires physical wallet-browser measurement before broad modal changes.
 
 ## 14. Market status and degraded state language
 
@@ -474,6 +573,13 @@ Do not erase an entire trading workspace because one panel is refreshing.
 
 Error copy should explain what the user can do next without exposing stack/provider internals.
 
+### Product surfaces and semantic feedback — MINING-01–09, LOAN-01–10, NOTIFY-01–12, DS-01–14 (pending)
+Mining: committed principal first (>=16), label12 badge22 pad12 gap8; accepted plan and daily yield (not APR), exact maturity, estimated vs settled reward, lockup, review/history and actual redeem availability. Historical accounting discrepancy FIX-02 requires separate reconciliation, not a UI mask. Loans: no loan/eligibility/products, pending application, active outstanding principal and repayment obligation/due before interest detail, overdue actual next action, repayment pending, settled receipt; term rate not APR, obligation28/34 support14/20 actions44; no unsupported collateral upload/score/Tier A claims.
+
+Notifications: one NotificationsPanel, actual unread state, page size25, All/Trading/Wallet/Account/System, principal-scoped ID dedup and genuine receipt navigation. Map internal sourceType to customer-readable event text; actual severity, source and time/time zone, bounded mobile sheet/desktop panel with keyboard reachability; category44, gap6–8, row pad12, icon24, title14, time12, unread6 plus accessible cue. Sonner: one existing Toaster in providers, 12px mobile gutter, max420, pad12 radius12, one visible default toast, motion180ms; actual bounds not obstructing actions. Copy/preferences brief, invalid inline, submitting local, accepted lifecycle not completion, partial persistent, terminal durable receipt, rejected clear next step, unknown persistent original recheck, important security persistent; background notification. Deduplicate by principal/event/operation. No fabricated counts, results or states.
+
+Quotes Hub: search/category local market SVGs, 53 instruments plus USDT asset icon. Settings: actual profile/security/KYC/VIP/referral; account drawer actual score/VIP only. Messages: dedicated conversation scroll, no forced scroll while reading history, actual attachments/emoji/delivery support. Learn search distinguishes empty/error; Support meaningful groups with supported actions; Announcements real dates; Login/Signup preserve chooser/SIWE; shared overlays keyboard reachable. Keep semantic PagePrimitives/DataStatePanel states and truthful amount/state rather than identical generic cards. Six supported locales en, zh-CN, ko, ru, es, ms; RTL optional future. Keep token source and generation owner.
+
 ## 16. Responsive contract
 
 Intentionally support:
@@ -500,9 +606,14 @@ At 400% zoom, reflow should avoid simultaneous horizontal and vertical page scro
 
 ### Mobile Web3 browser runtime
 
-NEXI Public primarily runs inside mobile wallet dApp browsers (including Trust Wallet and MetaMask), with ordinary mobile browsers and desktop as adaptations. Use the available CSS/visual viewport rather than device-name or user-agent presets. Preserve keyboard-accessible amounts, scrollable sheets, safe-area clearance and five labeled navigation destinations when wallet toolbars or the soft keyboard reduce visible height. Hide only the mobile dock during focused text entry; do not discard an in-progress order or wallet form state. Anchor instrument menus to their trigger while clamping them within the visible viewport.
+NEXI Public primarily runs inside mobile wallet dApp browsers (including Trust Wallet and MetaMask), with ordinary mobile browsers and desktop as adaptations. Use the available CSS/visual viewport rather than device-name or user-agent presets. Preserve keyboard-accessible amounts, scrollable sheets, safe-area clearance and five labeled navigation destinations when wallet toolbars or the soft keyboard reduce visible height. Focus alone does not establish keyboard obstruction. Candidate: hide/compact dock only for measured obstruction of the focused task; preserve draft and restore stable viewport/navigation after keyboard dismissal. Anchor instrument menus to their trigger while clamping them within the visible viewport.
 
 All Options expiry labels are **seconds-only**, for example `30s` or `480s`. Render the enabled durations returned by the authoritative Backend; the number of choices is not fixed. Preserve the existing approved mobile component geometry and design tokens as the dynamic list changes. Send the exact configured numeric seconds; examples do not establish mandatory duration values.
+
+### Viewport, safe-area, scrolling and restoration (pending)
+RootClientRuntime owns layout viewport and normal-scale visual rectangle: visualViewport resize/scroll, window resize, width/height/offsetTop/offsetLeft/scale; coalesce reads/writes per animation frame, ignore invalid/zero measurements, update CSS variables only when changed, clean up listeners/frame. Retain >1.01 scale guard and user zoom; layout orientation independent of keyboard. CSS normal-flow shell min(100dvh, valid visual height), 100vh fallback. Apply safe area top/horizontal at dashboard edge and bottom once at dock, or transfer to active task region if dock hidden. Portals intersect safe visible rectangle once; do not infer native toolbar dimensions or subtract them again. Use actual measured dock outer border-box for overlays, no extra primary-scroll padding or independent per-route 100dvh cap. Verify top clearance against actual scroll/insets and clipping; no unexplained whitespace or overlap. Defer focusout one frame; inspect relatedTarget/activeElement, do not hide for hardware keyboard or native select. Maintain draft and principal/chain identity.
+
+One primary scroller for Quotes, Wallet, Asset, Mining, Loans, Settings, Learn, Support, Announcements; trading uses primary flow and deliberately bounded depth; selector/notifications bounded list, Messages conversation; financial sheets one body scroller. Scrollbar candidate 4 mobile/6 desktop where supported, restrained thumb and visible overflow affordance. SafeBackButton/RouteHistoryTracker currently uses route-keyed restoration, popstate and delayed observer (1.5s cap). Target per-history-entry state preserving Next history, save departure, restore bounded offsets only after content, cancel on real user scrolling and input, never overwrite saved position with transient offset; query change preserves compatible position unless explicit reset. Establish new route top/reset, back/forward entry restoration, hash target reveal and explicit filter policy; preserve compatible state on rotation/hide/show/host return. Preserve successful existing chooser focus/escape and seven-row baseline until approved deviation.
 
 ## 17. Accessibility
 
@@ -523,7 +634,7 @@ Touch density does not justify tiny hit targets.
 
 The financial UI may be dense, but task completion and clarity take priority over fitting everything into one viewport.
 
-Use BrowserStack accessibility scanning plus rendered browser/device checks for final acceptance.
+Use appropriate accessibility scans as supplemental evidence (BrowserStack is not the mandatory exclusive tool). Actual authenticated wallet-browser and device checks govern final acceptance. WCAG 2.2 AA ordinary text 4.5:1, large text/non-text 3:1; 44px is the NEXI product touch target, not the AA 24px criterion. Verify screen reader/keyboard/focus, long localized labels, reduced motion/transparency, 200% text and 400% reflow (legitimate chart/table exceptions); no concealed actions.
 
 ## 18. Motion
 
@@ -550,6 +661,9 @@ Do not use:
 
 Reduced-motion mode should remove nonessential travel/animation while preserving state visibility. Do not make controls feel broken by eliminating every useful feedback cue.
 
+### Motion and haptic roles — HAPTIC-01–08 (pending)
+Immediate/press/tab/feedback/modal/drawer tokens 80/100/140/180/220/250ms; honor reduced motion. Existing haptic selection/confirm/warning intents 8/14/22ms; selection observed in current source. Use user gesture, avoid duplicate vibration, no ticks, outcomes or unsupported iOS assumptions; accessible visual feedback is fallback. Test actual device support. No animation implies economic success.
+
 ## 19. Next.js 16 rendering design rules
 
 The visual system and framework architecture should reinforce each other.
@@ -566,6 +680,9 @@ Prefer:
 Do not use Server Components to re-own NestJS business logic.
 
 Do not cache volatile market/financial/auth state just to make a navigation benchmark faster.
+
+### REACT-01–22 — current owners and pending lifecycle refinements
+Retain shared dashboard shell and route groups, narrow client boundaries, browser-only reads in effects, stable hydration, local loading/error geometry. Keep durable server-state owners, principal-scoped TanStack Query, URL pair/filters, scoped preferences, compatible account/chain/instrument draft, actual accepted expiry using authoritative time. Clear incompatible/sensitive state on identity change; revalidate account/network/session and quote after wallet return, no automatic submit. Dedup events and recover original intent. Do not migrate fonts or enable Cache Components to solve draft persistence. Measure before memoization; no whole-page rerender per tick. Verified installed frontend and release dependency versions: Next 16.4.5, React 19.3.0, Lightweight Charts 5.3.0, Geist 1.7.2, Tailwind 3.4.19, Radix Dialog 1.1.23, Sonner 2.0.7 (2026-12-11 inspection). Installed API/source governs, not a newer example.
 
 ## 20. Component-system discipline
 
@@ -618,6 +735,15 @@ For Spot/Margin, verify at minimum:
 - desktop composition.
 
 Independently review Quotes, Asset Detail, Wallet/operations, connection, Spot/Margin, Options/Binary, Earn, Loans, Messages, Learn, Settings and sheets for recurring defects across routes, not only examples supplied by the owner. Include long asset names, large and fractional values, zero/unavailable states, status clarity, overflow, touch reachability and customer-facing terminology. Verify the same shell language and route-specific information hierarchy.
+
+### Revision 2 acceptance method
+The canonical results and explicit matrix are maintained in [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md); record actual dependency-based renders, physical devices, sanitized measurements and durable journey outcomes there. No synthetic fixture, screenshot-only review, DOM overflow check, Graphify result, or build establishes full acceptance. Reuse earlier proof only when requirement, revision, environment and evidence apply. Source baseline observations and the compatibility packages are not genuine production render proof. Financial UI Patterns and Ssych inform number/lifecycle semantics and component anatomy, not trading logic or test data. Impeccable Adapt/Layout/Typeset/Polish/Harden and relevant mobile/responsive/real-time/accessibility visualization guidance inform review of this existing identity; consult current installed skill bodies as needed, not a wholesale redesign. Original final Stitch is the visual reference; exact artifact comparison remains an acceptance obligation if not recovered.
+
+**Source-qualified specialist reuse (original export messages 57–60; verified SentinelX context sxc_23JY8HSV rev2):** the earlier study read Financial UI Patterns main SKILL.md and all 17 upstream reference documents (typography-and-color, number-formatting, components, streaming-and-state, accessibility, mobile-and-responsive, industry-patterns, charts-and-candles, loading-and-skeletons, empty-and-error-states, timestamps-and-timezones, virtualization, chart-interactions, order-entry-and-lifecycle, alerts-and-disclosures, data-sources-and-freshness, heatmaps-and-density-viz). Source: https://github.com/rgourley/financial-ui-suite/tree/main/skills/financial-ui-patterns. The 18 count is one main file plus 17 references, not separate skills. Ssych: https://github.com/savvasicevs/ssych-skills/tree/master/skills/ssych-trading-ui (skill, recipes, catalog); prior supplied ssych-ui-main.zip SHA-256 fc12cb2504e8b73142bf413ddcea43a7cdafb50528110aefe690ffe9799fb726, @ssych/ui v0.4.0, 265 entries, README 110 free/17 paid. The inspected 13 component sources covered order-ticket, order-book, candlestick, positions-table, wallet-drawer, balance-header, amount, assets-balance-card, swap-ticket, execution-controls, fills-blotter, empty-state and holdings-table. Catalog/README versions differ; never infer installed NEXI packages or copy default/sample feed, SVG OHLC, demo balance/positions, parseFloat/toFixed economic arithmetic or local timer/undo settlement. Use component anatomy only; preserve native source/actual financial contracts, Lightweight Charts and brand. No package installation is authorized by these references.
+
+Financial UI Patterns controls presentation research, not NEXI product truth: tabular/decimal alignment, meaningful denomination and precision, tiny nonzero values must not become false zero, signed/semantic text alongside color, exact tradable balance and actual source freshness, pending/partial/rejected/settled lifecycle, reserved chart/skeleton geometry, timestamp/timezone accuracy and only material financial announcements. Retain NEXI single visual identity (not generic mandatory light/dark), existing Review/Confirm (not simulator skip), original-intent readback (not optimistic rollback or retry after fixed timeout), and customer-appropriate error copy with diagnostics retained separately (not raw broker/audit identifiers). Do not apply Ssych pure-black/no-border/tiny typography or SVG replacement over approved Deep Liquid Violet/Geist.
+
+R-011 archive 336 packaged skills and 67-reference curated Stitch pack are original records, not fresh exhaustive reading. Curated pack ZIP SHA-256 7341c1871ab5b107795bfa32af9adc494e96cfe95d250fb49cceecb208977127, manifest 493ffe4589b305481434b855ca4bee299a881f8160cef6ebe502a59aff00c218; historical registry reports 58 originals + 9 excerpts. Subject category counts 18+7+3+8+1+19+4+1=61 versus 67 total, classification unresolved; do not invent six or assert fresh full archive coverage. See [Financial UI, Wallet and Web3](https://chatgpt.com/space/page_d2a4f31b9944819180fd299b2198af90) and [source registry](https://chatgpt.com/space/page_32e899d16030819197bb36536219beac). Review exact original reference when semantics require it; cached prior direct source study is reusable for unchanged guidance. Impeccable/visualization skills are task-fit, not blanket install or replacement authority.
 
 ## 22. Non-goals
 

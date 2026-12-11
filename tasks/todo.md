@@ -7,9 +7,15 @@ Use the [current release state](../NEXI_CURRENT_STATE.md), [verification order](
 - [x] Matching runtime inputs passed hosted source/contract gates and CodeQL; withdrawal exactly-once passed in isolated integration.
 - [ ] Verify Admin/API ingress from the intended client/access path. Preserve access policy. External probe timeout is not a diagnosed defect.
 - [ ] Pin permitted identities/device and exact run scope for authenticated acceptance.
-- [ ] Start Admin Binary → Public Options → natural expiry and same-position durable readbacks once authorized.
+- [x] Reconcile recorded J09 natural WIN/LOSS and Admin Ongoing evidence to the supported current-result rows and scoped regression groups in Product Acceptance; no replay. Remaining research-mode, delayed settlement, reconnect and negative cases stay open.
 - [ ] During authorized Convert acceptance, verify the current supported crypto assets plus USDT in both Funding and Spot, direct/inverse and configured-rate paths where available, two-leg USDT pricing with no intermediate Ledger movement, quote expiry/spread, and original-key recovery. Keep NEXI-04-08 NOT_TESTED until evidence is recorded.
 - [ ] Continue remaining eligible journeys and overlays; reconcile original Spot/Margin, Mining, Convert, Loan, Deposit and Withdrawal receipts without replay. Do not close remaining product criteria from source or health checks.
+
+## Documentation-first frontier — 2026-12-11
+- [x] Reconcile Revision 2 and exported conversation messages 30–60 against DESIGN, product/security authority, AGENTS, operator guide, Atlas and Product Acceptance. Retain exact source/receipt provenance and outstanding original-artifact comparison; no application repair.
+- [ ] Resolve approval-dependent compact locale labels, seven-row Wallet deviation, Asset Intelligence and optional expanded chart; recover exact final Stitch HTML and original review-pack tables (16/13/19/6) before claiming literal artifact equivalence. See AC-17 and the existing acceptance register.
+- [ ] Resume authorized remaining feasible acceptance; reconcile existing evidence per canonical register, not a second results table.
+- [ ] Obtain separate authorization for one coordinated repair batch, then candidate proof and separate release authorization. No code changes, builds or deployment in documentation phase.
 
 ## Public frontend Stitch convergence source batch (working tree)
 

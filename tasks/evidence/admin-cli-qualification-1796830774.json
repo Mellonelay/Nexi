@@ -1,0 +1,25 @@
+{
+  "run_id": "admin-cli-qualification-1796830774",
+  "source_sha": "06113344c480a63a8eccfdfc0b53b3f5e93ee1d6",
+  "scope": "isolated synthetic SQLite only",
+  "steps": [
+    {
+      "step": "built_cli_inspect_unmapped",
+      "exit": 0,
+      "normal_role": null,
+      "superadmin_exists": false
+    },
+    {
+      "step": "built_cli_reconcile_and_readback",
+      "exit": 0,
+      "roles": {
+        "admin@nexitrading.app": "ADMIN",
+        "superadmin@nexitrading.app": "SUPER_ADMIN"
+      },
+      "audit_entries": 2,
+      "stale_session_revoked": true,
+      "synthetic_wallet_zero": true,
+      "sqlite_integrity": "ok"
+    }
+  ]
+}

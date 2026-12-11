@@ -41,7 +41,7 @@ Architecture documents describe durable boundaries and mechanisms. Volatile depl
 
 ## Component census definition
 
-The checked source census is explicit about its unit: 64 TSX files under frontend/app, 15 page.tsx entrypoints, four Next.js route.ts handlers, and 124 named uppercase function/const declarations whose AST bodies include JSX. The last number includes pages, loading/error/helper declarations and is not a count of unique mounted React components or third-party components. Backend counts describe source files by suffix, not capabilities/services. Admin counts describe route files, not products or permissions. See the domain pages before using counts.
+The checked source census is explicit about its unit: 66 TSX files under frontend/app, 15 page.tsx entrypoints, four Next.js route.ts handlers, and 129 named uppercase function/const declarations whose AST bodies include JSX. The last number includes pages, loading/error/helper declarations and is not a count of unique mounted React components or third-party components. Backend counts describe source files by suffix, not capabilities/services. Admin counts describe route files, not products or permissions. See the domain pages before using counts.
 
 ## Regenerate
 

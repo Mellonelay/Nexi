@@ -1,3 +1,15 @@
+# Current documentation-first frontier — 11 December 2026
+
+- Verified canonical VM source main HEAD cf50a95083f915ad039fdc1a23ba56a7f0995adc at phase entry; preserved two pre-existing modified documentation files and four untracked evidence files. Current task is documentation-only, not a release or application repair.
+- [10 Dec authenticated acceptance evidence](tasks/evidence/NEXI_AUTHENTICATED_UI_ACCEPTANCE_20261210.md) records Public BUILD_ID cf50a95083f915ad039fdc1a23ba56a7f0995adc; natural Options WIN/LOSS, Admin Ongoing, transfer, partial Convert proof, Spot zero-fill cancel and 19 route navigations. It does not establish all 136 checkpoints or physical wallet acceptance. No new live health/build identity verification in this phase; earlier Dec 9 facts below are historical.
+- Actual installed development and Public release dependency inspection: Lightweight Charts 5.3.0, Next 16.4.5, React 19.3.0, Geist 1.7.2, Tailwind 3.4.19, Radix Dialog 1.1.23, Sonner 2.0.7. No dependency change.
+- Revision 2 and the original exported conversation messages 30–60 are reconciled in [DESIGN](frontend/DESIGN.md) and the sole [Product Acceptance register](docs/quality/NEXI_PRODUCT_ACCEPTANCE.md): ten fixes, three investigations, nineteen incomplete obligations, sixteen reconstructed observed-regression groups, historical concerns, exact transaction/diagnostic anchors and four supported narrow PASS / two observed FAIL current-result entries. All 136 original checkpoint IDs and dated baselines retained; no aggregate journey promoted. Direct original review-pack tables and final Stitch equivalence remain open, as do design proposals and full per-requirement candidate proof. D05 owns research-only intent vs current enforcement.
+- Next gate: owner review of unresolved design proposals and original artifact comparison, continued authorized feasible pre-fix acceptance, then one separately authorized coordinated repair and candidate verification before release. See [plan](tasks/plan.md) and [queue](tasks/todo.md). This documentation checkpoint is authorized for commit/push only; no source, ledger, service, migration, local build or deployment effects.
+
+---
+
+Historical checkpoints below are evidence at their dated scope, not current instructions.
+
 ## Latest source and release reconciliation — 9 December 2026
 
 This block supersedes earlier table values where they conflict. Detailed receipts: tasks/evidence/NEXI_ADAPTIVE_SOURCE_CLOSURE_20261209.md.
@@ -25,6 +37,6 @@ This block supersedes earlier table values where they conflict. Detailed receipt
 | LIVE graph | Preserved and unchanged; recorded SHA-256 `78c04497fcb7a9bc59cce05116a869e77285bdfbb88315a1ad83e556742ece58`, source commit `602912c3749f1daccb26875fc7f3f2d549dd7f13`. DEV Watch does not target LIVE. |
 | Release and acceptance | The latest recorded staging build/activation is still the 4 December artifact `602912c3749f1daccb26875fc7f3f2d549dd7f13`; this source reconciliation did not inspect or change deployed artifacts. No build, application test run, browser suite, deployment, wallet signature, or financial operation was performed for this checkpoint. Candidate-matched phone/device and wallet-browser review, deployed-artifact reconciliation, and product acceptance remain open. |
 
-**Next gate:** Perform the candidate-matched phone/device and wallet-browser review under the active acceptance plan, then reconcile any findings against the exact source and deployed artifact before claiming product acceptance. The code frontier, Graphify DEV navigation graph, LIVE reference graph, hosted CI, built release, and runtime acceptance are separate evidence boundaries.
+**Historical next gate (superseded by the 11 Dec frontier):** Perform the candidate-matched phone/device and wallet-browser review under the active acceptance plan, then reconcile any findings against the exact source and deployed artifact before claiming product acceptance. The code frontier, Graphify DEV navigation graph, LIVE reference graph, hosted CI, built release, and runtime acceptance are separate evidence boundaries.
 
 See [the active queue](tasks/todo.md), [verification order](tasks/plan.md), [canonical product results](docs/quality/NEXI_PRODUCT_ACCEPTANCE.md), [source convergence evidence](tasks/evidence/NEXI_PUBLIC_FRONTEND_CONVERGENCE_20261207.md), and [the 4 December release receipt](tasks/evidence/NEXI_STAGING_RELEASE_20261204.md). Earlier checkpoints remain in Git history and immutable task evidence.
