@@ -14,6 +14,7 @@ import { invalidateWalletAuthority, walletOverviewQueryOptions, walletQueryKeys 
 import { walletConversionPairsQueryOptions, walletDepositDestinationsQueryOptions } from '../../lib/wallet-reference-queries';
 import { useMarketData } from '../../hooks/useMarketData';
 import { authoritativeValue } from '../../lib/product-states';
+import { sumVerifiedWalletBalances } from '../../lib/verified-wallet-balance';
 import { ASSET_REGISTRY, findAsset, type AssetCategory } from '../../lib/asset-registry';
 import AssetIcon from '../../components/AssetIcon';
 import LocalDateTime from '../../components/LocalDateTime';
@@ -93,22 +94,9 @@ function WalletQuantity({ value, unit, assetSymbol, fieldLabel, concealed = fals
   );
 }
 
-function sumDecimalStrings(values: unknown[]): string {
-  const parts = values.map((value) => String(value ?? '0')).map((value) => {
-    const [whole = '0', fraction = ''] = value.split('.');
-    return { whole: whole || '0', fraction };
-  });
-  const scale = Math.max(0, ...parts.map((part) => part.fraction.length));
-  const total = parts.reduce((sum, part) => sum + BigInt(`${part.whole}${part.fraction.padEnd(scale, '0')}` || '0'), BigInt(0));
-  const divisor = BigInt(10) ** BigInt(scale);
-  const whole = total / divisor;
-  const fraction = scale ? String(total % divisor).padStart(scale, '0').replace(/0+$/, '') : '';
-  return fraction ? `${whole}.${fraction}` : String(whole);
-}
-
 function optionalSubset(balances: Record<string, unknown>[], field: 'syntheticAvailable' | 'syntheticLocked'): string | null {
   if (!balances.length || balances.some((balance) => typeof balance[field] !== 'string' || !/^[0-9]+(?:\.[0-9]+)?$/.test(balance[field] as string))) return null;
-  return sumDecimalStrings(balances.map((balance) => balance[field]));
+  return sumVerifiedWalletBalances(balances.map((balance) => balance[field]));
 }
 
 function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
@@ -130,9 +118,9 @@ function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
     if (!balances.length && !(selectedTab === 'Overview' && currencyCatalogEntry)) return [];
     const availableValues = scopedBalances.map(([, balance]) => balance.available);
     const lockedValues = scopedBalances.map(([, balance]) => balance.locked);
-    const available = balances.length ? sumDecimalStrings(availableValues) : null;
-    const locked = balances.length ? sumDecimalStrings(lockedValues) : null;
-    const total = balances.length ? sumDecimalStrings([...availableValues, ...lockedValues]) : null;
+    const available = balances.length ? sumVerifiedWalletBalances(availableValues) : null;
+    const locked = balances.length ? sumVerifiedWalletBalances(lockedValues) : null;
+    const total = balances.length ? sumVerifiedWalletBalances([...availableValues, ...lockedValues]) : null;
     const syntheticAvailable = targetScope === 'BINARY' ? optionalSubset(balances, 'syntheticAvailable') : null;
     const syntheticLocked = targetScope === 'BINARY' ? optionalSubset(balances, 'syntheticLocked') : null;
     return [{
@@ -222,8 +210,14 @@ function estimatePortfolio(assets: WalletAsset[], currencies: unknown, quotes: W
   const supported = Array.isArray(currencies) && currencies.some((value) => String(value).toUpperCase() === 'USDT');
   let available = 0; let locked = 0; let total = 0; let unpriced = 0; let stale = false;
   for (const asset of assets) {
-    const nativeTotal = Number(asset.total ?? 0);
-    if (!Number.isFinite(nativeTotal) || nativeTotal <= 0) continue;
+    if (!asset.accountExists) continue;
+    if (sumVerifiedWalletBalances([asset.available, asset.locked]) === null || asset.total === null) {
+      unpriced += 1;
+      continue;
+    }
+    const nativeTotal = Number(asset.total);
+    if (!Number.isFinite(nativeTotal)) { unpriced += 1; continue; }
+    if (nativeTotal <= 0) continue;
     let price: number | null = null;
     if (asset.name.toUpperCase() === 'USDT' && supported) price = 1;
     else {
@@ -239,7 +233,8 @@ function estimatePortfolio(assets: WalletAsset[], currencies: unknown, quotes: W
     total += nativeTotal * price;
   }
   const format = (amount: number) => amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return { available: format(available), locked: format(locked), total: format(total), state: unpriced === 0 ? 'LIVE' : stale ? 'STALE' : 'UNAVAILABLE', unpriced };
+  const hasVerifiedAccount = assets.some((asset) => asset.accountExists && sumVerifiedWalletBalances([asset.available, asset.locked]) !== null);
+  return { available: format(available), locked: format(locked), total: format(total), state: !hasVerifiedAccount || unpriced > 0 ? (stale ? 'STALE' : 'UNAVAILABLE') : 'LIVE', unpriced };
 }
 
 function isActivityIdentifier(value: unknown): value is string {
@@ -658,6 +653,7 @@ function WalletSummary({ root, state, valuation, authenticated, action, conceale
           </button>
         </div>
         <p className="mt-1 text-xs leading-5 text-[#8C8299]">Estimated value · USDT.</p>
+        {state === 'LIVE' && !balancesAvailable && <p className="text-xs leading-5 text-[#C3BBD0]" role="status">Estimated value unavailable until balances and prices are verified.</p>}
         {balancesAvailable && valuation.unpriced > 0 && <p className="text-xs leading-5 text-[#8C8299]">Excludes {valuation.unpriced} asset{valuation.unpriced === 1 ? '' : 's'} without a current price.</p>}
         <div className="mt-2 min-w-0" aria-label="Estimated wallet portfolio value in USDT">
           <p className="text-xs font-medium text-[#C3BBD0]">Total</p>
@@ -706,7 +702,7 @@ function WalletAssetRow({ item, tab, concealed }: { item: WalletAsset; tab: Tab;
           <span className="block break-words text-sm font-semibold leading-5">{symbol}</span>
           <span className="block break-words text-xs text-[#8C8299]">{item.displayName}</span>
           {item.depositSupported && <span className="mt-0.5 block text-xs leading-4 text-[#48C0CC]">Deposit available</span>}
-          {!hasBalance && <span className="mt-0.5 block text-xs leading-4 text-[#8C8299]">No holdings in this account scope</span>}
+          {!hasBalance && <span className="mt-0.5 block text-xs leading-4 text-[#8C8299]">Balance unavailable in this account scope</span>}
         </span>
       </div>
       {hasBalance && <>
@@ -921,8 +917,8 @@ export default function WalletPage() {
   }, [walletScopedAssets, tab, marketCatalogRows, supportedUsdt, depositDestinations]);
   const overviewAssets = useMemo(() => readAssets(payload, 'Overview'), [payload]);
   const conversionBalancesByScope = useMemo(() => ({
-    MAIN: readAssets(payload, 'Funding').filter((asset) => asset.accountExists).map((asset) => ({ asset: asset.name, available: String(asset.available ?? '0') })),
-    SPOT: readAssets(payload, 'Spot').filter((asset) => asset.accountExists).map((asset) => ({ asset: asset.name, available: String(asset.available ?? '0') })),
+    MAIN: readAssets(payload, 'Funding').filter((asset) => asset.accountExists && sumVerifiedWalletBalances([asset.available]) !== null).map((asset) => ({ asset: asset.name, available: String(asset.available) })),
+    SPOT: readAssets(payload, 'Spot').filter((asset) => asset.accountExists && sumVerifiedWalletBalances([asset.available]) !== null).map((asset) => ({ asset: asset.name, available: String(asset.available) })),
   }), [payload]);
   const valuation = useMemo(() => estimatePortfolio(overviewAssets, root.currencies, allMarketPairs), [overviewAssets, root.currencies, allMarketPairs]);
   const visibleAssets = useMemo(() => {

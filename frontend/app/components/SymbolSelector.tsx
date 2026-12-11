@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 import { useMarketData, MarketPair } from '../hooks/useMarketData';
 import AssetIcon from './AssetIcon';
@@ -19,6 +20,7 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
   const [menuGeometry, setMenuGeometry] = useState({ top: 72, left: 12, width: 296, maxHeight: 320 });
   const [activeTab, setActiveTab] = useState<AssetCategory>('Crypto');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const { marketPairs, metal, shares, forex, loading, error } = useMarketData();
   const normalizedCurrent = normalizePair(currentSymbol);
@@ -67,7 +69,7 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
     };
 
     const handlePageScroll = (event: Event) => {
-      if (event.target instanceof Node && dropdownRef.current?.contains(event.target)) return;
+      if (event.target instanceof Node && (dropdownRef.current?.contains(event.target) || menuRef.current?.contains(event.target))) return;
       positionMenu();
     };
     positionMenu();
@@ -85,7 +87,7 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (!dropdownRef.current?.contains(event.target as Node) && !menuRef.current?.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
@@ -113,8 +115,8 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
       </button>
 
       {/* Dropdown Content */}
-      {isOpen && (
-        <div onKeyDown={(event) => { if (event.key === 'Escape') { setIsOpen(false); dropdownRef.current?.querySelector('button')?.focus(); } }} id="nexi-symbol-picker" role="group" aria-label="Choose an instrument" className="fixed z-[100] flex flex-col overflow-hidden rounded-lg border border-white/10 bg-[#100A18] shadow-xl" style={{ top: menuGeometry.top, left: menuGeometry.left, width: menuGeometry.width, maxHeight: menuGeometry.maxHeight }}>
+      {isOpen && typeof document !== 'undefined' && createPortal(
+        <div ref={menuRef} onKeyDown={(event) => { if (event.key === 'Escape') { setIsOpen(false); dropdownRef.current?.querySelector('button')?.focus(); } }} id="nexi-symbol-picker" role="group" aria-label="Choose an instrument" className="fixed z-[100] flex flex-col overflow-hidden rounded-lg border border-white/10 bg-[#100A18] shadow-xl" style={{ top: menuGeometry.top, left: menuGeometry.left, width: menuGeometry.width, maxHeight: menuGeometry.maxHeight }}>
           {/* Tabs */}
           {!cryptoOnly && (
             <div className="grid shrink-0 grid-cols-4 border-b border-white/10" role="tablist" aria-label="Asset categories">
@@ -168,7 +170,8 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
               );
             })}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

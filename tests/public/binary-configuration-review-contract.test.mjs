@@ -75,8 +75,8 @@ test('Wallet Activity refreshes after Binary financial lifecycle events', () => 
 
 test('Wallet displays one complete Options balance while retaining historical provenance internally', () => {
   const wallet = readFileSync(new URL("../../frontend/app/dashboard/wallet/page.tsx", import.meta.url), 'utf8');
-  assert.match(wallet, /const available = balances\.length \? sumDecimalStrings\(availableValues\) : null/);
-  assert.match(wallet, /const locked = balances\.length \? sumDecimalStrings\(lockedValues\) : null/);
+  assert.match(wallet, /const available = balances\.length \? sumVerifiedWalletBalances\(availableValues\) : null/);
+  assert.match(wallet, /const locked = balances\.length \? sumVerifiedWalletBalances\(lockedValues\) : null/);
   assert.doesNotMatch(wallet, /standardBinaryBalance|Available \(aggregate\)|Synthetic research:/);
 });
 

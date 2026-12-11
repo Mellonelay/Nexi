@@ -322,6 +322,52 @@ describe('financial operations on local SQLite', () => {
     });
   });
 
+  it('reserves and redeems mining principal exclusively in the Finance account, with maturity and replay guards', async () => {
+    const db = new Database(join(directory, 'fixture.sqlite'));
+    db.prepare(`UPDATE "LedgerAccount" SET available='20' WHERE id='finance-1'`).run();
+    db.prepare(`INSERT INTO MiningPlan (id,name,currency,lockupPeriod,dailyYield,dailyYieldDecimal,minDeposit,minDepositDecimal,maxDeposit,maxDepositDecimal,isActive,updatedAt) VALUES ('plan-scope','Finance mining','USDT',1,'0.01','0.01','1','1','100','100',1,CURRENT_TIMESTAMP)`).run();
+    db.close();
+    const command = {
+      subscriptionId: 'scope-mining-sub', userId: 'user-1', planId: 'plan-scope', amount: '3',
+      endDate: '2099-01-01T00:00:00.000Z',
+      planSnapshot: { name: 'Finance mining', currency: 'USDT', lockupPeriod: 1, dailyYield: '0.01', minDeposit: '1', maxDeposit: '100' },
+      idempotencyKey: 'mining-scope-reserve-1',
+    };
+    await gateway.subscribeMining(command);
+    const balances = () => bridge.select<{ scope: string; available: string; locked: string }>(
+      `SELECT scope,available,locked FROM LedgerAccount WHERE userId='user-1' AND scope IN ('MAIN','FINANCE') ORDER BY scope`,
+    );
+    expect((await balances()).results).toEqual([
+      { scope: 'FINANCE', available: '17', locked: '8' },
+      { scope: 'MAIN', available: '10', locked: '0' },
+    ]);
+    await expect(gateway.releaseMiningSubscription(command.subscriptionId, command.userId, 'mining-scope-redeem-1', 'COMPLETED'))
+      .rejects.toThrow('Mining principal is locked until maturity');
+    const maturityDb = new Database(join(directory, 'fixture.sqlite'));
+    try {
+      maturityDb.prepare(`UPDATE MiningSubscription SET endDate='2020-01-02T00:00:00.000Z' WHERE id=?`).run(command.subscriptionId);
+    } finally { maturityDb.close(); }
+    await gateway.releaseMiningSubscription(command.subscriptionId, command.userId, 'mining-scope-redeem-1', 'COMPLETED');
+    await expect(gateway.releaseMiningSubscription(command.subscriptionId, command.userId, 'mining-scope-redeem-1', 'COMPLETED'))
+      .resolves.toMatchObject({ replayed: true });
+    expect((await balances()).results).toEqual([
+      { scope: 'FINANCE', available: '20', locked: '5' },
+      { scope: 'MAIN', available: '10', locked: '0' },
+    ]);
+    const postings = await bridge.select<{ kind: string; scope: string; amount: string }>(
+      `SELECT p.kind,a.scope,p.amount FROM LedgerPosting p JOIN LedgerAccount a ON a.id=p.accountId WHERE p.referenceId=? ORDER BY p.kind`,
+      [command.subscriptionId],
+    );
+    expect(postings.results).toEqual([
+      { kind: 'RELEASE', scope: 'FINANCE', amount: '3' },
+      { kind: 'RESERVE', scope: 'FINANCE', amount: '3' },
+    ]);
+    const events = await bridge.select<{ eventType: string }>(
+      `SELECT eventType FROM EventOutbox WHERE aggregateId=? ORDER BY eventType`, [command.subscriptionId],
+    );
+    expect(events.results.map((event) => event.eventType)).toEqual(['MINING_REDEEMED', 'MINING_SUBSCRIPTION_OPENED']);
+  });
+
   it('records mining principal redemption in unified Activity with its ledger release and outbox event', async () => {
     const db = new Database(join(directory, 'fixture.sqlite'));
     db.prepare(`INSERT INTO MiningPlan (id,name,currency,lockupPeriod,dailyYield,dailyYieldDecimal,minDeposit,minDepositDecimal,maxDeposit,maxDepositDecimal,isActive,updatedAt) VALUES ('plan-1','test','USDT',1,'0.01','0.01','1','1','100','100',1,CURRENT_TIMESTAMP)`).run();

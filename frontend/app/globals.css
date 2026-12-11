@@ -1135,9 +1135,6 @@ body {
     min-height: 44px;
     min-width: 44px;
   }
-  .nexi-trading-page {
-    --nexi-trading-chart-height: clamp(192px, calc(var(--nexi-available-height) * 0.62), 260px);
-  }
   .nexi-trading-page .nexi-options-chart-frame .nexi-trading-chart,
   .nexi-trading-page .nexi-options-chart-frame .nexi-trading-plot-shell {
     height: auto;
@@ -1150,6 +1147,14 @@ body {
   .nexi-trading-page .nexi-trading-plot-shell {
     height: auto;
     min-height: 0;
+  }
+}
+
+/* Landscape workspace has a distinct plot-height limit: it must not inherit
+   the short-portrait ceiling. The plot host remains the single height owner. */
+@media (min-width: 560px) and (max-width: 1023px) and (orientation: landscape) {
+  .nexi-trading-page {
+    --nexi-trading-chart-height: clamp(160px, calc(var(--nexi-available-height) * 0.62), 300px);
   }
 }
 
