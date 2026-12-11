@@ -1,3 +1,15 @@
+# NEXI current engineering frontier — 11 December 2026
+
+## Coordinated implementation preparation frontier
+
+- Latest owner authority is **preparation only**: no application source/test changes, builds, services, financial operations or deployments. Four previously pending R2 UI decisions were approved as design targets; no candidate implementation/acceptance inferred.
+- Actual checked canonical source at phase entry: clean main 6a073d59f32b2351c117eb1223f2cf50243793a5, same as remote. Older deployed Public BUILD_ID cf50a95083f915ad039fdc1a23ba56a7f0995adc; never confuse these identities.
+- [Authoritative current preparation plan](tasks/plan.md#active-coordinated-repair-implementation-preparation--11-december-2026) and [482-entry static traceability matrix](tasks/evidence/NEXI_COORDINATED_REPAIR_PREPARATION_20261211.json) cover all approved R2/deferred/checkpoint/journey/mobile references without changing the original 136 acceptance results.
+- DEV Graphify graph built at 247a662 versus current source, including two later app changes (WalletConnectControl.tsx, admin-role-provisioning.main.ts). Use current source for consequential decisions; Graphify and Knowledge MCPC are navigation/reference evidence. Native Advanced Python Skill 1 entry ran with 482 independently recovered requirements and correctly did not dispatch Skill 2 source implementation.
+- Genuine affected-scope blockers: FINANCIAL FIX-01 simulation versus actual-value isolation and legacy schema; FIX-02 Mining account journal root cause/correction authorization; truthful Deposit/Withdrawal capability; confirmed-zero source contract; conditional INV01/02; physical INV03. Owner implementation approval remains the next external gate. Candidate build and release are separately authorized.
+
+---
+
 # Current NEXI owner-approved design and acceptance frontier — 11 December 2026
 
 - Verified entry source main HEAD 13c00dbdd16a87db64b788e4d379a4b67875eaea, clean and synchronized at start of this task. Independent GitHub Actions readback confirms hosted NEXI VPS Source CI #522, CodeQL #221 and React Doctor #302 all SUCCESS for that exact commit; previous #521/#220/#301 are scoped to parent 66dec55. Hosted source CI is not wallet-browser acceptance or release proof.

@@ -2,6 +2,20 @@
 
 Use the [current release state](../NEXI_CURRENT_STATE.md), [verification order](plan.md) and [sole product results record](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md). Do not maintain duplicate results here.
 
+## Current implementation preparation frontier — 11 December 2026
+
+- [x] Verify clean main at 6a073d5, older Public cf50a95, source/graph/runtime provenance and exact original R2 authority.
+- [x] Recover and map 482 original R2/deferred/checkpoint/journey/mobile identifiers to existing source owners and 16 dependency lanes; [static source coverage matrix](evidence/NEXI_COORDINATED_REPAIR_PREPARATION_20261211.json) is not acceptance results.
+- [x] Qualify NEXI controller, Advanced Python Skill 1 native preparation via RDC and bounded SentinelX, Knowledge MCPC, Graphify DEV and Context7/official source references.
+- [x] Supersede obsolete preservation of Options geometry, seven-row bounded Wallet holdings and the four no-longer-pending design decisions with latest approved DESIGN and Revision 2.
+- [ ] Owner reviews this consolidated [execution plan](plan.md#active-coordinated-repair-implementation-preparation--11-december-2026) and explicitly authorizes application-source implementation.
+- [ ] Before affected repair, qualify FIX-01 non-real-value research settlement isolation and old schema compatibility; FIX-02 historical Mining accounting cause; RQ-03/04 provider rails; RQ-05 genuine zero contract; INV-01/02 only if evidence proves a defect; physical wallet INV-03 in device gate.
+- [ ] Reuse prior 10 Dec real natural WIN/LOSS and 11 Dec non-mutating UI receipts; document feasible pre-fix exceptions without replaying financial transactions or promoting 19 routes to full acceptance.
+- [ ] Following explicit implementation approval, execute G0–G13 with one semantic source/Git writer and affected producer/consumer tests. G14 candidate verification and G15 release require separate permission and proof.
+- [ ] No application code or tests, dependencies, services, DB/ledger, financial or wallet action, browser session mutation, build or deploy during preparation.
+
+**Older task rows below are dated history and prior acceptance obligations; they do not supersede the current execution frontier.**
+
 - [x] Staging built and activated on all three services; origin readbacks recorded.
 - [x] Migration 0022 applied and verified; previously applied migrations not repeated.
 - [x] Matching runtime inputs passed hosted source/contract gates and CodeQL; withdrawal exactly-once passed in isolated integration.
