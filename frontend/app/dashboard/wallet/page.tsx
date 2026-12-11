@@ -19,10 +19,13 @@ import { ASSET_REGISTRY, findAsset, type AssetCategory } from '../../lib/asset-r
 import AssetIcon from '../../components/AssetIcon';
 import LocalDateTime from '../../components/LocalDateTime';
 import WalletConnectControl from '../../components/WalletConnectControl';
+import ModalSurface from '../../components/ModalSurface';
 import DepositModal from './components/DepositModal';
 import TransferModal from './components/TransferModal';
 import WithdrawModal from './components/WithdrawModal';
 import ConvertModal from './components/ConvertModal';
+import { toast } from 'sonner';
+import { hapticFeedback } from '../../lib/haptics';
 import WalletRecoveryCard, { type WalletRecoveryAction } from './components/WalletRecoveryCard';
 import { DataStatePanel, PageShell, Panel, PanelHeading, SecondaryButton, StatusBadge, SegmentedButton } from '../../components/PagePrimitives';
 import WalletDashboardLayout from './components/WalletDashboardLayout';
@@ -36,6 +39,13 @@ const walletRecoveryDefinitions: Array<{ intentKind: string; action: Action }> =
   { intentKind: 'transfer', action: 'Transfer' },
   { intentKind: 'conversion', action: 'Convert' },
 ];
+type WalletRecoverySnapshot = { principal: string; generation: number; actions: Action[]; savedAtByAction?: Partial<Record<Action, string>> };
+
+function visibleWalletRecoveryActions(snapshot: WalletRecoverySnapshot | null, principal: string | null, generation: number, currentPrincipal: string | null, currentGeneration: number): Action[] {
+  return snapshot && principal !== null && snapshot.principal === principal && principal === currentPrincipal
+    && snapshot.generation === generation && generation === currentGeneration ? snapshot.actions : [];
+}
+
 type Category = 'All' | AssetCategory;
 type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
 type ActivityPosting = { id: string; asset: string; kind: string; amount: string; availableDelta: string; lockedDelta: string; scope: string; referenceType: string; referenceId: string; idempotencyKey: string; correlationId: string; createdAt: unknown };
@@ -88,6 +98,10 @@ function WalletQuantity({ value, unit, assetSymbol, fieldLabel, concealed = fals
         <details className={walletAdaptive.walletExact + " min-w-0"}>
           <summary aria-label={'View full ' + fieldLabel + ' amount for ' + (assetSymbol || unit || 'asset')}>Full value</summary>
           <span className={walletAdaptive.walletExactValue}>{fieldLabel}: <bdi>{exact}{(unit || assetSymbol) ? ' ' + (unit || assetSymbol) : ''}</bdi></span>
+          <button type="button" className="min-h-11 text-xs font-semibold text-violet-200 underline underline-offset-2" onClick={async () => {
+            try { await navigator.clipboard.writeText(exact.replaceAll(',', '')); hapticFeedback('confirm'); toast.success('Exact amount copied'); }
+            catch { toast.error('Copy unavailable. Select the exact amount instead.'); }
+          }}>Copy exact amount</button>
         </details>
       )}
     </div>
@@ -443,13 +457,20 @@ function WalletActivityHistory({
   loadMoreError: boolean;
   concealed: boolean;
 }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters = [typeFilter, assetFilter, statusFilter, referenceFilter].filter(Boolean).length;
   return (
     <div id="wallet-activity">
       <Panel className="p-3 sm:p-4">
         <PanelHeading title="Wallet activity" action={<History size={18} className="text-[#8C8299]" />} />
-        <details className="mb-3 rounded-lg border border-violet-300/15" open={referenceFilter ? true : undefined}>
-          <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold text-[#C3BBD0]">Activity filters{typeFilter || assetFilter || statusFilter || referenceFilter ? " · Applied" : ""}</summary>
-          <div className="grid min-w-0 gap-2 p-3 pt-0 sm:grid-cols-2">
+        <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <button type="button" aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)} className="min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Activity filters{activeFilters ? ' · ' + activeFilters + ' applied' : ''}</button>
+          {activeFilters > 0 && <button type="button" className="min-h-11 px-2 text-xs text-[#C3BBD0]" onClick={() => { onReferenceFilter(''); onTypeFilter(''); onAssetFilter(''); onStatusFilter(''); }}>Clear filters</button>}
+        </div>
+        {filtersOpen && <ModalSurface open title="Wallet activity filters" onClose={() => setFiltersOpen(false)}>
+          <section className="w-full max-w-md rounded-2xl border border-violet-300/20 bg-[#100A18] p-3 sm:p-4">
+            <h2 className="mb-3 text-base font-semibold">Activity filters</h2>
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <label className="min-w-0 text-xs text-[#C3BBD0]">Record reference
             <input aria-label="Filter wallet activity by record reference" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm font-mono" value={referenceFilter} onChange={(event) => onReferenceFilter(event.target.value)} maxLength={160} placeholder="All records" />
           </label>
@@ -463,9 +484,16 @@ function WalletActivityHistory({
             <input aria-label="Filter wallet activity by asset" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={assetFilter} onChange={(event) => onAssetFilter(event.target.value)} maxLength={24} placeholder="All assets" />
           </label>
           <label className="min-w-0 text-xs text-[#C3BBD0]">Status
-            <input aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value.toUpperCase())} maxLength={80} placeholder="All statuses" />
+            <select aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value)}>
+              <option value="">All statuses</option>
+              {([['PENDING','Pending'],['PENDING_REVIEW','Awaiting review'],['ACCEPTED','Accepted'],['COMPLETED','Completed'],['CONFIRMED','Confirmed'],['FAILED','Failed'],['REJECTED','Rejected'],['CANCELLED','Cancelled'],['CANCELED','Canceled'],['PROCESSING','Processing'],['IN_PROGRESS','In progress'],['SUBMITTED','Submitted'],['QUEUED','Queued'],['SETTLED','Settled']] as const).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+              {statusFilter && activityStatus(statusFilter) === 'STATUS_UPDATE' && <option value={statusFilter}>Current status filter</option>}
+            </select>
           </label>
-        </div></details>
+        </div>
+        <button type="button" onClick={() => setFiltersOpen(false)} className="mt-4 min-h-11 w-full rounded-lg bg-[#6D41FF] px-3 text-sm font-semibold text-white">Done</button>
+          </section>
+        </ModalSurface>}
         {state === 'LOADING' && <DataStatePanel state="LOADING" title="Loading wallet activity" />}
         {state === 'UNAVAILABLE' && <DataStatePanel state="UNAVAILABLE" title="Wallet activity unavailable" message="Verify your wallet to load account activity." />}
         {state === 'ERROR' && <div><DataStatePanel state="ERROR" title="Wallet activity unavailable" message="The latest activity page could not be loaded." /><button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Retry activity</button></div>}
@@ -473,7 +501,7 @@ function WalletActivityHistory({
           <p>{activities.length === 0 ? 'The last activity read contained no matching records; current activity is not confirmed.' : 'Showing the last loaded activity. Refresh to check for newer records.'}</p>
           <button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3 font-semibold text-[#CFC4FF]">Refresh activity</button>
         </div>}
-        {state === 'LIVE' && activities.length === 0 && <DataStatePanel state="EMPTY" title={referenceFilter ? 'Receipt not found' : 'No wallet activity yet'} message={referenceFilter ? 'No activity record matches this reference in the signed-in account.' : 'Matching wallet activity records will appear here.'} />}
+        {state === 'LIVE' && activities.length === 0 && <DataStatePanel state="EMPTY" title={referenceFilter ? 'Receipt not found' : activeFilters ? 'No matching wallet activity' : 'No wallet activity yet'} message={referenceFilter ? 'No activity record matches this reference in the signed-in account.' : 'Matching wallet activity records will appear here.'} />}
         {(state === 'LIVE' || state === 'STALE') && activities.length > 0 && (
           <div className="divide-y divide-[#2B2037]">
             {activities.map((item) => {
@@ -483,7 +511,7 @@ function WalletActivityHistory({
               const transferDirection = activityTransferDirection(item, activityScope);
               return (
                 <article id={`wallet-activity-${encodeURIComponent(item.id)}`} key={item.id} className="grid min-w-0 grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 py-3 first:pt-1 last:pb-1">
-                  <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full border border-violet-300/15 bg-[#211535] text-[#A78BFA]"><Icon size={18} /></span>
+                  <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full border border-violet-300/15 bg-[#211535] text-[#A78BFA]"><Icon size={24} /></span>
                   <div className="grid min-w-0 gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                     <div className="min-w-0">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -491,7 +519,6 @@ function WalletActivityHistory({
                         {status && <StatusBadge state={status} />}
                       </div>
                       {item.conversion && <p className="mt-1 min-w-0 break-words text-xs text-[#C3BBD0]">Received <span className="font-mono tabular-nums">{concealed ? '••••••' : item.conversion.outputAmount} {item.conversion.toAsset}</span>{item.conversion.accountScope && <span> · {item.conversion.accountScope === 'MAIN' ? 'Funding' : 'Spot'}</span>}</p>}
-                      {item.referenceId && <p className="mt-1 break-all text-xs text-[#8C8299]">Record {item.referenceType ?? 'Activity'} · {item.referenceId}</p>}
                       <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#8C8299]"><LocalDateTime value={timestamp} format="activity" /></time>
                       {transferDirection && <p className="mt-1 text-xs font-semibold text-[#C3BBD0]">{transferDirection}</p>}
                       <WalletActivityReceipt item={item} concealed={concealed} />
@@ -591,6 +618,7 @@ function useWalletAuthority(filters: { type: string; asset: string; status: stri
   return {
     userId,
     sessionChecked,
+    sessionGeneration,
     state,
     payload: state !== 'LIVE' ? null : wallet.data ?? null,
     activities: activityState === 'LIVE' || activityState === 'STALE' ? activity.data?.pages.flatMap((page) => page.activities) ?? [] : [],
@@ -634,6 +662,48 @@ function WalletSummary({ root, state, valuation, authenticated, action, conceale
   const available = balancesAvailable ? (concealed ? '••••••' : valuation.available) : '—';
   const locked = balancesAvailable ? (concealed ? '••••••' : valuation.locked) : '—';
   const actionsEnabled = authenticated && state === 'LIVE';
+  const actionsGridRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const grid = actionsGridRef.current;
+    if (!grid) return;
+    let frame = 0;
+    let disposed = false;
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    const measure = () => {
+      frame = 0;
+      if (disposed || grid.clientWidth <= 0) return;
+      const labels = Array.from(grid.querySelectorAll<HTMLElement>('[data-wallet-action-label]'));
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      const widthPerCell = (grid.clientWidth - gap * 3) / 4;
+      const fits = context !== null && labels.length === 4 && labels.every(label => {
+        const button = label.closest('button');
+        if (!button) return false;
+        const textStyle = getComputedStyle(label);
+        const buttonStyle = getComputedStyle(button);
+        context.font = textStyle.fontWeight + ' ' + textStyle.fontSize + ' ' + textStyle.fontFamily;
+        const text = label.textContent ?? '';
+        const spacing = parseFloat(textStyle.letterSpacing) || 0;
+        const padding = (parseFloat(buttonStyle.paddingLeft) || 0) + (parseFloat(buttonStyle.paddingRight) || 0);
+        const border = (parseFloat(buttonStyle.borderLeftWidth) || 0) + (parseFloat(buttonStyle.borderRightWidth) || 0);
+        return Math.max(44, context.measureText(text).width + Math.max(0, text.length - 1) * spacing + padding + border + 2) <= widthPerCell;
+      });
+      grid.toggleAttribute('data-four-actions-fit', fits);
+    };
+    const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(measure); };
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    observer?.observe(grid);
+    grid.querySelectorAll('[data-wallet-action-label]').forEach(label => observer?.observe(label));
+    document.fonts?.ready.then(schedule);
+    window.addEventListener('resize', schedule);
+    schedule();
+    return () => {
+      disposed = true;
+      observer?.disconnect();
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
   return (
     <section aria-label="Wallet balance and actions">
       <Panel className="min-w-0 p-3 sm:p-4">
@@ -641,7 +711,7 @@ function WalletSummary({ root, state, valuation, authenticated, action, conceale
           <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.10em] text-[#C3BBD0]">
             <WalletCards size={16} className="shrink-0 text-[#48C0CC]" /> Wallet balance
           </h2>
-          <button type="button" aria-pressed={concealed} aria-label={concealed ? 'Show wallet amounts' : 'Hide wallet amounts'} onClick={onTogglePrivacy} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-violet-300/15 px-2 text-xs font-semibold text-[#CFC4FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]">
+          <button type="button" aria-pressed={concealed} aria-label={concealed ? 'Show wallet amounts' : 'Hide wallet amounts'} onClick={onTogglePrivacy} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-violet-300/15 px-2 text-xs font-semibold text-[#CFC4FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]">
             {concealed ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}<span>{concealed ? 'Show amounts' : 'Hide amounts'}</span>
           </button>
         </div>
@@ -650,16 +720,16 @@ function WalletSummary({ root, state, valuation, authenticated, action, conceale
         {balancesAvailable && valuation.unpriced > 0 && <p className="text-xs leading-5 text-[#8C8299]">Excludes {valuation.unpriced} asset{valuation.unpriced === 1 ? '' : 's'} without a current price.</p>}
         <div className="mt-2 min-w-0" aria-label="Estimated wallet portfolio value in USDT">
           <p className="text-xs font-medium text-[#C3BBD0]">Total</p>
-          <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] font-mono text-[length:var(--nexi-balance-size)] font-semibold leading-snug tabular-nums text-[#48C0CC]">{total}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</p>
+          <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-[length:var(--nexi-balance-size)] font-semibold leading-[1.22] tabular-nums text-[#48C0CC]">{total}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</p>
           <dl className="mt-3 grid min-w-0 grid-cols-2 gap-2 border-t border-violet-300/10 pt-3">
-            <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-xs text-[#C3BBD0]">Available</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#48C0CC]">{available}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
-            <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-xs text-[#C3BBD0]">Locked</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#48C0CC]">{locked}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
+            <div className="min-w-0"><dt className="text-xs text-[#C3BBD0]">Available</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#48C0CC]">{available}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
+            <div className="min-w-0"><dt className="text-xs text-[#C3BBD0]">Locked</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#48C0CC]">{locked}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
           </dl>
         </div>
         <WalletPerformance root={root} state={state} concealed={concealed} />
         <div className={`mt-3 border-t border-violet-300/10 pt-2 ${walletAdaptive.actionContainer}`}>
           <h3 className="mb-2 text-sm font-semibold text-[#F2ECFA]">Quick actions</h3>
-          <div className={`grid min-w-0 gap-2 ${walletAdaptive.actionGrid}`}>
+          <div ref={actionsGridRef} className={`grid min-w-0 gap-2 ${walletAdaptive.actionGrid}`}>
             {(['Deposit', 'Withdraw', 'Transfer', 'Convert'] as Action[]).map((item) => <WalletActionButton key={item} item={item} action={action} enabled={actionsEnabled} onSelect={onSelect} />)}
           </div>
           <button type="button" onClick={() => document.getElementById('wallet-activity')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-[#C3BBD0] hover:bg-[#2A1742] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA]">
@@ -729,7 +799,7 @@ function WalletActionButton({ item, action, enabled, onSelect }: { item: Action;
       className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center text-xs font-semibold ${action === item ? 'border-[#8B5CF6] bg-[#2A1742]' : 'border-[#2B2037] bg-[#171022]'} disabled:cursor-not-allowed disabled:opacity-50`}
     >
       <Icon size={18} className="shrink-0 text-[#48C0CC]" />
-      <span className="min-w-0 break-words">{item}</span>
+      <span data-wallet-action-label className="max-w-full break-words">{item}</span>
     </button>
   );
 }
@@ -817,7 +887,7 @@ export default function WalletPage() {
   const [assetSearch, setAssetSearch] = useState('');
   const [hideZero, setHideZero] = useState(false);
   const [walletAmountsHidden, setWalletAmountsHidden] = useState(false);
-  const [pendingWalletRecoveries, setPendingWalletRecoveries] = useState<Action[]>([]);
+  const [walletRecoverySnapshot, setWalletRecoverySnapshot] = useState<WalletRecoverySnapshot | null>(null);
   const [activityTypeFilter, setActivityTypeFilter] = useState('');
   const [activityAssetFilter, setActivityAssetFilter] = useState('');
   const [activityStatusFilter, setActivityStatusFilter] = useState('');
@@ -842,16 +912,32 @@ export default function WalletPage() {
   }, []);
   const activityFilters = useMemo(() => ({ type: activityTypeFilter, asset: activityAssetFilter, status: activityStatusFilter, referenceId: activityReferenceFilter }), [activityTypeFilter, activityAssetFilter, activityStatusFilter, activityReferenceFilter]);
   const activityScope = tab === 'Overview' ? null : tab === 'Funding' ? 'MAIN' : tab === 'Binary' ? 'BINARY' : tab.toUpperCase();
-  const { userId, sessionChecked, state, payload, activities, activityState, loadWallet, retryActivity, loadMoreActivity, activityNextPageError, activityHasMore, loadingMoreActivity } = useWalletAuthority(activityFilters, activityScope);
+  const { userId, sessionChecked, sessionGeneration, state, payload, activities, activityState, loadWallet, retryActivity, loadMoreActivity, activityNextPageError, activityHasMore, loadingMoreActivity } = useWalletAuthority(activityFilters, activityScope);
+  const pendingWalletRecoveries = visibleWalletRecoveryActions(walletRecoverySnapshot, userId, sessionGeneration, sessionPrincipalId(), getSessionGeneration());
   const refreshWalletRecoveries = useCallback(() => {
     const principal = sessionPrincipalId();
-    if (!userId || principal !== userId) { setPendingWalletRecoveries([]); return; }
-    setPendingWalletRecoveries(walletRecoveryDefinitions.filter(({ intentKind }) => Boolean(readPendingEconomicIntent(intentKind, principal))).map(({ action }) => action));
-  }, [userId]);
+    const generation = getSessionGeneration();
+    if (!sessionChecked || !userId || principal !== userId || generation !== sessionGeneration) { setWalletRecoverySnapshot(null); return; }
+    const actions: Action[] = [];
+    const savedAtByAction: Partial<Record<Action, string>> = {};
+    for (const { intentKind, action } of walletRecoveryDefinitions) {
+      const saved = readPendingEconomicIntent(intentKind, principal);
+      if (!saved) continue;
+      actions.push(action);
+      if (saved.savedAt) savedAtByAction[action] = saved.savedAt;
+    }
+    setWalletRecoverySnapshot({ principal, generation, actions, savedAtByAction });
+  }, [userId, sessionChecked, sessionGeneration]);
   useEffect(() => {
     refreshWalletRecoveries();
     window.addEventListener('nexi:wallet-session', refreshWalletRecoveries);
-    return () => window.removeEventListener('nexi:wallet-session', refreshWalletRecoveries);
+    window.addEventListener('nexi:wallet-authority-changed', refreshWalletRecoveries);
+    document.addEventListener('visibilitychange', refreshWalletRecoveries);
+    return () => {
+      window.removeEventListener('nexi:wallet-session', refreshWalletRecoveries);
+      window.removeEventListener('nexi:wallet-authority-changed', refreshWalletRecoveries);
+      document.removeEventListener('visibilitychange', refreshWalletRecoveries);
+    };
   }, [refreshWalletRecoveries]);
   const closeWalletAction = () => { setAction(null); refreshWalletRecoveries(); };
   const refreshWalletAfterOperation = async () => { await loadWallet(); refreshWalletRecoveries(); };
@@ -949,6 +1035,17 @@ export default function WalletPage() {
   };
 
 
+  const selectRecoveryAction = (next: Action) => {
+    const definition = walletRecoveryDefinitions.find(item => item.action === next);
+    const principal = sessionPrincipalId();
+    if (!definition || !principal || principal !== userId || sessionGeneration !== getSessionGeneration()
+      || !pendingWalletRecoveries.includes(next) || !readPendingEconomicIntent(definition.intentKind, principal)) {
+      refreshWalletRecoveries();
+      return;
+    }
+    selectAction(next);
+  };
+
   if (sessionChecked && !authenticated) {
     return <PageShell><div className="mx-auto max-w-xl pt-8 sm:pt-14"><Panel className="p-5 text-center sm:p-7"><div className="mx-auto max-w-sm"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#48C0CC]">Protected wallet</p><h1 className="mt-2 text-xl font-semibold text-white">Verify your Ethereum wallet</h1><p className="mt-2 text-sm leading-6 text-[#8C8299]">Explore markets without signing in. Connect and verify your wallet to view balances and use wallet services.</p><div className="mx-auto mt-5 max-w-xs"><WalletConnectControl compact /></div></div></Panel></div></PageShell>;
   }
@@ -960,7 +1057,7 @@ export default function WalletPage() {
     </header>
     <WalletDashboardLayout>
       <WalletSummary root={root} state={state} valuation={valuation} authenticated={authenticated} action={action} concealed={walletAmountsHidden} onTogglePrivacy={() => setWalletAmountsHidden((hidden) => !hidden)} onSelect={selectAction} />
-      {pendingWalletRecoveries.length > 0 && <WalletRecoveryCard actions={pendingWalletRecoveries} onSelect={selectAction} />}
+      {pendingWalletRecoveries.length > 0 && <WalletRecoveryCard actions={pendingWalletRecoveries} savedAtByAction={walletRecoverySnapshot?.savedAtByAction} onSelect={selectRecoveryAction} />}
       <WalletAccountTabs tab={tab} onTabChange={setTab} />
       <section className="min-w-0"><div className="min-w-0 space-y-3">
         <WalletAccountPanel tab={tab} />

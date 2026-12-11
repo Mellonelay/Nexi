@@ -13,10 +13,10 @@ function useVisibleViewportHeight() {
     let focusFrame = 0;
     let normalHeight = viewport?.height ?? window.innerHeight;
     let lastWidth = window.innerWidth;
+    let lastDockHeight = 0;
 
     const isTextEntry = (element: Element | null) =>
       element instanceof HTMLTextAreaElement ||
-      element instanceof HTMLSelectElement ||
       (element instanceof HTMLInputElement &&
         !['checkbox', 'radio', 'range', 'hidden', 'button', 'submit', 'reset', 'file'].includes(element.type)) ||
       (element instanceof HTMLElement && element.isContentEditable);
@@ -38,7 +38,7 @@ function useVisibleViewportHeight() {
         visibleHeight <= 0 || visibleWidth <= 0) return;
 
       if (scale > 1.01 || scale < 0.99) {
-        root.classList.remove('nexi-keyboard-obstructed');
+        root.classList.remove('nexi-keyboard-obstructed', 'nexi-flow-fallback', 'nexi-short-main');
         for (const name of ['--nexi-visible-viewport-height', '--nexi-visible-viewport-width',
           '--nexi-visible-viewport-top', '--nexi-visible-viewport-left']) root.style.removeProperty(name);
         return;
@@ -48,11 +48,31 @@ function useVisibleViewportHeight() {
       if (window.innerWidth !== lastWidth) {
         lastWidth = window.innerWidth;
         normalHeight = visibleHeight;
+        lastDockHeight = 0;
       }
+      const dock = document.querySelector<HTMLElement>('.nexi-mobile-dock-wrap');
+      const measuredDock = dock?.getBoundingClientRect().height ?? 0;
+      if (measuredDock > 0) lastDockHeight = measuredDock;
+      if (window.innerWidth >= 1024) lastDockHeight = 0;
       const obstruction = shouldCompactDockForKeyboard(focused, normalHeight, {
         visibleHeight, layoutHeight: window.innerHeight, offsetTop, scale,
+        dockHeight: lastDockHeight,
       });
       root.classList.toggle('nexi-keyboard-obstructed', obstruction);
+      const topInset = parseFloat(getComputedStyle(root).getPropertyValue('--nexi-safe-top')) || 0;
+      const usableMain = Math.min(visibleHeight, window.innerHeight) - topInset - (obstruction ? 0 : lastDockHeight);
+      const task = document.activeElement;
+      const taskHeight = focused && task instanceof HTMLElement ? task.getBoundingClientRect().height : 0;
+      const nextFlow = usableMain < 160 || taskHeight > usableMain;
+      const previousFlow = root.classList.contains('nexi-flow-fallback');
+      const main = document.getElementById('nexi-primary-scroll');
+      const previousScroll = previousFlow ? window.scrollY : main?.scrollTop ?? 0;
+      root.classList.toggle('nexi-flow-fallback', nextFlow);
+      if (previousFlow !== nextFlow && main) {
+        if (nextFlow) window.scrollTo({ top: previousScroll, behavior: 'instant' });
+        else { main.scrollTop = previousScroll; window.scrollTo({ top: 0, behavior: 'instant' }); }
+      }
+      root.classList.toggle('nexi-short-main', usableMain < 240);
       if (!focused) normalHeight = visibleHeight;
 
       setDimension('--nexi-visible-viewport-height', visibleHeight);
@@ -77,17 +97,19 @@ function useVisibleViewportHeight() {
     viewport?.addEventListener('resize', scheduleRead);
     viewport?.addEventListener('scroll', scheduleRead);
     window.addEventListener('resize', scheduleRead);
+    window.addEventListener('nexi:dock-measured', scheduleRead);
     document.addEventListener('focusin', scheduleRead);
     document.addEventListener('focusout', onFocusOut);
     return () => {
       viewport?.removeEventListener('resize', scheduleRead);
       viewport?.removeEventListener('scroll', scheduleRead);
       window.removeEventListener('resize', scheduleRead);
+      window.removeEventListener('nexi:dock-measured', scheduleRead);
       document.removeEventListener('focusin', scheduleRead);
       document.removeEventListener('focusout', onFocusOut);
       if (readFrame) cancelAnimationFrame(readFrame);
       if (focusFrame) cancelAnimationFrame(focusFrame);
-      root.classList.remove('nexi-keyboard-obstructed');
+      root.classList.remove('nexi-keyboard-obstructed', 'nexi-flow-fallback', 'nexi-short-main');
       for (const name of ['--nexi-visible-viewport-height', '--nexi-visible-viewport-width',
         '--nexi-visible-viewport-top', '--nexi-visible-viewport-left']) root.style.removeProperty(name);
     };
@@ -121,6 +143,7 @@ function moveTabOnKey(event: KeyboardEvent, target: HTMLElement) {
   event.preventDefault();
   tabs.forEach((tab, index) => { tab.tabIndex = index === nextIndex ? 0 : -1; });
   tabs[nextIndex].focus();
+  if (nextIndex !== currentIndex && event.isTrusted) hapticFeedback('selection');
   tabs[nextIndex].click();
 }
 
@@ -128,7 +151,7 @@ function useTabKeyboardNavigation() {
   useEffect(() => {
     const onTabKeyDown = (event: KeyboardEvent) => {
       const target = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[role="tab"]') : null;
-      if (target) moveTabOnKey(event, target);
+      if (target && !event.defaultPrevented) moveTabOnKey(event, target);
     };
     document.addEventListener('keydown', onTabKeyDown);
     return () => document.removeEventListener('keydown', onTabKeyDown);
@@ -145,13 +168,13 @@ export default function RootClientRuntime() {
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      const selector = 'button:not(:disabled),a[href],[role="tab"],[role="button"],.nexi-interactive';
-      const target = event.target instanceof Element ? event.target.closest<HTMLElement>(selector) : null;
-      if (!target || target.matches('[aria-disabled="true"]')) return;
+      if (!event.isTrusted || event.defaultPrevented) return;
+      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-haptic="selection"],[role="tab"]') : null;
+      if (!target || target.matches(':disabled,[aria-disabled="true"],[aria-current="page"],[aria-selected="true"],[aria-pressed="true"]')) return;
       hapticFeedback('selection');
     };
-    document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
   }, []);
 
   return null;

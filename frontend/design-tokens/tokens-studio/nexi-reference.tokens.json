@@ -85,23 +85,23 @@
   "material": {
     "glass": {
       "shell": {
-        "background": { "$value": "#0B092494", "$type": "color" },
+        "background": { "$value": "#0B0924D1", "$type": "color" },
         "blur": { "$value": "24px", "$type": "dimension" },
         "saturation": { "$value": 1.6, "$type": "number" }
       },      "panel": {
-        "background": { "$value": "#0C0A2670", "$type": "color" },
-        "blur": { "$value": "20px", "$type": "dimension" },
-        "saturation": { "$value": 1.5, "$type": "number" }
+        "background": { "$value": "#0C0A26C7", "$type": "color" },
+        "blur": { "$value": "12px", "$type": "dimension" },
+        "saturation": { "$value": 1.45, "$type": "number" }
       },
       "raised": {
-        "background": { "$value": "#1612398F", "$type": "color" },
-        "blur": { "$value": "22px", "$type": "dimension" },
-        "saturation": { "$value": 1.55, "$type": "number" }
+        "background": { "$value": "#161239E6", "$type": "color" },
+        "blur": { "$value": "24px", "$type": "dimension" },
+        "saturation": { "$value": 1.6, "$type": "number" }
       },
       "execution": {
-        "background": { "$value": "#080720DB", "$type": "color" },
+        "background": { "$value": "#080720F5", "$type": "color" },
         "blur": { "$value": "12px", "$type": "dimension" },
-        "saturation": { "$value": 1.25, "$type": "number" }
+        "saturation": { "$value": 1.45, "$type": "number" }
       },
       "row": {
         "background": { "$value": "#0C0A26B8", "$type": "color" },

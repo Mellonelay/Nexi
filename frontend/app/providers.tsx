@@ -60,8 +60,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
             position="top-center"
             theme="dark"
             visibleToasts={1}
-            offset={{ top: "max(12px, var(--nexi-safe-top))", left: 12, right: 12 }}
-            mobileOffset={{ top: "max(12px, var(--nexi-safe-top))", left: 12, right: 12 }}
+            offset={{ top: "calc(var(--nexi-visible-viewport-top, 0px) + max(12px, var(--nexi-safe-top)))", left: 12, right: 12 }}
+            mobileOffset={{ top: "calc(var(--nexi-visible-viewport-top, 0px) + max(12px, var(--nexi-safe-top)))", left: 12, right: 12 }}
             className="nexi-toast-provider"
             toastOptions={{
               classNames: {

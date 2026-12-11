@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import vm from 'node:vm';
+const require=createRequire(new URL('../../frontend/package.json',import.meta.url));
+const ts=require('typescript');
+const source=readFileSync(new URL('../../frontend/app/dashboard/wallet/page.tsx',import.meta.url),'utf8');
+const ast=ts.createSourceFile('page.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+test('recovery snapshot never crosses principal or session generation',()=>{
+ const fn=ast.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='visibleWalletRecoveryActions');
+ assert.ok(fn,'missing recovery scope guard');
+ const box={exports:{}};
+ vm.runInNewContext(ts.transpileModule(fn.getText(ast)+'\nexport {visibleWalletRecoveryActions};',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,box);
+ const visible=box.exports.visibleWalletRecoveryActions;
+ const snap={principal:'a',generation:7,actions:['Deposit','Convert']};
+ const plain=x=>JSON.parse(JSON.stringify(x));
+ assert.deepEqual(plain(visible(snap,'a',7,'a',7)),['Deposit','Convert']);
+ assert.deepEqual(plain(visible(snap,'b',7,'b',7)),[]);
+ assert.deepEqual(plain(visible(snap,'a',8,'a',8)),[]);
+ assert.deepEqual(plain(visible(snap,'a',7,'b',7)),[]);
+ assert.deepEqual(plain(visible(snap,'a',7,'a',8)),[]);
+ assert.deepEqual(plain(visible(null,'a',7,'a',7)),[]);
+});
+test('recovery opens only an existing original hint and refreshes on return',()=>{
+ assert.match(source,/onSelect=\{selectRecoveryAction\}/);
+ assert.match(source,/!readPendingEconomicIntent\(definition.intentKind, principal\)/);
+ assert.match(source,/document\.addEventListener\('visibilitychange', refreshWalletRecoveries\)/);
+ const card=readFileSync(new URL('../../frontend/app/dashboard/wallet/components/WalletRecoveryCard.tsx',import.meta.url),'utf8');
+ assert.match(card,/Status unconfirmed/);
+ assert.match(card,/No new operation is sent from this card/);
+ assert.doesNotMatch(card,/funds (?:are|remain) (?:reserved|locked)/i);
+});

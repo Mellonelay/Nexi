@@ -108,7 +108,9 @@ test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive
   assert.ok(chart.includes('resizeObserver.disconnect();'));
   assert.ok(chart.includes('chart.remove();'));
   assert.ok(chart.includes('role="region"'));
-  assert.ok(chart.includes('candlestick chart with volume and technical overlays'));
+  assert.ok(chart.includes('candlestick chart; use arrow keys to inspect history'));
+  assert.ok(chart.includes('market area chart; use arrow keys to inspect history'));
+  assert.match(chart, /onKeyDown=/);
   assert.ok(!chart.includes('role="img"'));
   for (const invariant of [
     'slice(-500)',
@@ -130,8 +132,9 @@ test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive
     'dashboard/binary/BinaryPageClient.tsx',
     'dashboard/asset/[symbol]/page.tsx',
   ]) assert.ok(read(route).includes('RealtimeTradingChart'));
-  for (const key of ['O', 'H', 'L']) {
-    assert.ok(chart.includes('shrink-0 text-[#8C8299]">' + key + ' '));
+  assert.ok(chart.includes('aria-label="Candle open, high, low and close"'));
+  for (const [label, field] of [['Open', 'open'], ['High', 'high'], ['Low', 'low'], ['Close', 'close']]) {
+    assert.ok(chart.includes('["' + label + '", latest?.' + field + ']'));
   }
 });
 
@@ -158,7 +161,12 @@ test('chart controls follow the plot and Options keeps five config-driven durati
   assert.ok(chart.includes('if (displayStatus !== "LIVE") return [];'), "non-live market data never renders old candles");
   assert.doesNotMatch(chart, /Showing the last available candles/);
   assert.ok(chart.includes('const blocksChart = chartCandles.length === 0 && stateCopy'));
-  assert.doesNotMatch(chart, /<summary[^>]*>\s*Indicators/);
+  // R2 section 7.2 permits an accessible indicator disclosure instead of persistent six-button chrome.
+  assert.match(chart, /<details className="nexi-chart-indicators/);
+  assert.match(chart, /<summary[^>]*min-h-11[^>]*>\s*Indicators/);
+  assert.match(chart, /role="group" aria-label="Chart indicators"/);
+  assert.match(chart, /INDICATORS\.map/);
+  assert.match(chart, /aria-pressed=\{active\}/);
   assert.ok(binary.includes('repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr))'), 'Options duration choices reflow to fit narrow screens');
   assert.match(binary, /durationOptions\.map/);
   assert.match(binary, /formatDuration\(option\.seconds\)/);
@@ -197,8 +205,10 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   assert.ok(chooser.includes('max-[359px]:w-11'));
   assert.ok(chooser.includes('max-[359px]:sr-only'));
   const header = read('components/AppHeader.tsx');
-  assert.ok(header.includes('relative z-40 flex h-auto min-h-14 w-full max-w-full min-w-0 flex-nowrap'));
-  assert.ok(header.includes('ml-auto flex max-w-full min-w-0 flex-nowrap items-center'));
+  assert.ok(header.includes('relative z-40 flex h-auto min-h-14 w-full max-w-full min-w-0 flex-wrap'));
+  assert.match(header, /data-brand-compact/);
+  assert.match(header, /ResizeObserver/);
+  assert.ok(header.includes('ml-auto flex max-w-full min-w-0 flex-wrap items-center'));
   const convert = read('dashboard/wallet/components/ConvertModal.tsx');
   assert.match(wallet, /ConvertModal.*concealed=\{walletAmountsHidden\}/);
   assert.match(convert, /concealed \? <span aria-label="Amount hidden by privacy mode">/);
@@ -360,7 +370,9 @@ test('Options uses linked keyboard tabs and retains the mounted Trade panel', ()
   assert.ok(source.includes('const selectTab = useCallback'));
   assert.ok(source.includes('optionPanelRefs.current[current]?.contains(document.activeElement)'));
   assert.ok(source.includes("hidden={tab !== 'TRADE'}"));
-  assert.ok(source.includes('<RealtimeTradingChart symbol={normalizedPair} type="binary"'));
+  assert.ok(source.includes('<RealtimeTradingChart symbol={chartPair} type="binary"'));
+  assert.match(source, /const chartPair = monitoredPosition \? normalizePair\(monitoredPosition.symbol\) : normalizedPair/);
+  assert.match(source, /positionContext=\{chartPositionContext\}/);
 });
 
 test('Stitch component refinements preserve NEXI data and lifecycle owners', () => {

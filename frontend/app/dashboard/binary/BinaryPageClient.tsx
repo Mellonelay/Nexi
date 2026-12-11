@@ -733,6 +733,18 @@ export default function BinaryPage() {
   const inlineLivePosition = liveStatusPositionCandidate
     && INTERRUPTIBLE_BINARY_STATES.has(liveStatusPositionCandidate.status)
     ? liveStatusPositionCandidate : null;
+  // Monitoring must not modify the order-entry draft or accepted review.
+  const monitoredPosition = positionsDenied ? null
+    : tab === 'ACTIVE' ? inlineLivePosition
+    : tab === 'HISTORY' ? history.find(position => position.id === selectedChartTradeId) ?? null
+    : inlineLivePosition && normalizePair(inlineLivePosition.symbol) === normalizedPair ? inlineLivePosition : null;
+  const chartPair = monitoredPosition ? normalizePair(monitoredPosition.symbol) : normalizedPair;
+  const chartMarket = allMarkets.find(item => normalizePair(item.symbol) === chartPair);
+  const chartPositionContext = monitoredPosition && acceptedPayoutRateForPosition(monitoredPosition, normalizePair) !== null
+    && monitoredPosition.entryPrice !== null && Number.isFinite(Number(monitoredPosition.entryPrice)) && Number(monitoredPosition.entryPrice) > 0
+    ? { id: monitoredPosition.id, symbol: chartPair, entryPrice: monitoredPosition.entryPrice,
+        expiresAt: monitoredPosition.expiresAt, simulated: monitoredPosition.settlementEvidence.simulated }
+    : undefined;
   const inlinePendingSettlement = Boolean(inlineLivePosition && positionAwaitingSettlement(inlineLivePosition, now));
   const inlineLivePositionLabel = inlineLivePosition ? binaryPositionLabel(inlineLivePosition, now) : null;
   const inlinePositionPrice = inlineLivePosition ? positionReferencePrice(inlineLivePosition.symbol, allMarkets, normalizePair) : null;
@@ -1018,7 +1030,8 @@ export default function BinaryPage() {
         <section key="options-market" className="nexi-options-market min-w-0 space-y-4" aria-label="Options market">
           <div className="nexi-station-card min-w-0 rounded-2xl p-2">
             <div className="border-b border-white/5 px-2 pb-2"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
-            <div className="nexi-options-chart-frame" data-testid="options-chart-frame"><RealtimeTradingChart symbol={normalizedPair} type="binary" interval={interval} marketStatus={market?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} showIndicatorControls /></div>
+            {monitoredPosition && <p className="px-2 py-2 text-xs text-[#C3BBD0]">Monitoring {monitoredPosition.symbol} · {monitoredPosition.direction}. {chartPair !== normalizedPair ? 'Order draft remains on ' + normalizedPair + '.' : 'Market reference, not a settlement decision.'}</p>}
+            <div className="nexi-options-chart-frame" data-testid="options-chart-frame"><RealtimeTradingChart symbol={chartPair} type="binary" interval={interval} marketStatus={chartMarket?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} positionContext={chartPositionContext} showIndicatorControls /></div>
           </div>
           {tab === 'TRADE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Live position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} acceptedRate={inlineAcceptedPercent} assetIcon={inlineAssetIcon} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
 
@@ -1096,14 +1109,14 @@ export default function BinaryPage() {
             <PositionList positions={positionsDenied ? [] : activePositions} now={now} empty={positionsDenied || currentPositionsQuery.isError ? "Position access unavailable." : currentPositionsQuery.isPending ? "Loading positions…" : "No active positions."} onSelect={(position) => { setSelectedLiveStatusPositionId(position.id); setSelectedChartTradeId(position.id); }} />
           </div>
           <div ref={(element) => { optionPanelRefs.current.HISTORY = element; }} id="options-panel-history" role="tabpanel" aria-labelledby="options-tab-history" tabIndex={0} hidden={tab !== 'HISTORY'}>
-            <PositionList positions={positionsDenied ? [] : history} now={now} empty="Position history is unavailable." onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />
+            <PositionList positions={positionsDenied ? [] : history} now={now} empty={positionsDenied || historyPositionsQuery.isError ? "Position history is unavailable." : historyPositionsQuery.isPending ? "Loading position history…" : "No historical positions."} onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />
           </div>
         </aside>
   );
 
   return (
     <>
-      <header className="nexi-market-heading nexi-station-header sticky top-0 z-20 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-3 sm:gap-3 sm:px-4">
+      <header className="nexi-market-heading nexi-station-header sticky top-0 z-20 flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-1 sm:gap-3 sm:px-4">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
         <div className="min-w-0 flex-[1_1_10rem]"><SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push(`/dashboard/binary?symbol=${next}`); }} /></div>
         {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm tabular-nums text-[#C3BBD0]">{new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(currentPrice)}</p>{marketChange !== null && <p className={`mt-0.5 font-mono text-xs ${marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}</div>}
@@ -1120,7 +1133,7 @@ export default function BinaryPage() {
       </div>
 
       {fundingOpen && <ModalSurface open onClose={() => setFundingOpen(false)} title="Open or fund Options">
-        <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-violet-300/15 bg-[#100A18] p-5">
+        <div className="w-full max-w-md rounded-2xl border border-violet-300/15 bg-[#100A18] p-5">
           <h2 className="text-xl font-semibold">Open or fund Options</h2>
           <p className="mt-2 text-sm text-[#C3BBD0]">{optionWalletBalance.state === 'MISSING_ACCOUNT' ? 'Your Options account is not open yet.' : `Your stake is ${amount} USDT, but only ${optionWalletBalance.state === 'ZERO' || optionWalletBalance.state === 'POSITIVE' ? optionWalletBalance.available : '0'} USDT is available in Options.`}</p>
           <p className="mt-2 text-sm text-[#8C8299]">Transfer funds from Funding or deposit into your NEXI Wallet. No trade has been submitted.</p>
@@ -1136,7 +1149,7 @@ export default function BinaryPage() {
       </ModalSurface>}
 
       {confirmationOpen && <ModalSurface open onClose={() => setConfirmationOpen(false)} title="Review Options position">
-        <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-violet-300/15 bg-[#100A18] p-5">
+        <div className="w-full max-w-md rounded-2xl border border-violet-300/15 bg-[#100A18] p-5">
           <h2 id="binary-confirm-heading" className="text-xl font-semibold">Confirm {reviewedTerms?.direction ?? direction} position</h2>
           <p className="mt-1 text-sm text-[#8C8299]">{(reviewedTerms?.direction ?? direction) === 'LONG' ? 'Higher' : 'Lower'} at expiry.</p>
           <dl className="mt-4 space-y-2 text-sm">
@@ -1176,7 +1189,7 @@ function PositionList({ positions, now, empty, onSelect }: { positions: BinaryPo
         <div className="min-w-0"><p className="break-words font-semibold">{position.symbol} · {position.direction}</p><p className="mt-1"><span className={"inline-flex rounded-full border px-2 py-1 text-xs font-medium " + statusTone}>{binaryPositionLabel(position, now)}</span></p></div>
         <div className="text-right font-mono text-xs"><p>{position.amount === null ? '—' : `${position.amount} USDT`}</p>{!terminal && <p role="timer" aria-live="off" aria-label={remaining === null ? "Position expiry unavailable" : remaining === 0 ? "Expiry reached; result pending" : `${remaining} seconds remaining`} className={"mt-1 flex items-center justify-end gap-1 rounded-full border px-2 py-1 " + (remaining === 0 ? "border-amber-300/25 bg-amber-300/5 text-amber-100" : "border-violet-300/15 bg-violet-300/5 text-[#C3BBD0]")}><Clock3 size={12} aria-hidden="true" />{remaining === null ? '—' : remaining === 0 ? 'Result pending' : `${remaining}s`}</p>}</div>
       </div>
-      {progress !== null && <div role="progressbar" aria-label="Position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-[#6D41FF] transition-[width] duration-500" style={{ width: `${progress}%` }} /></div>}
+      {progress !== null && <div role="progressbar" aria-label="Position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-[#6D41FF] transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${progress}%` }} /></div>}
     </button></li>;
   })}</ul>;
 }
@@ -1189,7 +1202,7 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
       ? 'border-rose-300/25 bg-rose-300/10 text-rose-100'
       : 'border-violet-300/20 bg-violet-300/10 text-violet-100';
   return <ModalSurface open onClose={onClose} title={publicResult ? "Options result" : "Options status"}>
-    <div className="max-h-[min(calc(100dvh-2rem),34rem)] w-[min(100%,22rem)] overflow-y-auto rounded-2xl border border-violet-300/15 bg-[#100A18] p-4 shadow-2xl sm:p-5">
+    <div className="w-[min(100%,22rem)] rounded-2xl border border-violet-300/15 bg-[#100A18] p-4 shadow-2xl sm:p-5">
       <div className={`rounded-xl border p-3 ${resultTone}`}>
         <p className="text-xs font-semibold uppercase tracking-[.12em]">{publicResult ? 'Trade settled' : 'Trade status'}</p>
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -1200,12 +1213,13 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
       <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm">
         <SummaryValue label="Stake" value={position.amount === null ? '—' : `${position.amount} USDT`} />
         <SummaryValue label="Original duration" value={position.duration === null ? '—' : `${position.duration}s`} />
-        <SummaryValue label="Realized P/L" value={publicResult ? (position.realizedProfit === null ? '—' : `${position.realizedProfit} USDT`) : 'Not settled'} />
+        <SummaryValue label="Realized P/L" value={publicResult ? (position.realizedProfit === null ? '—' : position.realizedProfit + ' USDT') : 'Not settled'} prominent />
         <SummaryValue label="Gross return" value={publicResult ? (position.payout === null ? '—' : `${position.payout} USDT`) : 'Not settled'} />
       </dl>
+      {publicResult && position.settlementEvidence.simulated && <p className="mt-3 rounded-xl border border-violet-300/20 bg-violet-300/5 p-3 text-xs leading-relaxed text-[#C3BBD0]">Simulated outcome — not a market-price settlement</p>}
       <PositionCountdown position={position} now={now} />
       <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">
-        <summary className="min-h-9 cursor-pointer py-1 text-sm font-medium text-[#C3BBD0]">Trade details</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center py-1 text-sm font-medium text-[#C3BBD0]">Trade details</summary>
         <dl className="space-y-2 pb-2 pt-1 text-xs">
           <Row label="Entry price" value={position.entryPrice === null ? '—' : String(position.entryPrice)} />
           <Row label="Result price" value={position.closePrice === null ? '—' : String(position.closePrice)} />
@@ -1233,14 +1247,14 @@ function PositionCountdown({ position, now }: { position: BinaryPosition; now: n
   const elapsedPercent = countdownProgress(position.openedAt, position.expiresAt, now);
   const copy = countdownCopy(secondsRemaining);
   return <div className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3">
-    <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
       <span className="text-[#C3BBD0]">Time remaining</span>
       <span role="timer" aria-live="off" aria-label={copy.ariaLabel} className="font-mono text-[26px] leading-[30px] tabular-nums text-white">
         {copy.label}
       </span>
     </div>
     {elapsedPercent !== null && <div role="progressbar" aria-label="Accepted position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={elapsedPercent} className="mt-3 h-1 overflow-hidden rounded-full bg-white/5">
-      <div className="h-full rounded-full bg-[#7C3AED] transition-[width] duration-500" style={{ width: `${elapsedPercent}%` }} />
+      <div className="h-full rounded-full bg-[#7C3AED] transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${elapsedPercent}%` }} />
     </div>}
   </div>;
 }
@@ -1268,8 +1282,8 @@ function countdownCopy(secondsRemaining: number | null): { label: string; ariaLa
   return { label: `${secondsRemaining}s`, ariaLabel: `${secondsRemaining} seconds remaining` };
 }
 
-function SummaryValue({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0"><dt className="text-xs text-[#8C8299]">{label}</dt><dd className="mt-1 break-words font-mono text-sm tabular-nums">{value}</dd></div>;
+function SummaryValue({ label, value, prominent = false }: { label: string; value: string; prominent?: boolean }) {
+  return <div className={prominent ? "col-span-full min-w-0" : "min-w-0"}><dt className="text-xs text-[#8C8299]">{label}</dt><dd className={"mt-1 break-words font-mono tabular-nums " + (prominent ? "text-[28px] leading-[34px] font-semibold" : "text-sm")}>{value}</dd></div>;
 }
 
 function Row({ label, value }: { label: string; value: string }) {

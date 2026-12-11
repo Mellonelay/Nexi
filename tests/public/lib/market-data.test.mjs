@@ -43,3 +43,12 @@ test('compares and deduplicates exact order book prices without Number collision
   assert.ok(compareMarketPrices('0.000000000000000001', '0.000000000000000002') < 0);
   assert.ok(compareMarketPrices('100000000000000000001', '100000000000000000000') > 0);
 });
+
+test('invalid optional volume never erases valid price or fabricates zero volume', () => {
+  const price = { time: 10, open: 1, high: 2, low: 0.5, close: 1.5 };
+  for (const volume of [undefined, null, 'bad', NaN, Infinity, -1]) {
+    assert.deepEqual(normalizeCandle({ ...price, volume }), price);
+  }
+  assert.deepEqual(normalizeCandle({ ...price, volume: 0 }), { ...price, volume: 0 });
+  assert.equal(normalizeCandle({ ...price, high: 0.8, volume: 1 }), null);
+});

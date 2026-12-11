@@ -23,7 +23,8 @@ test('mobile controls expose names to assistive technology', () => {
 
   assert.match(drawer, /aria-labelledby="nexi-application-drawer-title"/);
   assert.match(drawer, /NEXI, \$\{t\("openApplicationMenu"\)\}/);
-  assert.match(read('app/components/AppHeader.tsx'), /max-\[359px\]:\[&>span>span:last-child\]:hidden/);
+  assert.match(read('app/components/AppHeader.tsx'), /toggleAttribute\("data-brand-compact"/);
+  assert.match(read('app/globals.css'), /\.nexi-header-brand\[data-brand-compact\]/);
   assert.match(timeframe, /aria-label="Chart timeframe"/);
   assert.match(timeframe, /aria-pressed=\{interval === tf\}/);
   assert.match(support, /Wallet operations/);
@@ -48,7 +49,9 @@ test('product interaction feedback is progressive and accessibility-aware', () =
   const haptics = read('app/lib/haptics.ts');
   const globals = read('app/globals.css');
 
-  assert.match(runtime, /document\.addEventListener\('click', onClick\)/);
+  assert.match(runtime, /document\.addEventListener\('click', onClick, true\)/);
+  assert.match(runtime, /document\.removeEventListener\('click', onClick, true\)/);
+  assert.match(runtime, /!event\.isTrusted \|\| event\.defaultPrevented/);
   assert.match(haptics, /navigator\.vibrate/);
   assert.match(haptics, /prefers-reduced-motion: reduce/);
   assert.match(globals, /prefers-reduced-transparency: reduce/);

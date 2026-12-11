@@ -10,5 +10,5 @@ export function hapticFeedback(intent: HapticIntent = 'selection'): void {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
   if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  navigator.vibrate(HAPTIC_MS[intent]);
+  try { navigator.vibrate(HAPTIC_MS[intent]); } catch { /* Unsupported host: visual feedback remains authoritative. */ }
 }

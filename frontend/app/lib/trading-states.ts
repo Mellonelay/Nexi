@@ -195,10 +195,7 @@ export function binaryOrderReady(input: {
     && decimalAmountWithinBalance(input.amount, input.maximumAmount);
 }
 
-// Estimates are presentation-only; the signed/approved agreement remains authoritative.
-export function estimateLoanRepayment(principal: string, rate: unknown): { interest: string; total: string } | null {
-  if (!positiveDecimalAmount(principal)) return null;
-  const parse = (input: string) => {
+function parseEstimateDecimal(input: string) {
     const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d{1,3}))?$/i.exec(input);
     if (!match || input.length > 256) return null;
     const digits = match[1] + (match[2] ?? "");
@@ -207,19 +204,36 @@ export function estimateLoanRepayment(principal: string, rate: unknown): { inter
     let units = BigInt(digits);
     if (scale < 0) { units *= BigInt(10) ** BigInt(-scale); scale = 0; }
     return { units, scale };
-  };
-  const a = parse(principal.trim()), b = parse(String(rate ?? "").trim());
-  if (!a || !b) return null;
-  const scale = a.scale + b.scale;
-  const interest = a.units * b.units;
-  const total = a.units * BigInt(10) ** BigInt(b.scale) + interest;
-  const decimal = (units: bigint) => {
+}
+function formatEstimateDecimal(units: bigint, scale: number) {
     if (!scale) return units.toString();
     const digits = units.toString().padStart(scale + 1, "0");
     const fraction = digits.slice(-scale).replace(/0+$/, "");
     return digits.slice(0, -scale) + (fraction ? "." + fraction : "");
-  };
-  return { interest: decimal(interest), total: decimal(total) };
+}
+
+/** Presentation estimates only; never authoritative reserves, fees or settlement. */
+export function estimateDecimalProduct(...factors: unknown[]): string | null {
+  if (factors.length < 2 || factors.length > 3) return null;
+  let units = BigInt(1), scale = 0;
+  for (const factor of factors) {
+    const decimal = parseEstimateDecimal(String(factor ?? "").trim());
+    if (!decimal) return null;
+    units *= decimal.units;
+    scale += decimal.scale;
+  }
+  return formatEstimateDecimal(units, scale);
+}
+
+// Estimates are presentation-only; the signed/approved agreement remains authoritative.
+export function estimateLoanRepayment(principal: string, rate: unknown): { interest: string; total: string } | null {
+  if (!positiveDecimalAmount(principal)) return null;
+  const a = parseEstimateDecimal(principal.trim()), b = parseEstimateDecimal(String(rate ?? "").trim());
+  if (!a || !b) return null;
+  const scale = a.scale + b.scale;
+  const interest = a.units * b.units;
+  const total = a.units * BigInt(10) ** BigInt(b.scale) + interest;
+  return { interest: formatEstimateDecimal(interest, scale), total: formatEstimateDecimal(total, scale) };
 }
 
 export function formatDecimalRatePercent(value: unknown, suffix: string): string {

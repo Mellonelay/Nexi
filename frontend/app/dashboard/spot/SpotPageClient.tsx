@@ -41,6 +41,7 @@ import {
 import {
   normalizeSpotOrderState,
   decimalNonNegativeDifference,
+  estimateDecimalProduct,
   positiveNumber,
   spotOrderReady,
   SpotOrderState,
@@ -158,7 +159,7 @@ const finiteTrades = (value: unknown): MarketTradeRow[] => {
   });
 };
 
-const formatMarketDecimal = (value: string) => {
+const formatMarketDecimal = (value: string, preserveFraction = false, minimumFractionDigits = 0) => {
   const parts = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(value);
   if (!parts) return '—';
   const digits = parts[1] + (parts[2] ?? '');
@@ -167,9 +168,14 @@ const formatMarketDecimal = (value: string) => {
   const wholeValue = point <= 0 ? '0' : digits.slice(0, point).padEnd(point, '0');
   const fractionValue = point < 0 ? '0'.repeat(-point) + digits : digits.slice(point);
   const whole = (wholeValue.replace(/^0+(?=\d)/, '') || '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const fraction = fractionValue.replace(/0+$/, '');
+  const minimum = Number.isInteger(minimumFractionDigits) && minimumFractionDigits >= 0 && minimumFractionDigits <= 12 ? minimumFractionDigits : 0;
+  const fraction = (preserveFraction ? fractionValue : fractionValue.replace(/0+$/, '')).padEnd(minimum, '0');
   return fraction ? whole + '.' + fraction : whole;
 };
+
+// Preserve provider decimal digits; registry precision is a display policy, not an executable tick size.
+const formatInstrumentReferencePrice = (value: string | number, instrument: string) =>
+  formatMarketDecimal(String(value), true, findAsset(instrument)?.precision ?? 0);
 
 const compareTradesNewestFirst = (left: MarketTradeRow, right: MarketTradeRow) => {
   const byTime = Date.parse(right.executedAt) - Date.parse(left.executedAt);
@@ -456,7 +462,7 @@ function MarginWorkspace({
           <div className="nexi-trading-intervals flex min-w-0 items-center gap-2 border-b border-white/5 px-3 py-2">
             <div className="nexi-scroll-rail flex min-w-0 flex-1 items-center justify-between gap-1 overflow-x-auto" role="group" aria-label="Margin chart interval">
               {CHART_INTERVALS.map((value) => (
-                <button key={value} type="button" aria-pressed={chartInterval === value} onClick={() => setChartInterval(value)} className={`nexi-interactive min-h-11 min-w-11 shrink-0 rounded-md px-2 text-xs font-semibold ${chartInterval === value ? 'bg-[#2C146C] text-white' : 'text-[#8C8299] hover:text-white'}`}>{value}</button>
+                <button key={value} type="button" aria-pressed={chartInterval === value} data-haptic="selection" onClick={() => setChartInterval(value)} className={`nexi-interactive min-h-11 min-w-11 shrink-0 rounded-md px-2 text-xs font-semibold ${chartInterval === value ? 'bg-[#2C146C] text-white' : 'text-[#8C8299] hover:text-white'}`}>{value}</button>
               ))}
             </div>
           </div>
@@ -467,10 +473,10 @@ function MarginWorkspace({
         <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="min-w-0 space-y-3">
             <div className="grid min-w-0 grid-cols-2 gap-2 rounded-xl bg-[#0B0711] p-1" role="group" aria-label="Margin direction">
-              {(['LONG', 'SHORT'] as const).map((value) => <button key={value} type="button" aria-pressed={marginDirection === value} onClick={() => setMarginDirection(value)} className={`min-h-11 rounded-lg text-xs font-semibold ${marginDirection === value ? value === 'LONG' ? 'bg-emerald-400/15 text-[#22D3A6]' : 'bg-rose-400/15 text-[#FF5C7C]' : 'text-[#8C8299]'}`}>{value}</button>)}
+              {(['LONG', 'SHORT'] as const).map((value) => <button key={value} type="button" aria-pressed={marginDirection === value} data-haptic="selection" onClick={() => setMarginDirection(value)} className={`min-h-11 rounded-lg text-xs font-semibold ${marginDirection === value ? value === 'LONG' ? 'bg-emerald-400/15 text-[#22D3A6]' : 'bg-rose-400/15 text-[#FF5C7C]' : 'text-[#8C8299]'}`}>{value}</button>)}
             </div>
             <div className="grid min-w-0 grid-cols-3 gap-2" role="group" aria-label="Margin leverage">
-              {marginLeverageOptions.map((value) => <button key={value} type="button" aria-pressed={effectiveMarginLeverage === value} onClick={() => setMarginLeverage(value)} className={`min-h-11 rounded-lg border text-xs font-semibold ${effectiveMarginLeverage === value ? 'border-[#6D41FF] bg-[#6D41FF]/15 text-white' : 'border-violet-300/10 text-[#C3BBD0]'}`}>{value}x</button>)}
+              {marginLeverageOptions.map((value) => <button key={value} type="button" aria-pressed={effectiveMarginLeverage === value} data-haptic="selection" onClick={() => setMarginLeverage(value)} className={`min-h-11 rounded-lg border text-xs font-semibold ${effectiveMarginLeverage === value ? 'border-[#6D41FF] bg-[#6D41FF]/15 text-white' : 'border-violet-300/10 text-[#C3BBD0]'}`}>{value}x</button>)}
             </div>
             <div className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2 text-xs min-[430px]:grid-cols-2" aria-label="Margin wallet USDT balance">
               <div><p className="text-[#8C8299]">Margin available</p><p className="mt-1 min-w-0 break-words font-mono">{walletAmountLabel(walletState, marginUsdtBalance, 'USDT')}</p></div>
@@ -488,10 +494,11 @@ function MarginWorkspace({
           <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3">
             <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Positions</h3><span className="text-xs text-[#8C8299]">{marginPositions.length} loaded</span></div>
             {marginPositions.length === 0 ? <p className="mt-5 text-center text-sm text-[#8C8299]">{userId ? 'No margin positions are available.' : 'Verify the wallet to load margin positions.'}</p> : <div className="mt-3 space-y-2">{marginPositions.map((position) => <article key={position.id} className="rounded-lg border border-violet-300/10 p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><span className={position.direction === 'LONG' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}>{position.accountPair ?? position.pair ?? 'Pair unavailable'} · {position.direction} {position.leverage}x</span><span className={`rounded-full border px-2 py-1 uppercase ${position.status === 'OPEN' ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-100' : position.status === 'PENDING' ? 'border-amber-300/30 bg-amber-300/10 text-amber-100' : 'border-violet-300/20 bg-violet-300/5 text-[#C3BBD0]'}`}>{position.status}</span></div><dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 min-[430px]:grid-cols-2">
-              <div className="min-w-0 rounded-lg border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-[#8C8299]">Isolated collateral</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.collateral} {position.accountQuoteAsset ?? 'unit unavailable'}</dd></div>
-              <div className="min-w-0 rounded-lg border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-[#8C8299]">Borrowed liability</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.debtPrincipal ?? '—'} {position.debtAsset || ''}</dd></div>
-              <div className="min-w-0 rounded-lg border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-[#8C8299]">Accrued interest</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.interestAccrued ?? '—'} {position.debtAsset || ''}</dd></div>
-              <div className="min-w-0 rounded-lg border border-violet-300/10 bg-[#0B0711] p-2.5"><dt className="text-[#8C8299]">Entry / mark price</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.entryPrice} / {position.markPrice ?? '—'}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Isolated collateral</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.collateral} {position.accountQuoteAsset ?? 'unit unavailable'}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Position quantity</dt><dd className="mt-1 [overflow-wrap:anywhere] font-mono font-semibold tabular-nums">{position.quantity ?? '—'} {findAsset(position.accountPair ?? position.pair ?? '')?.baseAsset ?? ''}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Borrowed liability</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.debtPrincipal ?? '—'} {position.debtAsset || ''}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Accrued interest</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.interestAccrued ?? '—'} {position.debtAsset || ''}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Entry / mark price</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.entryPrice} / {position.markPrice ?? '—'}</dd></div>
             </dl><p className="mt-2 text-xs leading-5 text-[#AFA4BC]">Borrowed principal and interest are liabilities, not transferable available balance.</p><div className="mt-2 flex flex-wrap gap-2">{position.status === 'OPEN' && <button type="button" disabled={marginSubmitting} onClick={() => void handleMarkMargin(position.id)} className="min-h-11 min-w-11 rounded border border-cyan-300/20 px-3 py-2 text-[#48C0CC] disabled:opacity-50">Mark</button>} {position.status === 'OPEN' && <button type="button" disabled={marginSubmitting} onClick={() => void handleCloseMargin(position.id)} className="min-h-11 rounded border border-rose-300/20 px-3 py-2 text-[#FF9CB0] disabled:opacity-50">Close</button>}
 {position.status === 'PENDING' && /^0+(?:\.0+)?$/.test(position.quantity) && <button type="button" disabled={marginSubmitting} onClick={() => void handleCancelPendingMargin(position.id)} className="min-h-11 rounded border border-amber-300/25 px-3 py-2 text-amber-100 disabled:opacity-50">Cancel pending entry</button>}</div></article>)}</div>}
           </div>
@@ -518,7 +525,7 @@ type SpotWorkspaceProps = {
   orderType: OrderType; setOrderType: React.Dispatch<React.SetStateAction<OrderType>>;
   price: string; stopPrice: string; setStopPrice: React.Dispatch<React.SetStateAction<string>>;
   amount: string; setAmount: React.Dispatch<React.SetStateAction<string>>; baseSymbol: string; quoteSymbol: string;
-  total: number | null; orderState: SpotOrderState; feedback: string | null; reviewReady: boolean; ready: boolean;
+  total: string | null; orderState: SpotOrderState; feedback: string | null; reviewReady: boolean; ready: boolean;
   unknownSpotIntentKey: string | null; recheckUnknownSpotOrder: (key: string) => void | Promise<void>;
   availableBalance: string; openReview: () => void;
 };
@@ -535,11 +542,21 @@ function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartIn
             </div>
           </div>
 
-          <div className={`nexi-spot-panel nexi-trading-chart-card nexi-station-card order-2 min-w-0 overflow-hidden rounded-xl sm:rounded-2xl ${mobileMarketPanel === 'CHART' ? 'block' : 'hidden'}`}>
+          <div className="nexi-spot-mobile-switch order-2 grid min-w-0 grid-cols-3 border-b border-violet-300/20" role="group" aria-label="Mobile market view">
+            {([
+              ['CHART', 'Chart'],
+              ['BOOK', 'Order book'],
+              ['TRADES', 'Trades'],
+            ] as const).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={mobileMarketPanel === value} data-haptic="selection" onClick={() => setMobileMarketPanel(value)} className={`nexi-interactive min-h-11 min-w-0 px-1 text-xs ${mobileMarketPanel === value ? 'border-b-2 border-[#6D41FF] bg-[rgba(109,65,255,0.10)] text-white' : 'text-[#C3BBD0] hover:text-white'}`}>{label}</button>
+            ))}
+          </div>
+
+          <div className={`nexi-spot-panel nexi-trading-chart-card nexi-station-card order-3 min-w-0 overflow-hidden rounded-xl sm:rounded-2xl ${mobileMarketPanel === 'CHART' ? 'block' : 'hidden'}`}>
             <div className="nexi-trading-intervals flex min-w-0 items-center gap-2 border-b border-white/5 px-3 py-2">
               <div className="nexi-scroll-rail flex min-w-0 flex-1 items-center justify-between gap-1 overflow-x-auto" role="group" aria-label="Chart interval">
                 {CHART_INTERVALS.map((value) => (
-                  <button key={value} type="button" aria-pressed={chartInterval === value} onClick={() => setChartInterval(value)} className={`nexi-interactive min-h-11 min-w-11 shrink-0 rounded-md px-2 text-xs font-semibold ${chartInterval === value ? 'bg-[#2C146C] text-white' : 'text-[#8C8299] hover:text-white'}`}>{value}</button>
+                  <button key={value} type="button" aria-pressed={chartInterval === value} data-haptic="selection" onClick={() => setChartInterval(value)} className={`nexi-interactive min-h-11 min-w-11 shrink-0 rounded-md px-2 text-xs font-semibold ${chartInterval === value ? 'bg-[#2C146C] text-white' : 'text-[#8C8299] hover:text-white'}`}>{value}</button>
                 ))}
               </div>
             </div>
@@ -547,21 +564,11 @@ function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartIn
               <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} />
             </div>
           </div>
-
-          <div className="nexi-spot-mobile-switch order-3 grid min-w-0 grid-cols-3 border-b border-violet-300/20" role="group" aria-label="Mobile market view">
-            {([
-              ['CHART', 'Chart'],
-              ['BOOK', 'Order book'],
-              ['TRADES', 'Trades'],
-            ] as const).map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={mobileMarketPanel === value} onClick={() => setMobileMarketPanel(value)} className={`nexi-interactive min-h-11 min-w-0 px-1 text-xs ${mobileMarketPanel === value ? 'border-b-2 border-[#6D41FF] bg-[rgba(109,65,255,0.10)] text-white' : 'text-[#C3BBD0] hover:text-white'}`}>{label}</button>
-            ))}
-          </div>
     </>
   );
 }
 
-function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, baseSymbol, quoteSymbol}: SpotWorkspaceProps) {
+function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, baseSymbol, quoteSymbol, normalizedSymbol}: SpotWorkspaceProps) {
   const [fullDepth, setFullDepth] = useState(false);
   const visibleBids = bookStatus === 'LIVE' ? bids : [];
   const visibleAsks = bookStatus === 'LIVE' ? asks : [];
@@ -575,16 +582,28 @@ function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, bas
               <div className="nexi-depth-grid grid min-w-0 text-xs">
                 <div className="min-w-0 p-3">
                   <div className="mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 text-xs text-[#8C8299]"><span>Bid · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
-                  {visibleBids.slice(0, fullDepth ? 12 : 3).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5"><span className="min-w-0 break-words text-sm text-[#22D3A6]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
+                  {visibleBids.slice(0, fullDepth ? 12 : 5).map((row) => {
+                    const cells = <><span title={row.price} className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-[#22D3A6]">{formatInstrumentReferencePrice(row.price, normalizedSymbol)}</span><span title={row.amount + ' ' + baseSymbol} className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)}</span></>;
+                    return fullDepth ? <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} aria-label={"Use reference price " + row.price + " " + quoteSymbol} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5">{cells}</button>
+                      : <div key={orderBookRowKey(row)} className="grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 px-1 font-mono tabular-nums">{cells}</div>;
+                  })}
                 </div>
                 <div className="min-w-0 p-3">
                   <div className="mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 text-xs text-[#8C8299]"><span>Ask · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
-                  {visibleAsks.slice(0, fullDepth ? 12 : 3).map((row) => <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-rose-400/5"><span className="min-w-0 break-words text-sm text-[#FF5C7C]">{formatMarketDecimal(row.price)}</span><span className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)} {baseSymbol}</span></button>)}
+                  {visibleAsks.slice(0, fullDepth ? 12 : 5).map((row) => {
+                    const cells = <><span title={row.price} className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-[#FF5C7C]">{formatInstrumentReferencePrice(row.price, normalizedSymbol)}</span><span title={row.amount + ' ' + baseSymbol} className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)}</span></>;
+                    return fullDepth ? <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} aria-label={"Use reference price " + row.price + " " + quoteSymbol} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-rose-400/5">{cells}</button>
+                      : <div key={orderBookRowKey(row)} className="grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 px-1 font-mono tabular-nums">{cells}</div>;
+                  })}
                 </div>
               </div>
               {(visibleBids.length > 0 || visibleAsks.length > 0) && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-white/5 px-3">
-                <p className="text-xs text-[#C3BBD0]">Spread: {spread === null ? 'Unavailable' : formatMarketDecimal(spread) + ' ' + quoteSymbol}</p>
-                {(visibleBids.length > 3 || visibleAsks.length > 3) && <button type="button" aria-expanded={fullDepth} onClick={() => setFullDepth(value => !value)} className="min-h-11 px-2 text-xs font-semibold text-violet-200">{fullDepth ? 'Show compact depth' : 'Show full depth'}</button>}
+                <dl className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 py-2 text-xs">
+                  <div><dt className="text-[#C3BBD0]">Best bid</dt><dd className="break-words tabular-nums">{visibleBids[0] ? formatInstrumentReferencePrice(visibleBids[0].price, normalizedSymbol) + ' ' + quoteSymbol : '—'}</dd></div>
+                  <div><dt className="text-[#C3BBD0]">Best ask</dt><dd className="break-words tabular-nums">{visibleAsks[0] ? formatInstrumentReferencePrice(visibleAsks[0].price, normalizedSymbol) + ' ' + quoteSymbol : '—'}</dd></div>
+                  <div><dt className="text-[#C3BBD0]">Spread</dt><dd className="break-words tabular-nums">{spread === null ? 'Unavailable' : formatInstrumentReferencePrice(spread, normalizedSymbol) + ' ' + quoteSymbol}</dd></div>
+                </dl>
+                <button type="button" aria-expanded={fullDepth} onClick={() => setFullDepth(value => !value)} className="min-h-11 px-2 text-xs font-semibold text-violet-200">{fullDepth ? 'Show compact depth' : 'Show full depth'}</button>
               </div>}
               {visibleBids.length === 0 && visibleAsks.length === 0 && (
                 <p className="px-4 pb-6 text-center text-sm text-[#8C8299]">
@@ -618,7 +637,7 @@ function recentTradesEmptyText(status: MarketConnectionStatus) {
   return 'No recent trades yet.';
 }
 
-function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSymbol, quoteSymbol}: SpotWorkspaceProps) {
+function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSymbol, quoteSymbol, normalizedSymbol}: SpotWorkspaceProps) {
   const statusText = streamStatusText(tradeStatus, 'Live market trades', 'Market connection unavailable');
   const statusClass = tradeStatus === 'CONNECTION_LOST' || tradeStatus === 'STALE' ? 'text-xs text-amber-200' : 'text-xs text-[#8C8299]';
   return (
@@ -630,7 +649,7 @@ function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSym
               {tradeStatus === 'LIVE' && marketTrades.length > 0
                 ? <>
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1 border-b border-white/5 px-3 py-2 text-xs text-[#8C8299] sm:px-4"><span>Price ({quoteSymbol})</span><span>Amount ({baseSymbol})</span><span className="text-right">Time</span></div>
-                    <div className="max-h-[min(calc(var(--nexi-available-height)*0.55),520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{formatMarketDecimal(trade.price)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-[54px] whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>
+                    <div className="max-h-[min(calc(var(--nexi-available-height)*0.55),520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{formatInstrumentReferencePrice(trade.price, normalizedSymbol)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-[54px] whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>
                   </>
                 : <div className="flex min-h-52 items-center justify-center p-6 text-center text-sm text-[#8C8299]" role="status">{recentTradesEmptyText(tradeStatus)}</div>}
             </section>
@@ -655,7 +674,7 @@ function SpotActivityArea({historyTab, setHistoryTab, historyRows, historyStatus
                 ['ORDERS', 'Orders', 'Order history'],
                 ['TRADES', 'Trades', 'Trade history'],
               ] as const).map(([value, mobileLabel, desktopLabel]) => (
-                <button key={value} type="button" aria-pressed={historyTab === value} onClick={() => setHistoryTab(value)} className={`min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm ${historyTab === value ? 'border-b-2 border-[#8B5CF6] text-white' : 'text-[#8C8299]'}`}>
+                <button key={value} type="button" aria-pressed={historyTab === value} data-haptic="selection" onClick={() => setHistoryTab(value)} className={`min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm ${historyTab === value ? 'border-b-2 border-[#8B5CF6] text-white' : 'text-[#8C8299]'}`}>
                   <span className="sm:hidden">{mobileLabel}</span>
                   <span className="hidden sm:inline">{desktopLabel}</span>
                 </button>
@@ -721,13 +740,14 @@ function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPric
             <Wallet className="mt-1 h-5 w-5 shrink-0 text-[#A995FF]" aria-hidden="true" />
           </div>
           <div className="mt-2.5 grid min-w-0 grid-cols-2 rounded-xl bg-[#0B0711] p-1 sm:mt-3" data-testid="spot-buy-sell">
-            {(['BUY', 'SELL'] as const).map((value) => <button key={value} type="button" onClick={() => setSide(value)} className={`nexi-interactive min-h-11 min-w-0 rounded-lg px-1 text-xs font-semibold sm:text-sm ${side === value ? value === 'BUY' ? 'bg-emerald-400/15 text-[#22D3A6]' : 'bg-rose-400/15 text-[#FF5C7C]' : 'text-[#8C8299]'}`}>{value === 'BUY' ? 'Buy' : 'Sell'}</button>)}
+            {(['BUY', 'SELL'] as const).map((value) => <button key={value} type="button" aria-pressed={side === value} data-haptic="selection" onClick={() => setSide(value)} className={`nexi-interactive min-h-11 min-w-0 rounded-lg px-1 text-xs font-semibold sm:text-sm ${side === value ? value === 'BUY' ? 'bg-emerald-400/15 text-[#22D3A6]' : 'bg-rose-400/15 text-[#FF5C7C]' : 'text-[#8C8299]'}`}>{value === 'BUY' ? 'Buy' : 'Sell'}</button>)}
           </div>
           <div className="mt-2 grid min-w-0 grid-cols-3 gap-1 rounded-xl bg-[#0B0711] p-1" role="group" aria-label="Order type" data-testid="spot-order-type">
-            {(['MARKET', 'LIMIT', 'STOP'] as const).map((value) => <button key={value} type="button" aria-pressed={orderType === value} onClick={() => setOrderType(value)} className={`nexi-interactive min-h-11 min-w-0 whitespace-normal rounded-lg px-1 text-xs leading-tight ${orderType === value ? 'border border-[#6D41FF] bg-[#6D41FF]/15 text-white' : 'border border-transparent text-[#C3BBD0] hover:text-white'}`}>{value === 'STOP' ? 'Stop Limit' : value[0] + value.slice(1).toLowerCase()}</button>)}
+            {(['MARKET', 'LIMIT', 'STOP'] as const).map((value) => <button key={value} type="button" aria-pressed={orderType === value} data-haptic="selection" onClick={() => setOrderType(value)} className={`nexi-interactive min-h-11 min-w-0 whitespace-normal rounded-lg px-1 text-xs leading-tight ${orderType === value ? 'border border-[#6D41FF] bg-[#6D41FF]/15 text-white' : 'border border-transparent text-[#C3BBD0] hover:text-white'}`}>{value === 'STOP' ? 'Stop Limit' : value[0] + value.slice(1).toLowerCase()}</button>)}
           </div>
 
           <div className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5" data-testid="spot-inputs">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 text-xs"><span className="text-[#C3BBD0]">Available</span><span className="min-w-0 break-words tabular-nums">{availableBalance}</span></div>
             <label className="nexi-ticket-field grid min-w-0 gap-1 text-xs text-[#C3BBD0]"><span>Price (USDT)</span>
               <input type="number" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} disabled={orderType === 'MARKET'} placeholder={orderType === 'MARKET' ? 'Market price' : '—'} className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
             </label>
@@ -745,10 +765,9 @@ function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPric
           </div>
 
           <dl className="mt-1.5 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
-            <div className="min-w-0"><dt className="text-[#8C8299]">Estimated total</dt><dd className="mt-0.5 min-w-0 break-words font-mono tabular-nums">{total === null ? '—' : `${formatMarketDecimal(String(total))} USDT`}</dd></div>
-            <div className="min-w-0"><dt className="text-[#8C8299]">Fee</dt><dd className="mt-0.5 break-words font-mono">—</dd></div>
-            <div className="min-w-0"><dt className="text-[#8C8299]">Available</dt><dd className="mt-0.5 break-words font-mono">{availableBalance}</dd></div>
-            <div className="min-w-0"><dt className="text-[#8C8299]">State</dt><dd className="mt-0.5 break-words font-mono">{productStateLabel(orderState)}</dd></div>
+            <div className="min-w-0"><dt className="text-[#8C8299]">Estimated total</dt><dd className="mt-0.5 min-w-0 break-words font-mono tabular-nums">{total === null ? '—' : `${formatMarketDecimal(total)} USDT`}</dd></div>
+            <div className="min-w-0"><dt className="text-[#8C8299]">Fee</dt><dd className="mt-0.5 break-words text-[#C3BBD0]">Not yet confirmed</dd></div>
+            {orderState !== 'DRAFT' && <div className="min-w-0"><dt className="text-[#8C8299]">State</dt><dd className="mt-0.5 break-words font-mono">{productStateLabel(orderState)}</dd></div>}
           </dl>
 
           {feedback && <p role="status" className="mt-3 text-sm text-[#C3BBD0]">{feedback}</p>}
@@ -770,27 +789,32 @@ function SpotWorkspace(props: SpotWorkspaceProps) {
 }
 
 function SpotOrderReview({
-  displayPair, side, orderType, amount, baseSymbol, price, stopPrice,
+  displayPair, side, orderType, amount, baseSymbol, price, stopPrice, total, ready, currentPrice,
   onClose, submitOrder, orderState,
 }: {
   displayPair: string; side: 'BUY' | 'SELL'; orderType: OrderType; amount: string; baseSymbol: string;
-  price: string; stopPrice: string;
+  price: string; stopPrice: string; total: string | null; ready: boolean; currentPrice: number | null;
   onClose: () => void; submitOrder: () => void | Promise<void>; orderState: SpotOrderState;
 }) {
   return (
     <ModalSurface open onClose={() => onClose()} title="Review Spot order">
-        <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-violet-300/15 bg-[#100A18] p-5 shadow-2xl">
+        <div className="w-full max-w-md rounded-2xl border border-violet-300/15 bg-[#100A18] p-5 shadow-2xl">
           <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#48C0CC]">Review order</p><h2 id="spot-confirm-title" className="mt-1 text-xl font-semibold">Confirm Spot order</h2></div></div>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Pair</dt><dd className="min-w-0 break-words text-right">{displayPair}</dd></div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Side / type</dt><dd className="min-w-0 break-words text-right">{side} · {orderType === 'STOP' ? 'STOP LIMIT' : orderType}</dd></div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Amount</dt><dd className="min-w-0 break-words text-right font-mono">{amount} {baseSymbol}</dd></div>
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Price</dt><dd className="min-w-0 break-words text-right font-mono">{orderType === 'MARKET' ? 'Market' : `${price} USDT`}</dd></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Price</dt><dd className="min-w-0 break-words text-right font-mono">{orderType === 'MARKET' ? currentPrice === null ? 'Market reference unavailable' : 'Market reference ' + formatInstrumentReferencePrice(currentPrice, displayPair) + ' USDT' : `${price} USDT`}</dd></div>
             {orderType === 'STOP' && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Stop price</dt><dd className="min-w-0 break-words text-right font-mono">{stopPrice} USDT</dd></div>}
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#C3BBD0]">Estimated order value</dt><dd className="min-w-0 [overflow-wrap:anywhere] text-right tabular-nums">{total === null ? 'Unavailable' : formatMarketDecimal(total) + ' USDT'}</dd></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#C3BBD0]">Estimated debit before fees</dt><dd className="min-w-0 [overflow-wrap:anywhere] text-right tabular-nums">{side === 'SELL' ? amount + ' ' + baseSymbol : total === null ? 'Unavailable' : formatMarketDecimal(total) + ' USDT'}</dd></div>
+            <div className="flex flex-wrap justify-between gap-2"><dt className="text-[#C3BBD0]">Execution fee</dt><dd>Not confirmed</dd></div>
           </dl>
+          <p className="mt-3 text-xs leading-5 text-[#C3BBD0]">Estimates exclude fees. Actual reserve, execution and fee amounts come from order and fill records.{orderType === 'MARKET' ? ' Market execution prices may change.' : ''}</p>
+          {!ready && <p role="status" className="mt-2 text-xs text-amber-100">A fresh quote and valid order values are required.</p>}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <button type="button" onClick={() => onClose()} className="min-h-12 rounded-xl border border-violet-300/15">Back</button>
-            <button type="button" onClick={submitOrder} disabled={orderState === 'SUBMITTING'} className="min-h-12 rounded-xl bg-[#7C3AED] font-semibold disabled:opacity-50">{orderState === 'SUBMITTING' ? 'Submitting…' : 'Confirm'}</button>
+            <button type="button" onClick={submitOrder} disabled={!ready || orderState === 'SUBMITTING'} className="min-h-12 rounded-xl bg-[#7C3AED] font-semibold disabled:opacity-50">{orderState === 'SUBMITTING' ? 'Submitting…' : 'Confirm'}</button>
           </div>
         </div>
       </ModalSurface>
@@ -862,9 +886,8 @@ function useSpotOrderState({
     price,
     stopPrice,
   });
-  const executionPrice = orderType === 'MARKET' ? currentPrice : positiveNumber(price);
-  const amountValue = positiveNumber(amount);
-  const total = amountValue !== null && executionPrice !== null ? amountValue * executionPrice : null;
+  const executionPrice = orderType === 'MARKET' ? currentPrice : positiveNumber(price) === null ? null : price;
+  const total = executionPrice === null || positiveNumber(amount) === null ? null : estimateDecimalProduct(amount, executionPrice);
 
   const openReview = () => {
     setFeedback(null);
@@ -1359,24 +1382,28 @@ function SpotHeader({
 }) {
   const changeClass = marketChange !== null && marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]';
   return (
-    <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-2 sm:px-4">
-      <div className="nexi-market-heading flex min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
+    <>
+    <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-1 sm:px-4">
+      <div className="nexi-market-heading flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <div className="min-w-0 flex-[1_1_10rem]"><SymbolSelector currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
+        <div className="min-w-0 flex-[1_1_10rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
         {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
-          <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{numberFormatter.format(currentPrice)}</p>
+          <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatInstrumentReferencePrice(currentPrice, displayPair)}</p>
           {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}
         </div>}
         {priceStatus !== 'LIVE' && priceStatus !== 'LOADING' && <div className="max-w-full text-right" role="status" aria-label="Market data status">
           <p className={`text-xs font-semibold uppercase tracking-[0.08em] ${priceStatus === 'ERROR' ? 'text-[#FF9CB0]' : 'text-amber-200'}`}>{priceStatus === 'CLOSED' ? 'Market closed' : priceStatus === 'STALE' ? 'Market data unavailable' : priceStatus === 'ERROR' ? 'Market data unavailable' : 'Price unavailable'}</p>
         </div>}
       </div>
-      {priceStatus === 'LIVE' && (high !== null || low !== null || volume !== null) && <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-white/5 pt-2 text-xs leading-4">
-        <div className="min-w-0"><dt className="text-[10px] text-[#8C8299]">24h high</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{high === null ? '—' : numberFormatter.format(high)}</dd></div>
-        <div className="min-w-0"><dt className="text-[10px] text-[#8C8299]">24h low</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{low === null ? '—' : numberFormatter.format(low)}</dd></div>
-        <div className="min-w-0 text-right"><dt className="text-[10px] text-[#8C8299]">24h volume</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{volume === null ? '—' : numberFormatter.format(volume)}</dd></div>
-      </dl>}
     </header>
+      {priceStatus === 'LIVE' && (high !== null || low !== null || volume !== null) && <details className="mx-3 mt-1 rounded-lg border border-violet-300/15 sm:mx-4">
+        <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs font-semibold text-[#C3BBD0]">24h market statistics</summary>
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 border-t border-white/5 p-3 text-xs leading-4">
+        <div className="min-w-0"><dt className="text-[10px] text-[#8C8299]">24h high</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{high === null ? '—' : formatInstrumentReferencePrice(high, displayPair)}</dd></div>
+        <div className="min-w-0"><dt className="text-[10px] text-[#8C8299]">24h low</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{low === null ? '—' : formatInstrumentReferencePrice(low, displayPair)}</dd></div>
+        <div className="min-w-0 text-right"><dt className="text-[10px] text-[#8C8299]">24h volume</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{volume === null ? '—' : numberFormatter.format(volume)}</dd></div>
+      </dl></details>}
+    </>
   );
 }
 
@@ -1390,7 +1417,7 @@ function SpotProductTabs({
   return (
     <div className="nexi-trading-products mx-3 mt-3 grid grid-cols-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-1 sm:mx-4" role="group" aria-label="Spot product">
       {(['SPOT', 'MARGIN'] as const).map((value) => (
-        <button key={value} type="button" aria-pressed={activeSurface === value} onClick={() => setActiveSurface(value)} className={`nexi-interactive min-h-11 rounded-lg text-xs font-semibold sm:min-h-11 sm:text-sm ${activeSurface === value ? 'border border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_16px_rgba(109,65,255,.24)]' : 'border border-transparent text-[#C3BBD0] hover:text-white'}`}>
+        <button key={value} type="button" aria-pressed={activeSurface === value} data-haptic="selection" onClick={() => setActiveSurface(value)} className={`nexi-interactive min-h-11 rounded-lg text-xs font-semibold sm:min-h-11 sm:text-sm ${activeSurface === value ? 'border border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_16px_rgba(109,65,255,.24)]' : 'border border-transparent text-[#C3BBD0] hover:text-white'}`}>
           {value === 'SPOT' ? 'Spot' : 'Margin'}
         </button>
       ))}
@@ -1637,7 +1664,7 @@ function SpotPageBody({
 
       {confirmationOpen && <SpotOrderReview
         displayPair={displayPair} side={side} orderType={orderType} amount={amount} baseSymbol={baseSymbol} price={price}
-        stopPrice={stopPrice} onClose={() => setConfirmationOpen(false)}
+        stopPrice={stopPrice} total={total} ready={ready} currentPrice={currentPrice} onClose={() => setConfirmationOpen(false)}
         submitOrder={submitOrder} orderState={orderState}
       />}
     </>

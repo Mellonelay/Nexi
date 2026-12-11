@@ -6,8 +6,9 @@
 .actionGrid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* Four equal columns only when their actual labels and control padding fit. */
 @container wallet-actions (min-width: 17rem) {
-  .actionGrid {
+  .actionGrid[data-four-actions-fit] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -31,7 +32,7 @@
 }
 .walletExact > summary {
   display: inline-flex;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   align-items: center;
   cursor: pointer;
   color: #b9a6ff;
@@ -43,10 +44,10 @@
   display: block;
   max-width: 100%;
   margin-top: 0.25rem;
-  overflow-x: auto;
+  overflow-wrap: anywhere;
   color: #c3bbd0;
   font-size: 0.6875rem;
-  white-space: nowrap;
+  white-space: normal;
 }
 .assetList {
   max-height: none;

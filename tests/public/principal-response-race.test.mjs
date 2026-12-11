@@ -101,7 +101,7 @@ test('Mining logout cancels and removes only the previous principal query scope'
       cache = cache.filter((key) => !prefix.every((part, index) => key[index] === part));
     },
   };
-  const setters = ['setSessionGeneration', 'setSelectedPlan', 'setAmount', 'setMessage', 'setStage', 'setUnknownSubscriptionKey', 'setUserId', 'setSessionChecked'];
+  const setters = ['setSessionGeneration', 'setSelectedPlanId', 'setReviewedFingerprint', 'setAmount', 'setMessage', 'setStage', 'setUnknownSubscriptionKey', 'setUserId', 'setSessionChecked'];
   const context = {
     exports: {}, queryClient, miningQueryKeys: mining.miningQueryKeys, previousGeneration: { current: 1 }, getSessionGeneration: () => 2, previousUserId: { current: 'user-a' },
     sessionPrincipalId: () => null,

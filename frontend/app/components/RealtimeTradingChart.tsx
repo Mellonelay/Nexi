@@ -1,6 +1,6 @@
 "use client";
 
-import TradingChart from "./TradingChart";
+import TradingChart, { type ChartPositionContext } from "./TradingChart";
 import { useRealtimeMarket } from "../hooks/useRealtimeMarket";
 import { marketCandleLineageLabel } from "../lib/market-stream";
 import type { MarketDataStatus } from "../lib/market-data";
@@ -11,12 +11,14 @@ export default function RealtimeTradingChart({
   interval = "1m",
   marketStatus,
   showIndicatorControls,
+  positionContext,
 }: {
   symbol: string;
   type: "binary" | "spot" | "asset";
   interval?: string;
   marketStatus?: MarketDataStatus;
   showIndicatorControls?: boolean;
+  positionContext?: ChartPositionContext;
 }) {
   const stream = useRealtimeMarket(symbol, interval);
   const rawStatus: MarketDataStatus =
@@ -41,6 +43,7 @@ export default function RealtimeTradingChart({
       status={status}
       candleLineageLabel={candleLineageLabel}
       showIndicatorControls={showIndicatorControls}
+      positionContext={positionContext}
     />
   );
 }

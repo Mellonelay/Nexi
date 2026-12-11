@@ -17,5 +17,5 @@ test('portaled menu is treated as inside by outside-click and scroll handlers', 
   assert.match(selector, /menuRef\.current\?\.contains\(event\.target/);
   assert.match(selector, /menuRef\.current\?\.contains\(event\.target as Node\)/);
   assert.match(selector, /ref=\{menuRef\}/);
-  assert.match(selector, /dropdownRef\.current\?\.querySelector\('button'\)\?\.focus\(\)/);
+  assert.match(selector, /dropdownRef\.current\?\.querySelector\('button'\)\?\.focus\(\{ preventScroll: true \}\)/);
 });

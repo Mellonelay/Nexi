@@ -110,7 +110,7 @@ export default function NavigationDrawer({
         onClick={() => setOpen(true)}
         className={
           triggerContent
-            ? "inline-flex h-[44px] min-w-0 items-center rounded-xl px-1 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]"
+            ? "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl px-1 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]"
             : "inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-violet-300/20 bg-black/20 text-white backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]"
         }
       >
@@ -138,7 +138,7 @@ export default function NavigationDrawer({
           event.preventDefault();
           close();
         }}
-        className="nexi-drawer fixed inset-y-0 left-0 m-0 flex w-[84vw] max-w-[320px] flex-col overflow-y-auto overscroll-contain border-r border-violet-300/20 px-4 pb-5 pt-4 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+        className="nexi-drawer fixed m-0 flex w-[84vw] max-w-[320px] flex-col overflow-y-auto overscroll-contain border-r border-violet-300/20 px-4 pb-5 pt-4 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
       >
         <h2 id="nexi-application-drawer-title" className="sr-only">
               {t("openApplicationMenu")}

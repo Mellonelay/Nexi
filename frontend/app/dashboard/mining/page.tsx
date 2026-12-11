@@ -10,9 +10,10 @@ import api from '../../lib/api';
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../lib/pending-economic-intent';
 import { actionCanSubmit, authoritativeValue, EARN_STATES, normalizeProductState, resolveEndpointTemplate } from '../../lib/product-states';
+import { hapticFeedback } from "../../lib/haptics";
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { invalidateMiningAccountReads, invalidateMiningPageReads, miningPlansQueryOptions, miningPositionsQueryOptions, miningRewardsQueryOptions, miningSummaryQueryOptions, miningQueryKeys, miningReadState, miningPositionActionsEnabled } from '../../lib/mining-queries';
-import { decimalAmountWithinBalance, decimalLessThanOrEqual, formatDecimalRatePercent } from '../../lib/trading-states';
+import { decimalAmountWithinBalance, decimalLessThanOrEqual, estimateDecimalProduct, formatDecimalRatePercent } from '../../lib/trading-states';
 import { DataStatePanel, Field, inputClass, Metric, PageHeader, PageShell, Panel, PanelHeading, PrimaryButton, SecondaryButton, StatusBadge } from '../../components/PagePrimitives';
 
 type RecordValue = Record<string, unknown>;
@@ -20,7 +21,8 @@ type FlowStage = 'IDLE' | 'REVIEW' | 'SUBMITTING' | 'PENDING_CONFIRMATION' | 'ER
 type ReadState = 'LOADING' | 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'ERROR';
 
 export default function MiningPage() {
-  const [selectedPlan, setSelectedPlan] = useState<RecordValue | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [reviewedFingerprint, setReviewedFingerprint] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const [stage, setStage] = useState<FlowStage>('IDLE');
   const [message, setMessage] = useState('');
@@ -50,11 +52,21 @@ export default function MiningPage() {
   const summaryState: ReadState = !sessionChecked ? 'LOADING' : !userId ? 'UNAVAILABLE' : summaryDenied ? 'ERROR' : miningReadState(summaryQuery.data, summaryQuery.isPending, summaryQuery.isError);
   const rewardState: ReadState = !sessionChecked ? 'LOADING' : !userId ? 'UNAVAILABLE' : rewardsDenied ? 'ERROR' : miningReadState(rewardsQuery.data, rewardsQuery.isPending, rewardsQuery.isError);
   const plans = catalogState === 'LIVE' ? plansQuery.data ?? [] : [];
+  const selectedPlan = plans.find(plan => String(plan.id) === selectedPlanId) ?? null;
   const positions = !positionsDenied && positionState === 'LIVE' ? positionsQuery.data ?? [] : [];
   const summary = !summaryDenied && summaryState === 'LIVE' ? summaryQuery.data ?? null : null;
   const rewards = !rewardsDenied && rewardState === 'LIVE' ? rewardsQuery.data ?? [] : [];
-  const subscriptionAmountValid = Boolean(selectedPlan && decimalLessThanOrEqual(selectedPlan.minDeposit, amount.trim())
-    && decimalAmountWithinBalance(amount.trim(), selectedPlan.maxDeposit));
+  const subscriptionAmountValid = Boolean(selectedPlan && decimalLessThanOrEqual(selectedPlan.minDepositDecimal ?? selectedPlan.minDeposit, amount.trim())
+    && decimalAmountWithinBalance(amount.trim(), selectedPlan.maxDepositDecimal ?? selectedPlan.maxDeposit));
+  const planDays = Number(selectedPlan?.lockupPeriod);
+  const dailyRate = selectedPlan?.dailyYieldDecimal ?? selectedPlan?.dailyYield;
+  const reviewFingerprint = selectedPlan && subscriptionAmountValid ? JSON.stringify([
+    selectedPlan.id, amount.trim(), selectedPlan.currency, dailyRate, planDays,
+    selectedPlan.minDepositDecimal ?? selectedPlan.minDeposit, selectedPlan.maxDepositDecimal ?? selectedPlan.maxDeposit,
+  ]) : null;
+  const reviewedCurrentTerms = reviewFingerprint !== null && reviewedFingerprint === reviewFingerprint && stage === 'REVIEW';
+  const estimatedPlanRewards = subscriptionAmountValid && Number.isSafeInteger(planDays) && planDays > 0
+    ? estimateDecimalProduct(amount.trim(), dailyRate, planDays) : null;
 
   useEffect(() => {
     const sync = () => {
@@ -69,7 +81,8 @@ export default function MiningPage() {
           void queryClient.cancelQueries({ queryKey: oldScope });
           queryClient.removeQueries({ queryKey: oldScope });
         }
-        setSelectedPlan(null);
+        setSelectedPlanId(null);
+        setReviewedFingerprint(null);
         setAmount('');
         setMessage('');
         setStage('IDLE');
@@ -172,7 +185,7 @@ export default function MiningPage() {
         if (key && userId && clearPendingEconomicIntent('mining-subscribe', userId, key)) {
           pendingSubscription.current = null;
           setUnknownSubscriptionKey(null);
-          setSelectedPlan(null);
+          setSelectedPlanId(null);
           setStage('IDLE');
           setMessage('Plan terms changed before any funds were reserved. Review the latest plan terms and submit again.');
           void queryClient.invalidateQueries({ queryKey: miningQueryKeys.plans(plansEndpoint), exact: true });
@@ -191,9 +204,29 @@ export default function MiningPage() {
     }
   };
 
-  const onSubmit = (event: FormEvent) => { event.preventDefault(); if (unknownSubscriptionKey) return; if (stage === 'REVIEW') void submit(); else setStage('REVIEW'); };
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (unknownSubscriptionKey || stage === 'SUBMITTING' || stage === 'PENDING_CONFIRMATION') return;
+    if (!reviewFingerprint || catalogState !== 'LIVE') {
+      if (event.nativeEvent.isTrusted) hapticFeedback('warning');
+      setMessage('Select a current product and enter an amount within its limits.');
+      setStage('ERROR');
+      return;
+    }
+    if (reviewedCurrentTerms) void submit();
+    else {
+      setReviewedFingerprint(reviewFingerprint);
+      setStage('REVIEW');
+      setMessage('');
+    }
+  };
 
-  return <PageShell><PageHeader title="Mining" description="Review available plans and track your subscriptions." action={<SecondaryButton onClick={() => void invalidateMiningPageReads(queryClient, plansEndpoint, userId)}><RefreshCw size={16} className="mr-2 inline" />Refresh</SecondaryButton>} />{unknownSubscriptionKey && <div role="alert" className="mx-auto mb-4 max-w-7xl rounded-xl border border-amber-300/30 bg-amber-300/5 p-4 text-sm text-amber-100">Your previous subscription is still being confirmed. Check its status before starting another. <button type="button" onClick={() => void recheckUnknownSubscription(unknownSubscriptionKey)} className="ml-2 min-h-11 rounded-lg border border-amber-300/40 px-3 font-semibold">Check subscription status</button></div>}<section className="mx-auto mb-3 grid min-w-0 max-w-7xl grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 sm:mb-4 sm:gap-3"><Metric label="Amount in active subscriptions" value={summaryState === 'LIVE' ? authoritativeValue(summary?.lockedPrincipal) : '—'} hint={summaryState === 'LIVE' ? 'Active subscriptions' : 'Summary unavailable'} /><Metric label="Subscriptions" value={summaryState === 'LIVE' ? authoritativeValue(summary?.totalSubscriptions) : '—'} hint={summaryState === 'LIVE' ? 'All subscriptions' : 'Summary unavailable'} /><Metric label="Rewards" value={summaryState === 'LIVE' ? authoritativeValue(summary?.postedRewards ?? summary?.accruedRewards) : '—'} hint={summaryState === 'LIVE' ? 'Rewards earned' : 'Summary unavailable'} /><Metric label="Active products" value={catalogState === 'LIVE' ? authoritativeValue(plans.length) : '—'} hint="Available products" /></section><section className="mx-auto grid min-w-0 max-w-7xl gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(min(100%,18rem),0.6fr)] lg:gap-5"><div className="space-y-5"><Panel><PanelHeading title="Available plans" description="Review each plan’s term, yield and limits." />{catalogState === 'STALE' && <DataStatePanel state="ERROR" title="Mining catalog unavailable" message="Current plan terms could not be confirmed. Refresh to try again." />}{catalogState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading plans" />}{catalogState === 'ERROR' && <DataStatePanel state="ERROR" title="Mining catalog unavailable" />}{(catalogState === 'LIVE') && plans.length === 0 && <DataStatePanel state="EMPTY" title="No plans are available right now." />}{(catalogState === 'LIVE') && plans.length > 0 && <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 17rem), 1fr))" }}>{plans.map((plan) => { const state = plan.isActive === true ? 'AVAILABLE' : 'UNAVAILABLE'; return <article key={String(plan.id)} className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4"><div className="flex items-center justify-between gap-3"><h3 className="min-w-0 break-words font-semibold leading-5">{authoritativeValue(plan.name)}</h3><StatusBadge state={state} /></div><dl className="mt-3 space-y-2 text-sm leading-5 sm:mt-4 sm:space-y-2.5 sm:text-base sm:leading-6"><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Asset</dt><dd className="min-w-0 break-words text-right">{authoritativeValue(plan.currency)}</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Term</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{authoritativeValue(plan.lockupPeriod)} days</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Daily yield</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{formatDecimalRatePercent(plan.dailyYieldDecimal ?? plan.dailyYield, '% / day')}</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Limits</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{authoritativeValue(plan.minDeposit)} – {authoritativeValue(plan.maxDeposit)}</dd></div></dl><div className="mt-4 flex justify-start"><PrimaryButton size="compact" className="min-h-11 w-full px-4 text-base sm:w-auto" onClick={() => { setSelectedPlan(plan); setStage('IDLE'); setAmount(''); setMessage(''); }} disabled={!userId || catalogState !== 'LIVE' || state !== 'AVAILABLE'}>Choose plan</PrimaryButton></div></article>; })}</div>}</Panel><Panel><PanelHeading title="Reward history" description="Recent rewards from your subscriptions." />{(rewardState === 'ERROR' || rewardState === 'STALE') ? <DataStatePanel state={rewardState} title="Reward history unavailable" message="Current reward records could not be confirmed. Refresh to try again." /> : rewardState === 'LOADING' ? <DataStatePanel state="LOADING" title="Loading reward history" /> : rewardState === 'UNAVAILABLE' ? <DataStatePanel state="UNAVAILABLE" title="Verify your wallet to load rewards" /> : rewards.length === 0 ? <DataStatePanel state="EMPTY" title="No rewards yet" /> : <div className="space-y-2">{rewards.slice(0, 8).map((reward) => <div key={String(reward.id)} className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm"><span className="min-w-0 break-words">{authoritativeValue(reward.rewardedAt)}</span><span className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums text-[#98FCE4]">+{authoritativeValue(reward.amount)} {authoritativeValue(reward.currency)}</span></div>)}</div>}</Panel><Panel><PanelHeading title="My subscriptions" action={<History size={18} className="text-[#8C8299]" />} />{positionState === 'STALE' && <DataStatePanel state="ERROR" title="Subscription history unavailable" message="Current position details could not be confirmed. Refresh to try again." />}{positionState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading positions" />}{positionState === 'ERROR' && <DataStatePanel state="ERROR" title="Position history unavailable" />}{(positionState === 'LIVE') && positions.length === 0 && <DataStatePanel state="EMPTY" title="No subscriptions yet" />}{(positionState === 'LIVE') && positions.length > 0 && <div className="space-y-3">{positions.map((position) => <MiningPosition key={String(position.id) + ":" + sessionGeneration} sessionGeneration={sessionGeneration} position={position} actionsEnabled={miningPositionActionsEnabled(positionState)} onChanged={() => void invalidateMiningAccountReads(queryClient, userId)} />)}</div>}</Panel></div><aside>{selectedPlan && catalogState === 'LIVE' ? <Panel><PanelHeading title={`Review ${authoritativeValue(selectedPlan.name)}`} description="Review your amount before confirming." /><form onSubmit={onSubmit} className="space-y-4"><Field label="Subscription amount"><input className={inputClass} value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="Enter amount" aria-label="Subscription amount" /></Field>{message && <div className={`rounded-xl border p-4 text-sm ${stage === 'ERROR' ? 'border-[#FF5C7C]/30 bg-[#561626]/50 text-[#FFD9E0]' : 'border-[#48C0CC]/30 bg-[#12373E]/40 text-[#C8FCFF]'}`} role={stage === 'ERROR' ? 'alert' : 'status'}>{message}</div>}{unknownSubscriptionKey && <div role="alert" className="rounded-lg border border-amber-300/30 p-3 text-xs text-amber-100">Your subscription is still being confirmed. <button type="button" onClick={() => void recheckUnknownSubscription(unknownSubscriptionKey)} className="ml-2 min-h-11 underline">Check subscription status</button></div>}<PrimaryButton type="submit" disabled={Boolean(unknownSubscriptionKey) || stage === 'SUBMITTING' || stage === 'PENDING_CONFIRMATION' || !userId || !subscriptionAmountValid}>{stage === 'REVIEW' ? 'Confirm subscription' : stage === 'SUBMITTING' ? 'Submitting…' : stage === 'PENDING_CONFIRMATION' ? 'Request sent' : 'Review subscription'}</PrimaryButton></form></Panel> : <DataStatePanel state="AVAILABLE" title="Select a product to review" message="Choose a product to see its terms." />}</aside></section></PageShell>;
+  return <PageShell><PageHeader title="Mining" description="Review available plans and track your subscriptions." action={<SecondaryButton onClick={() => void invalidateMiningPageReads(queryClient, plansEndpoint, userId)}><RefreshCw size={16} className="mr-2 inline" />Refresh</SecondaryButton>} />{unknownSubscriptionKey && <div role="alert" className="mx-auto mb-4 max-w-7xl rounded-xl border border-amber-300/30 bg-amber-300/5 p-4 text-sm text-amber-100">Your previous subscription is still being confirmed. Check its status before starting another. <button type="button" onClick={() => void recheckUnknownSubscription(unknownSubscriptionKey)} className="ml-2 min-h-11 rounded-lg border border-amber-300/40 px-3 font-semibold">Check subscription status</button></div>}<section className="mx-auto mb-3 grid min-w-0 max-w-7xl grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 sm:mb-4 sm:gap-3"><Metric label="Amount in active subscriptions" value={summaryState === 'LIVE' ? authoritativeValue(summary?.lockedPrincipal) : '—'} hint={summaryState === 'LIVE' ? 'Active subscriptions' : 'Summary unavailable'} /><Metric label="Subscriptions" value={summaryState === 'LIVE' ? authoritativeValue(summary?.totalSubscriptions) : '—'} hint={summaryState === 'LIVE' ? 'All subscriptions' : 'Summary unavailable'} /><Metric label="Rewards" value={summaryState === 'LIVE' ? authoritativeValue(summary?.postedRewards ?? summary?.accruedRewards) : '—'} hint={summaryState === 'LIVE' ? 'Rewards earned' : 'Summary unavailable'} /><Metric label="Active products" value={catalogState === 'LIVE' ? authoritativeValue(plans.length) : '—'} hint="Available products" /></section><section className="mx-auto grid min-w-0 max-w-7xl gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(min(100%,18rem),0.6fr)] lg:gap-5"><div className="space-y-5"><Panel><PanelHeading title="Available plans" description="Review each plan’s term, yield and limits." />{catalogState === 'STALE' && <DataStatePanel state="ERROR" title="Mining catalog unavailable" message="Current plan terms could not be confirmed. Refresh to try again." />}{catalogState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading plans" />}{catalogState === 'ERROR' && <DataStatePanel state="ERROR" title="Mining catalog unavailable" />}{(catalogState === 'LIVE') && plans.length === 0 && <DataStatePanel state="EMPTY" title="No plans are available right now." />}{(catalogState === 'LIVE') && plans.length > 0 && <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 17rem), 1fr))" }}>{plans.map((plan) => { const state = plan.isActive === true ? 'AVAILABLE' : 'UNAVAILABLE'; return <article key={String(plan.id)} className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4"><div className="flex items-center justify-between gap-3"><h3 className="min-w-0 break-words font-semibold leading-5">{authoritativeValue(plan.name)}</h3><StatusBadge state={state} /></div><dl className="mt-3 space-y-2 text-sm leading-5 sm:mt-4 sm:space-y-2.5 sm:text-base sm:leading-6"><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Asset</dt><dd className="min-w-0 break-words text-right">{authoritativeValue(plan.currency)}</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Term</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{authoritativeValue(plan.lockupPeriod)} days</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Daily yield</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{formatDecimalRatePercent(plan.dailyYieldDecimal ?? plan.dailyYield, '% / day')}</dd></div><div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-3"><dt className="text-[#8C8299]">Limits</dt><dd className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums">{authoritativeValue(plan.minDeposit)} – {authoritativeValue(plan.maxDeposit)}</dd></div></dl><div className="mt-4 flex justify-start"><PrimaryButton size="compact" className="min-h-11 w-full px-4 text-base sm:w-auto" onClick={() => { setSelectedPlanId(String(plan.id)); setStage('IDLE'); setAmount(''); setMessage(''); }} disabled={!userId || catalogState !== 'LIVE' || state !== 'AVAILABLE'}>Choose plan</PrimaryButton></div></article>; })}</div>}</Panel><Panel><PanelHeading title="Reward history" description="Recent rewards from your subscriptions." />{(rewardState === 'ERROR' || rewardState === 'STALE') ? <DataStatePanel state={rewardState} title="Reward history unavailable" message="Current reward records could not be confirmed. Refresh to try again." /> : rewardState === 'LOADING' ? <DataStatePanel state="LOADING" title="Loading reward history" /> : rewardState === 'UNAVAILABLE' ? <DataStatePanel state="UNAVAILABLE" title="Verify your wallet to load rewards" /> : rewards.length === 0 ? <DataStatePanel state="EMPTY" title="No rewards yet" /> : <div className="space-y-2">{rewards.slice(0, 8).map((reward) => <div key={String(reward.id)} className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm"><span className="min-w-0 break-words">{authoritativeValue(reward.rewardedAt)}</span><span className="min-w-0 break-words [overflow-wrap:anywhere] text-right font-mono tabular-nums text-[#98FCE4]">+{authoritativeValue(reward.amount)} {authoritativeValue(reward.currency)}</span></div>)}</div>}</Panel><Panel><PanelHeading title="My subscriptions" action={<History size={18} className="text-[#8C8299]" />} />{positionState === 'STALE' && <DataStatePanel state="ERROR" title="Subscription history unavailable" message="Current position details could not be confirmed. Refresh to try again." />}{positionState === 'LOADING' && <DataStatePanel state="LOADING" title="Loading positions" />}{positionState === 'ERROR' && <DataStatePanel state="ERROR" title="Position history unavailable" />}{(positionState === 'LIVE') && positions.length === 0 && <DataStatePanel state="EMPTY" title="No subscriptions yet" />}{(positionState === 'LIVE') && positions.length > 0 && <div className="space-y-3">{positions.map((position) => <MiningPosition key={String(position.id) + ":" + sessionGeneration} sessionGeneration={sessionGeneration} position={position} actionsEnabled={miningPositionActionsEnabled(positionState)} onChanged={() => void invalidateMiningAccountReads(queryClient, userId)} />)}</div>}</Panel></div><aside>{selectedPlan && catalogState === 'LIVE' ? <Panel><PanelHeading title={`Review ${authoritativeValue(selectedPlan.name)}`} description="Review your amount before confirming." /><form onSubmit={onSubmit} className="space-y-4"><Field label="Subscription amount"><input className={inputClass} value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="Enter amount" aria-label="Subscription amount" /></Field><dl className="grid min-w-0 gap-3 rounded-xl border border-violet-300/15 p-3 text-sm">
+        <MetricLike label="Requested principal" value={subscriptionAmountValid ? amount.trim() + ' ' + authoritativeValue(selectedPlan.currency) : '—'} />
+        <MetricLike label="Daily yield" value={formatDecimalRatePercent(dailyRate, '% / day')} />
+        <MetricLike label="Lockup term" value={Number.isSafeInteger(planDays) && planDays > 0 ? planDays + ' days' : '—'} />
+        <MetricLike label="Estimated total maturity rewards" value={estimatedPlanRewards === null ? '—' : estimatedPlanRewards + ' ' + authoritativeValue(selectedPlan.currency)} />
+      </dl><p className="text-xs leading-5 text-[#C3BBD0]">Estimate based on the current plan and requested principal. Actual rewards and terms are confirmed by the accepted subscription. Principal is locked until maturity.</p>{reviewedCurrentTerms && <p role="status" className="text-xs text-[#C3BBD0]">Review these terms, then confirm your subscription.</p>}{message && <div className={`rounded-xl border p-4 text-sm ${stage === 'ERROR' ? 'border-[#FF5C7C]/30 bg-[#561626]/50 text-[#FFD9E0]' : 'border-[#48C0CC]/30 bg-[#12373E]/40 text-[#C8FCFF]'}`} role={stage === 'ERROR' ? 'alert' : 'status'}>{message}</div>}{unknownSubscriptionKey && <div role="alert" className="rounded-lg border border-amber-300/30 p-3 text-xs text-amber-100">Your subscription is still being confirmed. <button type="button" onClick={() => void recheckUnknownSubscription(unknownSubscriptionKey)} className="ml-2 min-h-11 underline">Check subscription status</button></div>}<PrimaryButton type="submit" disabled={Boolean(unknownSubscriptionKey) || stage === 'SUBMITTING' || stage === 'PENDING_CONFIRMATION' || !userId || !subscriptionAmountValid}>{reviewedCurrentTerms ? 'Confirm subscription' : stage === 'SUBMITTING' ? 'Submitting…' : stage === 'PENDING_CONFIRMATION' ? 'Request sent' : 'Review subscription'}</PrimaryButton></form></Panel> : <DataStatePanel state="AVAILABLE" title="Select a product to review" message="Choose a product to see its terms." />}</aside></section></PageShell>;
 }
 
 function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration }: { position: RecordValue; actionsEnabled: boolean; onChanged: () => void; sessionGeneration: number }) {
@@ -206,6 +239,16 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
   const [now, setNow] = useState(() => Date.now());
   const maturityAt = Date.parse(String(position.endDate ?? ''));
   const isMatured = Number.isFinite(maturityAt) && maturityAt <= now;
+  const remainingMinutes = Number.isFinite(maturityAt) ? Math.max(0, Math.ceil((maturityAt - now) / 60_000)) : null;
+  const maturityCopy = !active || remainingMinutes === null ? null : isMatured ? 'Maturity reached; redemption not yet confirmed.'
+    : remainingMinutes >= 1440 ? Math.floor(remainingMinutes / 1440) + 'd ' + Math.floor(remainingMinutes % 1440 / 60) + 'h remaining'
+    : remainingMinutes >= 60 ? Math.floor(remainingMinutes / 60) + 'h ' + remainingMinutes % 60 + 'm remaining'
+    : remainingMinutes + 'm remaining';
+  const hasLockedTerms = typeof position.planSnapshot === 'string' && position.planSnapshot.length > 0;
+  const acceptedDays = Number(position.planLockupPeriod);
+  const estimatedMaturityReward = hasLockedTerms && Number.isSafeInteger(acceptedDays) && acceptedDays > 0
+    ? estimateDecimalProduct(position.amountDecimal ?? position.amount, position.planDailyYieldDecimal, acceptedDays) : null;
+  const currency = typeof position.planCurrency === 'string' ? position.planCurrency : '';
   const [unknown, setUnknown] = useState<{ key: string; operation: 'redeem' | null } | null>(null);
   const original = useRef<PendingIntentKey | null>(null);
 
@@ -333,15 +376,22 @@ function MiningPosition({ position, actionsEnabled, onChanged, sessionGeneration
 }
   };
 
-  return <div className="min-w-0 rounded-xl border border-[#2B2037] bg-[#171022] p-4">
-    <div className="flex flex-wrap items-center justify-between gap-3">
+  return <div className="min-w-0 rounded-xl border border-[#2B2037] bg-[#171022] p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="min-w-0 break-words font-semibold">{authoritativeValue(position.planName ?? (position.plan && typeof position.plan === 'object' ? (position.plan as RecordValue).name : undefined))}</span>
       <StatusBadge state={normalizeProductState(position.status, EARN_STATES)} />
     </div>
-    <div className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 text-sm">
-      <MetricLike label="Committed principal" value={authoritativeValue(position.amountDecimal ?? position.amount)} />
-      <MetricLike label="Recorded rewards" value={authoritativeValue(position.totalRewardsDecimal ?? position.totalRewards)} />
-      <div><p className="text-xs text-[#8C8299]">Maturity date</p><p className="mt-1 break-words text-sm text-[#F8F6FF]"><LocalDateTime value={typeof position.endDate === "string" ? position.endDate : null} dateStyle="medium" /></p></div>
+    <div className="mt-3 space-y-2">
+      <div><p className="text-xs text-[#C3BBD0]">Committed principal</p><p className="nexi-financial-value break-words text-lg font-semibold tabular-nums">{authoritativeValue(position.amountDecimal ?? position.amount)} {currency}</p></div>
+      <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 text-sm">
+        {estimatedMaturityReward !== null && active && <MetricLike label="Estimated total maturity rewards" value={estimatedMaturityReward + (currency ? " " + currency : "")} />}
+        <MetricLike label="Recorded rewards" value={authoritativeValue(position.totalRewardsDecimal ?? position.totalRewards) + (currency ? ' ' + currency : '')} />
+        <MetricLike label={hasLockedTerms ? 'Accepted daily yield' : 'Current plan daily yield'} value={formatDecimalRatePercent(position.planDailyYieldDecimal, '% / day')} />
+        <div className="min-w-0"><p className="text-xs text-[#C3BBD0]">Maturity date</p><p className="mt-1 break-words text-sm text-[#F8F6FF]"><LocalDateTime value={typeof position.endDate === "string" ? position.endDate : null} dateStyle="medium" timeStyle="short" /></p></div>
+      </div>
+      {active && estimatedMaturityReward !== null && <p className="text-xs leading-5 text-[#C3BBD0]">Estimated from the accepted daily rate and term; recorded rewards remain authoritative.</p>}
+      {maturityCopy && <p className="text-xs leading-5 text-[#C3BBD0]">{maturityCopy}</p>}
+      {active && !isMatured && <p className="text-xs text-[#C3BBD0]">Principal remains locked until maturity.</p>}
     </div>
     {error && <p role="alert" className="mt-3 break-words text-sm text-[#FFB8C5]">{error}</p>}
     {releaseNotice && <p role="status" className="mt-3 break-words text-sm text-[#98FCE4]">{releaseNotice}</p>}

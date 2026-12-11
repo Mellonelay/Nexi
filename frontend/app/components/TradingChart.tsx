@@ -23,12 +23,22 @@ import {
   bollingerBands,
   exponentialMovingAverage,
   latestChartMetrics,
+  relativeStrengthIndexSeries,
+  macdSeries,
   simpleMovingAverage,
 } from "../lib/market-indicators";
 import { marketChartDisplayStatus, type Candle, type MarketDataStatus } from "../lib/market-data";
 
-import { classifyChartWindow, chartInspectionWindow } from "../lib/chart-window";
+import { classifyChartWindow, chartInspectionWindow, initialChartLogicalRange } from "../lib/chart-window";
 import { findAsset } from "../lib/asset-registry";
+
+export type ChartPositionContext = Readonly<{
+  id: string;
+  symbol: string;
+  entryPrice: string;
+  expiresAt: string | null;
+  simulated: boolean;
+}>;
 
 interface TradingChartProps {
   symbol: string;
@@ -38,6 +48,7 @@ interface TradingChartProps {
   status?: MarketDataStatus;
   candleLineageLabel?: string | null;
   showIndicatorControls?: boolean;
+  positionContext?: ChartPositionContext;
 }
 
 type IndicatorKey = "MA" | "EMA" | "BOLL" | "RSI" | "MACD" | "VOL";
@@ -51,11 +62,12 @@ const lineData = (
     time: point.time as UTCTimestamp,
     value: point.value,
   }));
-const formatMetric = (value: number | null | undefined) =>
+const formatMetric = (value: number | null | undefined, precision?: number) =>
   value == null
     ? "—"
     : value.toLocaleString("en-US", {
-        maximumFractionDigits: Math.abs(value) >= 100 ? 2 : 6,
+        minimumFractionDigits: precision ?? 0,
+        maximumFractionDigits: precision ?? (Math.abs(value) >= 100 ? 2 : 6),
       });
 
 const marketStateCopy: Record<
@@ -74,54 +86,63 @@ const marketStateCopy: Record<
 
 function ChartMetricsRail({
   latest,
+  pricePrecision,
   rsi,
   macdHistogram,
   activeIndicators,
   overlays,
 }: {
   latest: ReturnType<typeof latestChartMetrics>["latest"];
+  pricePrecision?: number;
   rsi: number | null;
   macdHistogram: number | null;
   activeIndicators: Set<IndicatorKey>;
   overlays: { ma20: number | undefined; ema20: number | undefined; ema50: number | undefined };
 }) {
   return (
-    <div role="region" aria-label="Chart values. Scroll horizontally to read each active indicator value." tabIndex={0} className="nexi-chart-rail flex min-w-0 shrink-0 items-center overflow-x-auto whitespace-nowrap gap-x-3 gap-y-1 border-b border-violet-300/10 bg-black/15 px-3 py-2 font-mono text-xs sm:text-xs">
-      <span className="shrink-0 text-[#8C8299]">O <b className="font-medium text-[#C3BBD0]">{formatMetric(latest?.open)}</b></span>
-      <span className="shrink-0 text-[#8C8299]">H <b className="font-medium text-[#98FCE4]">{formatMetric(latest?.high)}</b></span>
-      <span className="shrink-0 text-[#8C8299]">L <b className="font-medium text-[#FF9CB0]">{formatMetric(latest?.low)}</b></span>
-      <span className="text-[#8C8299]">C <b className="font-medium text-[#F8F6FF]">{formatMetric(latest?.close)}</b></span>
+    <div className="nexi-chart-values min-w-0 shrink-0 border-b border-violet-300/10 bg-[#080720] px-3 py-2 text-xs tabular-nums">
+      <dl className="nexi-chart-ohlc gap-x-3 gap-y-1" aria-label="Candle open, high, low and close">
+        {([["Open", latest?.open], ["High", latest?.high], ["Low", latest?.low], ["Close", latest?.close]] as const).map(([label, value]) =>
+          <div key={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-1">
+            <dt className="text-[#C3BBD0]">{label}</dt>
+            <dd className="min-w-0 break-words font-medium text-[#F8F6FF]">{formatMetric(value, pricePrecision)}</dd>
+          </div>)}
+      </dl>
+      {activeIndicators.size > 0 && <div role="region" aria-label="Active indicator values" tabIndex={0} className="nexi-chart-rail mt-1 flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap py-1">
       {activeIndicators.has("RSI") && <span className="ml-auto text-[#8C8299]">RSI 14 <b className="font-medium text-[#48C0CC]">{rsi === null ? "—" : rsi.toFixed(1)}</b></span>}
       {activeIndicators.has("MA") && <span className="shrink-0 text-[#F4D35E]">MA(20) <b className="font-medium">{formatMetric(overlays.ma20)}</b></span>}
       {activeIndicators.has("EMA") && <><span className="shrink-0 text-[#A995FF]">EMA(20) <b className="font-medium">{formatMetric(overlays.ema20)}</b></span><span className="shrink-0 text-[#48C0CC]">EMA(50) <b className="font-medium">{formatMetric(overlays.ema50)}</b></span></>}
       {activeIndicators.has("BOLL") && <span className="hidden text-[#CFC4FF] md:inline">BOLL</span>}
       {activeIndicators.has("VOL") && <span className="hidden text-[#8C8299] md:inline">VOL</span>}
-      {activeIndicators.has("MACD") && <span className="text-[#8C8299]">MACD <b className={`font-medium ${macdHistogram !== null && macdHistogram >= 0 ? "text-[#98FCE4]" : "text-[#FF9CB0]"}`}>{macdHistogram === null ? "—" : macdHistogram.toFixed(2)}</b></span>}
+      {activeIndicators.has("MACD") && <span className="text-[#8C8299]">MACD histogram <b className={`font-medium ${macdHistogram !== null && macdHistogram >= 0 ? "text-[#98FCE4]" : "text-[#FF9CB0]"}`}>{macdHistogram === null ? "—" : macdHistogram.toFixed(2)}</b></span>}
+      </div>}
     </div>
   );
 }
 
 function ChartIndicatorRail({ activeIndicators, onToggle }: { activeIndicators: Set<IndicatorKey>; onToggle: (indicator: IndicatorKey) => void }) {
   return (
-    <div role="group" aria-label="Chart indicators" className="nexi-chart-indicators nexi-scroll-rail grid min-w-0 grid-cols-6 gap-0 overflow-hidden border-b border-violet-300/10 bg-black/10 px-1 py-1 md:flex md:gap-1 md:overflow-x-auto md:px-2 md:py-1.5">
+    <details className="nexi-chart-indicators min-w-0 border-t border-violet-300/10 bg-black/10">
+      <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs font-semibold text-[#C3BBD0]">Indicators{activeIndicators.size ? " · " + activeIndicators.size + " active" : ""}</summary>
+      <div role="group" aria-label="Chart indicators" className="flex min-w-0 flex-wrap gap-1 px-2 pb-2">
       {INDICATORS.map((indicator) => {
         const active = activeIndicators.has(indicator);
-        return <button key={indicator} type="button" aria-pressed={active} onClick={() => onToggle(indicator)} className="nexi-interactive flex min-h-11 min-w-0 w-full items-center justify-center p-0 text-xs font-semibold focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B996FF] focus-visible:outline-offset-[-2px] md:min-w-11 md:w-auto md:shrink-0 md:px-2"><span className={`flex min-h-8 w-full max-w-12 items-center justify-center rounded-md border px-0.5 md:min-h-11 md:max-w-none md:px-0.5 ${active ? "border-violet-300/30 bg-[#2A1742] text-white" : "border-transparent text-[#8C8299] hover:text-white"}`}>{indicator}</span></button>;
+        return <button key={indicator} type="button" aria-pressed={active} data-haptic="selection" onClick={() => onToggle(indicator)} className="nexi-interactive flex min-h-11 min-w-11 shrink-0 items-center justify-center px-1 text-xs font-semibold focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B996FF] focus-visible:outline-offset-[-2px]"><span className={`flex min-h-8 w-full max-w-12 items-center justify-center rounded-md border px-0.5 md:min-h-11 md:max-w-none md:px-0.5 ${active ? "border-violet-300/30 bg-[#2A1742] text-white" : "border-transparent text-[#8C8299] hover:text-white"}`}>{indicator}</span></button>;
       })}
-    </div>
+      </div>
+    </details>
   );
 }
 
-function sizeVolumePane(chart: IChartApi) {
-  const panes = chart.panes();
-  if (panes.length !== 2) return;
-  const budget = panes.reduce((total, pane) => total + pane.getHeight(), 0);
-  if (budget > 0) panes[1].setHeight(Math.round(budget * 0.2));
+function sizeChartPanes(chart: IChartApi) {
+  // Native stretch factors retain the default 80/20 split for price + volume,
+  // and give optional oscillator panes room without sharing a financial scale.
+  chart.panes().forEach((pane, index) => pane.setStretchFactor(index === 0 ? 4 : 1));
 }
 
 function ChartStatusOverlay({ blocksChart, stateCopy }: { blocksChart: [string, string] | false | null; stateCopy: [string, string] | null }) {
   return <>
-    {blocksChart && <div className="absolute inset-x-0 bottom-0 top-9 z-10 flex items-center justify-center bg-[var(--nexi-surface-execution)] px-6 text-center" role="status"><div><p className="text-sm font-semibold text-white">{blocksChart[0]}</p><p className="mt-1 max-w-xs text-xs leading-5 text-[var(--nexi-text-secondary)]">{blocksChart[1]}</p></div></div>}
+    {blocksChart && <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--nexi-surface-execution)] px-6 text-center" role="status"><div><p className="text-sm font-semibold text-white">{blocksChart[0]}</p><p className="mt-1 max-w-xs text-xs leading-5 text-[var(--nexi-text-secondary)]">{blocksChart[1]}</p></div></div>}
     {!blocksChart && stateCopy && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 rounded-lg border border-amber-300/25 bg-[#15101D]/95 px-3 py-2 text-xs text-amber-100" role="status"><span className="font-semibold">{stateCopy[0]}.</span> {stateCopy[1]}</div>}
   </>;
 }
@@ -134,16 +155,22 @@ export default function TradingChart({
   status = "UNAVAILABLE",
   candleLineageLabel = null,
   showIndicatorControls = type === "spot",
+  positionContext,
 }: TradingChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [inspection, setInspection] = useState<{ key: string; time: number } | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [keyboardAnnouncement, setKeyboardAnnouncement] = useState<{ key: string; text: string } | null>(null);
   const viewBeforeOutage = useRef<{ key: string; range: { from: Time; to: Time }; offset: number; following: boolean } | null>(null);
   const chartKey = symbol + ":" + interval;
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const areaSeriesRef = useRef<ISeriesApi<"Area"> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const rsiSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const macdSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+  const macdLineRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const macdSignalRef = useRef<ISeriesApi<"Line"> | null>(null);
   const ma20SeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const ema20SeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const ema50SeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
@@ -154,6 +181,8 @@ export default function TradingChart({
   const renderedCandlesRef = useRef<Candle[]>([]);
   const responsiveHeight = "min-h-0";
   const displayStatus = marketChartDisplayStatus(status);
+  const registryPrecision = findAsset(symbol)?.precision;
+  const pricePrecision = registryPrecision !== undefined && Number.isInteger(registryPrecision) && registryPrecision >= 0 && registryPrecision <= 12 ? registryPrecision : undefined;
   const chartCandles = useMemo(() => {
     if (displayStatus !== "LIVE") return [];
     const unique = new Map<number, Candle>();
@@ -161,9 +190,10 @@ export default function TradingChart({
       const { time, open, high, low, close, volume } = candle;
       if (!Number.isSafeInteger(time) || time <= 0 || time >= 1_000_000_000_000
         || ![open, high, low, close].every(Number.isFinite)
-        || high < Math.max(open, close) || low > Math.min(open, close) || high < low
-        || (volume !== undefined && (!Number.isFinite(volume) || volume < 0))) continue;
-      unique.set(time, candle);
+        || high < Math.max(open, close) || low > Math.min(open, close) || high < low) continue;
+      // Bad optional volume must not erase a valid price candle.
+      unique.set(time, volume !== undefined && (!Number.isFinite(volume) || volume < 0)
+        ? { ...candle, volume: undefined } : candle);
     }
     return [...unique.values()].sort((left, right) => left.time - right.time).slice(-500);
   }, [candles, displayStatus]);
@@ -178,6 +208,9 @@ export default function TradingChart({
   const [activeIndicators, setActiveIndicators] = useState<Set<IndicatorKey>>(
     () => new Set<IndicatorKey>(type === "spot" ? ["VOL"] : []),
   );
+  const rsiPoints = useMemo(() => activeIndicators.has("RSI") ? relativeStrengthIndexSeries(chartCandles) : [], [activeIndicators, chartCandles]);
+  const macdPoints = useMemo(() => activeIndicators.has("MACD") ? macdSeries(chartCandles) : [], [activeIndicators, chartCandles]);
+  const oscillatorCount = Number(rsiPoints.length > 0) + Number(macdPoints.length > 0);
   const toggleIndicator = (indicator: IndicatorKey) => {
     setActiveIndicators((current) => {
       const next = new Set(current);
@@ -194,7 +227,7 @@ export default function TradingChart({
       layout: {
         background: { type: ColorType.Solid, color: "#080720" },
         textColor: "#93A4BD",
-        fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--font-geist-mono").trim() || "monospace",
+        fontFamily: getComputedStyle(container).fontFamily || "monospace",
         fontSize: container.clientWidth < 640 ? 11 : 12,
         attributionLogo: true,
       },
@@ -288,20 +321,32 @@ export default function TradingChart({
     const resizeObserver = new ResizeObserver(() => {
       if (container.clientWidth <= 0 || container.clientHeight <= 0) return;
       chart.resize(container.clientWidth, container.clientHeight);
-      if (volumeSeriesRef.current) sizeVolumePane(chart);
+      const axisFontSize = container.clientWidth < 640 ? 11 : 12;
+      if (chart.options().layout.fontSize !== axisFontSize) chart.applyOptions({ layout: { fontSize: axisFontSize } });
+      // Native pane proportions survive resizing; do not reset user-selected heights here.
       const key = renderedKeyRef.current;
       const bars = renderedCandlesRef.current;
       if (key && bars.length && fittedKeyRef.current !== key) {
         const scale = chart.timeScale();
         const width = scale.width();
         if (width <= 0) return;
-        const spacing = width < 640 ? 6 : 8;
-        const count = Math.min(bars.length, Math.max(1, Math.floor(width / spacing) - 2));
-        scale.setVisibleLogicalRange({ from: bars.length - count - 0.5, to: bars.length - 0.5 + 2 });
+        const range = initialChartLogicalRange(bars.length, width);
+        if (!range) return;
+        scale.applyOptions({ barSpacing: range.spacing, rightOffset: 2 });
+        scale.setVisibleLogicalRange({ from: range.from, to: range.to });
         fittedKeyRef.current = key;
       }
     });
     resizeObserver.observe(container);
+    // Fonts may finish loading after the imperative canvas has been created.
+    // Read the computed family (not a CSS variable expression) from its host.
+    void document.fonts?.ready.then(() => {
+      if (chartRef.current !== chart || !container.isConnected) return;
+      const fontFamily = getComputedStyle(container).fontFamily || "monospace";
+      chart.applyOptions({ layout: { fontFamily } });
+      if (container.clientWidth > 0 && container.clientHeight > 0)
+        chart.resize(container.clientWidth, container.clientHeight, true);
+    });
 
     return () => {
       resizeObserver.disconnect();
@@ -314,6 +359,10 @@ export default function TradingChart({
       candleSeriesRef.current = null;
       areaSeriesRef.current = null;
       volumeSeriesRef.current = null;
+      rsiSeriesRef.current = null;
+      macdSeriesRef.current = null;
+      macdLineRef.current = null;
+      macdSignalRef.current = null;
       ma20SeriesRef.current = null;
       ema20SeriesRef.current = null;
       ema50SeriesRef.current = null;
@@ -348,20 +397,59 @@ export default function TradingChart({
     const chart = chartRef.current;
     if (!candleSeries || !chart) return;
     const wantsVolume = activeIndicators.has("VOL") && chartCandles.some((bar) => bar.volume !== undefined);
+    const rsiData = lineData(rsiPoints);
+    const macdData: HistogramData<Time>[] = macdPoints.map(point => ({
+      time: point.time as UTCTimestamp, value: point.histogram,
+      color: point.histogram >= 0 ? "#22D3A6" : "#FF5C7C",
+    }));
+    const macdLineData = lineData(macdPoints.map(point => ({ time: point.time, value: point.macd })));
+    const macdSignalData = lineData(macdPoints.map(point => ({ time: point.time, value: point.signal })));
+    let rsiSeries = rsiSeriesRef.current;
+    let macdHistogramSeries = macdSeriesRef.current;
     let volumeSeries = volumeSeriesRef.current;
     const newVolumePane = wantsVolume && !volumeSeries;
+    let topologyChanged = Boolean(newVolumePane);
     if (newVolumePane) {
       volumeSeries = chart.addSeries(HistogramSeries, {
         priceFormat: { type: "volume" },
         lastValueVisible: false,
         priceLineVisible: false,
-      }, 1);
+      }, chart.panes().length);
       volumeSeriesRef.current = volumeSeries;
       volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.05, bottom: 0 } });
     } else if (!wantsVolume && volumeSeries) {
       chart.removeSeries(volumeSeries);
       volumeSeriesRef.current = null;
       volumeSeries = null;
+      topologyChanged = true;
+    }
+    if (rsiData.length && !rsiSeries) {
+      rsiSeries = chart.addSeries(LineSeries, { title: "RSI 14", color: "#48C0CC", priceLineVisible: false, lastValueVisible: true }, chart.panes().length);
+      rsiSeriesRef.current = rsiSeries;
+      topologyChanged = true;
+    } else if (!rsiData.length && rsiSeries) {
+      chart.removeSeries(rsiSeries);
+      rsiSeriesRef.current = null;
+      rsiSeries = null;
+      topologyChanged = true;
+    }
+    if (macdData.length && !macdHistogramSeries) {
+      macdHistogramSeries = chart.addSeries(HistogramSeries, { title: "MACD histogram", priceLineVisible: false }, chart.panes().length);
+      macdSeriesRef.current = macdHistogramSeries;
+      const paneIndex = macdHistogramSeries.getPane().paneIndex();
+      macdLineRef.current = chart.addSeries(LineSeries, { title: "MACD 12/26", color: "#48C0CC", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, paneIndex);
+      macdSignalRef.current = chart.addSeries(LineSeries, { title: "Signal 9", color: "#F4D35E", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, paneIndex);
+      topologyChanged = true;
+    } else if (!macdData.length && macdHistogramSeries) {
+      // Remove the lines first; the final removal releases their native pane.
+      if (macdLineRef.current) chart.removeSeries(macdLineRef.current);
+      if (macdSignalRef.current) chart.removeSeries(macdSignalRef.current);
+      macdLineRef.current = null;
+      macdSignalRef.current = null;
+      chart.removeSeries(macdHistogramSeries);
+      macdSeriesRef.current = null;
+      macdHistogramSeries = null;
+      topologyChanged = true;
     }
 
     const areaData: AreaData<Time>[] = chartCandles.map((candle) => ({
@@ -398,7 +486,7 @@ export default function TradingChart({
     // An append/update cannot evict the oldest bar retained by the chart
     // library. Once the 500-candle input window slides, replace every series
     // so plotted price, volume and indicator histories remain bounded.
-    const incremental = Boolean(replacingLatest || appendingLatest);
+    const incremental = !topologyChanged && Boolean(replacingLatest || appendingLatest);
     const indicatorSeries = [
       [ma20SeriesRef.current, maData],
       [ema20SeriesRef.current, ema20Data],
@@ -415,6 +503,14 @@ export default function TradingChart({
         const previousArea = areaData.find((point) => Number(point.time) === previousLatest.time);
         if (areaSeries && previousArea) areaSeries.update(previousArea);
         if (previousVolume && !newVolumePane) volumeSeries?.update(previousVolume);
+        const priorRsi = rsiData.find(point => Number(point.time) === previousLatest.time);
+        const priorMacd = macdData.find(point => Number(point.time) === previousLatest.time);
+        if (priorRsi) rsiSeries?.update(priorRsi);
+        if (priorMacd) macdHistogramSeries?.update(priorMacd);
+        for (const [series, points] of [[macdLineRef.current, macdLineData], [macdSignalRef.current, macdSignalData]] as const) {
+          const priorPoint = points.find(point => Number(point.time) === previousLatest.time);
+          if (series && priorPoint) series.update(priorPoint);
+        }
         for (const [series, points] of indicatorSeries) {
           const priorPoint = points.find((point) => Number(point.time) === previousLatest.time);
           if (series && priorPoint) series.update(priorPoint);
@@ -424,6 +520,13 @@ export default function TradingChart({
       if (areaSeries) areaSeries.update(areaData[areaData.length - 1]);
       const latestVolume = volumeData.find((volume) => Number(volume.time) === nextLatest.time);
       if (latestVolume && !newVolumePane) volumeSeries?.update(latestVolume);
+      const latestRsi = rsiData.at(-1);
+      const latestMacd = macdData.at(-1);
+      if (latestRsi) rsiSeries?.update(latestRsi);
+      if (latestMacd) macdHistogramSeries?.update(latestMacd);
+      const latestMacdLine = macdLineData.at(-1), latestMacdSignal = macdSignalData.at(-1);
+      if (latestMacdLine) macdLineRef.current?.update(latestMacdLine);
+      if (latestMacdSignal) macdSignalRef.current?.update(latestMacdSignal);
       for (const [series, points] of indicatorSeries) {
         const latestPoint = points.at(-1);
         if (series && latestPoint) series.update(latestPoint);
@@ -447,6 +550,10 @@ export default function TradingChart({
       candleSeries.setData(candleData);
       areaSeries?.setData(areaData);
       volumeSeries?.setData(volumeData);
+      rsiSeries?.setData(rsiData);
+      macdHistogramSeries?.setData(macdData);
+      macdLineRef.current?.setData(macdLineData);
+      macdSignalRef.current?.setData(macdSignalData);
       ma20SeriesRef.current?.setData(maData);
       ema20SeriesRef.current?.setData(ema20Data);
       ema50SeriesRef.current?.setData(ema50Data);
@@ -467,27 +574,38 @@ export default function TradingChart({
       else viewBeforeOutage.current = null;
     }
 
-    if (newVolumePane) {
-      volumeSeries?.setData(volumeData);
-      sizeVolumePane(chart);
-    }
+    if (topologyChanged) sizeChartPanes(chart);
     if (chartCandles.length > 0 && fittedKeyRef.current !== key) {
       const timeScale = chartRef.current?.timeScale();
       const width = timeScale?.width() ?? 0;
       if (timeScale && width > 0) {
-        const spacing = width < 640 ? 6 : 8;
-        const count = Math.min(chartCandles.length, Math.max(1, Math.floor(width / spacing) - 2));
-        timeScale.applyOptions({ barSpacing: spacing, rightOffset: 2 });
-        timeScale.setVisibleLogicalRange({
-          from: chartCandles.length - count - 0.5,
-          to: chartCandles.length - 0.5 + 2,
-        });
-        fittedKeyRef.current = key;
+        const range = initialChartLogicalRange(chartCandles.length, width);
+        if (range) {
+          timeScale.applyOptions({ barSpacing: range.spacing, rightOffset: 2 });
+          timeScale.setVisibleLogicalRange({ from: range.from, to: range.to });
+          fittedKeyRef.current = key;
+        }
       }
     }
     renderedKeyRef.current = key;
     renderedCandlesRef.current = chartCandles;
-  }, [chartCandles, interval, symbol, type, activeIndicators]);
+  }, [chartCandles, interval, symbol, type, activeIndicators, rsiPoints, macdPoints]);
+
+  // Native price line is only an accepted entry on the matching instrument.
+  // It neither adds a synthetic candle nor implies a settlement outcome.
+  const context = type === "binary" && positionContext?.symbol === symbol ? positionContext : undefined;
+  const contextId = context?.id;
+  const acceptedEntryPrice = context ? Number(context.entryPrice) : null;
+  const hasChartBars = chartCandles.length > 0;
+  useEffect(() => {
+    const series = candleSeriesRef.current;
+    const chart = chartRef.current;
+    if (!series || !chart || !contextId || acceptedEntryPrice === null || !Number.isFinite(acceptedEntryPrice)
+        || acceptedEntryPrice <= 0 || !hasChartBars || displayStatus !== "LIVE") return;
+    const line = series.createPriceLine({ price: acceptedEntryPrice, color: "#A995FF", lineWidth: 1,
+      lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "Accepted entry" });
+    return () => { if (chartRef.current === chart) series.removePriceLine(line); };
+  }, [contextId, acceptedEntryPrice, displayStatus, type, symbol, hasChartBars]);
 
   const latest = metrics.latest;
   const inspectByKey = (key: string) => {
@@ -495,21 +613,31 @@ export default function TradingChart({
     const index = inspected ? chartCandles.findIndex((bar) => bar.time === inspected.time) : chartCandles.length - 1;
     const next = key === "Home" ? 0 : key === "End" ? chartCandles.length - 1 :
       Math.min(chartCandles.length - 1, Math.max(0, index + (key === "ArrowLeft" ? -1 : 1)));
-    setInspection({ key: chartKey, time: chartCandles[next].time });
+    const bar = chartCandles[next];
+    setInspection({ key: chartKey, time: bar.time });
+    setKeyboardAnnouncement({ key: chartKey, text: new Date(bar.time * 1000).toISOString() + ", close " + formatMetric(bar.close, pricePrecision)
+      + (type === "asset" ? "" : ", open " + formatMetric(bar.open, pricePrecision) + ", high " + formatMetric(bar.high, pricePrecision) + ", low " + formatMetric(bar.low, pricePrecision)) });
   };
   const macdHistogram = metrics.macd?.histogram ?? null;
   const stateCopy = displayStatus === "LIVE" ? null : marketStateCopy[displayStatus];
   const blocksChart = chartCandles.length === 0 && stateCopy;
   return (
     <div
-      className={`nexi-trading-chart relative flex ${type === "asset" ? "h-full" : "h-auto"} w-full flex-col overflow-hidden rounded-lg ${responsiveHeight}`}
+      className={`nexi-trading-chart relative flex h-auto w-full flex-col overflow-hidden rounded-lg ${responsiveHeight}`}
       data-expanded={expanded && type !== "asset" ? "true" : undefined}
+      data-oscillator-count={oscillatorCount || undefined}
     >
       {candleLineageLabel && <div className="nexi-candle-lineage border-b border-sky-300/15 bg-sky-300/5 px-3 py-1 text-center text-xs font-medium text-sky-100" aria-label={candleLineageLabel}>{candleLineageLabel}</div>}
-      {type !== "asset" && <ChartMetricsRail latest={latest} rsi={metrics.rsi} macdHistogram={macdHistogram} activeIndicators={activeIndicators} overlays={overlays} />}
+      {context && <div className="flex flex-wrap gap-x-3 gap-y-1 border-b border-violet-300/10 px-3 py-2 text-xs text-[#C3BBD0]">
+        <span>Accepted entry: <bdi className="tabular-nums">{context.entryPrice}</bdi></span>
+        <span>Expiry: {context.expiresAt && Number.isFinite(Date.parse(context.expiresAt)) ? <time dateTime={context.expiresAt}>{new Date(context.expiresAt).toISOString().replace("T", " ").slice(0, 19)} UTC</time> : "Unavailable"}</span>
+        <span>{context.simulated ? "Recorded result uses simulation; chart is market reference only." : "Market reference only; settlement is not implied."}</span>
+      </div>}
+      {type !== "asset" && <ChartMetricsRail latest={latest} pricePrecision={pricePrecision} rsi={metrics.rsi} macdHistogram={macdHistogram} activeIndicators={activeIndicators} overlays={overlays} />}
+      <div className="relative min-w-0">
       <div
         ref={chartContainerRef}
-        className="nexi-chart-canvas-host min-h-0 w-full flex-1"
+        className="nexi-chart-canvas-host min-h-0 w-full shrink-0"
         role="region"
         tabIndex={0}
         onKeyDown={(event) => {
@@ -518,15 +646,18 @@ export default function TradingChart({
             inspectByKey(event.key);
           }
         }}
-        aria-label={symbol + " " + interval + (type === "asset" ? " market area chart" : " candlestick chart with volume and technical overlays")}
+        aria-label={symbol + " " + interval + (type === "asset" ? " market area chart; use arrow keys to inspect history" : " candlestick chart; use arrow keys to inspect history")}
       />
-      {type !== "asset" && <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
-        {inspected && <time className="min-w-0 break-words text-[#C3BBD0]" dateTime={new Date(inspected.time * 1000).toISOString()}>{new Date(inspected.time * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time>}
-        <button type="button" onClick={() => { setInspection(null); chartRef.current?.timeScale().scrollToRealTime(); }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200">Return to live</button>
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>
-      </div>}
-      {showIndicatorControls && <ChartIndicatorRail activeIndicators={activeIndicators} onToggle={toggleIndicator} />}
       <ChartStatusOverlay blocksChart={blocksChart} stateCopy={stateCopy} />
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
+        {type === "asset" && latest && <span className="text-[#C3BBD0]">Close: <bdi className="tabular-nums">{formatMetric(latest.close, pricePrecision)}</bdi></span>}
+        {latest && <span className="min-w-0 break-words text-[#C3BBD0]">{inspected ? "Selected candle: " : "Latest candle: "}<time dateTime={new Date(latest.time * 1000).toISOString()}>{new Date(latest.time * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time></span>}
+        <button type="button" onClick={() => { setInspection(null); setKeyboardAnnouncement(null); chartRef.current?.timeScale().scrollToRealTime(); }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200">Return to live</button>
+        {type !== "asset" && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>}
+      </div>
+      <span className="sr-only" role="status">{keyboardAnnouncement?.key === chartKey ? keyboardAnnouncement.text : ""}</span>
+      {showIndicatorControls && <ChartIndicatorRail activeIndicators={activeIndicators} onToggle={toggleIndicator} />}
     </div>
   );
 }

@@ -8,9 +8,15 @@ import {
   CheckCircle,
   AlertTriangle,
   Info,
-  TrendingUp,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ArrowLeftRight,
+  WalletCards,
+  Coins,
+  ShieldCheck,
 } from "lucide-react";
 import ModalSurface from "./ModalSurface";
+import LocalDateTime from "./LocalDateTime";
 import { cn } from "../lib/cn";
 import Link from "next/link";
 import { io } from "socket.io-client";
@@ -27,7 +33,7 @@ interface Notification {
   category: Exclude<NotificationCategory, "All">;
   title: string;
   message: string;
-  time: string;
+  createdAt: string | null;
   read: boolean;
   activityReferenceId?: string;
   sourceRecordType?: string;
@@ -47,7 +53,7 @@ function notificationErrorMessage(_error: unknown) {
 
 function categoryForType(type: string): Exclude<NotificationCategory, "All"> {
   const value = type.toUpperCase();
-  if (/(SPOT|ORDER|TRADE|MARGIN|BINARY|OPTION|POSITION|SETTLEMENT)/.test(value))
+  if (/^(SPOT_|MARGIN_|BINARY_|OPTIONS?_|TRADE_)/.test(value))
     return "Trading";
   if (
     /(DEPOSIT|WITHDRAW|TRANSFER|CONVERT|CONVERSION|WALLET|BALANCE|LEDGER|MINING|LOAN)/.test(
@@ -64,8 +70,52 @@ function categoryForType(type: string): Exclude<NotificationCategory, "All"> {
 
 // Keep durable event identifiers as internal metadata; never expose raw
 // backend event codes or record-type identifiers in the customer interface.
+const EVENT_LABELS: Readonly<Record<string, string>> = {
+  ADMIN_BALANCE_ADJUSTMENT_CREDIT: "Balance adjustment",
+  ADMIN_BALANCE_ADJUSTMENT_DEBIT: "Balance adjustment",
+  DEPOSIT_CREDITED: "Deposit confirmed",
+  DEPOSIT_REJECTED: "Deposit rejected",
+  DEPOSIT_CLAIM_SUBMITTED: "Deposit claim submitted",
+  DEPOSIT_CLAIM_APPROVED: "Deposit claim approved",
+  DEPOSIT_CLAIM_REJECTED: "Deposit claim rejected",
+  DEPOSIT_CLAIM_CREDITED: "Deposit claim credited",
+  WITHDRAWAL_APPROVED: "Withdrawal approved",
+  WITHDRAWAL_RESERVED: "Withdrawal requested",
+  WITHDRAWAL_SETTLED: "Settlement recorded",
+  WITHDRAWAL_REJECTED: "Withdrawal rejected",
+  WITHDRAWAL_FAILED: "Withdrawal failed",
+  TRANSFER_COMPLETED: "Transfer completed",
+  CONVERSION_ACCEPTED: "Conversion completed",
+  BINARY_POSITION_OPENED: "Options position opened",
+  BINARY_POSITION_SETTLED: "Options settlement recorded",
+  BINARY_SETTLEMENT_DELAYED: "Options settlement delay",
+  SPOT_ORDER_RESERVED: "Spot order accepted",
+  SPOT_TRADE_EXECUTED: "Spot execution",
+  SPOT_ORDER_CANCELLED: "Spot order cancelled",
+  MARGIN_POSITION_OPENED: "Margin position opened",
+  MARGIN_CLOSED: "Margin position closed",
+  MARGIN_LIQUIDATED: "Margin liquidation",
+  MARGIN_INTEREST_ACCRUED: "Margin interest accrued",
+  MARGIN_PENDING_ENTRY_CANCELED: "Margin entry cancelled",
+  MARGIN_PENDING_BORROW_REPAID: "Margin borrow repaid",
+  MARGIN_ORPHAN_BORROW_REPAID: "Margin borrow repaid",
+  MINING_SUBSCRIPTION_OPENED: "Mining subscription",
+  MINING_REDEEMED: "Mining redeemed",
+  MINING_CANCELLED: "Mining cancelled",
+  MINING_REWARD_POSTED: "Mining reward posted",
+  LOAN_APPLICATION_SUBMITTED: "Loan application",
+  LOAN_APPROVED: "Loan approved",
+  LOAN_REJECTED: "Loan rejected",
+  LOAN_OVERDUE: "Loan overdue",
+  LOAN_REPAYMENT_POSTED: "Loan repayment",
+  LOAN_COMPLETED: "Loan completed",
+  KYC_SUBMITTED: "Verification submitted",
+  KYC_DECISION: "Verification decision",
+};
+
 function notificationEventLabel(type: string, category: Notification["category"]): string {
   const source = type.toUpperCase();
+  if (Object.hasOwn(EVENT_LABELS, source)) return EVENT_LABELS[source];
   if (/BINARY|OPTIONS?/.test(source))
     return /SETTLED|RESULT/.test(source) ? "Options result" : "Options update";
   if (/SPOT|MARGIN|ORDER|TRADE|POSITION|SETTLEMENT/.test(source))
@@ -81,6 +131,25 @@ function notificationEventLabel(type: string, category: Notification["category"]
   return category + " update";
 }
 
+const EVENT_TONES: Partial<Record<string, Notification["type"]>> = {
+  DEPOSIT_CREDITED: "success",
+  DEPOSIT_CLAIM_CREDITED: "success",
+  DEPOSIT_REJECTED: "warning",
+  DEPOSIT_CLAIM_REJECTED: "warning",
+  WITHDRAWAL_REJECTED: "warning",
+  WITHDRAWAL_FAILED: "warning",
+  BINARY_SETTLEMENT_DELAYED: "warning",
+  LOAN_REJECTED: "warning",
+  LOAN_OVERDUE: "warning",
+  MARGIN_LIQUIDATED: "warning",
+  MINING_REDEEMED: "success",
+  MINING_REWARD_POSTED: "success",
+  LOAN_COMPLETED: "success",
+  BINARY_POSITION_SETTLED: "trade",
+  WITHDRAWAL_SETTLED: "info",
+  MARGIN_INTEREST_ACCRUED: "info",
+};
+
 const TYPE_CONFIG = {
   success: { icon: CheckCircle, color: "#22D3A6", bg: "rgba(34,211,166,0.1)" },
   warning: {
@@ -89,7 +158,7 @@ const TYPE_CONFIG = {
     bg: "rgba(251,146,18,0.1)",
   },
   info: { icon: Info, color: "#48C0CC", bg: "rgba(72,192,204,0.1)" },
-  trade: { icon: TrendingUp, color: "#A797E8", bg: "rgba(167,151,232,0.1)" },
+  trade: { icon: ArrowLeftRight, color: "#A797E8", bg: "rgba(167,151,232,0.1)" },
 };
 
 interface NotificationsPanelProps {
@@ -225,7 +294,7 @@ export function NotificationsPanel({
               item.type === "warning" ||
               item.type === "trade"
                 ? item.type
-                : "info",
+                : (EVENT_TONES[sourceType.toUpperCase()] ?? (categoryForType(sourceType) === "Trading" ? "trade" : "info")),
             sourceType,
             category: categoryForType(sourceType),
             title: String(item.title ?? "Notification"),
@@ -238,9 +307,8 @@ export function NotificationsPanel({
                 && typeof reference.sourceRecordType === "string"
                 ? { activityReferenceId: reference.activityReferenceId, sourceRecordType: reference.sourceRecordType } : {};
             })(),
-            time: item.createdAt
-              ? new Date(String(item.createdAt)).toLocaleString()
-              : "—",
+            createdAt: typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt))
+              ? item.createdAt : null,
             read:
               item.readAt != null || item.read === true || item.isRead === true,
           };
@@ -419,7 +487,7 @@ export function NotificationsPanel({
           role="dialog"
           aria-modal="true"
           aria-label="Notifications"
-          className="nexi-drawer flex min-h-0 min-w-0 w-full max-w-[360px] flex-col overflow-hidden rounded-2xl border border-violet-300/20"
+          className="nexi-raised-panel flex min-h-0 min-w-0 w-full max-w-[360px] flex-col rounded-2xl border border-violet-300/20"
           initial={shouldReduceMotion ? { opacity: 0 } : { x: "100%" }}
           animate={{ x: 0, opacity: 1 }}
           exit={shouldReduceMotion ? { opacity: 0 } : { x: "100%" }}
@@ -438,7 +506,7 @@ export function NotificationsPanel({
               </span>
               {unreadCount !== null && unreadCount > 0 && (
                 <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-[#6d41ff] text-white">
-                  {unreadCount}
+                  <span aria-label={`${unreadCount} unread notifications`}>{unreadCount > 99 ? "99+" : unreadCount}</span>
                 </span>
               )}
             </div>
@@ -462,6 +530,7 @@ export function NotificationsPanel({
                   key={item}
                   type="button"
                   aria-pressed={category === item}
+                  data-haptic="selection"
                   onClick={() => setCategory(item)}
                   className={cn(
                     "min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]",
@@ -477,7 +546,7 @@ export function NotificationsPanel({
           </div>
 
           {/* Notification list */}
-          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-2">
+          <div className="min-w-0 shrink-0 py-2">
             {loading && (
               <p className="px-4 py-6 text-sm text-[#8C8299]">
                 Loading notifications…
@@ -510,7 +579,14 @@ export function NotificationsPanel({
               !failed &&
               visibleNotifications.map((notif) => {
                 const cfg = TYPE_CONFIG[notif.type];
-                const Icon = cfg.icon;
+                const source = notif.sourceType.toUpperCase();
+                const Icon = notif.type === "warning" ? cfg.icon :
+                  source.startsWith("DEPOSIT") ? ArrowDownToLine :
+                  source.startsWith("WITHDRAWAL") ? ArrowUpFromLine :
+                  /^(TRANSFER|CONVERSION)/.test(source) ? ArrowLeftRight :
+                  source.startsWith("MINING") ? Coins :
+                  source.startsWith("LOAN") ? WalletCards :
+                  notif.category === "Account" ? ShieldCheck : cfg.icon;
                 return (
                   <div key={notif.id} className="border-b border-[#2B2037]/60 last:border-0">
                   <button
@@ -543,7 +619,7 @@ export function NotificationsPanel({
                         {notif.message}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#8C8299]">
-                        <span>{notif.time}</span>
+                        <time dateTime={notif.createdAt ?? undefined} title={notif.createdAt ?? undefined}><LocalDateTime value={notif.createdAt} dateStyle="medium" timeStyle="long" /></time>
                         <span className="uppercase tracking-[0.08em]">
                           {notificationEventLabel(notif.sourceType, notif.category)}
                         </span>
@@ -556,7 +632,7 @@ export function NotificationsPanel({
                       {notif.activityReferenceId && <span className="mt-1 block text-xs font-semibold text-violet-200">Related Wallet receipt available</span>}
                     </div>
                   </button>
-                  {notif.activityReferenceId && <Link href={`/dashboard/wallet?activityReferenceId=${encodeURIComponent(notif.activityReferenceId)}#wallet-activity`} onClick={() => { if (!notif.read) void markRead(notif.id); window.dispatchEvent(new CustomEvent("nexi-wallet-activity-reference", { detail: notif.activityReferenceId })); }} className="ml-[4.25rem] mb-3 inline-flex min-h-11 items-center text-xs font-semibold text-[#B9A6FF] underline underline-offset-2">Open Wallet receipt</Link>}
+                  {notif.activityReferenceId && <Link href={`/dashboard/wallet?activityReferenceId=${encodeURIComponent(notif.activityReferenceId)}#wallet-activity`} onClick={() => { if (!notif.read) void markRead(notif.id); window.dispatchEvent(new CustomEvent("nexi-wallet-activity-reference", { detail: notif.activityReferenceId })); onClose(); }} className="ml-[4.25rem] mb-3 inline-flex min-h-11 items-center text-xs font-semibold text-[#B9A6FF] underline underline-offset-2">Open Wallet receipt</Link>}
                   </div>
                 );
               })}
@@ -575,7 +651,7 @@ export function NotificationsPanel({
           </div>
 
           {/* Footer */}
-          <div className="px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))] border-t border-[var(--nexi-border-subtle)]">
+          <div className="px-4 py-3 shrink-0 border-t border-[var(--nexi-border-subtle)]">
             <p
               className="text-center text-xs leading-5 text-[#8C8299]"
               role="status"

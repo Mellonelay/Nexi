@@ -6,6 +6,7 @@ export const surfaceVariants = cva(
     variants: {
       tier: {
         shell: 'nexi-shell-glass border-[var(--nexi-border-subtle)]',
+        panel: 'nexi-station-card border-[var(--nexi-border-raised)]',
         raised: 'nexi-raised-panel border-[var(--nexi-border-raised)]',
         execution: 'nexi-execution-surface border-[var(--nexi-border-subtle)]',
         row: 'nexi-market-row border-[var(--nexi-border-subtle)]',
@@ -23,7 +24,7 @@ export const surfaceVariants = cva(
         spacious: 'p-[var(--nexi-panel-padding-spacious)]',
       },
     },
-    defaultVariants: { tier: 'raised', radius: 'panel', padding: 'default' },
+    defaultVariants: { tier: 'panel', radius: 'panel', padding: 'default' },
   },
 );
 

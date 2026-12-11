@@ -93,7 +93,7 @@ test('stale empty Wallet receipt is not authoritative absence', () => {
   const P = ({children}) => React.createElement('div',null,children);
   const History=()=>null;
   const component=loadFunction(walletPath,'WalletActivityHistory',{
-    Panel:P,PanelHeading:()=>null,History,activityTypeFilters:[],
+    Panel:P,PanelHeading:()=>null,History,activityTypeFilters:[],useState:React.useState,
     DataStatePanel:({title,message})=>React.createElement('p',null,title,' ',message)
   });
   const props={activities:[],referenceFilter:'receipt-1',typeFilter:'',assetFilter:'',statusFilter:'',hasMore:false,loadingMore:false,loadMoreError:false,onRetry:()=>{}};
@@ -106,7 +106,8 @@ test('stale empty Wallet receipt is not authoritative absence', () => {
 function assetContext(wallet,activity) {
   let calls=0;
   const component=loadFunction(assetPath,'WalletAssetContext',{
-    sessionPrincipalId:()=> 'a',useState:x=>[x,()=>{}],
+    sessionPrincipalId:()=> 'a',getSessionGeneration:()=>7,useEffect:()=>{},
+    useState:x=>[typeof x==='object' && x!==null && 'principal' in x ? {principal:'a',generation:7} : x,()=>{}],
     useQuery:()=>calls++===0?wallet:activity,
     walletOverviewQueryOptions:()=>({}),walletQueryKeys:keys,
     authorizationFailure:auth.authorizationFailure,

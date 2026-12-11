@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, Languages } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useLocale } from "../state/LocaleProvider";
 import { localeLabel } from "../state/locale";
 import WalletConnectControl from "./WalletConnectControl";
@@ -14,19 +14,41 @@ export default function AppHeader() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const { locale, setLocale, languages, t } = useLocale();
+  const brandRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const host = brandRef.current;
+    const mark = host?.querySelector<HTMLElement>(".nexi-adaptive-brand > span");
+    const icon = mark?.firstElementChild;
+    const label = mark?.lastElementChild;
+    if (!host || !mark || !icon || !label) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const gap = parseFloat(getComputedStyle(mark).columnGap) || 0;
+      const required = icon.getBoundingClientRect().width + label.getBoundingClientRect().width + gap + 8;
+      host.toggleAttribute("data-brand-compact", host.clientWidth + 1 < required);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    observer?.observe(host);
+    observer?.observe(label);
+    measure();
+    window.addEventListener("resize", schedule);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", schedule); cancelAnimationFrame(frame); };
+  }, []);
   return (
-    <header className="nexi-app-header nexi-safe-area-header nexi-topbar relative z-40 flex h-auto min-h-14 w-full max-w-full min-w-0 flex-nowrap items-center gap-[8px] border-b border-violet-300/15 md:min-h-16">
-      <div className="lg:hidden min-w-0">
+    <header className="nexi-app-header nexi-safe-area-header nexi-topbar relative z-40 flex h-auto min-h-14 w-full max-w-full min-w-0 flex-wrap items-center gap-[8px] border-b border-violet-300/15 md:min-h-16">
+      <div ref={brandRef} className="nexi-header-brand min-w-11 flex-1 lg:hidden">
         <NavigationDrawer
           triggerContent={
-            <span className="contents max-[359px]:[&>span>span:last-child]:hidden">
+            <span className="nexi-adaptive-brand">
               <NexiWordmark compact />
             </span>
           }
         />
       </div>
       <div className="hidden min-w-0 flex-1 lg:block" aria-hidden="true" />
-      <div className="ml-auto flex max-w-full min-w-0 flex-nowrap items-center justify-end gap-[6px] md:gap-2">
+      <div className="nexi-header-tools ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-[6px] md:gap-2">
         <span
           aria-label="Ethereum network"
           title="Ethereum network"

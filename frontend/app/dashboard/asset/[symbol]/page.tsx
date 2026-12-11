@@ -6,6 +6,7 @@ import TradingChartLoading from '../../../components/TradingChartLoading';
 import { ArrowUpRight, BarChart3, ChevronRight, Info, Star } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import { getSessionGeneration } from '../../../lib/auth-session';
 import { sessionPrincipalId } from '../../../lib/wallet-auth';
 import { authorizationFailure } from '../../../lib/query-error-state';
 import { walletOverviewQueryOptions, walletQueryKeys } from '../../../lib/wallet-queries';
@@ -33,13 +34,20 @@ const formatChange = (value: number | null) => value === null ? placeholder : `$
 const TIMEFRAME_OPTIONS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'] as const;
 
 function WalletAssetContext({ symbol }: { symbol: string }) {
-  const userId = sessionPrincipalId();
+  const [identity, setIdentity] = useState<{ principal: string | null; generation: number }>({ principal: null, generation: -1 });
+  useEffect(() => {
+    const sync = () => setIdentity({ principal: sessionPrincipalId(), generation: getSessionGeneration() });
+    window.addEventListener('nexi:wallet-session', sync);
+    sync();
+    return () => window.removeEventListener('nexi:wallet-session', sync);
+  }, []);
+  const userId = identity.generation === getSessionGeneration() && identity.principal === sessionPrincipalId() ? identity.principal : null;
   const [scope, setScope] = useState<'MAIN' | 'SPOT'>('MAIN');
   const wallet = useQuery(walletOverviewQueryOptions(userId, Boolean(userId)));
   const activity = useQuery({
     queryKey: [...walletQueryKeys.activity(userId), 'asset-detail', symbol],
     queryFn: async ({ signal }) => {
-      if (!userId || sessionPrincipalId() !== userId) throw new Error('Wallet identity changed before asset activity read');
+      if (!userId || sessionPrincipalId() !== userId || getSessionGeneration() !== identity.generation) throw new Error('Wallet identity changed before asset activity read');
       return (await api.get<WalletControllerGetActivityResponse>('/wallet/activity', {
         signal,
         params: { limit: 3, asset: symbol },
@@ -141,10 +149,10 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
 type MarketItem = ReturnType<typeof useMarketData>['marketPairs'][number];
 type DetailState = 'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE';
 const detailText = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value.trim() : null;
-const detailList = (value: unknown): string | null => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').join(', ') || null : null;
+const detailList = (value: unknown): string | null => Array.isArray(value) ? Array.from(new Set(value.filter((item): item is string => typeof item === 'string').map(item => item.trim()).filter(Boolean))).join(', ') || null : null;
 const detailValue = (value: unknown): string | null => {
   if (typeof value === 'string' && value.trim()) return value.trim();
-  if (typeof value === 'number' && Number.isFinite(value)) return value.toLocaleString('en-US', { maximumFractionDigits: 8 });
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   return null;
 };
 const safeExternalUrl = (value: unknown): string | null => {
@@ -160,7 +168,15 @@ const safeExternalUrl = (value: unknown): string | null => {
 function assetDetailModel(item: MarketItem, details: AssetDetails | null, detailState: DetailState) {
   const instrument = instrumentFromMarketPair(item);
   const definition = findAsset(instrument.pair) ?? findAsset(instrument.symbol);
-  const aboutCopy = detailText(details?.description)
+  // The legacy CoinGecko mapper caps its normalized description at 800
+  // characters. Preserve the supplied text as an excerpt, never invent a
+  // continuation for a cut-off word.
+  const suppliedDescription = detailText(details?.description);
+  const descriptionExcerpt = suppliedDescription && suppliedDescription.length === 800
+    && !/[.!?…]$/.test(suppliedDescription)
+    ? suppliedDescription.replace(/\s+\S+$/, '').trimEnd() + '…'
+    : suppliedDescription;
+  const aboutCopy = descriptionExcerpt
     ?? detailText(details?.companyOverview)
     ?? detailText(details?.securityDescription)
     ?? detailText(details?.pairDescription)
@@ -237,13 +253,31 @@ function assetDetailModel(item: MarketItem, details: AssetDetails | null, detail
     ['Launch date', detailText(details?.launchDate)],
   ] as Array<[string, string | null]> : [];
   const availableCryptoMarketFacts = cryptoMarketFacts.filter((entry): entry is [string, string] => entry[1] !== null);
+  const overviewLabels = instrument.category === 'Shares' ? ['Issuer', 'Exchange', 'Sector / industry', 'Quote currency']
+    : instrument.category === 'Forex' ? ['Base currency', 'Quote currency', 'Market session']
+    : instrument.category === 'Metal' ? ['Quote currency', 'Market session', 'Contract unit'] : [];
+  const marketContextFacts = aboutFacts.filter(([label, value]) => overviewLabels.includes(label) && value !== placeholder);
   const displayStatus = marketDisplayStatus(item.dataState, item.sessionState);
   const statusClass = displayStatus === 'Closed'
     ? 'border-white/15 text-[#8C8299]'
     : displayStatus === 'Live'
       ? 'border-emerald-300/20 text-emerald-200'
       : 'border-rose-300/20 text-rose-200';
-  return { instrument, definition, aboutCopy, aboutFacts, aboutLinks, technicalFacts, provenance, displayStatus, statusClass, availableCryptoMarketFacts };
+  return { instrument, definition, aboutCopy, aboutFacts, aboutLinks, technicalFacts, provenance, displayStatus, statusClass, availableCryptoMarketFacts, marketContextFacts };
+}
+
+function AssetMarketFact({ label, value }: { label: string; value: string }) {
+  const raw = value.replaceAll(',', '');
+  const numeric = /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : NaN;
+  const eligible = /Market cap \(USD|Fully diluted value \(USD|volume \(USD|supply \(/i.test(label);
+  const compact = eligible && Number.isFinite(numeric) && numeric >= 1_000_000
+    ? new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(numeric) : null;
+  return <div className="min-w-0">
+    <dt className="text-[#8C8299]">{label}</dt>
+    <dd className="mt-1 min-w-0 break-words font-mono tabular-nums">
+      {compact ? <details><summary className="min-h-11 cursor-pointer py-2" aria-label={label + ', ' + compact + ', show exact value'}>≈{compact}</summary><p className="break-words [overflow-wrap:anywhere] text-xs text-[#C3BBD0]">Exact: {value}</p></details> : value}
+    </dd>
+  </div>;
 }
 
 export default function AssetDetailPage() {
@@ -289,7 +323,7 @@ function AssetDetailView({
       ? details ? 'STALE' : 'UNAVAILABLE'
       : details ? 'READY' : 'UNAVAILABLE';
   const currentDetails = detailState === 'READY' ? details : null;
-  const { instrument, definition, aboutCopy, aboutFacts, aboutLinks, technicalFacts, provenance, displayStatus, statusClass, availableCryptoMarketFacts } = assetDetailModel(item, currentDetails, detailState);
+  const { instrument, definition, aboutCopy, aboutFacts, aboutLinks, technicalFacts, provenance, displayStatus, statusClass, availableCryptoMarketFacts, marketContextFacts } = assetDetailModel(item, currentDetails, detailState);
   const favorites = useFavoriteAssets();
   const [detailSelection, setDetailSelection] = useState<{ symbol: string; tab: 'Overview' | 'Holdings' | 'Info' }>(
     () => ({ symbol: item.symbol, tab: 'Overview' }),
@@ -355,7 +389,7 @@ function AssetDetailView({
             <div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-[#A995FF]" aria-hidden="true" /><h2 className="font-semibold">Market chart</h2></div>
             <span className="text-xs text-[#8C8299]">{timeframe === '1d' ? '1D' : timeframe}</span>
           </div>
-          <div className="min-w-0 h-[clamp(180px,calc(var(--nexi-available-height)*0.34),280px)]">
+          <div className="nexi-asset-chart min-w-0">
             <RealtimeTradingChart
               symbol={normalizePair(instrument.pair)}
               type="asset"
@@ -365,7 +399,7 @@ function AssetDetailView({
             />
           </div>
           <div className="nexi-scroll-rail flex min-w-0 gap-1 overflow-x-auto border-t border-violet-300/10 p-2">
-            {TIMEFRAME_OPTIONS.map((option) => <button key={option} type="button" onClick={() => onTimeframeChange(option)} aria-pressed={timeframe === option} className={`min-h-11 min-w-12 shrink-0 rounded-md px-2 text-xs font-semibold ${timeframe === option ? 'bg-[#2A1742] text-[#F8F6FF]' : 'text-[#8C8299] hover:bg-white/5 hover:text-white'}`}>{option === '1d' ? '1D' : option}</button>)}
+            {TIMEFRAME_OPTIONS.map((option) => <button key={option} type="button" onClick={() => onTimeframeChange(option)} aria-pressed={timeframe === option} data-haptic="selection" className={`min-h-11 min-w-12 shrink-0 rounded-md px-2 text-xs font-semibold ${timeframe === option ? 'bg-[#2A1742] text-[#F8F6FF]' : 'text-[#8C8299] hover:bg-white/5 hover:text-white'}`}>{option === '1d' ? '1D' : option}</button>)}
           </div>
         </section>
 
@@ -386,20 +420,21 @@ function AssetDetailView({
             >{tab}</button>
           ))}
         </div>
-        <section id="asset-panel-holdings" role="tabpanel" aria-labelledby="asset-tab-holdings" tabIndex={0}
+        {instrument.category === 'Crypto' && <section id="asset-panel-holdings" role="tabpanel" aria-labelledby="asset-tab-holdings" tabIndex={0}
           hidden={detailTab !== 'Holdings'} style={{ display: detailTab !== 'Holdings' ? 'none' : undefined }}>
-          {detailTab === 'Holdings' && instrument.category === 'Crypto' && <WalletAssetContext symbol={instrument.symbol} />}
-        </section>
+          {detailTab === 'Holdings' && <WalletAssetContext symbol={instrument.symbol} />}
+        </section>}
         <section id="asset-panel-overview" role="tabpanel" aria-labelledby="asset-tab-overview" tabIndex={0}
           hidden={detailTab !== 'Overview'} style={{ display: detailTab !== 'Overview' ? 'none' : undefined }}
           className="mb-5 grid gap-4">
           <div className="min-w-0 rounded-xl border border-violet-300/15 bg-[#100A18] p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Market data</h2>{instrument.category === 'Crypto' && <span className={`text-xs ${detailState === 'STALE' || details?.status === 'STALE' ? 'text-amber-200' : 'text-[#8C8299]'}`}>{detailState === 'STALE' || details?.status === 'STALE' ? 'Crypto profile data may be delayed' : details?.status === 'FRESH' ? 'Crypto profile data · USD' : 'Additional crypto market data unavailable'}</span>}</div>
             <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-4 gap-y-4 text-sm">
-              <div><dt className="text-[#8C8299]">Volume (24h)</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? formatNumber(instrument.volume24h) : placeholder}</dd></div>
+              <div><dt className="text-[#8C8299]">Reference volume (24h)</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? formatNumber(instrument.volume24h) : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Source</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? provider ?? placeholder : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Updated</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? <LocalDateTime value={item.observedAt} timeStyle="short" /> : placeholder}</dd></div>
-              {availableCryptoMarketFacts.map(([label, value]) => <div key={label}><dt className="text-[#8C8299]">{label}</dt><dd className="mt-1 break-words font-mono">{value}</dd></div>)}
+              {marketContextFacts.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-[#8C8299]">{label}</dt><dd className="mt-1 break-words">{value}</dd></div>)}
+              {availableCryptoMarketFacts.map(([label, value]) => <AssetMarketFact key={label} label={label} value={value} />)}
             </dl>
           </div>
         </section>
@@ -409,6 +444,7 @@ function AssetDetailView({
           <div className="min-w-0 rounded-xl border border-violet-300/15 bg-[#100A18] p-4">
             <div className="mb-3 flex items-center gap-2"><Info className="h-4 w-4 text-[#A995FF]" aria-hidden="true" /><h2 className="font-semibold">About {instrument.name}</h2></div>
             <p className="text-sm leading-6 text-[#C3BBD0]">{aboutCopy}</p>
+            <p className="mt-2 text-xs text-[#8C8299]">Provider profile excerpt; consult the source for complete information.</p>
             <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-violet-300/10 pt-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
               {aboutFacts.map(([label, value]) => <div key={label}><dt className="text-[#8C8299]">{label}</dt><dd className="mt-1 break-words font-mono text-[#C3BBD0]">{value}</dd></div>)}
             </dl>

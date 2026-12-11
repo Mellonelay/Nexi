@@ -4,6 +4,9 @@ Use the [current release state](../NEXI_CURRENT_STATE.md), [verification order](
 
 ## Owner-authorized coordinated source implementation frontier — 11 December 2026
 
+- [x] Integrate and qualify the R2 frontend checkpoint: 64 source/design/test paths, Public 271/271, TypeScript PASS, Impeccable zero findings, Next route typegen and Tailwind CSS diagnostic PASS.
+- [ ] Complete individual R2 source obligation reconciliation and remaining source evidence (token generation workflow, actual provider tick metadata, historical asset-description lineage); preserve physical device and release gates separately.
+
 - [x] Verify clean main at 6a073d5, older Public cf50a95, source/graph/runtime provenance and exact original R2 authority.
 - [x] Recover and map 482 original R2/deferred/checkpoint/journey/mobile identifiers to existing source owners and 16 dependency lanes; [static source coverage matrix](evidence/NEXI_COORDINATED_REPAIR_PREPARATION_20261211.json) is not acceptance results.
 - [x] Qualify NEXI controller, Advanced Python Skill 1 native preparation via RDC and bounded SentinelX, Knowledge MCPC, Graphify DEV and Context7/official source references.

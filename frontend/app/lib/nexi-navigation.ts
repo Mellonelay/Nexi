@@ -32,3 +32,31 @@ export function previousSafeRoute(history: string[], current: string, fallback: 
     history: hasSafePrevious ? history.slice(0, -1) : [current],
   };
 }
+
+export type DashboardVisit = { route: string; entryId: string | null };
+
+export function scrollHistoryMarker(state: unknown, route: string, createId: () => string) {
+  const current = state && typeof state === 'object' && !Array.isArray(state)
+    ? state as Record<string, unknown> : {};
+  const marker = current.nexiScrollEntry as { route?: unknown; id?: unknown } | undefined;
+  if (marker?.route === route && typeof marker.id === 'string' && marker.id)
+    return { id: marker.id, state: current, changed: false };
+  const id = createId();
+  return { id, state: { ...current, nexiScrollEntry: { route, id } }, changed: true };
+}
+
+export function updateDashboardVisits(history: DashboardVisit[], visit: DashboardVisit, returning: boolean) {
+  if (!isSafeNexiRoute(visit.route)) return history;
+  if (returning && visit.entryId !== null) {
+    const index = history.findLastIndex(item => item.entryId === visit.entryId && item.route === visit.route);
+    if (index >= 0) return history.slice(0, index + 1);
+  }
+  const last = history.at(-1);
+  if (last?.route === visit.route && (last.entryId === visit.entryId || last.entryId === null))
+    return [...history.slice(0, -1), visit];
+  return [...history, visit].slice(-20);
+}
+
+export function entryScrollKey(id: string, route: string) {
+  return JSON.stringify([id, route]);
+}

@@ -23,3 +23,11 @@ export function chartInspectionWindow(candles: Candle[], time?: number): Candle[
   const index = candles.findIndex((bar) => bar.time === time);
   return index < 0 || index === candles.length - 1 ? candles : candles.slice(0, index + 1);
 }
+
+// Negative logical indices retain empty space instead of inventing price bars.
+export function initialChartLogicalRange(barCount: number, plotWidth: number) {
+  if (!Number.isInteger(barCount) || barCount <= 0 || !Number.isFinite(plotWidth) || plotWidth <= 0) return null;
+  const spacing = plotWidth < 640 ? 6 : 8;
+  const slots = Math.max(1, Math.floor(plotWidth / spacing) - 2);
+  return { spacing, from: barCount - slots - 0.5, to: barCount - 0.5 + 2 };
+}

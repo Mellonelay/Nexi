@@ -9,7 +9,7 @@ const source = path => readFileSync(resolve(root, path), 'utf8');
 
 test('viewport keyboard intent requires measured obstruction instead of focus alone', async () => {
   const geometry = await import(pathToFileURL(resolve(root, 'frontend/app/lib/viewport-obstruction.ts')).href);
-  const sample = { visibleHeight: 640, layoutHeight: 640, offsetTop: 0, scale: 1 };
+  const sample = { visibleHeight: 640, layoutHeight: 640, offsetTop: 0, scale: 1, dockHeight: 68 };
   assert.equal(geometry.shouldCompactDockForKeyboard(true, 640, sample), false);
   assert.equal(geometry.shouldCompactDockForKeyboard(false, 640, { ...sample, visibleHeight: 360 }), false);
   assert.equal(geometry.shouldCompactDockForKeyboard(true, 640, { ...sample, visibleHeight: 360 }), true);
@@ -17,6 +17,8 @@ test('viewport keyboard intent requires measured obstruction instead of focus al
   assert.equal(geometry.shouldCompactDockForKeyboard(true, 640, { ...sample, visibleHeight: 0 }), false);
   assert.equal(geometry.shouldCompactDockForKeyboard(true, 640, { ...sample, visibleHeight: NaN }), false);
   assert.equal(geometry.shouldCompactDockForKeyboard(true, 640, { ...sample, visibleHeight: 580, offsetTop: 0 }), false);
+  assert.equal(geometry.shouldCompactDockForKeyboard(true, 640, { ...sample, visibleHeight: 580, dockHeight: 44 }), true);
+  assert.equal(geometry.shouldCompactDockForKeyboard(true, 640, { ...sample, visibleHeight: 580, dockHeight: 100 }), false);
 });
 
 test('viewport listener batches focus transitions and visible viewport measurements', () => {

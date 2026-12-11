@@ -5,6 +5,7 @@ export type PendingEconomicIntent = {
   principal: string;
   intent: PendingIntentKey;
   context: Record<string, string>;
+  savedAt?: string;
 };
 
 const storageKey = (kind: string, principal: string) => `nexi:pending-economic:v1:${kind}:${principal}`;
@@ -21,7 +22,8 @@ export function readPendingEconomicIntent(kind: string, principal: string): Pend
       || !value.intent.key || typeof value.intent.fingerprint !== 'string'
       || !value.context || typeof value.context !== 'object' || Array.isArray(value.context)) return null;
     if (!Object.values(value.context).every((v) => typeof v === 'string')) return null;
-    return value as PendingEconomicIntent;
+    const savedAt = typeof value.savedAt === "string" && Number.isFinite(Date.parse(value.savedAt)) ? value.savedAt : undefined;
+    return { ...value, savedAt } as PendingEconomicIntent;
   } catch {
     return null;
   }
@@ -33,7 +35,7 @@ export function persistPendingEconomicIntent(kind: string, value: PendingEconomi
     const key = storageKey(kind, value.principal);
     // Never overwrite another unresolved economic operation.
     if (window.sessionStorage.getItem(key)) return false;
-    const serialized = JSON.stringify(value);
+    const serialized = JSON.stringify({ ...value, savedAt: new Date().toISOString() });
     window.sessionStorage.setItem(key, serialized);
     return window.sessionStorage.getItem(key) === serialized;
   } catch {

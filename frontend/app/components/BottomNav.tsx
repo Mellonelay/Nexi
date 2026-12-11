@@ -45,14 +45,25 @@ export default function BottomNav() {
     if (!dock) return;
     const root = document.documentElement;
     const measure = () => {
+      const rect = dock.getBoundingClientRect();
+      if (rect.height <= 0 || rect.width <= 0) return;
+      const grid = dock.querySelector<HTMLElement>('.nexi-bottom-nav');
+      if (grid) {
+        const budget = Math.max(0, grid.clientWidth - parseFloat(getComputedStyle(grid).paddingLeft) - parseFloat(getComputedStyle(grid).paddingRight)) / 5;
+        const required = Math.max(44, ...Array.from(grid.querySelectorAll<HTMLElement>('[data-dock-label]')).map(label => Math.ceil(label.scrollWidth) + 4));
+        grid.style.setProperty('--nexi-dock-cell-min', required + 'px');
+        grid.toggleAttribute('data-label-fallback', required > budget + 1);
+      }
       const height = String(Math.ceil(dock.getBoundingClientRect().height)) + "px";
       if (root.style.getPropertyValue("--nexi-dock-rendered-height") !== height) {
         root.style.setProperty("--nexi-dock-rendered-height", height);
+        window.dispatchEvent(new Event('nexi:dock-measured'));
       }
     };
     measure();
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     observer?.observe(dock);
+    dock.querySelectorAll<HTMLElement>('[data-dock-label]').forEach(label => observer?.observe(label));
     window.addEventListener("resize", measure);
     return () => {
       observer?.disconnect();
@@ -71,7 +82,7 @@ export default function BottomNav() {
     <nav
       ref={dockRef}
       aria-label={t("primary")}
-      className="nexi-mobile-dock-wrap relative z-50 shrink-0 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[calc(4px+env(safe-area-inset-bottom))] pt-1 lg:hidden"
+      className="nexi-mobile-dock-wrap relative z-50 shrink-0 px-3 pb-[calc(4px+env(safe-area-inset-bottom))] pt-1 lg:hidden"
     >
       <div className="nexi-bottom-nav mx-auto grid min-h-[60px] max-w-[420px] grid-cols-5 items-center rounded-[18px] border px-1">
         {configuredItems.map((item) => {
@@ -90,6 +101,7 @@ export default function BottomNav() {
               href={item.href}
               aria-disabled={disabled || undefined}
               aria-current={active ? "page" : undefined}
+              data-haptic="selection"
               aria-label={disabled ? `${item.label ?? t(item.key as Parameters<typeof t>[0])} — ${item.unavailableMessage}` : item.label ?? t(item.key as Parameters<typeof t>[0])}
               title={disabled ? item.unavailableMessage : undefined}
               onClick={(event) => {
@@ -108,7 +120,7 @@ export default function BottomNav() {
                 strokeWidth={1.7}
                 aria-hidden="true"
               />
-              <span className="relative max-w-full whitespace-nowrap text-center leading-[14px]">
+              <span data-dock-label className="relative w-max max-w-none whitespace-nowrap text-center leading-[14px]">
                 {compactNavLabels[locale][item.key as keyof typeof compactNavLabels.en]}
               </span>
             </Link>

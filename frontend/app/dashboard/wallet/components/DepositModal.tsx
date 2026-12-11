@@ -5,6 +5,7 @@ import ModalSurface from '../../../components/ModalSurface';
 import { ArrowLeft, Check, Copy, Image as ImageIcon, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
+import { hapticFeedback } from '../../../lib/haptics';
 import api from '../../../lib/api';
 import { sessionPrincipalId } from '../../../lib/wallet-auth';
 import { getSessionGeneration } from '../../../lib/auth-session';
@@ -156,6 +157,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
     if (!destinationOperational || !destination?.address) return;
     try {
       await navigator.clipboard.writeText(destination.address);
+      hapticFeedback('confirm');
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -281,7 +283,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   if (!isOpen) return null;
 
   return (
-    <ModalSurface open={isOpen} onClose={onClose} title="Deposit to Funding"><section className="relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-violet-300/20 bg-[#0D0A16] shadow-2xl sm:rounded-3xl">
+    <ModalSurface open={isOpen} onClose={onClose} title="Deposit to Funding"><section className="relative flex w-full max-w-lg flex-col rounded-t-3xl border border-violet-300/20 nexi-raised-panel shadow-2xl sm:rounded-3xl">
           <div className="flex items-center gap-3 border-b border-violet-300/10 px-4 py-4 sm:px-5">
             {step === 'details' && (
               <button type="button" onClick={() => setStep('asset')} aria-label="Back to deposit assets" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2B2037] bg-[#171022] text-[#C3BBD0]">
@@ -295,7 +297,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
             <button type="button" onClick={onClose} aria-label="Close deposit dialog" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#C3BBD0] hover:bg-white/5"><X size={21} /></button>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:px-5 sm:pb-5">
+          <div className="min-w-0 shrink-0  px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
             {unknownClaimKey && <div role="alert" className="mb-4 rounded-xl border border-amber-300/30 p-3 text-sm text-amber-100">
               Your deposit claim is still being confirmed. New submissions are unavailable until its status is clear.
               <button type="button" onClick={() => void recheckUnknownClaim(unknownClaimKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck deposit claim</button>

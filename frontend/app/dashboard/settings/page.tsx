@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Bell, Copy, Globe2, LogOut, MonitorSmartphone, ShieldCheck, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
+import { hapticFeedback } from '../../lib/haptics';
 import api from '../../lib/api';
 import { SUPPORTED_LOCALES, type LocaleCode } from '../../state/locale';
 import { useLocale } from '../../state/LocaleProvider';
@@ -120,6 +121,7 @@ async function copyWalletAddress(address: string) {
   }
   try {
     await navigator.clipboard.writeText(address);
+    hapticFeedback('confirm');
     toast.success('Wallet address copied.');
   } catch {
     toast.error('Wallet address could not be copied.');
@@ -135,6 +137,7 @@ async function copyReferralInviteLink(referralCode: string) {
   invite.searchParams.set('ref', referralCode);
   try {
     await navigator.clipboard.writeText(invite.toString());
+    hapticFeedback('confirm');
     toast.success('Referral invite link copied.');
   } catch {
     toast.error('Referral invite link could not be copied.');

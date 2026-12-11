@@ -65,7 +65,7 @@ export function PageHeader({ eyebrow, title, description, action }: {
 }
 
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <NexiSurface tier="raised" className={className}>{children}</NexiSurface>;
+  return <NexiSurface tier="panel" className={className}>{children}</NexiSurface>;
 }
 
 export function PanelHeading({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
@@ -103,7 +103,7 @@ export function Metric({ label, value, hint }: { label: string; value: string; h
 }
 
 export function SegmentedButton({ active, children, onClick }: { active: boolean; children: ReactNode; onClick: () => void }) {
-  return <button type="button" aria-pressed={active} onClick={onClick} className={cn(controlVariants({ intent: active ? 'primary' : 'secondary', size: 'compact', selected: active }), 'nexi-tab-control shrink-0')}>{children}</button>;
+  return <button type="button" aria-pressed={active} data-haptic="selection" onClick={onClick} className={cn(controlVariants({ intent: active ? 'primary' : 'secondary', size: 'compact', selected: active }), 'nexi-tab-control shrink-0')}>{children}</button>;
 }
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {

@@ -149,6 +149,8 @@ export default function LoansPage() {
     () => loans.filter((loan) => ['ACTIVE', 'OVERDUE'].includes(normalizeLoanState(loan.status))),
     [loans],
   );
+  const pendingLoans = loans.filter(loan => ['PENDING', 'APPROVED'].includes(normalizeLoanState(loan.status)));
+  const historicalLoans = loans.filter(loan => !['PENDING', 'APPROVED'].includes(normalizeLoanState(loan.status)));
   const nextDueAt = useMemo(() => {
     const dates = activeLoans
       .map((loan) => typeof loan.dueDate === 'string' ? Date.parse(loan.dueDate) : Number.NaN)
@@ -426,10 +428,28 @@ export default function LoansPage() {
           <Metric label="Next repayment" value={nextDue} hint="Available due date" />
         </section>
 
+        <div className={activeLoans.length > 0 || state !== 'LIVE' ? 'block' : 'hidden'}>
+            <LoanRepaymentCenter
+              activeLoans={activeLoans}
+              repaymentLoanId={repaymentLoanId}
+              onRepaymentLoanIdChange={setRepaymentLoanId}
+              repaymentAmount={repaymentAmount}
+              repaymentAmountValid={repaymentAmountValid}
+              onRepaymentAmountChange={setRepaymentAmount}
+              onRepay={repayLoan}
+              repaying={repaying}
+              blocked={Boolean(unknownRepaymentKey) || state !== 'LIVE'}
+              readState={state}
+            />
+        </div>
+        {pendingLoans.length > 0 && <Panel>
+          <PanelHeading title="Applications in progress" description="Review the current application status before making another request." />
+          <div className="space-y-3">{pendingLoans.map(loan => <LoanRecordCard key={loanKey(loan)} loan={loan} />)}</div>
+        </Panel>}
         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-start lg:gap-5">
           <div className="min-w-0 space-y-3 sm:space-y-4">
             <LoanProductsPanel plans={plans} plansState={plansState} />
-            <LoanHistoryPanel state={state} loans={loans} backendConfigured={backendConfigured} />
+            <LoanHistoryPanel state={state} loans={historicalLoans} backendConfigured={backendConfigured} />
           </div>
 
           <aside className="min-w-0 space-y-3 sm:space-y-4 lg:sticky lg:top-5">
@@ -457,18 +477,7 @@ export default function LoansPage() {
               onSubmit={reviewApplication}
             />
 
-            <LoanRepaymentCenter
-              activeLoans={activeLoans}
-              repaymentLoanId={repaymentLoanId}
-              onRepaymentLoanIdChange={setRepaymentLoanId}
-              repaymentAmount={repaymentAmount}
-              repaymentAmountValid={repaymentAmountValid}
-              onRepaymentAmountChange={setRepaymentAmount}
-              onRepay={repayLoan}
-              repaying={repaying}
-              blocked={Boolean(unknownRepaymentKey) || state !== 'LIVE'}
-              readState={state}
-            />
+
           </aside>
         </div>
       </section>
@@ -634,7 +643,7 @@ function LoanApplicationPanel({
         {selectedPlan && !matchesDuration && <p role="status" className="text-xs text-amber-200">Use the selected plan’s {authoritativeValue(selectedPlan.durationDays)}-day term.</p>}
         <p className="text-xs text-[#8C8299]">Provide collateral details and a document link or reference. Applications are reviewed before funds are disbursed.</p>
         <PrimaryButton type="submit" disabled={submitting || blocked || !canApply}>
-          {blocked ? 'Recheck original application' : readState !== 'LIVE' ? 'Refresh loan products' : submitting ? 'Submitting…' : plans.length === 0 ? 'No active products' : 'Submit application'}
+          {blocked ? 'Application status unconfirmed' : readState !== 'LIVE' ? 'Refresh loan products' : submitting ? 'Submitting…' : plans.length === 0 ? 'No active products' : 'Submit application'}
         </PrimaryButton>
       </form>
     </Panel>
@@ -676,7 +685,15 @@ function LoanRepaymentCenter({
           {activeLoans.map((loan) => (
             <div key={loanKey(loan)} className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4">
               <div className="flex items-center justify-between gap-3"><p className="font-semibold">Loan repayment</p><StatusBadge state={normalizeLoanState(loan.status)} /></div>
-              <dl className="mt-3 space-y-2 text-sm"><ReviewRow label="Total repayment" value={authoritativeValue(loan.totalRepaymentDecimal ?? loan.totalRepayment)} /><ReviewRow label="Outstanding" value={authoritativeValue(decimalNonNegativeDifference(loan.totalRepaymentDecimal ?? loan.totalRepayment, loan.totalRepaidDecimal))} /><ReviewRow label="Due date" value={<LocalDateTime value={typeof loan.dueDate === 'string' ? loan.dueDate : null} dateStyle="medium" />} /></dl>
+              <div className="mt-3">
+                <p className="text-xs text-[#C3BBD0]">Outstanding obligation</p>
+                <p className="nexi-financial-value text-[length:var(--nexi-balance-size)] font-semibold leading-tight tabular-nums">{authoritativeValue(decimalNonNegativeDifference(loan.totalRepaymentDecimal ?? loan.totalRepayment, loan.totalRepaidDecimal))} {authoritativeValue(loan.currency)}</p>
+              </div>
+              <dl className="mt-3 space-y-2 text-sm">
+                <ReviewRow label="Due date" value={<LocalDateTime value={typeof loan.dueDate === 'string' ? loan.dueDate : null} dateStyle="medium" timeStyle="short" />} />
+                <ReviewRow label="Total repayment" value={authoritativeValue(loan.totalRepaymentDecimal ?? loan.totalRepayment) + ' ' + authoritativeValue(loan.currency)} />
+              </dl>
+              {normalizeLoanState(loan.status) === 'OVERDUE' && <p className="mt-2 text-xs leading-5 text-[#FFB8C5]">Repayment is overdue. Review the outstanding amount before making a payment.</p>}
               <div className="mt-3 flex flex-col gap-2 min-[430px]:flex-row">
                 <input aria-label="Repayment amount" className={`${inputClass} min-w-0`} value={repaymentLoanId === String(loan.id) ? repaymentAmount : ''} onChange={(event) => { onRepaymentLoanIdChange(String(loan.id)); onRepaymentAmountChange(event.target.value); }} inputMode="decimal" placeholder="Payment amount" />
                 <SecondaryButton onClick={() => void onRepay()} disabled={readState !== 'LIVE' || repaying || blocked || repaymentLoanId !== String(loan.id) || !repaymentAmountValid}>{readState !== 'LIVE' ? 'Refresh loan history' : blocked ? 'Recheck prior repayment' : repaying && repaymentLoanId === String(loan.id) ? 'Paying…' : 'Repay'}</SecondaryButton>
@@ -697,7 +714,7 @@ function LoanRecordCard({ loan }: { loan: LoanRecord }) {
   return (
     <article className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h3 className="font-semibold">Loan application</h3><p className="mt-1 text-xs leading-5 text-[#8C8299]">{loanStatusCopy(status)}</p></div>
+        <div><h3 className="font-semibold">{status === "PAID" ? "Repaid loan" : status === "ACTIVE" || status === "OVERDUE" ? "Loan record" : "Loan application"}</h3><p className="mt-1 text-xs leading-5 text-[#8C8299]">{loanStatusCopy(status)}</p></div>
         <StatusBadge state={status} />
       </div>
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">

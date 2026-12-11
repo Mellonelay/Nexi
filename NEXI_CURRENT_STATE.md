@@ -2,6 +2,8 @@
 
 ## Coordinated repair — owner-authorized source implementation frontier
 
+- **Integrated R2 frontend source checkpoint (11 Dec):** 64-path qualified patch based on 1f89c175; latest Public 271/271, TypeScript and diff PASS, Impeccable zero findings. Native Next route-type generation and Tailwind standalone CSS diagnostic passed. See [continuation evidence](tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md) and [fingerprinted source reconciliation](tasks/evidence/NEXI_COORDINATED_REQUIREMENT_RECONCILIATION_20261211.json). Individual 195-item closure, source-evidence gaps and physical acceptance remain open; no release or runtime effects.
+
 - **RQ-01 source retirement qualified (11 Dec):** All four legacy Options funding-origin columns removed from active source/schema/contracts/consumers. Guarded migration 0023 physically drops the columns in isolated SQLite and refuses nondefault markers; no historical journal rewrite. Public 249/249, Admin 60/60, isolated Backend SQLite 42/42, targeted Backend 134/134, migration 6/6, contracts 2/2, three type checks and generated parity PASS. See [continuation evidence](tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md). Live schema/runtime unchanged until separately authorized coordinated release. Do not reopen RQ-01 or restore the retired category.
 
 - **Authority:** The owner authorizes original 482-item G0–G13 canonical source repair and source-only qualification; no application builds/previews, service restarts, real financial operations, migrations, GitHub push or deployment. G14/G15 remain separate. Preserve approved FIX-01 Options one-account design and prior completed Backend/Admin/Public work.

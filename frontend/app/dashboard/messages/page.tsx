@@ -71,6 +71,7 @@ export default function MessagesPage() {
   const draftRef = useRef('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
@@ -95,6 +96,7 @@ export default function MessagesPage() {
         userIdRef.current = nextUserId;
         loadGeneration.current += 1;
         conversationIdRef.current = null;
+        followLatest.current = true;
         draftRef.current = '';
         setConversationId(null);
         setMessages([]);
@@ -107,6 +109,7 @@ export default function MessagesPage() {
         setUnknownMessageKey(original?.intent.key ?? null);
         setFeedback(original ? 'An earlier support message may have been sent. Recheck it before sending another.' : null);
         setHistoryOpen(false);
+        setEmojiOpen(false);
         setState(nextUserId ? 'LOADING' : 'SIGNED_OUT');
         setConnection(nextUserId ? 'CONNECTING' : 'SIGNED_OUT');
       }
@@ -230,7 +233,7 @@ export default function MessagesPage() {
 
   useEffect(() => {
     const list = messageListRef.current;
-    if (list && !historyOpen) list.scrollTop = list.scrollHeight;
+    if (list && !historyOpen && followLatest.current) list.scrollTop = list.scrollHeight;
   }, [messages, historyOpen]);
 
   const onFiles = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -370,8 +373,9 @@ export default function MessagesPage() {
   };
 
   const jumpToMessage = (id: string) => {
+    followLatest.current = false;
     setHistoryOpen(false);
-    requestAnimationFrame(() => document.querySelector(`[data-message-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    requestAnimationFrame(() => document.querySelector(`[data-message-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' }));
   };
 
   const connectionLabel = connection === 'CONNECTED' ? 'Connected' : connection === 'CONNECTING' ? 'Connecting' : connection === 'SIGNED_OUT' ? 'Sign in required' : 'Offline · retrying';
@@ -388,7 +392,10 @@ export default function MessagesPage() {
         {state === 'ERROR' && <button type="button" onClick={() => { setState('LOADING'); void load(); }} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-[var(--nexi-focus)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]">Retry</button>}
       </header>
 
-      <div ref={messageListRef} className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto px-3 py-3 overscroll-contain sm:space-y-4 sm:px-6 sm:py-5" aria-live="polite" aria-label="Support conversation">
+      <div ref={messageListRef} onScroll={(event) => {
+        const list = event.currentTarget;
+        followLatest.current = list.scrollHeight - list.scrollTop - list.clientHeight <= 48;
+      }} className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto px-3 py-3 overscroll-contain sm:space-y-4 sm:px-6 sm:py-5" aria-live="polite" aria-label="Support conversation">
         {state === 'LOADING' && <p className="py-8 text-center text-sm text-[#93A4BD]">Loading your conversation…</p>}
         {state === 'ERROR' && <p className="py-8 text-center text-sm text-rose-200" role="alert">Conversation could not be loaded. Retry to reconnect.</p>}
         {state === 'SIGNED_OUT' && <p className="py-8 text-center text-sm text-[#C3BBD0]" role="status">Sign in to view and send support messages.</p>}
@@ -417,7 +424,7 @@ export default function MessagesPage() {
             <button type="button" aria-label="Insert emoji" aria-expanded={emojiOpen} onClick={() => setEmojiOpen((value) => !value)} disabled={!userId || sending || Boolean(unknownMessageKey)} className="grid h-11 w-11 place-items-center rounded-xl text-[#C3BBD0] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF] disabled:opacity-40"><Smile size={19} /></button>
             {emojiOpen && <div className="absolute bottom-12 left-0 z-10 grid grid-cols-4 gap-1 rounded-xl border border-[#49335E] bg-[#171022] p-2 shadow-xl" role="group" aria-label="Emoji picker">{EMOJI.map((emoji) => <button type="button" key={emoji} aria-label={`Insert ${emoji}`} onClick={() => insertEmoji(emoji)} className="grid h-11 w-11 place-items-center rounded-lg text-xl hover:bg-white/5">{emoji}</button>)}</div>}
           </div>
-          <textarea ref={inputRef} value={draft} onChange={(event) => { draftRef.current = event.target.value; setDraft(event.target.value); setPendingMessageKey(null); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(); } }} disabled={!userId || state !== 'READY' || sending || Boolean(unknownMessageKey)} rows={1} aria-label="Write a message" placeholder={userId ? 'Write a message…' : 'Sign in to message support'} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-[#49335E] bg-[#171022] px-3 py-3 text-base sm:text-sm text-[#F5F7FB] placeholder:text-[#8C8299] focus:border-violet-300/60 focus:outline-none focus:ring-1 focus:ring-violet-300/30 disabled:opacity-50" />
+          <textarea ref={inputRef} value={draft} onChange={(event) => { draftRef.current = event.target.value; setDraft(event.target.value); setPendingMessageKey(null); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} disabled={!userId || state !== 'READY' || sending || Boolean(unknownMessageKey)} rows={1} aria-label="Write a message" placeholder={userId ? 'Write a message…' : 'Sign in to message support'} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-[#49335E] bg-[#171022] px-3 py-3 text-base sm:text-sm text-[#F5F7FB] placeholder:text-[#8C8299] focus:border-violet-300/60 focus:outline-none focus:ring-1 focus:ring-violet-300/30 disabled:opacity-50" />
           <button type="submit" aria-label="Send message" disabled={!canSend} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-violet-300/40 bg-violet-300/15 text-violet-100 hover:bg-violet-300/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF] disabled:cursor-not-allowed disabled:opacity-40">{sending ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}</button>
         </div>
         <p className="mt-2 pl-1 text-xs text-[#8C8299]">Enter to send · Shift+Enter for a new line</p>
@@ -430,7 +437,7 @@ export default function MessagesPage() {
             <button type="button" aria-label="Close message history" onClick={() => setHistoryOpen(false)} className="grid h-11 w-11 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"><X size={18} /></button>
           </div>
           <p className="py-3 text-xs text-[#93A4BD]">One conversation with NEXI Support</p>
-          {messages.length ? <ol className="min-h-0 space-y-1 overflow-y-auto">
+          {messages.length ? <ol className="space-y-1 shrink-0">
             {messages.map((message) => <li key={messageKey(message)}><button type="button" onClick={() => jumpToMessage(message.id)} className="w-full rounded-lg px-3 py-3 text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">
               <span className="block text-xs font-semibold text-[#C9B7FF]">{message.senderId === userId ? 'You' : 'NEXI Support'}</span>
               <span className="mt-1 block truncate text-sm text-[#C3BBD0]">{message.body || 'Attachment'}</span>

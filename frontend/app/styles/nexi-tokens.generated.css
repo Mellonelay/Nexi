@@ -96,21 +96,21 @@
   --nexi-violet-rim: rgba(109, 65, 255, 0.44);
   --nexi-cyan-rim: rgba(116, 242, 247, 0.18);
 
-  --nexi-glass-shell-bg: rgba(11, 9, 36, 0.58);
-  --nexi-glass-panel-bg: rgba(12, 10, 38, 0.44);
-  --nexi-glass-raised-bg: rgba(22, 18, 57, 0.56);
-  --nexi-glass-execution-bg: rgba(8, 7, 32, 0.86);
+  --nexi-glass-shell-bg: rgba(11, 9, 36, 0.82);
+  --nexi-glass-panel-bg: rgba(12, 10, 38, 0.78);
+  --nexi-glass-raised-bg: rgba(22, 18, 57, 0.90);
+  --nexi-glass-execution-bg: rgba(8, 7, 32, 0.96);
   --nexi-glass-row-bg: rgba(12, 10, 38, 0.72);
   --nexi-glass-row-hover: rgba(22, 18, 57, 0.78);
   --nexi-glass-row-active: rgba(34, 18, 89, 0.69);
   --nexi-glass-overlay: rgba(1, 1, 14, 0.8);
 
   --nexi-glass-blur-shell: 24px;
-  --nexi-glass-blur-panel: 20px;
-  --nexi-glass-blur-raised: 22px;
+  --nexi-glass-blur-panel: 12px;
+  --nexi-glass-blur-raised: 24px;
   --nexi-glass-blur-execution: 12px;
   --nexi-glass-saturation-shell: 160%;
-  --nexi-glass-saturation-panel: 150%;
+  --nexi-glass-saturation-panel: 145%;
   --nexi-noise-opacity: 0.025;
 }
 :root {
