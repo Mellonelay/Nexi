@@ -1,13 +1,19 @@
 'use client';
 
 import { useEffect } from 'react';
+import { shouldCompactDockForKeyboard } from '../lib/viewport-obstruction';
 import { recoverPublicSession } from '../lib/api';
 import { hapticFeedback } from '../lib/haptics';
 
 function useVisibleViewportHeight() {
   useEffect(() => {
-    const viewport = window.visualViewport;
     const root = document.documentElement;
+    const viewport = window.visualViewport;
+    let readFrame = 0;
+    let focusFrame = 0;
+    let normalHeight = viewport?.height ?? window.innerHeight;
+    let lastWidth = window.innerWidth;
+
     const isTextEntry = (element: Element | null) =>
       element instanceof HTMLTextAreaElement ||
       element instanceof HTMLSelectElement ||
@@ -15,36 +21,75 @@ function useVisibleViewportHeight() {
         !['checkbox', 'radio', 'range', 'hidden', 'button', 'submit', 'reset', 'file'].includes(element.type)) ||
       (element instanceof HTMLElement && element.isContentEditable);
 
-    const updateFocusedInput = (event?: FocusEvent) => {
-      const element = event?.type === 'focusout' ? null : event?.target instanceof Element ? event.target : document.activeElement;
-      root.classList.toggle('nexi-input-focused', isTextEntry(element));
-    };
-    const updateViewportHeight = () => {
-      if (!viewport || viewport.scale > 1.01) {
-        root.style.removeProperty('--nexi-visible-viewport-height');
-        return;
-      }
-      const height = String(Math.round(viewport.height)) + 'px';
-      if (root.style.getPropertyValue('--nexi-visible-viewport-height') !== height) {
-        root.style.setProperty('--nexi-visible-viewport-height', height);
-      }
+    const setDimension = (name: string, value: number) => {
+      if (!Number.isFinite(value)) return;
+      const next = Math.round(value) + 'px';
+      if (root.style.getPropertyValue(name) !== next) root.style.setProperty(name, next);
     };
 
-    updateViewportHeight();
-    updateFocusedInput();
-    viewport?.addEventListener('resize', updateViewportHeight);
-    viewport?.addEventListener('scroll', updateViewportHeight);
-    window.addEventListener('resize', updateViewportHeight);
-    document.addEventListener('focusin', updateFocusedInput);
-    document.addEventListener('focusout', updateFocusedInput);
+    const readViewport = () => {
+      readFrame = 0;
+      const visibleHeight = viewport?.height ?? window.innerHeight;
+      const visibleWidth = viewport?.width ?? window.innerWidth;
+      const offsetTop = viewport?.offsetTop ?? 0;
+      const offsetLeft = viewport?.offsetLeft ?? 0;
+      const scale = viewport?.scale ?? 1;
+      if (![visibleHeight, visibleWidth, offsetTop, offsetLeft, scale].every(Number.isFinite) ||
+        visibleHeight <= 0 || visibleWidth <= 0) return;
+
+      if (scale > 1.01 || scale < 0.99) {
+        root.classList.remove('nexi-keyboard-obstructed');
+        for (const name of ['--nexi-visible-viewport-height', '--nexi-visible-viewport-width',
+          '--nexi-visible-viewport-top', '--nexi-visible-viewport-left']) root.style.removeProperty(name);
+        return;
+      }
+
+      const focused = isTextEntry(document.activeElement);
+      if (window.innerWidth !== lastWidth) {
+        lastWidth = window.innerWidth;
+        normalHeight = visibleHeight;
+      }
+      const obstruction = shouldCompactDockForKeyboard(focused, normalHeight, {
+        visibleHeight, layoutHeight: window.innerHeight, offsetTop, scale,
+      });
+      root.classList.toggle('nexi-keyboard-obstructed', obstruction);
+      if (!focused) normalHeight = visibleHeight;
+
+      setDimension('--nexi-visible-viewport-height', visibleHeight);
+      setDimension('--nexi-visible-viewport-width', visibleWidth);
+      setDimension('--nexi-visible-viewport-top', offsetTop);
+      setDimension('--nexi-visible-viewport-left', offsetLeft);
+    };
+
+    const scheduleRead = () => {
+      if (!readFrame) readFrame = window.requestAnimationFrame(readViewport);
+    };
+    const onFocusOut = () => {
+      if (focusFrame) cancelAnimationFrame(focusFrame);
+      // Read the next focused field rather than assuming focusout means keyboard closed.
+      focusFrame = window.requestAnimationFrame(() => {
+        focusFrame = 0;
+        scheduleRead();
+      });
+    };
+
+    scheduleRead();
+    viewport?.addEventListener('resize', scheduleRead);
+    viewport?.addEventListener('scroll', scheduleRead);
+    window.addEventListener('resize', scheduleRead);
+    document.addEventListener('focusin', scheduleRead);
+    document.addEventListener('focusout', onFocusOut);
     return () => {
-      viewport?.removeEventListener('resize', updateViewportHeight);
-      viewport?.removeEventListener('scroll', updateViewportHeight);
-      window.removeEventListener('resize', updateViewportHeight);
-      document.removeEventListener('focusin', updateFocusedInput);
-      document.removeEventListener('focusout', updateFocusedInput);
-      root.classList.remove('nexi-input-focused');
-      root.style.removeProperty('--nexi-visible-viewport-height');
+      viewport?.removeEventListener('resize', scheduleRead);
+      viewport?.removeEventListener('scroll', scheduleRead);
+      window.removeEventListener('resize', scheduleRead);
+      document.removeEventListener('focusin', scheduleRead);
+      document.removeEventListener('focusout', onFocusOut);
+      if (readFrame) cancelAnimationFrame(readFrame);
+      if (focusFrame) cancelAnimationFrame(focusFrame);
+      root.classList.remove('nexi-keyboard-obstructed');
+      for (const name of ['--nexi-visible-viewport-height', '--nexi-visible-viewport-width',
+        '--nexi-visible-viewport-top', '--nexi-visible-viewport-left']) root.style.removeProperty(name);
     };
   }, []);
 }

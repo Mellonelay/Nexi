@@ -12,6 +12,7 @@
 
 :root {
   color-scheme: dark;
+  --nexi-available-height: 100vh;
   --nexi-available-height: min(100dvh, var(--nexi-visible-viewport-height, 100dvh));
   --nexi-dock-clearance: var(--nexi-dock-rendered-height, calc(var(--nexi-mobile-dock-height) + var(--nexi-safe-bottom)));
   --nexi-overlay-clearance: calc(var(--nexi-dock-clearance) + 4px);
@@ -1012,11 +1013,11 @@ body {
 /* Wallet in-app browsers shrink the visible area during text entry.
    Keep the focused form usable rather than reserving space for a hidden dock. */
 @media (max-width: 1023px) {
-  :root.nexi-input-focused {
+  :root.nexi-keyboard-obstructed {
     --nexi-dock-clearance: 0px;
     --nexi-overlay-clearance: var(--nexi-safe-bottom);
   }
-  :root.nexi-input-focused .nexi-mobile-dock-wrap {
+  :root.nexi-keyboard-obstructed .nexi-mobile-dock-wrap {
     display: none;
   }
 }

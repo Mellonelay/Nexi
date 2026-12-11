@@ -29,11 +29,11 @@ const navItems = [
 // Compact visible labels preserve complete localized accessible names.
 const compactNavLabels: Record<LocaleCode, Record<"dashboard" | "spot" | "options" | "wallet" | "earn", string>> = {
   en: { dashboard: "Home", spot: "Spot", options: "Options", wallet: "Wallet", earn: "Earn" },
-  "zh-CN": { dashboard: "首页", spot: "现货", options: "期权", wallet: "钱包", earn: "赚取" },
-  ko: { dashboard: "홈", spot: "현물", options: "옵션", wallet: "지갑", earn: "수익" },
-  ru: { dashboard: "Дом", spot: "Спот", options: "Опц.", wallet: "Кош.", earn: "Доход" },
-  es: { dashboard: "Inicio", spot: "Spot", options: "Opc.", wallet: "Billetera", earn: "Ganar" },
-  ms: { dashboard: "Utama", spot: "Spot", options: "Opsyen", wallet: "Dompet", earn: "Hasil" },
+  "zh-CN": { dashboard: "仪表盘", spot: "现货", options: "期权", wallet: "钱包", earn: "赚取" },
+  ko: { dashboard: "대시보드", spot: "현물", options: "옵션", wallet: "지갑", earn: "수익" },
+  ru: { dashboard: "Обзор", spot: "Спот", options: "Опционы", wallet: "Кошелёк", earn: "Доход" },
+  es: { dashboard: "Panel", spot: "Spot", options: "Opciones", wallet: "Billetera", earn: "Ganar" },
+  ms: { dashboard: "Utama", spot: "Spot", options: "Opsyen", wallet: "Dompet", earn: "Dapatkan" },
 };
 const navTargets = navItems.map((item) => item.href);
 
@@ -73,7 +73,7 @@ export default function BottomNav() {
       aria-label={t("primary")}
       className="nexi-mobile-dock-wrap relative z-50 shrink-0 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[calc(4px+env(safe-area-inset-bottom))] pt-1 lg:hidden"
     >
-      <div className="nexi-bottom-nav mx-auto grid min-h-[64px] max-w-[420px] grid-cols-5 items-center rounded-[18px] border px-1">
+      <div className="nexi-bottom-nav mx-auto grid min-h-[60px] max-w-[420px] grid-cols-5 items-center rounded-[18px] border px-1">
         {configuredItems.map((item) => {
           const Icon = item.icon;
           const disabled =
@@ -104,7 +104,7 @@ export default function BottomNav() {
                 />
               )}
               <Icon
-                className={`relative h-6 w-6 ${active ? "text-violet-300 drop-shadow-[0_0_7px_rgba(115,83,221,.6)]" : ""}`}
+                className={`relative h-[22px] w-[22px] ${active ? "text-violet-300 drop-shadow-[0_0_7px_rgba(115,83,221,.6)]" : ""}`}
                 strokeWidth={1.7}
                 aria-hidden="true"
               />
