@@ -6016,7 +6016,7 @@ export type FinancialOperationsControllerWithdrawalCapabilitiesData = {
 
 export type FinancialOperationsControllerWithdrawalCapabilitiesResponses = {
     /**
-     * Backend-configured enabled withdrawal asset/networks and string-exact limits and fees. Read-only.
+     * Configured withdrawal review asset/networks with exact limits and fees; external provider is non-live. Read-only.
      */
     200: Array<{
         asset: string;
@@ -6025,6 +6025,7 @@ export type FinancialOperationsControllerWithdrawalCapabilitiesResponses = {
         minWithdrawal: string;
         maxWithdrawal: string;
         withdrawalFee: string;
+        providerLive: false;
     }>;
 };
 
@@ -6325,8 +6326,25 @@ export type FinancialOperationsControllerGetDepositDestinationsData = {
 };
 
 export type FinancialOperationsControllerGetDepositDestinationsResponses = {
+    /**
+     * Configured deposit destinations; providerLive is false without verified operational receipt monitoring.
+     */
     200: Array<{
-        [key: string]: unknown;
+        asset: string;
+        assetName?: string | null;
+        assetLogo?: string | null;
+        network: string;
+        networkName?: string | null;
+        depositAddressId: string;
+        address: string;
+        label?: string | null;
+        minDeposit?: string | null;
+        maxDeposit?: string | null;
+        confirmationCount?: number | null;
+        decimals?: number | null;
+        notice?: string | null;
+        instructions?: string | null;
+        providerLive: false;
     }>;
 };
 

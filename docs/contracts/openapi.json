@@ -11802,7 +11802,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Backend-configured enabled withdrawal asset/networks and string-exact limits and fees. Read-only.",
+            "description": "Configured withdrawal review asset/networks with exact limits and fees; external provider is non-live. Read-only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11815,7 +11815,8 @@
                       "networkName",
                       "minWithdrawal",
                       "maxWithdrawal",
-                      "withdrawalFee"
+                      "withdrawalFee",
+                      "providerLive"
                     ],
                     "properties": {
                       "asset": {
@@ -11835,6 +11836,12 @@
                       },
                       "withdrawalFee": {
                         "type": "string"
+                      },
+                      "providerLive": {
+                        "type": "boolean",
+                        "enum": [
+                          false
+                        ]
                       }
                     }
                   }
@@ -12726,13 +12733,80 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Configured deposit destinations; providerLive is false without verified operational receipt monitoring.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "type": "object",
+                    "required": [
+                      "asset",
+                      "network",
+                      "depositAddressId",
+                      "address",
+                      "providerLive"
+                    ],
+                    "properties": {
+                      "asset": {
+                        "type": "string"
+                      },
+                      "assetName": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "assetLogo": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "network": {
+                        "type": "string"
+                      },
+                      "networkName": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "depositAddressId": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "minDeposit": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "maxDeposit": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "confirmationCount": {
+                        "type": "integer",
+                        "nullable": true
+                      },
+                      "decimals": {
+                        "type": "integer",
+                        "nullable": true
+                      },
+                      "notice": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "instructions": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "providerLive": {
+                        "type": "boolean",
+                        "enum": [
+                          false
+                        ]
+                      }
+                    }
                   }
                 }
               }

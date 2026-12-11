@@ -46,12 +46,12 @@ export class FinancialOperationsController {
 
   @ApiBearerAuth()
   @ApiOkResponse({
-    description: "Backend-configured enabled withdrawal asset/networks and string-exact limits and fees. Read-only.",
+    description: "Configured withdrawal review asset/networks with exact limits and fees; external provider is non-live. Read-only.",
     schema: {
       type: "array",
       items: {
         type: "object",
-        required: ["asset", "network", "networkName", "minWithdrawal", "maxWithdrawal", "withdrawalFee"],
+        required: ["asset", "network", "networkName", "minWithdrawal", "maxWithdrawal", "withdrawalFee", "providerLive"],
         properties: {
           asset: { type: "string" },
           network: { type: "string" },
@@ -59,6 +59,7 @@ export class FinancialOperationsController {
           minWithdrawal: { type: "string" },
           maxWithdrawal: { type: "string" },
           withdrawalFee: { type: "string" },
+          providerLive: { type: "boolean", enum: [false] },
         },
       },
     },
@@ -312,6 +313,33 @@ export class FinancialOperationsController {
     return this.financial.getDeposits(request.user.userId);
   }
 
+  @ApiOkResponse({
+    description: "Configured deposit destinations; providerLive is false without verified operational receipt monitoring.",
+    schema: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["asset", "network", "depositAddressId", "address", "providerLive"],
+        properties: {
+          asset: { type: "string" },
+          assetName: { type: "string", nullable: true },
+          assetLogo: { type: "string", nullable: true },
+          network: { type: "string" },
+          networkName: { type: "string", nullable: true },
+          depositAddressId: { type: "string" },
+          address: { type: "string" },
+          label: { type: "string", nullable: true },
+          minDeposit: { type: "string", nullable: true },
+          maxDeposit: { type: "string", nullable: true },
+          confirmationCount: { type: "integer", nullable: true },
+          decimals: { type: "integer", nullable: true },
+          notice: { type: "string", nullable: true },
+          instructions: { type: "string", nullable: true },
+          providerLive: { type: "boolean", enum: [false] },
+        },
+      },
+    },
+  })
   @Get("deposit-destinations")
   getDepositDestinations() {
     return this.financial.getDepositDestinations();
