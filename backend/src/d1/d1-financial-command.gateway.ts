@@ -120,8 +120,6 @@ type LedgerAccountRow = {
   status: string;
   available: string;
   locked: string;
-  syntheticAvailable: string;
-  syntheticLocked: string;
 };
 export type LedgerAccountProjection = Pick<
   LedgerAccountRow,
@@ -131,8 +129,6 @@ export type LedgerAccountProjection = Pick<
   | "status"
   | "available"
   | "locked"
-  | "syntheticAvailable"
-  | "syntheticLocked"
 >;
 
 type LedgerIdempotencyRow = {
@@ -337,31 +333,12 @@ export class D1FinancialCommandGateway {
   ): Promise<{
     available: string;
     locked: string;
-    standardAvailable?: string;
-    standardLocked?: string;
-    syntheticAvailable?: string;
-    syntheticLocked?: string;
   }> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const account = await this.findAccount(accountId);
     const available = this.nonNegativeDecimal(account.available);
     const locked = this.nonNegativeDecimal(account.locked);
-    if (String(account.scope ?? "").toUpperCase() !== "BINARY")
-      return { available: available.toString(), locked: locked.toString() };
-    const syntheticAvailable = this.nonNegativeDecimal(account.syntheticAvailable);
-    const syntheticLocked = this.nonNegativeDecimal(account.syntheticLocked);
-    const standardAvailable = available.minus(syntheticAvailable);
-    const standardLocked = locked.minus(syntheticLocked);
-    if (standardAvailable.isNegative() || standardLocked.isNegative())
-      throw new ConflictException("Synthetic Ledger balance exceeds its aggregate BINARY balance");
-    return {
-      available: available.toString(),
-      locked: locked.toString(),
-      standardAvailable: standardAvailable.toString(),
-      standardLocked: standardLocked.toString(),
-      syntheticAvailable: syntheticAvailable.toString(),
-      syntheticLocked: syntheticLocked.toString(),
-    };
+    return { available: available.toString(), locked: locked.toString() };
   }
 
   async getPostings(accountId: string): Promise<Record<string, unknown>[]> {
@@ -5165,7 +5142,7 @@ export class D1FinancialCommandGateway {
   async listLedgerAccounts(userId: string): Promise<LedgerAccountProjection[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<LedgerAccountProjection>(
-      `SELECT "id","asset","scope","status","available","locked","syntheticAvailable","syntheticLocked" FROM "LedgerAccount" WHERE "userId"=? ORDER BY "asset" ASC`,
+      `SELECT "id","asset","scope","status","available","locked" FROM "LedgerAccount" WHERE "userId"=? ORDER BY "asset" ASC`,
       [userId],
     );
     return result.results;
@@ -6818,25 +6795,6 @@ export class D1FinancialCommandGateway {
     }
     const current = await this.findAccount(account.id);
     const currentAvailable = this.nonNegativeDecimal(current.available);
-    const currentSynthetic = this.nonNegativeDecimal(current.syntheticAvailable);
-    const ordinaryAvailable = currentAvailable.minus(currentSynthetic);
-    if (ordinaryAvailable.isNegative())
-      throw new ConflictException("Synthetic Ledger balance exceeds available balance");
-    // New credits use one ordinary Options account; only preexisting legacy
-    // markers are consumed for old-position bookkeeping and replay.
-    const syntheticDelta = command.scope !== "BINARY" || command.direction === "CREDIT"
-      ? new Prisma.Decimal(0)
-      : Prisma.Decimal.max(new Prisma.Decimal(0), amount.minus(ordinaryAvailable)).negated();
-    const standardDelta = command.direction === "CREDIT"
-      ? amount.minus(syntheticDelta.abs())
-      : amount.minus(syntheticDelta.abs()).negated();
-    const fundingProvenance = syntheticDelta.isZero()
-      ? "STANDARD"
-      : standardDelta.isZero()
-        ? "SYNTHETIC"
-        : "MIXED";
-    const nextSynthetic = currentSynthetic.plus(syntheticDelta);
-    if (nextSynthetic.isNegative()) throw new BadRequestException("Ledger account cannot satisfy the requested mutation");
     const nextAvailable =
       command.direction === "CREDIT" ? currentAvailable.plus(amount) : currentAvailable.minus(amount);
     if (nextAvailable.isNegative())
@@ -6880,16 +6838,14 @@ export class D1FinancialCommandGateway {
         ],
       },
       {
-        sql: `UPDATE "LedgerAccount" SET "available"=?,"syntheticAvailable"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "scope"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND "syntheticAvailable"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId" IS NULL)`,
+        sql: `UPDATE "LedgerAccount" SET "available"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "scope"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId" IS NULL)`,
         params: [
           nextAvailable.toString(),
-          nextSynthetic.toString(),
           account.id,
           asset,
           command.scope,
           current.available,
           current.locked,
-          current.syntheticAvailable,
           ledgerId,
         ],
       },
@@ -6911,9 +6867,6 @@ export class D1FinancialCommandGateway {
             adminId: command.adminId,
             reason: command.reason,
             scope: command.scope,
-            fundingProvenance,
-            standardAvailableDelta: standardDelta.toString(),
-            syntheticAvailableDelta: syntheticDelta.toString(),
           }),
           ledgerId,
         ],
@@ -6971,9 +6924,6 @@ export class D1FinancialCommandGateway {
           direction: command.direction,
           postingId,
           adminId: command.adminId,
-          fundingProvenance,
-          standardAvailableDelta: standardDelta.toString(),
-          syntheticAvailableDelta: syntheticDelta.toString(),
         },
       }),
     ], referenceId, [3, 4, 5, 6, 7, 8]);
@@ -7016,21 +6966,8 @@ export class D1FinancialCommandGateway {
     const stake = this.decimal(command.stake);
     const available = this.nonNegativeDecimal(current.available);
     const locked = this.nonNegativeDecimal(current.locked);
-    const syntheticAvailable = this.nonNegativeDecimal(current.syntheticAvailable);
-    const syntheticLocked = this.nonNegativeDecimal(current.syntheticLocked);
-    // One Options balance is spendable for new positions. Retain old marker
-    // fields only for already-reserved historical positions and compatibility.
-    // Never create a new synthetic stake or funding-origin eligibility rule.
-    if (syntheticAvailable.gt(available) || syntheticLocked.gt(locked))
-      throw new ConflictException("Historical Options accounting exceeds aggregate balance");
     if (available.lt(stake))
       throw new BadRequestException("Insufficient available funds");
-    const syntheticStake = new Prisma.Decimal(0);
-    const fundingProvenance = "STANDARD";
-    // When old available markers exceed the remaining balance, retire only
-    // the excess marker inside the same idempotent stake-reserve transaction.
-    const nextSyntheticAvailable = Prisma.Decimal.min(syntheticAvailable, available.minus(stake));
-    const nextSyntheticLocked = syntheticLocked;
     const idemId = randomUUID();
     const postingId = randomUUID();
     const positionId = randomUUID();
@@ -7041,7 +6978,7 @@ export class D1FinancialCommandGateway {
         // A zero-row fence definitively means the accepted request did not write.
         sql: `SELECT 1 AS accepted
           WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?)
-          AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "scope"='BINARY' AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND "syntheticAvailable"=? AND "syntheticLocked"=?)
+          AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "scope"='BINARY' AND "status"='ACTIVE' AND "available"=? AND "locked"=?)
           AND EXISTS (
           SELECT 1 FROM "Gate2BinaryConfiguration" c
           WHERE c."pair"=? AND c."durationSeconds"=? AND c."version"=?
@@ -7050,7 +6987,7 @@ export class D1FinancialCommandGateway {
         )`,
         params: [
           command.idempotencyKey, account.id, quoteAsset,
-          current.available, current.locked, current.syntheticAvailable, current.syntheticLocked,
+          current.available, current.locked,
           command.pair, command.durationSeconds, command.configurationVersion,
         ],
       },
@@ -7058,30 +6995,25 @@ export class D1FinancialCommandGateway {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt")
           SELECT ?,?,'BINARY_OPEN',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
           WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?)
-            AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "scope"='BINARY' AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND "syntheticAvailable"=? AND "syntheticLocked"=?)
+            AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "scope"='BINARY' AND "status"='ACTIVE' AND "available"=? AND "locked"=?)
             AND EXISTS (SELECT 1 FROM "Gate2BinaryConfiguration" c WHERE c."pair"=? AND c."durationSeconds"=? AND c."version"=? AND c."version"=(SELECT MAX(latest."version") FROM "Gate2BinaryConfiguration" latest WHERE latest."pair"=c."pair" AND latest."durationSeconds"=c."durationSeconds"))`,
         params: [
           idemId, command.idempotencyKey, account.id, command.idempotencyKey,
           account.id, quoteAsset, current.available, current.locked,
-          current.syntheticAvailable, current.syntheticLocked,
           command.pair, command.durationSeconds, command.configurationVersion,
         ],
       },
       {
-        sql: `UPDATE "LedgerAccount" SET "available"=? ,"locked"=? ,"syntheticAvailable"=? ,"syntheticLocked"=? ,"updatedAt"=CURRENT_TIMESTAMP
-          WHERE "id"=? AND "asset"=? AND "scope"='BINARY' AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND "syntheticAvailable"=? AND "syntheticLocked"=?
+        sql: `UPDATE "LedgerAccount" SET "available"=? ,"locked"=? ,"updatedAt"=CURRENT_TIMESTAMP
+          WHERE "id"=? AND "asset"=? AND "scope"='BINARY' AND "status"='ACTIVE' AND "available"=? AND "locked"=?
             AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "idempotencyKey"=? AND "debitPostingId" IS NULL)`,
         params: [
           available.minus(stake).toString(),
           locked.plus(stake).toString(),
-          nextSyntheticAvailable.toString(),
-          nextSyntheticLocked.toString(),
           account.id,
           quoteAsset,
           current.available,
           current.locked,
-          current.syntheticAvailable,
-          current.syntheticLocked,
           idemId,
           command.idempotencyKey,
         ],
@@ -7105,8 +7037,6 @@ export class D1FinancialCommandGateway {
           JSON.stringify({
             pair: command.pair,
             durationSeconds: command.durationSeconds,
-            fundingProvenance,
-            syntheticStake: syntheticStake.toString(),
           }),
           idemId,
         ],
@@ -7125,8 +7055,8 @@ export class D1FinancialCommandGateway {
         command.idempotencyKey,
       ),
       {
-        sql: `INSERT INTO "Gate2BinaryPosition" ("id","userId","pair","side","stake","entryPrice","payoutAmount","realizedProfit","durationSeconds","expiresAt","state","fundingProvenance","syntheticStake","entryQuoteId","entryProvider","entrySource","entryObservedAt","entryReceivedAt","entrySequence","quoteFreshnessMs","configurationVersion","researchDefault","researchOverride","researchControlVersion","idempotencyKey","correlationId","createdAt","updatedAt")
-          SELECT ?,?,?,?,?,?,'0','0',?,?,'ACTIVE',?,?, ?,?,?,?,?,?,?,?,?,NULL,0,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
+        sql: `INSERT INTO "Gate2BinaryPosition" ("id","userId","pair","side","stake","entryPrice","payoutAmount","realizedProfit","durationSeconds","expiresAt","state","entryQuoteId","entryProvider","entrySource","entryObservedAt","entryReceivedAt","entrySequence","quoteFreshnessMs","configurationVersion","researchDefault","researchOverride","researchControlVersion","idempotencyKey","correlationId","createdAt","updatedAt")
+          SELECT ?,?,?,?,?,?,'0','0',?,?,'ACTIVE',?,?,?,?,?,?,?,?,?,NULL,0,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
           WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId"=?)
             AND NOT EXISTS (SELECT 1 FROM "Gate2BinaryPosition" WHERE "userId"=? AND "idempotencyKey"=?)`,
         params: [
@@ -7138,8 +7068,6 @@ export class D1FinancialCommandGateway {
           command.entryPrice,
           command.durationSeconds,
           command.expiresAt,
-          fundingProvenance,
-          syntheticStake.toString(),
           command.entryQuoteId,
           command.entryProvider,
           command.entrySource,
@@ -7191,8 +7119,6 @@ export class D1FinancialCommandGateway {
           pair: command.pair,
           side: command.side,
           stake: stake.toString(),
-          fundingProvenance,
-          syntheticStake: syntheticStake.toString(),
         },
       }),
     );
@@ -9547,26 +9473,8 @@ export class D1FinancialCommandGateway {
     const payout = this.nonNegativeDecimal(command.payout);
     const available = this.nonNegativeDecimal(current.available);
     const locked = this.nonNegativeDecimal(current.locked);
-    const syntheticAvailable = this.nonNegativeDecimal(current.syntheticAvailable);
-    const syntheticLocked = this.nonNegativeDecimal(current.syntheticLocked);
-    const fundingProvenance = String(existing.fundingProvenance ?? "STANDARD");
-    const syntheticStake = this.nonNegativeDecimal(existing.syntheticStake ?? "0");
-    if (!["STANDARD", "SYNTHETIC", "MIXED"].includes(fundingProvenance) ||
-        syntheticStake.gt(stake) ||
-        (fundingProvenance === "STANDARD" && !syntheticStake.isZero()) ||
-        (fundingProvenance === "SYNTHETIC" && !syntheticStake.eq(stake)) ||
-        (fundingProvenance === "MIXED" && (syntheticStake.isZero() || syntheticStake.eq(stake))))
-      throw new ConflictException("Binary funding provenance is inconsistent");
-    const standardStake = stake.minus(syntheticStake);
-    if (syntheticLocked.lt(syntheticStake) || locked.minus(syntheticLocked).lt(standardStake))
-      throw new BadRequestException("Binary stake is not reserved in its funding provenance");
-    const syntheticPayout = syntheticStake.isZero()
-      ? this.nonNegativeDecimal("0")
-      : syntheticStake.eq(stake)
-        ? payout
-        : payout.mul(syntheticStake).div(stake).toDecimalPlaces(18, Prisma.Decimal.ROUND_DOWN);
-    const nextSyntheticLocked = syntheticLocked.minus(syntheticStake);
-    const nextSyntheticAvailable = syntheticAvailable.plus(syntheticPayout);
+    if (locked.lt(stake))
+      throw new BadRequestException("Binary stake is not reserved");
     const simulatedOutcome = command.expiryProvider === "nexi-sandbox-simulation";
     const simulationMode = simulatedOutcome
       ? String(command.expirySource ?? "").split(":").at(-1) ?? ""
@@ -9586,9 +9494,6 @@ export class D1FinancialCommandGateway {
       );
     }
     const settlementProvenance = {
-      fundingProvenance,
-      syntheticStake: syntheticStake.toString(),
-      syntheticPayout: syntheticPayout.toString(),
       simulatedOutcome,
       ...(simulationMode ? { simulationMode } : {}),
     };
@@ -9613,24 +9518,18 @@ export class D1FinancialCommandGateway {
             },
           ]),
       {
-        sql: `UPDATE "LedgerAccount" SET "available"=? ,"locked"=? ,"syntheticAvailable"=? ,"syntheticLocked"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND "syntheticAvailable"=? AND "syntheticLocked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)${payout.isZero() ? "" : ' AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)'} AND EXISTS (SELECT 1 FROM "Gate2BinaryPosition" WHERE "id"=? AND "userId"=? AND "fundingProvenance"=? AND "syntheticStake"=? AND "state" IN ('ACTIVE','SETTLING','SETTLEMENT_DELAYED') AND "researchControlVersion"=? AND "stake"=? AND "idempotencyKey"=? AND "correlationId"=? AND "configurationVersion"=?)`,
+        sql: `UPDATE "LedgerAccount" SET "available"=? ,"locked"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)${payout.isZero() ? "" : ' AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)'} AND EXISTS (SELECT 1 FROM "Gate2BinaryPosition" WHERE "id"=? AND "userId"=? AND "state" IN ('ACTIVE','SETTLING','SETTLEMENT_DELAYED') AND "researchControlVersion"=? AND "stake"=? AND "idempotencyKey"=? AND "correlationId"=? AND "configurationVersion"=?)`,
         params: [
           available.plus(payout).toString(),
           locked.minus(stake).toString(),
-          nextSyntheticAvailable.toString(),
-          nextSyntheticLocked.toString(),
           account.id,
           String(command.asset).toUpperCase(),
           current.available,
           current.locked,
-          current.syntheticAvailable,
-          current.syntheticLocked,
           stakeKey,
           ...(payout.isZero() ? [] : [payoutKey]),
           command.positionId,
           command.userId,
-          fundingProvenance,
-          syntheticStake.toString(),
           expectedResearchControlVersion,
           String(existing.stake),
           command.idempotencyKey,
@@ -11838,16 +11737,6 @@ export class D1FinancialCommandGateway {
     const debitAvailable = this.nonNegativeDecimal(debit.available);
     if (debitAvailable.lt(amount))
       throw new BadRequestException("Insufficient available funds");
-    // All available Options amounts are transferable. Consume legacy internal
-    // markers only as needed to maintain historical subset <= aggregate.
-    const legacyAvailable = debit.scope === "BINARY"
-      ? this.nonNegativeDecimal(debit.syntheticAvailable)
-      : new Prisma.Decimal(0);
-    const ordinaryAvailable = debitAvailable.minus(legacyAvailable);
-    if (ordinaryAvailable.isNegative())
-      throw new ConflictException("Historical Options funding metadata exceeds available balance");
-    const consumedLegacy = Prisma.Decimal.max(new Prisma.Decimal(0), amount.minus(ordinaryAvailable));
-    const debitNextLegacyAvailable = legacyAvailable.minus(consumedLegacy).toString();
     const debitNextAvailable = debitAvailable.minus(amount).toString();
     const creditNextAvailable = this.nonNegativeDecimal(credit.available)
       .plus(amount)
@@ -11868,8 +11757,8 @@ export class D1FinancialCommandGateway {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id", "idempotencyKey", "operation", "accountId", "createdAt", "updatedAt")
           SELECT ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
           WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey" = ?)
-            AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id" = ? AND "asset" = ? AND "status" = 'ACTIVE' AND "available" = ? AND "locked" = ? AND "syntheticAvailable" = ? AND "syntheticLocked" = ?)
-            AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id" = ? AND "asset" = ? AND "status" = 'ACTIVE' AND "available" = ? AND "locked" = ? AND "syntheticAvailable" = ? AND "syntheticLocked" = ?)`,
+            AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id" = ? AND "asset" = ? AND "status" = 'ACTIVE' AND "available" = ? AND "locked" = ?)
+            AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id" = ? AND "asset" = ? AND "status" = 'ACTIVE' AND "available" = ? AND "locked" = ?)`,
         params: [
           ...nowParams,
           command.idempotencyKey,
@@ -11877,31 +11766,24 @@ export class D1FinancialCommandGateway {
           asset,
           debit.available,
           debit.locked,
-          debit.syntheticAvailable,
-          debit.syntheticLocked,
           credit.id,
           asset,
           credit.available,
           credit.locked,
-          credit.syntheticAvailable,
-          credit.syntheticLocked,
         ],
       },
       {
         sql: `UPDATE "LedgerAccount"
-          SET "available" = ?, "syntheticAvailable" = ?, "updatedAt" = CURRENT_TIMESTAMP
+          SET "available" = ?, "updatedAt" = CURRENT_TIMESTAMP
           WHERE "id" = ? AND "asset" = ? AND "status" = 'ACTIVE'
-            AND "available" = ? AND "locked" = ? AND "syntheticAvailable" = ? AND "syntheticLocked" = ?
+            AND "available" = ? AND "locked" = ?
             AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id" = ? AND "idempotencyKey" = ? AND "debitPostingId" IS NULL)`,
         params: [
           debitNextAvailable,
-          debitNextLegacyAvailable,
           debit.id,
           asset,
           debit.available,
           debit.locked,
-          debit.syntheticAvailable,
-          debit.syntheticLocked,
           id,
           command.idempotencyKey,
         ],
@@ -11911,7 +11793,7 @@ export class D1FinancialCommandGateway {
         sql: `UPDATE "LedgerAccount"
           SET "available" = ?, "updatedAt" = CURRENT_TIMESTAMP
           WHERE "id" = ? AND "asset" = ? AND "status" = 'ACTIVE'
-            AND "available" = ? AND "locked" = ? AND "syntheticAvailable" = ? AND "syntheticLocked" = ?
+            AND "available" = ? AND "locked" = ?
             AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id" = ? AND "idempotencyKey" = ? AND "debitPostingId" IS NULL)`,
         params: [
           creditNextAvailable,
@@ -11919,8 +11801,6 @@ export class D1FinancialCommandGateway {
           asset,
           credit.available,
           credit.locked,
-          credit.syntheticAvailable,
-          credit.syntheticLocked,
           id,
           command.idempotencyKey,
         ],
@@ -12463,7 +12343,7 @@ export class D1FinancialCommandGateway {
 
   private async findAccount(accountId: string): Promise<LedgerAccountRow> {
     const result = await this.bridge.select<LedgerAccountRow>(
-      `SELECT "id", "userId", "asset", "scope", "status", "available", "locked", "syntheticAvailable", "syntheticLocked" FROM "LedgerAccount" WHERE "id" = ? LIMIT 1`,
+      `SELECT "id", "userId", "asset", "scope", "status", "available", "locked" FROM "LedgerAccount" WHERE "id" = ? LIMIT 1`,
       [accountId],
     );
     const account = result.results[0];
@@ -12476,7 +12356,7 @@ export class D1FinancialCommandGateway {
   ): Promise<LedgerAccountRow[]> {
     const placeholders = accountIds.map(() => "?").join(", ");
     const result = await this.bridge.select<LedgerAccountRow>(
-      `SELECT "id", "userId", "asset", "scope", "status", "available", "locked", "syntheticAvailable", "syntheticLocked" FROM "LedgerAccount" WHERE "id" IN (${placeholders})`,
+      `SELECT "id", "userId", "asset", "scope", "status", "available", "locked" FROM "LedgerAccount" WHERE "id" IN (${placeholders})`,
       accountIds,
     );
     return result.results;
@@ -12499,7 +12379,7 @@ export class D1FinancialCommandGateway {
     scope: string,
   ): Promise<LedgerAccountRow | null> {
     const result = await this.bridge.select<LedgerAccountRow>(
-      `SELECT "id", "userId", "asset", "scope", "status", "available", "locked", "syntheticAvailable", "syntheticLocked" FROM "LedgerAccount" WHERE "userId" = ? AND "asset" = ? AND "scope" = ? LIMIT 1`,
+      `SELECT "id", "userId", "asset", "scope", "status", "available", "locked" FROM "LedgerAccount" WHERE "userId" = ? AND "asset" = ? AND "scope" = ? LIMIT 1`,
       [userId, asset, scope],
     );
     return result.results[0] ?? null;

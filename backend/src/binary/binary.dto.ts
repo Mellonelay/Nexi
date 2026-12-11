@@ -72,8 +72,6 @@ export class BinaryPositionResponseDto {
   @ApiProperty({ type: String }) pair!: string;
   @ApiProperty({ enum: BinarySide }) side!: BinarySide;
   @ApiProperty({ type: String }) stake!: string;
-  @ApiProperty({ type: String }) syntheticStake!: string;
-  @ApiProperty({ enum: ["STANDARD", "SYNTHETIC", "MIXED"], description: "Authoritative source classification for the position funding." }) fundingProvenance!: string;
   @ApiProperty({ type: "integer", minimum: 1 }) configurationVersion!: number;
   @ApiProperty({ type: "integer" }) durationSeconds!: number;
   @ApiPropertyOptional({

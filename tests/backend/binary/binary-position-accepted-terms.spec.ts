@@ -10,7 +10,6 @@ describe("Binary accepted-terms readback", () => {
     durationSeconds: 60,
     configurationVersion: 4,
     state: "ACTIVE",
-    fundingProvenance: "STANDARD",
     entryPrice: "3200",
     expiresAt: "2026-12-09T12:01:00.000Z",
   };

@@ -61,7 +61,7 @@ export class BinaryController {
 
   @ApiBearerAuth()
   @Get("positions/current")
-  @ApiOkResponse({ description: "Current Binary positions with funding provenance.", schema: { type: "array", items: { $ref: getSchemaPath(BinaryPositionResponseDto) } } })
+  @ApiOkResponse({ description: "Current Binary positions with accepted terms and outcome provenance.", schema: { type: "array", items: { $ref: getSchemaPath(BinaryPositionResponseDto) } } })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   currentPositions(@Req() request: AuthenticatedRequest) {
@@ -70,7 +70,7 @@ export class BinaryController {
 
   @ApiBearerAuth()
   @Get("positions/history")
-  @ApiOkResponse({ description: "Historical Binary positions with accepted terms, settlement values, and funding provenance.", schema: { type: "array", items: { $ref: getSchemaPath(BinaryPositionResponseDto) } } })
+  @ApiOkResponse({ description: "Historical Binary positions with accepted terms, settlement values, and outcome provenance.", schema: { type: "array", items: { $ref: getSchemaPath(BinaryPositionResponseDto) } } })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   history(@Req() request: AuthenticatedRequest) {

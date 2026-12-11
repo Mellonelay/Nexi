@@ -908,7 +908,7 @@ export class AdminController {
   }
 
   @Get("binary/positions")
-  @ApiOkResponse({ description: "Binary positions with funding provenance and synthetic stake readback.", schema: { type: "array", items: { $ref: getSchemaPath(BinaryPositionResponseDto) } } })
+  @ApiOkResponse({ description: "Binary positions with accepted terms and outcome provenance.", schema: { type: "array", items: { $ref: getSchemaPath(BinaryPositionResponseDto) } } })
   @RequireAdminPermission("binary.view")
   getBinaryPositions() {
     return this.adminService.getBinaryPositions();

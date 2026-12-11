@@ -216,7 +216,6 @@ describe('D1 binary settlement sandbox directive', () => {
     pair: 'BTCUSDT', side: BinarySide.CALL, entryPrice: '100', entrySequence: 3,
     durationSeconds: 30, expiresAt: new Date(Date.now() - 1000).toISOString(),
     configurationVersion: 7, idempotencyKey: 'idem-key-1', correlationId: 'corr-1',
-    fundingProvenance: 'STANDARD', syntheticStake: '0',
   };
   const config = { pair: 'BTCUSDT', durationSeconds: 30, payoutRate: '0.85', lossRate: '0', minStake: '1', maxStake: '1000', version: 7, enabled: true };
 
@@ -278,7 +277,7 @@ describe('D1 binary settlement sandbox directive', () => {
   ])('uses the accepted 480s 300% configuration for $mode settlement', async ({ mode, result, payout, profit }) => {
     const { service, d1 } = createD1Service(result as 'WIN' | 'LOSS');
     d1.getBinaryPosition.mockResolvedValueOnce({
-      ...rawPosition, stake: '1', syntheticStake: '0', durationSeconds: 480,
+      ...rawPosition, stake: '1', durationSeconds: 480,
       researchDefault: result, researchControlVersion: 3,
     });
     d1.getBinaryConfiguration.mockResolvedValueOnce({
@@ -360,8 +359,6 @@ describe('D1 binary settlement sandbox directive', () => {
     const { service, d1 } = createD1Service(null, '90');
     d1.getBinaryPosition.mockResolvedValue({
       ...rawPosition,
-      fundingProvenance: 'STANDARD',
-      syntheticStake: '0',
       researchDefault: 'NORMAL',
       researchOverride: 'WIN',
       researchControlVersion: 4,
@@ -381,8 +378,6 @@ describe('D1 binary settlement sandbox directive', () => {
     const { service, d1 } = createD1Service(null, '110');
     d1.getBinaryPosition.mockResolvedValue({
       ...rawPosition,
-      fundingProvenance: 'STANDARD',
-      syntheticStake: '0',
       researchDefault: 'LOSS',
       researchOverride: null,
       researchControlVersion: 2,
@@ -400,7 +395,7 @@ describe('D1 binary settlement sandbox directive', () => {
     const directive = { commandId: 'legacy', mode: 'forced_win', result: 'WIN', expiresAt: new Date(Date.now() + 60_000) };
     const { service, d1, sandboxScenarios } = createD1Service(null, '90');
     sandboxScenarios.findBinaryDirective.mockResolvedValue(directive);
-    d1.getBinaryPosition.mockResolvedValue({ ...rawPosition, fundingProvenance: 'STANDARD', syntheticStake: '0', researchDefault: 'NORMAL' });
+    d1.getBinaryPosition.mockResolvedValue({ ...rawPosition, researchDefault: 'NORMAL' });
     await service.settlePosition('position-d1-1');
     expect(sandboxScenarios.findBinaryDirective).not.toHaveBeenCalled();
     expect(d1.getBinaryExpiryQuote).toHaveBeenCalled();

@@ -799,8 +799,6 @@ exports.Prisma.LedgerAccountScalarFieldEnum = {
   status: 'status',
   available: 'available',
   locked: 'locked',
-  syntheticAvailable: 'syntheticAvailable',
-  syntheticLocked: 'syntheticLocked',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -1344,8 +1342,6 @@ exports.Prisma.Gate2BinaryPositionScalarFieldEnum = {
   durationSeconds: 'durationSeconds',
   expiresAt: 'expiresAt',
   state: 'state',
-  fundingProvenance: 'fundingProvenance',
-  syntheticStake: 'syntheticStake',
   researchDefault: 'researchDefault',
   researchOverride: 'researchOverride',
   researchControlVersion: 'researchControlVersion',
@@ -1421,6 +1417,7 @@ exports.Prisma.Gate2InternalTransferScalarFieldEnum = {
 };
 
 exports.Prisma.Gate2ConversionQuoteScalarFieldEnum = {
+  accountScope: 'accountScope',
   id: 'id',
   userId: 'userId',
   fromAsset: 'fromAsset',

@@ -56,10 +56,10 @@ test('Options result shows unsettled amounts as not settled and scales to dialog
   assert.ok(source.includes('grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]'));
 });
 
-test('Internal funding provenance stays out of customer-facing Options copy', () => {
-  assert.match(source, /fundingProvenance === 'SYNTHETIC'/);
-  assert.match(source, /syntheticStake: financialDecimal\(row\.syntheticStake\)/);
-  assert.doesNotMatch(source, /Synthetic research position|Synthetic research funds|Simulated research outcome/);
+test('Options does not depend on unused funding-origin position fields and retains result disclosure', () => {
+  assert.doesNotMatch(source, /fundingProvenance|syntheticStake/);
+  assert.match(source, /Simulated outcome — not a market-price settlement/);
+  assert.match(source, /settlementEvidence: readPositionSettlementEvidence\(row\)/);
 });
 
 test('Wallet Activity refreshes after Binary financial lifecycle events', () => {
@@ -80,13 +80,17 @@ test('Wallet displays one complete Options balance while retaining historical pr
   assert.doesNotMatch(wallet, /standardBinaryBalance|Available \(aggregate\)|Synthetic research:/);
 });
 
-test('mixed funding provenance remains in source data and out of customer copy', () => {
-  assert.match(source, /'STANDARD' \| 'SYNTHETIC' \| 'MIXED'/);
-  assert.match(source, /row\.fundingProvenance === 'MIXED' \? row\.fundingProvenance/);
-  assert.match(source, /syntheticStake: financialDecimal\(row\.syntheticStake\)/);
-  assert.doesNotMatch(source, /Mixed funding|Synthetic research|Simulated research outcome/);
+test('Unused balance subsets are not projected by Public and Admin position views', () => {
+  const wallet = readFileSync(new URL("../../frontend/app/dashboard/wallet/page.tsx", import.meta.url), 'utf8');
+  const provider = readFileSync(new URL("../../Admin/src/admin/data/nexi-api-provider.ts", import.meta.url), 'utf8');
+  const types = readFileSync(new URL("../../Admin/src/admin/types/index.ts", import.meta.url), 'utf8');
+  assert.doesNotMatch(wallet, /optionalSubset|syntheticAvailable|syntheticLocked/);
+  assert.doesNotMatch(provider, /fundingProvenance|syntheticStake/);
+  assert.doesNotMatch(types, /fundingProvenance|syntheticStake/);
+  // Historical journal records remain untouched; no active funding partition is projected.
+  assert.doesNotMatch(wallet, /fundingProvenance|syntheticStake/);
+  assert.match(wallet, /details\.simulatedOutcome === true/);
 });
-
 
 test('only typed stale configuration conflict releases a Binary intent key', () => {
   assert.match(source, /BINARY_CONFIGURATION_STALE/);

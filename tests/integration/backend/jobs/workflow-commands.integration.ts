@@ -64,6 +64,7 @@ describe('real NestJS local runtime and financial workflow commands', () => {
     db.exec(readFileSync(new URL("../../../../backend/prisma/migrations-d1/0001_initial.sql", import.meta.url), 'utf8'));
     db.exec(readFileSync(new URL("../../../../backend/prisma/migrations-d1/0002_event_inbox.sql", import.meta.url), 'utf8'));
     db.exec(readFileSync(new URL("../../../../backend/prisma/migrations-d1/0021_binary_synthetic_funding_provenance.sql", import.meta.url), 'utf8'));
+    db.exec(readFileSync(new URL("../../../../backend/prisma/migrations-d1/0023_retire_options_funding_origin.sql", import.meta.url), 'utf8'));
     db.exec(readFileSync(new URL("../../../../backend/src/jobs/local-durable-job.schema.sql", import.meta.url), 'utf8'));
     db.exec(readFileSync(new URL("../../../../backend/src/jobs/local-workflow.schema.sql", import.meta.url), 'utf8'));
 

@@ -87,8 +87,6 @@ type BinaryPosition = {
   acceptedTerms: ReturnType<typeof normalizeAcceptedTerms>;
   acceptedTermsState: 'AVAILABLE' | 'UNAVAILABLE' | 'OMITTED';
   side: 'CALL' | 'PUT' | 'UNKNOWN';
-  fundingProvenance: 'STANDARD' | 'SYNTHETIC' | 'MIXED';
-  syntheticStake: string | null;
   settlementEvidence: ReturnType<typeof readPositionSettlementEvidence>;
 };
 
@@ -146,8 +144,6 @@ const normalizePosition = (value: unknown): BinaryPosition | null => {
     symbol: String(row.symbol ?? row.pair ?? '—'),
     direction: ['SHORT', 'PUT', 'DOWN'].includes(rawSide) ? 'SHORT' : ['LONG', 'CALL', 'UP'].includes(rawSide) ? 'LONG' : 'UNKNOWN',
     side: ['SHORT', 'PUT', 'DOWN'].includes(rawSide) ? 'PUT' : ['LONG', 'CALL', 'UP'].includes(rawSide) ? 'CALL' : 'UNKNOWN',
-    fundingProvenance: row.fundingProvenance === 'SYNTHETIC' || row.fundingProvenance === 'MIXED' ? row.fundingProvenance : 'STANDARD',
-    syntheticStake: financialDecimal(row.syntheticStake),
     settlementEvidence: readPositionSettlementEvidence(row),
     amount: financialDecimal(row.amount ?? row.stake),
     entryPrice: financialDecimal(row.entryPrice),

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, GoneException, Injectable, Optional } from "@nestjs/common";
+import { BadRequestException, GoneException, Injectable, Optional } from "@nestjs/common";
 import { LedgerType } from "../prisma/d1-client";
 import { LedgerAuthorityService } from "../ledger/ledger-authority.service";
 import { D1PrismaService } from "../d1/d1-prisma.service";
@@ -104,16 +104,7 @@ export class WalletService {
       total: this.addDecimalStrings(available, locked),
       state: account.status,
     };
-    if (String(account.scope ?? "").toUpperCase() !== "BINARY") return summary;
-    const syntheticAvailable = account.syntheticAvailable;
-    const syntheticLocked = account.syntheticLocked;
-    return {
-      ...summary,
-      standardAvailable: this.subtractDecimalStrings(available, syntheticAvailable),
-      standardLocked: this.subtractDecimalStrings(locked, syntheticLocked),
-      syntheticAvailable,
-      syntheticLocked,
-    };
+    return summary;
   }
 
   async getSupportedCurrencies() {
@@ -345,22 +336,6 @@ export class WalletService {
 
   async rejectWithdrawal(requestId: string, _reason: string) {
     return this.legacyMutationDisabled();
-  }
-
-  private subtractDecimalStrings(left: string, right: string): string {
-    const [leftWhole, leftFraction = ""] = left.split(".");
-    const [rightWhole, rightFraction = ""] = right.split(".");
-    const scale = Math.max(leftFraction.length, rightFraction.length);
-    const leftInt = BigInt(`${leftWhole}${leftFraction.padEnd(scale, "0")}` || "0");
-    const rightInt = BigInt(`${rightWhole}${rightFraction.padEnd(scale, "0")}` || "0");
-    const difference = leftInt - rightInt;
-    if (difference < 0n)
-      throw new ConflictException("Synthetic Ledger balance exceeds its aggregate BINARY balance");
-    const digits = difference.toString().padStart(scale + 1, "0");
-    if (scale === 0) return digits;
-    return `${digits.slice(0, -scale)}.${digits.slice(-scale)}`
-      .replace(/\.0+$/, "")
-      .replace(/(\.[0-9]*?)0+$/, "$1");
   }
 
   private addDecimalStrings(left: string, right: string): string {

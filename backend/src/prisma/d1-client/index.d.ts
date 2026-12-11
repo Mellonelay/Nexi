@@ -67086,8 +67086,6 @@ export namespace Prisma {
     status: $Enums.LedgerAccountStatus | null
     available: string | null
     locked: string | null
-    syntheticAvailable: string | null
-    syntheticLocked: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -67100,8 +67098,6 @@ export namespace Prisma {
     status: $Enums.LedgerAccountStatus | null
     available: string | null
     locked: string | null
-    syntheticAvailable: string | null
-    syntheticLocked: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -67114,8 +67110,6 @@ export namespace Prisma {
     status: number
     available: number
     locked: number
-    syntheticAvailable: number
-    syntheticLocked: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -67130,8 +67124,6 @@ export namespace Prisma {
     status?: true
     available?: true
     locked?: true
-    syntheticAvailable?: true
-    syntheticLocked?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -67144,8 +67136,6 @@ export namespace Prisma {
     status?: true
     available?: true
     locked?: true
-    syntheticAvailable?: true
-    syntheticLocked?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -67158,8 +67148,6 @@ export namespace Prisma {
     status?: true
     available?: true
     locked?: true
-    syntheticAvailable?: true
-    syntheticLocked?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -67245,8 +67233,6 @@ export namespace Prisma {
     status: $Enums.LedgerAccountStatus
     available: string
     locked: string
-    syntheticAvailable: string
-    syntheticLocked: string
     createdAt: Date
     updatedAt: Date
     _count: LedgerAccountCountAggregateOutputType | null
@@ -67276,8 +67262,6 @@ export namespace Prisma {
     status?: boolean
     available?: boolean
     locked?: boolean
-    syntheticAvailable?: boolean
-    syntheticLocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -67294,8 +67278,6 @@ export namespace Prisma {
     status?: boolean
     available?: boolean
     locked?: boolean
-    syntheticAvailable?: boolean
-    syntheticLocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -67309,8 +67291,6 @@ export namespace Prisma {
     status?: boolean
     available?: boolean
     locked?: boolean
-    syntheticAvailable?: boolean
-    syntheticLocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -67324,13 +67304,11 @@ export namespace Prisma {
     status?: boolean
     available?: boolean
     locked?: boolean
-    syntheticAvailable?: boolean
-    syntheticLocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type LedgerAccountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "asset" | "scope" | "status" | "available" | "locked" | "syntheticAvailable" | "syntheticLocked" | "createdAt" | "updatedAt", ExtArgs["result"]["ledgerAccount"]>
+  export type LedgerAccountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "asset" | "scope" | "status" | "available" | "locked" | "createdAt" | "updatedAt", ExtArgs["result"]["ledgerAccount"]>
   export type LedgerAccountInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
     postings?: boolean | LedgerAccount$postingsArgs<ExtArgs>
@@ -67359,8 +67337,6 @@ export namespace Prisma {
       status: $Enums.LedgerAccountStatus
       available: string
       locked: string
-      syntheticAvailable: string
-      syntheticLocked: string
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["ledgerAccount"]>
@@ -67796,8 +67772,6 @@ export namespace Prisma {
     readonly status: FieldRef<"LedgerAccount", 'LedgerAccountStatus'>
     readonly available: FieldRef<"LedgerAccount", 'String'>
     readonly locked: FieldRef<"LedgerAccount", 'String'>
-    readonly syntheticAvailable: FieldRef<"LedgerAccount", 'String'>
-    readonly syntheticLocked: FieldRef<"LedgerAccount", 'String'>
     readonly createdAt: FieldRef<"LedgerAccount", 'DateTime'>
     readonly updatedAt: FieldRef<"LedgerAccount", 'DateTime'>
   }
@@ -113841,8 +113815,6 @@ export namespace Prisma {
     durationSeconds: number | null
     expiresAt: Date | null
     state: $Enums.Gate2BinaryState | null
-    fundingProvenance: string | null
-    syntheticStake: string | null
     researchDefault: string | null
     researchOverride: string | null
     researchControlVersion: number | null
@@ -113880,8 +113852,6 @@ export namespace Prisma {
     durationSeconds: number | null
     expiresAt: Date | null
     state: $Enums.Gate2BinaryState | null
-    fundingProvenance: string | null
-    syntheticStake: string | null
     researchDefault: string | null
     researchOverride: string | null
     researchControlVersion: number | null
@@ -113919,8 +113889,6 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: number
     state: number
-    fundingProvenance: number
-    syntheticStake: number
     researchDefault: number
     researchOverride: number
     researchControlVersion: number
@@ -113974,8 +113942,6 @@ export namespace Prisma {
     durationSeconds?: true
     expiresAt?: true
     state?: true
-    fundingProvenance?: true
-    syntheticStake?: true
     researchDefault?: true
     researchOverride?: true
     researchControlVersion?: true
@@ -114013,8 +113979,6 @@ export namespace Prisma {
     durationSeconds?: true
     expiresAt?: true
     state?: true
-    fundingProvenance?: true
-    syntheticStake?: true
     researchDefault?: true
     researchOverride?: true
     researchControlVersion?: true
@@ -114052,8 +114016,6 @@ export namespace Prisma {
     durationSeconds?: true
     expiresAt?: true
     state?: true
-    fundingProvenance?: true
-    syntheticStake?: true
     researchDefault?: true
     researchOverride?: true
     researchControlVersion?: true
@@ -114178,8 +114140,6 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date
     state: $Enums.Gate2BinaryState
-    fundingProvenance: string
-    syntheticStake: string
     researchDefault: string
     researchOverride: string | null
     researchControlVersion: number
@@ -114236,8 +114196,6 @@ export namespace Prisma {
     durationSeconds?: boolean
     expiresAt?: boolean
     state?: boolean
-    fundingProvenance?: boolean
-    syntheticStake?: boolean
     researchDefault?: boolean
     researchOverride?: boolean
     researchControlVersion?: boolean
@@ -114276,8 +114234,6 @@ export namespace Prisma {
     durationSeconds?: boolean
     expiresAt?: boolean
     state?: boolean
-    fundingProvenance?: boolean
-    syntheticStake?: boolean
     researchDefault?: boolean
     researchOverride?: boolean
     researchControlVersion?: boolean
@@ -114316,8 +114272,6 @@ export namespace Prisma {
     durationSeconds?: boolean
     expiresAt?: boolean
     state?: boolean
-    fundingProvenance?: boolean
-    syntheticStake?: boolean
     researchDefault?: boolean
     researchOverride?: boolean
     researchControlVersion?: boolean
@@ -114356,8 +114310,6 @@ export namespace Prisma {
     durationSeconds?: boolean
     expiresAt?: boolean
     state?: boolean
-    fundingProvenance?: boolean
-    syntheticStake?: boolean
     researchDefault?: boolean
     researchOverride?: boolean
     researchControlVersion?: boolean
@@ -114382,7 +114334,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type Gate2BinaryPositionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "pair" | "side" | "stake" | "entryPrice" | "expiryPrice" | "payoutAmount" | "realizedProfit" | "durationSeconds" | "expiresAt" | "state" | "fundingProvenance" | "syntheticStake" | "researchDefault" | "researchOverride" | "researchControlVersion" | "entryQuoteId" | "entryProvider" | "entrySource" | "entryObservedAt" | "entryReceivedAt" | "entrySequence" | "expiryQuoteId" | "expiryProvider" | "expirySource" | "expiryObservedAt" | "expiryReceivedAt" | "expirySequence" | "quoteFreshnessMs" | "configurationVersion" | "settlementReceiptId" | "idempotencyKey" | "correlationId" | "createdAt" | "updatedAt", ExtArgs["result"]["gate2BinaryPosition"]>
+  export type Gate2BinaryPositionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "pair" | "side" | "stake" | "entryPrice" | "expiryPrice" | "payoutAmount" | "realizedProfit" | "durationSeconds" | "expiresAt" | "state" | "researchDefault" | "researchOverride" | "researchControlVersion" | "entryQuoteId" | "entryProvider" | "entrySource" | "entryObservedAt" | "entryReceivedAt" | "entrySequence" | "expiryQuoteId" | "expiryProvider" | "expirySource" | "expiryObservedAt" | "expiryReceivedAt" | "expirySequence" | "quoteFreshnessMs" | "configurationVersion" | "settlementReceiptId" | "idempotencyKey" | "correlationId" | "createdAt" | "updatedAt", ExtArgs["result"]["gate2BinaryPosition"]>
   export type Gate2BinaryPositionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
   }
@@ -114411,8 +114363,6 @@ export namespace Prisma {
       durationSeconds: number
       expiresAt: Date
       state: $Enums.Gate2BinaryState
-      fundingProvenance: string
-      syntheticStake: string
       researchDefault: string
       researchOverride: string | null
       researchControlVersion: number
@@ -114871,8 +114821,6 @@ export namespace Prisma {
     readonly durationSeconds: FieldRef<"Gate2BinaryPosition", 'Int'>
     readonly expiresAt: FieldRef<"Gate2BinaryPosition", 'DateTime'>
     readonly state: FieldRef<"Gate2BinaryPosition", 'Gate2BinaryState'>
-    readonly fundingProvenance: FieldRef<"Gate2BinaryPosition", 'String'>
-    readonly syntheticStake: FieldRef<"Gate2BinaryPosition", 'String'>
     readonly researchDefault: FieldRef<"Gate2BinaryPosition", 'String'>
     readonly researchOverride: FieldRef<"Gate2BinaryPosition", 'String'>
     readonly researchControlVersion: FieldRef<"Gate2BinaryPosition", 'Int'>
@@ -118900,6 +118848,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteMinAggregateOutputType = {
+    accountScope: $Enums.LedgerAccountScope | null
     id: string | null
     userId: string | null
     fromAsset: string | null
@@ -118921,6 +118870,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteMaxAggregateOutputType = {
+    accountScope: $Enums.LedgerAccountScope | null
     id: string | null
     userId: string | null
     fromAsset: string | null
@@ -118942,6 +118892,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteCountAggregateOutputType = {
+    accountScope: number
     id: number
     userId: number
     fromAsset: number
@@ -118973,6 +118924,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteMinAggregateInputType = {
+    accountScope?: true
     id?: true
     userId?: true
     fromAsset?: true
@@ -118994,6 +118946,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteMaxAggregateInputType = {
+    accountScope?: true
     id?: true
     userId?: true
     fromAsset?: true
@@ -119015,6 +118968,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteCountAggregateInputType = {
+    accountScope?: true
     id?: true
     userId?: true
     fromAsset?: true
@@ -119123,6 +119077,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteGroupByOutputType = {
+    accountScope: $Enums.LedgerAccountScope
     id: string
     userId: string
     fromAsset: string
@@ -119163,6 +119118,7 @@ export namespace Prisma {
 
 
   export type Gate2ConversionQuoteSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    accountScope?: boolean
     id?: boolean
     userId?: boolean
     fromAsset?: boolean
@@ -119185,6 +119141,7 @@ export namespace Prisma {
   }, ExtArgs["result"]["gate2ConversionQuote"]>
 
   export type Gate2ConversionQuoteSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    accountScope?: boolean
     id?: boolean
     userId?: boolean
     fromAsset?: boolean
@@ -119207,6 +119164,7 @@ export namespace Prisma {
   }, ExtArgs["result"]["gate2ConversionQuote"]>
 
   export type Gate2ConversionQuoteSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    accountScope?: boolean
     id?: boolean
     userId?: boolean
     fromAsset?: boolean
@@ -119229,6 +119187,7 @@ export namespace Prisma {
   }, ExtArgs["result"]["gate2ConversionQuote"]>
 
   export type Gate2ConversionQuoteSelectScalar = {
+    accountScope?: boolean
     id?: boolean
     userId?: boolean
     fromAsset?: boolean
@@ -119249,7 +119208,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type Gate2ConversionQuoteOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "fromAsset" | "toAsset" | "inputAmount" | "rate" | "outputAmount" | "provider" | "source" | "evidenceId" | "configurationVersion" | "expiresAt" | "state" | "quoteKey" | "acceptanceKey" | "conversionRef" | "createdAt" | "updatedAt", ExtArgs["result"]["gate2ConversionQuote"]>
+  export type Gate2ConversionQuoteOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"accountScope" | "id" | "userId" | "fromAsset" | "toAsset" | "inputAmount" | "rate" | "outputAmount" | "provider" | "source" | "evidenceId" | "configurationVersion" | "expiresAt" | "state" | "quoteKey" | "acceptanceKey" | "conversionRef" | "createdAt" | "updatedAt", ExtArgs["result"]["gate2ConversionQuote"]>
   export type Gate2ConversionQuoteInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
   }
@@ -119266,6 +119225,7 @@ export namespace Prisma {
       user: Prisma.$UserPayload<ExtArgs>
     }
     scalars: $Extensions.GetPayloadResult<{
+      accountScope: $Enums.LedgerAccountScope
       id: string
       userId: string
       fromAsset: string
@@ -119708,6 +119668,7 @@ export namespace Prisma {
    * Fields of the Gate2ConversionQuote model
    */
   interface Gate2ConversionQuoteFieldRefs {
+    readonly accountScope: FieldRef<"Gate2ConversionQuote", 'LedgerAccountScope'>
     readonly id: FieldRef<"Gate2ConversionQuote", 'String'>
     readonly userId: FieldRef<"Gate2ConversionQuote", 'String'>
     readonly fromAsset: FieldRef<"Gate2ConversionQuote", 'String'>
@@ -126043,8 +126004,6 @@ export namespace Prisma {
     status: 'status',
     available: 'available',
     locked: 'locked',
-    syntheticAvailable: 'syntheticAvailable',
-    syntheticLocked: 'syntheticLocked',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -126711,8 +126670,6 @@ export namespace Prisma {
     durationSeconds: 'durationSeconds',
     expiresAt: 'expiresAt',
     state: 'state',
-    fundingProvenance: 'fundingProvenance',
-    syntheticStake: 'syntheticStake',
     researchDefault: 'researchDefault',
     researchOverride: 'researchOverride',
     researchControlVersion: 'researchControlVersion',
@@ -126800,6 +126757,7 @@ export namespace Prisma {
 
 
   export const Gate2ConversionQuoteScalarFieldEnum: {
+    accountScope: 'accountScope',
     id: 'id',
     userId: 'userId',
     fromAsset: 'fromAsset',
@@ -131518,8 +131476,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFilter<"LedgerAccount"> | $Enums.LedgerAccountStatus
     available?: StringFilter<"LedgerAccount"> | string
     locked?: StringFilter<"LedgerAccount"> | string
-    syntheticAvailable?: StringFilter<"LedgerAccount"> | string
-    syntheticLocked?: StringFilter<"LedgerAccount"> | string
     createdAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     updatedAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -131535,8 +131491,6 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
-    syntheticAvailable?: SortOrder
-    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     user?: UserOrderByWithRelationInput
@@ -131556,8 +131510,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFilter<"LedgerAccount"> | $Enums.LedgerAccountStatus
     available?: StringFilter<"LedgerAccount"> | string
     locked?: StringFilter<"LedgerAccount"> | string
-    syntheticAvailable?: StringFilter<"LedgerAccount"> | string
-    syntheticLocked?: StringFilter<"LedgerAccount"> | string
     createdAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     updatedAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -131573,8 +131525,6 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
-    syntheticAvailable?: SortOrder
-    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: LedgerAccountCountOrderByAggregateInput
@@ -131593,8 +131543,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusWithAggregatesFilter<"LedgerAccount"> | $Enums.LedgerAccountStatus
     available?: StringWithAggregatesFilter<"LedgerAccount"> | string
     locked?: StringWithAggregatesFilter<"LedgerAccount"> | string
-    syntheticAvailable?: StringWithAggregatesFilter<"LedgerAccount"> | string
-    syntheticLocked?: StringWithAggregatesFilter<"LedgerAccount"> | string
     createdAt?: DateTimeWithAggregatesFilter<"LedgerAccount"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"LedgerAccount"> | Date | string
   }
@@ -134925,8 +134873,6 @@ export namespace Prisma {
     durationSeconds?: IntFilter<"Gate2BinaryPosition"> | number
     expiresAt?: DateTimeFilter<"Gate2BinaryPosition"> | Date | string
     state?: EnumGate2BinaryStateFilter<"Gate2BinaryPosition"> | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFilter<"Gate2BinaryPosition"> | string
-    syntheticStake?: StringFilter<"Gate2BinaryPosition"> | string
     researchDefault?: StringFilter<"Gate2BinaryPosition"> | string
     researchOverride?: StringNullableFilter<"Gate2BinaryPosition"> | string | null
     researchControlVersion?: IntFilter<"Gate2BinaryPosition"> | number
@@ -134965,8 +134911,6 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
-    fundingProvenance?: SortOrder
-    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrderInput | SortOrder
     researchControlVersion?: SortOrder
@@ -135010,8 +134954,6 @@ export namespace Prisma {
     durationSeconds?: IntFilter<"Gate2BinaryPosition"> | number
     expiresAt?: DateTimeFilter<"Gate2BinaryPosition"> | Date | string
     state?: EnumGate2BinaryStateFilter<"Gate2BinaryPosition"> | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFilter<"Gate2BinaryPosition"> | string
-    syntheticStake?: StringFilter<"Gate2BinaryPosition"> | string
     researchDefault?: StringFilter<"Gate2BinaryPosition"> | string
     researchOverride?: StringNullableFilter<"Gate2BinaryPosition"> | string | null
     researchControlVersion?: IntFilter<"Gate2BinaryPosition"> | number
@@ -135049,8 +134991,6 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
-    fundingProvenance?: SortOrder
-    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrderInput | SortOrder
     researchControlVersion?: SortOrder
@@ -135096,8 +135036,6 @@ export namespace Prisma {
     durationSeconds?: IntWithAggregatesFilter<"Gate2BinaryPosition"> | number
     expiresAt?: DateTimeWithAggregatesFilter<"Gate2BinaryPosition"> | Date | string
     state?: EnumGate2BinaryStateWithAggregatesFilter<"Gate2BinaryPosition"> | $Enums.Gate2BinaryState
-    fundingProvenance?: StringWithAggregatesFilter<"Gate2BinaryPosition"> | string
-    syntheticStake?: StringWithAggregatesFilter<"Gate2BinaryPosition"> | string
     researchDefault?: StringWithAggregatesFilter<"Gate2BinaryPosition"> | string
     researchOverride?: StringNullableWithAggregatesFilter<"Gate2BinaryPosition"> | string | null
     researchControlVersion?: IntWithAggregatesFilter<"Gate2BinaryPosition"> | number
@@ -135427,6 +135365,7 @@ export namespace Prisma {
     AND?: Gate2ConversionQuoteWhereInput | Gate2ConversionQuoteWhereInput[]
     OR?: Gate2ConversionQuoteWhereInput[]
     NOT?: Gate2ConversionQuoteWhereInput | Gate2ConversionQuoteWhereInput[]
+    accountScope?: EnumLedgerAccountScopeFilter<"Gate2ConversionQuote"> | $Enums.LedgerAccountScope
     id?: StringFilter<"Gate2ConversionQuote"> | string
     userId?: StringFilter<"Gate2ConversionQuote"> | string
     fromAsset?: StringFilter<"Gate2ConversionQuote"> | string
@@ -135449,6 +135388,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteOrderByWithRelationInput = {
+    accountScope?: SortOrder
     id?: SortOrder
     userId?: SortOrder
     fromAsset?: SortOrder
@@ -135477,6 +135417,7 @@ export namespace Prisma {
     AND?: Gate2ConversionQuoteWhereInput | Gate2ConversionQuoteWhereInput[]
     OR?: Gate2ConversionQuoteWhereInput[]
     NOT?: Gate2ConversionQuoteWhereInput | Gate2ConversionQuoteWhereInput[]
+    accountScope?: EnumLedgerAccountScopeFilter<"Gate2ConversionQuote"> | $Enums.LedgerAccountScope
     userId?: StringFilter<"Gate2ConversionQuote"> | string
     fromAsset?: StringFilter<"Gate2ConversionQuote"> | string
     toAsset?: StringFilter<"Gate2ConversionQuote"> | string
@@ -135496,6 +135437,7 @@ export namespace Prisma {
   }, "id" | "quoteKey" | "acceptanceKey">
 
   export type Gate2ConversionQuoteOrderByWithAggregationInput = {
+    accountScope?: SortOrder
     id?: SortOrder
     userId?: SortOrder
     fromAsset?: SortOrder
@@ -135525,6 +135467,7 @@ export namespace Prisma {
     AND?: Gate2ConversionQuoteScalarWhereWithAggregatesInput | Gate2ConversionQuoteScalarWhereWithAggregatesInput[]
     OR?: Gate2ConversionQuoteScalarWhereWithAggregatesInput[]
     NOT?: Gate2ConversionQuoteScalarWhereWithAggregatesInput | Gate2ConversionQuoteScalarWhereWithAggregatesInput[]
+    accountScope?: EnumLedgerAccountScopeWithAggregatesFilter<"Gate2ConversionQuote"> | $Enums.LedgerAccountScope
     id?: StringWithAggregatesFilter<"Gate2ConversionQuote"> | string
     userId?: StringWithAggregatesFilter<"Gate2ConversionQuote"> | string
     fromAsset?: StringWithAggregatesFilter<"Gate2ConversionQuote"> | string
@@ -140733,8 +140676,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutLedgerAccountsInput
@@ -140750,8 +140691,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     postings?: LedgerPostingUncheckedCreateNestedManyWithoutAccountInput
@@ -140765,8 +140704,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutLedgerAccountsNestedInput
@@ -140782,8 +140719,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     postings?: LedgerPostingUncheckedUpdateManyWithoutAccountNestedInput
@@ -140798,8 +140733,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -140811,8 +140744,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -140825,8 +140756,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -144578,8 +144507,6 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
-    fundingProvenance?: string
-    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -144618,8 +144545,6 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
-    fundingProvenance?: string
-    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -144656,8 +144581,6 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFieldUpdateOperationsInput | string
-    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -144696,8 +144619,6 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFieldUpdateOperationsInput | string
-    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -144735,8 +144656,6 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
-    fundingProvenance?: string
-    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -144773,8 +144692,6 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFieldUpdateOperationsInput | string
-    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -144812,8 +144729,6 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFieldUpdateOperationsInput | string
-    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -145185,6 +145100,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteCreateInput = {
+    accountScope?: $Enums.LedgerAccountScope
     id?: string
     fromAsset: string
     toAsset: string
@@ -145206,6 +145122,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteUncheckedCreateInput = {
+    accountScope?: $Enums.LedgerAccountScope
     id?: string
     userId: string
     fromAsset: string
@@ -145227,6 +145144,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteUpdateInput = {
+    accountScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     id?: StringFieldUpdateOperationsInput | string
     fromAsset?: StringFieldUpdateOperationsInput | string
     toAsset?: StringFieldUpdateOperationsInput | string
@@ -145248,6 +145166,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteUncheckedUpdateInput = {
+    accountScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     fromAsset?: StringFieldUpdateOperationsInput | string
@@ -145269,6 +145188,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteCreateManyInput = {
+    accountScope?: $Enums.LedgerAccountScope
     id?: string
     userId: string
     fromAsset: string
@@ -145290,6 +145210,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteUpdateManyMutationInput = {
+    accountScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     id?: StringFieldUpdateOperationsInput | string
     fromAsset?: StringFieldUpdateOperationsInput | string
     toAsset?: StringFieldUpdateOperationsInput | string
@@ -145310,6 +145231,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteUncheckedUpdateManyInput = {
+    accountScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     fromAsset?: StringFieldUpdateOperationsInput | string
@@ -149076,8 +148998,6 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
-    syntheticAvailable?: SortOrder
-    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -149090,8 +149010,6 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
-    syntheticAvailable?: SortOrder
-    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -149104,8 +149022,6 @@ export namespace Prisma {
     status?: SortOrder
     available?: SortOrder
     locked?: SortOrder
-    syntheticAvailable?: SortOrder
-    syntheticLocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -151227,8 +151143,6 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
-    fundingProvenance?: SortOrder
-    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrder
     researchControlVersion?: SortOrder
@@ -151273,8 +151187,6 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
-    fundingProvenance?: SortOrder
-    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrder
     researchControlVersion?: SortOrder
@@ -151312,8 +151224,6 @@ export namespace Prisma {
     durationSeconds?: SortOrder
     expiresAt?: SortOrder
     state?: SortOrder
-    fundingProvenance?: SortOrder
-    syntheticStake?: SortOrder
     researchDefault?: SortOrder
     researchOverride?: SortOrder
     researchControlVersion?: SortOrder
@@ -151563,6 +151473,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteCountOrderByAggregateInput = {
+    accountScope?: SortOrder
     id?: SortOrder
     userId?: SortOrder
     fromAsset?: SortOrder
@@ -151588,6 +151499,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteMaxOrderByAggregateInput = {
+    accountScope?: SortOrder
     id?: SortOrder
     userId?: SortOrder
     fromAsset?: SortOrder
@@ -151609,6 +151521,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteMinOrderByAggregateInput = {
+    accountScope?: SortOrder
     id?: SortOrder
     userId?: SortOrder
     fromAsset?: SortOrder
@@ -157986,8 +157899,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     postings?: LedgerPostingCreateNestedManyWithoutAccountInput
@@ -158001,8 +157912,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     postings?: LedgerPostingUncheckedCreateNestedManyWithoutAccountInput
@@ -158132,8 +158041,6 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
-    fundingProvenance?: string
-    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -158170,8 +158077,6 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
-    fundingProvenance?: string
-    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -158398,6 +158303,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteCreateWithoutUserInput = {
+    accountScope?: $Enums.LedgerAccountScope
     id?: string
     fromAsset: string
     toAsset: string
@@ -158418,6 +158324,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteUncheckedCreateWithoutUserInput = {
+    accountScope?: $Enums.LedgerAccountScope
     id?: string
     fromAsset: string
     toAsset: string
@@ -159367,8 +159274,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFilter<"LedgerAccount"> | $Enums.LedgerAccountStatus
     available?: StringFilter<"LedgerAccount"> | string
     locked?: StringFilter<"LedgerAccount"> | string
-    syntheticAvailable?: StringFilter<"LedgerAccount"> | string
-    syntheticLocked?: StringFilter<"LedgerAccount"> | string
     createdAt?: DateTimeFilter<"LedgerAccount"> | Date | string
     updatedAt?: DateTimeFilter<"LedgerAccount"> | Date | string
   }
@@ -159485,8 +159390,6 @@ export namespace Prisma {
     durationSeconds?: IntFilter<"Gate2BinaryPosition"> | number
     expiresAt?: DateTimeFilter<"Gate2BinaryPosition"> | Date | string
     state?: EnumGate2BinaryStateFilter<"Gate2BinaryPosition"> | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFilter<"Gate2BinaryPosition"> | string
-    syntheticStake?: StringFilter<"Gate2BinaryPosition"> | string
     researchDefault?: StringFilter<"Gate2BinaryPosition"> | string
     researchOverride?: StringNullableFilter<"Gate2BinaryPosition"> | string | null
     researchControlVersion?: IntFilter<"Gate2BinaryPosition"> | number
@@ -159664,6 +159567,7 @@ export namespace Prisma {
     AND?: Gate2ConversionQuoteScalarWhereInput | Gate2ConversionQuoteScalarWhereInput[]
     OR?: Gate2ConversionQuoteScalarWhereInput[]
     NOT?: Gate2ConversionQuoteScalarWhereInput | Gate2ConversionQuoteScalarWhereInput[]
+    accountScope?: EnumLedgerAccountScopeFilter<"Gate2ConversionQuote"> | $Enums.LedgerAccountScope
     id?: StringFilter<"Gate2ConversionQuote"> | string
     userId?: StringFilter<"Gate2ConversionQuote"> | string
     fromAsset?: StringFilter<"Gate2ConversionQuote"> | string
@@ -168682,8 +168586,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutLedgerAccountsInput
@@ -168698,8 +168600,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     auditEvents?: LedgerAuditEventUncheckedCreateNestedManyWithoutAccountInput
@@ -168836,8 +168736,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutLedgerAccountsNestedInput
@@ -168852,8 +168750,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     auditEvents?: LedgerAuditEventUncheckedUpdateManyWithoutAccountNestedInput
@@ -168979,8 +168875,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutLedgerAccountsInput
@@ -168995,8 +168889,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
     postings?: LedgerPostingUncheckedCreateNestedManyWithoutAccountInput
@@ -169070,8 +168962,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutLedgerAccountsNestedInput
@@ -169086,8 +168976,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     postings?: LedgerPostingUncheckedUpdateManyWithoutAccountNestedInput
@@ -175359,8 +175247,6 @@ export namespace Prisma {
     status?: $Enums.LedgerAccountStatus
     available?: string
     locked?: string
-    syntheticAvailable?: string
-    syntheticLocked?: string
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -175417,8 +175303,6 @@ export namespace Prisma {
     durationSeconds: number
     expiresAt: Date | string
     state?: $Enums.Gate2BinaryState
-    fundingProvenance?: string
-    syntheticStake?: string
     researchDefault?: string
     researchOverride?: string | null
     researchControlVersion?: number
@@ -175522,6 +175406,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteCreateManyUserInput = {
+    accountScope?: $Enums.LedgerAccountScope
     id?: string
     fromAsset: string
     toAsset: string
@@ -176120,8 +176005,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     postings?: LedgerPostingUpdateManyWithoutAccountNestedInput
@@ -176135,8 +176018,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     postings?: LedgerPostingUncheckedUpdateManyWithoutAccountNestedInput
@@ -176150,8 +176031,6 @@ export namespace Prisma {
     status?: EnumLedgerAccountStatusFieldUpdateOperationsInput | $Enums.LedgerAccountStatus
     available?: StringFieldUpdateOperationsInput | string
     locked?: StringFieldUpdateOperationsInput | string
-    syntheticAvailable?: StringFieldUpdateOperationsInput | string
-    syntheticLocked?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -176292,8 +176171,6 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFieldUpdateOperationsInput | string
-    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -176330,8 +176207,6 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFieldUpdateOperationsInput | string
-    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -176368,8 +176243,6 @@ export namespace Prisma {
     durationSeconds?: IntFieldUpdateOperationsInput | number
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     state?: EnumGate2BinaryStateFieldUpdateOperationsInput | $Enums.Gate2BinaryState
-    fundingProvenance?: StringFieldUpdateOperationsInput | string
-    syntheticStake?: StringFieldUpdateOperationsInput | string
     researchDefault?: StringFieldUpdateOperationsInput | string
     researchOverride?: NullableStringFieldUpdateOperationsInput | string | null
     researchControlVersion?: IntFieldUpdateOperationsInput | number
@@ -176629,6 +176502,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteUpdateWithoutUserInput = {
+    accountScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     id?: StringFieldUpdateOperationsInput | string
     fromAsset?: StringFieldUpdateOperationsInput | string
     toAsset?: StringFieldUpdateOperationsInput | string
@@ -176649,6 +176523,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteUncheckedUpdateWithoutUserInput = {
+    accountScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     id?: StringFieldUpdateOperationsInput | string
     fromAsset?: StringFieldUpdateOperationsInput | string
     toAsset?: StringFieldUpdateOperationsInput | string
@@ -176669,6 +176544,7 @@ export namespace Prisma {
   }
 
   export type Gate2ConversionQuoteUncheckedUpdateManyWithoutUserInput = {
+    accountScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     id?: StringFieldUpdateOperationsInput | string
     fromAsset?: StringFieldUpdateOperationsInput | string
     toAsset?: StringFieldUpdateOperationsInput | string

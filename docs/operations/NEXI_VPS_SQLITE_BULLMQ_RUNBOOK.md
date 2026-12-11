@@ -29,6 +29,8 @@ Source-only 1 Dec checkpoint: public root PEM was obtained from the published go
 
 ## Migration and release gate
 Source migrator: \`backend/scripts/nexi_sqlite_release_migrate.py\`. Default read-only dry-run; applying schema changes requires explicit scope, quiescence, schema/journal checks and normally a verified consistent recovery copy. A one-time owner waiver is not standing approval. Skip journaled migrations rather than replaying prior backfills. See the [0022 staging receipt](../../tasks/evidence/NEXI_STAGING_RELEASE_20261204.md) for the exact outcome. No migration is authorized by this runbook.
+
+Migration 0023 is the source-qualified forward-only retirement of the obsolete Options funding-origin columns. The ordered migrator now covers 0016–0023, skips already journaled 0021 after retirement, and refuses any nondefault legacy marker or reappearing retired column. Apply only with the corresponding source/runtime cutover under the existing release gate; never independently drop columns while an older runtime still consumes them.
 Authorized build/release must separately verify source/remote synchronization, actual artifacts under three canonical outputs, process and Sentry release identity, negative authorization/idempotency and product acceptance. No source-only or Postman GET pass proves a deployed economic lifecycle. The November 17 running release is not evidence that November 18 market source was deployed.
 
 Official docs: https://www.sqlite.org/wal.html ; https://www.sqlite.org/backup.html ; https://docs.bullmq.io/guide/going-to-production ; https://docs.bullmq.io/patterns/idempotent-jobs .

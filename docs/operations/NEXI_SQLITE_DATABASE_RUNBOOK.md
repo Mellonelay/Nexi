@@ -140,6 +140,10 @@ Maintenance completion requires (a) actual committed expired rows removed, (b) p
 - [Architecture](https://www.sqlite.org/arch.html), [VDBE opcodes](https://www.sqlite.org/opcode.html), [VFS](https://www.sqlite.org/vfs.html), [virtual tables](https://www.sqlite.org/vtab.html), [file format](https://www.sqlite.org/fileformat2.html), [compile options](https://www.sqlite.org/compile.html), [memory allocation](https://www.sqlite.org/malloc.html), [version changes](https://www.sqlite.org/changes.html).
 - Some links in this reference index were surveyed via SQLite's official documentation index rather than fully read page-by-page. Consult the exact official page before applying its less-frequently-used feature.
 
+## Options legacy-field retirement (0023)
+
+The guarded release migrator owns the ordered 0023 schema transition. It removes four default-only legacy columns, preserves existing balance and position rows and historical journals, and refuses nondefault values or journal/schema conflicts. Isolated physical-removal, integrity, refusal and repeated-apply tests passed. Do not edit the old applied 0021 migration, reintroduce retired fields, or apply 0023 ahead of the coordinated runtime cutover. Source qualification is not live migration authorization.
+
 ## Historic evidence boundary
 
 This maintained maintenance procedure preserves its original operational safeguards (sections 1–12). The former 2026-11-15/16 3.54.1 CLI encyclopedia, large table/page allocation snapshots, offline compaction chronology and older activation claims are recoverable with \`git show ed2496efaa63:docs/operations/NEXI_SQLITE_DATABASE_RUNBOOK.md\`. The last reported file size was 4,352,483,328 bytes; a full post-cleanup database integrity run was not completed. Treat every number as dated and re-check the running database before a new maintenance action. Financial records and the old owner waiver of a *new backup* for expired raw quote maintenance are not general deletion authorization.

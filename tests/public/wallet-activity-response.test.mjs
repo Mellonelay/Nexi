@@ -49,7 +49,7 @@ test('correlation-backed activity without a direct posting ID remains valid', ()
   assert.equal(result[0].ledgerId, 'correlation-2');
 });
 
-test('Binary settlement Activity preserves explicit synthetic and simulation provenance', () => {
+test('Binary settlement Activity preserves simulation disclosure from historical records', () => {
   const result = readActivities({ activities: [{
     id: 'binary-settlement-1',
     type: 'BINARY_SETTLEMENT',
@@ -63,8 +63,8 @@ test('Binary settlement Activity preserves explicit synthetic and simulation pro
       simulationMode: 'forced_win',
     }),
   }] });
-  assert.equal(result[0].fundingProvenance, 'SYNTHETIC');
-  assert.equal(result[0].syntheticStake, '1');
+  assert.equal(Object.hasOwn(result[0], 'fundingProvenance'), false);
+  assert.equal(Object.hasOwn(result[0], 'syntheticStake'), false);
   assert.equal(result[0].simulatedOutcome, true);
   assert.equal(result[0].simulationMode, 'forced_win');
 });
@@ -77,7 +77,7 @@ test('malformed metadata is ignored while recorded research outcomes do not depe
   assert.equal(rows[0].simulatedOutcome, undefined);
   assert.equal(rows[1].simulatedOutcome, true);
   assert.equal(rows[1].simulationMode, 'forced_win');
-  assert.equal(rows[1].fundingProvenance, 'STANDARD');
+  assert.equal(Object.hasOwn(rows[1], 'fundingProvenance'), false);
 });
 
 test('conversion Activity retains durable Funding or Spot scope and ignores invalid labels', () => {

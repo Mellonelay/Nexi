@@ -1,31 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { standardBinaryBalance } from "../../frontend/app/dashboard/wallet/balance-partitions.mjs";
+import { sumVerifiedWalletBalances } from "../../frontend/app/lib/verified-wallet-balance.ts";
 
-test('ordinary portfolio projection excludes synthetic Binary available and locked funds exactly', () => {
-  assert.deepEqual(
-    standardBinaryBalance({
-      available: '12.000000000000000001',
-      locked: '4.25',
-      syntheticAvailable: '2.000000000000000001',
-      syntheticLocked: '1.25',
-    }),
-    { available: '10', locked: '3' },
-  );
+test('unified portfolio totals preserve exact decimal values', () => {
+  assert.equal(sumVerifiedWalletBalances(['12.000000000000000001','4.25']), '16.250000000000000001');
 });
-
-test('unpartitioned legacy Binary balances are not treated as ordinary portfolio value', () => {
-  assert.equal(standardBinaryBalance({ available: '12', locked: '0' }), null);
+test('missing account projections do not become confirmed zero', () => {
+  assert.equal(sumVerifiedWalletBalances(['12', undefined]), null);
+  assert.equal(sumVerifiedWalletBalances([]), null);
 });
-
-test('inconsistent synthetic partition fails closed', () => {
-  assert.throws(
-    () => standardBinaryBalance({
-      available: '2',
-      locked: '0',
-      syntheticAvailable: '3',
-      syntheticLocked: '0',
-    }),
-    /exceeds its aggregate balance/,
-  );
+test('explicit zeros remain exact while invalid negative values fail closed', () => {
+  assert.equal(sumVerifiedWalletBalances(['0','0.00']), '0');
+  assert.equal(sumVerifiedWalletBalances(['2','-3']), null);
 });

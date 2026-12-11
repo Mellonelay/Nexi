@@ -98,10 +98,6 @@ export class WalletController {
                   properties: {
                     available: { type: "string" },
                     locked: { type: "string" },
-                    standardAvailable: { type: "string", description: "Available standard funds. For BINARY scope only; exact decimal string." },
-                    standardLocked: { type: "string", description: "Locked standard funds. For BINARY scope only; exact decimal string." },
-                    syntheticAvailable: { type: "string", description: "Available synthetic research funds. For BINARY scope only; exact decimal string." },
-                    syntheticLocked: { type: "string", description: "Locked synthetic research funds. For BINARY scope only; exact decimal string." },
                     total: { type: "string" },
                     state: { type: "string" },
                     accountExists: { type: "boolean" },

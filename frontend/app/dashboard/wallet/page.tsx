@@ -37,10 +37,10 @@ const walletRecoveryDefinitions: Array<{ intentKind: string; action: Action }> =
   { intentKind: 'conversion', action: 'Convert' },
 ];
 type Category = 'All' | AssetCategory;
-type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; syntheticAvailable?: string | null; syntheticLocked?: string | null; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
+type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
 type ActivityPosting = { id: string; asset: string; kind: string; amount: string; availableDelta: string; lockedDelta: string; scope: string; referenceType: string; referenceId: string; idempotencyKey: string; correlationId: string; createdAt: unknown };
 type ActivityTransferScopes = { sourceScope?: string; destinationScope?: string; sourceAccountId?: string; destinationAccountId?: string };
-type Activity = { id: string; ledgerId?: string; type: unknown; status: unknown; referenceType?: string; referenceId?: string; ledgerCorrelationId?: string; asset: unknown; amount: unknown; createdAt: unknown; relatedLedgerPostings?: ActivityPosting[]; transferScopes?: ActivityTransferScopes; fundingProvenance?: 'STANDARD' | 'MIXED' | 'SYNTHETIC'; syntheticStake?: string; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string; accountScope?: 'MAIN' | 'SPOT' } };
+type Activity = { id: string; ledgerId?: string; type: unknown; status: unknown; referenceType?: string; referenceId?: string; ledgerCorrelationId?: string; asset: unknown; amount: unknown; createdAt: unknown; relatedLedgerPostings?: ActivityPosting[]; transferScopes?: ActivityTransferScopes; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string; accountScope?: 'MAIN' | 'SPOT' } };
 type WalletActivityPage = { activities: Activity[]; hasMore: boolean; nextCursor: string | null };
 
 const tabs: Tab[] = ['Overview', 'Funding', 'Spot', 'Margin', 'Binary', 'Finance'];
@@ -94,11 +94,6 @@ function WalletQuantity({ value, unit, assetSymbol, fieldLabel, concealed = fals
   );
 }
 
-function optionalSubset(balances: Record<string, unknown>[], field: 'syntheticAvailable' | 'syntheticLocked'): string | null {
-  if (!balances.length || balances.some((balance) => typeof balance[field] !== 'string' || !/^[0-9]+(?:\.[0-9]+)?$/.test(balance[field] as string))) return null;
-  return sumVerifiedWalletBalances(balances.map((balance) => balance[field]));
-}
-
 function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
   const root = record(payload);
   const source = Array.isArray(root.assets) ? root.assets : [];
@@ -121,13 +116,11 @@ function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
     const available = balances.length ? sumVerifiedWalletBalances(availableValues) : null;
     const locked = balances.length ? sumVerifiedWalletBalances(lockedValues) : null;
     const total = balances.length ? sumVerifiedWalletBalances([...availableValues, ...lockedValues]) : null;
-    const syntheticAvailable = targetScope === 'BINARY' ? optionalSubset(balances, 'syntheticAvailable') : null;
-    const syntheticLocked = targetScope === 'BINARY' ? optionalSubset(balances, 'syntheticLocked') : null;
     return [{
       name: symbol,
       displayName: String(asset.name ?? symbol),
       iconUrl: typeof asset.logo === 'string' ? asset.logo : null,
-      available, locked, total, syntheticAvailable, syntheticLocked, accountExists: balances.length > 0, category: assetMeta(symbol)?.category ?? (symbol === 'USDT' ? 'Crypto' : undefined),
+      available, locked, total, accountExists: balances.length > 0, category: assetMeta(symbol)?.category ?? (symbol === 'USDT' ? 'Crypto' : undefined),
     }];
   });
 }
@@ -289,10 +282,6 @@ function readActivities(payload: unknown): Activity[] {
     const transferScopes: ActivityTransferScopes = { sourceScope: scopeValue(details.sourceScope), destinationScope: scopeValue(details.destinationScope), sourceAccountId: isActivityIdentifier(details.sourceAccountId) ? details.sourceAccountId : undefined, destinationAccountId: isActivityIdentifier(details.destinationAccountId) ? details.destinationAccountId : undefined };
     const relatedLedgerPostings = Array.isArray(item.relatedLedgerPostings) ? item.relatedLedgerPostings.flatMap((rawPosting) => { const posting = record(rawPosting); if (!isActivityIdentifier(posting.id)) return []; return [{ id: posting.id, asset: String(posting.asset ?? ''), kind: String(posting.kind ?? ''), amount: String(posting.amount ?? ''), availableDelta: String(posting.availableDelta ?? ''), lockedDelta: String(posting.lockedDelta ?? ''), scope: String(posting.scope ?? ''), referenceType: String(posting.referenceType ?? ''), referenceId: String(posting.referenceId ?? ''), idempotencyKey: String(posting.idempotencyKey ?? ''), correlationId: String(posting.correlationId ?? ''), createdAt: posting.createdAt }]; }) : [];
     const isBinarySettlement = item.type === 'BINARY_SETTLEMENT' || item.type === 'BINARY_PAYOUT';
-    const fundingProvenance = isBinarySettlement
-      && ['STANDARD', 'MIXED', 'SYNTHETIC'].includes(String(details.fundingProvenance))
-      ? details.fundingProvenance as Activity['fundingProvenance']
-      : undefined;
     const simulatedOutcome = isBinarySettlement && details.simulatedOutcome === true;
     const simulationMode = simulatedOutcome && typeof details.simulationMode === 'string'
       && ['normal', 'forced_win', 'forced_loss'].includes(details.simulationMode)
@@ -300,7 +289,6 @@ function readActivities(payload: unknown): Activity[] {
       : undefined;
     return [{
       id, ...(ledgerId ? { ledgerId } : {}), type: item.type, status: item.status, referenceType: isActivityIdentifier(item.referenceType) ? item.referenceType : undefined, referenceId: isActivityIdentifier(item.referenceId) ? item.referenceId : undefined, ledgerCorrelationId: isActivityIdentifier(item.ledgerCorrelationId) ? item.ledgerCorrelationId : undefined, asset: item.asset, amount: item.amount, createdAt: item.createdAt,
-      ...(fundingProvenance ? { fundingProvenance, syntheticStake: typeof details.syntheticStake === 'string' ? details.syntheticStake : undefined } : {}),
       ...(simulatedOutcome ? { simulatedOutcome: true, ...(simulationMode ? { simulationMode } : {}) } : {}),
       ...(conversion ? { conversion } : {}),
       ...(transferScopes.sourceScope || transferScopes.destinationScope ? { transferScopes } : {}),

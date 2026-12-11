@@ -3739,7 +3739,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Current Binary positions with funding provenance.",
+            "description": "Current Binary positions with accepted terms and outcome provenance.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3768,7 +3768,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Historical Binary positions with accepted terms, settlement values, and funding provenance.",
+            "description": "Historical Binary positions with accepted terms, settlement values, and outcome provenance.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3977,22 +3977,6 @@
                                 },
                                 "locked": {
                                   "type": "string"
-                                },
-                                "standardAvailable": {
-                                  "type": "string",
-                                  "description": "Available standard funds. For BINARY scope only; exact decimal string."
-                                },
-                                "standardLocked": {
-                                  "type": "string",
-                                  "description": "Locked standard funds. For BINARY scope only; exact decimal string."
-                                },
-                                "syntheticAvailable": {
-                                  "type": "string",
-                                  "description": "Available synthetic research funds. For BINARY scope only; exact decimal string."
-                                },
-                                "syntheticLocked": {
-                                  "type": "string",
-                                  "description": "Locked synthetic research funds. For BINARY scope only; exact decimal string."
                                 },
                                 "total": {
                                   "type": "string"
@@ -9058,7 +9042,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Binary positions with funding provenance and synthetic stake readback.",
+            "description": "Binary positions with accepted terms and outcome provenance.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15153,18 +15137,6 @@
           "stake": {
             "type": "string"
           },
-          "syntheticStake": {
-            "type": "string"
-          },
-          "fundingProvenance": {
-            "type": "string",
-            "enum": [
-              "STANDARD",
-              "SYNTHETIC",
-              "MIXED"
-            ],
-            "description": "Authoritative source classification for the position funding."
-          },
           "configurationVersion": {
             "type": "integer",
             "minimum": 1
@@ -15321,8 +15293,6 @@
           "pair",
           "side",
           "stake",
-          "syntheticStake",
-          "fundingProvenance",
           "configurationVersion",
           "durationSeconds",
           "state",

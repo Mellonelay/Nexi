@@ -1679,11 +1679,6 @@ export class NexiAdminApiProvider implements AdminDataProvider {
               ? row.researchOverride
               : null,
           researchControlVersion: Number(row.researchControlVersion ?? 0),
-          fundingProvenance:
-            row.fundingProvenance === "SYNTHETIC" || row.fundingProvenance === "MIXED"
-              ? row.fundingProvenance
-              : "STANDARD",
-          syntheticStake: typeof row.syntheticStake === "string" ? row.syntheticStake : undefined,
         } as BinaryPosition;
       }),
     );

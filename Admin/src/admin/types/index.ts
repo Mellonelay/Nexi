@@ -427,8 +427,6 @@ export interface BinaryPosition {
   researchDefault?: "NORMAL" | "WIN" | "LOSS";
   researchOverride?: "NORMAL" | "WIN" | "LOSS" | null;
   researchControlVersion?: number;
-  fundingProvenance: "STANDARD" | "SYNTHETIC" | "MIXED";
-  syntheticStake?: string;
 }
 
 export function mapBinaryPositionStatus(state: string): BinaryPosition["status"] {

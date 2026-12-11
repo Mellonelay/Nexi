@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Dry-run-first ordered SQLite release migration for NEXI migrations 0016-0022.
+"""Dry-run-first ordered SQLite release migration for NEXI migrations 0016-0023.
 
-Uses the existing guarded 0016/0017 migrators, then applies additive 0018-0022
-DDL and reconciles d1_migrations. Any interrupted sequence is safe to rerun.
+Apply the existing guarded 0016/0017 migrators, additive 0018-0022 DDL,
+and default-only legacy-column retirement 0023. Journaled steps are not replayed.
 """
 import argparse, pathlib, re, sqlite3, subprocess, sys
 
@@ -16,6 +16,13 @@ LATE = [(18, "0018_loan_plan_currency.sql"), (19, "0019_admin_operator_alerts.sq
         (20, "0020_deposit_qualification_referral_policy.sql"),
         (21, "0021_binary_synthetic_funding_provenance.sql"),
         (22, "0022_conversion_account_scope.sql")]
+RETIREMENT = (23, "0023_retire_options_funding_origin.sql")
+RETIRED_COLUMNS = (
+    ("LedgerAccount", "syntheticAvailable", "0"),
+    ("LedgerAccount", "syntheticLocked", "0"),
+    ("Gate2BinaryPosition", "fundingProvenance", "STANDARD"),
+    ("Gate2BinaryPosition", "syntheticStake", "0"),
+)
 ALTER = re.compile(r'^ALTER\s+TABLE\s+["`]?([\w]+)["`]?\s+ADD\s+COLUMN\s+["`]?([\w]+)["`]?\s+(.+)$', re.I | re.S)
 CREATE = re.compile(r'^CREATE\s+(TABLE|(?:UNIQUE\s+)?INDEX)\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([\w]+)', re.I)
 
@@ -50,7 +57,7 @@ def expected(definition):
 def journal(db):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='d1_migrations'").fetchone():
         raise ValueError("d1_migrations is missing")
-    expected_rows = [(i, n) for i, n, _ in EARLY] + [(i, n) for i, n in LATE]
+    expected_rows = [(i, n) for i, n, _ in EARLY] + [(i, n) for i, n in LATE] + [RETIREMENT]
     applied = set()
     for i, name in expected_rows:
         rows = list(db.execute("SELECT id,name FROM d1_migrations WHERE id=? OR name=?", (i, name)))
@@ -63,6 +70,8 @@ def journal(db):
 def pending_ddl(db, applied):
     pending = []
     for mid, filename in LATE:
+        if mid == 21 and RETIREMENT[0] in applied:
+            continue  # 0023 intentionally removes precisely the four 0021 columns.
         for sql in split_sql(MIGRATIONS / filename):
             m = ALTER.match(sql)
             if m:
@@ -84,6 +93,23 @@ def pending_ddl(db, applied):
         raise ValueError("migration journal says applied but required schema objects are absent")
     return pending
 
+def validate_retirement(db, applied):
+    if RETIREMENT[0] in applied:
+        if 21 not in applied:
+            raise ValueError("retirement journal lacks predecessor migration 0021")
+        for table, name, _ in RETIRED_COLUMNS:
+            if column(db, table, name) is not None:
+                raise ValueError(f"retired schema column unexpectedly present: {table}.{name}")
+        return
+    for table, name, default in RETIRED_COLUMNS:
+        actual = column(db, table, name)
+        if actual is None:
+            if 21 in applied:
+                raise ValueError(f"legacy column unexpectedly absent: {table}.{name}")
+            continue  # A not-yet-applied 0021 will create this with its default.
+        if db.execute(f'SELECT 1 FROM "{table}" WHERE "{name}" IS NOT ? LIMIT 1', (default,)).fetchone():
+            raise ValueError(f"retirement refused: nondefault legacy marker in {table}.{name}")
+
 def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
     if apply and not (acknowledge or owner_waiver): raise ValueError("--apply requires a quiescence/recovery acknowledgement")
     dbpath = pathlib.Path(path).expanduser().resolve(strict=True)
@@ -92,10 +118,11 @@ def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
     try:
         ro.execute("PRAGMA query_only=ON"); ro.execute("PRAGMA busy_timeout=5000")
         applied = journal(ro); pending = pending_ddl(ro, applied)
+        validate_retirement(ro, applied)
         if not apply:
-            print("DRY_RUN order=0016,0017,0018,0019,0020,0021,0022")
+            print("DRY_RUN order=0016,0017,0018,0019,0020,0021,0022,0023")
             print("\n".join(prior))
-            print(f"DRY_RUN additive_statements={len(pending)} journal_entries=7; no changes made")
+            print(f"DRY_RUN additive_statements={len(pending)} journal_entries=8; retirement default-value gate checked; no changes made")
             return
     finally: ro.close()
     for mid, _, script in EARLY:
@@ -105,13 +132,22 @@ def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
     try:
         db.execute("PRAGMA busy_timeout=5000"); db.execute("BEGIN IMMEDIATE")
         applied = journal(db); pending = pending_ddl(db, applied)
+        validate_retirement(db, applied)
         for _, sql in pending: db.execute(sql)
         if pending_ddl(db, applied): raise ValueError("post-migration schema verification failed")
         for i, name, *_ in EARLY:
             if i not in applied: db.execute("INSERT INTO d1_migrations(id,name,applied_at) VALUES(?,?,CURRENT_TIMESTAMP)", (i,name))
         for i, name in LATE:
             if i not in applied: db.execute("INSERT INTO d1_migrations(id,name,applied_at) VALUES(?,?,CURRENT_TIMESTAMP)", (i,name))
-        db.commit(); print("APPLIED migrations=0016-0022 journal=verified")
+        if RETIREMENT[0] not in applied:
+            validate_retirement(db, applied | {21})
+            for sql in split_sql(MIGRATIONS / RETIREMENT[1]):
+                db.execute(sql)
+            db.execute("INSERT INTO d1_migrations(id,name,applied_at) VALUES(?,?,CURRENT_TIMESTAMP)", RETIREMENT)
+        validate_retirement(db, journal(db))
+        if pending_ddl(db, journal(db)):
+            raise ValueError("post-retirement schema verification failed")
+        db.commit(); print("APPLIED migrations=0016-0023 journal=verified")
     except BaseException:
         if db.in_transaction: db.rollback()
         raise

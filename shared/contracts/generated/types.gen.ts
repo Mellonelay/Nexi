@@ -338,11 +338,6 @@ export type BinaryPositionResponse = {
     pair: string;
     side: 'CALL' | 'PUT';
     stake: string;
-    syntheticStake: string;
-    /**
-     * Authoritative source classification for the position funding.
-     */
-    fundingProvenance: 'STANDARD' | 'SYNTHETIC' | 'MIXED';
     configurationVersion: number;
     durationSeconds: number;
     /**
@@ -2609,7 +2604,7 @@ export type BinaryControllerCurrentPositionsData = {
 
 export type BinaryControllerCurrentPositionsResponses = {
     /**
-     * Current Binary positions with funding provenance.
+     * Current Binary positions with accepted terms and outcome provenance.
      */
     200: Array<BinaryPositionResponse>;
 };
@@ -2625,7 +2620,7 @@ export type BinaryControllerHistoryData = {
 
 export type BinaryControllerHistoryResponses = {
     /**
-     * Historical Binary positions with accepted terms, settlement values, and funding provenance.
+     * Historical Binary positions with accepted terms, settlement values, and outcome provenance.
      */
     200: Array<BinaryPositionResponse>;
 };
@@ -2709,22 +2704,6 @@ export type WalletControllerGetOverviewResponses = {
                 [key: string]: {
                     available: string;
                     locked: string;
-                    /**
-                     * Available standard funds. For BINARY scope only; exact decimal string.
-                     */
-                    standardAvailable?: string;
-                    /**
-                     * Locked standard funds. For BINARY scope only; exact decimal string.
-                     */
-                    standardLocked?: string;
-                    /**
-                     * Available synthetic research funds. For BINARY scope only; exact decimal string.
-                     */
-                    syntheticAvailable?: string;
-                    /**
-                     * Locked synthetic research funds. For BINARY scope only; exact decimal string.
-                     */
-                    syntheticLocked?: string;
                     total: string;
                     state: string;
                     accountExists: boolean;
@@ -4924,7 +4903,7 @@ export type AdminControllerGetBinaryPositionsData = {
 
 export type AdminControllerGetBinaryPositionsResponses = {
     /**
-     * Binary positions with funding provenance and synthetic stake readback.
+     * Binary positions with accepted terms and outcome provenance.
      */
     200: Array<BinaryPositionResponse>;
 };
