@@ -177,6 +177,8 @@ Historical gaps/actions are the review's original record. Latest documentation-f
 
 **Latest scoped read-only continuation (11 Dec):** [Authenticated UI observations](../../tasks/evidence/NEXI_PRE_FIX_READ_ONLY_UI_20261211.md) on deployed Public build cf50a95 cover notification category filter/pressed state and Escape focus restoration, Wallet View activity primary scroll, navigation drawer Escape/focus and calibrated CSS 390x844 document width. The browser was a zoom-calibrated headed VM Chromium, *not* a physical wallet DApp browser; no monetary or persistent notification writes were initiated. No original checkpoint status has been promoted by these partial observations. Continue open acceptance using original evidence and exact source identity.
 
+**Real deployed chart measurements (11 Dec, pre-fix):** [eight Spot/Options renderer observations](../../tasks/evidence/NEXI_REAL_RENDERER_CHART_GEOMETRY_20261211.md) on existing Public BUILD_ID cf50a95 show chart hosts 168px at exact CSS390×844, compared with approved R2 target320px; short-landscape reachability requires correction. Intended 320×568 and667×375 measured actual 320×567 and666×375 due to zoom rounding, so exact boundary checks remain open. This is old-build evidence, not candidate or physical-wallet acceptance, and does not change existing checkpoint results.
+
 ## Acceptance method and prerequisites
 
 Use the journey, checkpoint, overlay and evidence sections together. A result is authoritative only for its recorded release. Prior campaign reports are evidence, not instructions.
