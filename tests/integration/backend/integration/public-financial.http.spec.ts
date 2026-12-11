@@ -34,6 +34,7 @@ class D1FinancialHarness {
     this.activities.push({ id: `activity-${this.activities.length + 1}`, type: 'WITHDRAWAL', status: 'PENDING_REVIEW', asset: withdrawal.asset, amount: withdrawal.amount, ledgerCorrelationId: input.requestKey, ledgerPostingId: `posting-${this.withdrawals.length}` });
     return withdrawal;
   }
+  async listPublicWithdrawalCapabilities() { return [{ asset: 'USDT', network: 'TRC20', networkName: 'Tron', minWithdrawal: '1', maxWithdrawal: '1000', withdrawalFee: '0.2' }]; }
   async listDepositDestinations() { return [{ asset: 'USDT', network: 'TRC20', depositAddressId: 'configured-only', address: 'T-configured-not-verified', label: 'manual address' }]; }
   async listLedgerAccounts(userId: string) { return [...this.accounts.values()].filter((account) => account.userId === userId); }
   async listUserActivity(userId: string) { return userId === 'user-1' ? this.activities : []; }
@@ -62,6 +63,13 @@ describe('Public financial C2 contract path', () => {
     expect(destinations).toEqual([{
       asset: 'USDT', network: 'TRC20', depositAddressId: 'configured-only',
       address: 'T-configured-not-verified', label: 'manual address', providerLive: false,
+    }]);
+  });
+
+  it('exposes non-live withdrawal capability while preserving internal review', async () => {
+    expect(await app.get(FinancialOperationsController).withdrawalCapabilities()).toEqual([{
+      asset: 'USDT', network: 'TRC20', networkName: 'Tron',
+      minWithdrawal: '1', maxWithdrawal: '1000', withdrawalFee: '0.2', providerLive: false,
     }]);
   });
 

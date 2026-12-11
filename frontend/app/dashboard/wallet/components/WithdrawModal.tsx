@@ -26,6 +26,7 @@ type SecurityState = { passwordSet: boolean; mfa: { enabled: boolean } };
 type WithdrawalCapability = {
   asset: string; network: string; networkName: string;
   minWithdrawal: string; maxWithdrawal: string; withdrawalFee: string;
+  providerLive?: boolean;
 };
 
 function addUnsignedDecimals(a: string, b: string): string | null {
@@ -107,6 +108,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
 
   const availableCapabilities = capabilities.filter((entry) => entry.asset.toUpperCase() === selectedCurrency.toUpperCase());
   const selectedCapability = availableCapabilities.find((entry) => entry.network === network);
+  const externalRailOperational = selectedCapability?.providerLive === true;
   const amountInRange = Boolean(selectedCapability && decimalLessThanOrEqual(selectedCapability.minWithdrawal, amount.trim())
     && decimalAmountWithinBalance(amount.trim(), selectedCapability.maxWithdrawal));
   const expectedDebit = selectedCapability && amountInRange
@@ -262,7 +264,9 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           <p>Minimum: <span className="font-mono text-white">{selectedCapability.minWithdrawal} {selectedCurrency}</span></p>
           <p className="mt-1">Maximum: <span className="font-mono text-white">{selectedCapability.maxWithdrawal} {selectedCurrency}</span></p>
           <p className="mt-1">Network fee: <span className="font-mono text-white">{selectedCapability.withdrawalFee} {selectedCurrency}</span></p>
-          <p className="mt-2 text-[#A99DB8]">The withdrawal fee is added to the amount reserved from your account. External blockchain transfers are currently unavailable.</p>
+          <p className="mt-2 text-[#A99DB8]">The withdrawal fee is added to the amount reserved from your account. {externalRailOperational
+            ? 'Network delivery requires a separate authoritative provider receipt; approval is not delivery.'
+            : 'External blockchain delivery is unavailable. This request is for internal review only and does not broadcast funds.'}</p>
         </div>}
         <label className="block text-xs text-[#C3BBD0]">Destination address
           <input className="nexi-input mt-1 w-full font-mono" value={address} onChange={(event) => { setReviewOpen(false); setAddress(event.target.value); }} required />

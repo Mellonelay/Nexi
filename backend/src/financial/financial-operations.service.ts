@@ -47,6 +47,8 @@ export class FinancialOperationsService {
       minWithdrawal: String(row.minWithdrawal),
       maxWithdrawal: String(row.maxWithdrawal),
       withdrawalFee: String(row.withdrawalFee),
+      // A configured reviewable network is not an operational broadcast provider.
+      providerLive: false,
     }));
   }
 
