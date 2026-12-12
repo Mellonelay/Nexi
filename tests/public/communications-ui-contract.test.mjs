@@ -119,3 +119,21 @@ test('notification history can load older pages and preserves the principal and 
   assert.match(source, /Load older notifications/);
   assert.match(source, /notifications in the loaded history/);
 });
+
+test('notification refresh keeps previous authorized history and aborts superseded list reads', () => {
+  const source = read('./app/components/NotificationsPanel.tsx');
+  assert.match(source, /listReadController\.current\?\.abort\(\)/);
+  assert.match(source, /signal: controller\.signal/);
+  assert.match(source, /if \(authorizationFailure\(error\)\) \{[\s\S]*?setNotifications\(\[\]\)/);
+  assert.match(source, /Showing previously loaded notifications/);
+  assert.match(source, /\{visibleNotifications\.map\(/);
+});
+test('message emoji controls use shared visible portal, natural grid and explicit focus return', () => {
+  const source = read('./app/dashboard/messages/page.tsx');
+  const modal = read('./app/components/ModalSurface.tsx');
+  assert.match(source, /<ModalSurface open=\{emojiOpen\}/);
+  assert.match(source, /returnFocus=\{\(\) => emojiReturnToComposer\.current \? inputRef\.current : null\}/);
+  assert.doesNotMatch(source, /absolute bottom-12 left-0/);
+  assert.match(modal, /const preferred = returnFocus\?\.\(\)/);
+  assert.match(source, /principal !== userIdRef\.current/);
+});

@@ -620,6 +620,7 @@ function useWalletAuthority(filters: { type: string; asset: string; status: stri
     sessionChecked,
     sessionGeneration,
     state,
+    walletDenied,
     payload: state !== 'LIVE' ? null : wallet.data ?? null,
     activities: activityState === 'LIVE' || activityState === 'STALE' ? activity.data?.pages.flatMap((page) => page.activities) ?? [] : [],
     activityState,
@@ -840,7 +841,7 @@ function WalletAccountPanel({ tab }: { tab: Tab }) {
   return <Panel className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4"><div><p className="text-sm font-semibold">Finance commitments and loans</p><p className="mt-1 text-xs text-[#8C8299]">Committed or locked funds are not available to transfer. Loan balances and repayment terms remain tied to loan records.</p></div><Link href="/dashboard/loans" className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF] hover:bg-[#2A1742]">Review loan obligations</Link></Panel>;
 }
 
-function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, search, onSearchChange, hideZero, onHideZeroChange, concealed }: { tab: Tab; category: Category; onCategoryChange: (category: Category) => void; state: ReadState; visibleAssets: WalletAsset[]; search: string; onSearchChange: (value: string) => void; hideZero: boolean; onHideZeroChange: (value: boolean) => void; concealed: boolean }) {
+function WalletAssets({ tab, category, onCategoryChange, state, denied, onRetry, visibleAssets, search, onSearchChange, hideZero, onHideZeroChange, concealed }: { denied: boolean; onRetry: () => void; tab: Tab; category: Category; onCategoryChange: (category: Category) => void; state: ReadState; visibleAssets: WalletAsset[]; search: string; onSearchChange: (value: string) => void; hideZero: boolean; onHideZeroChange: (value: boolean) => void; concealed: boolean }) {
   const includesMarketOnly = tab === 'Overview' && visibleAssets.some((asset) => !asset.accountExists);
   return (
     <Panel className="p-3 sm:p-4">
@@ -848,7 +849,7 @@ function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, s
       <div className="flex min-w-0 flex-col gap-3">
         <div className="nexi-scroll-rail flex min-w-0 gap-2 overflow-x-auto pb-1" role="group" aria-label="Asset categories">
           {assetCategories.map((item) => (
-            <button key={item} type="button" aria-pressed={category === item} onClick={() => onCategoryChange(item)} className={'min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ' + (category === item ? 'border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_12px_rgba(109,65,255,.18)]' : 'border-[#2B2037] bg-[#171022] text-[#C3BBD0] hover:bg-[#2A1742]')}>
+            <button key={item} type="button" aria-pressed={category === item} data-haptic="selection" onClick={() => onCategoryChange(item)} className={'min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ' + (category === item ? 'border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_12px_rgba(109,65,255,.18)]' : 'border-[#2B2037] bg-[#171022] text-[#C3BBD0] hover:bg-[#2A1742]')}>
               {item}
             </button>
           ))}
@@ -863,9 +864,9 @@ function WalletAssets({ tab, category, onCategoryChange, state, visibleAssets, s
       </div>
       {includesMarketOnly && <p className="mt-2 text-xs leading-5 text-[#8C8299]">A dash means no balance is available.</p>}
       {state !== 'LIVE' ? (
-        <div className="mt-3 min-h-20" aria-busy={state === 'LOADING'} />
+        <div className="mt-3"><DataStatePanel state={state} title={denied ? 'Wallet holdings access unavailable' : state === 'LOADING' ? 'Loading wallet holdings' : state === 'STALE' ? 'Refreshing wallet holdings' : 'Wallet holdings unavailable'} message={denied ? 'Verify your wallet session or access permission.' : state === 'UNAVAILABLE' ? 'Verify your wallet to load account balances.' : state === 'STALE' ? 'Balances are withheld until refreshed.' : state === 'ERROR' ? 'The latest balances could not be loaded.' : undefined} />{(state === 'ERROR' && !denied || state === 'STALE') && <button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Retry holdings</button>}</div>
       ) : visibleAssets.length === 0 ? (
-        <DataStatePanel state="UNAVAILABLE" title="No asset data for this filter" message="No matching wallet assets are available right now." />
+        <DataStatePanel state="EMPTY" title="No matching wallet assets" message="Change the search or category, or show zero balances." />
       ) : (
         <div className={walletAdaptive.assetContainer + " mt-3 min-w-0"}>
           <div className={walletAdaptive.assetHeader + " gap-3 bg-[#171022] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#8C8299]"}>
@@ -912,7 +913,7 @@ export default function WalletPage() {
   }, []);
   const activityFilters = useMemo(() => ({ type: activityTypeFilter, asset: activityAssetFilter, status: activityStatusFilter, referenceId: activityReferenceFilter }), [activityTypeFilter, activityAssetFilter, activityStatusFilter, activityReferenceFilter]);
   const activityScope = tab === 'Overview' ? null : tab === 'Funding' ? 'MAIN' : tab === 'Binary' ? 'BINARY' : tab.toUpperCase();
-  const { userId, sessionChecked, sessionGeneration, state, payload, activities, activityState, loadWallet, retryActivity, loadMoreActivity, activityNextPageError, activityHasMore, loadingMoreActivity } = useWalletAuthority(activityFilters, activityScope);
+  const { userId, sessionChecked, sessionGeneration, state, walletDenied, payload, activities, activityState, loadWallet, retryActivity, loadMoreActivity, activityNextPageError, activityHasMore, loadingMoreActivity } = useWalletAuthority(activityFilters, activityScope);
   const pendingWalletRecoveries = visibleWalletRecoveryActions(walletRecoverySnapshot, userId, sessionGeneration, sessionPrincipalId(), getSessionGeneration());
   const refreshWalletRecoveries = useCallback(() => {
     const principal = sessionPrincipalId();
@@ -1061,7 +1062,7 @@ export default function WalletPage() {
       <WalletAccountTabs tab={tab} onTabChange={setTab} />
       <section className="min-w-0"><div className="min-w-0 space-y-3">
         <WalletAccountPanel tab={tab} />
-        <WalletAssets tab={tab} category={category} onCategoryChange={setCategory} state={state} visibleAssets={visibleAssets} search={assetSearch} onSearchChange={setAssetSearch} hideZero={hideZero} onHideZeroChange={setHideZero} concealed={walletAmountsHidden} />
+        <WalletAssets tab={tab} category={category} onCategoryChange={setCategory} state={state} denied={Boolean(walletDenied)} onRetry={() => void loadWallet()} visibleAssets={visibleAssets} search={assetSearch} onSearchChange={setAssetSearch} hideZero={hideZero} onHideZeroChange={setHideZero} concealed={walletAmountsHidden} />
         <WalletActivityHistory state={activityState} activityScope={activityScope} activities={activities} typeFilter={activityTypeFilter} assetFilter={activityAssetFilter} statusFilter={activityStatusFilter} referenceFilter={activityReferenceFilter} onTypeFilter={setActivityTypeFilter} onAssetFilter={setActivityAssetFilter} onStatusFilter={setActivityStatusFilter} onReferenceFilter={(value) => { setActivityTypeFilter(''); setActivityAssetFilter(''); setActivityStatusFilter(''); setActivityReferenceFilter(value); }} concealed={walletAmountsHidden} onRetry={retryActivity} onLoadMore={loadMoreActivity} hasMore={activityHasMore} loadingMore={loadingMoreActivity} loadMoreError={activityNextPageError} />
       </div></section>
       <DepositModal isOpen={action === 'Deposit'} onClose={closeWalletAction} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} />

@@ -1,45 +1,4 @@
-import type { Candle, MarketDataStatus } from "./market-data";
-
-function normalizeStreamCandle(value: {
-  time?: unknown;
-  open?: unknown;
-  high?: unknown;
-  low?: unknown;
-  close?: unknown;
-  volume?: unknown;
-}): Candle | null {
-  const number = (candidate: unknown) => {
-    const parsed =
-      typeof candidate === "number" ? candidate : Number(candidate);
-    return Number.isFinite(parsed) ? parsed : null;
-  };
-  const time = number(value.time);
-  const open = number(value.open);
-  const high = number(value.high);
-  const low = number(value.low);
-  const close = number(value.close);
-  const volume = value.volume === undefined ? undefined : number(value.volume);
-  if (
-    time === null ||
-    open === null ||
-    high === null ||
-    low === null ||
-    close === null ||
-    (value.volume !== undefined && volume === null)
-  )
-    return null;
-  if (high < Math.max(open, close) || low > Math.min(open, close) || high < low)
-    return null;
-  const normalizedVolume = volume ?? undefined;
-  return {
-    time,
-    open,
-    high,
-    low,
-    close,
-    ...(normalizedVolume === undefined ? {} : { volume: normalizedVolume }),
-  };
-}
+import { normalizeCandle, type Candle, type MarketDataStatus, type ReferencePriceFormat } from "./market-data.ts";
 
 export type StreamState = MarketDataStatus | "CONNECTING" | "RECONNECTING";
 
@@ -134,6 +93,7 @@ export interface MarketStreamSnapshot {
   lastQuoteTimestamp: number | null;
   lastKlineTimestamp: number | null;
   lastKlineProvider: string | null;
+  referencePriceFormat?: ReferencePriceFormat;
   lastKlineSource: string | null;
   lastKlineFinal: boolean | null;
   candleRevisions: Record<string, CandleRevision>;
@@ -155,6 +115,20 @@ export const EMPTY_STREAM_SNAPSHOT: MarketStreamSnapshot = {
   candles: [],
 };
 
+// Only a finalized provider observation may be reused as non-live history.
+export function historicalChartRead(snapshot: MarketStreamSnapshot, status: MarketDataStatus, now = Date.now()) {
+  if (status !== "STALE" && status !== "CONNECTION_LOST" && status !== "CLOSED" && status !== "ERROR") return null;
+  const candles = snapshot.candles.filter((candle) => {
+    const revision = snapshot.candleRevisions[String(candle.time)];
+    return revision?.isFinal === true && Boolean(revision.provider?.trim()) && Boolean(revision.source?.trim())
+      && !revision.source?.endsWith(":quote-aggregation")
+      && Number.isFinite(revision.observedAt) && revision.observedAt > 0 && revision.observedAt <= now;
+  });
+  const latest = candles.at(-1);
+  if (!latest) return null;
+  return { candles, observedAt: snapshot.candleRevisions[String(latest.time)].observedAt };
+}
+
 export function normalizeMarketTick(
   value: unknown,
   expectedSymbol: string,
@@ -164,8 +138,10 @@ export function normalizeMarketTick(
   const symbol = String(row.symbol ?? "")
     .replaceAll("/", "")
     .toUpperCase();
+  if (row.state !== undefined && row.state !== "LIVE") return null;
   const price = Number(row.price ?? row.lastPrice);
-  const rawTimestamp = row.timestamp ?? row.time ?? Date.now();
+  // A missing provider timestamp cannot establish a fresh quote.
+  const rawTimestamp = row.timestamp ?? row.time;
   const numericTimestamp = Number(rawTimestamp);
   // MarketQuoteEvent preserves provider timestamps as ISO strings; market_tick
   // consumers require epoch milliseconds for ordering and candle bucketing.
@@ -175,8 +151,8 @@ export function normalizeMarketTick(
       ? Date.parse(rawTimestamp)
       : Number.NaN;
   const sequence =
-    row.sequence === undefined ? undefined : Number(row.sequence);
-  const volume = row.volume === undefined ? undefined : Number(row.volume);
+    row.sequence == null ? undefined : Number(row.sequence);
+  const volume = row.volume == null ? undefined : Number(row.volume);
 
   if (symbol !== expectedSymbol.replaceAll("/", "").toUpperCase()) return null;
   if (
@@ -216,14 +192,15 @@ export function normalizeMarketKline(
   const openTime = Number(row.openTime ?? row.time);
   // The backend market_kline contract uses epoch milliseconds for openTime.
   const numericOpenTime = Number.isFinite(openTime) ? openTime : Number.NaN;
-  const rawObservedAt =
-    row.observedAt ?? row.receivedAt ?? row.closeTime ?? numericOpenTime;
+  // The canonical event supplies its provider observation explicitly. Bucket
+  // boundaries and receipt times cannot replace the observation.
+  const rawObservedAt = row.observedAt;
   const observedAt =
     typeof rawObservedAt === "string"
       ? Date.parse(rawObservedAt)
       : Number(rawObservedAt);
   const rawVolume = row.volume;
-  const candle = normalizeStreamCandle({
+  const candle = normalizeCandle({
     time: Math.floor(numericOpenTime / 1000),
     open: row.open,
     high: row.high,
@@ -234,7 +211,7 @@ export function normalizeMarketKline(
       : { volume: rawVolume }),
   });
   const sequence =
-    row.sequence === undefined ? undefined : Number(row.sequence);
+    row.sequence == null ? undefined : Number(row.sequence);
   if (
     !candle ||
     !Number.isFinite(observedAt) ||
@@ -317,20 +294,11 @@ export function applyMarketKline(
     }).filter(([time]) => retainedTimes.has(time)),
   );
   return {
-    status:
-      event.observedAt >= (snapshot.lastKlineTimestamp ?? 0)
-        ? "LIVE"
-        : snapshot.status,
+    status: isNewestCandle ? "LIVE" : snapshot.status,
     lastSequence: snapshot.lastSequence,
-    lastTimestamp: Math.max(
-      snapshot.lastKlineTimestamp ?? snapshot.lastTimestamp ?? 0,
-      event.observedAt,
-    ),
+    lastTimestamp: isNewestCandle ? event.observedAt : snapshot.lastTimestamp,
     lastQuoteTimestamp: snapshot.lastQuoteTimestamp,
-    lastKlineTimestamp: Math.max(
-      snapshot.lastKlineTimestamp ?? 0,
-      event.observedAt,
-    ),
+    lastKlineTimestamp: isNewestCandle ? event.observedAt : snapshot.lastKlineTimestamp,
     lastKlineProvider: isNewestCandle
       ? revision.provider
       : snapshot.lastKlineProvider,
@@ -338,6 +306,7 @@ export function applyMarketKline(
       ? revision.source
       : snapshot.lastKlineSource,
     lastKlineFinal: isNewestCandle ? revision.isFinal : snapshot.lastKlineFinal,
+    referencePriceFormat: !isNewestCandle || revision.provider === snapshot.referencePriceFormat?.provider ? snapshot.referencePriceFormat : undefined,
     candleRevisions,
     price:
       isNewestCandle && event.observedAt >= (snapshot.lastQuoteTimestamp ?? 0)
@@ -408,8 +377,8 @@ export function marketSnapshotForSymbol(
       ? rawState
       : "UNAVAILABLE";
   const price = Number(row.price ?? row.lastPrice);
-  const sequence = Number(row.sequence);
-  const rawTimestamp = row.observedAt ?? row.receivedAt;
+  const sequence = row.sequence == null ? NaN : Number(row.sequence);
+  const rawTimestamp = row.observedAt;
   const timestamp =
     typeof rawTimestamp === "string"
       ? Date.parse(rawTimestamp)
@@ -455,7 +424,8 @@ export function streamStatusAt(
   staleAfterMs = 15_000,
 ): StreamState {
   const lastKline = snapshot.lastKlineTimestamp ?? snapshot.lastTimestamp;
-  if (snapshot.status !== "LIVE" || lastKline === null) return snapshot.status;
+  if (snapshot.status !== "LIVE") return snapshot.status;
+  if (lastKline === null || !Number.isFinite(lastKline) || lastKline <= 0 || lastKline > now + 5_000) return "UNAVAILABLE";
   return now - lastKline > staleAfterMs ? "STALE" : "LIVE";
 }
 

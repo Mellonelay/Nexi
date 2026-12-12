@@ -5662,11 +5662,11 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Provider-sourced reference market depth. Price metadata does not define NEXI execution constraints.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/MarketDepthResponseDto"
                 }
               }
             }
@@ -12717,7 +12717,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Configured deposit destinations; providerLive is false without verified operational receipt monitoring.",
+            "description": "Active Admin-configured deposit destinations for manual receipt claims and review.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12728,8 +12728,7 @@
                       "asset",
                       "network",
                       "depositAddressId",
-                      "address",
-                      "providerLive"
+                      "address"
                     ],
                     "properties": {
                       "asset": {
@@ -12783,12 +12782,6 @@
                       "instructions": {
                         "type": "string",
                         "nullable": true
-                      },
-                      "providerLive": {
-                        "type": "boolean",
-                        "enum": [
-                          false
-                        ]
                       }
                     }
                   }
@@ -15808,6 +15801,46 @@
           "receivedAt"
         ]
       },
+      "MarketReferencePriceFormatDto": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "example": "BTCUSDT"
+          },
+          "provider": {
+            "type": "string",
+            "example": "binance-spot"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "exchangeInfo:PRICE_FILTER"
+            ]
+          },
+          "tickSize": {
+            "type": "string",
+            "description": "Exact provider reference increment; not a NEXI order constraint.",
+            "example": "0.01000000"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "symbol",
+          "provider",
+          "source",
+          "tickSize",
+          "observedAt",
+          "expiresAt"
+        ]
+      },
       "MarketKlineResponseDto": {
         "type": "object",
         "properties": {
@@ -15856,6 +15889,9 @@
             "nullable": true,
             "format": "date-time"
           },
+          "referencePriceFormat": {
+            "$ref": "#/components/schemas/MarketReferencePriceFormatDto"
+          },
           "message": {
             "type": "string"
           }
@@ -15865,6 +15901,80 @@
           "symbol",
           "interval",
           "candles"
+        ]
+      },
+      "MarketDepthLevelDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string",
+            "description": "Provider reference price; not a NEXI executable order price."
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "price",
+          "amount"
+        ]
+      },
+      "MarketDepthResponseDto": {
+        "type": "object",
+        "properties": {
+          "pair": {
+            "type": "string"
+          },
+          "lastUpdateId": {
+            "type": "integer"
+          },
+          "bids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketDepthLevelDto"
+            }
+          },
+          "asks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketDepthLevelDto"
+            }
+          },
+          "state": {
+            "enum": [
+              "LIVE",
+              "UNAVAILABLE"
+            ],
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "referencePriceFormat": {
+            "$ref": "#/components/schemas/MarketReferencePriceFormatDto"
+          }
+        },
+        "required": [
+          "pair",
+          "lastUpdateId",
+          "bids",
+          "asks",
+          "state",
+          "provider",
+          "source",
+          "observedAt"
         ]
       },
       "MiningSubscribeDto": {

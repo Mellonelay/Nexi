@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 import { MarketAssetMetadataService } from "../../../backend/src/market/market-asset-metadata.service";
-import { normalizeMetadataText } from "../../../backend/src/market/market-asset-metadata.mapper";
+import { boundedDescription, normalizeMetadataText } from "../../../backend/src/market/market-asset-metadata.mapper";
 import { CANONICAL_MARKET_CATALOG } from "../../../backend/src/market/market-catalog";
 import { STOCK_ISSUER_PROFILES } from "../../../backend/src/market/market-asset-profile-catalog";
 
@@ -17,6 +17,15 @@ describe('MarketAssetMetadataService', () => {
     expect(normalizeMetadataText('AT&amp;T')).toBe('AT&T');
     expect(normalizeMetadataText('&amp;lt;script&amp;gt;')).toBe('&lt;script&gt;');
     expect(normalizeMetadataText('&amp;quot;')).toBe('&quot;');
+  });
+
+  it('marks bounded provider descriptions without inventing omitted text', () => {
+    const full = 'A provider profile describing the reference instrument. '.repeat(20);
+    const result = boundedDescription(full, 500);
+    expect(result?.endsWith('…')).toBe(true);
+    expect(result?.length).toBeLessThanOrEqual(500);
+    expect(full.startsWith(result!.slice(0, -1))).toBe(true);
+    expect(boundedDescription('Complete profile.', 500)).toBe('Complete profile.');
   });
 
   it('routes metadata by canonical category to the approved provider adapters', async () => {
@@ -132,6 +141,18 @@ describe('MarketAssetMetadataService', () => {
     });
     expect(JSON.stringify(profile)).not.toContain('12345');
     expect(JSON.stringify(profile)).not.toContain('provider.example');
+  });
+
+  it('marks a bounded CoinGecko description as an excerpt without cutting a normal word', async () => {
+    const prefix = 'Bitcoin '.repeat(99);
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(response({
+      id: 'bitcoin', name: 'Bitcoin',
+      description: { en: '<p>' + prefix + 'peer-to-peer digital currency with verifiable provenance.</p>' },
+    }));
+    const profile = await new MarketAssetMetadataService().getProfile({ symbol: 'BTCUSDT', category: 'crypto', displayName: 'Bitcoin' });
+    expect(typeof profile.description).toBe('string');
+    expect(String(profile.description)).toBe(prefix.trim() + '…');
+    expect(String(profile.description).length).toBeLessThanOrEqual(800);
   });
 
   it('normalizes Biquote forex and metal profiles without returning quote values', async () => {

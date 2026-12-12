@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, X } from 'lucide-react';
 import { instrumentPickerGeometry } from '../lib/instrument-picker-geometry';
-import { hapticFeedback } from '../lib/haptics';
+import { visibleDockClearance } from '../lib/viewport-obstruction';
 import { useMarketData, MarketPair } from '../hooks/useMarketData';
 import AssetIcon from './AssetIcon';
 import { findAsset, type AssetCategory } from '../lib/asset-registry';
@@ -48,7 +48,9 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
   useLayoutEffect(() => {
     if (!isOpen) return;
 
+    let frame = 0;
     const positionMenu = () => {
+      frame = 0;
       const viewport = window.visualViewport;
       const anchor = dropdownRef.current?.getBoundingClientRect();
       if (!anchor) return;
@@ -57,30 +59,37 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
       const top = viewport?.offsetTop ?? 0;
       const height = viewport?.height ?? window.innerHeight;
       const dock = document.querySelector<HTMLElement>('.nexi-mobile-dock-wrap')?.getBoundingClientRect();
-      const clearance = dock && dock.height > 0 && dock.top >= top && dock.top < top + height
-        ? top + height - dock.top + 4 : inset('--nexi-safe-bottom');
-      setMenuGeometry(instrumentPickerGeometry({
+      const clearance = visibleDockClearance(top, height, inset('--nexi-safe-bottom'),
+        document.documentElement.classList.contains('nexi-flow-fallback') ? null : dock);
+      const next = instrumentPickerGeometry({
         top, left: viewport?.offsetLeft ?? 0,
         width: viewport?.width ?? window.innerWidth, height,
         safeTop: inset('--nexi-safe-top'), safeBottom: clearance,
         safeLeft: inset('--nexi-safe-left'), safeRight: inset('--nexi-safe-right'),
-      }, anchor));
+      }, anchor);
+      setMenuGeometry(previous => Object.keys(next).every(key => next[key as keyof typeof next] === previous[key as keyof typeof previous]) ? previous : next);
     };
 
+    const schedulePosition = () => {
+      if (!frame) frame = window.requestAnimationFrame(positionMenu);
+    };
     const handlePageScroll = (event: Event) => {
       if (event.target instanceof Node && (dropdownRef.current?.contains(event.target) || menuRef.current?.contains(event.target))) return;
-      positionMenu();
+      schedulePosition();
     };
     positionMenu();
-    window.addEventListener('resize', positionMenu);
+    window.addEventListener('resize', schedulePosition);
+    window.addEventListener('nexi:dock-measured', schedulePosition);
     window.addEventListener('scroll', handlePageScroll, true);
-    window.visualViewport?.addEventListener('resize', positionMenu);
-    window.visualViewport?.addEventListener('scroll', positionMenu);
+    window.visualViewport?.addEventListener('resize', schedulePosition);
+    window.visualViewport?.addEventListener('scroll', schedulePosition);
     return () => {
-      window.removeEventListener('resize', positionMenu);
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedulePosition);
+      window.removeEventListener('nexi:dock-measured', schedulePosition);
       window.removeEventListener('scroll', handlePageScroll, true);
-      window.visualViewport?.removeEventListener('resize', positionMenu);
-      window.visualViewport?.removeEventListener('scroll', positionMenu);
+      window.visualViewport?.removeEventListener('resize', schedulePosition);
+      window.visualViewport?.removeEventListener('scroll', schedulePosition);
     };
   }, [isOpen]);
 
@@ -135,7 +144,8 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
                   key={tab}
                   type="button"
                   aria-pressed={activeTab === tab}
-                  onClick={() => { if (activeTab !== tab) { hapticFeedback('selection'); setActiveTab(tab); } }}
+                  data-haptic="selection"
+                  onClick={() => { if (activeTab !== tab) setActiveTab(tab); }}
                   className={`min-h-[44px] min-w-0 px-1 py-2 text-xs font-semibold transition-colors ${activeTab === tab
                       ? 'border-b-2 border-[#7353DD] bg-white/5 text-white'
                       : 'text-gray-500 hover:text-gray-300'
@@ -157,8 +167,8 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
                   key={item.symbol}
                   type="button"
                   aria-pressed={normalizedCurrent === normalizePair(item.symbol)}
+                  data-haptic="selection"
                   onClick={() => {
-                    if (normalizedCurrent !== normalizePair(item.symbol)) hapticFeedback('selection');
                     onSelect(item.symbol);
                     closePicker();
                   }}

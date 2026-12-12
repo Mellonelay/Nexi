@@ -70,6 +70,30 @@ export interface MarketProviderRuntimeSymbol {
   providerInstrument: string;
 }
 
+/** Public provider quote increment, not a NEXI executable-order rule. */
+export interface MarketReferencePriceFormat {
+  symbol: string;
+  provider: string;
+  source: 'exchangeInfo:PRICE_FILTER';
+  tickSize: string;
+  observedAt: string;
+  expiresAt: string;
+}
+
+export interface MarketDepthLevel { orderId: string; price: string; amount: string }
+
+export interface MarketDepthSnapshot {
+  pair: string;
+  lastUpdateId: number;
+  bids: MarketDepthLevel[];
+  asks: MarketDepthLevel[];
+  state: 'LIVE' | 'UNAVAILABLE';
+  provider: string;
+  source: string;
+  observedAt: string | null;
+  referencePriceFormat?: MarketReferencePriceFormat;
+}
+
 export interface MarketProviderAdapter {
   readonly provider: string;
   configure?(symbols: readonly MarketProviderRuntimeSymbol[]): void;
@@ -77,6 +101,7 @@ export interface MarketProviderAdapter {
   start(onEvent: (event: MarketProviderEvent) => void): Promise<void>;
   stop(): void | Promise<void>;
   fetchHistory?(symbol: string, interval: MarketKlineInterval, limit: number): Promise<MarketKlineInput[]>;
-  fetchDepth?(symbol: string, limit: number): Promise<unknown>;
+  referencePriceFormat?(symbol: string): MarketReferencePriceFormat | undefined;
+  fetchDepth?(symbol: string, limit: number): Promise<MarketDepthSnapshot>;
   fetchTrades?(symbol: string, limit: number): Promise<unknown>;
 }

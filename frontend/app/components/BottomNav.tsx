@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { BarChart3, Coins, Home, LineChart, Wallet } from "lucide-react";
 import { useLocale } from "../state/LocaleProvider";
 import type { LocaleCode } from "../state/locale";
+import { messageFor, type UiMessageKey } from "../state/messages";
 import { usePublicNavigation } from "../state/public-navigation";
 import { hasAuthSession } from "../lib/auth-session";
 
@@ -37,46 +38,66 @@ const compactNavLabels: Record<LocaleCode, Record<"dashboard" | "spot" | "option
 };
 const navTargets = navItems.map((item) => item.href);
 
+function measureDockLabels(grid: HTMLElement, dockWidth: number) {
+  const style = getComputedStyle(grid);
+  const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  const available = Math.max(0, grid.clientWidth - padding);
+  const budget = available / 5;
+  const requiredFor = (selector: string) => Math.max(44, ...Array.from(grid.querySelectorAll<HTMLElement>(selector)).map(label => Math.ceil(label.getBoundingClientRect().width) + 4));
+  const fullWidth = requiredFor('[data-dock-full]');
+  const compactWidth = requiredFor('[data-dock-compact]');
+  const fullFits = dockWidth >= 360 && fullWidth <= budget + 1;
+  const required = fullFits ? fullWidth : compactWidth;
+  const minimum = required + 'px';
+  if (grid.style.getPropertyValue('--nexi-dock-cell-min') !== minimum) grid.style.setProperty('--nexi-dock-cell-min', minimum);
+  grid.toggleAttribute('data-full-labels-fit', fullFits);
+  grid.toggleAttribute('data-label-fallback', required > budget + 1);
+  grid.toggleAttribute('data-label-overflow', required > available + 1);
+}
+
 export default function BottomNav() {
   const pathname = usePathname();
   const dockRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const dock = dockRef.current;
-    if (!dock) return;
-    const root = document.documentElement;
-    const measure = () => {
-      const rect = dock.getBoundingClientRect();
-      if (rect.height <= 0 || rect.width <= 0) return;
-      const grid = dock.querySelector<HTMLElement>('.nexi-bottom-nav');
-      if (grid) {
-        const budget = Math.max(0, grid.clientWidth - parseFloat(getComputedStyle(grid).paddingLeft) - parseFloat(getComputedStyle(grid).paddingRight)) / 5;
-        const required = Math.max(44, ...Array.from(grid.querySelectorAll<HTMLElement>('[data-dock-label]')).map(label => Math.ceil(label.scrollWidth) + 4));
-        grid.style.setProperty('--nexi-dock-cell-min', required + 'px');
-        grid.toggleAttribute('data-label-fallback', required > budget + 1);
-      }
-      const height = String(Math.ceil(dock.getBoundingClientRect().height)) + "px";
-      if (root.style.getPropertyValue("--nexi-dock-rendered-height") !== height) {
-        root.style.setProperty("--nexi-dock-rendered-height", height);
-        window.dispatchEvent(new Event('nexi:dock-measured'));
-      }
-    };
-    measure();
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    observer?.observe(dock);
-    dock.querySelectorAll<HTMLElement>('[data-dock-label]').forEach(label => observer?.observe(label));
-    window.addEventListener("resize", measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
-      root.style.removeProperty("--nexi-dock-rendered-height");
-    };
-  }, []);
   const authenticated = hasAuthSession();
   const { locale, t } = useLocale();
   const configuredTargets = usePublicNavigation("bottom", navTargets);
   const configuredItems = configuredTargets.flatMap((target) =>
     navItems.filter((item) => item.href === target.target).map((item) => ({ ...item, ...target })),
   );
+  useEffect(() => {
+    const dock = dockRef.current;
+    if (!dock) return;
+    const root = document.documentElement;
+    const grid = dock.querySelector<HTMLElement>('.nexi-bottom-nav');
+    if (!grid) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const rect = dock.getBoundingClientRect();
+      if (rect.height <= 0 || rect.width <= 0) return;
+      measureDockLabels(grid, dock.clientWidth);
+      const height = String(Math.ceil(dock.getBoundingClientRect().height)) + "px";
+      if (root.style.getPropertyValue("--nexi-dock-rendered-height") !== height) {
+        root.style.setProperty("--nexi-dock-rendered-height", height);
+        window.dispatchEvent(new Event('nexi:dock-measured'));
+      }
+    };
+    const scheduleMeasure = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    scheduleMeasure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleMeasure) : null;
+    observer?.observe(dock);
+    dock.querySelectorAll<HTMLElement>('[data-dock-full],[data-dock-compact]').forEach(label => observer?.observe(label));
+    window.addEventListener("resize", scheduleMeasure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", scheduleMeasure);
+      if (frame) cancelAnimationFrame(frame);
+      root.style.removeProperty("--nexi-dock-rendered-height");
+    };
+  }, [locale, t, configuredTargets]);
+
 
   return (
     <nav
@@ -84,9 +105,16 @@ export default function BottomNav() {
       aria-label={t("primary")}
       className="nexi-mobile-dock-wrap relative z-50 shrink-0 px-3 pb-[calc(4px+env(safe-area-inset-bottom))] pt-1 lg:hidden"
     >
-      <div className="nexi-bottom-nav mx-auto grid min-h-[60px] max-w-[420px] grid-cols-5 items-center rounded-[18px] border px-1">
+      <div className="nexi-bottom-nav mx-auto grid min-h-[60px] max-w-[420px] grid-cols-5 items-stretch rounded-[18px] border px-1">
         {configuredItems.map((item) => {
           const Icon = item.icon;
+          const messageKey = item.key as UiMessageKey;
+          const fullLabel = t(messageKey);
+          // A server translation override is authoritative, not a string to
+          // silently replace with a hardcoded local abbreviation.
+          const compactLabel = fullLabel === messageFor(locale, messageKey)
+            ? compactNavLabels[locale][item.key as keyof typeof compactNavLabels.en]
+            : fullLabel;
           const disabled =
             item.state === "maintenance" ||
             item.state === "hidden" ||
@@ -102,7 +130,7 @@ export default function BottomNav() {
               aria-disabled={disabled || undefined}
               aria-current={active ? "page" : undefined}
               data-haptic="selection"
-              aria-label={disabled ? `${item.label ?? t(item.key as Parameters<typeof t>[0])} — ${item.unavailableMessage}` : item.label ?? t(item.key as Parameters<typeof t>[0])}
+              aria-label={disabled && item.unavailableMessage ? `${fullLabel} — ${item.unavailableMessage}` : fullLabel}
               title={disabled ? item.unavailableMessage : undefined}
               onClick={(event) => {
                 if (disabled) event.preventDefault();
@@ -120,8 +148,10 @@ export default function BottomNav() {
                 strokeWidth={1.7}
                 aria-hidden="true"
               />
-              <span data-dock-label className="relative w-max max-w-none whitespace-nowrap text-center leading-[14px]">
-                {compactNavLabels[locale][item.key as keyof typeof compactNavLabels.en]}
+              <span data-dock-label aria-hidden="true" className="relative block max-w-full overflow-hidden text-center leading-[14px]">
+                <span data-dock-full className="block w-max whitespace-nowrap">{fullLabel}</span>
+                <span data-dock-compact className="block w-min whitespace-normal">{compactLabel}</span>
+                <span data-dock-compact-label className="block max-w-full whitespace-normal">{compactLabel}</span>
               </span>
             </Link>
           );

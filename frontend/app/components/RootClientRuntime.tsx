@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { shouldCompactDockForKeyboard } from '../lib/viewport-obstruction';
+import { shouldCompactDockForKeyboard, visibleDockClearance } from '../lib/viewport-obstruction';
 import { recoverPublicSession } from '../lib/api';
 import { hapticFeedback } from '../lib/haptics';
 
@@ -40,7 +40,7 @@ function useVisibleViewportHeight() {
       if (scale > 1.01 || scale < 0.99) {
         root.classList.remove('nexi-keyboard-obstructed', 'nexi-flow-fallback', 'nexi-short-main');
         for (const name of ['--nexi-visible-viewport-height', '--nexi-visible-viewport-width',
-          '--nexi-visible-viewport-top', '--nexi-visible-viewport-left']) root.style.removeProperty(name);
+          '--nexi-visible-viewport-top', '--nexi-visible-viewport-left', '--nexi-measured-overlay-clearance']) root.style.removeProperty(name);
         return;
       }
 
@@ -79,6 +79,11 @@ function useVisibleViewportHeight() {
       setDimension('--nexi-visible-viewport-width', visibleWidth);
       setDimension('--nexi-visible-viewport-top', offsetTop);
       setDimension('--nexi-visible-viewport-left', offsetLeft);
+      const safeBottom = parseFloat(getComputedStyle(root).getPropertyValue('--nexi-safe-bottom')) || 0;
+      setDimension('--nexi-measured-overlay-clearance', visibleDockClearance(
+        offsetTop, visibleHeight, safeBottom,
+        obstruction || nextFlow || window.innerWidth >= 1024 ? null : dock?.getBoundingClientRect(),
+      ));
     };
 
     const scheduleRead = () => {
@@ -111,7 +116,7 @@ function useVisibleViewportHeight() {
       if (focusFrame) cancelAnimationFrame(focusFrame);
       root.classList.remove('nexi-keyboard-obstructed', 'nexi-flow-fallback', 'nexi-short-main');
       for (const name of ['--nexi-visible-viewport-height', '--nexi-visible-viewport-width',
-        '--nexi-visible-viewport-top', '--nexi-visible-viewport-left']) root.style.removeProperty(name);
+        '--nexi-visible-viewport-top', '--nexi-visible-viewport-left', '--nexi-measured-overlay-clearance']) root.style.removeProperty(name);
     };
   }, []);
 }

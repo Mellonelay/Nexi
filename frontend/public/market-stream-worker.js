@@ -59,10 +59,8 @@ self.onmessage = (event) => {
         (rank(revision) === rank(prior) &&
           (revision.observedAt < prior.observedAt ||
             (revision.observedAt === prior.observedAt &&
-              ((revision.sequence !== null &&
-                prior.sequence !== null &&
-                revision.sequence <= prior.sequence) ||
-                (revision.sequence === null && prior.sequence === null))))))
+              (revision.sequence ?? Number.NEGATIVE_INFINITY) <=
+                (prior.sequence ?? Number.NEGATIVE_INFINITY)))))
     )
       return;
     const latestCandleTime =
@@ -86,18 +84,9 @@ self.onmessage = (event) => {
     );
     snapshot = {
       ...snapshot,
-      status:
-        kline.observedAt >= (snapshot.lastKlineTimestamp || 0)
-          ? "LIVE"
-          : snapshot.status,
-      lastTimestamp: Math.max(
-        snapshot.lastKlineTimestamp || 0,
-        kline.observedAt,
-      ),
-      lastKlineTimestamp: Math.max(
-        snapshot.lastKlineTimestamp || 0,
-        kline.observedAt,
-      ),
+      status: isNewestCandle ? "LIVE" : snapshot.status,
+      lastTimestamp: isNewestCandle ? kline.observedAt : snapshot.lastTimestamp,
+      lastKlineTimestamp: isNewestCandle ? kline.observedAt : snapshot.lastKlineTimestamp,
       lastKlineProvider: isNewestCandle
         ? revision.provider
         : snapshot.lastKlineProvider,
@@ -107,6 +96,7 @@ self.onmessage = (event) => {
       lastKlineFinal: isNewestCandle
         ? revision.isFinal
         : snapshot.lastKlineFinal,
+      referencePriceFormat: !isNewestCandle || revision.provider === snapshot.referencePriceFormat?.provider ? snapshot.referencePriceFormat : undefined,
       candleRevisions,
       price:
         isNewestCandle && kline.observedAt >= (snapshot.lastQuoteTimestamp || 0)

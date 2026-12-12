@@ -22,6 +22,7 @@ import Link from "next/link";
 import { io } from "socket.io-client";
 import { bindPublicSocketSessionRecovery } from "../lib/socket-session-recovery";
 import api, { apiBaseUrl } from "../lib/api";
+import { authorizationFailure, authorizationFailureMessage } from "../lib/query-error-state";
 import { getAccessToken, getAccessTokenPrincipalId, getSessionGeneration } from "../lib/auth-session";
 
 type NotificationCategory = "All" | "Trading" | "Wallet" | "Account" | "System";
@@ -47,8 +48,8 @@ const CATEGORIES: NotificationCategory[] = [
   "System",
 ];
 
-function notificationErrorMessage(_error: unknown) {
-  return "Notifications are unavailable. Try again.";
+function notificationErrorMessage(error: unknown) {
+  return authorizationFailureMessage(error, "notifications") ?? "Notifications are unavailable. Try again.";
 }
 
 function categoryForType(type: string): Exclude<NotificationCategory, "All"> {
@@ -189,6 +190,7 @@ export function NotificationsPanel({
   );
   const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
   const loadRequestRef = useRef(0);
+  const listReadController = useRef<AbortController | null>(null);
   const countRequestRef = useRef(0);
   const sessionGenerationRef = useRef(getSessionGeneration());
   const openRef = useRef(open);
@@ -236,10 +238,13 @@ export function NotificationsPanel({
 
   const loadNotifications = useCallback(async () => {
     const requestId = ++loadRequestRef.current;
+    listReadController.current?.abort();
+    const controller = new AbortController();
+    listReadController.current = controller;
     const requestPrincipalId = getAccessTokenPrincipalId();
     const requestGeneration = getSessionGeneration();
     const currentRequest = () =>
-      requestId === loadRequestRef.current &&
+      !controller.signal.aborted && requestId === loadRequestRef.current &&
       requestPrincipalId === getAccessTokenPrincipalId() &&
       requestGeneration === getSessionGeneration();
     if (!requestPrincipalId) {
@@ -263,6 +268,7 @@ export function NotificationsPanel({
         if (!currentRequest()) return;
         const { data } = await api.get("/communications/notifications", {
           params: { page, limit: pageSize },
+          signal: controller.signal,
         });
         if (!currentRequest()) return;
         const items = Array.isArray(data) ? data : data?.notifications;
@@ -316,12 +322,19 @@ export function NotificationsPanel({
       );
     } catch (error) {
       if (!currentRequest()) return;
-      setNotifications([]);
-      setHasMore(false);
+      // A temporary transport failure does not erase the last accepted history.
+      // Authorization denial is different: cached private data must disappear.
+      if (authorizationFailure(error)) {
+        setNotifications([]);
+        setHasMore(false);
+        countRequestRef.current += 1;
+        setUnreadCount(null);
+      }
       setFailed(true);
       setFailureMessage(notificationErrorMessage(error));
     } finally {
       if (currentRequest()) setLoading(false);
+      if (listReadController.current === controller) listReadController.current = null;
     }
   }, []);
 
@@ -332,6 +345,7 @@ export function NotificationsPanel({
   useEffect(
     () => () => {
       loadRequestRef.current += 1;
+      listReadController.current?.abort();
       countRequestRef.current += 1;
       sessionGenerationRef.current += 1;
     },
@@ -351,6 +365,7 @@ export function NotificationsPanel({
       setPrincipalId(next);
       setSessionGeneration(generation);
       loadRequestRef.current += 1;
+      listReadController.current?.abort();
       countRequestRef.current += 1;
       sessionGenerationRef.current = generation;
       readRequestIds.current.clear();
@@ -374,6 +389,8 @@ export function NotificationsPanel({
   useEffect(() => {
     if (!open) {
       loadRequestRef.current += 1;
+      listReadController.current?.abort();
+      setLoading(false);
       return;
     }
     void loadNotifications();
@@ -407,6 +424,9 @@ export function NotificationsPanel({
     });
     const unbindSocketSession = bindPublicSocketSessionRecovery(socket, principalId);
     const currentSession = () => getAccessTokenPrincipalId() === principalId && getSessionGeneration() === sessionGeneration;
+    // The server supplies a durable notification reference, whereas gateway
+    // sequence numbers are transport-local and can restart on reconnect.
+    const seenEvents = new Set<string>();
     const handleConnect = () => {
       if (!currentSession()) return;
       window.dispatchEvent(new Event("nexi:wallet-authority-changed"));
@@ -419,8 +439,20 @@ export function NotificationsPanel({
       if (!message || typeof message !== "object") return;
       const event = (message as { event?: unknown }).event;
       if (!event || typeof event !== "object") return;
-      const type = String((event as { type?: unknown }).type ?? "");
-      const payload = (event as { payload?: { type?: unknown } }).payload;
+      const { type, referenceId, payload } = event as {
+        type?: unknown; referenceId?: unknown; payload?: { type?: unknown; userId?: unknown };
+      };
+      if (type !== "NOTIFICATION_SENT" && type !== "NOTIFICATION_READ") return;
+      if (payload?.userId !== principalId) return;
+      if (typeof referenceId === "string" && referenceId) {
+        const key = JSON.stringify([type, referenceId]);
+        if (seenEvents.has(key)) return;
+        seenEvents.add(key);
+        if (seenEvents.size > 512) {
+          const oldest = seenEvents.values().next().value;
+          if (oldest !== undefined) seenEvents.delete(oldest);
+        }
+      }
       if (type === "NOTIFICATION_SENT" &&
           /^(TRANSFER|DEPOSIT|WITHDRAWAL|CONVERSION|BINARY|SPOT|MARGIN|MINING|LOAN|LEDGER|ADMIN_BALANCE)/.test(String(payload?.type ?? ""))) {
         window.dispatchEvent(new Event("nexi:wallet-authority-changed"));
@@ -548,13 +580,14 @@ export function NotificationsPanel({
           {/* Notification list */}
           <div className="min-w-0 shrink-0 py-2">
             {loading && (
-              <p className="px-4 py-6 text-sm text-[#8C8299]">
-                Loading notifications…
+              <p role="status" className="px-4 py-3 text-sm text-[#C3BBD0]">
+                {notifications.length ? "Refreshing notifications…" : "Loading notifications…"}
               </p>
             )}
             {!loading && failed && (
               <div className="px-4 py-6 text-sm text-[#8C8299]">
-                <p>{failureMessage}</p>
+                <p role="status">{failureMessage}</p>
+                {notifications.length > 0 && <p className="mt-1 text-[#C3BBD0]">Showing previously loaded notifications.</p>}
                 <button
                   type="button"
                   onClick={() => setRetryNonce((value) => value + 1)}
@@ -575,9 +608,7 @@ export function NotificationsPanel({
                       : `No ${category.toLowerCase()} notifications.`}
               </p>
             )}
-            {!loading &&
-              !failed &&
-              visibleNotifications.map((notif) => {
+            {visibleNotifications.map((notif) => {
                 const cfg = TYPE_CONFIG[notif.type];
                 const source = notif.sourceType.toUpperCase();
                 const Icon = notif.type === "warning" ? cfg.icon :

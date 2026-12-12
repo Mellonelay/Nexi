@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import { normalizeCandle } from "../lib/market-data";
+import { normalizeCandle, readReferencePriceFormat } from "../lib/market-data";
 import { apiBaseUrl } from "../lib/api";
 import {
   applyMarketTick,
@@ -24,6 +24,7 @@ import {
 type KlinePayload = {
   candles?: unknown;
   dataState?: unknown;
+  referencePriceFormat?: unknown;
 };
 
 const normalizedState = (value: unknown): MarketStreamSnapshot["status"] =>
@@ -38,11 +39,12 @@ const normalizedState = (value: unknown): MarketStreamSnapshot["status"] =>
 async function loadBaseline(
   symbol: string,
   interval: string,
+  signal: AbortSignal,
 ): Promise<MarketStreamSnapshot> {
   const params = new URLSearchParams({ symbol, interval, limit: "500" });
   const response = await fetch(`/api/market/klines?${params}`, {
     cache: "no-store",
-    signal: AbortSignal.timeout(5_000),
+    signal,
   });
   if (!response.ok)
     throw new Error(`Market baseline returned ${response.status}.`);
@@ -76,12 +78,13 @@ async function loadBaseline(
   }
   const lastKlineTimestamp = revisions[String(latest.time)]?.observedAt || null;
   return {
-    status: normalizedState(payload.dataState),
+    status: normalizedState(payload.dataState) === "LIVE" && !lastKlineTimestamp ? "UNAVAILABLE" : normalizedState(payload.dataState),
     lastSequence: null,
     lastTimestamp: lastKlineTimestamp,
     lastQuoteTimestamp: null,
     lastKlineTimestamp,
     lastKlineProvider: revisions[String(latest.time)]?.provider ?? null,
+    referencePriceFormat: readReferencePriceFormat(payload.referencePriceFormat, symbol, revisions[String(latest.time)]?.provider),
     lastKlineSource: revisions[String(latest.time)]?.source ?? null,
     lastKlineFinal: revisions[String(latest.time)]?.isFinal ?? null,
     candleRevisions: revisions,
@@ -91,16 +94,46 @@ async function loadBaseline(
 }
 
 export function useRealtimeMarket(symbol: string, interval = "1m") {
-  const [snapshot, setSnapshot] = useState<MarketStreamSnapshot>({
-    ...EMPTY_STREAM_SNAPSHOT,
-    status: "CONNECTING",
-  });
   const streamKey = JSON.stringify([symbol, interval]);
-  const [snapshotKey, setSnapshotKey] = useState(streamKey);
+  const [{ snapshotKey, snapshot }, setStreamState] = useState<{
+    snapshotKey: string;
+    snapshot: MarketStreamSnapshot;
+  }>({
+    snapshotKey: streamKey,
+    snapshot: { ...EMPTY_STREAM_SNAPSHOT, status: "CONNECTING" },
+  });
   const intervalSeconds = timeframeToSeconds(interval);
 
   useEffect(() => {
     let disposed = false;
+    let published = false;
+    let baselineController: AbortController | null = null;
+    const requestBaseline = async () => {
+      baselineController?.abort();
+      const controller = new AbortController();
+      baselineController = controller;
+      const timeout = setTimeout(() => controller.abort(), 5_000);
+      try {
+        return await loadBaseline(symbol, interval, controller.signal);
+      } finally {
+        clearTimeout(timeout);
+        if (baselineController === controller) baselineController = null;
+      }
+    };
+    const publishSnapshot = (next: MarketStreamSnapshot) => {
+      if (disposed) return;
+      published = true;
+      const status = streamStatusAt(next, Date.now(), Math.max(15_000, intervalSeconds * 2_000));
+      setStreamState({ snapshotKey: streamKey, snapshot: status === next.status ? next : { ...next, status } });
+    };
+    const setSnapshot = (update: MarketStreamSnapshot | ((current: MarketStreamSnapshot) => MarketStreamSnapshot)) => {
+      if (!published || disposed) return;
+      setStreamState((current) => {
+        if (disposed || current.snapshotKey !== streamKey) return current;
+        const next = typeof update === "function" ? update(current.snapshot) : update;
+        return next === current.snapshot ? current : { snapshotKey: streamKey, snapshot: next };
+      });
+    };
     let staleTimer: ReturnType<typeof setInterval> | null = null;
     let worker: Worker | null = null;
     let socket: ReturnType<typeof io> | null = null;
@@ -108,6 +141,7 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
     let recoveryGeneration = 0;
     let recovering = false;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let recoveryInFlight = false;
     let workerGeneration = 0;
     let recoverFromOverflow: (() => void) | null = null;
     let recoveryEvents: MarketRecoveryEvent[] = [];
@@ -117,6 +151,7 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
       if (!buffered) {
         // An incomplete replay cannot be represented as live chart data.
         recoveryGeneration++;
+        recoveryInFlight = false;
         recovering = false;
         recoveryEvents = [];
         if (retryTimer) {
@@ -132,20 +167,26 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
         return false;
       }
       recoveryEvents = buffered;
-      return true;
+      // Replay only after the accepted recovery baseline. Never advance the
+      // visible worker from an incomplete buffered reconnect sequence.
+      return false;
     };
     let cleanupStream: (() => void) | null = null;
 
     const initialize = async () => {
-      const initialPromise = loadBaseline(symbol, interval).catch(
+      const startupGeneration = recoveryGeneration;
+      const reduceEvents = (baseline: MarketStreamSnapshot, events: MarketRecoveryEvent[]) =>
+        events.reduce((current, event) => event.type === "TICK"
+          ? applyMarketTick(current, event.tick, intervalSeconds)
+          : applyMarketKline(current, event.kline), baseline);
+      const initialPromise = requestBaseline().catch(
         () => ({ ...EMPTY_STREAM_SNAPSHOT, status: "ERROR" as const }),
       );
       const apiUrl = apiBaseUrl;
       if (!apiUrl) {
         const initial = await initialPromise;
         if (disposed) return;
-        setSnapshot(initial);
-        setSnapshotKey(JSON.stringify([symbol, interval]));
+        publishSnapshot(initial);
         return;
       }
 
@@ -184,14 +225,11 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
       const handleSnapshot = (raw: unknown) => {
         if (disposed) return;
         const selected = marketSnapshotForSymbol(raw, symbol);
-        if (!selected) return;
-        setSnapshot((previous) => ({
-          ...previous,
-          price: selected.price ?? previous.price,
-          lastQuoteTimestamp:
-            selected.lastTimestamp ?? previous.lastQuoteTimestamp,
-          lastSequence: selected.lastSequence ?? previous.lastSequence,
-        }));
+        if (!selected || selected.status !== "LIVE" || selected.price === null || selected.lastTimestamp === null) return;
+        // Snapshot quotes and incremental quotes must traverse the same reducer.
+        // A separate React-state write would be lost on the next worker reply.
+        handleTick({ symbol, price: selected.price, timestamp: selected.lastTimestamp,
+          sequence: selected.lastSequence ?? undefined, state: "LIVE" });
       };
 
       const handleKline = (raw: unknown) => {
@@ -208,42 +246,59 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
         else setSnapshot((current) => applyMarketKline(current, kline));
       };
 
-      const scheduleRecovery = () => {
-        if (disposed || retryTimer) return;
+      const scheduleRecovery = (delay = 1_000) => {
+        if (disposed || retryTimer || recoveryInFlight) return;
         recovering = true;
+        // Invalidate an initial in-flight baseline as soon as recovery starts,
+        // not only when the delayed recovery request eventually begins.
+        recoveryGeneration++;
+        baselineController?.abort();
+        setSnapshot((current) => ({ ...current, status: reconnectRecoveryStatus(current) }));
         recoveryEvents = [];
+        // Invalidate any already-queued worker reply at the recovery boundary.
+        workerGeneration++;
         retryTimer = setTimeout(() => {
           retryTimer = null;
           const generation = ++recoveryGeneration;
-          void loadBaseline(symbol, interval)
+          recoveryInFlight = true;
+          void requestBaseline()
             .then((baseline) => {
               if (
                 !shouldApplyRecovery(generation, recoveryGeneration, disposed)
               )
                 return;
+              recoveryInFlight = false;
               recovering = false;
               const events = sortRecoveryEvents(recoveryEvents);
               recoveryEvents = [];
+              // A successful HTTP response without history does not close a
+              // reconnect gap. Preserve the last accepted history and retry.
+              if (!baseline.candles.length || baseline.status !== "LIVE") {
+                // A stale or incomplete read is useful history, not proof of
+                // repaired continuity. Do not let replay promote it to LIVE.
+                if (baseline.candles.length) {
+                  publishSnapshot({ ...baseline, status: baseline.status === "CLOSED" ? "CLOSED" : "STALE" });
+                } else if (published) {
+                  setSnapshot((current) => ({ ...current, status: reconnectRecoveryStatus(current) }));
+                } else {
+                  publishSnapshot(baseline);
+                }
+                if (socket?.connected) scheduleRecovery(10_000);
+                return;
+              }
+              // Atomically publish the REST baseline plus accepted ordered
+              // replay. No intermediate worker baseline is visible as LIVE.
+              const recovered = reduceEvents(baseline, events);
               if (worker) {
                 const token = ++workerGeneration;
                 worker.postMessage({
                   type: "INIT",
                   intervalSeconds,
-                  snapshot: baseline,
+                  snapshot: recovered,
                   generation: token,
                 });
-                for (const event of events)
-                  worker.postMessage({ ...event, generation: token });
               } else {
-                setSnapshot(
-                  events.reduce(
-                    (current, event) =>
-                      event.type === "TICK"
-                        ? applyMarketTick(current, event.tick, intervalSeconds)
-                        : applyMarketKline(current, event.kline),
-                    baseline,
-                  ),
-                );
+                publishSnapshot(recovered);
               }
             })
             .catch(() => {
@@ -251,21 +306,23 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
                 !shouldApplyRecovery(generation, recoveryGeneration, disposed)
               )
                 return;
+              recoveryInFlight = false;
               recovering = false;
               recoveryEvents = [];
               setSnapshot((current) => ({
                 ...current,
                 status: reconnectRecoveryStatus(current),
               }));
+              if (socket?.connected) scheduleRecovery(10_000);
             });
-        }, 1_000);
+        }, delay);
       };
-      recoverFromOverflow = scheduleRecovery;
+      recoverFromOverflow = () => scheduleRecovery();
 
       const handleConnect = () => {
         const isReconnect = connectedOnce;
         connectedOnce = true;
-        if (!isReconnect) return;
+        if (!isReconnect && !published) return;
 
         // Socket.IO does not guarantee missed-event replay unless connection-state
         // recovery or an application cursor is enabled. Re-anchor every recovered
@@ -281,6 +338,8 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
         setSnapshot((current) => ({ ...current, status: "RECONNECTING" }));
       const handleDisconnect = () => {
         recoveryGeneration++;
+        baselineController?.abort();
+        recoveryInFlight = false;
         recovering = false;
         recoveryEvents = [];
         if (retryTimer) {
@@ -305,8 +364,18 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
       socket.on("market_tick", handleTick);
       socket.on("market_snapshot", handleSnapshot);
       socket.on("market_kline", handleKline);
+      const handleVisibility = () => {
+        if (disposed || document.visibilityState !== "visible" || !socket?.connected || !published) return;
+        setSnapshot((current) => {
+          const status = streamStatusAt(current, Date.now(), Math.max(15_000, intervalSeconds * 2_000));
+          return status === current.status ? current : { ...current, status };
+        });
+        scheduleRecovery();
+      };
+      document.addEventListener("visibilitychange", handleVisibility);
 
       cleanupStream = () => {
+        document.removeEventListener("visibilitychange", handleVisibility);
         socket?.off("connect", handleConnect);
         socket?.io.off("reconnect_attempt", handleReconnectAttempt);
         socket?.off("disconnect", handleDisconnect);
@@ -319,60 +388,77 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
       };
 
       staleTimer = setInterval(() => {
-        setSnapshot((current) => ({
-          ...current,
-          status: streamStatusAt(
-            current,
-            Date.now(),
-            Math.max(15_000, intervalSeconds * 2_000),
-          ),
-        }));
+        setSnapshot((current) => {
+          const status = streamStatusAt(current, Date.now(), Math.max(15_000, intervalSeconds * 2_000));
+          return status === current.status ? current : { ...current, status };
+        });
       }, 5_000);
 
       const initial = await initialPromise;
       if (disposed) return;
-      setSnapshotKey(JSON.stringify([symbol, interval]));
+      if (startupGeneration !== recoveryGeneration) {
+        // A disconnect/overflow may have invalidated the startup request.
+        // Publish only historical context if no newer baseline was accepted.
+        if (!published) publishSnapshot({ ...initial, status: reconnectRecoveryStatus(initial) });
+        if (socket?.connected && !recovering) scheduleRecovery();
+        return;
+      }
       const startupEvents = sortRecoveryEvents(recoveryEvents);
       recoveryEvents = [];
       recovering = false;
+      if (initial.status !== "LIVE") {
+        publishSnapshot(initial);
+        if (socket?.connected) scheduleRecovery();
+        return;
+      }
 
       if (typeof Worker !== "undefined") {
-        worker = new Worker("/market-stream-worker.js");
-        worker.onmessage = (
-          event: MessageEvent<{
-            generation: number;
-            snapshot: MarketStreamSnapshot;
-          }>,
-        ) => {
-          if (!disposed && event.data?.generation === workerGeneration)
-            setSnapshot(event.data.snapshot);
-        };
-        const generation = ++workerGeneration;
-        worker.postMessage({
-          type: "INIT",
-          intervalSeconds,
-          snapshot: initial,
-          generation,
-        });
-        for (const event of startupEvents)
-          worker.postMessage({ ...event, generation });
-      } else {
-        setSnapshot(
-          startupEvents.reduce(
-            (current, event) =>
-              event.type === "TICK"
-                ? applyMarketTick(current, event.tick, intervalSeconds)
-                : applyMarketKline(current, event.kline),
-            initial,
-          ),
-        );
+        try {
+          const candidate = new Worker("/market-stream-worker.js");
+          worker = candidate;
+          candidate.onmessage = (
+            event: MessageEvent<{ generation: number; snapshot: MarketStreamSnapshot }>,
+          ) => {
+            if (!disposed && worker === candidate && event.data?.generation === workerGeneration)
+              publishSnapshot(event.data.snapshot);
+          };
+          const fallback = () => {
+            if (disposed || worker !== candidate) return;
+            candidate.onmessage = null;
+            candidate.onerror = null;
+            candidate.onmessageerror = null;
+            candidate.terminate();
+            worker = null;
+            workerGeneration++;
+            if (!published) {
+              const historical = reduceEvents(initial, startupEvents);
+              publishSnapshot({ ...historical, status: reconnectRecoveryStatus(historical) });
+            } else {
+              setSnapshot((current) => ({ ...current, status: reconnectRecoveryStatus(current) }));
+            }
+            if (socket?.connected) scheduleRecovery();
+          };
+          candidate.onerror = fallback;
+          candidate.onmessageerror = fallback;
+          const generation = ++workerGeneration;
+          candidate.postMessage({ type: "INIT", intervalSeconds, snapshot: reduceEvents(initial, startupEvents), generation });
+          return;
+        } catch {
+          worker?.terminate();
+          worker = null;
+          workerGeneration++;
+          // Some wallet hosts deny Workers. The existing reducer is the
+          // equivalent supported fallback, not a separate data authority.
+        }
       }
+      publishSnapshot(reduceEvents(initial, startupEvents));
     };
 
     void initialize();
 
     return () => {
       disposed = true;
+      baselineController?.abort();
       recoverFromOverflow = null;
       if (staleTimer) clearInterval(staleTimer);
       if (retryTimer) clearTimeout(retryTimer);
@@ -380,7 +466,7 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
       socket?.disconnect();
       worker?.terminate();
     };
-  }, [interval, intervalSeconds, symbol]);
+  }, [interval, intervalSeconds, streamKey, symbol]);
 
   return snapshotKey === streamKey
     ? snapshot

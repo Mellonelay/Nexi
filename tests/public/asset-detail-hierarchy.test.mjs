@@ -18,7 +18,8 @@ test('Asset Detail prioritizes analytical chart, actions, holdings then research
  assert.match(chartSource, /chart\.addSeries\(AreaSeries/);
  assert.match(chartSource, /nexi-chart-canvas-host min-h-0 w-full shrink-0/);
  const css = readFileSync(new URL('../../frontend/app/globals.css', import.meta.url), 'utf8');
- assert.match(css, /\.nexi-asset-chart \.nexi-chart-canvas-host\s*\{[^}]*height:\s*clamp\(180px, calc\(var\(--nexi-available-height\) \* 0\.34\), 280px\)/s);
+ assert.ok(/\.nexi-asset-chart\s*\{[^}]*--nexi-trading-chart-height:\s*clamp\(180px, calc\(var\(--nexi-available-height\) \* 0\.34\), 280px\)/s.test(css), "required shared geometry/accessibility contract");
+ assert.ok(/\.nexi-asset-chart \.nexi-chart-canvas-host\s*\{[^}]*height:\s*var\(--nexi-trading-chart-height\)/s.test(css), "required shared geometry/accessibility contract");
  const loading = readFileSync(new URL('../../frontend/app/components/TradingChartLoading.tsx', import.meta.url), 'utf8');
  assert.match(loading, /nexi-chart-canvas-host/);
  assert.match(source, /role="tablist" aria-label="Asset information"/);
@@ -28,4 +29,14 @@ test('Asset Detail prioritizes analytical chart, actions, holdings then research
  assert.match(source, /role="tabpanel" aria-labelledby="asset-tab-info"/);
  assert.match(chartSource, /areaSeries\?\.setData\(areaData\)/);
  assert.match(chartSource, /areaSeries\.update\(areaData\[areaData\.length - 1\]\)/);
+});
+
+test('Asset chart can expand without a second chart or data source',()=>{
+ const chart=readFileSync(new URL('../../frontend/app/components/TradingChart.tsx',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../../frontend/app/globals.css',import.meta.url),'utf8');
+ assert.match(chart,/data-expanded=\{expanded \? "true" : undefined\}/);
+ assert.ok(/\.nexi-trading-chart\[data-expanded="true"\]\s*\{[^}]*--nexi-trading-chart-height:\s*clamp\(240px, calc\(var\(--nexi-available-height\) \* 0\.72\), 640px\)/s.test(css), "required shared geometry/accessibility contract");
+ assert.equal((css.match(/clamp\(240px, calc\(var\(--nexi-available-height\) \* 0\.72\), 640px\)/g)??[]).length,1);
+ assert.equal((source.match(/<RealtimeTradingChart\b/g)??[]).length,1);
+ assert.match(chart,/No verified candles are available for this interval/);
 });

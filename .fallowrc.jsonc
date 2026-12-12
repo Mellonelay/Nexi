@@ -3,6 +3,9 @@
 
   // Keep framework ownership with Fallow's built-ins:
   // Next.js (Public), NestJS/Jest/Prisma (Backend), TanStack/Vite (Admin).
+  // Node test discovery is dynamic; declare executed Public test files as entries so the
+  // analyzer traces their imports instead of misclassifying the regression suite as dead code.
+  "supportEntry": ["tests/public/**/*.test.mjs"],
   "ignorePatterns": [
     "backend/src/prisma/d1-client/**",
     "Admin/src/routeTree.gen.ts",

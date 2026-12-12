@@ -75,7 +75,7 @@ export function mapCoinGeckoProfile(
   apiUrl: string,
   refreshedAt: string,
 ): AssetMetadata {
-  const description = plainText(coin.description?.en, 800);
+  const description = boundedDescription(coin.description?.en, 800);
   const home = safeHttpsUrl(coin.links?.homepage?.[0]);
   const explorer = safeHttpsUrl(coin.links?.blockchain_site?.[0]);
   const marketStats = coinMarketStats(coin.market_data);
@@ -132,7 +132,7 @@ export function mapGateStockProfile(
     category: instrument.category,
     status: row ? 'FRESH' : 'PARTIAL',
     companyName: issuer.companyName,
-    securityDescription: safeText(row?.symbol_desc),
+    securityDescription: boundedDescription(row?.symbol_desc, 500),
     companyOverview: issuer.companyOverview,
     sector: issuer.sector,
     industry: issuer.industry,
@@ -355,6 +355,17 @@ function plainText(value: unknown, maxLength: number): string | undefined {
     .replace(/&amp;/gi, '&')
     .replace(/\s+/g, ' ').trim();
   return text ? text.slice(0, maxLength) : undefined;
+}
+
+// Use the same normalization as other metadata, but never present an
+// arbitrary cut-off as a complete description. Keep payload size bounded.
+export function boundedDescription(value: unknown, maxLength: number): string | undefined {
+  const text = plainText(value, maxLength + 1);
+  if (!text || text.length <= maxLength) return text;
+  const prefix = text.slice(0, maxLength - 1);
+  const boundary = prefix.lastIndexOf(' ');
+  const excerpt = boundary > 0 ? prefix.slice(0, boundary) : prefix;
+  return excerpt.trimEnd() + '…';
 }
 
 function textList(value: unknown): string[] {

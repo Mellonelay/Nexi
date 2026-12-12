@@ -3,6 +3,7 @@ import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiQuery, Ap
 import { MarketAuthorityService } from './market-authority.service';
 import { MarketProviderRouterService } from './market-provider-router.service';
 import { MarketAssetMetadataService } from './market-asset-metadata.service';
+import { MarketDepthResponseDto } from './market-depth.dto';
 
 @ApiTags('Market Data')
 @Controller('market')
@@ -75,6 +76,7 @@ export class MarketPublicController {
   providerState() { return this.providers.currentStatus(); }
 
   @Get('depth')
+  @ApiOkResponse({ type: MarketDepthResponseDto, description: 'Provider-sourced reference market depth. Price metadata does not define NEXI execution constraints.' })
   @ApiQuery({ name: 'symbol', required: false, description: 'Instrument symbol; provide either symbol or pair.' })
   @ApiQuery({ name: 'pair', required: false, description: 'Alternative to symbol.' })
   @ApiQuery({ name: 'limit', required: false, description: 'Depth levels, 1–100; defaults to 20.' })

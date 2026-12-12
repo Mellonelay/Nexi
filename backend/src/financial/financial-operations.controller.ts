@@ -314,12 +314,12 @@ export class FinancialOperationsController {
   }
 
   @ApiOkResponse({
-    description: "Configured deposit destinations; providerLive is false without verified operational receipt monitoring.",
+    description: "Active Admin-configured deposit destinations for manual receipt claims and review.",
     schema: {
       type: "array",
       items: {
         type: "object",
-        required: ["asset", "network", "depositAddressId", "address", "providerLive"],
+        required: ["asset", "network", "depositAddressId", "address"],
         properties: {
           asset: { type: "string" },
           assetName: { type: "string", nullable: true },
@@ -335,7 +335,6 @@ export class FinancialOperationsController {
           decimals: { type: "integer", nullable: true },
           notice: { type: "string", nullable: true },
           instructions: { type: "string", nullable: true },
-          providerLive: { type: "boolean", enum: [false] },
         },
       },
     },

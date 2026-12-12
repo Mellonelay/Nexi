@@ -1,5 +1,7 @@
 'use client';
 
+import TimeframeSelector from '../../../components/TimeframeSelector';
+
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import TradingChartLoading from '../../../components/TradingChartLoading';
@@ -29,9 +31,13 @@ import { marketDisplayStatus } from '../../../lib/market-data';
 import LocalDateTime from '../../../components/LocalDateTime';
 
 const placeholder = '—';
-const formatNumber = (value: number | null, precision = 2) => value === null ? placeholder : value.toLocaleString('en-US', { maximumFractionDigits: precision });
+const formatNumber = (value: number | null, precision = 2) => {
+  if (value === null || !Number.isFinite(value)) return placeholder;
+  const formatted = value.toLocaleString('en-US', { maximumFractionDigits: precision });
+  return value !== 0 && Number(formatted.replaceAll(',', '')) === 0 ? String(value) : formatted;
+};
 const formatChange = (value: number | null) => value === null ? placeholder : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
-const TIMEFRAME_OPTIONS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'] as const;
+
 
 function WalletAssetContext({ symbol }: { symbol: string }) {
   const [identity, setIdentity] = useState<{ principal: string | null; generation: number }>({ principal: null, generation: -1 });
@@ -168,19 +174,18 @@ const safeExternalUrl = (value: unknown): string | null => {
 function assetDetailModel(item: MarketItem, details: AssetDetails | null, detailState: DetailState) {
   const instrument = instrumentFromMarketPair(item);
   const definition = findAsset(instrument.pair) ?? findAsset(instrument.symbol);
-  // The legacy CoinGecko mapper caps its normalized description at 800
-  // characters. Preserve the supplied text as an excerpt, never invent a
-  // continuation for a cut-off word.
-  const suppliedDescription = detailText(details?.description);
-  const descriptionExcerpt = suppliedDescription && suppliedDescription.length === 800
-    && !/[.!?…]$/.test(suppliedDescription)
-    ? suppliedDescription.replace(/\s+\S+$/, '').trimEnd() + '…'
-    : suppliedDescription;
-  const aboutCopy = descriptionExcerpt
+  // Older provider payloads may predate explicit excerpt markers.
+  const excerpt = (value: unknown, cap: number) => {
+    const text = detailText(value);
+    if (!text || text.length !== cap || /[.!?…]$/.test(text)) return text;
+    const boundary = text.lastIndexOf(' ');
+    return (boundary > 0 ? text.slice(0, boundary) : text).trimEnd() + '…';
+  };
+  const aboutCopy = excerpt(details?.description, 800)
     ?? detailText(details?.companyOverview)
-    ?? detailText(details?.securityDescription)
-    ?? detailText(details?.pairDescription)
-    ?? detailText(details?.instrumentDescription)
+    ?? excerpt(details?.securityDescription, 500)
+    ?? excerpt(details?.pairDescription, 500)
+    ?? excerpt(details?.instrumentDescription, 500)
     ?? (detailState === 'LOADING' ? 'Loading approved asset profile…' : detailState === 'UNAVAILABLE' ? 'Descriptive profile details are currently unavailable.' : `${instrument.name} market reference information.`);
   const marketStats = details?.marketStats && typeof details.marketStats === 'object'
     ? details.marketStats as Record<string, unknown>
@@ -376,6 +381,7 @@ function AssetDetailView({
             </div>
             <div className="ml-auto min-w-0 text-right">
               <p className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] tabular-nums leading-[2.125rem]">{item.dataState === 'LIVE' ? formatNumber(instrument.price, instrument.precision ?? 8) : placeholder}</p>
+              {item.dataState === 'LIVE' && instrument.price !== null && Number.isFinite(instrument.price) && Number(formatNumber(instrument.price, instrument.precision ?? 8).replaceAll(',', '')) !== instrument.price && <details className="text-xs text-[#C3BBD0]"><summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">Full reference value</summary><p className="break-all font-mono tabular-nums">{String(instrument.price)}</p></details>}
               <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
                 <span className={`inline-flex rounded border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-[0.06em] ${statusClass}`}>{displayStatus}</span>
                 <p className="text-sm leading-5 tabular-nums text-[#C3BBD0]">24h {item.dataState === 'LIVE' ? formatChange(instrument.change24h) : placeholder}</p>
@@ -399,7 +405,7 @@ function AssetDetailView({
             />
           </div>
           <div className="nexi-scroll-rail flex min-w-0 gap-1 overflow-x-auto border-t border-violet-300/10 p-2">
-            {TIMEFRAME_OPTIONS.map((option) => <button key={option} type="button" onClick={() => onTimeframeChange(option)} aria-pressed={timeframe === option} data-haptic="selection" className={`min-h-11 min-w-12 shrink-0 rounded-md px-2 text-xs font-semibold ${timeframe === option ? 'bg-[#2A1742] text-[#F8F6FF]' : 'text-[#8C8299] hover:bg-white/5 hover:text-white'}`}>{option === '1d' ? '1D' : option}</button>)}
+            <TimeframeSelector interval={timeframe} onChange={onTimeframeChange} />
           </div>
         </section>
 
@@ -430,7 +436,7 @@ function AssetDetailView({
           <div className="min-w-0 rounded-xl border border-violet-300/15 bg-[#100A18] p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Market data</h2>{instrument.category === 'Crypto' && <span className={`text-xs ${detailState === 'STALE' || details?.status === 'STALE' ? 'text-amber-200' : 'text-[#8C8299]'}`}>{detailState === 'STALE' || details?.status === 'STALE' ? 'Crypto profile data may be delayed' : details?.status === 'FRESH' ? 'Crypto profile data · USD' : 'Additional crypto market data unavailable'}</span>}</div>
             <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-4 gap-y-4 text-sm">
-              <div><dt className="text-[#8C8299]">Reference volume (24h)</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? formatNumber(instrument.volume24h) : placeholder}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Reference volume (24h)</dt><dd className="mt-1 break-words font-mono">{item.dataState === 'LIVE' && instrument.volume24h !== null && Number.isFinite(instrument.volume24h) ? `${String(instrument.volume24h)} ${provider === 'binance-spot' && instrument.category === 'Crypto' && definition?.baseAsset ? definition.baseAsset : '(unit unavailable)'}` : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Source</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? provider ?? placeholder : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Updated</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? <LocalDateTime value={item.observedAt} timeStyle="short" /> : placeholder}</dd></div>
               {marketContextFacts.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-[#8C8299]">{label}</dt><dd className="mt-1 break-words">{value}</dd></div>)}

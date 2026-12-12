@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Wallet } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import TradingChartLoading from '../../components/TradingChartLoading';
+import TimeframeSelector, { type ChartInterval } from '../../components/TimeframeSelector';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ModalSurface from '../../components/ModalSurface';
 import SafeBackButton from '../../components/SafeBackButton';
@@ -16,7 +17,7 @@ import { useMarketData } from '../../hooks/useMarketData';
 import { useActivePair } from '../../state/ActivePairProvider';
 import { normalizePair } from '../../state/active-instrument';
 import { findAsset } from '../../lib/asset-registry';
-import { compareMarketPrices, type MarketDataStatus } from '../../lib/market-data';
+import { compareMarketPrices, readReferencePriceFormat, type ReferencePriceFormat, type MarketDataStatus } from '../../lib/market-data';
 import { hasMarketTradeGap, isMarketTradeGapRecovered, marketTradeSequence } from '../../lib/market-stream';
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { readPendingEconomicIntent, persistPendingEconomicIntent, clearPendingEconomicIntent } from '../../lib/pending-economic-intent';
@@ -24,6 +25,7 @@ import { getSessionGeneration, hasAuthSession } from '../../lib/auth-session';
 import { productStateLabel } from '../../lib/product-states';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { walletOverviewQueryOptions } from '../../lib/wallet-queries';
+import { authorizationFailure } from '../../lib/query-error-state';
 import LocalDateTime from '../../components/LocalDateTime';
 import {
   closeMarginPosition,
@@ -57,10 +59,9 @@ type MarketTradeRow = { id: string; price: string; amount: string; executedAt: s
 type OrderType = 'MARKET' | 'LIMIT' | 'STOP';
 type HistoryTab = 'OPEN' | 'ORDERS' | 'TRADES';
 type SpotHistoryRow = Record<string, unknown>;
-type ChartInterval = '1m' | '5m' | '15m' | '30m' | '1h' | '4h' | '1d';
 
-function SpotRealtimeTradingChart({ symbol, interval, marketStatus }: { symbol: string; interval: ChartInterval; marketStatus?: MarketDataStatus }) {
-  return <RealtimeTradingChart symbol={symbol} type="spot" interval={interval} marketStatus={marketStatus} />;
+function SpotRealtimeTradingChart({ symbol, interval, marketStatus, expanded, onExpandedChange }: { symbol: string; interval: ChartInterval; marketStatus?: MarketDataStatus; expanded: boolean; onExpandedChange: (value: boolean) => void }) {
+  return <RealtimeTradingChart symbol={symbol} type="spot" interval={interval} marketStatus={marketStatus} expanded={expanded} onExpandedChange={onExpandedChange} />;
 }
 
 type MobileMarketPanel = 'CHART' | 'BOOK' | 'TRADES';
@@ -100,8 +101,9 @@ function displayScopedAmount(value: string, asset: string): string {
   const precision = asset.toUpperCase() === 'USDT' ? 2 : 8;
   const unit = BigInt(10) ** BigInt(precision);
   const fraction = found[2] ?? '';
-  const base = BigInt(found[1]) * unit + BigInt(fraction.slice(0, precision).padEnd(precision, '0') || '0');
-  const scaled = base + (fraction.length > precision && fraction[precision] >= '5' ? BigInt(1) : BigInt(0));
+  const base = BigInt(found[1]) * unit + BigInt(fraction.slice(0, precision).padEnd(precision, '0'));
+  const scaled = base + BigInt(Number(fraction.charAt(precision) >= '5'));
+  if (scaled === BigInt(0) && /[1-9]/.test(value)) return formatMarketDecimal(value);
   const integer = (scaled / unit).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const fixed = (scaled % unit).toString().padStart(precision, '0');
   const visible = precision === 2 ? fixed : fixed.replace(/0+$/, '');
@@ -117,7 +119,13 @@ function walletAmountLabel(state: WalletReadState, balance: ScopedBalance | unde
 }
 
 
-const CHART_INTERVALS: ChartInterval[] = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'];
+function walletBalancePresentation(state: WalletReadState, balance: ScopedBalance | undefined, asset: string) {
+  const label = walletAmountLabel(state, balance, asset);
+  if (state !== 'LIVE' || !balance) return { label, exact: null };
+  const exact = formatMarketDecimal(balance.available) + ' ' + asset;
+  return { label, exact: exact === label ? null : exact };
+}
+
 const numberFormatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 10 });
 const orderBookRowKey = (row: OrderBookRow) => `${row.id ?? ''}:${row.price}:${row.amount}`;
 
@@ -174,8 +182,8 @@ const formatMarketDecimal = (value: string, preserveFraction = false, minimumFra
 };
 
 // Preserve provider decimal digits; registry precision is a display policy, not an executable tick size.
-const formatInstrumentReferencePrice = (value: string | number, instrument: string) =>
-  formatMarketDecimal(String(value), true, findAsset(instrument)?.precision ?? 0);
+const formatInstrumentReferencePrice = (value: string | number, instrument: string, format?: ReferencePriceFormat) =>
+  formatMarketDecimal(String(value), !format, format?.precision ?? findAsset(instrument)?.precision ?? 0);
 
 const compareTradesNewestFirst = (left: MarketTradeRow, right: MarketTradeRow) => {
   const byTime = Date.parse(right.executedAt) - Date.parse(left.executedAt);
@@ -234,6 +242,9 @@ function useSpotMarketFeed({
   normalizedSymbol: string;
   referenceFeedSupported: boolean;
 }) {
+  const feedKey = JSON.stringify([normalizedSymbol, displayPair, backendConfigured, referenceFeedSupported]);
+  const [publishedFeedKey, setPublishedFeedKey] = useState<string | null>(null);
+  const [referenceFormat, setReferenceFormat] = useState<ReferencePriceFormat>();
   const [bids, setBids] = useState<OrderBookRow[]>([]);
   const [asks, setAsks] = useState<OrderBookRow[]>([]);
   const [trades, setTrades] = useState<MarketTradeRow[]>([]);
@@ -268,7 +279,8 @@ function useSpotMarketFeed({
       missingTradeTo = null;
       return true;
     };
-    setBids([]); setAsks([]); setTrades([]);
+    setBids([]); setAsks([]); setTrades([]); setReferenceFormat(undefined);
+    setPublishedFeedKey(feedKey);
     if (!backendConfigured || !referenceFeedSupported) {
       setBookStatus('UNAVAILABLE'); setTradeStatus('UNAVAILABLE');
       return () => { cancelled = true; };
@@ -340,8 +352,16 @@ function useSpotMarketFeed({
       const request = ++depthRequestSequence;
       void api.get('/market/depth', { params: { symbol: normalizedSymbol, limit: 20 }, timeout: 15_000 })
         .then((response) => {
-          if (cancelled || revision !== depthRevision || request !== depthRequestSequence) return;
-          const payload = response.data as Record<string, unknown>;
+          if (cancelled || request !== depthRequestSequence) return;
+          const payload = response.data as Record<string, unknown> | null;
+          if (!payload || typeof payload !== 'object') {
+            if (revision === depthRevision) setBookStatus('UNAVAILABLE');
+            return;
+          }
+          if (normalizePair(String(payload.pair ?? payload.symbol ?? '')) === normalizedSymbol && payload.provider === 'binance-spot' && payload.source === 'rest') {
+            setReferenceFormat(readReferencePriceFormat(payload.referencePriceFormat, normalizedSymbol, 'binance-spot'));
+          }
+          if (revision !== depthRevision) return;
           const observedAt = Date.parse(String(payload.observedAt ?? ''));
           const snapshotUpdateId = String(payload.lastUpdateId ?? '');
           if (normalizePair(String(payload.pair ?? payload.symbol ?? '')) !== normalizedSymbol || payload.provider !== 'binance-spot' || payload.source !== 'rest' || payload.state !== 'LIVE' || !Number.isFinite(observedAt)
@@ -360,7 +380,7 @@ function useSpotMarketFeed({
         .catch(() => { if (!cancelled && revision === depthRevision && request === depthRequestSequence) setBookStatus('ERROR'); });
     };
     const handleDepth = (raw: unknown) => {
-      if (!raw || typeof raw !== 'object') return;
+      if (cancelled || !raw || typeof raw !== 'object') return;
       const event = raw as Record<string, unknown>;
       const updateIdText = String(event.updateId ?? '');
       if (!validEvent(event, 'depth') || !/^\d+$/.test(updateIdText)) return;
@@ -373,7 +393,7 @@ function useSpotMarketFeed({
       setBids(nextBids); setAsks(nextAsks); setBookStatus('LIVE');
     };
     const handleTrade = (raw: unknown) => {
-      if (!raw || typeof raw !== 'object') return;
+      if (cancelled || !raw || typeof raw !== 'object') return;
       const event = raw as Record<string, unknown>;
       if (!validEvent(event, 'trade')) return;
       const [trade] = finiteTrades([event]);
@@ -417,10 +437,11 @@ function useSpotMarketFeed({
       socket.off('connect', handleConnect); socket.off('market.reference.depth', handleDepth);
       socket.off('market.reference.trade', handleTrade); socket.disconnect();
     };
-  }, [backendConfigured, displayPair, normalizedSymbol, referenceFeedSupported]);
+  }, [backendConfigured, displayPair, normalizedSymbol, referenceFeedSupported, feedKey]);
 
-  const feedEnabled = backendConfigured && referenceFeedSupported;
+  const feedEnabled = backendConfigured && referenceFeedSupported && publishedFeedKey === feedKey;
   return { bids: feedEnabled ? bids : [], asks: feedEnabled ? asks : [], trades: feedEnabled ? trades : [],
+    referencePriceFormat: feedEnabled ? readReferencePriceFormat(referenceFormat, normalizedSymbol, 'binance-spot') : undefined,
     tradeStatus: feedEnabled ? tradeStatus : 'UNAVAILABLE', bookStatus: feedEnabled ? bookStatus : 'UNAVAILABLE' };
 }
 
@@ -428,20 +449,21 @@ function useSpotMarketFeed({
 type MarketConnectionStatus = 'LOADING' | 'LIVE' | 'STALE' | 'EMPTY' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST';
 
 function MarginWorkspace({
-  displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed,
+  displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed, chartExpanded, setChartExpanded,
   marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
-  marginCollateral, setMarginCollateral, marginQuote, handleOpenMargin, marginReady, marginPositions,
+  marginCollateral, setMarginCollateral, marginQuote, handleOpenMargin, marginReady, marginPositions, marginPositionsState, refreshMarginPositions,
   userId, marginSubmitting, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin, marginFeedback,
   marginUnknownIntentKey, recheckUnknownMarginOpening, unknownMarginExit, recheckUnknownMarginExit, walletState, marginUsdtBalance,
 }: {
   displayPair: string; normalizedSymbol: string; chartInterval: ChartInterval;
+  chartExpanded: boolean; setChartExpanded: (value: boolean) => void;
   setChartInterval: React.Dispatch<React.SetStateAction<ChartInterval>>; sessionClosed: boolean;
   marginDirection: MarginDirection; setMarginDirection: React.Dispatch<React.SetStateAction<MarginDirection>>;
   marginLeverageOptions: MarginLeverage[]; effectiveMarginLeverage: MarginLeverage | 0;
   setMarginLeverage: React.Dispatch<React.SetStateAction<MarginLeverage>>;
   marginCollateral: string; setMarginCollateral: React.Dispatch<React.SetStateAction<string>>;
   marginQuote: MarginQuoteResponse | null; handleOpenMargin: () => void | Promise<void>; marginReady: boolean;
-  marginPositions: MarginPositionReadback[]; userId: string | null; marginSubmitting: boolean;
+  marginPositions: MarginPositionReadback[]; marginPositionsState: 'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE' | 'DENIED'; refreshMarginPositions: (userId: string) => void | Promise<void>; userId: string | null; marginSubmitting: boolean;
   handleMarkMargin: (positionId: string) => void | Promise<void>;
   handleCloseMargin: (positionId: string) => void | Promise<void>;
   handleCancelPendingMargin: (positionId: string) => void | Promise<void>; marginFeedback: string | null;
@@ -460,14 +482,10 @@ function MarginWorkspace({
         </div>
         <div className="nexi-margin-chart-frame -mx-2 mt-4 min-w-0 overflow-hidden rounded-xl border border-violet-300/10 bg-[#0B0711] sm:-mx-5">
           <div className="nexi-trading-intervals flex min-w-0 items-center gap-2 border-b border-white/5 px-3 py-2">
-            <div className="nexi-scroll-rail flex min-w-0 flex-1 items-center justify-between gap-1 overflow-x-auto" role="group" aria-label="Margin chart interval">
-              {CHART_INTERVALS.map((value) => (
-                <button key={value} type="button" aria-pressed={chartInterval === value} data-haptic="selection" onClick={() => setChartInterval(value)} className={`nexi-interactive min-h-11 min-w-11 shrink-0 rounded-md px-2 text-xs font-semibold ${chartInterval === value ? 'bg-[#2C146C] text-white' : 'text-[#8C8299] hover:text-white'}`}>{value}</button>
-              ))}
-            </div>
+            <TimeframeSelector interval={chartInterval} onChange={setChartInterval} />
           </div>
           <div className="nexi-trading-plot-shell">
-            <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} />
+            <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} expanded={chartExpanded} onExpandedChange={setChartExpanded} />
           </div>
         </div>
         <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
@@ -492,8 +510,15 @@ function MarginWorkspace({
             <button type="button" onClick={handleOpenMargin} disabled={!marginReady} className="min-h-11 w-full rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:from-[#21152F] disabled:to-[#21152F] disabled:text-[#766D82]">Open {marginDirection} {effectiveMarginLeverage}x</button>
           </div>
           <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3">
-            <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Positions</h3><span className="text-xs text-[#8C8299]">{marginPositions.length} loaded</span></div>
-            {marginPositions.length === 0 ? <p className="mt-5 text-center text-sm text-[#8C8299]">{userId ? 'No margin positions are available.' : 'Verify the wallet to load margin positions.'}</p> : <div className="mt-3 space-y-2">{marginPositions.map((position) => <article key={position.id} className="rounded-lg border border-violet-300/10 p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><span className={position.direction === 'LONG' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}>{position.accountPair ?? position.pair ?? 'Pair unavailable'} · {position.direction} {position.leverage}x</span><span className={`rounded-full border px-2 py-1 uppercase ${position.status === 'OPEN' ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-100' : position.status === 'PENDING' ? 'border-amber-300/30 bg-amber-300/10 text-amber-100' : 'border-violet-300/20 bg-violet-300/5 text-[#C3BBD0]'}`}>{position.status}</span></div><dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 min-[430px]:grid-cols-2">
+            <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Positions</h3><span className="text-xs text-[#8C8299]">{marginPositionsState === 'READY' || marginPositionsState === 'STALE' ? `${marginPositions.length} loaded` : '—'}</span></div>
+            {!userId && <p className="mt-5 text-center text-sm text-[#8C8299]">Verify the wallet to load margin positions.</p>}
+            {userId && marginPositionsState === 'LOADING' && <p role="status" className="mt-5 text-center text-sm text-[#8C8299]">Loading margin positions…</p>}
+            {userId && marginPositionsState === 'UNAVAILABLE' && <p role="status" className="mt-5 text-center text-sm text-[#8C8299]">Margin positions could not be loaded. Retry to check the account again.</p>}
+            {userId && marginPositionsState === 'STALE' && <p role="status" className="mt-3 text-xs text-amber-100">Showing the last confirmed positions. The latest refresh failed.</p>}
+            {userId && marginPositionsState === 'DENIED' && <p role="status" className="mt-5 text-center text-sm text-amber-100">Margin position access is unavailable for this session. Verify access and retry.</p>}
+            {userId && marginPositionsState === 'READY' && marginPositions.length === 0 && <p className="mt-5 text-center text-sm text-[#8C8299]">No margin positions are currently recorded.</p>}
+            {userId && marginPositionsState !== 'LOADING' && <button type="button" onClick={() => void refreshMarginPositions(userId)} className="mt-3 min-h-11 w-full rounded-lg border border-violet-300/15 px-3 text-sm font-semibold text-[#C3BBD0]">Refresh positions</button>}
+            {marginPositions.length > 0 && <div className="mt-3 space-y-2">{marginPositions.map((position) => <article key={position.id} className="rounded-lg border border-violet-300/10 p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><span className={position.direction === 'LONG' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}>{position.accountPair ?? position.pair ?? 'Pair unavailable'} · {position.direction} {position.leverage}x</span><span className={`rounded-full border px-2 py-1 uppercase ${position.status === 'OPEN' ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-100' : position.status === 'PENDING' ? 'border-amber-300/30 bg-amber-300/10 text-amber-100' : 'border-violet-300/20 bg-violet-300/5 text-[#C3BBD0]'}`}>{position.status}</span></div><dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 min-[430px]:grid-cols-2">
               <div className="min-w-0"><dt className="text-[#8C8299]">Isolated collateral</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.collateral} {position.accountQuoteAsset ?? 'unit unavailable'}</dd></div>
               <div className="min-w-0"><dt className="text-[#8C8299]">Position quantity</dt><dd className="mt-1 [overflow-wrap:anywhere] font-mono font-semibold tabular-nums">{position.quantity ?? '—'} {findAsset(position.accountPair ?? position.pair ?? '')?.baseAsset ?? ''}</dd></div>
               <div className="min-w-0"><dt className="text-[#8C8299]">Borrowed liability</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.debtPrincipal ?? '—'} {position.debtAsset || ''}</dd></div>
@@ -513,9 +538,11 @@ function MarginWorkspace({
 
 type SpotWorkspaceProps = {
   displayPair: string; normalizedSymbol: string; chartInterval: ChartInterval;
+  chartExpanded: boolean; setChartExpanded: (value: boolean) => void;
   setChartInterval: React.Dispatch<React.SetStateAction<ChartInterval>>; sessionClosed: boolean;
   mobileMarketPanel: MobileMarketPanel; setMobileMarketPanel: React.Dispatch<React.SetStateAction<MobileMarketPanel>>;
   bids: OrderBookRow[]; asks: OrderBookRow[]; bookStatus: MarketConnectionStatus;
+  referencePriceFormat?: ReferencePriceFormat;
   setPrice: React.Dispatch<React.SetStateAction<string>>; marketTrades: MarketTradeRow[]; tradeStatus: MarketConnectionStatus;
   historyTab: HistoryTab; setHistoryTab: React.Dispatch<React.SetStateAction<HistoryTab>>;
   historyRows: SpotHistoryRow[]; historyStatus: MarketConnectionStatus;
@@ -527,13 +554,13 @@ type SpotWorkspaceProps = {
   amount: string; setAmount: React.Dispatch<React.SetStateAction<string>>; baseSymbol: string; quoteSymbol: string;
   total: string | null; orderState: SpotOrderState; feedback: string | null; reviewReady: boolean; ready: boolean;
   unknownSpotIntentKey: string | null; recheckUnknownSpotOrder: (key: string) => void | Promise<void>;
-  availableBalance: string; openReview: () => void;
+  availableBalance: string; exactAvailableBalance: string | null; openReview: () => void;
 };
 
-function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed, mobileMarketPanel, setMobileMarketPanel}: SpotWorkspaceProps) {
+function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed, mobileMarketPanel, setMobileMarketPanel, chartExpanded, setChartExpanded}: SpotWorkspaceProps) {
   return (
     <>
-          <div className="nexi-trading-heading order-1 hidden min-w-0 flex-wrap items-end justify-between gap-3 md:flex">
+          <div className="nexi-trading-heading order-1 sr-only min-w-0 flex-wrap items-end justify-between gap-3 md:not-sr-only md:flex">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A78BFA]">Spot trading</p>
               <h1 id="spot-market-heading" className="mt-1 text-2xl font-semibold">{displayPair}</h1>
@@ -554,21 +581,17 @@ function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartIn
 
           <div className={`nexi-spot-panel nexi-trading-chart-card nexi-station-card order-3 min-w-0 overflow-hidden rounded-xl sm:rounded-2xl ${mobileMarketPanel === 'CHART' ? 'block' : 'hidden'}`}>
             <div className="nexi-trading-intervals flex min-w-0 items-center gap-2 border-b border-white/5 px-3 py-2">
-              <div className="nexi-scroll-rail flex min-w-0 flex-1 items-center justify-between gap-1 overflow-x-auto" role="group" aria-label="Chart interval">
-                {CHART_INTERVALS.map((value) => (
-                  <button key={value} type="button" aria-pressed={chartInterval === value} data-haptic="selection" onClick={() => setChartInterval(value)} className={`nexi-interactive min-h-11 min-w-11 shrink-0 rounded-md px-2 text-xs font-semibold ${chartInterval === value ? 'bg-[#2C146C] text-white' : 'text-[#8C8299] hover:text-white'}`}>{value}</button>
-                ))}
-              </div>
+              <TimeframeSelector interval={chartInterval} onChange={setChartInterval} />
             </div>
             <div className="nexi-trading-plot-shell">
-              <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} />
+              <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} expanded={chartExpanded} onExpandedChange={setChartExpanded} />
             </div>
           </div>
     </>
   );
 }
 
-function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, baseSymbol, quoteSymbol, normalizedSymbol}: SpotWorkspaceProps) {
+function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, baseSymbol, quoteSymbol, normalizedSymbol, referencePriceFormat}: SpotWorkspaceProps) {
   const [fullDepth, setFullDepth] = useState(false);
   const visibleBids = bookStatus === 'LIVE' ? bids : [];
   const visibleAsks = bookStatus === 'LIVE' ? asks : [];
@@ -581,17 +604,17 @@ function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, bas
               </div>
               <div className="nexi-depth-grid grid min-w-0 text-xs">
                 <div className="min-w-0 p-3">
-                  <div className="mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 text-xs text-[#8C8299]"><span>Bid · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
+                  <div className="mb-2 grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-xs text-[#8C8299]"><span>Bid · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
                   {visibleBids.slice(0, fullDepth ? 12 : 5).map((row) => {
-                    const cells = <><span title={row.price} className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-[#22D3A6]">{formatInstrumentReferencePrice(row.price, normalizedSymbol)}</span><span title={row.amount + ' ' + baseSymbol} className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)}</span></>;
+                    const cells = <><span title={row.price} className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-[#22D3A6]">{formatInstrumentReferencePrice(row.price, normalizedSymbol, referencePriceFormat)}</span><span title={row.amount + ' ' + baseSymbol} className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)}</span></>;
                     return fullDepth ? <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} aria-label={"Use reference price " + row.price + " " + quoteSymbol} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5">{cells}</button>
                       : <div key={orderBookRowKey(row)} className="grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 px-1 font-mono tabular-nums">{cells}</div>;
                   })}
                 </div>
                 <div className="min-w-0 p-3">
-                  <div className="mb-2 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 text-xs text-[#8C8299]"><span>Ask · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
+                  <div className="mb-2 grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-xs text-[#8C8299]"><span>Ask · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
                   {visibleAsks.slice(0, fullDepth ? 12 : 5).map((row) => {
-                    const cells = <><span title={row.price} className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-[#FF5C7C]">{formatInstrumentReferencePrice(row.price, normalizedSymbol)}</span><span title={row.amount + ' ' + baseSymbol} className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)}</span></>;
+                    const cells = <><span title={row.price} className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-[#FF5C7C]">{formatInstrumentReferencePrice(row.price, normalizedSymbol, referencePriceFormat)}</span><span title={row.amount + ' ' + baseSymbol} className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)}</span></>;
                     return fullDepth ? <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} aria-label={"Use reference price " + row.price + " " + quoteSymbol} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-rose-400/5">{cells}</button>
                       : <div key={orderBookRowKey(row)} className="grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 px-1 font-mono tabular-nums">{cells}</div>;
                   })}
@@ -599,9 +622,9 @@ function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, bas
               </div>
               {(visibleBids.length > 0 || visibleAsks.length > 0) && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-white/5 px-3">
                 <dl className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 py-2 text-xs">
-                  <div><dt className="text-[#C3BBD0]">Best bid</dt><dd className="break-words tabular-nums">{visibleBids[0] ? formatInstrumentReferencePrice(visibleBids[0].price, normalizedSymbol) + ' ' + quoteSymbol : '—'}</dd></div>
-                  <div><dt className="text-[#C3BBD0]">Best ask</dt><dd className="break-words tabular-nums">{visibleAsks[0] ? formatInstrumentReferencePrice(visibleAsks[0].price, normalizedSymbol) + ' ' + quoteSymbol : '—'}</dd></div>
-                  <div><dt className="text-[#C3BBD0]">Spread</dt><dd className="break-words tabular-nums">{spread === null ? 'Unavailable' : formatInstrumentReferencePrice(spread, normalizedSymbol) + ' ' + quoteSymbol}</dd></div>
+                  <div><dt className="text-[#C3BBD0]">Best bid</dt><dd className="break-words tabular-nums">{visibleBids[0] ? formatInstrumentReferencePrice(visibleBids[0].price, normalizedSymbol, referencePriceFormat) + ' ' + quoteSymbol : '—'}</dd></div>
+                  <div><dt className="text-[#C3BBD0]">Best ask</dt><dd className="break-words tabular-nums">{visibleAsks[0] ? formatInstrumentReferencePrice(visibleAsks[0].price, normalizedSymbol, referencePriceFormat) + ' ' + quoteSymbol : '—'}</dd></div>
+                  <div><dt className="text-[#C3BBD0]">Spread</dt><dd className="break-words tabular-nums">{spread === null ? 'Unavailable' : formatInstrumentReferencePrice(spread, normalizedSymbol, referencePriceFormat) + ' ' + quoteSymbol}</dd></div>
                 </dl>
                 <button type="button" aria-expanded={fullDepth} onClick={() => setFullDepth(value => !value)} className="min-h-11 px-2 text-xs font-semibold text-violet-200">{fullDepth ? 'Show compact depth' : 'Show full depth'}</button>
               </div>}
@@ -637,7 +660,7 @@ function recentTradesEmptyText(status: MarketConnectionStatus) {
   return 'No recent trades yet.';
 }
 
-function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSymbol, quoteSymbol, normalizedSymbol}: SpotWorkspaceProps) {
+function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSymbol, quoteSymbol, normalizedSymbol, referencePriceFormat}: SpotWorkspaceProps) {
   const statusText = streamStatusText(tradeStatus, 'Live market trades', 'Market connection unavailable');
   const statusClass = tradeStatus === 'CONNECTION_LOST' || tradeStatus === 'STALE' ? 'text-xs text-amber-200' : 'text-xs text-[#8C8299]';
   return (
@@ -649,7 +672,7 @@ function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSym
               {tradeStatus === 'LIVE' && marketTrades.length > 0
                 ? <>
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1 border-b border-white/5 px-3 py-2 text-xs text-[#8C8299] sm:px-4"><span>Price ({quoteSymbol})</span><span>Amount ({baseSymbol})</span><span className="text-right">Time</span></div>
-                    <div className="max-h-[min(calc(var(--nexi-available-height)*0.55),520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{formatInstrumentReferencePrice(trade.price, normalizedSymbol)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-[54px] whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>
+                    <div className="max-h-[min(calc(var(--nexi-available-height)*0.55),520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{formatInstrumentReferencePrice(trade.price, normalizedSymbol, referencePriceFormat)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-[54px] whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>
                   </>
                 : <div className="flex min-h-52 items-center justify-center p-6 text-center text-sm text-[#8C8299]" role="status">{recentTradesEmptyText(tradeStatus)}</div>}
             </section>
@@ -732,7 +755,14 @@ function SpotMarketArea(props: SpotWorkspaceProps) {
   );
 }
 
-function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPrice, stopPrice, setStopPrice, amount, setAmount, baseSymbol, total, orderState, feedback, reviewReady, ready, unknownSpotIntentKey, recheckUnknownSpotOrder, availableBalance, openReview}: SpotWorkspaceProps) {
+function SpotAvailableBalance({ availableBalance, exactAvailableBalance }: Pick<SpotWorkspaceProps, 'availableBalance' | 'exactAvailableBalance'>) {
+  return <>
+    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 text-xs"><span className="text-[#C3BBD0]">Available</span><span className="min-w-0 break-words tabular-nums">{availableBalance}</span></div>
+    {exactAvailableBalance && <details className="text-xs text-[#C3BBD0]"><summary className="min-h-11 cursor-pointer py-3">Exact available balance</summary><p className="break-words [overflow-wrap:anywhere] font-mono tabular-nums">{exactAvailableBalance}</p></details>}
+  </>;
+}
+
+function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPrice, stopPrice, setStopPrice, amount, setAmount, baseSymbol, total, orderState, feedback, reviewReady, ready, unknownSpotIntentKey, recheckUnknownSpotOrder, availableBalance, exactAvailableBalance, openReview}: SpotWorkspaceProps) {
   return (
         <aside className="nexi-spot-ticket nexi-ticket-container nexi-station-card order-5 h-fit min-w-0 overflow-hidden rounded-xl p-3 sm:rounded-2xl sm:p-5" aria-labelledby="spot-ticket-heading">
           <div className="hidden items-start justify-between gap-3 sm:flex">
@@ -747,7 +777,7 @@ function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPric
           </div>
 
           <div className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5" data-testid="spot-inputs">
-            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 text-xs"><span className="text-[#C3BBD0]">Available</span><span className="min-w-0 break-words tabular-nums">{availableBalance}</span></div>
+            <SpotAvailableBalance availableBalance={availableBalance} exactAvailableBalance={exactAvailableBalance} />
             <label className="nexi-ticket-field grid min-w-0 gap-1 text-xs text-[#C3BBD0]"><span>Price (USDT)</span>
               <input type="number" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} disabled={orderType === 'MARKET'} placeholder={orderType === 'MARKET' ? 'Market price' : '—'} className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
             </label>
@@ -845,7 +875,6 @@ function useSpotOrderState({
   displayPair: string;
   onOrderChanged: () => void;
 }) {
-  const [mobileMarketPanel, setMobileMarketPanel] = useState<MobileMarketPanel>('CHART');
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [orderType, setOrderType] = useState<OrderType>('LIMIT');
   const [price, setPrice] = useState('');
@@ -1015,7 +1044,7 @@ function useSpotOrderState({
   };
 
   return {
-    mobileMarketPanel, setMobileMarketPanel, side, setSide, orderType, setOrderType, price, setPrice,
+    side, setSide, orderType, setOrderType, price, setPrice,
     stopPrice, setStopPrice, amount, setAmount, orderState,
     confirmationOpen, setConfirmationOpen, feedback, total, reviewReady: ready, ready, openReview,
     unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder,
@@ -1046,11 +1075,13 @@ function useMarginTradingState({
   const [marginCollateral, setMarginCollateral] = useState('');
   const [marginQuote, setMarginQuote] = useState<MarginQuoteResponse | null>(null);
   const [marginPositions, setMarginPositions] = useState<MarginPositionReadback[]>([]);
+  const [marginPositionsState, setMarginPositionsState] = useState<'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE' | 'DENIED'>(userId ? 'LOADING' : 'DENIED');
   const [marginFeedback, setMarginFeedback] = useState<string | null>(null);
   const [marginUnknownIntentKey, setMarginUnknownIntentKey] = useState<string | null>(null);
   const [marginSubmitting, setMarginSubmitting] = useState(false);
   const marginSubmissionLock = useRef(false);
   const marginPositionReadRevision = useRef(0);
+  const marginPositionOwnerRef = useRef({ userId, sessionGeneration });
   const isCurrentMarginSession = () => Boolean(userId && sessionPrincipalId() === userId
     && getSessionGeneration() === sessionGeneration);
   const pendingMarginIntent = useRef<PendingIntentKey | null>(null);
@@ -1060,9 +1091,17 @@ function useMarginTradingState({
     let cancelled = false;
     const revision = ++marginPositionReadRevision.current;
     const hasToken = hasAuthSession();
+    const authorizedSession = isCurrentMarginSession() && hasToken;
+    const sameOwner = marginPositionOwnerRef.current.userId === userId
+      && marginPositionOwnerRef.current.sessionGeneration === sessionGeneration;
+    if (!sameOwner) marginPositionOwnerRef.current = { userId, sessionGeneration };
+    const hasPreviousPositions = sameOwner && marginPositions.length > 0;
     setMarginQuote(null);
-    setMarginPositions([]);
-    if (!isCurrentMarginSession() || !hasToken) {
+    if (!sameOwner || !authorizedSession) setMarginPositions([]);
+    setMarginPositionsState(authorizedSession
+      ? (hasPreviousPositions ? 'STALE' : 'LOADING')
+      : 'DENIED');
+    if (!authorizedSession) {
       return () => { cancelled = true; };
     }
 
@@ -1070,8 +1109,11 @@ function useMarginTradingState({
     Promise.allSettled([getMarginQuote(displayPair), listMarginPositions()]).then(([quoteResult, positionsResult]) => {
       if (cancelled || !isCurrentMarginSession()) return;
       setMarginQuote(quoteResult.status === 'fulfilled' ? quoteResult.value : null);
-      if (revision === marginPositionReadRevision.current)
-        setMarginPositions(positionsResult.status === 'fulfilled' ? positionsResult.value : []);
+      if (revision === marginPositionReadRevision.current) {
+        if (positionsResult.status === 'fulfilled') { setMarginPositions(positionsResult.value); setMarginPositionsState('READY'); }
+        else if (authorizationFailure(positionsResult.reason)) { setMarginPositions([]); setMarginPositionsState('DENIED'); }
+        else setMarginPositionsState(hasPreviousPositions ? 'STALE' : 'UNAVAILABLE');
+      }
     });
     return () => { cancelled = true; ++marginPositionReadRevision.current; };
   }, [displayPair, userId, sessionGeneration]);
@@ -1108,20 +1150,22 @@ function useMarginTradingState({
         const positions = await listMarginPositions();
         if (!cancelled && isCurrentMarginSession()
           && revision === marginPositionReadRevision.current)
-          setMarginPositions(positions);
-      } catch {
-        // Leave the last authoritative state visible; the next interval retries.
+          { setMarginPositions(positions); setMarginPositionsState('READY'); }
+      } catch (error) {
+        if (cancelled || !isCurrentMarginSession() || revision !== marginPositionReadRevision.current) return;
+        if (authorizationFailure(error)) { setMarginPositions([]); setMarginPositionsState('DENIED'); }
+        else setMarginPositionsState(marginPositions.length ? 'STALE' : 'UNAVAILABLE');
       } finally {
         reading = false;
       }
     };
     const timer = window.setInterval(() => void refresh(), 15_000);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [marginVisible, userId, hasPendingMarginPosition, displayPair, sessionGeneration]);
+  }, [marginVisible, userId, hasPendingMarginPosition, displayPair, sessionGeneration, marginPositions]);
 
   const marginCollateralValue = positiveNumber(marginCollateral);
   const marginLeverageOptions = useMemo(
-    () => (marginQuote?.leverageOptions ?? []).filter((value) => [2, 3, 5].includes(value)),
+    () => Array.from(new Set(marginQuote?.leverageOptions ?? [])),
     [marginQuote],
   );
   const effectiveMarginLeverage = marginLeverageOptions.includes(marginLeverage)
@@ -1140,10 +1184,14 @@ function useMarginTradingState({
       if (requestUserId === userId && isCurrentMarginSession() && revision === marginPositionReadRevision.current) {
         ++marginPositionReadRevision.current;
         setMarginPositions(positions);
+        setMarginPositionsState('READY');
       }
-    } catch {
-      if (requestUserId === userId && isCurrentMarginSession() && revision === marginPositionReadRevision.current)
+    } catch (error) {
+      if (requestUserId === userId && isCurrentMarginSession() && revision === marginPositionReadRevision.current) {
+        if (authorizationFailure(error)) { setMarginPositions([]); setMarginPositionsState('DENIED'); }
+        else setMarginPositionsState(marginPositions.length ? 'STALE' : 'UNAVAILABLE');
         setMarginFeedback('Margin positions could not be refreshed.');
+      }
     }
   };
 
@@ -1156,6 +1204,7 @@ function useMarginTradingState({
       if (revision === marginPositionReadRevision.current) {
         ++marginPositionReadRevision.current;
         setMarginPositions(positions);
+        setMarginPositionsState('READY');
       }
       if (positions.some((position) => position.openIdempotencyKey === key)) {
         if (!clearPendingEconomicIntent('margin-open', userId, key)) {
@@ -1355,7 +1404,7 @@ function useMarginTradingState({
 
   return {
     marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
-    marginCollateral, setMarginCollateral, marginQuote, marginReady, marginPositions, marginSubmitting,
+    marginCollateral, setMarginCollateral, marginQuote, marginReady, marginPositions, marginPositionsState, refreshMarginPositions, marginSubmitting,
     handleOpenMargin, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin, marginFeedback,
     marginUnknownIntentKey, recheckUnknownMarginOpening, unknownMarginExit, recheckUnknownMarginExit,
   };
@@ -1369,7 +1418,7 @@ function SpotHeader({
   priceStatus,
   high,
   low,
-  volume,
+  volume, chartExpanded, onExpandChart,
 }: {
   displayPair: string;
   onSelectSymbol: (symbol: string) => void;
@@ -1379,6 +1428,7 @@ function SpotHeader({
   high: number | null;
   low: number | null;
   volume: number | null;
+  chartExpanded: boolean; onExpandChart: () => void;
 }) {
   const changeClass = marketChange !== null && marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]';
   return (
@@ -1387,6 +1437,7 @@ function SpotHeader({
       <div className="nexi-market-heading flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
         <div className="min-w-0 flex-[1_1_10rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
+        <button type="button" aria-expanded={chartExpanded} onClick={onExpandChart} className="min-h-11 rounded-lg px-2 text-xs font-semibold text-violet-200">{chartExpanded ? "Compact chart" : "Expand chart"}</button>
         {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
           <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatInstrumentReferencePrice(currentPrice, displayPair)}</p>
           {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}
@@ -1425,6 +1476,20 @@ function SpotProductTabs({
   );
 }
 
+function useSpotChartPresentation() {
+  const [activeSurface, setActiveSurface] = useState<SpotSurface>('SPOT');
+  const [mobileMarketPanel, setMobileMarketPanel] = useState<MobileMarketPanel>('CHART');
+  const [chartInterval, setChartInterval] = useState<ChartInterval>('1m');
+  const [chartExpanded, setChartExpanded] = useState(false);
+  const headerExpanded = chartExpanded && (activeSurface === 'MARGIN' || mobileMarketPanel === 'CHART');
+  const onExpandChart = () => {
+    if (activeSurface === 'SPOT') setMobileMarketPanel('CHART');
+    setChartExpanded(!headerExpanded);
+  };
+  return { activeSurface, setActiveSurface, mobileMarketPanel, setMobileMarketPanel,
+    chartInterval, setChartInterval, chartExpanded, setChartExpanded, headerExpanded, onExpandChart };
+}
+
 function SpotPageBody({
   normalizedSymbol,
   baseSymbol,
@@ -1456,27 +1521,27 @@ function SpotPageBody({
     if (read.state === 'ERROR' || (!walletOverviewQuery.isFetching && !walletOverviewQuery.isStale)) return read;
     return { ...read, state: 'STALE' };
   }, [userId, walletOverviewQuery.data, walletOverviewQuery.isError, walletOverviewQuery.isFetching, walletOverviewQuery.isStale]);
-  const { bids, asks, trades: marketTrades, tradeStatus, bookStatus } = useSpotMarketFeed({
+  const { bids, asks, trades: marketTrades, tradeStatus, bookStatus, referencePriceFormat } = useSpotMarketFeed({
     backendConfigured,
     displayPair,
     normalizedSymbol,
     referenceFeedSupported: market?.category === 'Crypto',
   });
-  const [chartInterval, setChartInterval] = useState<ChartInterval>('1m');
   const [historyTab, setHistoryTab] = useState<HistoryTab>('OPEN');
   const [historyRevision, setHistoryRevision] = useState(0);
   const [orderSessionGeneration, setOrderSessionGeneration] = useState(getSessionGeneration);
   const { rows: historyRows, status: historyStatus } = useSpotHistory(userId, historyTab, historyRevision, orderSessionGeneration);
-  const [activeSurface, setActiveSurface] = useState<SpotSurface>('SPOT');
+  const { activeSurface, setActiveSurface, mobileMarketPanel, setMobileMarketPanel,
+    chartInterval, setChartInterval, chartExpanded, setChartExpanded, headerExpanded, onExpandChart } = useSpotChartPresentation();
   const {
-    mobileMarketPanel, setMobileMarketPanel, side, setSide, orderType, setOrderType, price, setPrice,
+    side, setSide, orderType, setOrderType, price, setPrice,
     stopPrice, setStopPrice, amount, setAmount, orderState,
     confirmationOpen, setConfirmationOpen, feedback, total, reviewReady, ready, openReview,
     unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder,
   } = useSpotOrderState({ normalizedSymbol, currentPrice, userId, backendConfigured, displayPair, onOrderChanged: () => setHistoryRevision((value) => value + 1) });
   const {
     marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
-    marginCollateral, setMarginCollateral, marginQuote, marginReady, marginPositions, marginSubmitting,
+    marginCollateral, setMarginCollateral, marginQuote, marginReady, marginPositions, marginPositionsState, refreshMarginPositions, marginSubmitting,
     handleOpenMargin, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin, marginFeedback,
     marginUnknownIntentKey, recheckUnknownMarginOpening, unknownMarginExit, recheckUnknownMarginExit,
   } = useMarginTradingState({ userId, sessionGeneration: orderSessionGeneration, displayPair, normalizedSymbol, marginVisible: activeSurface === 'MARGIN' });
@@ -1495,7 +1560,7 @@ function SpotPageBody({
   const spotBalances = walletOverview.scopes.SPOT ?? {};
   const marginUsdtBalance = walletOverview.scopes.MARGIN?.USDT;
   const spotSpendAsset = side === 'BUY' ? 'USDT' : baseSymbol.toUpperCase();
-  const spotAvailableBalance = walletAmountLabel(walletOverview.state, spotBalances[spotSpendAsset], spotSpendAsset);
+  const spotAvailableBalance = walletBalancePresentation(walletOverview.state, spotBalances[spotSpendAsset], spotSpendAsset);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
   const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
   const [unknownSpotCancelOrderId, setUnknownSpotCancelOrderId] = useState<string | null>(null);
@@ -1610,6 +1675,8 @@ function SpotPageBody({
     <>
       <SpotHeader
         displayPair={displayPair}
+        chartExpanded={headerExpanded}
+        onExpandChart={onExpandChart}
         onSelectSymbol={onSelectSymbol}
         currentPrice={currentPrice}
         marketChange={marketChange}
@@ -1621,21 +1688,22 @@ function SpotPageBody({
       <SpotProductTabs activeSurface={activeSurface} setActiveSurface={setActiveSurface} />
 
       {activeSurface === 'MARGIN' && <MarginWorkspace
-        displayPair={displayPair} normalizedSymbol={normalizedSymbol} chartInterval={chartInterval} setChartInterval={setChartInterval}
+        displayPair={displayPair} normalizedSymbol={normalizedSymbol} chartInterval={chartInterval} setChartInterval={setChartInterval} chartExpanded={chartExpanded} setChartExpanded={setChartExpanded}
         sessionClosed={market?.sessionState === 'CLOSED'} marginDirection={marginDirection} setMarginDirection={setMarginDirection}
         marginLeverageOptions={marginLeverageOptions} effectiveMarginLeverage={effectiveMarginLeverage} setMarginLeverage={setMarginLeverage}
         marginCollateral={marginCollateral} setMarginCollateral={setMarginCollateral} marginQuote={marginQuote}
-        handleOpenMargin={handleOpenMargin} marginReady={marginReady} marginPositions={marginPositions} userId={userId}
+        handleOpenMargin={handleOpenMargin} marginReady={marginReady} marginPositions={marginPositions} marginPositionsState={marginPositionsState} refreshMarginPositions={refreshMarginPositions} userId={userId}
         marginSubmitting={marginSubmitting} handleMarkMargin={handleMarkMargin} handleCloseMargin={handleCloseMargin} handleCancelPendingMargin={handleCancelPendingMargin}
         marginFeedback={marginFeedback} marginUnknownIntentKey={marginUnknownIntentKey}
         recheckUnknownMarginOpening={recheckUnknownMarginOpening} unknownMarginExit={unknownMarginExit} recheckUnknownMarginExit={recheckUnknownMarginExit} walletState={walletOverview.state} marginUsdtBalance={marginUsdtBalance}
       />}
 
       {activeSurface === 'SPOT' && <SpotWorkspace
-        availableBalance={spotAvailableBalance}
-        displayPair={displayPair} normalizedSymbol={normalizedSymbol} chartInterval={chartInterval} setChartInterval={setChartInterval}
+        availableBalance={spotAvailableBalance.label}
+        exactAvailableBalance={spotAvailableBalance.exact}
+        displayPair={displayPair} normalizedSymbol={normalizedSymbol} chartInterval={chartInterval} setChartInterval={setChartInterval} chartExpanded={chartExpanded} setChartExpanded={setChartExpanded}
         sessionClosed={market?.sessionState === 'CLOSED'} mobileMarketPanel={mobileMarketPanel} setMobileMarketPanel={setMobileMarketPanel}
-        bids={bids} asks={asks} bookStatus={bookStatus} setPrice={setPrice} marketTrades={marketTrades} tradeStatus={tradeStatus}
+        bids={bids} asks={asks} bookStatus={bookStatus} referencePriceFormat={referencePriceFormat} setPrice={setPrice} marketTrades={marketTrades} tradeStatus={tradeStatus}
         historyTab={historyTab} setHistoryTab={setHistoryTab} historyRows={historyRows} historyStatus={historyStatus}
         onCancelOrder={openCancelReview} cancellingOrderId={cancellingOrderId} cancelFeedback={cancelFeedback}
         unknownSpotCancelOrderId={unknownSpotCancelOrderId} recheckSpotCancel={recheckSpotCancel}

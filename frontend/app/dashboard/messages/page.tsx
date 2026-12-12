@@ -85,6 +85,7 @@ export default function MessagesPage() {
   const [pendingMessageKey, setPendingMessageKey] = useState<string | null>(null);
   const [unknownMessageKey, setUnknownMessageKey] = useState<string | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const emojiReturnToComposer = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
   useEffect(() => {
@@ -109,6 +110,7 @@ export default function MessagesPage() {
         setUnknownMessageKey(original?.intent.key ?? null);
         setFeedback(original ? 'An earlier support message may have been sent. Recheck it before sending another.' : null);
         setHistoryOpen(false);
+        emojiReturnToComposer.current = false;
         setEmojiOpen(false);
         setState(nextUserId ? 'LOADING' : 'SIGNED_OUT');
         setConnection(nextUserId ? 'CONNECTING' : 'SIGNED_OUT');
@@ -365,10 +367,12 @@ export default function MessagesPage() {
     draftRef.current = next;
     setDraft(next);
     setPendingMessageKey(null);
+    const principal = userIdRef.current;
+    emojiReturnToComposer.current = true;
     setEmojiOpen(false);
     requestAnimationFrame(() => {
-      input?.focus();
-      input?.setSelectionRange(start + emoji.length, start + emoji.length);
+      if (principal !== userIdRef.current || !input?.isConnected) return;
+      input.setSelectionRange(start + emoji.length, start + emoji.length);
     });
   };
 
@@ -420,15 +424,27 @@ export default function MessagesPage() {
         <div className="flex min-w-0 items-end gap-1 sm:gap-2">
           <input ref={fileInputRef} type="file" multiple className="sr-only" onChange={(event) => void onFiles(event)} aria-label="Choose message attachments" />
           <button type="button" aria-label="Attach a file or image" onClick={() => fileInputRef.current?.click()} disabled={!userId || uploading || sending || Boolean(unknownMessageKey)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[#C3BBD0] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF] disabled:opacity-40"><Paperclip size={19} /></button>
-          <div className="relative grid h-11 w-11 shrink-0 place-items-center">
-            <button type="button" aria-label="Insert emoji" aria-expanded={emojiOpen} onClick={() => setEmojiOpen((value) => !value)} disabled={!userId || sending || Boolean(unknownMessageKey)} className="grid h-11 w-11 place-items-center rounded-xl text-[#C3BBD0] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF] disabled:opacity-40"><Smile size={19} /></button>
-            {emojiOpen && <div className="absolute bottom-12 left-0 z-10 grid grid-cols-4 gap-1 rounded-xl border border-[#49335E] bg-[#171022] p-2 shadow-xl" role="group" aria-label="Emoji picker">{EMOJI.map((emoji) => <button type="button" key={emoji} aria-label={`Insert ${emoji}`} onClick={() => insertEmoji(emoji)} className="grid h-11 w-11 place-items-center rounded-lg text-xl hover:bg-white/5">{emoji}</button>)}</div>}
+          <div className="grid h-11 w-11 shrink-0 place-items-center">
+            <button type="button" aria-label="Insert emoji" aria-haspopup="dialog" aria-expanded={emojiOpen} onClick={() => { emojiReturnToComposer.current = false; setEmojiOpen((value) => !value); }} disabled={!userId || sending || Boolean(unknownMessageKey)} className="grid h-11 w-11 place-items-center rounded-xl text-[#C3BBD0] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF] disabled:opacity-40"><Smile size={19} /></button>
           </div>
           <textarea ref={inputRef} value={draft} onChange={(event) => { draftRef.current = event.target.value; setDraft(event.target.value); setPendingMessageKey(null); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} disabled={!userId || state !== 'READY' || sending || Boolean(unknownMessageKey)} rows={1} aria-label="Write a message" placeholder={userId ? 'Write a message…' : 'Sign in to message support'} className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-[#49335E] bg-[#171022] px-3 py-3 text-base sm:text-sm text-[#F5F7FB] placeholder:text-[#8C8299] focus:border-violet-300/60 focus:outline-none focus:ring-1 focus:ring-violet-300/30 disabled:opacity-50" />
           <button type="submit" aria-label="Send message" disabled={!canSend} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-violet-300/40 bg-violet-300/15 text-violet-100 hover:bg-violet-300/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF] disabled:cursor-not-allowed disabled:opacity-40">{sending ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}</button>
         </div>
         <p className="mt-2 pl-1 text-xs text-[#8C8299]">Enter to send · Shift+Enter for a new line</p>
       </form>
+
+      <ModalSurface open={emojiOpen} onClose={() => setEmojiOpen(false)} title="Choose emoji"
+        returnFocus={() => emojiReturnToComposer.current ? inputRef.current : null}>
+        <section className="nexi-raised-panel w-full max-w-[20rem] rounded-2xl border border-[var(--nexi-border-subtle)] p-3">
+          <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">Choose emoji</h2>
+            <button type="button" aria-label="Close emoji picker" onClick={() => setEmojiOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"><X size={18} /></button>
+          </div>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1" role="group" aria-label="Emoji picker">
+            {EMOJI.map((emoji) => <button type="button" key={emoji} aria-label={'Insert ' + emoji} onClick={() => insertEmoji(emoji)} className="grid min-h-11 min-w-11 place-items-center rounded-lg text-xl hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">{emoji}</button>)}
+          </div>
+        </section>
+      </ModalSurface>
 
       <ModalSurface open={historyOpen} onClose={() => setHistoryOpen(false)} title="Message history" align="left">
         <aside className="flex w-[min(21rem,88vw)] flex-col rounded-2xl border border-[#49335E] bg-[#100B18] p-4 text-[#F5F7FB]">

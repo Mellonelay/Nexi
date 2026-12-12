@@ -47,3 +47,33 @@ test('dock keeps approved compact geometry, full accessible labels and six local
   assert.match(dock, /es: \{ dashboard: "Panel"/);
   assert.match(dock, /ms: \{ dashboard: "Utama", spot: "Spot", options: "Opsyen", wallet: "Dompet", earn: "Dapatkan"/);
 });
+
+test('dock uses authoritative full labels and measured compact variants without hiding semantic names',()=>{
+ const dock=readFileSync(new URL('../../frontend/app/components/BottomNav.tsx',import.meta.url),'utf8');
+ assert.match(dock,/const fullLabel = t\(messageKey\)/);
+ assert.match(dock,/fullLabel === messageFor\(locale, messageKey\)/);
+ assert.match(dock,/fullWidth <= budget \+ 1/);
+ assert.match(dock,/data-dock-full/);
+ assert.match(dock,/data-dock-compact/);
+ assert.match(dock,/data-full-labels-fit/);
+});
+
+test('dock batches resize writes and keeps oversized translated labels readable without changing intrinsic measurements', () => {
+  const dock = source('frontend/app/components/BottomNav.tsx');
+  const css = source('frontend/app/globals.css');
+  assert.ok(/new ResizeObserver\(scheduleMeasure\)/.test(dock), 'observer schedules rather than writes during observation');
+  assert.ok(/requestAnimationFrame\(measure\)/.test(dock) && /cancelAnimationFrame\(frame\)/.test(dock), 'one frame, canceled on cleanup');
+  assert.ok(/data-dock-compact className="block w-min whitespace-normal"/.test(dock), 'intrinsic measurement retained');
+  assert.ok(/data-dock-compact-label className="block max-w-full whitespace-normal"/.test(dock), 'displayed label can reflow');
+  assert.ok(/\.nexi-bottom-nav \[data-dock-compact-label\] \{[^}]*overflow-wrap: normal;/s.test(css), 'labels wrap at natural breaks');
+  assert.ok(/data-label-overflow/.test(dock) && /\.nexi-bottom-nav\[data-label-overflow\][^}]*overflow-x: auto;/s.test(css), 'pathological oversized word retains accessible text in contained scroll');
+});
+
+test('overlay clearance reserves only dock intersection in the visible coordinate space', async () => {
+  const { visibleDockClearance } = await import(pathToFileURL(resolve(root, 'frontend/app/lib/viewport-obstruction.ts')).href);
+  assert.equal(visibleDockClearance(100, 600, 20, {top: 632, bottom: 700, height: 68}), 72);
+  assert.equal(visibleDockClearance(100, 600, 20, {top: 710, bottom: 778, height: 68}), 20);
+  assert.equal(visibleDockClearance(100, 600, 20, {top: 0, bottom: 68, height: 68}), 20);
+  assert.equal(visibleDockClearance(100, 600, 20, null), 20);
+  assert.equal(visibleDockClearance(100, 600, 20, {top: 80, bottom: 148, height: 68}), 600);
+});

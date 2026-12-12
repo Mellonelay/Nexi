@@ -2,7 +2,7 @@ import { requestMarketProvider } from './market-provider-http';
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { RawData, WebSocket } from 'ws';
 import { CANONICAL_MARKET_CATALOG } from './market-catalog';
-import { MarketProviderAdapter, MarketProviderEvent, MarketProviderRuntimeSymbol } from './market-provider.adapter';
+import { MarketProviderAdapter, MarketProviderEvent, MarketProviderRuntimeSymbol, MarketReferencePriceFormat } from './market-provider.adapter';
 import type { MarketKlineInput, MarketKlineInterval } from './market-kline.contract';
 
 export type BinanceSpotMarketEvent =
@@ -20,6 +20,7 @@ export interface BinanceOrderBook {
   provider: 'binance-spot';
   source: 'rest';
   observedAt: string | null;
+  referencePriceFormat?: MarketReferencePriceFormat;
 }
 
 export interface BinanceMarketTrade {
@@ -48,6 +49,9 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
   private streamOpenedAt = 0;
   private lastStreamEventAt = 0;
   private readonly lastTickerAt = new Map<string, number>();
+  private referenceFormats = new Map<string, MarketReferencePriceFormat>();
+  private referenceRefreshAt = 0;
+  private referenceRefreshPending?: Promise<string[]>;
   private readonly quoteStaleAfterMs = this.readQuoteStaleAfterMs();
   private readonly enabled = process.env.MARKET_PROVIDER_ENABLED === 'true';
   private readonly httpUrl = process.env.MARKET_PROVIDER_HTTP_URL?.trim() || 'https://data-api.binance.vision';
@@ -172,6 +176,11 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
     if (this.stopping || this.watchdogInFlight || this.symbols.length === 0) return;
     const now = Date.now();
     this.recoverSilentStream(now);
+    // Reuse the existing watchdog; never make each chart or depth read fetch exchangeInfo.
+    if (now >= this.referenceRefreshAt && !this.referenceRefreshPending) {
+      void this.discoverCanonicalCryptoSymbols().catch((error) =>
+        this.logger.warn('Binance reference price format unavailable: ' + (error instanceof Error ? error.message : 'unknown error')));
+    }
     // Refresh quiet symbols with headroom before the public freshness boundary.
     // Waiting until quoteStaleAfterMs means the next watchdog tick can leave a
     // healthy provider row classified STALE for up to half a watchdog period.
@@ -256,17 +265,48 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
 
   async discoverCanonicalCryptoSymbols(): Promise<string[]> {
     if (!this.enabled) throw new Error('Binance Spot is disabled');
-    const exchangeInfo = await this.request<{ symbols?: Array<{ symbol: string; status: string; permissions?: string[]; permissionSets?: string[][] }> }>('/api/v3/exchangeInfo', {
+    if (this.referenceRefreshPending) return this.referenceRefreshPending;
+    // Failure retry is bounded; successful discovery also refreshes the format cache.
+    this.referenceRefreshAt = Date.now() + 300_000;
+    const pending = this.loadCanonicalCryptoSymbols();
+    this.referenceRefreshPending = pending;
+    try { return await pending; }
+    finally { if (this.referenceRefreshPending === pending) this.referenceRefreshPending = undefined; }
+  }
+
+  referencePriceFormat(pair: string): MarketReferencePriceFormat | undefined {
+    const symbol = pair.replaceAll('/', '').toUpperCase();
+    const format = this.referenceFormats.get(symbol);
+    return this.enabled && this.supports(symbol) && format && Date.parse(format.expiresAt) > Date.now() ? format : undefined;
+  }
+
+  private async loadCanonicalCryptoSymbols(): Promise<string[]> {
+    const exchangeInfo = await this.request<{ symbols?: Array<{ symbol: string; status: string; permissions?: string[]; permissionSets?: string[][]; filters?: Array<{ filterType?: string; tickSize?: unknown }> }> }>('/api/v3/exchangeInfo', {
       permissions: 'SPOT',
       symbolStatus: 'TRADING',
     });
     const available = new Set((exchangeInfo.symbols ?? [])
       .filter((entry) => entry.status === 'TRADING' && this.isSpotTradable(entry))
       .map((entry) => entry.symbol.toUpperCase()));
-    return CANONICAL_MARKET_CATALOG
+    const canonical = CANONICAL_MARKET_CATALOG
       .filter((entry) => entry.category === 'crypto')
       .map((entry) => entry.symbol)
       .filter((symbol) => available.has(symbol));
+    const accepted = new Set(canonical);
+    const observedAt = Date.now();
+    const formats = new Map<string, MarketReferencePriceFormat>();
+    for (const row of exchangeInfo.symbols ?? []) {
+      const symbol = row.symbol.toUpperCase();
+      if (!accepted.has(symbol) || row.status !== 'TRADING' || !this.isSpotTradable(row)) continue;
+      const raw = row.filters?.find((filter) => filter.filterType === 'PRICE_FILTER')?.tickSize;
+      if (typeof raw !== 'string' || !/^\d{1,20}(?:\.\d{1,20})?$/.test(raw) || !Number.isFinite(Number(raw)) || Number(raw) <= 0) continue;
+      formats.set(symbol, { symbol, provider: this.provider, source: 'exchangeInfo:PRICE_FILTER',
+        tickSize: raw, observedAt: new Date(observedAt).toISOString(),
+        expiresAt: new Date(observedAt + 86_400_000).toISOString() });
+    }
+    this.referenceFormats = formats;
+    this.referenceRefreshAt = observedAt + 21_600_000;
+    return canonical;
   }
 
   private isSpotTradable(entry: { permissions?: string[]; permissionSets?: string[][] }): boolean {
@@ -287,6 +327,7 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
       bids: data.bids.map(([price, amount], index) => ({ orderId: `binance:${data.lastUpdateId}:bid:${index}`, price, amount })),
       asks: data.asks.map(([price, amount], index) => ({ orderId: `binance:${data.lastUpdateId}:ask:${index}`, price, amount })),
       state: 'LIVE', provider: 'binance-spot', source: 'rest', observedAt,
+      referencePriceFormat: this.referencePriceFormat(symbol),
     };
   }
 

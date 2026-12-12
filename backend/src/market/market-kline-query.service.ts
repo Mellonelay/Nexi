@@ -130,6 +130,7 @@ export class MarketKlineQueryService {
       interval: query.interval,
       candles,
       observedAt: candles.at(-1)?.observedAt ?? null,
+      referencePriceFormat: this.providers.referencePriceFormat?.(symbol, candles.at(-1)?.provider),
       message:
         candles.length > 0
           ? undefined

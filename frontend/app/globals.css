@@ -17,8 +17,8 @@
   --nexi-safe-right: env(safe-area-inset-right, 0px);
   --nexi-available-height: min(100vh, var(--nexi-visible-viewport-height, 100vh));
   --nexi-dock-clearance: var(--nexi-dock-rendered-height, 0px);
-  --nexi-overlay-clearance: max(var(--nexi-safe-bottom), calc(var(--nexi-dock-clearance) + 4px));
-  --nexi-overlay-height: max(0px, calc(var(--nexi-available-height) - var(--nexi-overlay-clearance)));
+  --nexi-overlay-clearance: var(--nexi-measured-overlay-clearance, max(var(--nexi-safe-bottom), calc(var(--nexi-dock-clearance) + 4px)));
+  --nexi-overlay-height: max(0px, calc(var(--nexi-visible-viewport-height, var(--nexi-available-height)) - var(--nexi-overlay-clearance)));
   --nexi-page-gutter: 0.75rem;
   --nexi-page-padding-top: 0.75rem;
   --nexi-page-padding-bottom: 1rem;
@@ -266,9 +266,9 @@ body {
         rgba(6, 4, 26, 0.72)
       );
     -webkit-backdrop-filter: blur(var(--nexi-glass-blur-raised))
-      saturate(var(--nexi-glass-saturation-shell));
+      saturate(var(--nexi-glass-saturation-raised));
     backdrop-filter: blur(var(--nexi-glass-blur-raised))
-      saturate(var(--nexi-glass-saturation-shell));
+      saturate(var(--nexi-glass-saturation-raised));
     box-shadow: var(--nexi-shadow-active);
   }
 
@@ -296,9 +296,7 @@ body {
       rgba(44, 20, 108, 0.66),
       rgba(12, 10, 38, 0.82)
     );
-    -webkit-backdrop-filter: blur(18px)
-      saturate(var(--nexi-glass-saturation-shell));
-    backdrop-filter: blur(18px) saturate(var(--nexi-glass-saturation-shell));
+    /* The enclosing market surface owns backdrop material. */
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.14),
       inset 0 0 0 1px rgba(139, 92, 246, 0.12),
@@ -350,9 +348,9 @@ body {
         rgba(4, 3, 21, 0.88) 100%
       );
     -webkit-backdrop-filter: blur(var(--nexi-glass-blur-raised))
-      saturate(var(--nexi-glass-saturation-shell));
+      saturate(var(--nexi-glass-saturation-raised));
     backdrop-filter: blur(var(--nexi-glass-blur-raised))
-      saturate(var(--nexi-glass-saturation-shell));
+      saturate(var(--nexi-glass-saturation-raised));
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.055),
       0 18px 46px rgba(0, 0, 0, 0.34),
@@ -590,9 +588,7 @@ body {
     rgba(255, 255, 255, 0.09),
     rgba(255, 255, 255, 0) 72%
   );
-  -webkit-backdrop-filter: blur(14px)
-    saturate(var(--nexi-glass-saturation-panel));
-  backdrop-filter: blur(14px) saturate(var(--nexi-glass-saturation-panel));
+  /* Selection is a tonal state, not an additional compositing layer. */
   outline: 1px solid rgba(185, 150, 255, 0.22);
   outline-offset: -1px;
 }
@@ -706,9 +702,9 @@ body {
   .nexi-raised-panel {
     background: var(--nexi-glass-raised-bg);
     -webkit-backdrop-filter: blur(var(--nexi-glass-blur-raised))
-      saturate(var(--nexi-glass-saturation-shell));
+      saturate(var(--nexi-glass-saturation-raised));
     backdrop-filter: blur(var(--nexi-glass-blur-raised))
-      saturate(var(--nexi-glass-saturation-shell));
+      saturate(var(--nexi-glass-saturation-raised));
     box-shadow:
       var(--nexi-shadow-panel),
       inset 0 0 0 1px rgba(139, 92, 246, 0.08);
@@ -1026,8 +1022,26 @@ body {
 .nexi-bottom-nav[data-label-fallback] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--nexi-dock-cell-min)), 1fr));
 }
-.nexi-bottom-nav[data-label-fallback] [data-dock-label] {
-  white-space: nowrap;
+.nexi-bottom-nav [data-dock-full],
+.nexi-bottom-nav [data-dock-compact] {
+  position: absolute;
+  inset-inline-start: 0;
+  visibility: hidden;
+}
+.nexi-bottom-nav[data-full-labels-fit] [data-dock-full] {
+  position: static;
+  visibility: visible;
+}
+.nexi-bottom-nav[data-full-labels-fit] [data-dock-compact-label] {
+  display: none;
+}
+.nexi-bottom-nav [data-dock-compact-label] {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.nexi-bottom-nav[data-label-overflow] {
+  grid-template-columns: minmax(var(--nexi-dock-cell-min), 1fr);
+  overflow-x: auto;
 }
 
 /* Portal bounds and actual navigation clearance share a single height owner. */
@@ -1101,9 +1115,12 @@ dialog.nexi-drawer {
 .nexi-chart-canvas-host {
   font-family: var(--font-geist-mono), monospace;
 }
+.nexi-asset-chart {
+  --nexi-trading-chart-height: clamp(180px, calc(var(--nexi-available-height) * 0.34), 280px);
+}
 .nexi-asset-chart .nexi-chart-canvas-host {
   flex: none;
-  height: clamp(180px, calc(var(--nexi-available-height) * 0.34), 280px);
+  height: var(--nexi-trading-chart-height);
 }
 .nexi-trading-page .nexi-trading-chart {
   --nexi-oscillator-height: max(96px, calc(var(--nexi-trading-chart-height) * 0.25));
@@ -1151,16 +1168,7 @@ dialog.nexi-drawer {
     padding: 8px 12px;
     gap: 8px;
   }
-  .nexi-trading-page .nexi-trading-heading {
-    display: none;
-  }
-  .nexi-trading-page .nexi-trading-chart-card {
-    min-height: 0;
-  }
-  .nexi-trading-page .nexi-margin-workspace {
-    margin-top: 0;
-    padding: 8px 12px;
-  }
+  .nexi-trading-page .nexi-trading-heading,
   .nexi-trading-page .nexi-margin-heading {
     position: absolute;
     width: 1px;
@@ -1171,6 +1179,13 @@ dialog.nexi-drawer {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+  }
+  .nexi-trading-page .nexi-trading-chart-card {
+    min-height: 0;
+  }
+  .nexi-trading-page .nexi-margin-workspace {
+    margin-top: 0;
+    padding: 8px 12px;
   }
   .nexi-trading-page .nexi-margin-chart-frame {
     margin-top: 0;
@@ -1206,7 +1221,7 @@ dialog.nexi-drawer {
     }
   }
 }
-.nexi-trading-page .nexi-trading-chart[data-expanded="true"] {
+.nexi-trading-chart[data-expanded="true"] {
   --nexi-trading-chart-height: clamp(240px, calc(var(--nexi-available-height) * 0.72), 640px);
 }
 

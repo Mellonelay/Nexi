@@ -51,6 +51,15 @@ export class MarketKlineCandleDto {
   @ApiProperty({ format: 'date-time' }) receivedAt!: string;
 }
 
+export class MarketReferencePriceFormatDto {
+  @ApiProperty({ example: 'BTCUSDT' }) symbol!: string;
+  @ApiProperty({ example: 'binance-spot' }) provider!: string;
+  @ApiProperty({ enum: ['exchangeInfo:PRICE_FILTER'] }) source!: 'exchangeInfo:PRICE_FILTER';
+  @ApiProperty({ description: 'Exact provider reference increment; not a NEXI order constraint.', example: '0.01000000' }) tickSize!: string;
+  @ApiProperty({ format: 'date-time' }) observedAt!: string;
+  @ApiProperty({ format: 'date-time' }) expiresAt!: string;
+}
+
 export class MarketKlineResponseDto {
   @ApiProperty({ enum: ['LIVE', 'STALE', 'ERROR', 'UNAVAILABLE'] })
   dataState!: 'LIVE' | 'STALE' | 'ERROR' | 'UNAVAILABLE';
@@ -58,5 +67,6 @@ export class MarketKlineResponseDto {
   @ApiProperty({ enum: MARKET_KLINE_INTERVALS, example: '1m' }) interval!: MarketKlineInterval;
   @ApiProperty({ type: [MarketKlineCandleDto] }) candles!: MarketKlineCandleDto[];
   @ApiPropertyOptional({ nullable: true, format: 'date-time' }) observedAt!: string | null;
+  @ApiPropertyOptional({ type: MarketReferencePriceFormatDto }) referencePriceFormat?: MarketReferencePriceFormatDto;
   @ApiPropertyOptional() message?: string;
 }

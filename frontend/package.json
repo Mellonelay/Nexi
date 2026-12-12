@@ -12,6 +12,8 @@
     "test:ui": "node ../scripts/link-test-dependencies.mjs public && playwright test",
     "test:spot-contract": "node ../scripts/link-test-dependencies.mjs public && node --test ../tests/public/spot-contract.test.mjs",
     "typegen": "next typegen",
+    "tokens:sync": "node scripts/sync-material-tokens.mjs",
+    "tokens:check": "node scripts/sync-material-tokens.mjs --check",
     "doctor": "react-doctor",
     "test:standalone-assets": "node ../scripts/link-test-dependencies.mjs public && node --test ../tests/public/scripts/prepare-standalone-assets.test.mjs",
     "test:regression": "node ../scripts/run-node-regression.mjs public"

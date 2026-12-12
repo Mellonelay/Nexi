@@ -80,9 +80,11 @@ test('A02 Dashboard/market data: canonical 53 assets × required seven Public Kl
   const metalCount = countArrayEntries(assetRegistry, 'metals', true);
   assert.equal(cryptoCount + stockCount + forexCount + metalCount, 53);
   const required = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'];
+  const sharedIntervals = read('frontend/app/components/TimeframeSelector.tsx');
+  hasAll(assetDetail, ['import TimeframeSelector', '<TimeframeSelector interval={timeframe} onChange={onTimeframeChange}']);
   for (const interval of required) {
     assert.ok(marketContract.includes(`'${interval}'`), `backend missing ${interval}`);
-    assert.ok(assetDetail.includes(`'${interval}'`), `Public Asset Detail missing ${interval}`);
+    assert.ok(sharedIntervals.includes(`'${interval}'`), `Public shared timeframe missing ${interval}`);
   }
   hasAll(realtime, ['new URLSearchParams({ symbol, interval, limit: "500" })', '/api/market/klines']);
   hasAll(marketProxy, ['/market/klines', 'symbol', 'interval']);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareMarketPrices, normalizeCandle, marketChartDisplayStatus, marketDataStatusLabel, marketDisplayStatus } from "../../../frontend/app/lib/market-data.ts";
+import { readReferencePriceFormat, compareMarketPrices, normalizeCandle, marketChartDisplayStatus, marketDataStatusLabel, marketDisplayStatus } from "../../../frontend/app/lib/market-data.ts";
 
 test('normalizes only finite OHLCV candles', () => {
   assert.deepEqual(normalizeCandle({ time: 10, open: '1', high: '2', low: '0.5', close: '1.5', volume: '4' }), {
@@ -51,4 +51,17 @@ test('invalid optional volume never erases valid price or fabricates zero volume
   }
   assert.deepEqual(normalizeCandle({ ...price, volume: 0 }), { ...price, volume: 0 });
   assert.equal(normalizeCandle({ ...price, high: 0.8, volume: 1 }), null);
+});
+
+test('reference tick metadata binds symbol and provider and expires fail-closed', () => {
+  const now = Date.parse('2026-12-12T00:00:00Z');
+  const raw = { symbol: 'BTCUSDT', provider: 'binance-spot', source: 'exchangeInfo:PRICE_FILTER', tickSize: '0.05000000',
+    observedAt: new Date(now - 1000).toISOString(), expiresAt: new Date(now + 60_000).toISOString() };
+  const result = readReferencePriceFormat(raw, 'BTC/USDT', 'binance-spot', now);
+  assert.equal(result?.precision, 2);
+  assert.equal(result?.minMove, 0.05);
+  assert.equal(readReferencePriceFormat(raw, 'ETHUSDT', 'binance-spot', now), undefined);
+  assert.equal(readReferencePriceFormat(raw, 'BTCUSDT', 'other', now), undefined);
+  assert.equal(readReferencePriceFormat({ ...raw, tickSize: '0.000' }, 'BTCUSDT', 'binance-spot', now), undefined);
+  assert.equal(readReferencePriceFormat(raw, 'BTCUSDT', 'binance-spot', now + 60_000), undefined);
 });

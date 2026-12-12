@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { BinanceSpotAdapter } from './binance-spot.adapter';
+import type { MarketDepthSnapshot } from './market-provider.adapter';
 import { MarketProviderAdapter, MarketProviderEvent, MarketProviderRuntimeSymbol } from './market-provider.adapter';
 import type { MarketKlineInput, MarketKlineInterval } from './market-kline.contract';
 import { D1PrismaService } from '../d1/d1-prisma.service';
@@ -42,6 +43,12 @@ export class MarketProviderRouterService {
     private readonly d1: D1PrismaService,
   ) {
     this.adapters = [binance, moex, biquote, yahoo, coingecko, coinmarketcap, oanda, metalsApi, metalpriceApi, fawazCurrency, rzzroIndustrialMetals, okx, bitget, htx, bybit, gate];
+  }
+
+  referencePriceFormat(symbol: string, provider: string | null | undefined) {
+    if (!provider || !getProviderMapping(symbol, provider)) return undefined;
+    const adapter = this.adapters.find((candidate) => candidate.provider === provider && candidate.isEnabled());
+    return adapter?.referencePriceFormat?.(symbol);
   }
 
   async start(onEvent: (event: MarketProviderEvent) => void): Promise<boolean> {
@@ -159,20 +166,20 @@ export class MarketProviderRouterService {
     }));
   }
 
-  async fetchDepth(symbolInput: string, limit = 20): Promise<unknown | null> {
-    return this.fetchMicrostructure(symbolInput, 'supportsDepth', 'fetchDepth', limit);
+  async fetchDepth(symbolInput: string, limit = 20): Promise<MarketDepthSnapshot | null> {
+    return this.fetchMicrostructure<MarketDepthSnapshot>(symbolInput, 'supportsDepth', 'fetchDepth', limit);
   }
 
   async fetchTrades(symbolInput: string, limit = 50): Promise<unknown | null> {
-    return this.fetchMicrostructure(symbolInput, 'supportsTrades', 'fetchTrades', limit);
+    return this.fetchMicrostructure<unknown[]>(symbolInput, 'supportsTrades', 'fetchTrades', limit);
   }
 
-  private async fetchMicrostructure(
+  private async fetchMicrostructure<T>(
     symbolInput: string,
     capability: 'supportsDepth' | 'supportsTrades',
     method: 'fetchDepth' | 'fetchTrades',
     limit: number,
-  ): Promise<unknown | null> {
+  ): Promise<T | null> {
     const symbol = symbolInput.trim().toUpperCase().replaceAll('/', '');
     const providers = await this.d1.marketProviderConfig.findMany({
       where: {
@@ -188,7 +195,7 @@ export class MarketProviderRouterService {
       const operation = adapter?.[method];
       if (!adapter?.isEnabled() || typeof operation !== 'function') continue;
       try {
-        return await operation.call(adapter, symbol, limit);
+        return await operation.call(adapter, symbol, limit) as T;
       } catch (error) {
         this.logger.warn(`Market ${method} ${symbol} failed via ${provider.key}: ${error instanceof Error ? error.message : 'unknown error'}`);
       }

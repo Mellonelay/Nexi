@@ -520,13 +520,47 @@ export type MarketKlineCandleDto = {
     receivedAt: string;
 };
 
+export type MarketReferencePriceFormatDto = {
+    symbol: string;
+    provider: string;
+    source: 'exchangeInfo:PRICE_FILTER';
+    /**
+     * Exact provider reference increment; not a NEXI order constraint.
+     */
+    tickSize: string;
+    observedAt: string;
+    expiresAt: string;
+};
+
 export type MarketKlineResponseDto = {
     dataState: 'LIVE' | 'STALE' | 'ERROR' | 'UNAVAILABLE';
     symbol: string;
     interval: '1m' | '3m' | '5m' | '15m' | '30m' | '1h' | '2h' | '4h' | '6h' | '8h' | '12h' | '1d' | '3d' | '1w' | '1M';
     candles: Array<MarketKlineCandleDto>;
     observedAt?: string | null;
+    referencePriceFormat?: MarketReferencePriceFormatDto;
     message?: string;
+};
+
+export type MarketDepthLevelDto = {
+    orderId: string;
+    /**
+     * Provider reference price; not a NEXI executable order price.
+     */
+    price: string;
+    amount: string;
+};
+
+export type MarketDepthResponseDto = {
+    pair: string;
+    lastUpdateId: number;
+    bids: Array<MarketDepthLevelDto>;
+    asks: Array<MarketDepthLevelDto>;
+    state: 'LIVE' | 'UNAVAILABLE';
+    provider: string;
+    source: string;
+    observedAt: string | null;
+    referencePriceFormat?: MarketReferencePriceFormatDto;
 };
 
 export type MiningSubscribeDto = {
@@ -3454,9 +3488,10 @@ export type MarketPublicControllerDepthData = {
 };
 
 export type MarketPublicControllerDepthResponses = {
-    200: {
-        [key: string]: unknown;
-    };
+    /**
+     * Provider-sourced reference market depth. Price metadata does not define NEXI execution constraints.
+     */
+    200: MarketDepthResponseDto;
 };
 
 export type MarketPublicControllerDepthResponse = MarketPublicControllerDepthResponses[keyof MarketPublicControllerDepthResponses];
@@ -6310,7 +6345,7 @@ export type FinancialOperationsControllerGetDepositDestinationsData = {
 
 export type FinancialOperationsControllerGetDepositDestinationsResponses = {
     /**
-     * Configured deposit destinations; providerLive is false without verified operational receipt monitoring.
+     * Active Admin-configured deposit destinations for manual receipt claims and review.
      */
     200: Array<{
         asset: string;
@@ -6327,7 +6362,6 @@ export type FinancialOperationsControllerGetDepositDestinationsResponses = {
         decimals?: number | null;
         notice?: string | null;
         instructions?: string | null;
-        providerLive: false;
     }>;
 };
 

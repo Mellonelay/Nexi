@@ -5,12 +5,13 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { cn } from '../lib/cn';
 
 // One focus/escape/scroll owner for public sheets; the mobile dock remains visible.
-export default function ModalSurface({ open, onClose, title, children, align = 'center' }: {
+export default function ModalSurface({ open, onClose, title, children, align = 'center', returnFocus }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactElement<{ children?: ReactNode; className?: string }>;
   align?: 'center' | 'left' | 'right';
+  returnFocus?: () => HTMLElement | null;
 }) {
   const previousFocus = useRef<HTMLElement | null>(null);
   const bounds = 'nexi-modal-viewport fixed inset-x-0 top-0';
@@ -23,7 +24,11 @@ export default function ModalSurface({ open, onClose, title, children, align = '
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const trigger = previousFocus.current;
-            if (trigger?.isConnected && !trigger.matches(":disabled") && !trigger.closest("[inert]")) trigger.focus({ preventScroll: true });
+            const usable = (element: HTMLElement | null | undefined): element is HTMLElement =>
+              Boolean(element?.isConnected && !element.matches(':disabled,[aria-disabled="true"]') && !element.closest('[inert]'));
+            const preferred = returnFocus?.();
+            if (usable(preferred)) preferred.focus({ preventScroll: true });
+            else if (usable(trigger)) trigger.focus({ preventScroll: true });
             else document.getElementById("nexi-primary-scroll")?.focus({ preventScroll: true });
           }}>
           {cloneElement(children, { className: cn(children.props.className, 'pointer-events-auto min-h-0 max-h-full overflow-y-auto overscroll-contain') },

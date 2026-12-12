@@ -146,7 +146,7 @@ test('chart recreation and pair changes discard rendered history from the prior 
   assert.match(cleanup, /renderedKeyRef\.current = ""/);
   assert.match(cleanup, /renderedCandlesRef\.current = \[\]/);
   assert.match(stream, /return snapshotKey === streamKey/);
-  assert.match(stream, /setSnapshotKey\(JSON\.stringify\(\[symbol, interval\]\)\)/);
+  assert.match(stream, /setStreamState\(\{ snapshotKey: streamKey, snapshot: next \}\)/);
 });
 
 test('chart controls follow the plot and Options keeps five config-driven duration boxes', () => {
@@ -158,7 +158,11 @@ test('chart controls follow the plot and Options keeps five config-driven durati
   assert.ok(chart.includes('showIndicatorControls = type === "spot"'));
   assert.ok(chart.includes('STALE: ["Market data unavailable", "Waiting for a current market update."]'));
   assert.ok(chart.includes('CONNECTION_LOST: ["Reconnecting", "Waiting for the market connection to recover."]'));
-  assert.ok(chart.includes('if (displayStatus !== "LIVE") return [];'), "non-live market data never renders old candles");
+  assert.ok(chart.includes('if (!live && !hasHistoricalProvenance) return [];'), "non-live market data without final provider provenance stays hidden");
+  const historyOwner = read('components/RealtimeTradingChart.tsx');
+  assert.match(historyOwner, /historicalChartRead\(stream, status\)/);
+  assert.match(chart, /lastValueVisible: live, priceLineVisible: live/);
+  assert.match(chart, /Finalized historical candles only/);
   assert.doesNotMatch(chart, /Showing the last available candles/);
   assert.ok(chart.includes('const blocksChart = chartCandles.length === 0 && stateCopy'));
   // R2 section 7.2 permits an accessible indicator disclosure instead of persistent six-button chrome.
@@ -192,7 +196,7 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   assert.match(read('components/ModalSurface.tsx'), /onCloseAutoFocus/);
   assert.match(read('components/ModalSurface.tsx'), /nexi-modal-viewport/);
   assert.match(read('components/BottomNav.tsx'), /--nexi-dock-rendered-height/);
-  assert.match(read('globals.css'), /--nexi-overlay-height: max\(0px, calc\(var\(--nexi-available-height\) - var\(--nexi-overlay-clearance\)\)\)/);
+  assert.match(read('globals.css'), /--nexi-overlay-height: max\(0px, calc\(var\(--nexi-visible-viewport-height, var\(--nexi-available-height\)\) - var\(--nexi-overlay-clearance\)\)\)/);
   assert.match(read('dashboard/spot/SpotPageClient.tsx'), /socket.on\('disconnect', handleConnectionLoss\)/);
   assert.match(read('dashboard/spot/SpotPageClient.tsx'), /socket.off\('disconnect', handleConnectionLoss\)/);
   assert.match(read('components/BottomNav.tsx'), /grid-cols-5/);

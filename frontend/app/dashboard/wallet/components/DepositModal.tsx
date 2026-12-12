@@ -33,7 +33,6 @@ type Destination = {
   networkName?: string;
   depositAddressId: string;
   address: string;
-  providerLive?: boolean;
   label?: string;
   minDeposit?: string;
   maxDeposit?: string;
@@ -134,7 +133,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   }, [assetDestinations, step]);
 
   const destination = assetDestinations.find((item) => item.network === network) ?? assetDestinations[0];
-  const destinationOperational = destination?.providerLive === true;
+  const destinationEnabled = Boolean(destination?.address && destination.depositAddressId);
   const selectedMeta = findAsset(selectedCurrency);
   const claimAmount = amount.trim();
   const withinClaimLimits = /^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(claimAmount)
@@ -154,7 +153,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   };
 
   const copyAddress = async () => {
-    if (!destinationOperational || !destination?.address) return;
+    if (!destinationEnabled || !destination?.address) return;
     try {
       await navigator.clipboard.writeText(destination.address);
       hapticFeedback('confirm');
@@ -196,7 +195,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (submissionLock.current || unknownClaimKey) return;
-    if (busy || !destinationOperational || !destination || !proof || !withinClaimLimits) return;
+    if (busy || !destinationEnabled || !destination || !proof || !withinClaimLimits) return;
     const principal = sessionPrincipalId();
     const generation = getSessionGeneration();
     if (!principal || generation !== sessionGeneration) return;
@@ -345,7 +344,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   ) : <div className="mt-4 flex flex-wrap items-start justify-between gap-2 rounded-xl border border-[#2B2037] bg-[#0B0912] px-3 py-2 text-xs"><span className="text-[#8C8299]">Network</span><span className="min-w-0 break-words font-semibold text-white">{destination.networkName || destination.network} ({destination.network})</span></div>}
                 </section>
 
-                {destinationOperational ? (
+                {destinationEnabled ? (
                 <section className="rounded-2xl border border-[#2B2037] bg-[#171022] p-4">
                   <div className="mx-auto w-fit rounded-2xl bg-white p-3"><QRCodeSVG value={destination.address} size={176} level="M" includeMargin={false} /></div>
                   <p className="mt-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#8C8299]">Deposit address</p>
@@ -360,7 +359,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   </div>
                 </section>
                 ) : (
-                  <p role="status" className="rounded-2xl border border-amber-300/25 bg-amber-300/5 p-4 text-sm leading-6 text-amber-100">Deposit destination is not operational. Address, QR, copy and new claim submission are unavailable until the provider capability is verified. Do not send funds to an unverified destination.</p>
+                  <p role="status" className="rounded-2xl border border-amber-300/25 bg-amber-300/5 p-4 text-sm leading-6 text-amber-100">This deposit destination is not fully configured. Address, QR, copy and claim submission are unavailable. Contact support before sending funds.</p>
                 )}
 
                 {destination.label?.trim() && (
@@ -376,8 +375,8 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                     {destination.instructions?.trim() && <p className="mt-2">{destination.instructions}</p>}
                   </section>
                 )}
-                {destinationOperational && <p className="text-xs leading-5 text-[#C3BBD0]">This form submits deposit evidence for review. Sending funds or uploading a screenshot does not automatically credit your NEXI account; the claim requires authoritative verification.</p>}
-                {destinationOperational && (
+                <p className="text-xs leading-5 text-[#C3BBD0]">After you submit your receipt, the Admin team will review your deposit. When they accept it, your account is credited automatically.</p>
+                {destinationEnabled && (
                 <section className="space-y-4 rounded-2xl border border-[#2B2037] bg-[#12101A] p-4">
                   <label className="block text-xs font-medium text-[#C3BBD0]">Recharge amount
                     <input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Amount in ${destination.asset}`} required />
@@ -393,7 +392,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                       <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => setProof(event.target.files?.[0] ?? null)} required />
                     </span>
                   </label>
-                  <button type="submit" disabled={busy || !destinationOperational || !proof || !withinClaimLimits} className="min-h-12 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,0.22)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Submitting…' : 'Submit deposit claim'}</button>
+                  <button type="submit" disabled={busy || !destinationEnabled || !proof || !withinClaimLimits} className="min-h-12 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,0.22)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Submitting…' : 'Submit deposit claim'}</button>
                 </section>
                 )}
               </form>

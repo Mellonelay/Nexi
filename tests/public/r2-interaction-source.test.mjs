@@ -16,3 +16,11 @@ test('generic clicks no longer vibrate; copy confirmation follows actual complet
   for(const file of ['dashboard/settings/page.tsx','dashboard/wallet/components/DepositModal.tsx'])
     assert.match(read(file),/await navigator\.clipboard\.writeText\([^;]+;\s*hapticFeedback\('confirm'\);/);
 });
+
+test('instrument and timeframe selections use the trusted shared haptic owner', () => {
+  for (const path of ['components/TimeframeSelector.tsx','components/SymbolSelector.tsx']) {
+    const source = read(path);
+    assert.match(source, /data-haptic="selection"/);
+    assert.doesNotMatch(source, /hapticFeedback\('selection'\)/);
+  }
+});

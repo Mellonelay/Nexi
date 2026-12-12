@@ -15,6 +15,7 @@ import {
   mapGateStockProfile,
   mapMetalProfile,
   mapUnavailableProfile,
+  boundedDescription,
   normalizeMetadataNumber,
   normalizeMetadataText,
   normalizeProviderMarketState,
@@ -127,7 +128,7 @@ export class MarketAssetMetadataService {
     const url = new URL(`/api/${encodeURIComponent(mapping.instrument)}`, baseUrl);
     const payload = await this.requestJson<BiquoteInstrument>(url);
     return {
-      description: normalizeMetadataText(payload.description),
+      description: boundedDescription(payload.description, 500),
       source: normalizeMetadataText(payload.source),
       timestamp: normalizeProviderTimestamp(payload.timestamp),
       marketState: normalizeProviderMarketState(payload.marketState),

@@ -9,6 +9,7 @@ import {
   appendRecoveryEvent,
   sortRecoveryEvents,
   marketCandleLineageLabel,
+  historicalChartRead,
   EMPTY_STREAM_SNAPSHOT,
   normalizeMarketKline,
   normalizeMarketTick,
@@ -455,4 +456,68 @@ test("worker ticks preserve provider candles", async () => {
   assert.deepEqual(JSON.parse(JSON.stringify(messages[1].snapshot.candles)), [
     candle,
   ]);
+});
+
+test("non-live chart history requires same-snapshot finalized, observed provider candles", () => {
+  const bar = (time) => ({ time, open: 1, high: 2, low: 1, close: 2 });
+  const observedAt = 180_000;
+  const final = { provider: "binance-spot", source: "rest:klines", observedAt, isFinal: true, sequence: null };
+  const snapshot = {
+    ...EMPTY_STREAM_SNAPSHOT, candles: [bar(60), bar(120), bar(180), bar(240), bar(300), bar(360)],
+    candleRevisions: {
+      60: final, 120: { ...final, isFinal: false },
+      180: { ...final, source: "gate:ticker:quote-aggregation" },
+      240: { ...final, observedAt: 0 },
+      300: { ...final, provider: null },
+      360: { ...final, observedAt: 600_000 },
+    },
+  };
+  for (const status of ["STALE", "ERROR", "CLOSED", "CONNECTION_LOST"]) {
+    assert.deepEqual(historicalChartRead(snapshot, status, 500_000), { candles: [bar(60)], observedAt });
+  }
+  for (const status of ["LIVE", "LOADING", "UNAVAILABLE", "DISABLED"]) {
+    assert.equal(historicalChartRead(snapshot, status, 500_000), null);
+  }
+  assert.equal(historicalChartRead({ ...snapshot, candleRevisions: {} }, "STALE", 500_000), null);
+});
+
+test("stream candles reject missing prices and do not invent zero volume for bad optional volume", () => {
+  const event = { symbol: "BTCUSDT", interval: "1m", openTime: 60_000, observedAt: 120_000, open: "1", high: "2", low: "1", close: "2", volume: "bad" };
+  assert.equal(normalizeMarketKline({ ...event, open: null }, "BTCUSDT", "1m"), null);
+  const normalized = normalizeMarketKline(event, "BTCUSDT", "1m");
+  assert.ok(normalized);
+  assert.equal(normalized.candle.volume, undefined);
+  assert.equal(normalizeMarketKline({ ...event, volume: "0" }, "BTCUSDT", "1m")?.candle.volume, 0);
+});
+
+test("missing observation cannot fabricate current provider freshness", () => {
+  assert.equal(normalizeMarketTick({symbol:"BTCUSDT",price:"10"}, "BTCUSDT"), null);
+  assert.equal(normalizeMarketKline({symbol:"BTCUSDT",interval:"1m",openTime:60_000,closeTime:120_000,
+    open:"10",high:"10",low:"10",close:"10"}, "BTCUSDT","1m"), null);
+  assert.equal(streamStatusAt({...EMPTY_STREAM_SNAPSHOT,status:"LIVE"},120_000), "UNAVAILABLE");
+});
+
+test("a historical backfill cannot advance the freshness of a stale latest candle", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const vm = await import("node:vm");
+  const source = await readFile(new URL("../../../frontend/public/market-stream-worker.js", import.meta.url), "utf8");
+  const latest = { time: 120, open: 20, high: 20, low: 20, close: 20 };
+  const old = { time: 60, open: 10, high: 10, low: 10, close: 10 };
+  const initial = { ...EMPTY_STREAM_SNAPSHOT, status: "STALE", candles: [latest],
+    lastTimestamp: 120_000, lastKlineTimestamp: 120_000, price: 20 };
+  const event = { symbol: "BTCUSDT", interval: "1m", candle: old,
+    observedAt: 300_000, provider: "binance-spot", source: "rest:klines", isFinal: true };
+  const result = applyMarketKline(initial, event);
+  assert.equal(result.status, "STALE");
+  assert.equal(result.lastKlineTimestamp, 120_000);
+  assert.equal(result.price, 20);
+  const messages = [];
+  const self = { postMessage(value) { messages.push(value); } };
+  vm.runInNewContext(source, { self });
+  self.onmessage({ data: { type: "INIT", generation: 1, snapshot: initial } });
+  self.onmessage({ data: { type: "KLINE", generation: 1, kline: event } });
+  const worker = messages.at(-1).snapshot;
+  assert.equal(worker.status, result.status);
+  assert.equal(worker.lastKlineTimestamp, result.lastKlineTimestamp);
+  assert.deepEqual(JSON.parse(JSON.stringify(worker.candles)), result.candles);
 });

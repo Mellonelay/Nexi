@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AreaSeries,
   CandlestickSeries,
@@ -27,10 +27,11 @@ import {
   macdSeries,
   simpleMovingAverage,
 } from "../lib/market-indicators";
-import { marketChartDisplayStatus, type Candle, type MarketDataStatus } from "../lib/market-data";
+import { marketChartDisplayStatus, type Candle, type MarketDataStatus, type ReferencePriceFormat } from "../lib/market-data";
 
 import { classifyChartWindow, chartInspectionWindow, initialChartLogicalRange } from "../lib/chart-window";
 import { findAsset } from "../lib/asset-registry";
+import type { CandleRevision } from "../lib/market-stream";
 
 export type ChartPositionContext = Readonly<{
   id: string;
@@ -47,8 +48,13 @@ interface TradingChartProps {
   candles?: Candle[];
   status?: MarketDataStatus;
   candleLineageLabel?: string | null;
+  candleRevisions?: Readonly<Record<string, CandleRevision>>;
+  historicalObservedAt?: number;
+  referencePriceFormat?: ReferencePriceFormat;
   showIndicatorControls?: boolean;
   positionContext?: ChartPositionContext;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
 type IndicatorKey = "MA" | "EMA" | "BOLL" | "RSI" | "MACD" | "VOL";
@@ -62,13 +68,17 @@ const lineData = (
     time: point.time as UTCTimestamp,
     value: point.value,
   }));
-const formatMetric = (value: number | null | undefined, precision?: number) =>
-  value == null
-    ? "—"
-    : value.toLocaleString("en-US", {
-        minimumFractionDigits: precision ?? 0,
-        maximumFractionDigits: precision ?? (Math.abs(value) >= 100 ? 2 : 6),
-      });
+const formatMetric = (value: number | null | undefined, precision?: number) => {
+  if (value == null || !Number.isFinite(value)) return "—";
+  const digits = precision ?? (Math.abs(value) >= 100 ? 2 : 6);
+  if (value !== 0 && Math.abs(value) < 0.5 * 10 ** -digits) {
+    return value.toLocaleString("en-US", { maximumSignificantDigits: 8 });
+  }
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: precision ?? 0,
+    maximumFractionDigits: digits,
+  });
+};
 
 const marketStateCopy: Record<
   Exclude<ReturnType<typeof marketChartDisplayStatus>, "LIVE">,
@@ -154,12 +164,23 @@ export default function TradingChart({
   candles = EMPTY_CANDLES,
   status = "UNAVAILABLE",
   candleLineageLabel = null,
+  candleRevisions,
+  historicalObservedAt,
+  referencePriceFormat,
   showIndicatorControls = type === "spot",
   positionContext,
+  expanded: controlledExpanded,
+  onExpandedChange,
 }: TradingChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
+  const [densityProfile, setDensityProfile] = useState<'mobile' | 'desktop'>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches ? 'mobile' : 'desktop',
+  );
+  const densitySpacing = densityProfile === 'mobile' ? 6 : 8;
   const [inspection, setInspection] = useState<{ key: string; time: number } | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [localExpanded, setLocalExpanded] = useState(false);
+  const expanded = controlledExpanded ?? localExpanded;
+  const setExpanded = onExpandedChange ?? setLocalExpanded;
   const [keyboardAnnouncement, setKeyboardAnnouncement] = useState<{ key: string; text: string } | null>(null);
   const viewBeforeOutage = useRef<{ key: string; range: { from: Time; to: Time }; offset: number; following: boolean } | null>(null);
   const chartKey = symbol + ":" + interval;
@@ -182,9 +203,13 @@ export default function TradingChart({
   const responsiveHeight = "min-h-0";
   const displayStatus = marketChartDisplayStatus(status);
   const registryPrecision = findAsset(symbol)?.precision;
-  const pricePrecision = registryPrecision !== undefined && Number.isInteger(registryPrecision) && registryPrecision >= 0 && registryPrecision <= 12 ? registryPrecision : undefined;
+  const pricePrecision = referencePriceFormat?.precision ?? (registryPrecision !== undefined && Number.isInteger(registryPrecision) && registryPrecision >= 0 && registryPrecision <= 12 ? registryPrecision : undefined);
+  const priceMinMove = referencePriceFormat?.minMove ?? 10 ** -(pricePrecision ?? 2);
+  const live = displayStatus === "LIVE";
+  const hasHistoricalProvenance = historicalObservedAt !== undefined
+    && Number.isFinite(historicalObservedAt) && historicalObservedAt > 0 && historicalObservedAt <= 8.64e15;
   const chartCandles = useMemo(() => {
-    if (displayStatus !== "LIVE") return [];
+    if (!live && !hasHistoricalProvenance) return [];
     const unique = new Map<number, Candle>();
     for (const candle of candles) {
       const { time, open, high, low, close, volume } = candle;
@@ -196,7 +221,7 @@ export default function TradingChart({
         ? { ...candle, volume: undefined } : candle);
     }
     return [...unique.values()].sort((left, right) => left.time - right.time).slice(-500);
-  }, [candles, displayStatus]);
+  }, [candles, live, hasHistoricalProvenance]);
   const inspected = inspection?.key === chartKey ? chartCandles.find((bar) => bar.time === inspection.time) : undefined;
   const metricCandles = useMemo(() => chartInspectionWindow(chartCandles, inspected?.time), [chartCandles, inspected?.time]);
   const metrics = useMemo(() => latestChartMetrics(metricCandles), [metricCandles]);
@@ -221,6 +246,18 @@ export default function TradingChart({
   };
 
   useEffect(() => {
+    const media = window.matchMedia('(max-width: 639px)');
+    const update = () => setDensityProfile(media.matches ? 'mobile' : 'desktop');
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    chartRef.current?.timeScale().applyOptions({ barSpacing: densitySpacing });
+  }, [densitySpacing]);
+
+  useEffect(() => {
     const container = chartContainerRef.current;
     if (!container) return;
     const chart = createChart(container, {
@@ -235,8 +272,10 @@ export default function TradingChart({
         vertLines: { color: "rgba(58,18,79,0.3)" },
         horzLines: { color: "rgba(58,18,79,0.3)" },
       },
-      width: container.clientWidth,
-      height: container.clientHeight,
+      // Hidden mounted hosts can be zero-sized. Keep one tiny native canvas
+      // until the measured host becomes positive; do not fit a 1px timeline.
+      width: Math.max(1, container.clientWidth),
+      height: Math.max(1, container.clientHeight),
       rightPriceScale: {
         borderColor: "rgba(139,92,246,0.18)",
         scaleMargins: { top: 0.08, bottom: 0.08 },
@@ -246,7 +285,7 @@ export default function TradingChart({
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 2,
-        barSpacing: container.clientWidth < 640 ? 6 : 8,
+        barSpacing: densitySpacing,
       },
       crosshair: {
         vertLine: { color: "#48C0CC", labelBackgroundColor: "#1A0C24" },
@@ -318,7 +357,7 @@ export default function TradingChart({
         current?.key === renderedKeyRef.current && current.time === time ? current :
           { key: renderedKeyRef.current, time });
     });
-    const resizeObserver = new ResizeObserver(() => {
+    const resize = () => {
       if (container.clientWidth <= 0 || container.clientHeight <= 0) return;
       chart.resize(container.clientWidth, container.clientHeight);
       const axisFontSize = container.clientWidth < 640 ? 11 : 12;
@@ -330,14 +369,16 @@ export default function TradingChart({
         const scale = chart.timeScale();
         const width = scale.width();
         if (width <= 0) return;
-        const range = initialChartLogicalRange(bars.length, width);
+        const range = initialChartLogicalRange(bars.length, width, densityProfile);
         if (!range) return;
         scale.applyOptions({ barSpacing: range.spacing, rightOffset: 2 });
         scale.setVisibleLogicalRange({ from: range.from, to: range.to });
         fittedKeyRef.current = key;
       }
-    });
-    resizeObserver.observe(container);
+    };
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    resizeObserver?.observe(container);
+    if (!resizeObserver) window.addEventListener("resize", resize);
     // Fonts may finish loading after the imperative canvas has been created.
     // Read the computed family (not a CSS variable expression) from its host.
     void document.fonts?.ready.then(() => {
@@ -349,7 +390,8 @@ export default function TradingChart({
     });
 
     return () => {
-      resizeObserver.disconnect();
+      resizeObserver?.disconnect();
+      if (!resizeObserver) window.removeEventListener("resize", resize);
       chart.remove();
       fittedKeyRef.current = "";
       renderedKeyRef.current = "";
@@ -385,12 +427,33 @@ export default function TradingChart({
   }, [interval, type]);
 
   useEffect(() => {
-    const precision = findAsset(symbol)?.precision;
-    if (precision === undefined || !Number.isInteger(precision) || precision < 0 || precision > 12) return;
-    const priceFormat = { type: "price" as const, precision, minMove: 10 ** -precision };
+    // Historic price levels remain inspectable, but must not look like a live quote.
+    candleSeriesRef.current?.applyOptions({ lastValueVisible: live, priceLineVisible: live });
+    areaSeriesRef.current?.applyOptions({ lastValueVisible: live, priceLineVisible: live });
+  }, [live, type]);
+
+  useEffect(() => {
+    const priceFormat = { type: "price" as const, precision: pricePrecision ?? 2, minMove: priceMinMove };
     candleSeriesRef.current?.applyOptions({ priceFormat });
     areaSeriesRef.current?.applyOptions({ priceFormat });
-  }, [symbol, type]);
+    for (const series of [ma20SeriesRef.current, ema20SeriesRef.current, ema50SeriesRef.current,
+      bollUpperSeriesRef.current, bollLowerSeriesRef.current]) series?.applyOptions({ priceFormat });
+  }, [symbol, type, pricePrecision, priceMinMove]);
+
+  // The stream snapshot is keyed, but the imperative canvas survives a
+  // context change. Clear the old instrument before the browser paints the
+  // new label; the data effect below repopulates the same native instance.
+  useLayoutEffect(() => {
+    if (!renderedKeyRef.current || renderedKeyRef.current === chartKey) return;
+    for (const series of [candleSeriesRef.current, areaSeriesRef.current, volumeSeriesRef.current,
+      rsiSeriesRef.current, macdSeriesRef.current, macdLineRef.current, macdSignalRef.current,
+      ma20SeriesRef.current, ema20SeriesRef.current, ema50SeriesRef.current,
+      bollUpperSeriesRef.current, bollLowerSeriesRef.current]) series?.setData([]);
+    renderedKeyRef.current = "";
+    renderedCandlesRef.current = [];
+    fittedKeyRef.current = "";
+    viewBeforeOutage.current = null;
+  }, [chartKey]);
 
   useEffect(() => {
     const candleSeries = candleSeriesRef.current;
@@ -578,8 +641,8 @@ export default function TradingChart({
     if (chartCandles.length > 0 && fittedKeyRef.current !== key) {
       const timeScale = chartRef.current?.timeScale();
       const width = timeScale?.width() ?? 0;
-      if (timeScale && width > 0) {
-        const range = initialChartLogicalRange(chartCandles.length, width);
+      if (timeScale && width > 0 && (chartContainerRef.current?.clientWidth ?? 0) > 0 && (chartContainerRef.current?.clientHeight ?? 0) > 0) {
+        const range = initialChartLogicalRange(chartCandles.length, width, densityProfile);
         if (range) {
           timeScale.applyOptions({ barSpacing: range.spacing, rightOffset: 2 });
           timeScale.setVisibleLogicalRange({ from: range.from, to: range.to });
@@ -589,7 +652,7 @@ export default function TradingChart({
     }
     renderedKeyRef.current = key;
     renderedCandlesRef.current = chartCandles;
-  }, [chartCandles, interval, symbol, type, activeIndicators, rsiPoints, macdPoints]);
+  }, [chartCandles, interval, symbol, type, activeIndicators, rsiPoints, macdPoints, densityProfile]);
 
   // Native price line is only an accepted entry on the matching instrument.
   // It neither adds a synthetic candle nor implies a settlement outcome.
@@ -608,6 +671,13 @@ export default function TradingChart({
   }, [contextId, acceptedEntryPrice, displayStatus, type, symbol, hasChartBars]);
 
   const latest = metrics.latest;
+  // Bind provenance to the exact displayed candle (including keyboard and
+  // crosshair inspection), never to an unrelated current market quote.
+  const displayedRevision = latest ? candleRevisions?.[String(latest.time)] : undefined;
+  const observedAt = displayedRevision?.observedAt;
+  const validObservation = observedAt !== undefined && Number.isFinite(observedAt)
+    && observedAt > 0 && observedAt <= 8.64e15
+    ? new Date(observedAt).toISOString() : null;
   const inspectByKey = (key: string) => {
     if (!chartCandles.length) return;
     const index = inspected ? chartCandles.findIndex((bar) => bar.time === inspected.time) : chartCandles.length - 1;
@@ -619,12 +689,17 @@ export default function TradingChart({
       + (type === "asset" ? "" : ", open " + formatMetric(bar.open, pricePrecision) + ", high " + formatMetric(bar.high, pricePrecision) + ", low " + formatMetric(bar.low, pricePrecision)) });
   };
   const macdHistogram = metrics.macd?.histogram ?? null;
-  const stateCopy = displayStatus === "LIVE" ? null : marketStateCopy[displayStatus];
+  const stateCopy: [string, string] | null = displayStatus === "LIVE"
+    ? chartCandles.length === 0 ? ["No market history available", "No verified candles are available for this interval."] : null
+    : chartCandles.length > 0 && hasHistoricalProvenance
+      ? [marketStateCopy[displayStatus][0], "Finalized historical candles only. Last observed "
+        + new Date(historicalObservedAt!).toISOString().replace("T", " ").slice(0, 19) + " UTC. No live quote."]
+      : marketStateCopy[displayStatus];
   const blocksChart = chartCandles.length === 0 && stateCopy;
   return (
     <div
       className={`nexi-trading-chart relative flex h-auto w-full flex-col overflow-hidden rounded-lg ${responsiveHeight}`}
-      data-expanded={expanded && type !== "asset" ? "true" : undefined}
+      data-expanded={expanded ? "true" : undefined}
       data-oscillator-count={oscillatorCount || undefined}
     >
       {candleLineageLabel && <div className="nexi-candle-lineage border-b border-sky-300/15 bg-sky-300/5 px-3 py-1 text-center text-xs font-medium text-sky-100" aria-label={candleLineageLabel}>{candleLineageLabel}</div>}
@@ -652,10 +727,19 @@ export default function TradingChart({
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
         {type === "asset" && latest && <span className="text-[#C3BBD0]">Close: <bdi className="tabular-nums">{formatMetric(latest.close, pricePrecision)}</bdi></span>}
-        {latest && <span className="min-w-0 break-words text-[#C3BBD0]">{inspected ? "Selected candle: " : "Latest candle: "}<time dateTime={new Date(latest.time * 1000).toISOString()}>{new Date(latest.time * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time></span>}
-        <button type="button" onClick={() => { setInspection(null); setKeyboardAnnouncement(null); chartRef.current?.timeScale().scrollToRealTime(); }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200">Return to live</button>
-        {type !== "asset" && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>}
+        {latest && <span className="min-w-0 break-words text-[#C3BBD0]">{inspected ? "Selected candle: " : live ? "Latest candle: " : "Last verified candle: "}<time dateTime={new Date(latest.time * 1000).toISOString()}>{new Date(latest.time * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time></span>}
+        <button type="button" disabled={!chartCandles.length} onClick={() => { setInspection(null); setKeyboardAnnouncement(null); chartRef.current?.timeScale().scrollToRealTime(); }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200 disabled:opacity-50">{live ? "Return to live" : "Return to latest history"}</button>
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>
       </div>
+      {latest && <details className="min-w-0 border-t border-violet-300/10 px-2 text-xs text-[#C3BBD0]">
+        <summary className="min-h-11 cursor-pointer py-3 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]">Candle data source</summary>
+        <dl className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-1 pb-3">
+          <dt>Provider</dt><dd className="break-words [overflow-wrap:anywhere]">{displayedRevision?.provider || "Unavailable"}</dd>
+          <dt>Source</dt><dd className="break-words [overflow-wrap:anywhere]">{displayedRevision?.source || "Unavailable"}</dd>
+          <dt>Observed</dt><dd className="break-words tabular-nums">{validObservation ? <time dateTime={validObservation}>{validObservation.replace("T", " ").slice(0, 19)} UTC</time> : "Unavailable"}</dd>
+          <dt>Finality</dt><dd>{displayedRevision ? displayedRevision.isFinal ? "Finalized" : "Provisional" : "Unavailable"}</dd>
+        </dl>
+      </details>}
       <span className="sr-only" role="status">{keyboardAnnouncement?.key === chartKey ? keyboardAnnouncement.text : ""}</span>
       {showIndicatorControls && <ChartIndicatorRail activeIndicators={activeIndicators} onToggle={toggleIndicator} />}
     </div>

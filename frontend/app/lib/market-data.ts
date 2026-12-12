@@ -71,3 +71,27 @@ export function normalizeCandle(value: UnknownCandle): Candle | null {
 export function marketDataStatusLabel(status: MarketDataStatus) {
   return status === 'CLOSED' ? 'Closed' : status === 'LOADING' ? 'Loading market data' : 'Market data';
 }
+
+/** A provider-bound reference increment. Registry precision remains display-only fallback. */
+export type ReferencePriceFormat = {
+  symbol: string; provider: string; source: 'exchangeInfo:PRICE_FILTER';
+  tickSize: string; observedAt: string; expiresAt: string;
+  precision: number; minMove: number;
+};
+
+export function readReferencePriceFormat(raw: unknown, symbol: string, provider: string | null | undefined, now = Date.now()): ReferencePriceFormat | undefined {
+  if (!raw || typeof raw !== 'object' || !provider) return undefined;
+  const row = raw as Record<string, unknown>;
+  if (row.symbol !== symbol.replaceAll('/', '').toUpperCase() || row.provider !== provider ||
+      row.source !== 'exchangeInfo:PRICE_FILTER' || typeof row.tickSize !== 'string' ||
+      !/^\d{1,20}(?:\.\d{1,20})?$/.test(row.tickSize) ||
+      typeof row.observedAt !== 'string' || typeof row.expiresAt !== 'string') return undefined;
+  const observed = Date.parse(row.observedAt), expires = Date.parse(row.expiresAt);
+  const minMove = Number(row.tickSize);
+  const precision = (row.tickSize.split('.')[1] ?? '').replace(/0+$/, '').length;
+  if (!Number.isFinite(minMove) || minMove <= 0 || precision > 12 || !Number.isFinite(observed) ||
+      !Number.isFinite(expires) || observed <= 0 || observed > now + 5_000 || expires <= now ||
+      expires <= observed || expires - observed > 86_400_000) return undefined;
+  return { symbol: row.symbol as string, provider, source: row.source, tickSize: row.tickSize,
+    observedAt: row.observedAt, expiresAt: row.expiresAt, precision, minMove };
+}
