@@ -28,6 +28,7 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 
 ## Qualification, candidate and release — separately authorized after source closure
 
+- [ ] Retain the historical 12 Dec Fallow failed audit and changed test-discovery configuration in the reconciliation section temporary_evidence_reconciliation_20261213. Inspect real remaining causal findings against the current revision/config during authorized consolidated qualification; do not treat historical metrics as fresh defects or reopen completed Options, worker parity, generated contracts or valid tests merely to meet scanner thresholds.
 - [ ] Consolidated relevant regression/type/contract and quality checks against exact integrated source. Prior scoped receipts remain historical, not today's results; no test loops as substitute for source completeness.
 - [ ] Retain full candidate build/preview and physical device proof as separate gates. Original R2 §§15/20.1: boundary heights/widths, layout vs visible viewport, keyboard/zoom, safe areas, actual canvas/pane/axis and lifecycle, contrast, AT/focus, 44px action targets, six locales/server overrides, text enlargement, Android/iOS wallet host, gestures and haptics; no static scanner substitutes. Candidate artifact identity required.
 - [ ] Fresh acceptance from beginning using canonical coverage, journeys/overlays, exact artifact/runtime/role/device and new controlled authorized intent. Never replay historical financial commands. Record results only in Product Acceptance; no use of earlier result counts as progress.

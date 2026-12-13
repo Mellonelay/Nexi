@@ -23581,5 +23581,1096 @@
     ],
     "proof_limits": "No application tests, builds, deployment, service operations, migration, actual provider or live financial/physical device checks. Prior scoped receipt results remain historical; no claim source qualification or actual acceptance complete.",
     "publication": "Repository evidence is canonical; no accessible ChatGPT Space page write tool in this session. Preserve knowledge delta here and publish to existing Space when available."
+  },
+  "temporary_evidence_reconciliation_20261213": {
+    "date": "2026-12-13",
+    "scope": "Supplemental read-only recovery of owner-specified /tmp and tasks/evidence records; preserve earlier reconciliation and application source. No tests, audits, build or runtime operations executed.",
+    "review_head": "2683dfd8cb630c518d75d7de4f5c8d7409d3d39c",
+    "temporary_requirement_inventory": {
+      "paths": [
+        "/tmp/nexi_frontend_r2_requirements.json",
+        "/tmp/nexi-coordinated-source-20261211/original_requirements.json"
+      ],
+      "sha256": [
+        "7da6287bf2820261152b4a1c1f025f8016b4e9865328b63cda5ba3c1d923441c",
+        "7da6287bf2820261152b4a1c1f025f8016b4e9865328b63cda5ba3c1d923441c"
+      ],
+      "rows": 482,
+      "identical_parsed_content": true,
+      "canonical_id_set_equal": true,
+      "interpretation": "Original preparation inventory includes historical/derived rows, not a new work queue."
+    },
+    "working_tree_receipt": {
+      "path": "/tmp/nexi-working-tree-reconciliation-20261212.json",
+      "sha256": "13212f791d260bef285562d008af73434ea17a3126e5c7256bc18b725a7a9ee1",
+      "head": "b481633a1e6c3bb953000c0d378445581116a126",
+      "totals": {
+        "paths": 60,
+        "tracked_modified": 56,
+        "untracked": 4,
+        "staged": 0,
+        "insertions": 18045,
+        "deletions": 871
+      },
+      "matching_current_hashes": 52,
+      "changed_since_receipt": [
+        ".fallowrc.jsonc",
+        "NEXI_CURRENT_STATE.md",
+        "docs/admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md",
+        "docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md",
+        "docs/quality/NEXI_PRODUCT_ACCEPTANCE.md",
+        "frontend/DESIGN.md",
+        "tasks/evidence/NEXI_COORDINATED_REQUIREMENT_RECONCILIATION_20261211.json",
+        "tasks/todo.md"
+      ],
+      "interpretation": "Historical dirty working-tree receipt; source preservation evidence, not current qualification."
+    },
+    "historical_fallow": {
+      "path": "/tmp/nexi-fallow-audit-20261212-final.json",
+      "sha256": "ed0ff2739514d91f780f4a0724487d0b9182fcbd5137790f2bc1d7478bda3d5c",
+      "version": "3.53.0",
+      "head_sha": "b481633",
+      "base_ref": "HEAD",
+      "changed_files_count": 59,
+      "verdict": "fail",
+      "summary": {
+        "dead_code_issues": 967,
+        "dead_code_has_errors": true,
+        "complexity_findings": 214,
+        "max_cyclomatic": 192,
+        "duplication_clone_groups": 11
+      },
+      "attribution": {
+        "gate": "new-only",
+        "worsened": "warn",
+        "dead_code_introduced": 6,
+        "dead_code_inherited": 961,
+        "complexity_introduced": 23,
+        "complexity_inherited": 191,
+        "complexity_worsened": 22,
+        "duplication_introduced": 1,
+        "duplication_inherited": 9,
+        "styling_introduced": 0,
+        "styling_inherited": 34,
+        "duplication_demoted": 0,
+        "diff_risk_introduced": 0
+      },
+      "gate_outcomes": {
+        "audit-verdict": {
+          "status": "fail",
+          "enforced": true
+        }
+      },
+      "introduced_dead_code": [
+        {
+          "category": "unused_files",
+          "finding": {
+            "path": "tests/public/realtime-stream-publication.test.mjs",
+            "export_name": null,
+            "line": null,
+            "finding_id": "dc1:unused-file:29d293684596727e",
+            "effective_severity": "error"
+          }
+        },
+        {
+          "category": "unused_files",
+          "finding": {
+            "path": "tests/public/scripts/material-token-parity.test.mjs",
+            "export_name": null,
+            "line": null,
+            "finding_id": "dc1:unused-file:036597bc45bdcaa3",
+            "effective_severity": "error"
+          }
+        },
+        {
+          "category": "unused_exports",
+          "finding": {
+            "path": "backend/src/market/market-depth.dto.ts",
+            "export_name": "MarketDepthLevelDto",
+            "line": 4,
+            "finding_id": "dc1:unused-export:96dfb9390730bf07",
+            "effective_severity": "error"
+          }
+        },
+        {
+          "category": "unused_types",
+          "finding": {
+            "path": "shared/contracts/generated/index.ts",
+            "export_name": "MarketDepthLevelDto",
+            "line": 3,
+            "finding_id": "dc1:unused-type:4c17fb46501b4e41",
+            "effective_severity": "error"
+          }
+        },
+        {
+          "category": "unused_types",
+          "finding": {
+            "path": "shared/contracts/generated/index.ts",
+            "export_name": "MarketDepthResponseDto",
+            "line": 3,
+            "finding_id": "dc1:unused-type:9de701d5cc65c36e",
+            "effective_severity": "error"
+          }
+        },
+        {
+          "category": "unused_types",
+          "finding": {
+            "path": "shared/contracts/generated/index.ts",
+            "export_name": "MarketReferencePriceFormatDto",
+            "line": 3,
+            "finding_id": "dc1:unused-type:15747b9797241329",
+            "effective_severity": "error"
+          }
+        }
+      ],
+      "introduced_or_worsened_complexity_findings": [
+        {
+          "path": "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "name": "BinaryPage",
+          "line": 251,
+          "cyclomatic": 192,
+          "cognitive": 298,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 191,
+              "head": 192
+            },
+            {
+              "metric": "cognitive",
+              "base": 296,
+              "head": 298
+            },
+            {
+              "metric": "crap",
+              "base": 36672,
+              "head": 37056
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/TradingChart.tsx",
+          "name": "<arrow>",
+          "line": 458,
+          "cyclomatic": 88,
+          "cognitive": 123,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 82,
+              "head": 88
+            },
+            {
+              "metric": "cognitive",
+              "base": 121,
+              "head": 123
+            },
+            {
+              "metric": "crap",
+              "base": 1534.4,
+              "head": 1760.7
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/TradingChart.tsx",
+          "name": "TradingChart",
+          "line": 160,
+          "cyclomatic": 66,
+          "cognitive": 95,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 37,
+              "head": 66
+            },
+            {
+              "metric": "cognitive",
+              "base": 63,
+              "head": 95
+            },
+            {
+              "metric": "crap",
+              "base": 332.7,
+              "head": 1006.9
+            },
+            {
+              "metric": "line_count",
+              "base": 514,
+              "head": 588
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/dashboard/asset/[symbol]/page.tsx",
+          "name": "AssetDetailView",
+          "line": 312,
+          "cyclomatic": 60,
+          "cognitive": 59,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 49,
+              "head": 60
+            },
+            {
+              "metric": "cognitive",
+              "base": 53,
+              "head": 59
+            },
+            {
+              "metric": "crap",
+              "base": 2450,
+              "head": 3660
+            }
+          ]
+        },
+        {
+          "path": "frontend/public/market-stream-worker.js",
+          "name": "<arrow>",
+          "line": 24,
+          "cyclomatic": 50,
+          "cognitive": 56,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cognitive",
+              "base": 53,
+              "head": 56
+            }
+          ]
+        },
+        {
+          "path": "backend/src/market/market-kline-query.service.ts",
+          "name": "list",
+          "line": 37,
+          "cyclomatic": 44,
+          "cognitive": 43,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 42,
+              "head": 44
+            },
+            {
+              "metric": "crap",
+              "base": 1806,
+              "head": 1980
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/RootClientRuntime.tsx",
+          "name": "readViewport",
+          "line": 30,
+          "cyclomatic": 37,
+          "cognitive": 31,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 33,
+              "head": 37
+            },
+            {
+              "metric": "cognitive",
+              "base": 28,
+              "head": 31
+            },
+            {
+              "metric": "crap",
+              "base": 1122,
+              "head": 1406
+            },
+            {
+              "metric": "line_count",
+              "base": 53,
+              "head": 58
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/lib/market-stream.ts",
+          "name": "applyMarketKline",
+          "line": 242,
+          "cyclomatic": 33,
+          "cognitive": 28,
+          "severity": "high",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 32,
+              "head": 33
+            },
+            {
+              "metric": "cognitive",
+              "base": 27,
+              "head": 28
+            },
+            {
+              "metric": "crap",
+              "base": 35.5,
+              "head": 36.7
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/dashboard/messages/page.tsx",
+          "name": "MessagesPage",
+          "line": 63,
+          "cyclomatic": 31,
+          "cognitive": 53,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "line_count",
+              "base": 389,
+              "head": 405
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "<arrow>",
+          "line": 354,
+          "cyclomatic": 28,
+          "cognitive": 19,
+          "severity": "critical",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 20,
+              "head": 28
+            },
+            {
+              "metric": "cognitive",
+              "base": 11,
+              "head": 19
+            },
+            {
+              "metric": "crap",
+              "base": 106.4,
+              "head": 197.3
+            },
+            {
+              "metric": "line_count",
+              "base": 18,
+              "head": 26
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "MarginWorkspace",
+          "line": 451,
+          "cyclomatic": 27,
+          "cognitive": 45,
+          "severity": "critical",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 12,
+              "head": 27
+            },
+            {
+              "metric": "cognitive",
+              "base": 34,
+              "head": 45
+            },
+            {
+              "metric": "crap",
+              "base": 43.1,
+              "head": 184.5
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "SpotOrderBook",
+          "line": 594,
+          "cyclomatic": 24,
+          "cognitive": 34,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cognitive",
+              "base": 33,
+              "head": 34
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/api/market/klines/route.ts",
+          "name": "GET",
+          "line": 81,
+          "cyclomatic": 22,
+          "cognitive": 20,
+          "severity": "critical",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 20,
+              "head": 22
+            },
+            {
+              "metric": "crap",
+              "base": 420,
+              "head": 506
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/NotificationsPanel.tsx",
+          "name": "NotificationsPanel",
+          "line": 171,
+          "cyclomatic": 22,
+          "cognitive": 48,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cognitive",
+              "base": 46,
+              "head": 48
+            },
+            {
+              "metric": "line_count",
+              "base": 497,
+              "head": 527
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/NotificationsPanel.tsx",
+          "name": "handleEvent",
+          "line": 437,
+          "cyclomatic": 22,
+          "cognitive": 24,
+          "severity": "critical",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 14,
+              "head": 22
+            },
+            {
+              "metric": "cognitive",
+              "base": 13,
+              "head": 24
+            },
+            {
+              "metric": "crap",
+              "base": 210,
+              "head": 506
+            },
+            {
+              "metric": "line_count",
+              "base": 16,
+              "head": 28
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/lib/market-data.ts",
+          "name": "readReferencePriceFormat",
+          "line": 82,
+          "cyclomatic": 22,
+          "cognitive": 7,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/lib/market-stream.ts",
+          "name": "normalizeMarketTick",
+          "line": 132,
+          "cyclomatic": 22,
+          "cognitive": 20,
+          "severity": "moderate",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 21,
+              "head": 22
+            },
+            {
+              "metric": "cognitive",
+              "base": 18,
+              "head": 20
+            }
+          ]
+        },
+        {
+          "path": "backend/src/market/binance-spot.adapter.ts",
+          "name": "refreshStaleTickers",
+          "line": 175,
+          "cyclomatic": 21,
+          "cognitive": 21,
+          "severity": "critical",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 19,
+              "head": 21
+            },
+            {
+              "metric": "cognitive",
+              "base": 19,
+              "head": 21
+            },
+            {
+              "metric": "crap",
+              "base": 380,
+              "head": 462
+            },
+            {
+              "metric": "line_count",
+              "base": 47,
+              "head": 52
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/NotificationsPanel.tsx",
+          "name": "loadNotifications",
+          "line": 239,
+          "cyclomatic": 21,
+          "cognitive": 31,
+          "severity": "critical",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 19,
+              "head": 21
+            },
+            {
+              "metric": "cognitive",
+              "base": 28,
+              "head": 31
+            },
+            {
+              "metric": "crap",
+              "base": 380,
+              "head": 462
+            },
+            {
+              "metric": "line_count",
+              "base": 90,
+              "head": 101
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "handleTrade",
+          "line": 395,
+          "cyclomatic": 20,
+          "cognitive": 19,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 19,
+              "head": 20
+            },
+            {
+              "metric": "crap",
+              "base": 97,
+              "head": 106.4
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "SpotHeader",
+          "line": 1413,
+          "cyclomatic": 20,
+          "cognitive": 24,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 19,
+              "head": 20
+            },
+            {
+              "metric": "cognitive",
+              "base": 21,
+              "head": 24
+            },
+            {
+              "metric": "crap",
+              "base": 97,
+              "head": 106.4
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/dashboard/wallet/page.tsx",
+          "name": "WalletAssets",
+          "line": 844,
+          "cyclomatic": 20,
+          "cognitive": 47,
+          "severity": "critical",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 10,
+              "head": 20
+            },
+            {
+              "metric": "cognitive",
+              "base": 19,
+              "head": 47
+            },
+            {
+              "metric": "crap",
+              "base": 110,
+              "head": 420
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/api/market/klines/route.ts",
+          "name": "readConfiguredEndpoint",
+          "line": 14,
+          "cyclomatic": 18,
+          "cognitive": 12,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 6,
+              "head": 18
+            },
+            {
+              "metric": "cognitive",
+              "base": 5,
+              "head": 12
+            },
+            {
+              "metric": "crap",
+              "base": 42,
+              "head": 342
+            },
+            {
+              "metric": "line_count",
+              "base": 11,
+              "head": 23
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/api/market/klines/route.ts",
+          "name": "<arrow>",
+          "line": 59,
+          "cyclomatic": 17,
+          "cognitive": 15,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 5,
+              "head": 17
+            },
+            {
+              "metric": "cognitive",
+              "base": 4,
+              "head": 15
+            },
+            {
+              "metric": "crap",
+              "base": 30,
+              "head": 306
+            },
+            {
+              "metric": "line_count",
+              "base": 10,
+              "head": 20
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/BottomNav.tsx",
+          "name": "<arrow>",
+          "line": 109,
+          "cyclomatic": 16,
+          "cognitive": 14,
+          "severity": "critical",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "line_count",
+              "base": 41,
+              "head": 50
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/hooks/useRealtimeMarket.ts",
+          "name": "loadBaseline",
+          "line": 39,
+          "cyclomatic": 16,
+          "cognitive": 11,
+          "severity": "high",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 13,
+              "head": 16
+            },
+            {
+              "metric": "cognitive",
+              "base": 9,
+              "head": 11
+            },
+            {
+              "metric": "crap",
+              "base": 49.5,
+              "head": 71.3
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/SymbolSelector.tsx",
+          "name": "SymbolSelector",
+          "line": 20,
+          "cyclomatic": 15,
+          "cognitive": 23,
+          "severity": "high",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "line_count",
+              "base": 169,
+              "head": 179
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/TradingChart.tsx",
+          "name": "chartCandles",
+          "line": 211,
+          "cyclomatic": 14,
+          "cognitive": 10,
+          "severity": "high",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 13,
+              "head": 14
+            },
+            {
+              "metric": "cognitive",
+              "base": 9,
+              "head": 10
+            },
+            {
+              "metric": "crap",
+              "base": 49.5,
+              "head": 56.3
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/hooks/useRealtimeMarket.ts",
+          "name": "initialize",
+          "line": 176,
+          "cyclomatic": 14,
+          "cognitive": 16,
+          "severity": "high",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "refresh",
+          "line": 1144,
+          "cyclomatic": 13,
+          "cognitive": 14,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "backend/src/market/binance-spot.adapter.ts",
+          "name": "loadCanonicalCryptoSymbols",
+          "line": 283,
+          "cyclomatic": 12,
+          "cognitive": 9,
+          "severity": "critical",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "useMarginTradingState",
+          "line": 1060,
+          "cyclomatic": 11,
+          "cognitive": 22,
+          "severity": "moderate",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cyclomatic",
+              "base": 10,
+              "head": 11
+            },
+            {
+              "metric": "cognitive",
+              "base": 19,
+              "head": 22
+            },
+            {
+              "metric": "crap",
+              "base": 31.6,
+              "head": 37.1
+            },
+            {
+              "metric": "line_count",
+              "base": 332,
+              "head": 352
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/components/TradingChart.tsx",
+          "name": "resize",
+          "line": 360,
+          "cyclomatic": 10,
+          "cognitive": 10,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "handleDepth",
+          "line": 382,
+          "cyclomatic": 10,
+          "cognitive": 8,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "<arrow>",
+          "line": 1090,
+          "cyclomatic": 10,
+          "cognitive": 10,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "refreshMarginPositions",
+          "line": 1180,
+          "cyclomatic": 10,
+          "cognitive": 14,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/hooks/useRealtimeMarket.ts",
+          "name": "<arrow>",
+          "line": 265,
+          "cyclomatic": 10,
+          "cognitive": 14,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "SpotOrderTicket",
+          "line": 765,
+          "cyclomatic": 8,
+          "cognitive": 24,
+          "severity": "moderate",
+          "attribution": "worsened",
+          "introduced": false,
+          "worsened_metrics": [
+            {
+              "metric": "cognitive",
+              "base": 23,
+              "head": 24
+            }
+          ]
+        },
+        {
+          "path": "frontend/app/api/market/klines/route.ts",
+          "name": "observationTime",
+          "line": 51,
+          "cyclomatic": 6,
+          "cognitive": 5,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/components/BottomNav.tsx",
+          "name": "measureDockLabels",
+          "line": 41,
+          "cyclomatic": 6,
+          "cognitive": 5,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "name": "<arrow>",
+          "line": 1086,
+          "cyclomatic": 6,
+          "cognitive": 5,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "backend/src/market/binance-spot.adapter.ts",
+          "name": "referencePriceFormat",
+          "line": 277,
+          "cyclomatic": 5,
+          "cognitive": 2,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/dashboard/asset/[symbol]/page.tsx",
+          "name": "formatNumber",
+          "line": 34,
+          "cyclomatic": 5,
+          "cognitive": 4,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "frontend/app/dashboard/asset/[symbol]/page.tsx",
+          "name": "excerpt",
+          "line": 178,
+          "cyclomatic": 5,
+          "cognitive": 3,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        },
+        {
+          "path": "tests/public/r2-spot-presentation.test.mjs",
+          "name": "node",
+          "line": 27,
+          "cyclomatic": 5,
+          "cognitive": 3,
+          "severity": "moderate",
+          "attribution": "introduced",
+          "introduced": true,
+          "worsened_metrics": null
+        }
+      ],
+      "introduced_duplication": [
+        {
+          "fingerprint": "dup:ad948bf6",
+          "locations": [
+            {
+              "file": "frontend/app/lib/market-stream.ts",
+              "start_line": 301,
+              "end_line": 312
+            },
+            {
+              "file": "frontend/public/market-stream-worker.js",
+              "start_line": 89,
+              "end_line": 102
+            }
+          ]
+        }
+      ],
+      "config_change": "72d062e added supportEntry tests/public/**/*.test.mjs to .fallowrc.jsonc after this dirty-tree audit base; current config hash differs from the historical receipt. The two test-file findings may be affected by this change; current verdict not established. DTO/generated exports require actual consumer and generator ownership analysis; stream/worker parallel logic may be intentional. Do not delete runtime worker, generated contracts or tests, suppress findings indiscriminately, or refactor protected Options merely for historical thresholds.",
+      "disposition": "Retain as historical unresolved quality evidence. Use exact current source/config and existing native quality workflow in separately authorized consolidated qualification, not new testing or speculative source repairs during this phase."
+    },
+    "temporary_skill1": {
+      "path": "/tmp/nexi_frontend_r2_skill1.json",
+      "sha256": "4146f88e3970b91ab0dcb2527ce57982dbadd90d3f14ffbe0474b53168e06dc1",
+      "status": "DECOMPOSITION_REQUIRED",
+      "dispatch_gate": "DECOMPOSE_OR_RECONCILE",
+      "interpretation": "Historical preparation receipt, not current workflow dispatch or independent completion proof."
+    },
+    "limits": "Targeted recent relevant artifacts reviewed; not exhaustive semantic review of every temporary log. /tmp is volatile; material findings and exact hashes are retained here."
   }
 }
