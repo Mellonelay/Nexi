@@ -23337,7 +23337,7 @@
       "frontend/app/components/TradingChartLoading.tsx": "7fdd1ed549f6cccafd83548d7afe42d1087ed6f7853c6761305c89a3afc903ff",
       "frontend/app/lib/market-data.ts": "6740a9d5534062983a1c3a9a05ef208808e976d932ebbdf60ba4d7d34c928180",
       "frontend/app/lib/verified-wallet-balance.ts": "443506eeca88b772a32c556955da32e1a139af52a098df7350b97cbeb0aadb18",
-      "frontend/app/components/NotificationsPanel.tsx": "c4c7b3eb58780cfea28c171618c18a8a834d66da16da17479c0d2a4d0d06250e",
+      "frontend/app/components/NotificationsPanel.tsx": "de07dbf00a551ed0cac2590838eedd8ed81119147e0a2f33e177b4dd656b4163",
       "frontend/app/lib/pending-economic-intent.ts": "40a60353be55537b503dd4a6cfcf0ab506cb0612d5868ad00b6fd36d020d0238",
       "frontend/app/lib/wallet-queries.ts": "1eb677893370fef3c636c47c515920ec03e3c36f2a97b15f4a72ffc60dcbac4e",
       "frontend/app/components/nexi-variants.ts": "7d7cfaf7f8bd94882c3e1d4fd79f6c8fb85b1ae0cdd73bc1cf51da9760b3d2e5",
@@ -23352,7 +23352,7 @@
       "frontend/app/dashboard/settings/page.tsx": "a9a69152f175d01a037b217baaef250a29d5830ebd08121df0b6266607665f9f",
       "frontend/app/dashboard/messages/page.tsx": "93b31983f1bb9bcdf0e8e9c116dd17198b8c1bc764d968206fc0a3b4381ded07",
       "frontend/app/dashboard/announcement/page.tsx": "338291c915ffee8b74df09d49e65c4ab0320df2c2686fc4da1e15a5b621d650c",
-      "frontend/app/dashboard/learn/LearnContent.tsx": "8c1f97d211b0e191e18aa8c1b2cc11bd4af1293739bc38883ba256d4bac44e0b",
+      "frontend/app/dashboard/learn/LearnContent.tsx": "678a706a4a8032ce4158f22e314511d949a18f20b801ce3f7c73dced3ad61371",
       "frontend/app/lib/chart-window.ts": "f7f2223fbdd6dccdb59247bd7b0ecdb17b486ff1c13a8dcc1f2e424cbe3c76ef",
       "frontend/app/dashboard/asset/[symbol]/page.tsx": "1fa850d9b5fd7905e75258d86829d76d78af331cf3f3e1b2ebadef477c7ef4b4",
       "frontend/app/lib/market-indicators.ts": "f29011c4e3efeaee248a1edd35548e5d022f94a4af09243da8589b47d3b14112",
@@ -23393,7 +23393,8 @@
       "tests/public/deposit-provider-readiness-contract.test.mjs": "9007d4c719a15cb1d79f7187a64fec4d1702688294d7729d2fe7e08e68764ee7",
       "tests/contracts/backend/withdrawal-provider-openapi-contract.test.mjs": "bda48239972c4bbfc9ef68bea37da9d1caddb2b5beca89eab3ac3a774f890034",
       "tests/integration/backend/integration/public-financial.http.spec.ts": "f1a2903ca0218bb5ced5a8f1f45ee4345dfc972d20536aa529ee348e9e995d7f",
-      "tests/public/lib/r2-chart-density.test.mjs": "7fe6c94af880f0bf0bbe09b99ac1358431399fff277557b4ac9951b5c8a110c0"
+      "tests/public/lib/r2-chart-density.test.mjs": "7fe6c94af880f0bf0bbe09b99ac1358431399fff277557b4ac9951b5c8a110c0",
+      "tests/public/communications-ui-contract.test.mjs": "716830b368188728529a4f3fd9180d0474e477e91bf98d62b63af4554e541770"
     },
     "source_findings": [
       {
@@ -23448,7 +23449,13 @@
           "backend/src/communications/communications.controller.ts:209-230 (list/count/read common session guards)"
         ],
         "remaining": "Distinguish definitive session denial from record-specific refusal/transient failure through existing API/auth contract. Ensure private history cannot remain visible after session denial; preserve valid same-principal history during transient failure. No new communications backend unless a causal data gap exists.",
-        "limit": "Not a verified leak or proof that every 403 invalidates the entire session."
+        "limit": "Not a verified leak or proof that every 403 invalidates the entire session.",
+        "authorized_frontend_continuation_20261213": {
+          "status": "RESOLVED_IN_SOURCE_FOR_COLLECTION_ENDPOINT",
+          "authority": "Owner-authorized focused R2 frontend source continuation; preserve R2 §13/§20 and the existing public communications contract.",
+          "resolution": "A definitive 401 or 403 from GET /communications/notifications now clears private list pages, read-error state, outstanding read request IDs and the unread snapshot; it resets pagination. Transient list failures retain accepted same-principal history. A record-specific mark-read failure remains scoped to that item and does not discard the collection.",
+          "limit": "A collection-endpoint denial is evidence that the caller cannot read that collection. This does not claim that every operation-specific 403 elsewhere invalidates all session data; no verified leak or runtime behavior is asserted."
+        }
       },
       {
         "id": "Q03",
@@ -23659,6 +23666,94 @@
         "graph_sha256": "4c38287119bba42efa48e8a37581f42d61fa0ef08116a146ba7149bab9f176bb",
         "built_at_commit": "b305700a1a808d9fe0866c86f98d74c8956604db",
         "watch": "existing DEV Watch PID 1966330 remained active; manifest timestamps and graph counts show incremental source processing. Graph commit marker remains pre-source and is not represented as a revision-pinned e06b2cd graph. LIVE was not modified."
+      },
+      "supplemental_authorized_frontend_continuation_20261213": {
+        "status": "SOURCE_CORRECTIONS_COMMITTED_NOT_QUALIFIED",
+        "base_application_commit": "e06b2cdfe2ce19fb51c28a8ef2d0a685d699fc6e",
+        "commit": "e84733a70fd3482dcfcfc75677b53d9d5349af71",
+        "scope": "Two bounded R2 Public frontend presentation/state responsibilities; existing source owners only.",
+        "corrections": [
+          {
+            "owner": "frontend/app/components/NotificationsPanel.tsx",
+            "issue": "A definitive denial of the entire notifications collection left an already loaded private list visible.",
+            "change": "Clear list, pagination/read-error state and unread snapshot for 401/403 from the collection GET; preserve history on transient failure and preserve collection history for record-specific mark-read denial.",
+            "consumer_closure": [
+              "frontend/app/components/AppHeader.tsx",
+              "frontend/app/dashboard/layout.tsx"
+            ]
+          },
+          {
+            "owner": "frontend/app/dashboard/learn/LearnContent.tsx",
+            "issue": "A selected Learn article detail request error could remove the selected summary and fall through to “Select a lesson”.",
+            "change": "Keep selected article summary as fallback; distinguish first-load, failed/refetch, empty/unavailable detail; expose status text and a 44px retry control.",
+            "consumer_closure": [
+              "frontend/app/dashboard/learn/page.tsx"
+            ]
+          }
+        ],
+        "regression_declarations": {
+          "path": "tests/public/communications-ui-contract.test.mjs",
+          "change": "Aligned notification assertion to collection-level 401/403 versus transient history retention and added a Learn selected-detail failure declaration.",
+          "executed": false
+        },
+        "native_analysis": {
+          "fallow_version": "3.53.0",
+          "operations": [
+            "fallow inspect --file app/components/NotificationsPanel.tsx --root frontend --format json",
+            "fallow inspect --file app/dashboard/learn/LearnContent.tsx --root frontend --format json"
+          ],
+          "results": {
+            "notifications": {
+              "reachable": true,
+              "imported_by": [
+                "app/components/AppHeader.tsx"
+              ],
+              "impact_affected_not_shown": [
+                "app/components/AppHeader.tsx",
+                "app/dashboard/layout.tsx"
+              ],
+              "warnings": []
+            },
+            "learn": {
+              "reachable": true,
+              "imported_by": [
+                "app/dashboard/learn/page.tsx"
+              ],
+              "impact_affected_not_shown": [
+                "app/dashboard/learn/page.tsx"
+              ],
+              "warnings": []
+            }
+          },
+          "interpretation": "Fallow traces and impact closure identify structural consumers; these are attention pointers, not runtime correctness proof."
+        },
+        "source_integrity": {
+          "typescript_ast_parse": {
+            "files": 2,
+            "parse_diagnostics": 0
+          },
+          "regression_declaration_syntax_only": {
+            "node_check": "pass",
+            "execution": false
+          },
+          "git_diff_check": "pass",
+          "sha256": {
+            "frontend/app/components/NotificationsPanel.tsx": "de07dbf00a551ed0cac2590838eedd8ed81119147e0a2f33e177b4dd656b4163",
+            "frontend/app/dashboard/learn/LearnContent.tsx": "678a706a4a8032ce4158f22e314511d949a18f20b801ce3f7c73dced3ad61371",
+            "tests/public/communications-ui-contract.test.mjs": "716830b368188728529a4f3fd9180d0474e477e91bf98d62b63af4554e541770"
+          }
+        },
+        "not_performed": [
+          "application tests",
+          "application typecheck or quality gates",
+          "build",
+          "browser/device acceptance",
+          "deployment",
+          "migration",
+          "financial operation",
+          "push"
+        ],
+        "qualification_boundary": "No rendered geometry, accessibility runtime, wallet-browser or physical-device acceptance is claimed. Existing R2 renderer/device proof remains a separately authorized qualification boundary."
       }
     }
   },
