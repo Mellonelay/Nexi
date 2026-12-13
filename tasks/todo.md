@@ -9,15 +9,20 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 - [x] Independent scope reconciliation of all 195 original R2 identities against existing source groups and remaining evidence. The 482 derived rows are traceability, not an implementation queue. Historical acceptance rows remain unchanged; no new acceptance started.
 - Owner considers Deferred FIX-01–10 implementation completed; protect Options especially. Preserve manual Deposit gate correction, FINANCE Mining safeguard, Options retirement, Wallet/Spot/Margin repairs, provider reference precision/cache/depth, Asset improvements and Convert scope.
 
-## Next source assignment — explicit Work authorization required
+## Phase 0 — preparation complete
+
+- [x] R2 EEC `sxc_Q9J5BBWG` rev1 saved/read back; linked native methodology and frontend caches, source fingerprints and existing five reconstructed runbooks. Revalidate changed source/tool/schema/authority at entry, not repeat full discovery.
+
+## Phase 1 — R2 frontend source completion (explicit Work authorization required)
+
+- [ ] Finish full original R2 source conformity using approved DESIGN and existing 195-ID/64-group reconciliation, specialist mobile wallet-browser/financial UI methods and EEC native workflow. Existing S/Q findings below are a starting frontier, not a scope ceiling; preserve correct mechanisms, only repair demonstrated remaining gaps. Use Graphify, Fallow, Next.js, Tailwind, TypeScript, Impeccable and CodeScene according to actual engineering questions, not a scanner checklist. Include indispensable data-contract dependencies only. Protect completed Options. No application tests/builds or fresh browser acceptance during source work.
 
 - [ ] S01: close Margin private position render-time ownership fence for current principal/session generation in the existing SpotPageClient owner. Retain valid same-principal state, original-intent recovery and backend policy; assess stale same-principal action boundary Q01. No proof of actual cross-account exposure or unauthorized trade is claimed.
 - [ ] S02: reconcile exact Wallet Activity type/status choices with actual persisted producer contract, including confirmed omitted MARGIN_ENTRY_FILL and MARGIN_POSITION_CANCELED choices; preserve reference/operation/asset/status and readable labels in existing filter sheet, not new ledger/notification mechanisms.
-- [ ] Q02: bounded Notification Center session-denial/private-state review; distinguish definitive authorization loss from record-specific denial/transient failure. Q03: remaining meaningful haptic validation/dedup only. Q04: exact still-unestablished original §14 route-specific source predicates, not redesign. Q05: actual emitted notification/receipt map and one-Toaster consumers. Correct only demonstrated gaps. All existing R2 family mechanisms and original group mappings remain in the reconciliation. Do not redo protected Options or the whole 195-ID source audit.
-- [ ] Reconcile affected existing source owners/consumers/DTO/OpenAPI/client only where necessary; preserve actual financial policy. Align obsolete regression declarations T01–T04 after relevant source contract is settled, without executing tests. Three Deposit files still expect removed provider gate; chart-density test omits explicit mobile profile. Do not alter valid implementation to pass old assertions.
-- [ ] Establish exact complete authorized source revision and residual evidence gates. No app tests, build, push, deployment, migration, signing or economic operation from this queue alone. One semantic writer. No new feature work from historical evidence or renderer/device proof pending.
+- [ ] Q02: bounded Notification Center session-denial/private-state review; distinguish definitive authorization loss from record-specific denial/transient failure. Q03: remaining meaningful haptic validation/dedup only. Q04: exact still-unestablished original §14 route-specific source predicates, not redesign. Q05: actual emitted notification/receipt map and one-Toaster consumers. Correct only demonstrated gaps. All existing R2 family mechanisms and original group mappings remain in the reconciliation. Do not redo protected Options or repeat the prior 195-ID audit; use its source groups and valid evidence to establish full remaining R2 source conformity.
+- [ ] Establish R2 source closure and exact residual qualification evidence, retaining original design requirements. Do not equate source review with rendered correctness. Then move to Phase 2 under separate authorization. One semantic writer; no new feature work from historical evidence or renderer/device proof pending.
 
-## Separate product/configuration questions and investigations
+## Phase 2 — remaining functional source corrections and separate investigations (after R2; explicit authorization)
 
 - [ ] FIX-09/RQ-04: manual Withdrawal operating direction; recent capability/copy changed, deterministic-only settlement/no established Admin manual completion predates it. Not an R2 source task or automatic reopen of Deferred fixes. Only under a distinct explicit assignment reconcile exact missing manual completion contract and affected existing owners. Preserve sensitive authorization, reviewed fee, reserve/review/reject/release, original intent and attributable verified payment evidence; no automated provider, false payment claim or actual payment authority.
 - [ ] RQ-02 historical MAIN/FINANCE journal cause; preserve current original-reservation guard; no corrective posting without separate authorization.
@@ -26,7 +31,11 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 - [ ] INV-01 historical Spot no-fill cancellation: evidence of executable NEXI orders before defect. INV-02 old Options receipt comparison if original evidence exists; no repeat Options repair. INV-03 physical wallet keyboard/modal reachability.
 - [ ] Provider tick metadata and original historical Asset profile lineage are external evidence questions; retain existing reference format and bounded source-backed descriptions, no invented provider or prose.
 
-## Qualification, candidate and release — separately authorized after source closure
+## Phase 3 — complete integrated source
+
+- [ ] Reconcile actual affected source owners/consumers/DTO/OpenAPI/client and generated artifacts only where needed. Align T01–T04 to approved contracts (three obsolete Deposit expectations and chart-density profile assertion) without executing tests. Preserve financial policy; no regression-driven restoration of rejected behavior. Pin entire authorized source closure and residual proof gates. No app tests, build, push, deployment, migration, signing or economic operation from this queue alone.
+
+## Phases 4–6 — qualification, candidate and release (separately authorized after entire source closure)
 
 - [ ] Retain the historical 12 Dec Fallow failed audit and changed test-discovery configuration in the reconciliation section temporary_evidence_reconciliation_20261213. Inspect real remaining causal findings against the current revision/config during authorized consolidated qualification; do not treat historical metrics as fresh defects or reopen completed Options, worker parity, generated contracts or valid tests merely to meet scanner thresholds.
 - [ ] Consolidated relevant regression/type/contract and quality checks against exact integrated source. Prior scoped receipts remain historical, not today's results; no test loops as substitute for source completeness.

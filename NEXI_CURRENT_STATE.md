@@ -2,7 +2,7 @@
 
 ## Current checkpoint — 13 December 2026
 
-**Phase: independent source/documentation reconciliation, documentation-only checkpoint.** The owner considers the Deferred Fix List completed, particularly Options. Preserve existing implementation; this is scope authority, not fresh acceptance proof. Manual Withdrawal operating-model completion is a separate pre-existing capability question, not an automatic R2 or Deferred reopening. The [13 Dec independent reconciliation](tasks/evidence/NEXI_COORDINATED_REQUIREMENT_RECONCILIATION_20261211.json) (independent_reconciliation_20261213) maps all original 195 IDs to reviewed source groups, current fingerprints, specific discrepancies and bounded remaining checks. No application source was changed in this review.
+**Phase: R2-first preparation complete; awaiting explicit Work source assignment.** EEC `sxc_Q9J5BBWG` rev1 is saved and readback-verified; use its current linked methodology and specialist contexts, not a new runbook. This is a documentation-only checkpoint. The owner considers the Deferred Fix List completed, particularly Options. Preserve existing implementation; this is scope authority, not fresh acceptance proof. Manual Withdrawal operating-model completion is a separate pre-existing capability question, not an automatic R2 or Deferred reopening. The [13 Dec independent reconciliation](tasks/evidence/NEXI_COORDINATED_REQUIREMENT_RECONCILIATION_20261211.json) (independent_reconciliation_20261213) maps all original 195 IDs to reviewed source groups, current fingerprints, specific discrepancies and bounded remaining checks. No application source was changed in this review.
 
 | Boundary | Evidence and disposition |
 |---|---|
@@ -28,7 +28,7 @@
 
 ## Next gate
 
-Use [todo](tasks/todo.md), [plan](tasks/plan.md), [DESIGN](frontend/DESIGN.md), [Product Acceptance](docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) and [capability routing](docs/operations/NEXI_CAPABILITY_ROUTING.md). The next Work instruction defines authorized scope and phase. Do not perform a second broad R2 audit or redo established source; continue from S01/S02 and the named bounded checks only. Source closure precedes consolidated tests; tests and candidate/build/runtime/physical acceptance are separate evidence gates. Documentation alignment does not authorize application changes, testing, build, deployment, migrations, signing or financial operations. No parallel engineering writer.
+Use [todo](tasks/todo.md), [plan](tasks/plan.md), [DESIGN](frontend/DESIGN.md), [Product Acceptance](docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) and [capability routing](docs/operations/NEXI_CAPABILITY_ROUTING.md). The next Work instruction defines authorized scope and phase. Finish original R2 frontend source conformity first with full specialist and native-tool methodology, reusing the existing reconciliation and correct implementation. S01/S02 and Q01–Q05 are known residuals, not a ceiling; repair additional demonstrated gaps only. Preserve approved design and completed Options. Then separately authorize remaining functional corrections, integrate affected consumers/contracts and regression declarations, and close the entire source assignment. Source closure precedes consolidated tests; tests and candidate/build/runtime/physical acceptance are separate evidence gates. Documentation alignment does not authorize application changes, testing, build, deployment, migrations, signing or financial operations. No parallel engineering writer.
 
 ## Preserved evidence
 
