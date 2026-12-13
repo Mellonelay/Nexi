@@ -1,6 +1,6 @@
 # NEXI — active engineering and acceptance plan
 
-**Current phase:** R2-first execution preparation complete; awaiting explicit Work source assignment. Engineering Execution Context (EEC) `sxc_Q9J5BBWG` revision 1 is the task-scoped preparation record, not implementation authority. [Current state](../NEXI_CURRENT_STATE.md) owns source/proof frontier; [todo](todo.md) sequences actual work; [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) is the only acceptance register. [Independent reconciliation](evidence/NEXI_COORDINATED_REQUIREMENT_RECONCILIATION_20261211.json) (independent_reconciliation_20261213) owns this review evidence, exact source fingerprints, all 195 original ID mappings and named residuals. The next Work instruction defines implementation authorization.
+**Current phase:** R2 frontend source implementation complete at application checkpoint `e06b2cdfe2ce19fb51c28a8ef2d0a685d699fc6e`; source-only evidence is recorded in the existing reconciliation. Qualification and the subsequent functional-source phase remain separate. Engineering Execution Context (EEC) `sxc_Q9J5BBWG` revision 2 is the task-scoped execution record, not product acceptance evidence. [Current state](../NEXI_CURRENT_STATE.md) owns source/proof frontier; [todo](todo.md) sequences actual work; [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) is the only acceptance register. [Independent reconciliation](evidence/NEXI_COORDINATED_REQUIREMENT_RECONCILIATION_20261211.json) (independent_reconciliation_20261213) owns this review evidence, exact source fingerprints, all 195 original ID mappings and named residuals. The next Work instruction defines implementation authorization.
 
 ## Scope separation
 
@@ -12,11 +12,11 @@ Original [R2](evidence/NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.r
 
 | Scope | Preserve / remaining responsibility |
 |---|---|
-| GEO/REACT | Existing shell, RootClientRuntime, header/dock, overlay, selector and navigation mechanisms; do not restart. S01/Q01 private Margin render/action boundary, Q02 notification denial. |
-| GLASS/HAPTIC/DS | Existing CSS/token generator and shared semantic primitives. Q03/Q04 known bounded interaction/route predicates; apply full applicable R2 specialist design criteria without redoing correct source. Actual visual/device proof later. |
-| CHART/SPOT/MARGIN | Existing chart host, density, native panes/indicators, stream/worker recovery, depth/reference format, Spot and Margin controls. Preserve approved five-row preview. S01/Q01 currently identified Margin source issue; T04 obsolete density test declaration, not proof chart density broken. |
+| GEO/REACT | Existing shell, RootClientRuntime, header/dock, overlay, selector and navigation mechanisms; do not restart. S01 current-principal/session render and action fence completed; Q01 backend guard assessed. Q02 session-denial behavior corrected. |
+| GLASS/HAPTIC/DS | Existing CSS/token generator and shared semantic primitives. Q03/Q04 source predicates reconciled in the completed R2 source checkpoint; actual visual/device proof remains later. |
+| CHART/SPOT/MARGIN | Existing chart host, density, native panes/indicators, stream/worker recovery, depth/reference format, Spot and Margin controls remain preserved. The S01 owner fence is complete; Q01 required no policy change. T04 is an obsolete density test declaration, not proof chart density is broken. |
 | OPT | Protected completed Options source. Original R2 OPT IDs guide future coverage, not repeat repair. Preserve accepted terms, research-only truthful outcome provenance, actual-value safeguards and audit. |
-| WALLET/ASSET/MINING/LOAN/NOTIFY | Existing route/component implementations; S02 actual Wallet exact type-filter omission, Q02/Q05 notification source checks, RQ-05 confirmed-zero policy/evidence distinct. Preserve actual financial behavior, provider precision and sourced descriptions. |
+| WALLET/ASSET/MINING/LOAN/NOTIFY | Existing route/component implementations; S02 exact Wallet Activity type choices completed; Q05 producer-to-receipt mapping completed for verified Margin references. RQ-05 confirmed-zero policy/evidence remains distinct. Preserve actual financial behavior, provider precision and sourced descriptions. |
 | Manual Withdrawal | Separate FIX-09/RQ-04 pre-existing completion capability question; not R2. Manual operating direction, actual verified payment and once-only reservation finalization, no invented external provider. Separate explicit source assignment required. |
 | Investigations | RQ-02, RQ-03, RQ-05, INV-01/02/03 and original provider/description evidence; evidence before defect, no automatic financial mutation. |
 | Integration | Existing source-derived contracts and causally affected consumers. Three obsolete Deposit regression files and chart-density declaration must match approved source; no test execution during source closure. |
@@ -32,7 +32,7 @@ Follow [Python workflow](../docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md), 
 ## Phase order
 
 0. Restore prepared EEC, confirm current scope/authority, source and writer, reuse valid prior evidence. No implementation dispatch from preparation alone.
-1. Under explicit Work authorization, finish R2 frontend source conformity with the full specialist/native workflow. Preserve correct implementation, close demonstrated gaps and indispensable data dependencies; record source closure and residual rendered/device proof, not acceptance.
+1. **Complete:** R2 frontend source conformity at application checkpoint `e06b2cdfe2ce19fb51c28a8ef2d0a685d699fc6e`; demonstrated source gaps are closed and residual renderer/device proof remains a qualification boundary. No tests, build or acceptance were performed.
 2. Then separately authorize remaining functional source corrections, including manual Withdrawal and any established Mining/other defects. Preserve completed Options, manual Deposit and FINANCE-only Mining accounting.
 3. Integrate all affected source/contracts/generated consumers and align obsolete regression declarations. Complete entire authorized source before consolidated tests; no repeated broad audits or test/build loops.
 4. Separately authorized consolidated relevant regressions, types/contracts and quality checks against pinned revision; rerun only materially invalidated proof as needed. Historical passes are not current proof.

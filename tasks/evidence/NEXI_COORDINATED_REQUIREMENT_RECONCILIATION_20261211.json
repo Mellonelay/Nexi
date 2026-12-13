@@ -23580,7 +23580,72 @@
       "tasks/evidence/NEXI_COORDINATED_SOURCE_EXECUTION_20261211.json"
     ],
     "proof_limits": "No application tests, builds, deployment, service operations, migration, actual provider or live financial/physical device checks. Prior scoped receipt results remain historical; no claim source qualification or actual acceptance complete.",
-    "publication": "Repository evidence is canonical; no accessible ChatGPT Space page write tool in this session. Preserve knowledge delta here and publish to existing Space when available."
+    "publication": "Repository evidence is canonical; no accessible ChatGPT Space page write tool in this session. Preserve knowledge delta here and publish to existing Space when available.",
+    "source_completion_20261213": {
+      "status": "R2_SOURCE_IMPLEMENTATION_COMPLETE_NOT_QUALIFIED",
+      "application_source_commit": "e06b2cdfe2ce19fb51c28a8ef2d0a685d699fc6e",
+      "base_application_checkpoint": "72d062e2c22f79a8efe35208c2d522bd7e925fd9",
+      "original_r2_identity_coverage": {
+        "requirements": 195,
+        "semantic_groups": 64,
+        "dispositions_preserved": true
+      },
+      "completed_targeted_groups": [
+        "REACT-19-22",
+        "HAPTIC-01-08",
+        "DS-01-14",
+        "MARGIN-01-05",
+        "WALLET-11-14",
+        "NOTIFY-01-12"
+      ],
+      "findings": {
+        "S01": "Margin positions, quote, state, collateral draft, feedback and unresolved exit prompts are hidden unless their state owner matches the current principal and session generation; action/readback paths use the same owner fence. Existing same-principal stale status and intent recovery remain.",
+        "S02": "Wallet Activity now exposes the persisted MARGIN_ENTRY_FILL and MARGIN_POSITION_CANCELED types with readable labels.",
+        "Q01": "No action-policy change: same-principal Margin actions retain backend ownership/status/fresh-quote guards and existing client intent recovery.",
+        "Q02": "Notification list history is cleared only for definitive UNAUTHENTICATED session loss; operation-specific 403 and transient failure preserve valid same-principal history. Unread/read failures retain their existing scoped behavior.",
+        "Q03": "Added change-only haptics for Wallet account/asset/network selection and accessible selected state for marked asset choices; existing reduced-motion, activation, no-op dedup and no-financial-result feedback policy preserved.",
+        "Q04": "Reconciled the remaining §14 route source predicates against their canonical route owners; Support topics now use differentiated wallet/account/trading/security icons. Other inspected routes retained existing compliant source.",
+        "Q05": "Margin position-opened and pending-entry-canceled notifications now carry activity receipt metadata only when the existing event aggregate and durable Activity reference both identify MARGIN_POSITION. Other event mappings, one-Toaster and dedup are preserved."
+      },
+      "preserved": [
+        "Manual Deposit: user receipt submission, Admin wallet verification, Admin Accept & credit; no chain monitor/provider behavior introduced.",
+        "Manual Withdrawal operating flow; no broadcaster, provider or monitoring dependency changed.",
+        "FINANCE-only Mining reservation/reward/maturity safeguards, completed Options, Convert scope, authoritative financial operations, market-data/chart contracts and approved identity."
+      ],
+      "source_integrity": {
+        "git_diff_check": "clean before application commit",
+        "typescript_ast_parse": {
+          "files": 9,
+          "parse_diagnostics": 0
+        },
+        "source_paths_sha256": {
+          "backend/src/jobs/local-async-runtime.service.ts": "23fca1aa0c9db405d3608683b7952602dba5252da652d0b28c2c554351ca9764",
+          "frontend/app/components/NotificationsPanel.tsx": "d80056aa76524ce880155a0ce89f9cac9bdcb8f17d0db4da2796f6b50de930df",
+          "frontend/app/dashboard/spot/SpotPageClient.tsx": "f22d27cc4800faf0b8d457c1284242d564c9e69d0ea3cec9acc42d0670ea0804",
+          "frontend/app/dashboard/support/page.tsx": "0c3e93ef77f63a887cc6b05be388229ea583704718ba035fbe4a9b688cd97fd2",
+          "frontend/app/dashboard/wallet/components/ConvertModal.tsx": "b81f783ef3c94966237af01f2454f4b491f96a0cef25df8e570f894dd587f319",
+          "frontend/app/dashboard/wallet/components/DepositModal.tsx": "a19a99e2e2729beb513d6ece7509b1ea6a7bb08b57faf0235aa9627376824370",
+          "frontend/app/dashboard/wallet/components/TransferModal.tsx": "9840417a4e179acbf73103efc234b469319158f7b7a0c9540f0b50965673674e",
+          "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": "a7439fd472811b98cab49f5b9cf2ab0f016a684165dd126543d4672f3ba7cec7",
+          "frontend/app/dashboard/wallet/page.tsx": "683c0910ffedf16e27f82cff6fe0c7d0cb80da2d99d85465dd191ec486159c3e"
+        }
+      },
+      "not_performed": [
+        "application tests",
+        "application typecheck/quality gates",
+        "build",
+        "browser acceptance",
+        "deployment",
+        "migration",
+        "financial operation",
+        "push"
+      ],
+      "remaining_boundaries": [
+        "R2 §15/§20 renderer and actual mobile-wallet-browser qualification remains separate; no visual or runtime acceptance is claimed.",
+        "R2 CHART-26 gesture/lifecycle proof requires the physical wallet-browser host; no source change was justified by missing device evidence.",
+        "Later phase-3 integrated contract/obsolete regression declaration alignment and subsequent functional work remain outside this R2 frontend source phase."
+      ]
+    }
   },
   "temporary_evidence_reconciliation_20261213": {
     "date": "2026-12-13",
