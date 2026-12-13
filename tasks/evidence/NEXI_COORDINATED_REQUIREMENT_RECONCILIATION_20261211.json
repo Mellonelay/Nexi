@@ -23644,7 +23644,22 @@
         "R2 §15/§20 renderer and actual mobile-wallet-browser qualification remains separate; no visual or runtime acceptance is claimed.",
         "R2 CHART-26 gesture/lifecycle proof requires the physical wallet-browser host; no source change was justified by missing device evidence.",
         "Later phase-3 integrated contract/obsolete regression declaration alignment and subsequent functional work remain outside this R2 frontend source phase."
-      ]
+      ],
+      "dev_graph_watch": {
+        "path": "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json",
+        "graphify_version": "0.9.129",
+        "mcp_stats": {
+          "nodes": 8085,
+          "edges": 22908,
+          "communities": 258,
+          "extracted_percent": 96,
+          "inferred_percent": 4,
+          "ambiguous_percent": 0
+        },
+        "graph_sha256": "4c38287119bba42efa48e8a37581f42d61fa0ef08116a146ba7149bab9f176bb",
+        "built_at_commit": "b305700a1a808d9fe0866c86f98d74c8956604db",
+        "watch": "existing DEV Watch PID 1966330 remained active; manifest timestamps and graph counts show incremental source processing. Graph commit marker remains pre-source and is not represented as a revision-pinned e06b2cd graph. LIVE was not modified."
+      }
     }
   },
   "temporary_evidence_reconciliation_20261213": {
