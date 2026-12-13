@@ -20494,5 +20494,3092 @@
       }
     },
     "current_owner_readback_missing_paths": []
+  },
+  "independent_reconciliation_20261213": {
+    "date": "2026-12-13",
+    "authority": "Owner directs independent documentation/source reconciliation; protects completed Deferred Fix List and Options; no repeated R2 implementation, application tests, builds, deploys or financial operations before separately authorized phase. Commit information only.",
+    "baseline": "a111a10a3a5e0221227f1555f006c3b217f52747",
+    "application_checkpoint": "72d062e2c22f79a8efe35208c2d522bd7e925fd9",
+    "review_preimage_head": "4f5638de49abee3f9adaa485ced71e7e9806842a",
+    "original_r2": {
+      "archive": "tasks/evidence/NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.rev2.zip",
+      "member": "NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.rev2.md",
+      "member_sha256": "d137baa7c63fba619166f41bffd11a4f17af27f9cc368e8349d60df5590a1361",
+      "archive_sha256": "4852a83c270b3ff7ae919bdbf6c82466ca388045295d9d8472006ea2895866c2",
+      "lines": 675,
+      "ids": 195
+    },
+    "historical_inventory": {
+      "derived_rows": 482,
+      "historical_acceptance_rows": 136,
+      "interpretation": "Traceability and future acceptance coverage only; no current progress denominator or old acceptance replay."
+    },
+    "review_method": "Reuse exact original R2 and Deferred Fix evidence and extensive previous direct source/diff review; independently revisit consequential source owners, all modified test-file changes and actual remaining producer/consumer discrepancies. Original R2 frequently assigns ranges to shared requirements; preserve that grouping rather than invent 195 unique statements. Each original ID is mapped to its semantic group and pinned source owner. This is a source reconciliation record, not a proof that every route/condition has been exhaustively executed or every criterion has passed.",
+    "source_disposition_meaning": {
+      "PRESERVE": "Implementation mechanism is present in reviewed source; no repeat repair justified by missing runtime proof alone. Not a new PASS.",
+      "PRESERVE_EXTERNAL": "Present source; separate external authority/config/history evidence or qualification remains.",
+      "TARGETED": "Only named source discrepancy or bounded unresolved source predicate warrants review. No blanket family rewrite.",
+      "PROTECTED": "Owner-closed Options implementation preserved; no repeat source work absent owner-authorized demonstrated issue.",
+      "PHYSICAL": "Physical candidate proof, not a coding obligation."
+    },
+    "groups": [
+      {
+        "group": "GEO-01-02",
+        "ids": [
+          "R2:GEO-01",
+          "R2:GEO-02"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Shared shell separates layout from visible viewport, batches measurements and keeps obstruction distinct from focus. Actual host offsets/scale and no-double-resize are renderer/device proof.",
+        "authority": "§3.1a; GEO-01/02",
+        "current_source_owners": [
+          "frontend/app/components/RootClientRuntime.tsx",
+          "frontend/app/lib/viewport-obstruction.ts",
+          "frontend/app/dashboard/layout.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "GEO-03",
+        "ids": [
+          "R2:GEO-03"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Safe-area and in-flow dock ownership established; overlay measures intersecting dock. Verify actual inset reservation and keyboard/landscape transitions, not another nominal padding patch.",
+        "authority": "§3.1a; GEO-03",
+        "current_source_owners": [
+          "frontend/app/components/RootClientRuntime.tsx",
+          "frontend/app/components/BottomNav.tsx",
+          "frontend/app/dashboard/layout.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "GEO-04",
+        "ids": [
+          "R2:GEO-04"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Focus and measured keyboard obstruction separated; shared viewport runtime and modal scroller retain draft owners. Physical keyboard, hardware keyboard, native select and wallet return remain proof.",
+        "authority": "§3.1a; GEO-04",
+        "current_source_owners": [
+          "frontend/app/components/RootClientRuntime.tsx",
+          "frontend/app/lib/viewport-obstruction.ts",
+          "frontend/app/components/ModalSurface.tsx"
+        ]
+      },
+      {
+        "group": "GEO-05",
+        "ids": [
+          "R2:GEO-05"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Visible-viewport and zoom paths exist; preserve native pinch/text scaling and validate actual wallet host rather than force viewport shrink.",
+        "authority": "§3.1a; GEO-05",
+        "current_source_owners": [
+          "frontend/app/components/RootClientRuntime.tsx",
+          "frontend/app/components/SymbolSelector.tsx",
+          "frontend/app/lib/instrument-picker-geometry.ts",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "GEO-06",
+        "ids": [
+          "R2:GEO-06"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Independent chart-host sizing and route-container profiles replace competing fixed frame heights. Original §7.2 and §20 control; actual host/pane dimensions require candidate measurement.",
+        "authority": "§3.1a; §7.2; GEO-06",
+        "current_source_owners": [
+          "frontend/app/globals.css",
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/dashboard/spot/SpotPageClient.tsx"
+        ]
+      },
+      {
+        "group": "GEO-07",
+        "ids": [
+          "R2:GEO-07"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Shared header and shell clearance owners exist; actual host clipping, whitespace and safe-area readback are device proof.",
+        "authority": "GEO-07",
+        "current_source_owners": [
+          "frontend/app/components/AppHeader.tsx",
+          "frontend/app/components/RootClientRuntime.tsx",
+          "frontend/app/dashboard/layout.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "GEO-08",
+        "ids": [
+          "R2:GEO-08"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Compact pair context, expandable chart and separately collapsed 24h statistics exist in Spot; retain Options implementation and verify sticky context in renderer.",
+        "authority": "GEO-08; §20",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "GEO-09",
+        "ids": [
+          "R2:GEO-09"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Measured full/compact dock labels, six locales, intrinsic fallback, accessible full names and equal-cell layout present. Device/font/server-translation proof remains.",
+        "authority": "GEO-09; FIX-07",
+        "current_source_owners": [
+          "frontend/app/components/BottomNav.tsx",
+          "frontend/app/globals.css",
+          "frontend/app/styles/nexi-tokens.generated.css"
+        ]
+      },
+      {
+        "group": "GEO-10-11",
+        "ids": [
+          "R2:GEO-10",
+          "R2:GEO-11"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Primary scroll ownership and owner-approved removal of shrinking Wallet list implemented. Do not restore seven-row nested scrollport; prove actual reachability.",
+        "authority": "GEO-10/11; §20",
+        "current_source_owners": [
+          "frontend/app/dashboard/layout.tsx",
+          "frontend/app/dashboard/wallet/page.tsx",
+          "frontend/app/dashboard/wallet/wallet-adaptive.module.css",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "GEO-12",
+        "ids": [
+          "R2:GEO-12"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Shared modal bounds and single internal scroll owner replace nested modal scroll constraints. Candidate keyboard/short-height focus proof remains.",
+        "authority": "GEO-12",
+        "current_source_owners": [
+          "frontend/app/components/ModalSurface.tsx",
+          "frontend/app/components/RootClientRuntime.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "GEO-13",
+        "ids": [
+          "R2:GEO-13"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Portaled anchored picker, bounded sheet fallback, coalesced measurement and cleanup present. Verify actual pointer/keyboard/scroll interactions.",
+        "authority": "GEO-13",
+        "current_source_owners": [
+          "frontend/app/components/SymbolSelector.tsx",
+          "frontend/app/lib/instrument-picker-geometry.ts",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "GEO-14",
+        "ids": [
+          "R2:GEO-14"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Shared 4px/6px scrollbar rules present. Inspect actual browser affordance/reachability, not a new styling task.",
+        "authority": "GEO-14",
+        "current_source_owners": [
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "GEO-15",
+        "ids": [
+          "R2:GEO-15"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Existing navigation/history restoration owner and safe back handling retained; prove actual new route, back/forward, hash/filter and user-scroll cancellation.",
+        "authority": "GEO-15",
+        "current_source_owners": [
+          "frontend/app/components/SafeBackButton.tsx",
+          "frontend/app/lib/nexi-navigation.ts",
+          "frontend/app/dashboard/layout.tsx"
+        ]
+      },
+      {
+        "group": "GEO-16-17",
+        "ids": [
+          "R2:GEO-16",
+          "R2:GEO-17"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Measured constrained-height flow fallback, short sticky suppression and chart/draft lifetime controls present. Enlarged-text and actual wallet-return/focus reachability remain distinct proof, not an assumed defect.",
+        "authority": "GEO-16/17; §20",
+        "current_source_owners": [
+          "frontend/app/components/RootClientRuntime.tsx",
+          "frontend/app/globals.css",
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx"
+        ]
+      },
+      {
+        "group": "REACT-01-03",
+        "ids": [
+          "R2:REACT-01",
+          "R2:REACT-02",
+          "R2:REACT-03"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Existing App Router layout, local interactive boundaries, provider and route-specific owners retained. No new app shell or cache architecture.",
+        "authority": "§5 ownership/boundaries",
+        "current_source_owners": [
+          "frontend/app/dashboard/layout.tsx",
+          "frontend/app/providers.tsx",
+          "frontend/app/components/RootClientRuntime.tsx"
+        ]
+      },
+      {
+        "group": "REACT-04-11",
+        "ids": [
+          "R2:REACT-04",
+          "R2:REACT-05",
+          "R2:REACT-06",
+          "R2:REACT-07",
+          "R2:REACT-08",
+          "R2:REACT-09",
+          "R2:REACT-10",
+          "R2:REACT-11"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Chart creation/data/size/cleanup separation, abortable identity-keyed market recovery, worker/fallback and batched observers present. Actual instance/subscription counts and lifecycle qualification still required.",
+        "authority": "§5 chart lifetime/observers/subscriptions",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/components/RealtimeTradingChart.tsx",
+          "frontend/app/hooks/useRealtimeMarket.ts",
+          "frontend/app/lib/market-stream.ts",
+          "frontend/app/components/RootClientRuntime.tsx"
+        ]
+      },
+      {
+        "group": "REACT-12-13",
+        "ids": [
+          "R2:REACT-12",
+          "R2:REACT-13"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Independent presentation state and navigation restoration present; preserve valid drafts and accepted operation recovery, test real navigation later.",
+        "authority": "§5 state/scroll",
+        "current_source_owners": [
+          "frontend/app/components/SafeBackButton.tsx",
+          "frontend/app/lib/nexi-navigation.ts",
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx"
+        ]
+      },
+      {
+        "group": "REACT-14-16",
+        "ids": [
+          "R2:REACT-14",
+          "R2:REACT-15",
+          "R2:REACT-16"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Loading component, actual computed chart font and existing provider/layout boundaries present. Hydration/font-ready and loading geometry need rendered evidence.",
+        "authority": "§5 loading/hydration/fonts",
+        "current_source_owners": [
+          "frontend/app/components/TradingChartLoading.tsx",
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/dashboard/layout.tsx"
+        ]
+      },
+      {
+        "group": "REACT-17-18",
+        "ids": [
+          "R2:REACT-17",
+          "R2:REACT-18"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Market normalization, generation fences and verified decimal handling preserve authority; measure rendering cost rather than preemptive memoization. No fabricated values.",
+        "authority": "§5 rendering/authority",
+        "current_source_owners": [
+          "frontend/app/lib/market-data.ts",
+          "frontend/app/lib/market-stream.ts",
+          "frontend/app/hooks/useRealtimeMarket.ts",
+          "frontend/app/lib/verified-wallet-balance.ts"
+        ]
+      },
+      {
+        "group": "REACT-19-22",
+        "ids": [
+          "R2:REACT-19",
+          "R2:REACT-20",
+          "R2:REACT-21",
+          "R2:REACT-22"
+        ],
+        "source_disposition": "TARGETED",
+        "assessment": "Existing principal/generation and original-intent guards retained. Margin list has a specific missing render-time owner fence (S01); notification denial handling requires bounded source check (Q02). Do not rewrite authentication or all product caches.",
+        "authority": "§5 principal isolation/sensitive data/reconnect",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/components/NotificationsPanel.tsx",
+          "frontend/app/dashboard/wallet/page.tsx",
+          "frontend/app/lib/pending-economic-intent.ts",
+          "frontend/app/lib/wallet-queries.ts"
+        ]
+      },
+      {
+        "group": "GLASS-01-09",
+        "ids": [
+          "R2:GLASS-01",
+          "R2:GLASS-02",
+          "R2:GLASS-03",
+          "R2:GLASS-04",
+          "R2:GLASS-05",
+          "R2:GLASS-06",
+          "R2:GLASS-07",
+          "R2:GLASS-08",
+          "R2:GLASS-09"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Role tokens and generator, opaque chart and nested blur reduction plus contrast/reduced-transparency/forced-colors fallbacks are implemented. Actual stacking/compositing and contrast are candidate/device evidence.",
+        "authority": "§6.2; §20",
+        "current_source_owners": [
+          "frontend/app/globals.css",
+          "frontend/app/styles/nexi-tokens.generated.css",
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/components/nexi-variants.ts"
+        ]
+      },
+      {
+        "group": "HAPTIC-01-08",
+        "ids": [
+          "R2:HAPTIC-01",
+          "R2:HAPTIC-02",
+          "R2:HAPTIC-03",
+          "R2:HAPTIC-04",
+          "R2:HAPTIC-05",
+          "R2:HAPTIC-06",
+          "R2:HAPTIC-07",
+          "R2:HAPTIC-08"
+        ],
+        "source_disposition": "TARGETED",
+        "assessment": "Shared guarded 8/14/22ms API, marked meaningful selections, copy completion and some validation warnings present; no generic click or financial-result vibration. Only review remaining material user-triggered validation and duplicate/local keyboard handling (Q03); no blanket new calls. Hardware proof later.",
+        "authority": "§6.3",
+        "current_source_owners": [
+          "frontend/app/lib/haptics.ts",
+          "frontend/app/components/RootClientRuntime.tsx",
+          "frontend/app/components/PagePrimitives.tsx",
+          "frontend/app/components/BottomNav.tsx",
+          "frontend/app/components/SymbolSelector.tsx",
+          "frontend/app/dashboard/wallet/components/TransferModal.tsx",
+          "frontend/app/dashboard/mining/page.tsx"
+        ]
+      },
+      {
+        "group": "DS-01-14",
+        "ids": [
+          "R2:DS-01",
+          "R2:DS-02",
+          "R2:DS-03",
+          "R2:DS-04",
+          "R2:DS-05",
+          "R2:DS-06",
+          "R2:DS-07",
+          "R2:DS-08",
+          "R2:DS-09",
+          "R2:DS-10",
+          "R2:DS-11",
+          "R2:DS-12",
+          "R2:DS-13",
+          "R2:DS-14"
+        ],
+        "source_disposition": "TARGETED",
+        "assessment": "Existing tokens/primitives, explicit semantic states, accessible controls, local asset identity and route composition improvements present. Remaining bounded source check is exact route-specific coverage not a redesign (Q04); contrast, touch/focus, long values and locale geometry need candidate proof.",
+        "authority": "§4; §14; §20",
+        "current_source_owners": [
+          "frontend/app/globals.css",
+          "frontend/app/components/PagePrimitives.tsx",
+          "frontend/app/components/nexi-variants.ts",
+          "frontend/app/styles/nexi-tokens.generated.css",
+          "frontend/app/dashboard/page.tsx",
+          "frontend/app/dashboard/support/page.tsx",
+          "frontend/app/login/page.tsx",
+          "frontend/app/signup/page.tsx",
+          "frontend/app/dashboard/settings/page.tsx",
+          "frontend/app/dashboard/messages/page.tsx",
+          "frontend/app/dashboard/announcement/page.tsx",
+          "frontend/app/dashboard/learn/LearnContent.tsx"
+        ]
+      },
+      {
+        "group": "CHART-01",
+        "ids": [
+          "R2:CHART-01"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Native attributionLogo is enabled; confirm actual visible attribution in candidate.",
+        "authority": "§7.5; CHART-01",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx"
+        ]
+      },
+      {
+        "group": "CHART-02-03",
+        "ids": [
+          "R2:CHART-02",
+          "R2:CHART-03"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Independent nonshrinking canvas host with one responsive geometry owner; actual host/pane/axis sizes remain rendered proof.",
+        "authority": "§7.2; CHART-02/03",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "CHART-04-05",
+        "ids": [
+          "R2:CHART-04",
+          "R2:CHART-05"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Explicit mobile/desktop density, width-derived logical range, bounded 500-candle history. Obsolete default-argument test T04 is not a chart runtime defect.",
+        "authority": "§7.3; CHART-04/05",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/lib/chart-window.ts",
+          "frontend/app/hooks/useRealtimeMarket.ts",
+          "frontend/app/lib/market-stream.ts"
+        ]
+      },
+      {
+        "group": "CHART-06-07",
+        "ids": [
+          "R2:CHART-06",
+          "R2:CHART-07"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Existing distinct Spot/Margin, Options and Asset chart profiles/defaults retained; verify actual profile and enabled indicators rather than rebuild.",
+        "authority": "§7.4; CHART-06/07",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/components/RealtimeTradingChart.tsx",
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "frontend/app/dashboard/asset/[symbol]/page.tsx"
+        ]
+      },
+      {
+        "group": "CHART-08-09",
+        "ids": [
+          "R2:CHART-08",
+          "R2:CHART-09"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "OHLC/crosshair and selected-bar inspection present; verify actual selected time, history and return to latest.",
+        "authority": "CHART-08/09",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/lib/chart-window.ts"
+        ]
+      },
+      {
+        "group": "CHART-10-11",
+        "ids": [
+          "R2:CHART-10",
+          "R2:CHART-11"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Native volume pane and real RSI/MACD series, optional expanded analytical panes, missing volume independent of OHLC. Actual pane geometry/series proof remains.",
+        "authority": "CHART-10/11",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/lib/market-data.ts",
+          "frontend/app/lib/market-indicators.ts",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "CHART-12",
+        "ids": [
+          "R2:CHART-12"
+        ],
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "assessment": "Provider-bound reference tick metadata flows through existing Binance adapter/router, Kline/depth DTO, OpenAPI/proxy and chart; registry is display fallback only. Actual provider receipt and renderer format remain external/qualification evidence, not executable order policy.",
+        "authority": "CHART-12",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/components/RealtimeTradingChart.tsx",
+          "frontend/app/lib/market-data.ts",
+          "frontend/app/api/market/klines/route.ts"
+        ]
+      },
+      {
+        "group": "CHART-13",
+        "ids": [
+          "R2:CHART-13"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Computed font family and font-ready application present; actual price/time-axis typography and widths need renderer proof.",
+        "authority": "CHART-13",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "CHART-14-15",
+        "ids": [
+          "R2:CHART-14",
+          "R2:CHART-15"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Opaque analytical plot and shared compact timeframe/indicator controls present; verify actual contrast and rail geometry.",
+        "authority": "CHART-14/15",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/components/TimeframeSelector.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "CHART-16-17",
+        "ids": [
+          "R2:CHART-16",
+          "R2:CHART-17"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Range retention and return-to-live controls present. Actual pan/zoom, resize and reconnect range behavior require candidate proof.",
+        "authority": "CHART-16/17",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/lib/chart-window.ts"
+        ]
+      },
+      {
+        "group": "CHART-18-19",
+        "ids": [
+          "R2:CHART-18",
+          "R2:CHART-19"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Chart lifetime, resize ownership, zero guard and cleanup source present. Verify actual mounted instances/observers; no new chart framework.",
+        "authority": "CHART-18/19",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/components/RealtimeTradingChart.tsx"
+        ]
+      },
+      {
+        "group": "CHART-20-21",
+        "ids": [
+          "R2:CHART-20",
+          "R2:CHART-21"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Canonical candle normalization, independent valid OHLC/volume, bounded history and revision-aware updates/worker parity implemented. Verify actual out-of-order/backfill/event ordering later.",
+        "authority": "CHART-20/21",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/hooks/useRealtimeMarket.ts",
+          "frontend/app/lib/market-data.ts",
+          "frontend/app/lib/market-stream.ts"
+        ]
+      },
+      {
+        "group": "CHART-22",
+        "ids": [
+          "R2:CHART-22"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Finalized provider-bound non-live history and explicit provenance, atomic baseline/replay and generation fences exist. Actual outage/reconnect/readback proof remains.",
+        "authority": "CHART-22",
+        "current_source_owners": [
+          "frontend/app/components/RealtimeTradingChart.tsx",
+          "frontend/app/hooks/useRealtimeMarket.ts",
+          "frontend/app/lib/market-stream.ts"
+        ]
+      },
+      {
+        "group": "CHART-23",
+        "ids": [
+          "R2:CHART-23"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Keyboard OHLC inspection and visible lineage/source context implemented. Verify actual assistive technology usefulness; optional plugin is not a mandatory dependency or proof.",
+        "authority": "CHART-23",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx"
+        ]
+      },
+      {
+        "group": "CHART-24",
+        "ids": [
+          "R2:CHART-24"
+        ],
+        "source_disposition": "PROTECTED",
+        "assessment": "Existing Options accepted-position chart context/provenance retained. No speculative outcome or alteration of shared market reference. Fresh acceptance only.",
+        "authority": "CHART-24; §9",
+        "current_source_owners": [
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "frontend/app/components/RealtimeTradingChart.tsx",
+          "frontend/app/components/TradingChart.tsx"
+        ]
+      },
+      {
+        "group": "CHART-25",
+        "ids": [
+          "R2:CHART-25"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Approved compact/expanded host within existing chart/data owner implemented. Prove expand/compact actual inspection/range behavior.",
+        "authority": "CHART-25; §20",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "CHART-26",
+        "ids": [
+          "R2:CHART-26"
+        ],
+        "source_disposition": "PHYSICAL",
+        "assessment": "Original criterion is physical wallet-browser gestures and lifecycle. No source change justified merely by absent physical proof.",
+        "authority": "CHART-26",
+        "current_source_owners": [
+          "frontend/app/components/TradingChart.tsx",
+          "frontend/app/components/RootClientRuntime.tsx"
+        ]
+      },
+      {
+        "group": "SPOT-01-04",
+        "ids": [
+          "R2:SPOT-01",
+          "R2:SPOT-02",
+          "R2:SPOT-03",
+          "R2:SPOT-04"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Compact pair header, mode selector, market view ordering and collapsed 24h details present; qualify short portrait/landscape reachability.",
+        "authority": "§8; §20",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/components/SymbolSelector.tsx",
+          "frontend/app/globals.css"
+        ]
+      },
+      {
+        "group": "SPOT-05-07",
+        "ids": [
+          "R2:SPOT-05",
+          "R2:SPOT-06",
+          "R2:SPOT-07"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Binding five-per-side compact read-only depth, full 12-row action mode, best bid/ask/spread and reference-only labeling present. No matching changes.",
+        "authority": "SPOT-05–07; §20",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx"
+        ]
+      },
+      {
+        "group": "SPOT-08",
+        "ids": [
+          "R2:SPOT-08"
+        ],
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "assessment": "Provider-bound reference format and exact string presentation exist; verify actual metadata and alignment, preserve distinction from executable tick rules.",
+        "authority": "SPOT-08",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/lib/market-data.ts"
+        ]
+      },
+      {
+        "group": "SPOT-09-11",
+        "ids": [
+          "R2:SPOT-09",
+          "R2:SPOT-10",
+          "R2:SPOT-11"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Asset units, exact available-balance disclosure and allocation controls present; disabled allocation is truthful, not authorization to implement it. Actual rendered input/controls proof.",
+        "authority": "SPOT-09–11",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/lib/trading-states.ts"
+        ]
+      },
+      {
+        "group": "SPOT-12",
+        "ids": [
+          "R2:SPOT-12"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Unsupported TP/SL configurator removed, unsupported allocation remains explicit. Retain supported order types and actual submission.",
+        "authority": "SPOT-12",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx"
+        ]
+      },
+      {
+        "group": "SPOT-13",
+        "ids": [
+          "R2:SPOT-13"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Review-before-submit, estimated decimal value/debit and unconfirmed fee wording present. Actual accepted order/fill amounts remain backend-owned.",
+        "authority": "SPOT-13",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/lib/trading-states.ts"
+        ]
+      },
+      {
+        "group": "SPOT-14-15",
+        "ids": [
+          "R2:SPOT-14",
+          "R2:SPOT-15"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Existing persisted order/fill/history and fee readback retained; qualify actual partial/cancel/fill receipts separately, no speculative matching fix.",
+        "authority": "SPOT-14/15",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx"
+        ]
+      },
+      {
+        "group": "MARGIN-01-05",
+        "ids": [
+          "R2:MARGIN-01",
+          "R2:MARGIN-02",
+          "R2:MARGIN-03",
+          "R2:MARGIN-04",
+          "R2:MARGIN-05"
+        ],
+        "source_disposition": "TARGETED",
+        "assessment": "Readable collateral, liability, leverage from authoritative quote, explicit read states and existing actions present. Specific render-time owner fence S01; preserve backend financial behavior and existing recovery. Stale-action policy is bounded check Q01.",
+        "authority": "MARGIN-01–05",
+        "current_source_owners": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "frontend/app/lib/margin-api.ts"
+        ]
+      },
+      {
+        "group": "OPT-01-04",
+        "ids": [
+          "R2:OPT-01",
+          "R2:OPT-02",
+          "R2:OPT-03",
+          "R2:OPT-04"
+        ],
+        "source_disposition": "PROTECTED",
+        "assessment": "Owner considers Deferred/Options complete. Existing empty/read states, accepted dynamic terms and tabs retained; no repeat implementation; candidate coverage only.",
+        "authority": "OPT-01–04; FIX-03",
+        "current_source_owners": [
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx"
+        ]
+      },
+      {
+        "group": "OPT-05-08",
+        "ids": [
+          "R2:OPT-05",
+          "R2:OPT-06",
+          "R2:OPT-07",
+          "R2:OPT-08"
+        ],
+        "source_disposition": "PROTECTED",
+        "assessment": "Inline monitor, selected position context, countdown and progress present; preserve accepted identity and chart/draft separation.",
+        "authority": "OPT-05–08",
+        "current_source_owners": [
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx"
+        ]
+      },
+      {
+        "group": "OPT-09-11",
+        "ids": [
+          "R2:OPT-09",
+          "R2:OPT-10",
+          "R2:OPT-11"
+        ],
+        "source_disposition": "PROTECTED",
+        "assessment": "Reference versus accepted/realized values and pending settlement distinction present; preserve truthful research-only provenance and actual-value protections.",
+        "authority": "OPT-09–11",
+        "current_source_owners": [
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "frontend/app/dashboard/binary/options-live-status.ts"
+        ]
+      },
+      {
+        "group": "OPT-12-15",
+        "ids": [
+          "R2:OPT-12",
+          "R2:OPT-13",
+          "R2:OPT-14",
+          "R2:OPT-15"
+        ],
+        "source_disposition": "PROTECTED",
+        "assessment": "Full position ID/receipt/provenance and recorded timestamp projection implemented; INV-02 older receipt is historical investigation, not new repair.",
+        "authority": "OPT-12–15",
+        "current_source_owners": [
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "frontend/app/dashboard/binary/options-live-status.ts"
+        ]
+      },
+      {
+        "group": "OPT-16-18",
+        "ids": [
+          "R2:OPT-16",
+          "R2:OPT-17",
+          "R2:OPT-18"
+        ],
+        "source_disposition": "PROTECTED",
+        "assessment": "Existing mounted Trade panel, independent draft/chart state and authoritative restoration retained. No repeat repair or promotional outcome feedback.",
+        "authority": "OPT-16–18",
+        "current_source_owners": [
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx"
+        ]
+      },
+      {
+        "group": "WALLET-01",
+        "ids": [
+          "R2:WALLET-01"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Duplicate unit corrected in source; preserve single denomination, exact units and privacy. Fresh actual display proof.",
+        "authority": "WALLET-01; FIX-04",
+        "current_source_owners": [
+          "frontend/app/dashboard/wallet/page.tsx"
+        ]
+      },
+      {
+        "group": "WALLET-02",
+        "ids": [
+          "R2:WALLET-02"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Scoped query invalidation/readback and stale-empty distinction implemented; retain original operation identity. No replay of historical transfer/Convert.",
+        "authority": "WALLET-02; FIX-05",
+        "current_source_owners": [
+          "frontend/app/dashboard/wallet/page.tsx",
+          "frontend/app/lib/wallet-queries.ts"
+        ]
+      },
+      {
+        "group": "WALLET-03",
+        "ids": [
+          "R2:WALLET-03"
+        ],
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "assessment": "Verified decimal sums, accountExists and NOT_OPENED/unknown distinction retained. RQ-05 cross-surface semantics remain explicit policy/data evidence, not authority to fabricate zero or open accounts.",
+        "authority": "WALLET-03; FIX-10; RQ-05",
+        "current_source_owners": [
+          "frontend/app/dashboard/wallet/page.tsx",
+          "frontend/app/lib/verified-wallet-balance.ts",
+          "frontend/app/dashboard/asset/[symbol]/page.tsx"
+        ]
+      },
+      {
+        "group": "WALLET-04-07",
+        "ids": [
+          "R2:WALLET-04",
+          "R2:WALLET-05",
+          "R2:WALLET-06",
+          "R2:WALLET-07"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Total/available/locked, exact value separation, privacy and measured 2/4 quick-action layout implemented. Verify actual locale/value/viewport fit.",
+        "authority": "WALLET-04–07",
+        "current_source_owners": [
+          "frontend/app/dashboard/wallet/page.tsx",
+          "frontend/app/dashboard/wallet/wallet-adaptive.module.css"
+        ]
+      },
+      {
+        "group": "WALLET-08-10",
+        "ids": [
+          "R2:WALLET-08",
+          "R2:WALLET-09",
+          "R2:WALLET-10"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Bounded scopes/category rails, primary holdings scroll and exact copy/disclosure retained; no seven-row nested scrolling revival.",
+        "authority": "WALLET-08–10",
+        "current_source_owners": [
+          "frontend/app/dashboard/wallet/page.tsx",
+          "frontend/app/dashboard/wallet/wallet-adaptive.module.css",
+          "frontend/app/components/PagePrimitives.tsx"
+        ]
+      },
+      {
+        "group": "WALLET-11-14",
+        "ids": [
+          "R2:WALLET-11",
+          "R2:WALLET-12",
+          "R2:WALLET-13",
+          "R2:WALLET-14"
+        ],
+        "source_disposition": "TARGETED",
+        "assessment": "Existing modal filter, stale/empty/error distinctions and event rows present. Exact type choices omit real Margin entry-fill/cancel Activity records (S02); bounded producer/consumer filter audit, no ledger/event redesign.",
+        "authority": "WALLET-11–14",
+        "current_source_owners": [
+          "frontend/app/dashboard/wallet/page.tsx",
+          "frontend/app/lib/wallet-queries.ts"
+        ]
+      },
+      {
+        "group": "WALLET-15-16",
+        "ids": [
+          "R2:WALLET-15",
+          "R2:WALLET-16"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Operation-specific original-intent recovery, principal/session snapshot and receipt/recheck mechanisms present. Verify actual unknown/reconnect path later; do not create new financial command.",
+        "authority": "WALLET-15/16; §10",
+        "current_source_owners": [
+          "frontend/app/dashboard/wallet/page.tsx",
+          "frontend/app/dashboard/wallet/components/WalletRecoveryCard.tsx",
+          "frontend/app/lib/pending-economic-intent.ts",
+          "frontend/app/dashboard/wallet/components/DepositModal.tsx",
+          "frontend/app/dashboard/wallet/components/WithdrawModal.tsx",
+          "frontend/app/dashboard/wallet/components/TransferModal.tsx",
+          "frontend/app/dashboard/wallet/components/ConvertModal.tsx"
+        ]
+      },
+      {
+        "group": "ASSET-01-14",
+        "ids": [
+          "R2:ASSET-01",
+          "R2:ASSET-02",
+          "R2:ASSET-03",
+          "R2:ASSET-04",
+          "R2:ASSET-05",
+          "R2:ASSET-06",
+          "R2:ASSET-07",
+          "R2:ASSET-08",
+          "R2:ASSET-09",
+          "R2:ASSET-10",
+          "R2:ASSET-11",
+          "R2:ASSET-12",
+          "R2:ASSET-13",
+          "R2:ASSET-14"
+        ],
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "assessment": "Chart-first Area profile, early trade links, Overview/Holdings/Info, exact disclosures, class-specific facts and source/volume labels present. Bounded excerpt correction retained; historical provider original/lineage and actual render require proof, not fabricated prose or extra provider architecture.",
+        "authority": "§11",
+        "current_source_owners": [
+          "frontend/app/dashboard/asset/[symbol]/page.tsx",
+          "frontend/app/components/RealtimeTradingChart.tsx",
+          "frontend/app/lib/asset-registry.ts"
+        ]
+      },
+      {
+        "group": "MINING-01-09",
+        "ids": [
+          "R2:MINING-01",
+          "R2:MINING-02",
+          "R2:MINING-03",
+          "R2:MINING-04",
+          "R2:MINING-05",
+          "R2:MINING-06",
+          "R2:MINING-07",
+          "R2:MINING-08",
+          "R2:MINING-09"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Principal, daily yield, accepted terms, maturity/reward distinctions and review/recovery presentation present. Preserve Finance-only reservation and maturity release; historical FIX-02 investigation separate.",
+        "authority": "§12 MINING",
+        "current_source_owners": [
+          "frontend/app/dashboard/mining/page.tsx",
+          "frontend/app/lib/trading-states.ts",
+          "frontend/app/components/PagePrimitives.tsx"
+        ]
+      },
+      {
+        "group": "LOAN-01-10",
+        "ids": [
+          "R2:LOAN-01",
+          "R2:LOAN-02",
+          "R2:LOAN-03",
+          "R2:LOAN-04",
+          "R2:LOAN-05",
+          "R2:LOAN-06",
+          "R2:LOAN-07",
+          "R2:LOAN-08",
+          "R2:LOAN-09",
+          "R2:LOAN-10"
+        ],
+        "source_disposition": "PRESERVE",
+        "assessment": "Pending/active/overdue/repayment context, exact estimates and configured terms present. Preserve eligibility and original-intent recovery; prove actual lifecycle separately.",
+        "authority": "§12 LOAN",
+        "current_source_owners": [
+          "frontend/app/dashboard/loans/page.tsx",
+          "frontend/app/lib/trading-states.ts",
+          "frontend/app/components/PagePrimitives.tsx"
+        ]
+      },
+      {
+        "group": "NOTIFY-01-12",
+        "ids": [
+          "R2:NOTIFY-01",
+          "R2:NOTIFY-02",
+          "R2:NOTIFY-03",
+          "R2:NOTIFY-04",
+          "R2:NOTIFY-05",
+          "R2:NOTIFY-06",
+          "R2:NOTIFY-07",
+          "R2:NOTIFY-08",
+          "R2:NOTIFY-09",
+          "R2:NOTIFY-10",
+          "R2:NOTIFY-11",
+          "R2:NOTIFY-12"
+        ],
+        "source_disposition": "TARGETED",
+        "assessment": "Existing human-readable map, event-specific icons/tones, read count, receipt links, bounded overlay, single Toaster and dedup/principal recovery present. Bounded shared authorization and actual producer coverage checks Q02/Q05; actual cross-product delivery/keyboard proof separate.",
+        "authority": "§13; §20",
+        "current_source_owners": [
+          "frontend/app/components/NotificationsPanel.tsx",
+          "frontend/app/providers.tsx",
+          "frontend/app/components/ModalSurface.tsx",
+          "frontend/app/lib/pending-economic-intent.ts"
+        ]
+      }
+    ],
+    "r2_dispositions": [
+      {
+        "id": "R2:GEO-01",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Shared layout and visible viewport dimensions; measured obstruction and batched transitions",
+        "review_group": "GEO-01-02",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-02",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Shared layout and visible viewport dimensions; measured obstruction and batched transitions",
+        "review_group": "GEO-01-02",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-03",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Once-only inset and dock reservation",
+        "review_group": "GEO-03",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-04",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Keyboard/focus transitions and draft preservation",
+        "review_group": "GEO-04",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-05",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Pinch zoom and text scaling",
+        "review_group": "GEO-05",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-06",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Single available-height and route-width chart geometry owner",
+        "review_group": "GEO-06",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-07",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Actual header clearance",
+        "review_group": "GEO-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-08",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Compact sticky pair; extended stats scroll away",
+        "review_group": "GEO-08",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-09",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Five-cell dock, localized full/compact labels, measured fallback",
+        "review_group": "GEO-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-10",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Primary scroll and approved removal of shrinking seven-row Wallet list",
+        "review_group": "GEO-10-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-11",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Primary scroll and approved removal of shrinking seven-row Wallet list",
+        "review_group": "GEO-10-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-12",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Shared bounded overlays and one internal scroller",
+        "review_group": "GEO-12",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-13",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Clamped anchored picker or adaptive sheet",
+        "review_group": "GEO-13",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-14",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Contextual scrollbar and overflow affordance",
+        "review_group": "GEO-14",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-15",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Navigation restoration and framework history identity",
+        "review_group": "GEO-15",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-16",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Preserve state across host/resize; extreme height and scaling fallback",
+        "review_group": "GEO-16-17",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GEO-17",
+        "original_source_lines": "111-188",
+        "original_crosswalk": "Preserve state across host/resize; extreme height and scaling fallback",
+        "review_group": "GEO-16-17",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-01",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Native ownership and boundary discipline",
+        "review_group": "REACT-01-03",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-02",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Native ownership and boundary discipline",
+        "review_group": "REACT-01-03",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-03",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Native ownership and boundary discipline",
+        "review_group": "REACT-01-03",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-04",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Lifecycle, observers, subscriptions, strict-mode cleanup",
+        "review_group": "REACT-04-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-05",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Lifecycle, observers, subscriptions, strict-mode cleanup",
+        "review_group": "REACT-04-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-06",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Lifecycle, observers, subscriptions, strict-mode cleanup",
+        "review_group": "REACT-04-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-07",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Lifecycle, observers, subscriptions, strict-mode cleanup",
+        "review_group": "REACT-04-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-08",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Lifecycle, observers, subscriptions, strict-mode cleanup",
+        "review_group": "REACT-04-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-09",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Lifecycle, observers, subscriptions, strict-mode cleanup",
+        "review_group": "REACT-04-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-10",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Lifecycle, observers, subscriptions, strict-mode cleanup",
+        "review_group": "REACT-04-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-11",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Lifecycle, observers, subscriptions, strict-mode cleanup",
+        "review_group": "REACT-04-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-12",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "State and scroll restoration",
+        "review_group": "REACT-12-13",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-13",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "State and scroll restoration",
+        "review_group": "REACT-12-13",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-14",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Loading, hydration and fonts",
+        "review_group": "REACT-14-16",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-15",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Loading, hydration and fonts",
+        "review_group": "REACT-14-16",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-16",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Loading, hydration and fonts",
+        "review_group": "REACT-14-16",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-17",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Rendering and authority",
+        "review_group": "REACT-17-18",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-18",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Rendering and authority",
+        "review_group": "REACT-17-18",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-19",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Principal isolation, sensitive input, reconnect and cache safety",
+        "review_group": "REACT-19-22",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-20",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Principal isolation, sensitive input, reconnect and cache safety",
+        "review_group": "REACT-19-22",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-21",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Principal isolation, sensitive input, reconnect and cache safety",
+        "review_group": "REACT-19-22",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:REACT-22",
+        "original_source_lines": "242-265",
+        "original_crosswalk": "Principal isolation, sensitive input, reconnect and cache safety",
+        "review_group": "REACT-19-22",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GLASS-01",
+        "original_source_lines": "266-289",
+        "original_crosswalk": "Material roles, removal of redundant compositing, opaque analytic plot, supported contrast/fallbacks",
+        "review_group": "GLASS-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GLASS-02",
+        "original_source_lines": "266-289",
+        "original_crosswalk": "Material roles, removal of redundant compositing, opaque analytic plot, supported contrast/fallbacks",
+        "review_group": "GLASS-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GLASS-03",
+        "original_source_lines": "266-289",
+        "original_crosswalk": "Material roles, removal of redundant compositing, opaque analytic plot, supported contrast/fallbacks",
+        "review_group": "GLASS-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GLASS-04",
+        "original_source_lines": "266-289",
+        "original_crosswalk": "Material roles, removal of redundant compositing, opaque analytic plot, supported contrast/fallbacks",
+        "review_group": "GLASS-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GLASS-05",
+        "original_source_lines": "266-289",
+        "original_crosswalk": "Material roles, removal of redundant compositing, opaque analytic plot, supported contrast/fallbacks",
+        "review_group": "GLASS-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GLASS-06",
+        "original_source_lines": "266-289",
+        "original_crosswalk": "Material roles, removal of redundant compositing, opaque analytic plot, supported contrast/fallbacks",
+        "review_group": "GLASS-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GLASS-07",
+        "original_source_lines": "266-289",
+        "original_crosswalk": "Material roles, removal of redundant compositing, opaque analytic plot, supported contrast/fallbacks",
+        "review_group": "GLASS-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GLASS-08",
+        "original_source_lines": "266-289",
+        "original_crosswalk": "Material roles, removal of redundant compositing, opaque analytic plot, supported contrast/fallbacks",
+        "review_group": "GLASS-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:GLASS-09",
+        "original_source_lines": "266-289",
+        "original_crosswalk": "Material roles, removal of redundant compositing, opaque analytic plot, supported contrast/fallbacks",
+        "review_group": "GLASS-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:HAPTIC-01",
+        "original_source_lines": "290-301",
+        "original_crosswalk": "Meaningful selection/confirm/warning; capability and reduced-motion guards; no invented success",
+        "review_group": "HAPTIC-01-08",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:HAPTIC-02",
+        "original_source_lines": "290-301",
+        "original_crosswalk": "Meaningful selection/confirm/warning; capability and reduced-motion guards; no invented success",
+        "review_group": "HAPTIC-01-08",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:HAPTIC-03",
+        "original_source_lines": "290-301",
+        "original_crosswalk": "Meaningful selection/confirm/warning; capability and reduced-motion guards; no invented success",
+        "review_group": "HAPTIC-01-08",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:HAPTIC-04",
+        "original_source_lines": "290-301",
+        "original_crosswalk": "Meaningful selection/confirm/warning; capability and reduced-motion guards; no invented success",
+        "review_group": "HAPTIC-01-08",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:HAPTIC-05",
+        "original_source_lines": "290-301",
+        "original_crosswalk": "Meaningful selection/confirm/warning; capability and reduced-motion guards; no invented success",
+        "review_group": "HAPTIC-01-08",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:HAPTIC-06",
+        "original_source_lines": "290-301",
+        "original_crosswalk": "Meaningful selection/confirm/warning; capability and reduced-motion guards; no invented success",
+        "review_group": "HAPTIC-01-08",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:HAPTIC-07",
+        "original_source_lines": "290-301",
+        "original_crosswalk": "Meaningful selection/confirm/warning; capability and reduced-motion guards; no invented success",
+        "review_group": "HAPTIC-01-08",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:HAPTIC-08",
+        "original_source_lines": "290-301",
+        "original_crosswalk": "Meaningful selection/confirm/warning; capability and reduced-motion guards; no invented success",
+        "review_group": "HAPTIC-01-08",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-01",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-02",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-03",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-04",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-05",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-06",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-07",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-08",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-09",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-10",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-11",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-12",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-13",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:DS-14",
+        "original_source_lines": "522-539",
+        "original_crosswalk": "Visual hierarchy, semantic states, accessible type, exact values, token regeneration",
+        "review_group": "DS-01-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-01",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Retain upstream TradingView attribution",
+        "review_group": "CHART-01",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-02",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Independent canvas and consistent responsive height",
+        "review_group": "CHART-02-03",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-03",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Independent canvas and consistent responsive height",
+        "review_group": "CHART-02-03",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-04",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Measured density and 500 retained candles",
+        "review_group": "CHART-04-05",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-05",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Measured density and 500 retained candles",
+        "review_group": "CHART-04-05",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-06",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Default profiles and indicator choices",
+        "review_group": "CHART-06-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-07",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Default profiles and indicator choices",
+        "review_group": "CHART-06-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-08",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "OHLC and crosshair selection",
+        "review_group": "CHART-08-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-09",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "OHLC and crosshair selection",
+        "review_group": "CHART-08-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-10",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Separate valid volume and optional analytical panes",
+        "review_group": "CHART-10-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-11",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Separate valid volume and optional analytical panes",
+        "review_group": "CHART-10-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-12",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Price precision and actual instrument metadata",
+        "review_group": "CHART-12",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_PARTIAL_EXTERNAL_AUTHORITY_REQUIRED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-13",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Axes and font",
+        "review_group": "CHART-13",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-14",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Opaque plot and compact rails",
+        "review_group": "CHART-14-15",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-15",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Opaque plot and compact rails",
+        "review_group": "CHART-14-15",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-16",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Range persistence and explicit return to live",
+        "review_group": "CHART-16-17",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-17",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Range persistence and explicit return to live",
+        "review_group": "CHART-16-17",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-18",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Chart lifetime, single resize owner, zero-size guard",
+        "review_group": "CHART-18-19",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-19",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Chart lifetime, single resize owner, zero-size guard",
+        "review_group": "CHART-18-19",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-20",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Independent price/volume updates, timestamps and bounded backfill",
+        "review_group": "CHART-20-21",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-21",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Independent price/volume updates, timestamps and bounded backfill",
+        "review_group": "CHART-20-21",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-22",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Non-live and reconnect with honest provenance",
+        "review_group": "CHART-22",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-23",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Accessible chart interaction",
+        "review_group": "CHART-23",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-24",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Authoritative Options annotations only",
+        "review_group": "CHART-24",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-25",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Approved expanded chart without second data owner",
+        "review_group": "CHART-25",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:CHART-26",
+        "original_source_lines": "302-389",
+        "original_crosswalk": "Physical wallet-browser gesture/lifecycle acceptance",
+        "review_group": "CHART-26",
+        "source_disposition": "PHYSICAL",
+        "historical_disposition": "DEFERRED_PHYSICAL_DEVICE",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-01",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Compact pair, surface selector and market-view ordering",
+        "review_group": "SPOT-01-04",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-02",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Compact pair, surface selector and market-view ordering",
+        "review_group": "SPOT-01-04",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-03",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Compact pair, surface selector and market-view ordering",
+        "review_group": "SPOT-01-04",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-04",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Compact pair, surface selector and market-view ordering",
+        "review_group": "SPOT-01-04",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-05",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Balanced reference depth and real spread/reference disclaimer",
+        "review_group": "SPOT-05-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-06",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Balanced reference depth and real spread/reference disclaimer",
+        "review_group": "SPOT-05-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-07",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Balanced reference depth and real spread/reference disclaimer",
+        "review_group": "SPOT-05-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-08",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Instrument precision and exact values",
+        "review_group": "SPOT-08",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_PARTIAL_EXTERNAL_AUTHORITY_REQUIRED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-09",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Inputs, asset units, available funds, allocation group",
+        "review_group": "SPOT-09-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-10",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Inputs, asset units, available funds, allocation group",
+        "review_group": "SPOT-09-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-11",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Inputs, asset units, available funds, allocation group",
+        "review_group": "SPOT-09-11",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-12",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Truthful unsupported controls",
+        "review_group": "SPOT-12",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-13",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Review-before-submit and labeled estimates/fees",
+        "review_group": "SPOT-13",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-14",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Partial fill and authenticated actual fee/order history",
+        "review_group": "SPOT-14-15",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:SPOT-15",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Partial fill and authenticated actual fee/order history",
+        "review_group": "SPOT-14-15",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MARGIN-01",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Exposure/collateral/leverage/debt and lifecycle/recovery",
+        "review_group": "MARGIN-01-05",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MARGIN-02",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Exposure/collateral/leverage/debt and lifecycle/recovery",
+        "review_group": "MARGIN-01-05",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MARGIN-03",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Exposure/collateral/leverage/debt and lifecycle/recovery",
+        "review_group": "MARGIN-01-05",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MARGIN-04",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Exposure/collateral/leverage/debt and lifecycle/recovery",
+        "review_group": "MARGIN-01-05",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MARGIN-05",
+        "original_source_lines": "390-408",
+        "original_crosswalk": "Exposure/collateral/leverage/debt and lifecycle/recovery",
+        "review_group": "MARGIN-01-05",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-01",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Empty access, payout, dynamic config and tabs",
+        "review_group": "OPT-01-04",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-02",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Empty access, payout, dynamic config and tabs",
+        "review_group": "OPT-01-04",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-03",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Empty access, payout, dynamic config and tabs",
+        "review_group": "OPT-01-04",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-04",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Empty access, payout, dynamic config and tabs",
+        "review_group": "OPT-01-04",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-05",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Inline monitoring and selected position/chart synchronization",
+        "review_group": "OPT-05-08",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-06",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Inline monitoring and selected position/chart synchronization",
+        "review_group": "OPT-05-08",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-07",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Inline monitoring and selected position/chart synchronization",
+        "review_group": "OPT-05-08",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-08",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Inline monitoring and selected position/chart synchronization",
+        "review_group": "OPT-05-08",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-09",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Reference vs outcome, gross vs actual and pending settlement",
+        "review_group": "OPT-09-11",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-10",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Reference vs outcome, gross vs actual and pending settlement",
+        "review_group": "OPT-09-11",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-11",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Reference vs outcome, gross vs actual and pending settlement",
+        "review_group": "OPT-09-11",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-12",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Expandable full identity and receipt timestamps/provenance",
+        "review_group": "OPT-12-15",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-13",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Expandable full identity and receipt timestamps/provenance",
+        "review_group": "OPT-12-15",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-14",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Expandable full identity and receipt timestamps/provenance",
+        "review_group": "OPT-12-15",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-15",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Expandable full identity and receipt timestamps/provenance",
+        "review_group": "OPT-12-15",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-16",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Draft/chart preservation and authoritative restoration",
+        "review_group": "OPT-16-18",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-17",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Draft/chart preservation and authoritative restoration",
+        "review_group": "OPT-16-18",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:OPT-18",
+        "original_source_lines": "409-436",
+        "original_crosswalk": "Draft/chart preservation and authoritative restoration",
+        "review_group": "OPT-16-18",
+        "source_disposition": "PROTECTED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-01",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Single denomination, Activity authority, zero vs unknown",
+        "review_group": "WALLET-01",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-02",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Single denomination, Activity authority, zero vs unknown",
+        "review_group": "WALLET-02",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-03",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Single denomination, Activity authority, zero vs unknown",
+        "review_group": "WALLET-03",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_CORRECTION_AND_REGRESSION_SUPPORTED",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-04",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Total/available/locked/scopes/privacy and adaptive actions",
+        "review_group": "WALLET-04-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-05",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Total/available/locked/scopes/privacy and adaptive actions",
+        "review_group": "WALLET-04-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-06",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Total/available/locked/scopes/privacy and adaptive actions",
+        "review_group": "WALLET-04-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-07",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Total/available/locked/scopes/privacy and adaptive actions",
+        "review_group": "WALLET-04-07",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-08",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Bounded rails, primary holdings scroll, exact value access",
+        "review_group": "WALLET-08-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-09",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Bounded rails, primary holdings scroll, exact value access",
+        "review_group": "WALLET-08-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-10",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Bounded rails, primary holdings scroll, exact value access",
+        "review_group": "WALLET-08-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-11",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Activity filter, stale-empty distinction and real receipt rows",
+        "review_group": "WALLET-11-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-12",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Activity filter, stale-empty distinction and real receipt rows",
+        "review_group": "WALLET-11-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-13",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Activity filter, stale-empty distinction and real receipt rows",
+        "review_group": "WALLET-11-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-14",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Activity filter, stale-empty distinction and real receipt rows",
+        "review_group": "WALLET-11-14",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-15",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Original-operation recovery and receipt",
+        "review_group": "WALLET-15-16",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:WALLET-16",
+        "original_source_lines": "437-463",
+        "original_crosswalk": "Original-operation recovery and receipt",
+        "review_group": "WALLET-15-16",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-01",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-02",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-03",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-04",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-05",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-06",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-07",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-08",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-09",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-10",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-11",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-12",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-13",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:ASSET-14",
+        "original_source_lines": "464-490",
+        "original_crosswalk": "Market-first Area chart, actions, separate holdings, class context, exact values, reference volume, bounded sourced description, pair/favorites/availability",
+        "review_group": "ASSET-01-14",
+        "source_disposition": "PRESERVE_EXTERNAL",
+        "historical_disposition": "SOURCE_EVIDENCE_LINKED_HISTORY_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MINING-01",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Principal, daily yield, plan and maturity; rewards vs redemption and recovery",
+        "review_group": "MINING-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MINING-02",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Principal, daily yield, plan and maturity; rewards vs redemption and recovery",
+        "review_group": "MINING-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MINING-03",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Principal, daily yield, plan and maturity; rewards vs redemption and recovery",
+        "review_group": "MINING-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MINING-04",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Principal, daily yield, plan and maturity; rewards vs redemption and recovery",
+        "review_group": "MINING-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MINING-05",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Principal, daily yield, plan and maturity; rewards vs redemption and recovery",
+        "review_group": "MINING-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MINING-06",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Principal, daily yield, plan and maturity; rewards vs redemption and recovery",
+        "review_group": "MINING-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MINING-07",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Principal, daily yield, plan and maturity; rewards vs redemption and recovery",
+        "review_group": "MINING-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MINING-08",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Principal, daily yield, plan and maturity; rewards vs redemption and recovery",
+        "review_group": "MINING-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:MINING-09",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Principal, daily yield, plan and maturity; rewards vs redemption and recovery",
+        "review_group": "MINING-01-09",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-01",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-02",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-03",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-04",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-05",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-06",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-07",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-08",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-09",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:LOAN-10",
+        "original_source_lines": "491-498",
+        "original_crosswalk": "Eligibility, accepted terms, pending/active/overdue/repayment and recovery",
+        "review_group": "LOAN-01-10",
+        "source_disposition": "PRESERVE",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-01",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-02",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-03",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-04",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-05",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-06",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-07",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-08",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-09",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-10",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-11",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      },
+      {
+        "id": "R2:NOTIFY-12",
+        "original_source_lines": "499-521",
+        "original_crosswalk": "Domain events, icons/severity, timestamps, read state, receipt/context, responsive and reconnect",
+        "review_group": "NOTIFY-01-12",
+        "source_disposition": "TARGETED",
+        "historical_disposition": "RENDERED_OR_INDIVIDUAL_PROOF_PENDING",
+        "proof": "NOT_NEWLY_QUALIFIED"
+      }
+    ],
+    "current_owner_sha256": {
+      "frontend/app/components/RootClientRuntime.tsx": "e035fe3852ae87e5355430555134302cdf42618c6bfa021409a0dc41b3127572",
+      "frontend/app/lib/viewport-obstruction.ts": "e24e39056848882f98c3eddddf55a4bb45ec1b9d1343f66a5bf9d3dd917fd750",
+      "frontend/app/dashboard/layout.tsx": "cb005236f686eb621e4a67b167c6b5c840710978ea7fc6e0ad48bfa1184887e7",
+      "frontend/app/globals.css": "c89870ce6501d2d7d74b3f8183bbc7352b83bad18f1a97074bcbb015a79986bd",
+      "frontend/app/components/BottomNav.tsx": "13bae1a28c831f1363324ae7044900b98c8fb196288241c91fec2d38611e6c6f",
+      "frontend/app/components/ModalSurface.tsx": "4a557307160acc3c8681b8b5f6775ee32a404cef76f9e8ae332f372724d8ac60",
+      "frontend/app/components/SymbolSelector.tsx": "f0543c4d37ddce4c21282ffc97a37dabc3cef72ca9871d9eeda1722ff5541bef",
+      "frontend/app/lib/instrument-picker-geometry.ts": "3c58274750706a987eb237eb947209c7126474f5f9ad86099e3484593d286d74",
+      "frontend/app/components/TradingChart.tsx": "aa907646d4af871426af212d36abd16e2b53c954ed3f26256bdde0944b14d24c",
+      "frontend/app/dashboard/spot/SpotPageClient.tsx": "02ace045c908888ce2da9410967192c565d5e2875cc6f7567b1068d8529cdbc7",
+      "frontend/app/components/AppHeader.tsx": "2e5ddb665ec6adb39d3387b890af0b8eb30ac701182e31bb0ec02ee5737f343e",
+      "frontend/app/dashboard/binary/BinaryPageClient.tsx": "b06d17ec3d023cd4329082d9e0202fa79f7648d8bcf89b1111b847dd5b5a06ed",
+      "frontend/app/styles/nexi-tokens.generated.css": "d5b9261f42548d69a23b21c2f6f469d919ab7960542cafe86c489d8d19b13def",
+      "frontend/app/dashboard/wallet/page.tsx": "a85da96b44f9b64dd7af1952d0fff328e48fdbf5f9090f3c2f64c9f5d6f6a9ce",
+      "frontend/app/dashboard/wallet/wallet-adaptive.module.css": "61d866e90834a0d97e23f2fc059c1727e989f563dba351fd900a0b23ca2ace51",
+      "frontend/app/components/SafeBackButton.tsx": "d5fbc0e61f277c2429ceb4fb9d0db4f5efc674b6f022f39fa71eab8706111146",
+      "frontend/app/lib/nexi-navigation.ts": "0f718e659e365db189cb8a0b5321f6a790885b4f6baa8b0c2cedb2fb75a5b92a",
+      "frontend/app/providers.tsx": "831854ffbedd40efae3d5f776c5ded1dfbcb6006c5384034c4a3c2d31425a5f9",
+      "frontend/app/components/RealtimeTradingChart.tsx": "5a5edf3fb0fa4995672fa597e10966b4ad31ad769f1507c83c6a6533873a7b7b",
+      "frontend/app/hooks/useRealtimeMarket.ts": "38a9a76816a19456f3c86aa435694544e4b3a27738e8d312dcfbe26dfd68129b",
+      "frontend/app/lib/market-stream.ts": "f65c594f7bfae611c634c01ae1aff1e8cce627f0b71d4163e7e050ae5ece44c0",
+      "frontend/app/components/TradingChartLoading.tsx": "7fdd1ed549f6cccafd83548d7afe42d1087ed6f7853c6761305c89a3afc903ff",
+      "frontend/app/lib/market-data.ts": "6740a9d5534062983a1c3a9a05ef208808e976d932ebbdf60ba4d7d34c928180",
+      "frontend/app/lib/verified-wallet-balance.ts": "443506eeca88b772a32c556955da32e1a139af52a098df7350b97cbeb0aadb18",
+      "frontend/app/components/NotificationsPanel.tsx": "c4c7b3eb58780cfea28c171618c18a8a834d66da16da17479c0d2a4d0d06250e",
+      "frontend/app/lib/pending-economic-intent.ts": "40a60353be55537b503dd4a6cfcf0ab506cb0612d5868ad00b6fd36d020d0238",
+      "frontend/app/lib/wallet-queries.ts": "1eb677893370fef3c636c47c515920ec03e3c36f2a97b15f4a72ffc60dcbac4e",
+      "frontend/app/components/nexi-variants.ts": "7d7cfaf7f8bd94882c3e1d4fd79f6c8fb85b1ae0cdd73bc1cf51da9760b3d2e5",
+      "frontend/app/lib/haptics.ts": "7528be337af48c30b63a24240125c40601167a9b01a28da961db0b9dd3908671",
+      "frontend/app/components/PagePrimitives.tsx": "78562ad55da0d40f36eed7c4133f1b4188af1b3a55b31b19e65afd579d668b43",
+      "frontend/app/dashboard/wallet/components/TransferModal.tsx": "27bcb393c299a66dbfecf01ef7555db3758fd7c690a77023e1d5c7a960ccaa75",
+      "frontend/app/dashboard/mining/page.tsx": "b54f361789e94f11feffa0af531317481427c5f752bd15dae3f49ecfa328ad03",
+      "frontend/app/dashboard/page.tsx": "16a250b02fd384984b3f886eceb8c7cb13e8fccf0ed2d9ea61eb5627dfafcbda",
+      "frontend/app/dashboard/support/page.tsx": "61f679f32cb80766d3035fb05ad843d270f63c9226c54454355283fc3a94c0bf",
+      "frontend/app/login/page.tsx": "2dc738f689cadfa7e9206081f36a6392ed0980805ce8432ecf50f805ce9f265f",
+      "frontend/app/signup/page.tsx": "1082c14b154bfadf596d4306e522c68ec24ed5373a2d30326dd0c8d63c75d501",
+      "frontend/app/dashboard/settings/page.tsx": "a9a69152f175d01a037b217baaef250a29d5830ebd08121df0b6266607665f9f",
+      "frontend/app/dashboard/messages/page.tsx": "93b31983f1bb9bcdf0e8e9c116dd17198b8c1bc764d968206fc0a3b4381ded07",
+      "frontend/app/dashboard/announcement/page.tsx": "338291c915ffee8b74df09d49e65c4ab0320df2c2686fc4da1e15a5b621d650c",
+      "frontend/app/dashboard/learn/LearnContent.tsx": "8c1f97d211b0e191e18aa8c1b2cc11bd4af1293739bc38883ba256d4bac44e0b",
+      "frontend/app/lib/chart-window.ts": "f7f2223fbdd6dccdb59247bd7b0ecdb17b486ff1c13a8dcc1f2e424cbe3c76ef",
+      "frontend/app/dashboard/asset/[symbol]/page.tsx": "1fa850d9b5fd7905e75258d86829d76d78af331cf3f3e1b2ebadef477c7ef4b4",
+      "frontend/app/lib/market-indicators.ts": "f29011c4e3efeaee248a1edd35548e5d022f94a4af09243da8589b47d3b14112",
+      "frontend/app/api/market/klines/route.ts": "2689b5112520a357c060585fc954bf55d2fedb30d05d99625b9e1059c791f035",
+      "frontend/app/components/TimeframeSelector.tsx": "f6faf221d318224bb3ba3f824fbabcbb995557da943d15bccc995e0ae871e164",
+      "frontend/app/lib/trading-states.ts": "d15abf8693cb8f49b9f8558efd071984d0213fb0b42fb32f6795bf4441902721",
+      "frontend/app/lib/margin-api.ts": "de8a23256f90128385a34c0c09b568f66daf087438d98c6e19c07328d8c7d90d",
+      "frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx": "96c21de281d6ccc6c061e9d261a81d2c7813cc57af36e8dae77c954a97ecd168",
+      "frontend/app/dashboard/binary/options-live-status.ts": "ce6ab484149924a7e7bdac444fb2dacd44fad68c5bc3bfb7ce50b108a9efe24d",
+      "frontend/app/dashboard/wallet/components/WalletRecoveryCard.tsx": "a74ba6430fb3efafe104eb0da57c17fb858f82c7dc79291304fe27760383c57b",
+      "frontend/app/dashboard/wallet/components/DepositModal.tsx": "c87e0b5491b0693fa515acdbc242ebbb6a397738f28b04eab23e86aed1795a63",
+      "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": "5b38d12f7d887cfe55a955963115899dbb4ce5ffab25fbd2b5e441d4d524ad61",
+      "frontend/app/dashboard/wallet/components/ConvertModal.tsx": "b5b98cd9ee2353a7303926a11e6c333f8b7b8604c3834b291fcd2c75e29245be",
+      "frontend/app/lib/asset-registry.ts": "f8bdcccc026214f1e04078b6d54355809ddb9d3de42f39905e9a78b384e409a6",
+      "frontend/app/dashboard/loans/page.tsx": "71cba70b2027d0e76e2a023262c8843ded402ff838b1d6c48d20157faff23675",
+      "backend/src/financial/financial-operations.service.ts": "04219a6193519c06d4c7dde482e2d73abf9252eb1980e3bf0acfbfd775a052a6",
+      "backend/src/financial/financial-operations.controller.ts": "8061b97416307e96be2a6ddc5bfe8a9b87e541135d323fba7827c2d1924cee6c",
+      "backend/src/d1/d1-financial-command.gateway.ts": "b0ba89ebb53cf19e1fbdce45dada1302dd465e705bd6fed63f7a03ae8b601805",
+      "backend/src/wallet/wallet.service.ts": "f85e1f16cb7b862a1ec7b83ed7d6594b8da6fd3d9976f067eed9e5706d21a0eb",
+      "backend/src/communications/communications.controller.ts": "f9eb43018770873658cc15b6a3ee28e444ab08a1d39f17a3de55af52e2fcc882",
+      "backend/src/communications/communications.service.ts": "6963f9680ec5c46bcf634612d920fb38ad0f8a48c795f3de841446eb1509dc1a",
+      "backend/src/jobs/local-async-runtime.service.ts": "5e10927d933b8cc53c5ea68b1116578d1166f00f021c89e92525c28948ad65b1",
+      "backend/src/market/binance-spot.adapter.ts": "769640d1b7bf5f640e987749660a205d10b364fb5dcae87f9261507c44999ace",
+      "backend/src/market/market-provider-router.service.ts": "a4d3316a3b80d9c450b59fa4c7f2e7e063314d06a09cb7db04880a7e15ec8f2b",
+      "backend/src/market/market-depth.dto.ts": "e79eb110d4295b55404b7e1f4ba11beb7e48e03a70d1b355fa71220c0b2da5e1",
+      "backend/src/market/market-kline.dto.ts": "7acec3341a40187c4b50619e6d6caad901a0c5dca790a1e9bfed54df13f402bb",
+      "backend/src/market/market-kline-query.service.ts": "e390f6d7d07b5a333d27f1b32b799a3a48733b938b95bcbe998235bf736fae66",
+      "backend/src/market/market-asset-metadata.mapper.ts": "2ebfb40a9723fbc71d1befb0a234b944e3d30d73b44d304bd985e6b377945cf8",
+      "backend/src/market/market-asset-metadata.service.ts": "7b8bb74ce046232dfc31ca4abebaee6d227c1fc8ddd12b2c36262d8d679b3789",
+      "frontend/public/market-stream-worker.js": "9cc6b820aa45345800695f96956bab6fecb92694912e5ba9ddd0329b66df8e10",
+      "frontend/design-tokens/tokens-studio/nexi-reference.tokens.json": "150906144ddcec239b8327c5036975411d9c3715e47d63ec8ec2f6a9af271fb6",
+      "frontend/scripts/sync-material-tokens.mjs": "d247ecf78a37dbec1db495616111eb544109b6f2c817d320f78716bd2c418f12",
+      "docs/contracts/openapi.json": "eb1a262e35a88985e1dd7a81b284c6107e272dda9f5678615fb0d8f927e6bc88",
+      "shared/contracts/generated/types.gen.ts": "27a970ac84eba0f9bac8deb9438813b7d2fd5d68029c8b86346ae89980217ab1",
+      "Admin/src/routes/deposits.tsx": "61f12095a5000903d6f07c35766b95c2612f406a9312b4087bacbbc0b9c68eaf",
+      "Admin/src/routes/withdrawals.tsx": "70e3d4b86007d1cf987099e7c0e661f2a590b6a6641d5f56944424e3c8b56921",
+      "Admin/src/admin/data/nexi-api-provider.ts": "172f1ab35ffda6043f053b34c0dcd40ae6aa30f98056ea1baa6492a2ca5aaf6b",
+      "tests/public/deposit-provider-readiness-contract.test.mjs": "9007d4c719a15cb1d79f7187a64fec4d1702688294d7729d2fe7e08e68764ee7",
+      "tests/contracts/backend/withdrawal-provider-openapi-contract.test.mjs": "bda48239972c4bbfc9ef68bea37da9d1caddb2b5beca89eab3ac3a774f890034",
+      "tests/integration/backend/integration/public-financial.http.spec.ts": "f1a2903ca0218bb5ced5a8f1f45ee4345dfc972d20536aa529ee348e9e995d7f",
+      "tests/public/lib/r2-chart-density.test.mjs": "7fe6c94af880f0bf0bbe09b99ac1358431399fff277557b4ac9951b5c8a110c0"
+    },
+    "source_findings": [
+      {
+        "id": "S01",
+        "kind": "CONFIRMED_SOURCE_DISCREPANCY",
+        "priority": "P0 privacy/source correctness",
+        "title": "Margin position list is not fenced at render time by the current principal and session generation",
+        "evidence": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx:521-528 (renders marginPositions when nonempty, position actions depend on submitting)",
+          "frontend/app/dashboard/spot/SpotPageClient.tsx:1077-1120 (owner ref and clear occur inside useEffect)",
+          "frontend/app/dashboard/spot/SpotPageClient.tsx:1405-1408,1543-1556,1690-1696,1766-1775 (state passed to UI; route component key is normalizedSymbol, not identity)",
+          "React official documentation: https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes ; https://react.dev/reference/react/useEffect#caveats (effect-only clearing permits stale render before cleanup). Context7 retrieved 2026-12-13."
+        ],
+        "remaining": "Bind exposed private position snapshots to actual principal and generation before rendering/actions. Preserve same-principal stale display only when safe, exact existing intent recovery and backend authorization. Confirm boundary in current source, not by resetting the whole trading page or introducing a new auth system.",
+        "limit": "Static missing render fence confirmed; actual cross-account paint, unauthorized action or financial loss not observed. Backend authorization remains authoritative."
+      },
+      {
+        "id": "S02",
+        "kind": "CONFIRMED_SOURCE_DISCREPANCY",
+        "priority": "P1 existing R2 Wallet presentation",
+        "title": "Exact Wallet Activity filter choices omit actual Margin event types",
+        "evidence": [
+          "frontend/app/dashboard/wallet/page.tsx:334-393,470-495 (closed exact type choices omit MARGIN_ENTRY_FILL and MARGIN_POSITION_CANCELED)",
+          "backend/src/d1/d1-financial-command.gateway.ts:5190-5214 (exact a.type/a.status SQL filters),10899-10914 and 11442-11455 (actual producer types)",
+          "backend/src/wallet/wallet.service.ts:188-204 (producer readback)"
+        ],
+        "remaining": "Use existing Wallet Activity filter owner and real persisted producer taxonomy; include supported relevant values and readable labels without changing events/ledger, preserve reference/operation/asset/status dimensions. Reconcile exact status choices against producer values; do not guess new enum.",
+        "limit": "Filter availability source discrepancy, not evidence of lost Activity, wrong accounting or when omission was first introduced.",
+        "baseline_comparison": {
+          "baseline": "a111a10",
+          "same_filter_definition": true,
+          "interpretation": "Existing omission if definition unchanged; not proof of an R2-introduced defect."
+        }
+      },
+      {
+        "id": "Q01",
+        "kind": "BOUNDED_SOURCE_CHECK",
+        "priority": "P0 ownership/action boundary",
+        "title": "Margin stale same-principal actions",
+        "evidence": [
+          "frontend/app/dashboard/spot/SpotPageClient.tsx:512-528,1318-1408 (visible stale rows; handlers fence session and original intent, not a fresh position snapshot)"
+        ],
+        "remaining": "Assess actual supported Mark/Close/Cancel behavior on stale same-principal data and backend command guard; only change if demonstrably inconsistent with existing policy. Do not disable valid recovery or invent a financial rule."
+      },
+      {
+        "id": "Q02",
+        "kind": "BOUNDED_SOURCE_CHECK",
+        "priority": "P0 privacy/source correctness",
+        "title": "Notification authorization-denial paths",
+        "evidence": [
+          "frontend/app/components/NotificationsPanel.tsx:200-240,319-345,360-380,470-509 (list denial clears private history; unread-count and mark-read catch paths differ)",
+          "backend/src/communications/communications.controller.ts:209-230 (list/count/read common session guards)"
+        ],
+        "remaining": "Distinguish definitive session denial from record-specific refusal/transient failure through existing API/auth contract. Ensure private history cannot remain visible after session denial; preserve valid same-principal history during transient failure. No new communications backend unless a causal data gap exists.",
+        "limit": "Not a verified leak or proof that every 403 invalidates the entire session."
+      },
+      {
+        "id": "Q03",
+        "kind": "BOUNDED_SOURCE_CHECK",
+        "priority": "P2 shared interaction",
+        "title": "Material user-triggered haptic coverage",
+        "evidence": [
+          "frontend/app/lib/haptics.ts:1-14; frontend/app/components/RootClientRuntime.tsx:128-190; existing marked controls and actual copy/validation calls"
+        ],
+        "remaining": "Check remaining material user-triggered validation and local/global selection dedup only; disabled invalid forms need not vibrate; no automatic financial-success, background, tick or timer feedback. Physical Android and iOS fallback proof later."
+      },
+      {
+        "id": "Q04",
+        "kind": "BOUNDED_SOURCE_CHECK",
+        "priority": "P2 shared design",
+        "title": "Exact original §14 route-specific source coverage",
+        "evidence": [
+          "Original R2 lines 522-539; existing DS source mappings; current Quotes, Support, Login/Signup, Settings, Messages, Announcements and Learn owners"
+        ],
+        "remaining": "Check only individual source predicates not established by retained shared-owner evidence, especially semantic state/controls and actual route-specific content. Do not redesign routes merely because they were not changed; defer actual typography, contrast, fit, gestures and host measurements to qualification."
+      },
+      {
+        "id": "Q05",
+        "kind": "BOUNDED_SOURCE_CHECK",
+        "priority": "P2 presentation data",
+        "title": "Notifications map and feedback coverage",
+        "evidence": [
+          "frontend/app/components/NotificationsPanel.tsx:55-169,289-325,454-509,580-670; frontend/app/providers.tsx; actual communications/local-async-runtime producer owners"
+        ],
+        "remaining": "Compare actual emitted customer-visible event types/metadata and existing durable receipt/one-Toaster consumers. Preserve existing notifications, preferences and dedup; add only missing truthful presentation mappings. Actual delivery proof is not a new producer workstream."
+      }
+    ],
+    "obsolete_regression_declarations": [
+      {
+        "id": "T01",
+        "path": "tests/public/deposit-provider-readiness-contract.test.mjs",
+        "evidence": "second test requires providerLive === true, destinationOperational and original blocked UI wording",
+        "disposition": "obsolete Deposit assertions; keep manual configured destination, exact eligibility, proof, auth and original recovery predicates"
+      },
+      {
+        "id": "T02",
+        "path": "tests/contracts/backend/withdrawal-provider-openapi-contract.test.mjs",
+        "evidence": "Deposit test requires providerLive:false in schema/generated client; separate Withdrawal test is still applicable to current source",
+        "disposition": "align only obsolete Deposit expectation; retain current Withdrawal truth until explicitly authorized source contract changes"
+      },
+      {
+        "id": "T03",
+        "path": "tests/integration/backend/integration/public-financial.http.spec.ts",
+        "evidence": "configured destination fixture lacks providerLive; test expects providerLive:false in service response",
+        "disposition": "reconcile actual manual configured-destination response; keep existing withdrawal reserve/readback and malformed-request coverage"
+      },
+      {
+        "id": "T04",
+        "path": "tests/public/lib/r2-chart-density.test.mjs",
+        "evidence": "calls initialChartLogicalRange(count,300) expecting six-pixel spacing; chart-window default desktop eight, real consumers pass densityProfile explicitly",
+        "disposition": "align regression to explicit mobile and desktop profiles and original range formula; no application change solely to satisfy obsolete test"
+      }
+    ],
+    "preservation_and_separate_questions": [
+      {
+        "id": "FIX-01/RQ-01",
+        "disposition": "Owner-closed Options, retain one BINARY research account implementation, truthful disclosed provenance, accepted terms, permissions, actual-value protections and canonical accounting. Source retirement previously qualified; migration 0023 live cutover separately authorized. No reopening."
+      },
+      {
+        "id": "FIX-02/RQ-02",
+        "disposition": "Preserve Finance-only reserve/release and matching original reservation guard. Historical MAIN/FINANCE discrepancy plausibly relates to earlier transition, exact deployed cause not proven; any corrective journal separately authorized. No historical data mutation."
+      },
+      {
+        "id": "FIX-08/RQ-03",
+        "disposition": "Preserve manual Deposit claim, Admin review, Accept & credit, active configured destination and exact proof. c8dae7a introduced incorrect provider gate; 72d062e removed it. Source reads active address/network/currency and Public requires address/id. Actual configuration/placeholder validity and Admin live alert delivery not verified. Do not reintroduce automated provider readiness or infer valid address from nonempty string; separately qualify actual configured destination and evidence. Three obsolete tests tracked T01–T03."
+      },
+      {
+        "id": "FIX-09/RQ-04",
+        "disposition": "Owner manual operating direction, no automated broadcaster/monitor. Recent 4f3a9ab added providerLive:false capability disclosure, not settlement mechanics. Deterministic-only settlement and missing established Admin manual-completion control predate this change. Distinct product-capability/source question, not an R2 task or automatic reopen of completed Deferred List. Preserve existing request, security, reviewed fee, reserve, review/reject/release and honest status. Exact manual completion contract only under explicit subsequent authorization; verified payment, attributable audit and original reservation once-only; no fabricated payment or real financial action here."
+      },
+      {
+        "id": "FIX-10/RQ-05",
+        "disposition": "WalletService.buildOverview:56–106 emits MAIN NOT_OPENED accountExists:false with zero placeholders; frontend readAssets:111–138 excludes absent accounts from verified sums and preserves unknown. Do not interpret placeholders as confirmed holdings or create accounts. Need exact supported-scope zero/unknown/unopened policy and readback during appropriate source/acceptance phase; current conservative display preserved absent demonstrated gap."
+      },
+      {
+        "id": "INV-01",
+        "disposition": "Historical zero-fill Spot cancellation: no contemporaneous executable NEXI book evidence; reference depth not executable. Investigation only; no matching repair."
+      },
+      {
+        "id": "INV-02",
+        "disposition": "Historical exact receipt/time comparison if original evidence exists; preserve implemented Options receipt projection; no repeat repair."
+      },
+      {
+        "id": "INV-03",
+        "disposition": "Actual physical wallet-host keyboard/modal scroll proof, not screenshot-only or new source task."
+      },
+      {
+        "id": "RQ-06",
+        "disposition": "Prior pre-fix acceptance sequencing superseded: next campaign starts fresh from beginning, with new authorized original intent and exact source/build/runtime/device identity."
+      },
+      {
+        "id": "MARKET/ASSET",
+        "disposition": "Preserve provider-bound reference tickSize/cache/typed depth and bounded sourced descriptions, no new executable constraints/provider. Actual provider metadata/older profile lineage unresolved, not grounds for speculative rewrite."
+      },
+      {
+        "id": "CONVERT",
+        "disposition": "Canonical schema already included accountScope at a111a10; regenerated client now matches. Preserve Funding/Spot only, supported crypto+USDT valid pricing, direct/inverse/two-leg reference without intermediate USDT posting, original quote/acceptance, exact deltas, expiry, spread, recovery. No current new product change."
+      }
+    ],
+    "phase_order": [
+      "Independent source reconciliation and committed information (this review; no application/test/runtime mutations).",
+      "When explicitly assigned to Work: address only S01/S02 and confirmed results of Q01–Q05, preserving complete source and original obligations; independently authorized separate product/capability items remain distinct.",
+      "Finish affected source/producer/consumer/contract integration and reconcile obsolete regression declarations T01–T04 without executing tests; record any new actual defect against original authority.",
+      "After source closure, separately authorized consolidated current-candidate regressions/types/contracts/quality checks; no historical counts promoted.",
+      "Separately authorized candidate build/sync and release/runtime actions in existing canonical roots and order; fresh candidate-matched acceptance from beginning with controlled identities/device/financial scope and new evidence. Physical wallet, deployed runtime and owner acceptance remain distinct."
+    ],
+    "historical_commits": [
+      "12c9b13b7a9895d093e27d761211e3a60218d8fe feat: unify Options outcome controls and advance coordinated mobile source repairs",
+      "5d7c720b65f7d27593af6c7f33cc839026ad3cd3 docs: qualify native Impeccable CLI and Python routing",
+      "5ec98d8caeae9ea87b1254f39761b4c08cfc9699 fix(public): align mobile dock and keyboard viewport with Revision 2",
+      "2140b0f227900cbc131879679dc503bae6471b58 fix(public): preserve verified wallet balances and mobile chart/selector contracts",
+      "c8dae7a868d8e429b6060939bd26c32907e331f9 fix(wallet): gate configured deposit addresses on provider readiness",
+      "4f3a9ab4af6b53259964be5b8be128920b8c753b fix(wallet): distinguish reviewable withdrawals from live provider delivery",
+      "2dd8fa95aa5a57bb3c83a1e093532862294cbfbe fix(financial): align provider capability OpenAPI and generated contracts",
+      "0e5c58f43424a60a9df4d4b65caefbb7a8b4a614 fix(nexi): qualify coordinated financial and mobile source repairs",
+      "1f89c1755ff27c89143be03bb9c0a67c6695c24b refactor(nexi): retire obsolete Options funding-origin fields",
+      "b481633a1e6c3bb953000c0d378445581116a126 feat(public): integrate qualified R2 frontend source checkpoint",
+      "72d062e2c22f79a8efe35208c2d522bd7e925fd9 fix(nexi): reconcile coordinated mobile and market source changes",
+      "4f5638de49abee3f9adaa485ced71e7e9806842a docs(nexi): reconcile advanced engineering capability runbooks"
+    ],
+    "historical_receipts": [
+      "tasks/evidence/NEXI_COORDINATED_SOURCE_QUALIFICATION_20261211.md",
+      "tasks/evidence/NEXI_COORDINATED_SOURCE_CONTINUATION_20261211.md",
+      "tasks/evidence/NEXI_COORDINATED_SOURCE_EXECUTION_20261211.json"
+    ],
+    "proof_limits": "No application tests, builds, deployment, service operations, migration, actual provider or live financial/physical device checks. Prior scoped receipt results remain historical; no claim source qualification or actual acceptance complete.",
+    "publication": "Repository evidence is canonical; no accessible ChatGPT Space page write tool in this session. Preserve knowledge delta here and publish to existing Space when available."
   }
 }

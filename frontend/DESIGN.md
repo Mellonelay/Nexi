@@ -14,7 +14,7 @@ It does not replace:
 
 When this document conflicts with a newer explicit owner correction, the newer owner correction wins and this document should be reconciled.
 
-**Revision 2 reconciliation (2026-12-11; documentation only).** [Exact Revision 2 original](../tasks/evidence/NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.rev2.zip), SHA-256 d137baa7c63fba619166f41bffd11a4f17af27f9cc368e8349d60df5590a1361, identifies the exact Markdown member NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.rev2.md in the linked ZIP (extract without normalization); the archive is inert evidence. Latest owner direction confirms selected corrective geometry changes: §§3–14 and §20 decision locks govern approved corrective targets, not implemented measurements. Where this document or older Stitch/source geometry conflicts, apply the approved Revision 2 adaptive target, preserving product identity, financial semantics and successful behavioral regressions. Earlier source and prototype are historical/compositional evidence, not frozen dimensions. The owner explicitly approved all four previously optional Revision 2 design decisions on 11 December 2026: compact localized dock labels with complete accessible names; adaptive primary-scroll Wallet holdings; chart-first Asset Intelligence; and optional expanded chart workspace within existing navigation. These are binding DESIGN TARGETS, not implemented code, browser evidence, new financial capability, new persistent destination, or authorization to build/deploy. Keep product truth and existing financial protections. The [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) register owns results and remaining obligations.
+**Revision 2 authority (approved 2026-12-11; scope reconciled 2026-12-13).** [Exact Revision 2 original](../tasks/evidence/NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.rev2.zip), SHA-256 d137baa7c63fba619166f41bffd11a4f17af27f9cc368e8349d60df5590a1361, identifies the exact Markdown member NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.rev2.md in the linked ZIP (extract without normalization); the archive is inert evidence. Latest owner direction confirms selected corrective geometry changes: §§3–14 and §20 decision locks govern approved corrective targets, not implemented measurements. Where this document or older Stitch/source geometry conflicts, apply the approved Revision 2 adaptive target, preserving product identity, financial semantics and successful behavioral regressions. Earlier source and prototype are historical/compositional evidence, not frozen dimensions. The owner explicitly approved all four previously optional Revision 2 design decisions on 11 December 2026: compact localized dock labels with complete accessible names; adaptive primary-scroll Wallet holdings; chart-first Asset Intelligence; and optional expanded chart workspace within existing navigation. These are binding DESIGN TARGETS; implementation is assessed against current integrated source and rendered proof is separate. Owner protects completed Deferred fixes and Options from repeat repair. No new financial capability, persistent destination or build/deploy authority follows. Keep product truth and existing financial protections. The [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) register owns acceptance; [current state](../NEXI_CURRENT_STATE.md) and [task queue](../tasks/todo.md) own remaining implementation scope. Only demonstrated remaining original R2 gaps warrant repair. Use the [13 Dec independent reconciliation](../tasks/evidence/NEXI_COORDINATED_REQUIREMENT_RECONCILIATION_20261211.json) (independent_reconciliation_20261213) for current grouped source disposition and actual remaining discrepancies. Preserve already implemented geometry, states and financial behavior; missing rendered proof is not a new source task.
 
 ## 2. Visual authority order
 
@@ -136,7 +136,7 @@ Secondary/muted:
 
 Financial values should use stable/tabular numeric rendering where practical.
 
-### Material hierarchy — GLASS-01–09 (approved corrective target; implementation pending)
+### Material hierarchy — GLASS-01–09 (approved corrective target)
 Keep Deep Liquid Violet, Ribbon-N and the established palette; use the existing token source/generation mechanism, not another theme or hand-edited generated CSS. Candidate values (RGBA, blur in CSS px, saturation):
 
 | Surface | Color | Blur / saturation |
@@ -209,7 +209,7 @@ Density is intentional. Preserve information density while keeping controls oper
 
 Prefer spacing and dividers over additional cards when a new card adds no useful hierarchy.
 
-### Approved corrective dimensions and spacing (implementation pending)
+### Approved corrective dimensions and spacing (approved target)
 All dimensions are CSS px and must pass content-fit and accessibility checks. Mobile gutter/panel 12; spacious panel 16; micro/related/section gaps 4/8/16. At >=640 use gutter 24, panel 20, gap 24; retain gutter 32 at >=1024. Header min 56; compact trading pair context 48; icon/action/control/input hit area >=44 by 44 (glyph 18–24); noninteractive read-only dense row 28, badge 22; standard control/input/financial card/chart/dock/sheet radii 8/12/16/12/18/16–20. These are product design targets, not a WCAG claim or permission to shrink actionable rows. Existing token measurements remain baseline until revised and verified.
 
 ## 7. Shared application shell
@@ -248,7 +248,7 @@ Nested surfaces such as Asset Detail, Loans, Support, Learn, Messages, Settings,
 
 The dock must remain clear of the device safe area and must never cover primary actions, sheet controls, or content needed to finish a task.
 
-### Adaptive header and dock — GEO-01–17 (approved target; implementation and proof pending)
+### Adaptive header and dock — GEO-01–17 (approved target; rendered proof separate)
 Header is normally in flow and scrolls with primary content. Use measured container fit to switch to icon-only identity; preserve Ribbon-N, account state, locale control and stable notification badge (99+ display). Do not stack full 24h market statistics in sticky chrome. Compact pair context 48px only when usable main height is at least 240px. When main height is below 160px or enlarged-text task controls cannot fit, use ordinary document/task flow with navigation accessible.
 
 Approved dock geometry target: inner min-height 60 (existing 64), icons 22 (existing 24), label 11/14 (existing 11/16), 4px top/bottom wrapper padding = 68 nominal excluding safe inset (existing nominal 72); max width 420; five equal minmax(0,1fr) cells, min 44 hit size, equal height, no midword breaking. Actual measured outer border-box owns reserved size, not a hard-coded inset added again. At <360px or measured text-fit failure, owner-approved compact localized labels may be used; retain complete destination names for assistive technology, server translation overrides, five equal destinations, >=44px targets and no midword breaking.
@@ -300,7 +300,7 @@ It should:
 - avoid becoming a duplicate market-state owner;
 - keep primary actions visible without turning into a marketing page.
 
-### Asset Intelligence — ASSET-01–14 (approved chart-first composition; not implemented)
+### Asset Intelligence — ASSET-01–14 (approved chart-first composition)
 Identity (36px local icon) → price 28/34 and movement 14/20 → independent area-chart host → supported trade links early → Overview/Holdings/Info. Shared market context remains one owner; Holdings shows actual Funding/Spot exposure and scoped Activity, not duplicated balances. Preserve favorite, pair, market status and real available actions. Candidate chart host clamp(180px, .34H, 280px); for H=450/568/640/689/820 expect 180/193/218/234/279px. Statistics row min 32 growing; gutter 12, gap 16, actions >=44. No volume or indicators by default; owner-approved optional expanded chart must use supported real data, preserve route/context and meet measured interaction criteria. Historical ranges must be supplied by actual data, not relabeled candle intervals.
 
 Crypto: market cap, volume, circulating supply, FDV, rank, supply/official links if available. Stocks: exchange/session, sector and available fundamentals; no implication of underlying ownership. Forex: base/quote, session and actual pair fields. Metals: actual unit and contract fields. Show unavailable fields honestly, clarify provider scope, exact values for abbreviated figures and denomination. Investigate incomplete descriptions (e.g. the observed Bitcoin text ending “peer-t”) without fabricating content. Preserve 53 instrument identities and existing local assets, not new custody entitlements.
@@ -311,7 +311,7 @@ The attached Spot/Margin screen is the strongest trading-layout visual reference
 
 ### Required hierarchy
 
-On mobile, conceptual order (pending Revision 2 refinement):
+On mobile, approved conceptual order:
 
 ```text
 compact pair / price context
@@ -393,7 +393,7 @@ Chart motion should represent actual data or user interaction, not decorative an
 
 Chart accessibility requires surrounding textual pair/status/value context. Do not claim chart accessibility from candle colors alone.
 
-### CHART-01–26 — independent plot and lifecycle contract (pending)
+### CHART-01–26 — independent plot and lifecycle contract
 Source owners: TradingChart.tsx, RealtimeTradingChart.tsx, route consumers and app/globals.css. Existing frame clamps (208,.36H,288; >=640 208,.52H,420; >=1280 240,.60H,500; short landscape 160,.62H,220; short portrait 212,.44H,236) can consume the plot with surrounding controls. Replace conflicting frame-size declarations only during the coordinated implementation; preserve unrelated layout. Define H as usable application visible height before header/dock; W as outer route workspace width before local gutters. Landscape is layout orientation, not keyboard-induced aspect ratio. Independent nonshrinking chart host C:
 
 - landscape W=560–1023: clamp(160px,.62H,300px);
@@ -442,7 +442,7 @@ The execution ticket must retain:
 
 No fake depth or trade rows.
 
-### SPOT-01–15 / MARGIN-01–05 (approved corrective target; implementation pending)
+### SPOT-01–15 / MARGIN-01–05 (approved corrective target)
 Keep Spot/Margin selector, pair context and market-view selector ahead of selected content. Compact reference-depth preview uses five asks and five bids (Revision 2 §20 supersedes §8's three); read-only rows/heading 28px, full depth action >=44, two-column depth when measured container >=384px and content fits. Keep full existing depth/action capability (12 per side baseline; actionable rows >=44), valid best bid/ask/spread, explicit provider reference—not executable NEXI liquidity. Workspace/depth/ticket container baselines 64/24/22rem; adapt by available geometry, not device name. Precise tick formatting with aligned tabular values and required trailing zeros; inputs 44/16px text, pad12 gap8 section16; available amount and unit, only real supported allocations and TP/SL. Disabled controls explain unsupported capability. Review before submit: total, debit, fee and estimate vs actual, unknown fee != zero; original quantity, filled/remaining, actual execution price/fee, cancel and durable history IDs. Margin removes redundant nested surfaces and preserves exposure, collateral, leverage, liabilities, risk, accepted interest/repayment terms, exact financial values and recovery. Do not invent orders or fills.
 
 ## 11. Options / Binary
@@ -471,7 +471,7 @@ The main decision area should emphasize:
 
 Keep WIN/LOSS presentation direct and unambiguous; explicitly distinguish normal market settlement from research simulation, and actual durable result from estimated return.
 
-### R2:OPT-01–18 — live card and settlement feedback (approved corrective target; implementation pending)
+### R2:OPT-01–18 — live card and settlement feedback (preserve completed Options implementation)
 Empty authorized Active list is normal, not access denied (FIX-03). Keep Trade/Active/History tabs, selected position/chart synchronization, compatible draft, authoritative versioned terms, seconds-only durations and actual accepted expiry. Existing OptionsLiveStatusTradingCard: inline state, icon 28, badge 22, pad12 gap8 radius16, countdown26/30, elapsed progress4px (time only, not probability); entry/current reference14/20, expected gross return16/22, details>=44, two columns only if fit. Expiry and pending settlement differ; no automatic repeat dialog. ResultDialog: pad16, actual realized result28/34, badge22, rows28 growing, Done>=44. Exact stake, gross payout, P/L, duration, source/result ID and applicable timestamps. Winning return includes principal: 1000 at 55% means gross1550 and profit550, not a fixed policy. Preserve exact dynamic configured terms and original receipts, refresh and notification dedup. No confetti, outcome vibration or deceptive celebration. Clearly distinguish simulated research outcomes from market-derived results; [product model](../docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md) and financial invariants govern, not UI.
 
 ## 12. Wallet
@@ -510,7 +510,7 @@ Deposit remains a two-step flow:
 
 Do not fabricate address, network, QR code, minimum, confirmation count, or instructions.
 
-### WALLET-01–16 (approved primary-scroll holdings target; implementation pending)
+### WALLET-01–16 (approved primary-scroll holdings target)
 Fix duplicate denomination, stale Activity and confirmed-zero rendering; keep balance privacy, aggregate and scoped totals, actual available/locked, exact numeric truth. Total 28/34; quick actions >=44, gap8, four columns only if fit (current 272px container baseline), otherwise two. Bound scope/category rails; preserve search and Hide Zero. Owner-approved target replaces the former bounded and shrinking seven-row holdings list with adaptive primary-scroll browsing. Preserve complete rows, all scoped holdings, accurate amount/privacy/zero behavior, filtering/search and no one-row nested scrollport; original seven-row observation remains historical evidence. Never convert unavailable/unknown/error to zero; confirmed supported zero displays a conventional numeric zero. Refresh after successful durable operations or reconnect; stale empty is not verified empty. Recent actual Activity first; advanced filters may use sheet; icon24, pad12, title/amount14, time/scope12, badge22, action>=44; wrap values without losing precision. Existing recovery card: use actual pending record only; candidate pad12 radius16, heading/amount16/22, badge22, secondary12 and original recheck action>=44. Unknown is not necessarily reserved; no automatic resubmission or invented receipt.
 
 Deposit: actual network/asset, valid destination/QR/minimum/confirmations and copy/claim steps; no internal TEST_ONLY_PRELIVE labels, no pretending unsupported rail works. Withdrawal: actual supported scope/network/destination, amount, fee/net/debit, security requirements, review and original recheck. Transfer: supported source→destination or recipient UID, asset/scope limits, amount and review. Convert: Funding/Spot only, supported crypto + USDT, actual quote/rate/expiry/acceptance; not equities/metals/forex. No new rails or extra wallet signatures for internal operations. Distinguish UI acceptance, durable operation, ledger posting and external settlement.
@@ -532,7 +532,7 @@ Requirements:
 
 Never silently auto-select a wallet provider.
 
-### Sheet and symbol selector geometry (pending)
+### Sheet and symbol selector geometry
 Use one body scroll owner, header/footer reachable, 44px actions, focus restoration including disconnected-trigger fallback. Measure visible safe rectangle and clamp overlay once; clip to visible dock top minus 4px when dock visible; 8px mobile/16px wider frame padding. Respect portal stacking contexts; no simultaneously actionable underlying dock. SymbolSelector anchored max height 0–360 and width 320; if both above and below space <180, switch to adaptive full-width accessible sheet within safe bounds. No hidden controls or hard fixed viewport heights. INV-03 requires physical wallet-browser measurement before broad modal changes.
 
 ## 14. Market status and degraded state language
@@ -573,7 +573,7 @@ Do not erase an entire trading workspace because one panel is refreshing.
 
 Error copy should explain what the user can do next without exposing stack/provider internals.
 
-### Product surfaces and semantic feedback — MINING-01–09, LOAN-01–10, NOTIFY-01–12, DS-01–14 (pending)
+### Product surfaces and semantic feedback — MINING-01–09, LOAN-01–10, NOTIFY-01–12, DS-01–14
 Mining: committed principal first (>=16), label12 badge22 pad12 gap8; accepted plan and daily yield (not APR), exact maturity, estimated vs settled reward, lockup, review/history and actual redeem availability. Historical accounting discrepancy FIX-02 requires separate reconciliation, not a UI mask. Loans: no loan/eligibility/products, pending application, active outstanding principal and repayment obligation/due before interest detail, overdue actual next action, repayment pending, settled receipt; term rate not APR, obligation28/34 support14/20 actions44; no unsupported collateral upload/score/Tier A claims.
 
 Notifications: one NotificationsPanel, actual unread state, page size25, All/Trading/Wallet/Account/System, principal-scoped ID dedup and genuine receipt navigation. Map internal sourceType to customer-readable event text; actual severity, source and time/time zone, bounded mobile sheet/desktop panel with keyboard reachability; category44, gap6–8, row pad12, icon24, title14, time12, unread6 plus accessible cue. Sonner: one existing Toaster in providers, 12px mobile gutter, max420, pad12 radius12, one visible default toast, motion180ms; actual bounds not obstructing actions. Copy/preferences brief, invalid inline, submitting local, accepted lifecycle not completion, partial persistent, terminal durable receipt, rejected clear next step, unknown persistent original recheck, important security persistent; background notification. Deduplicate by principal/event/operation. No fabricated counts, results or states.
@@ -610,7 +610,7 @@ NEXI Public primarily runs inside mobile wallet dApp browsers (including Trust W
 
 All Options expiry labels are **seconds-only**, for example `30s` or `480s`. Render the enabled durations returned by the authoritative Backend; the number of choices is not fixed. Preserve dynamic selection, accepted terms, accessible interaction, chart/draft state, brand and supported behavior as the list changes. Adapt layout, sizing, spacing, typography, panes, dock and token roles to approved Revision 2 geometry; do not freeze the old Options component dimensions. Update the canonical token source and regenerate only during the authorized repair. Send the exact configured numeric seconds; examples do not establish mandatory duration values.
 
-### Viewport, safe-area, scrolling and restoration (approved target; implementation pending)
+### Viewport, safe-area, scrolling and restoration (approved target)
 RootClientRuntime owns layout viewport and normal-scale visual rectangle: visualViewport resize/scroll, window resize, width/height/offsetTop/offsetLeft/scale; coalesce reads/writes per animation frame, ignore invalid/zero measurements, update CSS variables only when changed, clean up listeners/frame. Retain >1.01 scale guard and user zoom; layout orientation independent of keyboard. CSS normal-flow shell min(100dvh, valid visual height), 100vh fallback. Apply safe area top/horizontal at dashboard edge and bottom once at dock, or transfer to active task region if dock hidden. Portals intersect safe visible rectangle once; do not infer native toolbar dimensions or subtract them again. Use actual measured dock outer border-box for overlays, no extra primary-scroll padding or independent per-route 100dvh cap. Verify top clearance against actual scroll/insets and clipping; no unexplained whitespace or overlap. Defer focusout one frame; inspect relatedTarget/activeElement, do not hide for hardware keyboard or native select. Maintain draft and principal/chain identity.
 
 One primary scroller for Quotes, Wallet, Asset, Mining, Loans, Settings, Learn, Support, Announcements; trading uses primary flow and deliberately bounded depth; selector/notifications bounded list, Messages conversation; financial sheets one body scroller. Scrollbar candidate 4 mobile/6 desktop where supported, restrained thumb and visible overflow affordance. SafeBackButton/RouteHistoryTracker now uses per-history-entry identity and bounded session history while preserving Next history. Save departure, restore bounded offsets only after content, cancel on real user scrolling and input, never overwrite saved position with transient offset; query change preserves compatible position unless explicit reset. Establish new route top/reset, back/forward entry restoration, hash target reveal and explicit filter policy; preserve compatible state on rotation/hide/show/host return. Preserve successful chooser focus/Escape and full Wallet row behavior when moving the holdings to the owner-approved primary scroller; former seven-row geometry is historical evidence.
@@ -661,7 +661,7 @@ Do not use:
 
 Reduced-motion mode should remove nonessential travel/animation while preserving state visibility. Do not make controls feel broken by eliminating every useful feedback cue.
 
-### Motion and haptic roles — HAPTIC-01–08 (pending)
+### Motion and haptic roles — HAPTIC-01–08
 Immediate/press/tab/feedback/modal/drawer tokens 80/100/140/180/220/250ms; honor reduced motion. Existing haptic selection/confirm/warning intents 8/14/22ms; selection observed in current source. Use user gesture, avoid duplicate vibration, no ticks, outcomes or unsupported iOS assumptions; accessible visual feedback is fallback. Test actual device support. No animation implies economic success.
 
 ## 19. Next.js 16 rendering design rules
@@ -681,7 +681,7 @@ Do not use Server Components to re-own NestJS business logic.
 
 Do not cache volatile market/financial/auth state just to make a navigation benchmark faster.
 
-### REACT-01–22 — current owners and pending lifecycle refinements
+### REACT-01–22 — current owners and lifecycle requirements
 Retain shared dashboard shell and route groups, narrow client boundaries, browser-only reads in effects, stable hydration, local loading/error geometry. Keep durable server-state owners, principal-scoped TanStack Query, URL pair/filters, scoped preferences, compatible account/chain/instrument draft, actual accepted expiry using authoritative time. Clear incompatible/sensitive state on identity change; revalidate account/network/session and quote after wallet return, no automatic submit. Dedup events and recover original intent. Do not migrate fonts or enable Cache Components to solve draft persistence. Measure before memoization; no whole-page rerender per tick. Verified installed frontend and release dependency versions: Next 16.4.5, React 19.3.0, Lightweight Charts 5.3.0, Geist 1.7.2, Tailwind 3.4.19, Radix Dialog 1.1.23, Sonner 2.0.7 (2026-12-11 inspection). Installed API/source governs, not a newer example.
 
 ## 20. Component-system discipline
