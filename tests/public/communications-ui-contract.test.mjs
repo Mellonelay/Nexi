@@ -120,13 +120,24 @@ test('notification history can load older pages and preserves the principal and 
   assert.match(source, /notifications in the loaded history/);
 });
 
-test('notification refresh keeps previous authorized history and aborts superseded list reads', () => {
+test('notification refresh retains history on transient failures and clears it on collection denial', () => {
   const source = read('./app/components/NotificationsPanel.tsx');
   assert.match(source, /listReadController\.current\?\.abort\(\)/);
   assert.match(source, /signal: controller\.signal/);
-  assert.match(source, /if \(authorizationFailure\(error\)\) \{[\s\S]*?setNotifications\(\[\]\)/);
+  assert.match(source, /denial === ['\"]UNAUTHENTICATED['\"] \|\| denial === ['\"]FORBIDDEN['\"]/);
+  assert.match(source, /setNotifications\(\[\]\)/);
+  assert.match(source, /setUnreadCount\(null\)/);
   assert.match(source, /Showing previously loaded notifications/);
   assert.match(source, /\{visibleNotifications\.map\(/);
+});
+
+test('selected Learn article keeps truthful detail state when its request fails', () => {
+  const source = read('./app/dashboard/learn/LearnContent.tsx');
+  assert.match(source, /selectedArticleQuery\.data \?\? selected/);
+  assert.match(source, /selectedArticleFailed/);
+  assert.match(source, /The full article could not be loaded\. Showing the lesson summary\./);
+  assert.match(source, /selectedArticle \? <article>/);
+  assert.match(source, /onClick=\{\(\) => \{ void selectedArticleQuery\.refetch\(\); \}\}/);
 });
 test('message emoji controls use shared visible portal, natural grid and explicit focus return', () => {
   const source = read('./app/dashboard/messages/page.tsx');

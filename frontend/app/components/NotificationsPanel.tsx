@@ -322,11 +322,16 @@ export function NotificationsPanel({
       );
     } catch (error) {
       if (!currentRequest()) return;
-      // Preserve accepted history for operation-specific 403s and transient failures.
-      // Only a definitive missing session invalidates private history.
-      if (authorizationFailure(error) === 'UNAUTHENTICATED') {
+      // This request reads the full notification collection. A definitive
+      // authorization denial invalidates its private list and unread snapshot;
+      // transient failures and per-record mark-read failures keep valid history.
+      const denial = authorizationFailure(error);
+      if (denial === 'UNAUTHENTICATED' || denial === 'FORBIDDEN') {
+        requestedPagesRef.current = 1;
         setNotifications([]);
         setHasMore(false);
+        setReadErrors({});
+        readRequestIds.current.clear();
         countRequestRef.current += 1;
         setUnreadCount(null);
       }
