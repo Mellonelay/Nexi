@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { LifeBuoy, Mail, Search, Send } from 'lucide-react';
+import { ChartCandlestick, Mail, Search, Send, ShieldCheck, UserRound, WalletCards } from 'lucide-react';
 import Link from 'next/link';
 import { supportContactsQueryOptions } from '../../lib/public-reference-queries';
 import { inputClass, PageHeader, PageShell, Panel, PanelHeading, SegmentedButton } from '../../components/PagePrimitives';
@@ -11,10 +11,10 @@ type SupportContacts = { telegramUrl: string | null; email: string | null };
 
 const categories = ['All topics', 'Wallet', 'Account', 'Trading', 'Security'];
 const helpTopics = [
-  { title: 'Wallet operations', category: 'Wallet', copy: 'Deposit, withdraw, transfer, and convert actions require account confirmation.' },
-  { title: 'Account verification', category: 'Account', copy: 'Check your verification status and document requirements in Account settings.' },
-  { title: 'Trading support', category: 'Trading', copy: 'Include your order or position details when contacting support.' },
-  { title: 'Security events', category: 'Security', copy: 'Get help with sessions, wallet connections, or signing in.' },
+  { title: 'Wallet operations', category: 'Wallet', icon: WalletCards, copy: 'Deposit, withdraw, transfer, and convert actions require account confirmation.' },
+  { title: 'Account verification', category: 'Account', icon: UserRound, copy: 'Check your verification status and document requirements in Account settings.' },
+  { title: 'Trading support', category: 'Trading', icon: ChartCandlestick, copy: 'Include your order or position details when contacting support.' },
+  { title: 'Security events', category: 'Security', icon: ShieldCheck, copy: 'Get help with sessions, wallet connections, or signing in.' },
 ];
 
 function configuredTelegramUrl(value: unknown): string | null {
@@ -72,7 +72,7 @@ export default function SupportPage() {
             {filtered.length ? filtered.map((topic) => (
               <article key={topic.title} className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 sm:p-4">
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <LifeBuoy size={18} className="mt-0.5 shrink-0 text-[#48C0CC]" />
+                  <topic.icon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-[#48C0CC]" />
                   <div className="min-w-0">
                     <h2 className="break-words font-semibold">{topic.title}</h2>
                     <p className="mt-1 break-words text-sm leading-5 text-[#C3BBD0] sm:mt-2 sm:leading-6">{topic.copy}</p>

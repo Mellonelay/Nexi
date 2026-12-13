@@ -317,7 +317,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   const networks = Array.from(new Set(rows.map((row: Destination) => row.networkName || row.network)));
                   const iconItem = { assetId: meta?.id ?? asset, symbol: meta?.symbol ?? asset, displaySymbol: meta?.displaySymbol ?? asset, name, iconUrl: rows[0]?.assetLogo };
                   return (
-                    <button key={asset} type="button" onClick={() => chooseAsset(asset)} className="flex min-h-20 w-full items-center gap-3 rounded-2xl border border-[#2B2037] bg-[#171022] px-4 py-3 text-left transition hover:border-violet-300/35 hover:bg-[#1B1229] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">
+                    <button key={asset} type="button" aria-pressed={normalized(selectedCurrency) === normalized(asset)} data-haptic="selection" onClick={() => chooseAsset(asset)} className="flex min-h-20 w-full items-center gap-3 rounded-2xl border border-[#2B2037] bg-[#171022] px-4 py-3 text-left transition hover:border-violet-300/35 hover:bg-[#1B1229] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">
                       <AssetIcon item={iconItem} size="md" />
                       <span className="min-w-0 flex-1">
                         <span className="block break-words text-sm font-semibold text-white">{name}</span>
@@ -337,7 +337,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   </div>
                   {assetDestinations.length > 1 ? (
                     <label className="mt-4 block text-xs font-medium text-[#C3BBD0]">Network
-                      <select className="nexi-input mt-1 w-full" value={network} onChange={(event) => { setNetwork(event.target.value); setCopied(false); }}>
+                      <select className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setNetwork(event.target.value); setCopied(false); }}>
                         {assetDestinations.map((item) => <option key={item.depositAddressId} value={item.network}>{item.networkName || item.network} ({item.network})</option>)}
                       </select>
                     </label>

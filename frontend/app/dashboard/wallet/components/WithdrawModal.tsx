@@ -12,6 +12,7 @@ import { getSessionGeneration } from '../../../lib/auth-session';
 import { financialRejectionMessage } from '../../../lib/financial-rejection';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../../lib/pending-economic-intent';
 import { decimalAmountWithinBalance, decimalLessThanOrEqual } from '../../../lib/trading-states';
+import { hapticFeedback } from '../../../lib/haptics';
 
 interface WithdrawModalProps {
   isOpen: boolean;
@@ -252,11 +253,11 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         {capabilitiesError && <p role="alert" className="text-sm text-amber-200">Withdrawal fees and limits are unavailable. Submission is disabled until configuration loads.</p>}
         {!capabilitiesLoading && !capabilitiesError && selectableAssets.length === 0 && <p role="status" className="text-sm text-amber-200">No withdrawal networks are currently enabled.</p>}
         <div className="flex gap-2 overflow-x-auto">
-          {selectableAssets.map((symbol) => <button key={symbol} type="button" onClick={() => { setReviewOpen(false); onSelectCurrency(symbol); }}
+          {selectableAssets.map((symbol) => <button key={symbol} type="button" aria-pressed={selectedCurrency === symbol} data-haptic="selection" onClick={() => { setReviewOpen(false); onSelectCurrency(symbol); }}
             className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold ${selectedCurrency === symbol ? 'border-[#FF7A8A] bg-[#3A1821] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>{symbol}</button>)}
         </div>
         {availableCapabilities.length > 0 && <label className="block text-xs text-[#C3BBD0]">Enabled network
-          <select className="nexi-input mt-1 w-full" value={network} onChange={(event) => { setReviewOpen(false); setNetwork(event.target.value); }}>
+          <select className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setReviewOpen(false); setNetwork(event.target.value); }}>
             {availableCapabilities.map((entry) => <option key={entry.network} value={entry.network}>{entry.networkName} ({entry.network})</option>)}
           </select>
         </label>}

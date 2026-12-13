@@ -379,6 +379,8 @@ const activityTypeFilters = [
   ['GATE2_SPOT_ORDER', 'Spot order'],
   ['GATE2_SPOT_TRADE', 'Spot fill'],
   ['MARGIN_POSITION_OPENED', 'Margin position'],
+  ['MARGIN_ENTRY_FILL', 'Margin entry fill'],
+  ['MARGIN_POSITION_CANCELED', 'Margin position canceled'],
   ['SPOT_MARGIN_INTEREST', 'Margin interest'],
   ['MINING_SUBSCRIPTION', 'Mining subscription'],
   ['MINING_REWARD', 'Mining reward'],

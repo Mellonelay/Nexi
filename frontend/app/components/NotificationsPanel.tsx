@@ -322,9 +322,9 @@ export function NotificationsPanel({
       );
     } catch (error) {
       if (!currentRequest()) return;
-      // A temporary transport failure does not erase the last accepted history.
-      // Authorization denial is different: cached private data must disappear.
-      if (authorizationFailure(error)) {
+      // Preserve accepted history for operation-specific 403s and transient failures.
+      // Only a definitive missing session invalidates private history.
+      if (authorizationFailure(error) === 'UNAUTHENTICATED') {
         setNotifications([]);
         setHasMore(false);
         countRequestRef.current += 1;
