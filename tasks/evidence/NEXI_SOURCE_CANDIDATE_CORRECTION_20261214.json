@@ -2,7 +2,7 @@
   "schema": "nexi-source-correction-evidence/v1",
   "recorded_date": "2026-12-14",
   "base_revision": "374ba1079640c397bd720183be65a1e39e86b971",
-  "candidate_revision": "PENDING_SOURCE_COMMIT",
+  "candidate_revision": "47962743d19a59c6d6a0a87d8adc845d75ff446d",
   "owner_behavior": {
     "withdrawal": "Public submits; Pending and Admin notification; Approve posts accepted amount plus configured fee internally once and displays Approved; Reject releases reservation and displays Rejected. NEXI makes no external payment claim.",
     "deposit": "Manual destination/network, QR/copy, amount, receipt, pending claim, Admin review, accept-credit/reject preserved; no automated-provider availability gate."
@@ -73,7 +73,7 @@
     "Admin/src/admin/data/provider.ts": "133e9a28667b800307c28ecae5cc7267de00bc48734ad69ff8149053935547ee",
     "Admin/src/admin/types/index.ts": "5b77ae02c4b3d72f5ec62913d2750fed68544d40ed59c85a7c4a2a6a1d458fec",
     "Admin/src/routes/withdrawals.tsx": "40bc7dbf6904e717d50dff710a170e6ee4ef47781b7dfcbb101f7dac1e3225b9",
-    "NEXI_CURRENT_STATE.md": "fb113e8e2a3ef2e9a7ac02239ab6a0bd1f0bf01d7fbf83fd8c051d068d64dead",
+    "NEXI_CURRENT_STATE.md": "130ce81789f6adc36025e965c1df050d1805c808c2820885d7adc23c26060848",
     "backend/src/admin/admin.controller.ts": "fc94ac1ca0692e2fbe3ec82e2a7b5b7d0bb9d21b9193ea462bdaf239f40e6e6f",
     "backend/src/admin/admin.dto.ts": "c27ff87725ccaa620b831c8d0f8824b715265ad7b845c7f529483757ce953f5e",
     "backend/src/admin/admin.service.ts": "cf4235a86d1c4b3bf4694e340a24de8803d26ab25aae36e4b38583687271f000",
@@ -130,5 +130,6 @@
     "acceptance": "NOT_RUN"
   },
   "historical_compatibility": "Database schema and historical state/receipt fields retained for read compatibility; legacy workflow rows are inert in active dispatch. Historical evidence files are not rewritten.",
-  "scope_hash_note": "SHA-256 of each changed source, generated contract, affected declaration, current documentation, Atlas manifest, and inventory/evidence artifact except this evidence file itself (self-hash excluded to avoid recursion)."
+  "scope_hash_note": "SHA-256 of each changed source, generated contract, affected declaration, current documentation, Atlas manifest, and inventory/evidence artifact except this evidence file itself (self-hash excluded to avoid recursion).",
+  "checkpoint_revision_note": "Candidate source commit recorded; this evidence/current-state checkpoint may be committed separately and does not alter the candidate source commit."
 }
