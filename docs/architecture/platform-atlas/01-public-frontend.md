@@ -56,7 +56,7 @@ The realtime market hook starts from REST snapshot state and consumes Socket.IO 
 - A response timeout is ambiguous until the operation key/result is reconciled; do not blindly issue a new financial intent.
 - Route existence does not prove feature configuration, external provider availability, or user acceptance.
 
-Wallet sheets use configured manual Deposit/Withdrawal capabilities. Public preserves original keyed intent and reads durable results; it does not execute operator payment or credit. Wallet Activity distinguishes manual, simulated and unknown withdrawal provenance and displays amount, fee and debit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
+Wallet sheets preserve manual Deposit and the approved simple Withdrawal request/status. FIX-08/FIX-09 are Public presentation requirements. Keep internal test/pre-live/production/provider and developer notices in internal configuration, documentation or diagnostics, not Public copy. Preserve manual Deposit and the existing configured usable destination, network, amount, limits and receipt flow. Non-operational/placeholder destinations must not offer usable copy, QR or submission; use concise truthful availability guidance and do not imply real transfer capability or external payment. Preserve the educational/research disclosure and material safety information; never disguise a test destination as usable for real funds. Current Withdrawal readback reflects the prior extra completion source; align to Pending/Approved/Rejected only when authorized. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
 
 ## Evidence anchors
 

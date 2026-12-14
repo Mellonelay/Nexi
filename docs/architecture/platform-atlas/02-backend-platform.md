@@ -27,7 +27,7 @@ HTTP controllers and guards resolve a principal and permission. Domain services 
 
 Socket.IO gateways use Valkey-backed distribution for scoped live projections. They do not replace a durable record or replay log. Market updates additionally have bounded buffer/channel semantics; consumers re-anchor from a REST snapshot.
 
-Manual Withdrawal completion uses the existing AdminController/FinancialOperationsService and financial gateway. Permissioned operator supplies matching verified payment facts; the gateway binds the original reserve and records settlement, audit, Activity and outbox atomically. Deterministic workflow settlement is test-only. Manual Deposit uses receipt review and authorized credit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
+Withdrawal uses existing AdminController, FinancialOperationsService and financial gateway. Approved target: Admin approval finalizes original applicable debit once, rejection releases any pending hold; notify Admin on submission. Current source at ddc9d9ca46bae053a0ebf5296082666b7638c7c7 still includes the extra post-approval payment-recording workflow; it is not the approved behavior. Correct that mismatch only in a separately authorized source phase. Deposit remains manual receipt review and authorized credit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
 
 ## Authority and unknowns
 

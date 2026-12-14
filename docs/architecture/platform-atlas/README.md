@@ -43,7 +43,7 @@ Architecture documents describe durable boundaries and mechanisms. Volatile depl
 
 The checked source census is explicit about its unit: 66 TSX files under frontend/app, 15 page.tsx entrypoints, four Next.js route.ts handlers, and 131 named uppercase function/const declarations whose AST bodies include JSX. The last number includes pages, loading/error/helper declarations and is not a count of unique mounted React components or third-party components. Backend counts describe source files by suffix, not capabilities/services. Admin counts describe route files, not products or permissions. See the domain pages before using counts.
 
-**14 December source reconciliation:** Existing narrative and evidence anchors now include R2 source owners and manual Withdrawal, with generated API declarations. The topology/ER/sequence diagrams remain scoped to unchanged model sources; the manual journey is documented in the existing narrative. Census: 254 OpenAPI paths, 280 unique operations. Static source coverage, not runtime proof.
+**14 December source reconciliation:** Existing narrative and evidence anchors describe scoped R2 source closure, manual Deposit and the approved simple internal Withdrawal decision. Current generated API and extra completion source remain evidence of actual implementation, not approved behavior; targeted alignment remains pending. Unchanged topology/ER/sequence model scope and 254/280 API census remain source evidence, not runtime proof.
 
 ## Regenerate
 

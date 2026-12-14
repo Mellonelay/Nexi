@@ -23,7 +23,7 @@ The local adapter configures SQLite WAL, FULL synchronous mode, foreign-key enfo
 
 For normal market-based Binary expiry, the source scheduler finds due work under a distributed Valkey lease. BinaryService resolves a valid expiry quote and calls an atomic settlement command. If required market evidence is unavailable, the source retains retryable delayed state rather than inventing a price.
 
-Manual Withdrawal binds the original MAIN reservation to request-specific settlement/posting identity; operator transaction reference is evidence, not a global uniqueness rule. Approval and additional review retain reserve; valid release or verified manual completion changes its lifecycle. Preserve FINANCE-only Mining; historical accounting discrepancies are evidence questions, not authority to rewrite postings.
+Withdrawal accounting preserves the original Funding/MAIN request and reservation if applicable. Approval must finalize one debit, rejection must release any hold without a final debit. Existing extra completion path is not approved product policy. Preserve FINANCE-only Mining; historical discrepancies are separate evidence questions, not permission to rewrite postings.
 
 ## Schema scope and limits
 
