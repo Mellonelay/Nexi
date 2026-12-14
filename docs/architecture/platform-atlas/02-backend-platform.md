@@ -27,6 +27,8 @@ HTTP controllers and guards resolve a principal and permission. Domain services 
 
 Socket.IO gateways use Valkey-backed distribution for scoped live projections. They do not replace a durable record or replay log. Market updates additionally have bounded buffer/channel semantics; consumers re-anchor from a REST snapshot.
 
+Manual Withdrawal completion uses the existing AdminController/FinancialOperationsService and financial gateway. Permissioned operator supplies matching verified payment facts; the gateway binds the original reserve and records settlement, audit, Activity and outbox atomically. Deterministic workflow settlement is test-only. Manual Deposit uses receipt review and authorized credit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
+
 ## Authority and unknowns
 
 - Public session and Admin permission scopes are distinct.
@@ -38,7 +40,7 @@ Socket.IO gateways use Valkey-backed distribution for scoped live projections. T
 ## Evidence anchors
 
 - backend/src/app.module.ts — feature module composition.
-- backend/src/financial/financial-operations.service.ts — Convert quote and accept orchestration.
+- backend/src/financial/financial-operations.service.ts — Convert and manual financial command orchestration.
 - backend/src/d1/d1-financial-command.gateway.ts — financial mutation gateway including Binary settlement.
 - backend/src/d1/d1-prisma.service.ts — local SQLite adapter configuration.
 - backend/src/events/event-outbox.service.ts and event-outbox.scheduler.ts — outbox dispatch.

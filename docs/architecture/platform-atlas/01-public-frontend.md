@@ -32,7 +32,7 @@ There are also four Next.js route.ts handler files; they are server route handle
 
 ## Component census: the unit matters
 
-The frontend/app tree contains 66 TSX files and 129 named uppercase function/const declarations whose AST bodies contain JSX. The latter includes pages, loading/error boundaries and helper declarations. It is not 129 unique mounted React components, nor does it count framework/package internals. Use imports, route composition, and the declaration source locations to understand ownership; do not present this as a product feature count.
+The frontend/app tree contains 66 TSX files and 131 named uppercase function/const declarations whose AST bodies contain JSX. The latter includes pages, loading/error boundaries and helper declarations. It is not 131 unique mounted React components, nor does it count framework/package internals. Use imports, route composition, and the declaration source locations to understand ownership; do not present this as a product feature count.
 
 ## Composition and state
 
@@ -56,6 +56,8 @@ The realtime market hook starts from REST snapshot state and consumes Socket.IO 
 - A response timeout is ambiguous until the operation key/result is reconciled; do not blindly issue a new financial intent.
 - Route existence does not prove feature configuration, external provider availability, or user acceptance.
 
+Wallet sheets use configured manual Deposit/Withdrawal capabilities. Public preserves original keyed intent and reads durable results; it does not execute operator payment or credit. Wallet Activity distinguishes manual, simulated and unknown withdrawal provenance and displays amount, fee and debit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
+
 ## Evidence anchors
 
 - frontend/app/providers.tsx — provider composition.
@@ -68,7 +70,7 @@ The realtime market hook starts from REST snapshot state and consumes Socket.IO 
 
 ## Shared shell, chart and financial presentation ownership
 
-Current source owners (Revision 2 targets are pending in [DESIGN](../../../frontend/DESIGN.md), not new implemented nodes):
+Current source owners (approved R2 targets in [DESIGN](../../../frontend/DESIGN.md); scoped source closure recorded in current state, not rendered acceptance):
 
 | Responsibility | Source |
 |---|---|
@@ -77,9 +79,9 @@ Current source owners (Revision 2 targets are pending in [DESIGN](../../../front
 | Overlay, symbol fit and history restoration | frontend/app/components/ModalSurface.tsx; SymbolSelector.tsx; SafeBackButton.tsx |
 | Chart instance, resize and actual series | frontend/app/components/TradingChart.tsx; RealtimeTradingChart.tsx |
 | Spot/Margin and Options presentation | frontend/app/dashboard/spot/SpotPageClient.tsx; frontend/app/dashboard/binary/BinaryPageClient.tsx; binary/components/OptionsLiveStatusTradingCard.tsx |
-| Wallet balance, activity and original recovery | frontend/app/dashboard/wallet/page.tsx; wallet/components/WalletRecoveryCard.tsx |
+| Wallet balance, activity and original recovery | frontend/app/dashboard/wallet/page.tsx; wallet/components/WalletRecoveryCard.tsx; wallet/components/WithdrawModal.tsx; wallet/components/DepositModal.tsx |
 | Asset market detail | frontend/app/dashboard/asset/[symbol]/page.tsx |
 | Notification and toast owners | frontend/app/components/NotificationsPanel.tsx; frontend/app/providers.tsx |
 | Shared primitives and generated tokens | frontend/app/components/PagePrimitives.tsx; frontend/app/styles/nexi-tokens.generated.css |
 
-The current renderer retains 500 candles, uses ResizeObserver and chart.remove, enables attributionLogo, and calls fitContent; the pending independent canvas/profile/initial-range contract belongs only in DESIGN. The current viewport runtime uses visualViewport and scale guard; candidate safe-area/keyboard refinements are not implemented. A single existing client cache owner maintains principal isolation. Financial state remains backend-derived. Candidate Asset Intelligence changes hierarchy, not data ownership. A graph edge or compatibility screenshot is not live behavior or acceptance.
+The current renderer retains the bounded 500-candle window, measures the chart host with ResizeObserver, and removes the chart on cleanup. TradingChart applies initial spacing/right offset from valid post-layout time-scale width for a new context and preserves same-context inspection/recovery. RootClientRuntime uses visualViewport, scale guards, measured obstruction/clearance, a width-associated unobstructed baseline, compact-height classes and ordinary-flow dock fallback. These mechanisms are source-closed, not measured on every Android/iOS wallet host. Financial state remains Backend-derived; Asset Intelligence changes presentation, not data authority. See [current state](../../../NEXI_CURRENT_STATE.md).

@@ -31,6 +31,8 @@ The source defines ADMIN and SUPER_ADMIN roles; SUPER_ADMIN alone has deposit_wa
 
 Admin query data, filters and forms are operator UI state. A command becomes durable only after server acceptance and the backend’s transaction. High-impact results must be read back from the server projection.
 
+The existing Withdrawals workspace reads canonical requests, exposes permission-aware manual payment recording after approval, and supports explicit unpaid failure. The API provider uses the existing mutation/confirmation pattern. Server guards and original-reservation settlement establish the financial result. Deposit evidence review and Accept & credit remain distinct existing actions. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
+
 ## Evidence anchors
 
 - Admin/src/routes/__root.tsx — providers/auth/shell/outlet order.

@@ -26,6 +26,8 @@ Public and Admin are separate clients; NestJS owns policy and command processing
 | API → Socket.IO | Gateway authorization and scope | Realtime projection | Resubscribe and fetch snapshot after disconnect. |
 | Provider → market subsystem | Provider identity, observed time and freshness policy | Normalized quote/candle | Stale/missing input blocks dependent decision; never infer accounting outcome. |
 
+Manual Deposit and Withdrawal use the same authenticated API → SQLite transaction → durable event → projection boundaries. External operator payment/receipt review is a human action outside NEXI; no automated broadcaster or monitor is implied. Delivery and review state alone do not prove payment or credit.
+
 ## Deployment limits
 
 The diagram is a logical source architecture. It does not assert the exact process count, active Nginx route, deployed revision, external reachability, runtime health, or production topology. Those facts belong to current deployment evidence. Source registration of ServeStaticModule alone does not prove active origin routing.

@@ -24509,6 +24509,65 @@
         "tests/inventory.json": "251a3453f03580470c5c6bb08c0ad643f959096da5afd981a02ef81f4a69a4f4"
       },
       "proof": "TypeScript syntax, SQL placeholder/parameter cardinality, source readback and Git diff checks. Regression declaration updated; no application tests, deployment or financial effects."
+    },
+    "successor_handover_20261214": {
+      "status": "HANDOVER_ONLY_SOURCE_STATE_RECONCILED",
+      "authority": "Owner transfers remaining execution to a new Work session; current conversation returns to independent review. No new business rules.",
+      "pre_handover_head": "a84a5acb7efa640ea1d153ce44c5768dcda2b1ea",
+      "application_source": "ddc9d9ca46bae053a0ebf5296082666b7638c7c7",
+      "r2_source": "1f59f2c4c2bc31d543a45f568f6caaf0168843e4",
+      "generated_contract_commit": "9ef1592c988dc2670d5dac58327c927084c292ee",
+      "working_tree_at_entry": "clean main, 29 ahead of local origin/main; remote not refreshed",
+      "source_fingerprints_verified": 30,
+      "api": {
+        "paths": 254,
+        "operations": 280,
+        "unique_ids": 280,
+        "map_joins": 280,
+        "generated_data_url_export_joins": 280,
+        "artifact_sha256": {
+          "docs/contracts/openapi.json": "2ca25884f4603d01de0fe770555a8e533f87cfe048f62f55973aa58d3a071eea",
+          "shared/contracts/generated/types.gen.ts": "1edc007d6c5e88b37da9818280a30cb8acff1a7e6e85d69eecfe47830bfb598a",
+          "shared/contracts/generated/index.ts": "a64fc8f18c113c76b3013ed694d61766a67ae48dfdba6c283f5f0056dd2040f7"
+        },
+        "source_locators_refreshed": 328,
+        "source_locator_unresolved": [],
+        "other_caller_metadata": "Historical; no full caller re-audit.",
+        "map_commit": "c73fe3c1d48f5372fd184199775ef3d39215d8f5"
+      },
+      "atlas": {
+        "census": {
+          "publicTsxFiles": 66,
+          "publicPageEntrypoints": 15,
+          "publicRouteHandlers": 4,
+          "publicUppercaseJsxDeclarations": 131,
+          "adminRouteSourceFiles": 24,
+          "adminBusinessRouteFiles": 21,
+          "backendControllerFiles": 25,
+          "backendServiceFiles": 47,
+          "backendGatewayFiles": 7,
+          "prismaModelDeclarations": 98,
+          "prismaEnumDeclarations": 42,
+          "openapiPathItems": 254,
+          "openapiOperationObjects": 280,
+          "uniqueOperationIds": 280
+        },
+        "scope": "Existing narrative/anchors updated; diagram model sources unchanged; canonical manifest refreshed separately."
+      },
+      "dev_graph_observation": {
+        "built_at_commit": "a84a5acb7efa640ea1d153ce44c5768dcda2b1ea",
+        "version": "0.9.129",
+        "nodes": 8124,
+        "edges": 23018,
+        "sha256": "6c0afbacfb633daece6b6e6ecef88a68dc5133b4a17ae8bcdc6d73e65d42d97e",
+        "meaning": "Navigation only; LIVE untouched."
+      },
+      "remaining": "RQ-02 historical Mining MAIN/FINANCE evidence; RQ-03 Deposit destination/receipt/alert; RQ-05 scoped zero/unknown; bounded INV/provider/profile questions; Phase 3 integrated contracts and regression declarations T01-T03; later separate qualification/release/acceptance. Preserve R2, Options and manual Withdrawal, T04.",
+      "execution_boundary": "Documentation only. No new Work launched, no application tests/build/push/deploy/migration/signing/payment/ledger effects.",
+      "space_publication": {
+        "status": "PENDING_CONNECTOR_UNAVAILABLE",
+        "subject_delta": "R2 source closure, approved manual Withdrawal and reference-rule correction, current API/Atlas ownership/census and remaining Phase 2 frontier. Integrate into existing Current Orientation, Public Mobile Design, product/financial and Engineering Execution subject pages/change log."
+      }
     }
   },
   "temporary_evidence_reconciliation_20261213": {

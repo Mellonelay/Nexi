@@ -35,6 +35,8 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 - [ ] INV-01 historical Spot no-fill cancellation: evidence of executable NEXI orders before defect. INV-02 old Options receipt comparison if original evidence exists; no repeat Options repair. INV-03 physical wallet keyboard/modal reachability.
 - [ ] Provider tick metadata and original historical Asset profile lineage are external evidence questions; retain existing reference format and bounded source-backed descriptions, no invented provider or prose.
 
+**14 December handover:** remaining execution transfers to a new owner-authorized Work session; this conversation returns to independent review. Resume RQ-02 evidence, not completed R2 or Withdrawal. Use current state, this queue and the latest EEC. Historical receipts do not grant new action authority.
+
 ## Phase 3 — complete integrated source
 
 - [ ] Reconcile actual affected source owners/consumers/DTO/OpenAPI/client and generated artifacts only where needed. Align T01–T03 to approved manual Deposit contracts without executing tests. T04 is already resolved and focused-tested at the R2 source checkpoint; preserve it. Preserve financial policy; no regression-driven restoration of rejected behavior. Pin entire authorized source closure and residual proof gates. No app tests, build, push, deployment, migration, signing or economic operation from this queue alone.

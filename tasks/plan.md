@@ -8,7 +8,7 @@ Ten Deferred fixes, three conditional investigations, original Revision 2 fronte
 
 Original [R2](evidence/NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.rev2.zip), [Deferred Review](evidence/NEXI_Deferred_Fix_Review_2026-12-11.original.docx), [Stitch](evidence/nexi_full_connected_interactive_prototype_Final.original.html), [crosswalk](evidence/NEXI_COORDINATED_REPAIR_PREPARATION_20261211.json) and historical reconciliation entries remain intact.
 
-## R2 first — existing owners and remaining source conformity
+## R2 — preserved source closure and qualification boundary
 
 | Scope | Preserve / remaining responsibility |
 |---|---|
@@ -23,7 +23,7 @@ Original [R2](evidence/NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.r
 
 Apply original R2 §20 and DESIGN, including five compact depth rows and adaptive primary-scroll Wallet. Change TSX, CSS, TS, tokens and existing JS runtime only where a demonstrated source gap warrants it. Backend support requires an actual indispensable authoritative data gap. Missing rendered/external/physical proof alone is not a coding task. Original grouped IDs retain their stated meaning; do not invent individual requirements or interpret review coverage as qualification.
 
-The named S/Q findings are a starting frontier, not the full definition of R2 completion. Apply the original 195 requirements through the retained 64 source groups, reuse established findings and evaluate remaining source conformity with the full wallet-browser frontend methodology. Preserve protected Options and correct existing source; repair additional demonstrated gaps only. Resolve indispensable R2 data dependencies in place; defer unrelated functional corrections. Missing actual rendering/device proof is a later evidence gate, not permission to redesign.
+The named S/Q findings were the source-completion frontier, not independent backlog items. Preserve the retained 195 requirements, 64 source groups and recorded scoped R2 closure. Rendered/physical and consolidated qualification remain separate; do not restart the R2 audit or redesign because later proof is pending.
 
 ## Engineering method
 
@@ -33,7 +33,7 @@ Follow [Python workflow](../docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md), 
 
 0. Restore prepared EEC, confirm current scope/authority, source and writer, reuse valid prior evidence. No implementation dispatch from preparation alone.
 1. **R2 source phase closed:** final source-quality checkpoint `1f59f2c4c2bc31d543a45f568f6caaf0168843e4`; scoped checks only (87 focused regressions, Next typegen, TypeScript, Fallow and Impeccable; React Doctor advisory finding retained). Renderer/device and consolidated qualification remain separate; no build, deployment or acceptance.
-2. **Active:** Manual Withdrawal source closed at ddc9d9ca46bae053a0ebf5296082666b7638c7c7. Continue RQ-02, RQ-03, RQ-05 and the other queued evidence questions without speculative repairs. Preserve completed Options, manual Deposit and FINANCE-only Mining accounting.
+2. **Active successor scope:** Manual Withdrawal source closed at ddc9d9ca46bae053a0ebf5296082666b7638c7c7. Continue RQ-02, RQ-03, RQ-05 and the other queued evidence questions without speculative repairs. Preserve completed Options, manual Deposit and FINANCE-only Mining accounting.
 3. Integrate all affected source/contracts/generated consumers and align obsolete regression declarations. Complete entire authorized source before consolidated tests; no repeated broad audits or test/build loops.
 4. Separately authorized consolidated relevant regressions, types/contracts and quality checks against pinned revision; rerun only materially invalidated proof as needed. Historical passes are not current proof.
 5. Separately authorized integrated candidate build/sync and runtime/release operations, canonical roots and Backend → Admin → Public order, exact candidate/artifact/environment readback. Migration 0023 remains separately authorized.

@@ -44,7 +44,9 @@
       "claim": "Checked-in HTTP contract and operation-to-source map",
       "paths": [
         "docs/contracts/openapi.json",
-        "docs/contracts/NEXI_API_OPERATION_MAP.md"
+        "docs/contracts/NEXI_API_OPERATION_MAP.md",
+        "shared/contracts/generated/index.ts",
+        "shared/contracts/generated/types.gen.ts"
       ]
     },
     {
@@ -57,7 +59,7 @@
     },
     {
       "id": "public-presentation-owners",
-      "claim": "Existing Public source owners and pending design authority; hashes establish file identity, not implementation or acceptance of target behavior.",
+      "claim": "Existing Public source owners and approved R2 design authority; hashes establish identity, not rendered qualification.",
       "paths": [
         "frontend/app/components/RootClientRuntime.tsx",
         "frontend/app/dashboard/layout.tsx",
@@ -77,7 +79,31 @@
         "frontend/app/components/PagePrimitives.tsx",
         "frontend/app/styles/nexi-tokens.generated.css",
         "frontend/app/globals.css",
-        "frontend/DESIGN.md"
+        "frontend/DESIGN.md",
+        "frontend/app/components/TimeframeSelector.tsx",
+        "frontend/app/lib/chart-window.ts",
+        "frontend/app/lib/viewport-obstruction.ts"
+      ]
+    },
+    {
+      "id": "manual-financial-journeys",
+      "claim": "Manual Deposit review/credit and Withdrawal original reserve, completion/release and durable readback",
+      "paths": [
+        "frontend/app/dashboard/wallet/components/DepositModal.tsx",
+        "frontend/app/dashboard/wallet/components/WithdrawModal.tsx",
+        "frontend/app/dashboard/wallet/page.tsx",
+        "Admin/src/routes/deposits.tsx",
+        "Admin/src/routes/withdrawals.tsx",
+        "Admin/src/admin/data/nexi-api-provider.ts",
+        "Admin/src/admin/data/provider.ts",
+        "backend/src/financial/financial-operations.controller.ts",
+        "backend/src/financial/financial-operations.service.ts",
+        "backend/src/admin/admin.controller.ts",
+        "backend/src/admin/admin.service.ts",
+        "backend/src/admin/admin.dto.ts",
+        "backend/src/d1/d1-financial-command.gateway.ts",
+        "backend/src/workflows/workflow-commands.service.ts",
+        "backend/src/jobs/local-async-runtime.service.ts"
       ]
     }
   ]
