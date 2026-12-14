@@ -40,8 +40,9 @@
     }
   ],
   "historical_data_boundary": {
-    "database_reads": "No SQLite/database reads were performed during this follow-up.",
-    "database_writes": "None. No financial command, posting, balance, event or historical outcome was changed."
+    "database_reads": "Read-only bounded sample performed against /var/lib/nexi/sqlite/nexi-staging.sqlite using Python SQLite URI mode=ro and PRAGMA query_only=ON. SentinelX and RDC ran the same indexed query concurrently and returned matching results: 0 LedgerPosting rows in the sample matched referenceType=GATE2_WITHDRAWAL_APPROVAL and kind=SETTLEMENT; consequently no request/event correlations were present in that sample.",
+    "scope_limit": "The query used the referenceType/referenceId index with LIMIT 50. Zero sampled rows does not establish that the database contains no historical APPROVED requests or approval audit/events. No full-table scan or global historical census was performed; records without a matching indexed settlement were not enumerated.",
+    "database_writes": "None. No financial command, posting, balance, event, notification or historical outcome was changed."
   },
   "contract_generation": {
     "command": "backend npm run generate:contracts",
