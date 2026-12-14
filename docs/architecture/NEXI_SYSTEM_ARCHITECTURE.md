@@ -1,6 +1,6 @@
 # NEXI — maintained three-surface architecture
 
-**Reconciled 2026-12-04 — platform boundaries, authority and cross-surface behavior.** This document describes stable NEXI architecture and ownership rules. The [Platform Architecture Atlas](platform-atlas/README.md) carries source-linked Public, Backend, Admin, SQLite and integrated views. Owner-approved behavior is in the product operating model; revision-specific deployment and acceptance evidence remain in their canonical records. Verify source-linked claims against the source revision named in the atlas manifest.
+**Reconciled 2026-12-14 — platform boundaries, authority and cross-surface behavior.** This document describes stable NEXI architecture and ownership rules. The [Platform Architecture Atlas](platform-atlas/README.md) carries source-linked Public, Backend, Admin, SQLite and integrated views. Owner-approved behavior is in the product operating model; revision-specific deployment and acceptance evidence remain in their canonical records. Verify source-linked claims against the source revision named in the atlas manifest.
 
 ## Specification navigation
 

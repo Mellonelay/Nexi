@@ -99,7 +99,7 @@ Sources for literal enums and record identity: [Prisma schema](../../backend/pri
 
 ## Source reconciliation — current SQLite financial command ownership
 
-This section records additional read-only source findings at HEAD c7f64d8608af9c5a718826bccfa8aecac271a547. It does not establish runtime configuration or inspect customer rows.
+This section records historical read-only findings at HEAD c7f64d8608af9c5a718826bccfa8aecac271a547. It does not establish current runtime configuration. Historical MAIN/FINANCE and Convert descriptions below do not override current FINANCE-only Mining and Funding/Spot Convert contracts. RQ-02 is evidence investigation, not authority to mutate historical postings.
 
 - **CONFIRMED:** The five customer account scopes are MAIN, SPOT, MARGIN, BINARY and FINANCE. LedgerAccount uniqueness is by user, asset and scope; onboarding provisions USDT accounts for the five scopes. FINANCE exists as a scope, but this review did not establish a product writer or customer-facing semantic contract for FINANCE (**UNKNOWN**). Source: backend/prisma/schema.d1.prisma and backend/src/d1/d1-financial-command.gateway.ts.
 - **CONFIRMED:** LedgerAccount stores available/locked materialized totals; LedgerPosting stores string amount/delta and is unique by account plus idempotency key. LedgerIdempotency and LedgerAuditEvent are separate records. The source has no accounting Journal model/table in the inspected Prisma schema/migrations. “Journal” in higher-level requirements is therefore **CONFLICT / UNKNOWN** as a physical accounting entity; do not present it as a distinct current table. LocalDurableJob dispatch journal is not an accounting journal.
