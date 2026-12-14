@@ -24430,6 +24430,72 @@
         "T04": "Closed by explicit mobile/desktop profiles and native inclusive range test at R2 app checkpoint; focused 87/87 receipt includes file."
       },
       "limits": "No application edits, tests, build, release, financial mutation or fresh acceptance in this transition. Original 195/64 mappings and historical records unchanged. API checker attempt failed INVALID_ARGUMENT; direct source and tracked OpenAPI used; no tool-based API certification."
+    },
+    "withdrawal_source_completion_20261214": {
+      "status": "SOURCE_CLOSED_QUALIFICATION_PENDING",
+      "source_commit": "9ef1592c988dc2670d5dac58327c927084c292ee",
+      "base": "f704f46ab1d50696838f01178d62e75e3b60ced3",
+      "source_manifest": {
+        "Admin/src/admin/components/ConsequentialActionDialog.tsx": "ce9609110fbc70baf83694cc4a1629ec45bdf7e38ccf6d92313991d645220c43",
+        "Admin/src/admin/data/nexi-api-provider.ts": "5ea24ebb9894d1f0c1fce86300fb04af8af7d083557deb9d47b22467a0b202be",
+        "Admin/src/admin/data/provider.ts": "81754aa1435cc83e7172f0ace6ac0bddce08e213f781a8400d4b7d8679891222",
+        "Admin/src/admin/types/index.ts": "dac669e11bf7fa8b25dd1380b492e0d38a39c4cb9c328a74f43c0d99fcbfa3aa",
+        "Admin/src/routes/withdrawals.tsx": "bc57da2042d5c104e0f60ead8d462be035d2610a64686e9f1f0149fd568977bb",
+        "backend/src/admin/admin.controller.ts": "324d7a295e0842587a0806e054b9dcdff2769b36f56b97012dfecf3bb6f9d8cd",
+        "backend/src/admin/admin.dto.ts": "65f0c7ac13d9cfcacd3b3902d6b8fe8a96e641771450a7d7c6de60ba732731c8",
+        "backend/src/admin/admin.service.ts": "75c8e446d1f80d4af9456b8c7557f3231678aec1188ccf280f8d4b73640f6adf",
+        "backend/src/d1/d1-financial-command.gateway.ts": "750ea477f4e02db67221bc61e4c6ad8f350480cbb68f32e63c6815e2704c08a8",
+        "backend/src/financial/financial-operations.controller.ts": "9df07643e20aa56c47639f3ababbd6ccc0c2d04b258768b55fbda5b5f0510c60",
+        "backend/src/financial/financial-operations.service.ts": "01b0c7c9056379e7a7643a53becc40c3eecea08bf8043a96ea3a54923f9a79dd",
+        "backend/src/jobs/local-async-runtime.service.ts": "05e80b54f90315375973cf3a5e837defaa53cf3452f8af9bca7e8b75b44579ac",
+        "backend/src/workflows/workflow-commands.service.ts": "9037a6d2be9c261a3271c5853b5450529a209ebc135226de09d724840fcdc02a",
+        "docs/contracts/openapi.json": "2ca25884f4603d01de0fe770555a8e533f87cfe048f62f55973aa58d3a071eea",
+        "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": "a971ed8ab959825e28babedd0dae581df8639925da4953b00df7e223bf712450",
+        "frontend/app/dashboard/wallet/page.tsx": "5e8ebc130a05ccd53acf9237724a783547d6d92b0f9351858dceadc3aef081cb",
+        "shared/contracts/generated/index.ts": "a64fc8f18c113c76b3013ed694d61766a67ae48dfdba6c283f5f0056dd2040f7",
+        "shared/contracts/generated/types.gen.ts": "1edc007d6c5e88b37da9818280a30cb8acff1a7e6e85d69eecfe47830bfb598a",
+        "tests/admin/operator-capability-regressions.test.mjs": "018feb9cc4eb5e844e1750c13daae2448730bdcb69105d6e79b9a5de62896d0b",
+        "tests/backend/admin/admin-withdrawal-contract.spec.ts": "1415a281affadcd06eaad423420be7f826f09c8b43524cbf824331e05c7b39f0",
+        "tests/backend/d1/d1-financial-command.gateway.spec.ts": "1812f24b8eedf416ef69488039f9728bc122ab3a1075ef8d584a53bc39ea5a75",
+        "tests/backend/d1/financial-posting-bindings.spec.ts": "40f534401890cd71c779b944a01878f30c0077ecef61fee37c7c106d556606f3",
+        "tests/backend/gate2/financial-operations.service.spec.ts": "c73e0f62d6423fbaa2c6dcb459cf2383b6e6332c9c0fafe31d81e6879287ad4d",
+        "tests/backend/jobs/local-async-runtime.spec.ts": "28a1683195b3ddece837dfb4ef73f5b48f36a4dc7165d821a4af8679202c13a2",
+        "tests/contracts/backend/withdrawal-provider-openapi-contract.test.mjs": "0856f1c43ceab2dba9d7e0fd56d600ec9c8f9e17e3ccbf52d722cfc450e1e94e",
+        "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts": "d78462b0efd6e629ae3f89020c45d7582142223fdf26856976342676b0d19ba6",
+        "tests/integration/backend/integration/public-financial.http.spec.ts": "47b8c5be85842faa685f03adbfe6ab54ffb108b934b2db633a281ae90257d2ca",
+        "tests/inventory.json": "cbcc5cfa530b0426a3a7524c21c032324c0574ece3f17a1e8f58522f3c02e9c0",
+        "tests/public/code-to-code-closure-source.test.mjs": "057dc6aedfb0017eb5f50977b6915a3dcc4e211d8bc28f2ca60e353e1ece01e7",
+        "tests/public/withdrawal-provider-readiness-contract.test.mjs": "6277f127298709b4bcc90481dc5b334089bf1df83fc0690bba615b2dbf314103"
+      },
+      "scope": "FIX-09/RQ-04 manual withdrawal only; preserve R2, Options, Deposit and FINANCE-only Mining",
+      "contract": {
+        "endpoint": "POST /admin/withdrawals/{id}/complete",
+        "permission": "withdrawals.approve",
+        "processingMode": "MANUAL",
+        "payment_evidence": "Authenticated operator attestation of actual external payment facts; no chain provider verification",
+        "duplicate_reference_policy": "One reference per withdrawal; no batched payment support; duplicate or changed command conflicts",
+        "failure": "Explicit operator confirmation no external payment sent; approved unpaid only",
+        "legacy": "Deterministic receipt path restricted to isolated test records; historical unknown and simulated provenance preserved"
+      },
+      "proof": {
+        "source_parse": "zero diagnostics on edited source and regression declarations",
+        "changed_file_semantics": {
+          "backend": 8,
+          "admin": 5,
+          "public": 2,
+          "diagnostics": 0,
+          "admin_context": "Initial narrow compiler roots omitted generated route augmentation; corrected root set passed."
+        },
+        "generated_api": "isolated preview generator completed; request/response schema readback and shared types aligned",
+        "git_diff_check": "passed",
+        "regression_declarations": 11,
+        "app_tests": "NOT_EXECUTED",
+        "runtime": "NOT_EXECUTED",
+        "build": "NOT_EXECUTED",
+        "financial_operations": "NONE"
+      },
+      "next": "RQ-02 and remaining queued evidence-based responsibilities, then integrated closure",
+      "space_publication": "pending if Space connector not exposed"
     }
   },
   "temporary_evidence_reconciliation_20261213": {
