@@ -29,6 +29,7 @@ import AssetIcon from '../../../components/AssetIcon';
 import SafeBackButton from '../../../components/SafeBackButton';
 import { marketDisplayStatus } from '../../../lib/market-data';
 import LocalDateTime from '../../../components/LocalDateTime';
+import { hapticFeedback } from '../../../lib/haptics';
 
 const placeholder = '—';
 const formatNumber = (value: number | null, precision = 2) => {
@@ -80,7 +81,7 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
         </div>
         <label className="flex min-h-11 items-center gap-2 text-xs text-[#C3BBD0]">
           Account
-          <select aria-label="Asset holdings account scope" value={scope} onChange={(event) => setScope(event.target.value as 'MAIN' | 'SPOT')} className="nexi-input min-h-11 px-2 text-sm">
+          <select aria-label="Asset holdings account scope" value={scope} onChange={(event) => { const next = event.target.value as 'MAIN' | 'SPOT'; if (next === scope) return; if (event.nativeEvent.isTrusted) hapticFeedback('selection'); setScope(next); }} className="nexi-input min-h-11 px-2 text-base leading-[1.375] md:text-sm md:leading-5">
             <option value="MAIN">Funding</option>
             <option value="SPOT">Spot</option>
           </select>
@@ -343,6 +344,7 @@ function AssetDetailView({
     event.preventDefault();
     const nextIndex = key === 'Home' ? 0 : key === 'End' ? detailTabs.length - 1
       : (index + (key === 'ArrowRight' ? 1 : -1) + detailTabs.length) % detailTabs.length;
+    if (detailTabs[nextIndex] !== detailTab && event.nativeEvent.isTrusted) hapticFeedback('selection');
     setDetailSelection({ symbol: item.symbol, tab: detailTabs[nextIndex] });
     event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
   };
@@ -355,7 +357,7 @@ function AssetDetailView({
           <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" className="!min-h-[44px] !min-w-[44px] border-violet-300/20 bg-[#100A18] hover:border-violet-300/45" />
           <div className="min-w-0 flex-1">
             <p className="break-words text-xs font-semibold uppercase tracking-[0.16em] text-[#8C8299]">Asset Detail</p>
-            <h1 className="break-words text-xl font-semibold leading-[1.25] tracking-tight sm:text-2xl">{instrument.pair}</h1>
+            <h1 className="break-words text-[length:var(--nexi-page-heading-size)] font-semibold leading-[1.25] tracking-tight">{instrument.pair}</h1>
           </div>
           <button
             type="button"
@@ -373,7 +375,7 @@ function AssetDetailView({
         <section className="mb-4 rounded-xl border border-violet-300/15 bg-[#100A18] p-3 sm:p-4 md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-300/20 bg-[#21152F]"><AssetIcon item={{ assetId: definition?.id ?? instrument.symbol, symbol: instrument.symbol, displaySymbol: definition?.displaySymbol ?? instrument.symbol, name: instrument.name }} size="sm" /></div>
+              <AssetIcon item={{ assetId: definition?.id ?? instrument.symbol, symbol: instrument.symbol, displaySymbol: definition?.displaySymbol ?? instrument.symbol, name: instrument.name }} size="md" />
               <div>
                 <p className="break-words text-base font-semibold leading-snug sm:text-lg">{instrument.name}</p>
                 <p className="text-sm text-[#8C8299]">{instrument.category}</p>

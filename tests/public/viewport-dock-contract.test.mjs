@@ -77,3 +77,15 @@ test('overlay clearance reserves only dock intersection in the visible coordinat
   assert.equal(visibleDockClearance(100, 600, 20, null), 20);
   assert.equal(visibleDockClearance(100, 600, 20, {top: 80, bottom: 148, height: 68}), 600);
 });
+
+test('R2 compact viewport and fallback share measured height and one safe-area reservation', () => {
+  const runtime = source('frontend/app/components/RootClientRuntime.tsx');
+  const css = source('frontend/app/globals.css');
+  assert.match(runtime, /setCompactHeight\(visibleHeight\)/);
+  assert.match(runtime, /obstruction \? safeBottom : \(lastDockHeight \|\| safeBottom\)/);
+  assert.match(runtime, /usableMain = Math.min\(visibleHeight, window.innerHeight\) - topInset - bottomReservation/);
+  assert.match(runtime, /usableMain < 160/);
+  assert.match(runtime, /usableMain < 240/);
+  assert.match(css, /nexi-keyboard-obstructed:not\(\.nexi-flow-fallback\) \.nexi-mobile-dock-wrap/);
+  for (const limit of [500,650,700]) assert.ok(css.includes('nexi-visible-le-' + limit));
+});

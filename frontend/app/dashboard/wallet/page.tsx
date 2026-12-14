@@ -474,19 +474,19 @@ function WalletActivityHistory({
             <h2 className="mb-3 text-base font-semibold">Activity filters</h2>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <label className="min-w-0 text-xs text-[#C3BBD0]">Record reference
-            <input aria-label="Filter wallet activity by record reference" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm font-mono" value={referenceFilter} onChange={(event) => onReferenceFilter(event.target.value)} maxLength={160} placeholder="All records" />
+            <input aria-label="Filter wallet activity by record reference" className="nexi-input mt-1 min-h-11 w-full px-3 text-base leading-[1.375] md:text-sm md:leading-5 font-mono" value={referenceFilter} onChange={(event) => onReferenceFilter(event.target.value)} maxLength={160} placeholder="All records" />
           </label>
           <label className="min-w-0 text-xs text-[#C3BBD0]">Operation
-            <select aria-label="Filter wallet activity by operation" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={typeFilter} onChange={(event) => onTypeFilter(event.target.value)}>
+            <select aria-label="Filter wallet activity by operation" className="nexi-input mt-1 min-h-11 w-full px-3 text-base leading-[1.375] md:text-sm md:leading-5" value={typeFilter} onChange={(event) => onTypeFilter(event.target.value)}>
               <option value="">All operations</option>
               {activityTypeFilters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
           <label className="min-w-0 text-xs text-[#C3BBD0]">Asset
-            <input aria-label="Filter wallet activity by asset" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={assetFilter} onChange={(event) => onAssetFilter(event.target.value)} maxLength={24} placeholder="All assets" />
+            <input aria-label="Filter wallet activity by asset" className="nexi-input mt-1 min-h-11 w-full px-3 text-base leading-[1.375] md:text-sm md:leading-5" value={assetFilter} onChange={(event) => onAssetFilter(event.target.value)} maxLength={24} placeholder="All assets" />
           </label>
           <label className="min-w-0 text-xs text-[#C3BBD0]">Status
-            <select aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-base sm:text-sm" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value)}>
+            <select aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-base leading-[1.375] md:text-sm md:leading-5" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value)}>
               <option value="">All statuses</option>
               {([['PENDING','Pending'],['PENDING_REVIEW','Awaiting review'],['ACCEPTED','Accepted'],['COMPLETED','Completed'],['CONFIRMED','Confirmed'],['FAILED','Failed'],['REJECTED','Rejected'],['CANCELLED','Cancelled'],['CANCELED','Canceled'],['PROCESSING','Processing'],['IN_PROGRESS','In progress'],['SUBMITTED','Submitted'],['QUEUED','Queued'],['SETTLED','Settled']] as const).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
               {statusFilter && activityStatus(statusFilter) === 'STATUS_UPDATE' && <option value={statusFilter}>Current status filter</option>}
@@ -858,7 +858,7 @@ function WalletAssets({ tab, category, onCategoryChange, state, denied, onRetry,
         </div>
         <label className="block min-w-0 text-xs text-[#C3BBD0]">
           Search assets
-          <input type="search" value={search} onChange={(event) => onSearchChange(event.target.value)} placeholder="Name or symbol" className="nexi-input mt-1 min-h-[44px] w-full px-3 text-base sm:text-sm" />
+          <input type="search" value={search} onChange={(event) => onSearchChange(event.target.value)} placeholder="Name or symbol" className="nexi-input mt-1 min-h-[44px] w-full px-3 text-base leading-[1.375] md:text-sm md:leading-5" />
         </label>
         <button type="button" aria-pressed={hideZero} onClick={() => onHideZeroChange(!hideZero)} className={'min-h-11 self-start rounded-lg border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ' + (hideZero ? 'border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_12px_rgba(109,65,255,.18)]' : 'border-[#2B2037] bg-[#171022] text-[#C3BBD0]')}>
           {hideZero ? 'Show 0' : 'Hide 0'}
@@ -1055,7 +1055,7 @@ export default function WalletPage() {
 
   return <PageShell>
     <header className="mx-auto mb-3 flex max-w-7xl items-center justify-between gap-3">
-      <div className="min-w-0"><h1 className="break-words text-xl font-semibold tracking-tight gradient-text sm:text-2xl">Wallet</h1></div>
+      <div className="min-w-0"><h1 className="break-words text-[length:var(--nexi-page-heading-size)] leading-[1.25] font-semibold tracking-tight gradient-text">Wallet</h1></div>
       <div className="flex shrink-0 items-center gap-2">{optionsReturn && <Link href={optionsReturn} className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#CFC4FF]">Return to Options</Link>}<SecondaryButton onClick={() => void loadWallet()}><RefreshCw size={15} className="sm:mr-2" /><span className="sr-only sm:not-sr-only">Refresh</span></SecondaryButton></div>
     </header>
     <WalletDashboardLayout>

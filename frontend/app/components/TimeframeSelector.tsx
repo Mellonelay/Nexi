@@ -25,8 +25,8 @@ export default function TimeframeSelector({ interval, onChange }: TimeframeSelec
     <div ref={rail} role="group" aria-label="Chart timeframe" className="nexi-scroll-rail flex min-w-0 items-center gap-1 overflow-x-auto text-xs font-semibold">
       {timeframes.map((tf) => (
         <button key={tf} type="button" aria-pressed={interval === tf} data-haptic="selection" onClick={() => { if (interval !== tf) onChange(tf); }}
-          className={`nexi-interactive min-h-11 min-w-11 shrink-0 rounded-lg px-2 transition-colors ${interval === tf ? 'bg-[#2A1742] text-[#F8F6FF]' : 'text-[#8C8299] hover:bg-white/5 hover:text-white'}`}>
-          {tf}
+          className="nexi-timeframe-control nexi-interactive group flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#B996FF]">
+          <span className={`nexi-timeframe-surface flex min-h-8 w-full items-center justify-center rounded-lg px-2 transition-colors ${interval === tf ? 'bg-[#2A1742] text-[#F8F6FF]' : 'text-[#8C8299] group-hover:bg-white/5 group-hover:text-white'}`}>{tf}</span>
         </button>
       ))}
     </div>

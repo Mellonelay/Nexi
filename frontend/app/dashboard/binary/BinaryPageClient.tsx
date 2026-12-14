@@ -1125,7 +1125,7 @@ export default function BinaryPage() {
       </header>
 
           <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-            <h1 id="binary-heading" className="min-w-0 break-words text-[length:min(var(--nexi-page-heading-size),1.5rem)] font-semibold leading-[1.3]">Options</h1>
+            <h1 id="binary-heading" className="min-w-0 break-words text-[length:min(var(--nexi-page-heading-size),1.5rem)] font-semibold leading-[1.25]">Options</h1>
             {state !== 'DRAFT' && <span className={`shrink-0 rounded-full border px-3 py-1 font-mono text-xs ${stateTone}`}>{expiredOpenPosition ? 'Settling' : binaryStateLabel(state)}</span>}
           </div>
       <div className="nexi-trading-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4">

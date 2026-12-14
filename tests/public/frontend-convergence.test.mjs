@@ -459,3 +459,17 @@ test('unsupported Spot TP/SL does not expose an unusable configurator', () => {
   assert.ok(spot.includes('Take-profit and stop-loss are unavailable for Spot orders.'));
   assert.ok(spot.includes('currentPrice !== null && spotOrderReady({'));
 });
+
+test('R2 chart fit is scheduled after native layout and does not follow resize density', () => {
+  const chart = read('components/TradingChart.tsx');
+  const fit = chart.slice(chart.indexOf('const scheduleInitialFit ='), chart.indexOf('const resize ='));
+  assert.match(fit, /requestAnimationFrame/);
+  assert.match(fit, /fittedKeyRef\.current !== key/);
+  assert.match(fit, /initialChartLogicalRange\(bars.length, scale.width\(\), profile\)/);
+  assert.match(fit, /subscribeSizeChange\(scheduleInitialFit\)/);
+  assert.match(chart, /unsubscribeSizeChange\(scheduleInitialFit\)/);
+  assert.match(chart, /scheduleInitialFitRef\.current\?\.\(\)/);
+  assert.doesNotMatch(chart, /setDensityProfile|\[densitySpacing\]/);
+  assert.match(chart, /hidden min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap py-1 md:flex/);
+  assert.match(chart, /aria-pressed=\{active\} onClick=\{\(event\) => \{ if \(event.nativeEvent.isTrusted\) hapticFeedback\("selection"\)/);
+});

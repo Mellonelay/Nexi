@@ -27,6 +27,11 @@ function useVisibleViewportHeight() {
       if (root.style.getPropertyValue(name) !== next) root.style.setProperty(name, next);
     };
 
+    const compactHeightClasses = [500, 650, 700] as const;
+    const setCompactHeight = (height: number) => {
+      for (const limit of compactHeightClasses) root.classList.toggle('nexi-visible-le-' + limit, height <= limit);
+    };
+
     const readViewport = () => {
       readFrame = 0;
       const visibleHeight = viewport?.height ?? window.innerHeight;
@@ -38,12 +43,14 @@ function useVisibleViewportHeight() {
         visibleHeight <= 0 || visibleWidth <= 0) return;
 
       if (scale > 1.01 || scale < 0.99) {
+        setCompactHeight(window.innerHeight);
         root.classList.remove('nexi-keyboard-obstructed', 'nexi-flow-fallback', 'nexi-short-main');
         for (const name of ['--nexi-visible-viewport-height', '--nexi-visible-viewport-width',
           '--nexi-visible-viewport-top', '--nexi-visible-viewport-left', '--nexi-measured-overlay-clearance']) root.style.removeProperty(name);
         return;
       }
 
+      setCompactHeight(visibleHeight);
       const focused = isTextEntry(document.activeElement);
       if (window.innerWidth !== lastWidth) {
         lastWidth = window.innerWidth;
@@ -59,8 +66,14 @@ function useVisibleViewportHeight() {
         dockHeight: lastDockHeight,
       });
       root.classList.toggle('nexi-keyboard-obstructed', obstruction);
-      const topInset = parseFloat(getComputedStyle(root).getPropertyValue('--nexi-safe-top')) || 0;
-      const usableMain = Math.min(visibleHeight, window.innerHeight) - topInset - (obstruction ? 0 : lastDockHeight);
+      const style = getComputedStyle(root);
+      const topInset = parseFloat(style.getPropertyValue('--nexi-safe-top')) || 0;
+      const safeBottom = parseFloat(style.getPropertyValue('--nexi-safe-bottom')) || 0;
+      // The visible dock already includes its safe area. When hidden, the
+      // shell owns that inset instead. Keep the scrolled header in normal flow.
+      const bottomReservation = window.innerWidth >= 1024 ? 0 :
+        obstruction ? safeBottom : (lastDockHeight || safeBottom);
+      const usableMain = Math.min(visibleHeight, window.innerHeight) - topInset - bottomReservation;
       const task = document.activeElement;
       const taskHeight = focused && task instanceof HTMLElement ? task.getBoundingClientRect().height : 0;
       const nextFlow = usableMain < 160 || taskHeight > usableMain;
@@ -79,10 +92,9 @@ function useVisibleViewportHeight() {
       setDimension('--nexi-visible-viewport-width', visibleWidth);
       setDimension('--nexi-visible-viewport-top', offsetTop);
       setDimension('--nexi-visible-viewport-left', offsetLeft);
-      const safeBottom = parseFloat(getComputedStyle(root).getPropertyValue('--nexi-safe-bottom')) || 0;
       setDimension('--nexi-measured-overlay-clearance', visibleDockClearance(
         offsetTop, visibleHeight, safeBottom,
-        obstruction || nextFlow || window.innerWidth >= 1024 ? null : dock?.getBoundingClientRect(),
+        (obstruction && !nextFlow) || window.innerWidth >= 1024 ? null : dock?.getBoundingClientRect(),
       ));
     };
 
@@ -102,6 +114,7 @@ function useVisibleViewportHeight() {
     viewport?.addEventListener('resize', scheduleRead);
     viewport?.addEventListener('scroll', scheduleRead);
     window.addEventListener('resize', scheduleRead);
+    window.addEventListener('scroll', scheduleRead, { passive: true });
     window.addEventListener('nexi:dock-measured', scheduleRead);
     document.addEventListener('focusin', scheduleRead);
     document.addEventListener('focusout', onFocusOut);
@@ -109,11 +122,13 @@ function useVisibleViewportHeight() {
       viewport?.removeEventListener('resize', scheduleRead);
       viewport?.removeEventListener('scroll', scheduleRead);
       window.removeEventListener('resize', scheduleRead);
+      window.removeEventListener('scroll', scheduleRead);
       window.removeEventListener('nexi:dock-measured', scheduleRead);
       document.removeEventListener('focusin', scheduleRead);
       document.removeEventListener('focusout', onFocusOut);
       if (readFrame) cancelAnimationFrame(readFrame);
       if (focusFrame) cancelAnimationFrame(focusFrame);
+      for (const limit of compactHeightClasses) root.classList.remove('nexi-visible-le-' + limit);
       root.classList.remove('nexi-keyboard-obstructed', 'nexi-flow-fallback', 'nexi-short-main');
       for (const name of ['--nexi-visible-viewport-height', '--nexi-visible-viewport-width',
         '--nexi-visible-viewport-top', '--nexi-visible-viewport-left', '--nexi-measured-overlay-clearance']) root.style.removeProperty(name);

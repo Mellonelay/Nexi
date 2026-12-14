@@ -31,6 +31,7 @@ import { marketChartDisplayStatus, type Candle, type MarketDataStatus, type Refe
 
 import { classifyChartWindow, chartInspectionWindow, initialChartLogicalRange } from "../lib/chart-window";
 import { findAsset } from "../lib/asset-registry";
+import { hapticFeedback } from "../lib/haptics";
 import type { CandleRevision } from "../lib/market-stream";
 
 export type ChartPositionContext = Readonly<{
@@ -109,6 +110,7 @@ function ChartMetricsRail({
   activeIndicators: Set<IndicatorKey>;
   overlays: { ma20: number | undefined; ema20: number | undefined; ema50: number | undefined };
 }) {
+  const hasCompactIndicatorValues = (["RSI", "MA", "EMA", "MACD"] as const).some((indicator) => activeIndicators.has(indicator));
   return (
     <div className="nexi-chart-values min-w-0 shrink-0 border-b border-violet-300/10 bg-[#080720] px-3 py-2 text-xs tabular-nums">
       <dl className="nexi-chart-ohlc gap-x-3 gap-y-1" aria-label="Candle open, high, low and close">
@@ -118,7 +120,7 @@ function ChartMetricsRail({
             <dd className="min-w-0 break-words font-medium text-[#F8F6FF]">{formatMetric(value, pricePrecision)}</dd>
           </div>)}
       </dl>
-      {activeIndicators.size > 0 && <div role="region" aria-label="Active indicator values" tabIndex={0} className="nexi-chart-rail mt-1 flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap py-1">
+      {activeIndicators.size > 0 && <div role="region" aria-label="Active indicator values" tabIndex={0} className={hasCompactIndicatorValues ? "nexi-chart-rail mt-1 flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap py-1" : "nexi-chart-rail mt-1 hidden min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap py-1 md:flex"}>
       {activeIndicators.has("RSI") && <span className="ml-auto text-[#8C8299]">RSI 14 <b className="font-medium text-[#48C0CC]">{rsi === null ? "—" : rsi.toFixed(1)}</b></span>}
       {activeIndicators.has("MA") && <span className="shrink-0 text-[#F4D35E]">MA(20) <b className="font-medium">{formatMetric(overlays.ma20)}</b></span>}
       {activeIndicators.has("EMA") && <><span className="shrink-0 text-[#A995FF]">EMA(20) <b className="font-medium">{formatMetric(overlays.ema20)}</b></span><span className="shrink-0 text-[#48C0CC]">EMA(50) <b className="font-medium">{formatMetric(overlays.ema50)}</b></span></>}
@@ -137,7 +139,7 @@ function ChartIndicatorRail({ activeIndicators, onToggle }: { activeIndicators: 
       <div role="group" aria-label="Chart indicators" className="flex min-w-0 flex-wrap gap-1 px-2 pb-2">
       {INDICATORS.map((indicator) => {
         const active = activeIndicators.has(indicator);
-        return <button key={indicator} type="button" aria-pressed={active} data-haptic="selection" onClick={() => onToggle(indicator)} className="nexi-interactive flex min-h-11 min-w-11 shrink-0 items-center justify-center px-1 text-xs font-semibold focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B996FF] focus-visible:outline-offset-[-2px]"><span className={`flex min-h-8 w-full max-w-12 items-center justify-center rounded-md border px-0.5 md:min-h-11 md:max-w-none md:px-0.5 ${active ? "border-violet-300/30 bg-[#2A1742] text-white" : "border-transparent text-[#8C8299] hover:text-white"}`}>{indicator}</span></button>;
+        return <button key={indicator} type="button" aria-pressed={active} onClick={(event) => { if (event.nativeEvent.isTrusted) hapticFeedback("selection"); onToggle(indicator); }} className="nexi-interactive flex min-h-11 min-w-11 shrink-0 items-center justify-center px-1 text-xs font-semibold focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B996FF] focus-visible:outline-offset-[-2px]"><span className={`flex min-h-8 w-full max-w-12 items-center justify-center rounded-md border px-0.5 md:min-h-11 md:max-w-none md:px-0.5 ${active ? "border-violet-300/30 bg-[#2A1742] text-white" : "border-transparent text-[#8C8299] hover:text-white"}`}>{indicator}</span></button>;
       })}
       </div>
     </details>
@@ -173,10 +175,6 @@ export default function TradingChart({
   onExpandedChange,
 }: TradingChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
-  const [densityProfile, setDensityProfile] = useState<'mobile' | 'desktop'>(() =>
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches ? 'mobile' : 'desktop',
-  );
-  const densitySpacing = densityProfile === 'mobile' ? 6 : 8;
   const [inspection, setInspection] = useState<{ key: string; time: number } | null>(null);
   const [localExpanded, setLocalExpanded] = useState(false);
   const expanded = controlledExpanded ?? localExpanded;
@@ -198,6 +196,7 @@ export default function TradingChart({
   const bollUpperSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const bollLowerSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const fittedKeyRef = useRef("");
+  const scheduleInitialFitRef = useRef<(() => void) | null>(null);
   const renderedKeyRef = useRef("");
   const renderedCandlesRef = useRef<Candle[]>([]);
   const responsiveHeight = "min-h-0";
@@ -246,18 +245,6 @@ export default function TradingChart({
   };
 
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 639px)');
-    const update = () => setDensityProfile(media.matches ? 'mobile' : 'desktop');
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-
-  useEffect(() => {
-    chartRef.current?.timeScale().applyOptions({ barSpacing: densitySpacing });
-  }, [densitySpacing]);
-
-  useEffect(() => {
     const container = chartContainerRef.current;
     if (!container) return;
     const chart = createChart(container, {
@@ -285,7 +272,7 @@ export default function TradingChart({
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 2,
-        barSpacing: densitySpacing,
+        barSpacing: window.matchMedia("(max-width: 639px)").matches ? 6 : 8,
       },
       crosshair: {
         vertLine: { color: "#48C0CC", labelBackgroundColor: "#1A0C24" },
@@ -357,24 +344,37 @@ export default function TradingChart({
         current?.key === renderedKeyRef.current && current.time === time ? current :
           { key: renderedKeyRef.current, time });
     });
+    // The native data/layout pass must precede measurement of the plot (not host) width.
+    // One pending fit per chart key; resizing a fitted chart never reapplies default density.
+    const scale = chart.timeScale();
+    let fitFrame = 0;
+    const scheduleInitialFit = () => {
+      const key = renderedKeyRef.current;
+      if (fitFrame || !key || fittedKeyRef.current === key || !renderedCandlesRef.current.length) return;
+      fitFrame = window.requestAnimationFrame(() => {
+        fitFrame = 0;
+        const key = renderedKeyRef.current;
+        const bars = renderedCandlesRef.current;
+        if (chartRef.current !== chart || !key || !bars.length ||
+            container.clientWidth <= 0 || container.clientHeight <= 0) return;
+        if (fittedKeyRef.current !== key) {
+          const profile = window.matchMedia("(max-width: 639px)").matches ? "mobile" : "desktop";
+          const range = initialChartLogicalRange(bars.length, scale.width(), profile);
+          if (!range) return;
+          scale.applyOptions({ barSpacing: range.spacing, rightOffset: 2 });
+          scale.setVisibleLogicalRange({ from: range.from, to: range.to });
+          fittedKeyRef.current = key;
+        }
+      });
+    };
+    scheduleInitialFitRef.current = scheduleInitialFit;
+    scale.subscribeSizeChange(scheduleInitialFit);
     const resize = () => {
       if (container.clientWidth <= 0 || container.clientHeight <= 0) return;
       chart.resize(container.clientWidth, container.clientHeight);
       const axisFontSize = container.clientWidth < 640 ? 11 : 12;
       if (chart.options().layout.fontSize !== axisFontSize) chart.applyOptions({ layout: { fontSize: axisFontSize } });
-      // Native pane proportions survive resizing; do not reset user-selected heights here.
-      const key = renderedKeyRef.current;
-      const bars = renderedCandlesRef.current;
-      if (key && bars.length && fittedKeyRef.current !== key) {
-        const scale = chart.timeScale();
-        const width = scale.width();
-        if (width <= 0) return;
-        const range = initialChartLogicalRange(bars.length, width, densityProfile);
-        if (!range) return;
-        scale.applyOptions({ barSpacing: range.spacing, rightOffset: 2 });
-        scale.setVisibleLogicalRange({ from: range.from, to: range.to });
-        fittedKeyRef.current = key;
-      }
+      scheduleInitialFit();
     };
     const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
     resizeObserver?.observe(container);
@@ -387,10 +387,14 @@ export default function TradingChart({
       chart.applyOptions({ layout: { fontFamily } });
       if (container.clientWidth > 0 && container.clientHeight > 0)
         chart.resize(container.clientWidth, container.clientHeight, true);
+      scheduleInitialFit();
     });
 
     return () => {
-      resizeObserver?.disconnect();
+      if (resizeObserver) resizeObserver.disconnect();
+      scale.unsubscribeSizeChange(scheduleInitialFit);
+      if (fitFrame) window.cancelAnimationFrame(fitFrame);
+      scheduleInitialFitRef.current = null;
       if (!resizeObserver) window.removeEventListener("resize", resize);
       chart.remove();
       fittedKeyRef.current = "";
@@ -599,8 +603,8 @@ export default function TradingChart({
       // At the live right edge preserve the existing scroll offset instead
       // of snapping a chart the user has deliberately panned into history.
       const timeScale = chartRef.current?.timeScale();
-      const currentRange = sameKey && previousLatest ? timeScale?.getVisibleRange() : null;
-      const currentOffset = sameKey && previousLatest ? timeScale?.scrollPosition() : null;
+      const currentRange = sameKey && previousLatest && fittedKeyRef.current === key ? timeScale?.getVisibleRange() : null;
+      const currentOffset = sameKey && previousLatest && fittedKeyRef.current === key ? timeScale?.scrollPosition() : null;
       if (!nextLatest && currentRange && previousLatest && currentOffset != null) {
         viewBeforeOutage.current = { key, range: currentRange, offset: currentOffset,
           following: Number(currentRange.to) >= previousLatest.time };
@@ -622,7 +626,7 @@ export default function TradingChart({
       ema50SeriesRef.current?.setData(ema50Data);
       bollUpperSeriesRef.current?.setData(bollUpperData);
       bollLowerSeriesRef.current?.setData(bollLowerData);
-      if (atLiveEdge && rightOffset !== null && rightOffset !== undefined) {
+      if (nextLatest && atLiveEdge && rightOffset !== null && rightOffset !== undefined) {
         timeScale?.scrollToPosition(rightOffset, false);
         fittedKeyRef.current = key;
       } else if (visibleRange && chartCandles.length) {
@@ -631,28 +635,20 @@ export default function TradingChart({
         if (from < to) {
           timeScale?.setVisibleRange({ from: from as UTCTimestamp, to: to as UTCTimestamp });
           fittedKeyRef.current = key;
-        } else fittedKeyRef.current = "";
+        } else if (fittedKeyRef.current === key) {
+          // The previously inspected window has been fully evicted. Use the
+          // available latest window without resetting the user's bar spacing.
+          timeScale?.scrollToRealTime();
+        }
       }
-      if (!chartCandles.length) fittedKeyRef.current = "";
-      else viewBeforeOutage.current = null;
+      if (chartCandles.length) viewBeforeOutage.current = null;
     }
 
     if (topologyChanged) sizeChartPanes(chart);
-    if (chartCandles.length > 0 && fittedKeyRef.current !== key) {
-      const timeScale = chartRef.current?.timeScale();
-      const width = timeScale?.width() ?? 0;
-      if (timeScale && width > 0 && (chartContainerRef.current?.clientWidth ?? 0) > 0 && (chartContainerRef.current?.clientHeight ?? 0) > 0) {
-        const range = initialChartLogicalRange(chartCandles.length, width, densityProfile);
-        if (range) {
-          timeScale.applyOptions({ barSpacing: range.spacing, rightOffset: 2 });
-          timeScale.setVisibleLogicalRange({ from: range.from, to: range.to });
-          fittedKeyRef.current = key;
-        }
-      }
-    }
     renderedKeyRef.current = key;
     renderedCandlesRef.current = chartCandles;
-  }, [chartCandles, interval, symbol, type, activeIndicators, rsiPoints, macdPoints, densityProfile]);
+    scheduleInitialFitRef.current?.();
+  }, [chartCandles, interval, symbol, type, activeIndicators, rsiPoints, macdPoints]);
 
   // Native price line is only an accepted entry on the matching instrument.
   // It neither adds a synthetic candle nor implies a settlement outcome.
