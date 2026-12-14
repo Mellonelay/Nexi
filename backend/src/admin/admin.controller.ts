@@ -1142,6 +1142,43 @@ export class AdminController {
   }
 
   @Post("withdrawals/:id/approve")
+  @ApiResponse({
+    status: 201,
+    description:
+      "Approved withdrawal and persisted Admin audit receipt. A successful response requires exactly one matching internal approval Ledger posting; it does not confirm an external payment.",
+    schema: {
+      type: "object",
+      required: ["withdrawal", "replayed", "auditId"],
+      properties: {
+        withdrawal: {
+          type: "object",
+          description: "Persisted withdrawal in the APPROVED state.",
+          additionalProperties: true,
+        },
+        replayed: {
+          type: "boolean",
+          description:
+            "True when the original idempotent decision receipt is returned without a second debit.",
+        },
+        auditId: {
+          type: "string",
+          nullable: true,
+          description: "Persisted AdminAuditLog receipt identifier, when available.",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: "The reason or idempotency key is invalid or conflicts with the original decision.",
+  })
+  @ApiResponse({ status: 403, description: "The Admin principal lacks withdrawals.approve." })
+  @ApiResponse({ status: 404, description: "Withdrawal request not found." })
+  @ApiResponse({
+    status: 409,
+    description:
+      "The request is not actionable, the original approval audit is ambiguous, or no unique matching internal approval posting exists.",
+  })
   @RequireAdminPermission("withdrawals.approve")
   approveAdminWithdrawal(
     @Param("id", ParseUUIDPipe) id: string,
@@ -1158,6 +1195,43 @@ export class AdminController {
   }
 
   @Post("withdrawals/:id/reject")
+  @ApiResponse({
+    status: 201,
+    description:
+      "Rejected withdrawal and persisted Admin audit receipt. A successful rejection releases the original internal reservation; it does not report or require an external payment.",
+    schema: {
+      type: "object",
+      required: ["withdrawal", "replayed", "auditId"],
+      properties: {
+        withdrawal: {
+          type: "object",
+          description: "Persisted withdrawal in the REJECTED state.",
+          additionalProperties: true,
+        },
+        replayed: {
+          type: "boolean",
+          description:
+            "True when the original idempotent rejection receipt is returned without another release.",
+        },
+        auditId: {
+          type: "string",
+          nullable: true,
+          description: "Persisted AdminAuditLog receipt identifier, when available.",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: "The reason or idempotency key is invalid or conflicts with the original decision.",
+  })
+  @ApiResponse({ status: 403, description: "The Admin principal lacks withdrawals.approve." })
+  @ApiResponse({ status: 404, description: "Withdrawal request not found." })
+  @ApiResponse({
+    status: 409,
+    description:
+      "The request is not actionable, its original release posting or audit receipt is missing, or the release is ambiguous.",
+  })
   @RequireAdminPermission("withdrawals.approve")
   rejectAdminWithdrawal(
     @Param("id", ParseUUIDPipe) id: string,

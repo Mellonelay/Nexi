@@ -9728,14 +9728,47 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Approved withdrawal and persisted Admin audit receipt. A successful response requires exactly one matching internal approval Ledger posting; it does not confirm an external payment.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "withdrawal",
+                    "replayed",
+                    "auditId"
+                  ],
+                  "properties": {
+                    "withdrawal": {
+                      "type": "object",
+                      "description": "Persisted withdrawal in the APPROVED state.",
+                      "additionalProperties": true
+                    },
+                    "replayed": {
+                      "type": "boolean",
+                      "description": "True when the original idempotent decision receipt is returned without a second debit."
+                    },
+                    "auditId": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Persisted AdminAuditLog receipt identifier, when available."
+                    }
+                  }
                 }
               }
             }
+          },
+          "400": {
+            "description": "The reason or idempotency key is invalid or conflicts with the original decision."
+          },
+          "403": {
+            "description": "The Admin principal lacks withdrawals.approve."
+          },
+          "404": {
+            "description": "Withdrawal request not found."
+          },
+          "409": {
+            "description": "The request is not actionable, the original approval audit is ambiguous, or no unique matching internal approval posting exists."
           }
         },
         "security": [
@@ -9773,14 +9806,47 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Rejected withdrawal and persisted Admin audit receipt. A successful rejection releases the original internal reservation; it does not report or require an external payment.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "withdrawal",
+                    "replayed",
+                    "auditId"
+                  ],
+                  "properties": {
+                    "withdrawal": {
+                      "type": "object",
+                      "description": "Persisted withdrawal in the REJECTED state.",
+                      "additionalProperties": true
+                    },
+                    "replayed": {
+                      "type": "boolean",
+                      "description": "True when the original idempotent rejection receipt is returned without another release."
+                    },
+                    "auditId": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Persisted AdminAuditLog receipt identifier, when available."
+                    }
+                  }
                 }
               }
             }
+          },
+          "400": {
+            "description": "The reason or idempotency key is invalid or conflicts with the original decision."
+          },
+          "403": {
+            "description": "The Admin principal lacks withdrawals.approve."
+          },
+          "404": {
+            "description": "Withdrawal request not found."
+          },
+          "409": {
+            "description": "The request is not actionable, its original release posting or audit receipt is missing, or the release is ambiguous."
           }
         },
         "security": [
@@ -12987,14 +13053,47 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Approved withdrawal and audit receipt. A replay reports the original decision without a second internal debit; approval does not confirm an external blockchain payment.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "withdrawal",
+                    "replayed",
+                    "auditId"
+                  ],
+                  "properties": {
+                    "withdrawal": {
+                      "type": "object",
+                      "description": "Persisted withdrawal in the APPROVED state.",
+                      "additionalProperties": true
+                    },
+                    "replayed": {
+                      "type": "boolean",
+                      "description": "True when the original idempotent decision receipt is returned without repeating its accounting effect."
+                    },
+                    "auditId": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Persisted AdminAuditLog receipt identifier, when available."
+                    }
+                  }
                 }
               }
             }
+          },
+          "400": {
+            "description": "The review reason is invalid or conflicts with the original decision."
+          },
+          "403": {
+            "description": "The Admin principal lacks the required role."
+          },
+          "404": {
+            "description": "Withdrawal request not found."
+          },
+          "409": {
+            "description": "The request is not actionable or its internal approval posting cannot be established."
           }
         },
         "security": [
@@ -13023,14 +13122,47 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Rejected withdrawal and audit receipt. A replay reports the original decision without repeating the reservation release; rejection does not report or require an external payment.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "withdrawal",
+                    "replayed",
+                    "auditId"
+                  ],
+                  "properties": {
+                    "withdrawal": {
+                      "type": "object",
+                      "description": "Persisted withdrawal in the REJECTED state.",
+                      "additionalProperties": true
+                    },
+                    "replayed": {
+                      "type": "boolean",
+                      "description": "True when the original idempotent decision receipt is returned without repeating its accounting effect."
+                    },
+                    "auditId": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Persisted AdminAuditLog receipt identifier, when available."
+                    }
+                  }
                 }
               }
             }
+          },
+          "400": {
+            "description": "The rejection reason is invalid or conflicts with the original decision."
+          },
+          "403": {
+            "description": "The Admin principal lacks the required role."
+          },
+          "404": {
+            "description": "Withdrawal request not found."
+          },
+          "409": {
+            "description": "The request is not actionable or its original reservation release cannot be established."
           }
         },
         "security": [

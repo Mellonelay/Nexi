@@ -452,11 +452,16 @@ describe("SqliteFinancialCommandGateway", () => {
     expect(bridge.batch).not.toHaveBeenCalled();
   });
 
-  it("records the single approval posting and projects approved activity/audit/outbox", () => {
+  it("records the single approval posting and guards historical replay with persisted state and posting evidence", () => {
     const source = readFileSync(new URL("../../../backend/src/sqlite/sqlite-financial-command.gateway.ts", import.meta.url), "utf8");
-    expect(source).toContain("async approveWithdrawal(");
-    expect(source).toContain("GATE2_WITHDRAWAL_APPROVAL");
-    expect(source).toContain("WITHDRAWAL_APPROVED");
+    const approval = source.slice(source.indexOf("async approveWithdrawal("), source.indexOf("async settleBinaryPosition("));
+    const release = source.slice(source.indexOf("private async releaseWithdrawal("), source.indexOf("private async originalWithdrawalReservation("));
+    expect(approval).toContain("GATE2_WITHDRAWAL_APPROVAL");
+    expect(approval).toContain("WITHDRAWAL_APPROVED");
+    expect(approval).toContain('withdrawal.state !== "APPROVED"');
+    expect(approval).toContain("approvalPostings.results.length !== 1");
+    expect(approval).toContain("Withdrawal approval audit has no matching internal Ledger posting; debit is not established");
+    expect(release).toContain('AND "state" IN (\'PENDING_REVIEW\',\'ADDITIONAL_REVIEW\')');
     expect(source).not.toContain("async completeWithdrawalAtomic(");
     expect(source).not.toContain("async settleWithdrawalAtomic(");
   });

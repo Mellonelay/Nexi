@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, Query, Req, UseGuards } from "@nestjs/common";
-import { ApiBadRequestResponse, ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiExtraModels, ApiNotFoundResponse, ApiOkResponse, ApiQuery, ApiTags, getSchemaPath } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiBearerAuth, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiExtraModels, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiQuery, ApiTags, getSchemaPath } from "@nestjs/swagger";
 import { Role } from "../prisma/sqlite-client";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import { AuthService } from "../auth/auth.service";
@@ -20,6 +20,27 @@ import {
   Gate2WithdrawalDto,
   Gate2WithdrawalReviewDto,
 } from "./financial-operations.dto";
+
+const withdrawalDecisionResponseSchema = (state: "APPROVED" | "REJECTED") => ({
+  type: "object",
+  required: ["withdrawal", "replayed", "auditId"],
+  properties: {
+    withdrawal: {
+      type: "object",
+      description: `Persisted withdrawal in the ${state} state.`,
+      additionalProperties: true,
+    },
+    replayed: {
+      type: "boolean",
+      description: "True when the original idempotent decision receipt is returned without repeating its accounting effect.",
+    },
+    auditId: {
+      type: "string",
+      nullable: true,
+      description: "Persisted AdminAuditLog receipt identifier, when available.",
+    },
+  },
+});
 
 const conversionQuoteResponseSchema = {
   type: "object",
@@ -452,6 +473,14 @@ export class FinancialOperationsController {
 
   @ApiBearerAuth()
   @Post("admin/withdrawals/approve")
+  @ApiCreatedResponse({
+    description: "Approved withdrawal and audit receipt. A replay reports the original decision without a second internal debit; approval does not confirm an external blockchain payment.",
+    schema: withdrawalDecisionResponseSchema("APPROVED"),
+  })
+  @ApiBadRequestResponse({ description: "The review reason is invalid or conflicts with the original decision." })
+  @ApiForbiddenResponse({ description: "The Admin principal lacks the required role." })
+  @ApiNotFoundResponse({ description: "Withdrawal request not found." })
+  @ApiConflictResponse({ description: "The request is not actionable or its internal approval posting cannot be established." })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
@@ -468,6 +497,14 @@ export class FinancialOperationsController {
 
   @ApiBearerAuth()
   @Post("admin/withdrawals/reject")
+  @ApiCreatedResponse({
+    description: "Rejected withdrawal and audit receipt. A replay reports the original decision without repeating the reservation release; rejection does not report or require an external payment.",
+    schema: withdrawalDecisionResponseSchema("REJECTED"),
+  })
+  @ApiBadRequestResponse({ description: "The rejection reason is invalid or conflicts with the original decision." })
+  @ApiForbiddenResponse({ description: "The Admin principal lacks the required role." })
+  @ApiNotFoundResponse({ description: "Withdrawal request not found." })
+  @ApiConflictResponse({ description: "The request is not actionable or its original reservation release cannot be established." })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)

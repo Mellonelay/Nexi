@@ -5228,9 +5228,44 @@ export type AdminControllerApproveAdminWithdrawalData = {
     url: '/admin/withdrawals/{id}/approve';
 };
 
+export type AdminControllerApproveAdminWithdrawalErrors = {
+    /**
+     * The reason or idempotency key is invalid or conflicts with the original decision.
+     */
+    400: unknown;
+    /**
+     * The Admin principal lacks withdrawals.approve.
+     */
+    403: unknown;
+    /**
+     * Withdrawal request not found.
+     */
+    404: unknown;
+    /**
+     * The request is not actionable, the original approval audit is ambiguous, or no unique matching internal approval posting exists.
+     */
+    409: unknown;
+};
+
 export type AdminControllerApproveAdminWithdrawalResponses = {
+    /**
+     * Approved withdrawal and persisted Admin audit receipt. A successful response requires exactly one matching internal approval Ledger posting; it does not confirm an external payment.
+     */
     201: {
-        [key: string]: unknown;
+        /**
+         * Persisted withdrawal in the APPROVED state.
+         */
+        withdrawal: {
+            [key: string]: unknown;
+        };
+        /**
+         * True when the original idempotent decision receipt is returned without a second debit.
+         */
+        replayed: boolean;
+        /**
+         * Persisted AdminAuditLog receipt identifier, when available.
+         */
+        auditId: string | null;
     };
 };
 
@@ -5245,9 +5280,44 @@ export type AdminControllerRejectAdminWithdrawalData = {
     url: '/admin/withdrawals/{id}/reject';
 };
 
+export type AdminControllerRejectAdminWithdrawalErrors = {
+    /**
+     * The reason or idempotency key is invalid or conflicts with the original decision.
+     */
+    400: unknown;
+    /**
+     * The Admin principal lacks withdrawals.approve.
+     */
+    403: unknown;
+    /**
+     * Withdrawal request not found.
+     */
+    404: unknown;
+    /**
+     * The request is not actionable, its original release posting or audit receipt is missing, or the release is ambiguous.
+     */
+    409: unknown;
+};
+
 export type AdminControllerRejectAdminWithdrawalResponses = {
+    /**
+     * Rejected withdrawal and persisted Admin audit receipt. A successful rejection releases the original internal reservation; it does not report or require an external payment.
+     */
     201: {
-        [key: string]: unknown;
+        /**
+         * Persisted withdrawal in the REJECTED state.
+         */
+        withdrawal: {
+            [key: string]: unknown;
+        };
+        /**
+         * True when the original idempotent rejection receipt is returned without another release.
+         */
+        replayed: boolean;
+        /**
+         * Persisted AdminAuditLog receipt identifier, when available.
+         */
+        auditId: string | null;
     };
 };
 
@@ -6427,9 +6497,44 @@ export type FinancialOperationsControllerApproveData = {
     url: '/financial/admin/withdrawals/approve';
 };
 
+export type FinancialOperationsControllerApproveErrors = {
+    /**
+     * The review reason is invalid or conflicts with the original decision.
+     */
+    400: unknown;
+    /**
+     * The Admin principal lacks the required role.
+     */
+    403: unknown;
+    /**
+     * Withdrawal request not found.
+     */
+    404: unknown;
+    /**
+     * The request is not actionable or its internal approval posting cannot be established.
+     */
+    409: unknown;
+};
+
 export type FinancialOperationsControllerApproveResponses = {
+    /**
+     * Approved withdrawal and audit receipt. A replay reports the original decision without a second internal debit; approval does not confirm an external blockchain payment.
+     */
     201: {
-        [key: string]: unknown;
+        /**
+         * Persisted withdrawal in the APPROVED state.
+         */
+        withdrawal: {
+            [key: string]: unknown;
+        };
+        /**
+         * True when the original idempotent decision receipt is returned without repeating its accounting effect.
+         */
+        replayed: boolean;
+        /**
+         * Persisted AdminAuditLog receipt identifier, when available.
+         */
+        auditId: string | null;
     };
 };
 
@@ -6442,9 +6547,44 @@ export type FinancialOperationsControllerRejectData = {
     url: '/financial/admin/withdrawals/reject';
 };
 
+export type FinancialOperationsControllerRejectErrors = {
+    /**
+     * The rejection reason is invalid or conflicts with the original decision.
+     */
+    400: unknown;
+    /**
+     * The Admin principal lacks the required role.
+     */
+    403: unknown;
+    /**
+     * Withdrawal request not found.
+     */
+    404: unknown;
+    /**
+     * The request is not actionable or its original reservation release cannot be established.
+     */
+    409: unknown;
+};
+
 export type FinancialOperationsControllerRejectResponses = {
+    /**
+     * Rejected withdrawal and audit receipt. A replay reports the original decision without repeating the reservation release; rejection does not report or require an external payment.
+     */
     201: {
-        [key: string]: unknown;
+        /**
+         * Persisted withdrawal in the REJECTED state.
+         */
+        withdrawal: {
+            [key: string]: unknown;
+        };
+        /**
+         * True when the original idempotent decision receipt is returned without repeating its accounting effect.
+         */
+        replayed: boolean;
+        /**
+         * Persisted AdminAuditLog receipt identifier, when available.
+         */
+        auditId: string | null;
     };
 };
 

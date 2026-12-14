@@ -4401,7 +4401,11 @@ export class SqliteFinancialCommandGateway {
        FROM "Gate2Withdrawal" w ORDER BY w."createdAt" DESC LIMIT 500`,
       [],
     );
-    return result.results;
+    return result.results.map((row) => ({
+      ...row,
+      approvalPostingExists:
+        row.approvalPostingExists === true || row.approvalPostingExists === 1,
+    }));
   }
 
   async getAdminIdentity(
@@ -8863,7 +8867,7 @@ export class SqliteFinancialCommandGateway {
         requestId,
       ),
       {
-        sql: `UPDATE "Gate2Withdrawal" SET "state"=? ,"reviewReason"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "state" IN ('PENDING_REVIEW','APPROVED') AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId"=?)`,
+        sql: `UPDATE "Gate2Withdrawal" SET "state"=? ,"reviewReason"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "state" IN ('PENDING_REVIEW','ADDITIONAL_REVIEW') AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId"=?)`,
         params: [terminalState, reason, requestId, key, postingId],
       },
       {
@@ -8984,7 +8988,24 @@ export class SqliteFinancialCommandGateway {
         throw new BadRequestException("Withdrawal approval idempotency key was already used");
       const withdrawal = await this.getWithdrawalById(requestId);
       if (!withdrawal) throw new NotFoundException("Withdrawal not found");
-      // Historical approval receipts are read-only here. A replay never creates a posting.
+      if (withdrawal.state !== "APPROVED") {
+        throw new ConflictException("Withdrawal approval audit does not match the persisted decision state");
+      }
+      const approvalPostings = await this.bridge.select<{ id: string }>(
+        `SELECT "id" FROM "LedgerPosting"
+         WHERE "referenceId"=? AND "referenceType"='GATE2_WITHDRAWAL_APPROVAL'
+           AND "kind"='SETTLEMENT' LIMIT 2`,
+        [requestId],
+      );
+      if (approvalPostings.results.length !== 1) {
+        throw new ConflictException(
+          approvalPostings.results.length === 0
+            ? "Withdrawal approval audit has no matching internal Ledger posting; debit is not established"
+            : "Withdrawal approval has multiple matching internal Ledger postings",
+        );
+      }
+      // A historical audit is replayable only when its single internal debit is persisted.
+      // This read-only check never creates or repairs financial history.
       return { ...withdrawal, auditId: prior.results[0].id, replayed: true };
     }
     const withdrawal = await this.getWithdrawalById(requestId);
