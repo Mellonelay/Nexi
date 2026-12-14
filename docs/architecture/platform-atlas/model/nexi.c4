@@ -43,8 +43,8 @@ model {
     sqlite = container "SQLite system of record" {
       technology "SQLite · Prisma · better-sqlite3"
       summary "Durable financial/product state plus outbox, inbox and recovery records"
-      link ../../../../backend/src/d1/d1-prisma.service.ts
-      link ../../../../backend/prisma/schema.d1.prisma
+      link ../../../../backend/src/sqlite/sqlite-prisma.service.ts
+      link ../../../../backend/prisma/schema.sqlite.prisma
       link ../../../../backend/src/jobs/local-durable-job.schema.sql
     }
 

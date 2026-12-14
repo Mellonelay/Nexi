@@ -8,7 +8,7 @@ import { RedisService } from '../redis/redis.service';
 import { AuthenticatedUser, JwtPayload } from '../auth/auth.types';
 import { JwtStrategy } from '../auth/jwt.strategy';
 import { AuthSecurityEventsService } from '../auth/auth-security-events.service';
-import { Role } from '../prisma/d1-client';
+import { Role } from '../prisma/sqlite-client';
 import { AdminPermissionGuard } from '../admin/admin-permission.guard';
 import { isCorsOriginAllowed } from '../runtime/runtime.config';
 

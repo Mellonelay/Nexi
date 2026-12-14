@@ -4,9 +4,9 @@ import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {ConfigService} from '@nestjs/config';
-import {LocalSqliteBridgeService} from "../../../backend/src/d1/local-sqlite-bridge.service";
-import {D1FinancialCommandGateway} from "../../../backend/src/d1/d1-financial-command.gateway";
-import {D1WorkerBridgeService} from "../../../backend/src/d1/d1-worker-bridge.service";
+import {LocalSqliteBridgeService} from "../../../backend/src/sqlite/local-sqlite-bridge.service";
+import {SqliteFinancialCommandGateway} from "../../../backend/src/sqlite/sqlite-financial-command.gateway";
+import {SqliteBridgeService} from "../../../backend/src/sqlite/sqlite-bridge.service";
 import {LocalWorkflowStore} from "../../../backend/src/jobs/local-workflow.store";
 import {LocalWorkflowCoordinator} from "../../../backend/src/jobs/local-workflow.coordinator";
 import { WorkflowCommandsService } from "../../../backend/src/workflows/workflow-commands.service";
@@ -42,7 +42,7 @@ describe('Mining workflow crash replay across calendar days',()=>{
   );
   db.close();
   bridge=new LocalSqliteBridgeService(new ConfigService({NEXI_LOCAL_SQLITE_PATH:filename}));
-  const d1=new D1FinancialCommandGateway(bridge as unknown as D1WorkerBridgeService);
+  const d1=new SqliteFinancialCommandGateway(bridge as unknown as SqliteBridgeService);
   d1.getMiningSubscription=async()=>({id:'synthetic-sub',status:'ACTIVE',endDate:'2026-11-01T00:00:00Z',lastRewardPaid:rewards.at(-1)??null});
   // An isolated fixture models the exact posted reward references used by native readback.
   const mining:any={accrue:async()=>{const day=new Date().toISOString().slice(0,10);if(!rewards.includes(day)){await bridge.batch(receipt('synthetic-sub',day));rewards.push(day);}return {replayed:false};}};
@@ -84,7 +84,7 @@ describe('Mining workflow crash replay across calendar days',()=>{
   bridge.onModuleDestroy();const recovery=new Database(filename);recovery.exec('DROP TRIGGER synthetic_checkpoint_crash');recovery.close();
   bridge=new LocalSqliteBridgeService(new ConfigService({NEXI_LOCAL_SQLITE_PATH:filename}));
   // Reconstruct command service as well: no old SQLite connection survives recovery.
-  const d1=new D1FinancialCommandGateway(bridge as unknown as D1WorkerBridgeService);
+  const d1=new SqliteFinancialCommandGateway(bridge as unknown as SqliteBridgeService);
   d1.getMiningSubscription=async()=>({id:'synthetic-sub',status:'ACTIVE',endDate:'2026-11-01T00:00:00Z',lastRewardPaid:'2026-10-16'});
   let duplicateEffects=0;
   const recoveredService=new WorkflowCommandsService({} as any,{accrue:async()=>{duplicateEffects++;return {};}} as any,{} as any,d1);

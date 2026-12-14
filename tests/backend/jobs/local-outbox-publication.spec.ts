@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { ConfigService } from '@nestjs/config';
-import { D1WorkerBridgeService } from "../../../backend/src/d1/d1-worker-bridge.service";
-import { LocalSqliteBridgeService } from "../../../backend/src/d1/local-sqlite-bridge.service";
+import { SqliteBridgeService } from "../../../backend/src/sqlite/sqlite-bridge.service";
+import { LocalSqliteBridgeService } from "../../../backend/src/sqlite/local-sqlite-bridge.service";
 import { EventOutboxService } from "../../../backend/src/events/event-outbox.service";
 import { EventOutboxScheduler } from "../../../backend/src/events/event-outbox.scheduler";
 
@@ -45,7 +45,7 @@ describe('local Outbox publication through the durable SQLite journal', () => {
   });
   it('publishes committed Outbox to SQLite without contacting Cloudflare and keeps stable replay',async()=>{
     const fetchSpy=jest.spyOn(global,'fetch').mockRejectedValue(new Error('should never call Cloudflare'));
-    const service=new EventOutboxService(gateway,bridge as unknown as D1WorkerBridgeService);
+    const service=new EventOutboxService(gateway,bridge as unknown as SqliteBridgeService);
     const first=await service.publishPending(1);
     expect(first).toEqual({claimed:1,published:1,retried:0,deadLettered:0});
     await service.publishPending(1);

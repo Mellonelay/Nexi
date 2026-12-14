@@ -14,7 +14,7 @@ describe("Binary accepted-terms readback", () => {
     expiresAt: "2026-12-09T12:01:00.000Z",
   };
 
-  function makeD1(rows: any[] = [position]) {
+  function makeSqlite(rows: any[] = [position]) {
     const acceptedVersion = {
       pair: "ETH/USDT",
       durationSeconds: 60,
@@ -44,7 +44,7 @@ describe("Binary accepted-terms readback", () => {
     return { d1, acceptedVersion };
   }
 
-  function makeService(d1: ReturnType<typeof makeD1>["d1"]) {
+  function makeService(d1: ReturnType<typeof makeSqlite>["d1"]) {
     return new BinaryService(
       {} as never,
       {} as never,
@@ -54,7 +54,7 @@ describe("Binary accepted-terms readback", () => {
   }
 
   it("uses the accepted version after the current policy advances", async () => {
-    const { d1, acceptedVersion } = makeD1();
+    const { d1, acceptedVersion } = makeSqlite();
     const [readback] = await makeService(d1).getCurrentPositions("owner-1");
 
     expect(d1.getBinaryConfigurationsByVersions).toHaveBeenCalledWith([
@@ -73,7 +73,7 @@ describe("Binary accepted-terms readback", () => {
   });
 
   it("preserves the position with unavailable terms when exact history is missing", async () => {
-    const { d1 } = makeD1();
+    const { d1 } = makeSqlite();
     d1.getBinaryConfigurationsByVersions.mockResolvedValue([]);
     const positions = await makeService(d1).getCurrentPositions("owner-1");
 
@@ -87,7 +87,7 @@ describe("Binary accepted-terms readback", () => {
   it("batches repeated accepted versions once for Current and History", async () => {
     const repeated = { ...position, id: "position-2" };
     for (const [state, method] of [["ACTIVE", "getCurrentPositions"], ["WIN", "getHistory"]] as const) {
-      const { d1 } = makeD1([position, repeated].map((row) => ({ ...row, state })));
+      const { d1 } = makeSqlite([position, repeated].map((row) => ({ ...row, state })));
       const result = await (makeService(d1) as any)[method]("owner-1");
       expect(result).toHaveLength(2);
       expect(d1.getBinaryConfigurationsByVersions).toHaveBeenCalledTimes(1);

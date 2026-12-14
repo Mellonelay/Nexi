@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import Database from 'better-sqlite3';
-import { LocalSqliteBridgeService } from "../../../../backend/src/d1/local-sqlite-bridge.service";
+import { LocalSqliteBridgeService } from "../../../../backend/src/sqlite/local-sqlite-bridge.service";
 import { LocalDurableJobStore } from "../../../../backend/src/jobs/local-durable-job.store";
 import { LocalAsyncRuntimeService } from "../../../../backend/src/jobs/local-async-runtime.service";
-import type { D1WorkerBridgeService } from "../../../../backend/src/d1/d1-worker-bridge.service";
+import type { SqliteBridgeService } from "../../../../backend/src/sqlite/sqlite-bridge.service";
 import type { EventOutboxService } from "../../../../backend/src/events/event-outbox.service";
 import type { WorkflowCommandsService } from "../../../../backend/src/workflows/workflow-commands.service";
 
@@ -31,7 +31,7 @@ describe('local VPS async Nest runtime transport acceptance', () => {
       NEXI_VALKEY_SOCKET:socket,
       NEXI_LOCAL_ASYNC_PREFIX:'nexi-accept-'+randomUUID().replaceAll('-',''),
     });
-    const runtime=new LocalAsyncRuntimeService(config,bridge as unknown as D1WorkerBridgeService,outbox,{} as WorkflowCommandsService);
+    const runtime=new LocalAsyncRuntimeService(config,bridge as unknown as SqliteBridgeService,outbox,{} as WorkflowCommandsService);
     try {
       const journal=new LocalDurableJobStore(bridge);
       const accepted=await journal.record('notifications',randomUUID(),{
@@ -87,7 +87,7 @@ describe('local VPS async Nest runtime transport acceptance', () => {
       const first = await store.record('notifications', 'first-restart-job', {
         type: 'TEST_SYNTHETIC', version: 1, idempotencyKey: 'first', correlationId: 'restart', payload: {},
       }, Date.now());
-      runtime = new LocalAsyncRuntimeService(config, bridge as unknown as D1WorkerBridgeService, outbox, {} as WorkflowCommandsService);
+      runtime = new LocalAsyncRuntimeService(config, bridge as unknown as SqliteBridgeService, outbox, {} as WorkflowCommandsService);
       await runtime.onModuleInit();
       await awaitCompleted(first.id);
       await runtime.onModuleDestroy();
@@ -96,7 +96,7 @@ describe('local VPS async Nest runtime transport acceptance', () => {
       const second = await store.record('notifications', 'second-restart-job', {
         type: 'TEST_SYNTHETIC', version: 1, idempotencyKey: 'second', correlationId: 'restart', payload: {},
       }, Date.now());
-      runtime = new LocalAsyncRuntimeService(config, bridge as unknown as D1WorkerBridgeService, outbox, {} as WorkflowCommandsService);
+      runtime = new LocalAsyncRuntimeService(config, bridge as unknown as SqliteBridgeService, outbox, {} as WorkflowCommandsService);
       await runtime.onModuleInit();
       await awaitCompleted(second.id);
       expect(seen).toEqual(['first', 'second']);
@@ -134,7 +134,7 @@ describe('local VPS async Nest runtime transport acceptance', () => {
       }, past);
       const claimed = await store.claim(entry.id, 'orphaned-worker-token', past, 1000);
       expect(claimed?.leaseUntil).toBeLessThan(Date.now());
-      runtime = new LocalAsyncRuntimeService(config, bridge as unknown as D1WorkerBridgeService, outbox, {} as WorkflowCommandsService);
+      runtime = new LocalAsyncRuntimeService(config, bridge as unknown as SqliteBridgeService, outbox, {} as WorkflowCommandsService);
       await runtime.onModuleInit();
       const deadline = Date.now() + 12000;
       let row: {state:string} | undefined;
@@ -166,7 +166,7 @@ describe('local VPS async Nest runtime transport acceptance', () => {
       NEXI_SQLITE_LOCAL_ENABLED:'true',NEXI_LOCAL_ASYNC_ENABLED:'true',NEXI_VALKEY_SOCKET:socket,
       NEXI_LOCAL_ASYNC_PREFIX:'nexi-schema-'+randomUUID().replaceAll('-',''),
     });
-    const runtime=new LocalAsyncRuntimeService(config,bridge as unknown as D1WorkerBridgeService,{} as EventOutboxService,{} as WorkflowCommandsService);
+    const runtime=new LocalAsyncRuntimeService(config,bridge as unknown as SqliteBridgeService,{} as EventOutboxService,{} as WorkflowCommandsService);
     try {
       await expect(runtime.onModuleInit()).rejects.toThrow('Local async schema is not ready');
     } finally {

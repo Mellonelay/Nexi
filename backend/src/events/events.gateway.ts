@@ -14,8 +14,8 @@ import { JwtService } from "@nestjs/jwt";
 import { AuthenticatedUser, JwtPayload } from "../auth/auth.types";
 import { JwtStrategy } from "../auth/jwt.strategy";
 import { AuthSecurityEventsService } from "../auth/auth-security-events.service";
-import { Role } from "../prisma/d1-client";
-import { D1FinancialCommandGateway } from "../d1/d1-financial-command.gateway";
+import { Role } from "../prisma/sqlite-client";
+import { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-command.gateway";
 
 @Injectable()
 @WebSocketGateway({
@@ -42,7 +42,7 @@ export class EventsGateway
   constructor(
     private readonly redisService: RedisService,
     private readonly jwt: JwtService,
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
     private readonly jwtStrategy: JwtStrategy,
     private readonly securityEvents: AuthSecurityEventsService,
   ) {}

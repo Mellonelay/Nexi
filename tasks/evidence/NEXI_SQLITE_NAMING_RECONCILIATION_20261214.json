@@ -1,0 +1,71 @@
+{
+  "base_revision": "d5932f173bffe1aec0afcfe3e2f92c8ec2e8e79e",
+  "scope": "Internal naming and stable documentation only; no functional financial changes, application tests, build, deployment, live database operations or Work dispatch.",
+  "verification": {
+    "backend_tsc_no_emit": "exit 0 in prior turn on existing renamed source; only docs and CI retired-path guard changed since",
+    "prisma_generation": "7.10.1 exit 0, source schema differs only in generator output",
+    "unchanged_artifact_sha256": {
+      "backend/prisma/migrations-d1/0001_initial.sql": "d8dfff5dd061f607c20625953e38d48f1bf4b6ed721672ed7be0c30816aa00ce",
+      "backend/prisma/migrations-d1/0002_event_inbox.sql": "e37015f26fe8e3a2e7320154dcf44bf54a737a50170166996eb5330f07091ec7",
+      "backend/prisma/migrations-d1/0003_biquote_market_provider.sql": "680fea41f3ce8c55ca2f47d4c0e850b1fead74f9761d89593395234f1fc24168",
+      "backend/prisma/migrations-d1/0004_market_top_of_book_and_moex.sql": "cb390deda827587b4a94310f4a8dc54a24cf0abd6ad08039c11b1680fcc170da",
+      "backend/prisma/migrations-d1/0005_referral_vip_account.sql": "fa9ec1bd4f4a1f3dc5617de6bbb3d54f7c4c21d3b78881dae061f907e3d25450",
+      "backend/prisma/migrations-d1/0006_user_security_mfa/migration.sql": "7397170531efb6acff8e7d21dfdbc17f84d67f6cee8ad5d940d5748eac176f72",
+      "backend/prisma/migrations-d1/0007_user_security_password/migration.sql": "447d2899dc249892a6a0739801b9d163d1a209b66623b8b4ef6d8cc992149790",
+      "backend/prisma/migrations-d1/0008_communications_content_completion/migration.sql": "2b062bfd1cf93218938f84ed57f9e4de0ce29f40f6d986c9066b556050be5bc6",
+      "backend/prisma/migrations-d1/0009_market_read_indexes/migration.sql": "8a15db4337f7b08fd9312fe2e80962f47c01fe76f6e1da9b41cac83f3b3eebf5",
+      "backend/prisma/migrations-d1/0010_binary_canonical_pair_configs.sql": "765bfa4c261d5bd315042839918c14f83692442eab77a78defe8037404d2398d",
+      "backend/prisma/migrations-d1/0011_binary_full_market_universe.sql": "4998b6d3a165c637239c48eede82e8dcd689a010ea4642499aa44dbbdea16268",
+      "backend/prisma/migrations-d1/0012_wallet_network_authority.sql": "7aee6db0c615fd0b996a91905bf9663545cc6b5aec33e78e03c56ad6845f9abf",
+      "backend/prisma/migrations-d1/0013_wallet_network_uuid_repair.sql": "cddfb73c3abc4cf2d594614d7aff0019bd90ed26e7c861ea1e8c53509c1eaeaf",
+      "backend/prisma/migrations-d1/0014_referral_history_events.sql": "1177a6b12f9b3a6e6c40de5570e83653ca532c51842afc3d3a0a0b0dc6b200eb",
+      "backend/prisma/migrations-d1/0015_referral_reward_activity.sql": "2ce54bbd6507f581fdf0d403fbd3d76c16925de753187bcb46b0915cab0286fe",
+      "backend/prisma/migrations-d1/0016_loan_repayment_cas.sql": "f23eb3c52bc80088b70aa91246770891a4525ece9aaebc59d9504ea5798cdb8e",
+      "backend/prisma/migrations-d1/0017_binary_research_controls.sql": "afa6e7040a5627bf6e28cb5aabe08824e1fa6a0f1d7fc314049ba0e6ba9362e3",
+      "backend/prisma/migrations-d1/0018_loan_plan_currency.sql": "6c69ac0e2781a0e01b90d24dda3a0b8bdbdb30746b57e74459632e6e72e423bd",
+      "backend/prisma/migrations-d1/0019_admin_operator_alerts.sql": "e85c2982a2e8396432c85ecd707e8038d258b6418e7f4cb852801f099c07fc8f",
+      "backend/prisma/migrations-d1/0020_deposit_qualification_referral_policy.sql": "6beeab9d282e7f6581487fe215a6ed0d475e348651a3bace62d07758bc2e6a1c",
+      "backend/prisma/migrations-d1/0021_binary_synthetic_funding_provenance.sql": "417a780d0dbd3d02e4c9aae8da742d1582396ed05d765fb1a5d884b863dfa8e6",
+      "backend/prisma/migrations-d1/0022_conversion_account_scope.sql": "a26b7c0e8c40671f3bc4f73c824668ff35668c18a8bbd96e283e35303d565a61",
+      "backend/prisma/migrations-d1/0023_retire_options_funding_origin.sql": "83cba83e56d18b2f536657710ab6e5fbe2bda5796d12f57a20fafafe490382e4",
+      "docs/contracts/openapi.json": "2ca25884f4603d01de0fe770555a8e533f87cfe048f62f55973aa58d3a071eea",
+      "docs/contracts/postman/NEXI_MARKET_READONLY.postman_collection.json": "1f001b9749cccb92df8be0ab12976b9951f87d9a9992931b42e1bd51381470cd",
+      "shared/contracts/generated/index.ts": "a64fc8f18c113c76b3013ed694d61766a67ae48dfdba6c283f5f0056dd2040f7",
+      "shared/contracts/generated/types.gen.ts": "1edc007d6c5e88b37da9818280a30cb8acff1a7e6e85d69eecfe47830bfb598a"
+    },
+    "openapi_paths": 254,
+    "openapi_operations": 280,
+    "original_acceptance_criterion_rows_unchanged": 226,
+    "rendered_plantuml_sha256": {
+      "docs/architecture/platform-atlas/rendered/convert-flow.svg": "b9de0dd2c56db8faa391a6dc245a49af352b99805269644d976f0e2f65c7fdf4",
+      "docs/architecture/platform-atlas/rendered/options-lifecycle.svg": "faf0371543ff9af0d0b3408775288a995f5c3f57821f1c2f45d47f349129c64d",
+      "docs/architecture/platform-atlas/rendered/sqlite-financial-core.svg": "aa73d6178c019fd1445a7be6860f2458c5372753abf802c7c73c7c4aaa8f8173",
+      "docs/architecture/platform-atlas/rendered/sqlite-market-async.svg": "ff53190014bdae2ce772d48fe6ee582f59e360ea03a488ff1f218b42374f18e9"
+    },
+    "rendering": "PlantUML 1.2025.10, Java 17.0.21.1, Graphviz 2.43.0, all four syntax checks and native SVG generation exit 0; temporary extracted Debian JRE, Maven Central checksum verified; no system install",
+    "source_references": [
+      "https://plantuml.com/command-line",
+      "https://www.prisma.io/docs/cli/v7/generate"
+    ],
+    "api_map_exact_joins": 280,
+    "renamed_file_count": 49,
+    "test_inventory": {
+      "changed_or_renamed_sources": 63,
+      "renamed_paths": 18,
+      "untouched_historical_sha_preserved": 19
+    }
+  },
+  "preserved_compatibility": [
+    "backend/prisma/migrations-d1/",
+    "d1_migrations",
+    "historical receipts",
+    "existing diagnostic and wire enum strings",
+    "retired CodeQL detector fixture",
+    "private d1 variable names retained for existing introspection"
+  ],
+  "remaining_functional_scope": "Current D03 approved workflow differs from extra completion source; no repair or proof promotion. Preserve Options, manual Deposit, FINANCE-only Mining, R2 and actual-value safeguards.",
+  "space_publication": {
+    "status": "PENDING_CONNECTOR_UNAVAILABLE",
+    "delta": "Current SQLite source ownership paths, unchanged migration and API identities, stable architecture and product/proof separation, native diagram provenance. Link the canonical source and evidence from existing Architecture/SQLite, Current Orientation, and Change Log pages; no duplicate report."
+  }
+}

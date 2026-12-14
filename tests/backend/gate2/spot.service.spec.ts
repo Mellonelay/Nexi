@@ -1,5 +1,5 @@
-import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from "../../../backend/src/prisma/d1-client";
-import { D1FinancialCommandGateway } from "../../../backend/src/d1/d1-financial-command.gateway";
+import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from "../../../backend/src/prisma/sqlite-client";
+import { SqliteFinancialCommandGateway } from "../../../backend/src/sqlite/sqlite-financial-command.gateway";
 import { SpotService } from "../../../backend/src/spot/spot.service";
 
 describe('Gate 2 Spot authority', () => {
@@ -190,7 +190,7 @@ describe('Gate 2 Spot authority', () => {
       executionFee: '0.025',
     }];
     const select = jest.fn().mockResolvedValue({ results: rows });
-    const gateway = new D1FinancialCommandGateway({
+    const gateway = new SqliteFinancialCommandGateway({
       isEnabled: () => true,
       select,
     } as any);

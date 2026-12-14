@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomInt, randomUUID } from 'node:crypto';
 import * as bcrypt from 'bcrypt';
-import { D1PrismaService } from '../d1/d1-prisma.service';
+import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
 
 const NORMAL_ADMIN = { email: 'admin@nexitrading.app', roleId: 'ADMIN' } as const;
 const SUPER_ADMIN = { email: 'superadmin@nexitrading.app', roleId: 'SUPER_ADMIN' } as const;
@@ -32,7 +32,7 @@ function toSnapshot(email: (typeof TARGETS)[number]['email'], user: any): AdminR
  */
 @Injectable()
 export class AdminRoleProvisioningService {
-  constructor(private readonly prisma: D1PrismaService) {}
+  constructor(private readonly prisma: SqlitePrismaService) {}
 
   async inspect(): Promise<AdminRoleProvisioningSnapshot[]> {
     const users = await this.prisma.user.findMany({

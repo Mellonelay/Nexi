@@ -1,6 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { D1PrismaService } from "../../../../backend/src/d1/d1-prisma.service";
+import { SqlitePrismaService } from "../../../../backend/src/sqlite/sqlite-prisma.service";
 import { MarketIngestService } from "../../../../backend/src/market/market-ingest.service";
 import { MarketKlineController } from "../../../../backend/src/market/market-kline.controller";
 import { MarketKlineQueryService } from "../../../../backend/src/market/market-kline-query.service";
@@ -10,7 +10,7 @@ import { MarketKlineQueryDto } from "../../../../backend/src/market/market-kline
 
 type CandleRow = { id: string; pairId: string; symbol: string; interval: string; openTime: Date; closeTime: Date; open: string; high: string; low: string; close: string; volume: string; provider: string; source: string; observedAt: Date; receivedAt: Date };
 
-class D1MarketHarness {
+class SqliteMarketHarness {
   readonly pair = { id: 'pair-btc-usdt', symbol: 'BTCUSDT' };
   readonly rows: CandleRow[] = [];
   isEnabled() { return true; }
@@ -24,13 +24,13 @@ class D1MarketHarness {
 
 describe('Public market C2 contract path', () => {
   let app: INestApplication;
-  let d1: D1MarketHarness;
+  let d1: SqliteMarketHarness;
   const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } });
 
   beforeAll(async () => {
-    d1 = new D1MarketHarness();
+    d1 = new SqliteMarketHarness();
     const providers = { fetchHistory: async () => [{ symbol: 'BTCUSDT', interval: '1h' as const, openTime: new Date('2026-09-01T00:00:00.000Z'), closeTime: new Date('2026-09-01T00:59:59.999Z'), open: '100', high: '110', low: '95', close: '105', volume: '42', provider: 'deterministic-c2', source: 'c2:history', observedAt: new Date(), receivedAt: new Date() }] };
-    const module = await Test.createTestingModule({ controllers: [MarketKlineController], providers: [MarketKlineService, MarketKlineQueryService, { provide: MarketIngestService, useValue: { hasUnresolvedClosedMinute: () => false } }, { provide: D1PrismaService, useValue: d1 }, { provide: MarketProviderRouterService, useValue: providers }] }).compile();
+    const module = await Test.createTestingModule({ controllers: [MarketKlineController], providers: [MarketKlineService, MarketKlineQueryService, { provide: MarketIngestService, useValue: { hasUnresolvedClosedMinute: () => false } }, { provide: SqlitePrismaService, useValue: d1 }, { provide: MarketProviderRouterService, useValue: providers }] }).compile();
     app = module.createNestApplication();
     await app.init();
   });

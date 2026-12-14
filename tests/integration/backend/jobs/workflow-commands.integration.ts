@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { RedisService } from "../../../../backend/src/redis/redis.service";
-import { D1WorkerBridgeService } from "../../../../backend/src/d1/d1-worker-bridge.service";
-import { D1PrismaService } from "../../../../backend/src/d1/d1-prisma.service";
-import { LocalSqliteBridgeService } from "../../../../backend/src/d1/local-sqlite-bridge.service";
+import { SqliteBridgeService } from "../../../../backend/src/sqlite/sqlite-bridge.service";
+import { SqlitePrismaService } from "../../../../backend/src/sqlite/sqlite-prisma.service";
+import { LocalSqliteBridgeService } from "../../../../backend/src/sqlite/local-sqlite-bridge.service";
 import { WorkflowCommandsService } from "../../../../backend/src/workflows/workflow-commands.service";
 import { UsersModule } from "../../../../backend/src/users/users.module";
 import { LocalAsyncModule } from "../../../../backend/src/jobs/local-async.module";
@@ -105,7 +105,7 @@ describe('real NestJS local runtime and financial workflow commands', () => {
     process.env.NEXI_LOCAL_ASYNC_PREFIX = prefix;
     process.env.JWT_SECRET = 'integration-only-secret';
     moduleRef = await boot();
-    bridge = moduleRef.get(D1WorkerBridgeService, { strict: false }) as unknown as LocalSqliteBridgeService;
+    bridge = moduleRef.get(SqliteBridgeService, { strict: false }) as unknown as LocalSqliteBridgeService;
     commands = moduleRef.get(WorkflowCommandsService, { strict: false });
   }, 30000);
 
@@ -126,7 +126,7 @@ describe('real NestJS local runtime and financial workflow commands', () => {
 
   it('resolves real Nest providers against the disposable local SQLite file', async () => {
     expect(bridge).toBeInstanceOf(LocalSqliteBridgeService);
-    const prisma = moduleRef!.get(D1PrismaService, { strict: false });
+    const prisma = moduleRef!.get(SqlitePrismaService, { strict: false });
     expect(prisma.isEnabled()).toBe(true);
     expect(await prisma.isReady()).toBe(true);
   });
@@ -214,7 +214,7 @@ describe('real NestJS local runtime and financial workflow commands', () => {
     local.close();
 
     moduleRef = await boot();
-    bridge = moduleRef.get(D1WorkerBridgeService, { strict: false }) as unknown as LocalSqliteBridgeService;
+    bridge = moduleRef.get(SqliteBridgeService, { strict: false }) as unknown as LocalSqliteBridgeService;
     await waitFor(async () => {
       const journalRow = await bridge.select<any>('SELECT state,attempts FROM LocalDurableJob WHERE id=?', [accepted.id]);
       const inbox = await bridge.select<any>('SELECT messageId FROM EventInbox WHERE messageId=?', [accepted.id]);

@@ -35,7 +35,7 @@ WORKDIR /app
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/src/prisma/d1-client ./dist/src/prisma/d1-client
+COPY --from=builder /app/src/prisma/sqlite-client ./dist/src/prisma/sqlite-client
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 

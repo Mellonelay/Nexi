@@ -382,7 +382,7 @@ function RuntimePanel({ rows, error }: { rows: MarketProviderRuntime[]; error?: 
         <div>
           <h2 className="text-sm font-semibold">Provider runtime</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            D1 policy, runtime activation, capabilities, and configured symbol coverage.
+            SQLite-backed policy, runtime activation, capabilities, and configured symbol coverage.
           </p>
         </div>
         <StatusBadge tone={error ? "warning" : "info"} dot={false}>

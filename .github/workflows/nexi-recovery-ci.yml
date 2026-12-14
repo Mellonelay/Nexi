@@ -219,6 +219,7 @@ jobs:
         run: |
           node -e "const p=require('./package.json'); if(p.dependencies['@prisma/adapter-d1'])process.exit(1)"
           test ! -f src/d1/d1-remote-database.ts
+          test ! -f src/sqlite/sqlite-remote-database.ts
           ./node_modules/.bin/tsc --noEmit -p tsconfig.build.json
       - run: npm run build
       - name: Enforce diagnostic report integrity

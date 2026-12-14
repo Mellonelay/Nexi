@@ -1,4 +1,4 @@
-import { Prisma } from "../../../backend/src/prisma/d1-client";
+import { Prisma } from "../../../backend/src/prisma/sqlite-client";
 import { isLiquidatable, marginPnl, simpleInterest } from "../../../backend/src/spot/margin.calculations";
 
 describe('Spot isolated margin calculations', () => {

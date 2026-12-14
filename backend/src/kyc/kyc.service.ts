@@ -6,7 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import {
   KycEvidenceStorageService,
   PrivateKycEvidence,
@@ -20,7 +20,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}
 @Injectable()
 export class KycService {
   constructor(
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
     @Optional() private readonly evidenceStorage?: KycEvidenceStorageService,
   ) {}
 

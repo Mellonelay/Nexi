@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
-import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from '../prisma/d1-client';
-import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from '../prisma/sqlite-client';
+import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import { assertNonNegativeDecimal, assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
 import { SpotGateway } from './spot.gateway';
 
@@ -21,7 +21,7 @@ export class SpotService {
   private readonly logger = new Logger(SpotService.name);
 
   constructor(
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
     private readonly spotGateway: SpotGateway,
   ) {}
 
@@ -52,7 +52,7 @@ export class SpotService {
       }
       return replay;
     }
-    const order = await this.placeOrderOnD1(userId, input, amount, accountScope);
+    const order = await this.placeOrderOnSqlite(userId, input, amount, accountScope);
     await this.broadcastOrderBook(input.pair);
     return order;
   }
@@ -220,7 +220,7 @@ export class SpotService {
     };
   }
 
-  private async placeOrderOnD1(
+  private async placeOrderOnSqlite(
     userId: string,
     input: PlaceSpotOrderInput,
     amount: Prisma.Decimal,

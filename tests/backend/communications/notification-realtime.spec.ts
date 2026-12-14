@@ -2,7 +2,7 @@ import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { CommunicationsController } from "../../../backend/src/communications/communications.controller";
 import { CommunicationsGateway } from "../../../backend/src/communications/communications.gateway";
 import { CommunicationsService } from "../../../backend/src/communications/communications.service";
-import { D1CommunicationsCommandGateway } from "../../../backend/src/d1/d1-communications-command.gateway";
+import { SqliteCommunicationsCommandGateway } from "../../../backend/src/sqlite/sqlite-communications-command.gateway";
 import { JwtAuthGuard } from "../../../backend/src/auth/jwt-auth.guard";
 import { RolesGuard } from "../../../backend/src/auth/roles.guard";
 
@@ -16,7 +16,7 @@ describe('A19 notification durable realtime closure', () => {
 
   it('atomically plans D1 notification creation with its EventOutbox record', async () => {
     const bridge: any = { isEnabled: () => true, batch: jest.fn(async () => ({ results: [{ meta: { changes: 1 } }, { meta: { changes: 1 } }] })) };
-    const gateway = new D1CommunicationsCommandGateway(bridge);
+    const gateway = new SqliteCommunicationsCommandGateway(bridge);
     await gateway.createNotification({
       id: 'notification-1', userId: '11111111-1111-4111-8111-111111111111', type: 'info', title: 'Alert', body: 'Body',
       idempotencyKey: 'notification-send-1', eventType: 'NOTIFICATION_SENT',
@@ -37,7 +37,7 @@ describe('A19 notification durable realtime closure', () => {
         throw new Error('NOT NULL constraint failed: Notification.userId');
       }),
     };
-    const gateway = new D1CommunicationsCommandGateway(bridge);
+    const gateway = new SqliteCommunicationsCommandGateway(bridge);
     await expect(gateway.createNotification({
       id: 'notification-1', userId: 'user-2', type: 'info',
       title: 'Different', body: 'Payload', idempotencyKey: 'notification-send-1',
@@ -47,21 +47,21 @@ describe('A19 notification durable realtime closure', () => {
   it('publishes durable notification mutations onto the existing communications Redis channel', async () => {
     const notification = { id: 'notification-1', userId: '11111111-1111-4111-8111-111111111111', type: 'info', title: 'Alert', body: 'Body', readAt: null };
     const d1: any = { notification: { findUnique: jest.fn(async () => notification) }, userPreference: { findUnique: jest.fn(async () => null) } };
-    const d1Gateway: any = {
+    const sqliteGateway: any = {
       createNotification: jest.fn(async () => ({ replayed: false })),
       markNotificationRead: jest.fn(async () => true),
     };
     const redis: any = { isAvailable: () => true, publish: jest.fn(async () => 1) };
     const outbox = { recordEvent: jest.fn().mockResolvedValue(undefined) };
-    const service = new CommunicationsService(d1, outbox as any, d1Gateway, redis);
+    const service = new CommunicationsService(d1, outbox as any, sqliteGateway, redis);
 
     expect(await service.sendAdminNotification({
       userId: notification.userId, type: 'info', title: 'Alert', body: 'Body', idempotencyKey: 'notification-send-1', reason: 'operator request',
     })).toEqual(notification);
-    expect(d1Gateway.createNotification).toHaveBeenCalledWith(expect.objectContaining({ eventType: 'NOTIFICATION_SENT', idempotencyKey: 'notification-send-1' }));
+    expect(sqliteGateway.createNotification).toHaveBeenCalledWith(expect.objectContaining({ eventType: 'NOTIFICATION_SENT', idempotencyKey: 'notification-send-1' }));
     expect(redis.publish).toHaveBeenCalledWith('nexi:b8:communications', expect.stringContaining('NOTIFICATION_SENT'));
     const initialPublishes = redis.publish.mock.calls.length;
-    d1Gateway.createNotification.mockResolvedValueOnce({ replayed: true });
+    sqliteGateway.createNotification.mockResolvedValueOnce({ replayed: true });
     await service.sendAdminNotification({
       userId: notification.userId, type: "info", title: "Alert", body: "Body",
       idempotencyKey: "notification-send-1", reason: "operator request",
@@ -75,7 +75,7 @@ describe('A19 notification durable realtime closure', () => {
       title: 'Wallet transfer completed', body: '10 USDT transferred from Funding to Options.',
       idempotencyKey: 'event:transfer:123',
     })).toEqual(notification);
-    expect(d1Gateway.createNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'TRANSFER_COMPLETED', eventType: 'NOTIFICATION_SENT', idempotencyKey: expect.stringMatching(/^notification:system:[a-f0-9-]{36}$/) }));
+    expect(sqliteGateway.createNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'TRANSFER_COMPLETED', eventType: 'NOTIFICATION_SENT', idempotencyKey: expect.stringMatching(/^notification:system:[a-f0-9-]{36}$/) }));
 
     await service.markNotificationRead(notification.userId, notification.id);
     expect(redis.publish).toHaveBeenCalledWith('nexi:b8:communications', expect.stringContaining('NOTIFICATION_READ'));

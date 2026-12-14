@@ -36,7 +36,7 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { Role } from "../prisma/d1-client";
+import { Role } from "../prisma/sqlite-client";
 import { BinaryPositionResponseDto } from "../binary/binary.dto";
 import { AdminService } from "./admin.service";
 import { AdminWalletConfigurationService } from "./admin-wallet-configuration.service";

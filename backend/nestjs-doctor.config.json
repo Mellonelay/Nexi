@@ -7,6 +7,6 @@
     "src/**/*.ts"
   ],
   "exclude": [
-    "src/prisma/d1-client/**"
+    "src/prisma/sqlite-client/**"
   ]
 }

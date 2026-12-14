@@ -3,7 +3,7 @@ import { AppController } from "../../../backend/src/app.controller";
 import { ReadinessService } from "../../../backend/src/observability/readiness.service";
 
 describe("AppController runtime probes", () => {
-  const originalD1RuntimeEnabled = process.env.D1_RUNTIME_ENABLED;
+  const originalSqliteRuntimeEnabled = process.env.D1_RUNTIME_ENABLED;
 
   const createController = (d1: boolean, redis: boolean, localSqlite = false) =>
     new AppController(
@@ -21,11 +21,11 @@ describe("AppController runtime probes", () => {
     );
 
   afterEach(() => {
-    if (originalD1RuntimeEnabled === undefined) {
+    if (originalSqliteRuntimeEnabled === undefined) {
       delete process.env.D1_RUNTIME_ENABLED;
       return;
     }
-    process.env.D1_RUNTIME_ENABLED = originalD1RuntimeEnabled;
+    process.env.D1_RUNTIME_ENABLED = originalSqliteRuntimeEnabled;
   });
 
   it("documents response shapes for consumed Public UI configuration", () => {

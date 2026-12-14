@@ -1,4 +1,4 @@
-import { Role } from '../prisma/d1-client';
+import { Role } from '../prisma/sqlite-client';
 
 export type AuthSurface = 'PUBLIC' | 'ADMIN';
 

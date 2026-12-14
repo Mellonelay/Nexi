@@ -1,15 +1,15 @@
 import { BadRequestException, GoneException, Injectable, Optional } from "@nestjs/common";
-import { LedgerType } from "../prisma/d1-client";
+import { LedgerType } from "../prisma/sqlite-client";
 import { LedgerAuthorityService } from "../ledger/ledger-authority.service";
-import { D1PrismaService } from "../d1/d1-prisma.service";
-import { D1FinancialCommandGateway, type LedgerAccountProjection } from "../d1/d1-financial-command.gateway";
+import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
+import { SqliteFinancialCommandGateway, type LedgerAccountProjection } from "../sqlite/sqlite-financial-command.gateway";
 
 @Injectable()
 export class WalletService {
   constructor(
-    private readonly prisma: D1PrismaService,
+    private readonly prisma: SqlitePrismaService,
     private readonly ledgerAuthority: LedgerAuthorityService,
-    @Optional() private readonly d1?: D1FinancialCommandGateway,
+    @Optional() private readonly d1?: SqliteFinancialCommandGateway,
   ) {}
 
   private legacyMutationDisabled(): never {
@@ -24,7 +24,7 @@ export class WalletService {
    * fall back to the legacy Prisma store, which can otherwise present stale
    * or contradictory financial state.
    */
-  private requireD1ReadAuthority(): D1FinancialCommandGateway {
+  private requireSqliteReadAuthority(): SqliteFinancialCommandGateway {
     if (!this.d1?.isEnabled()) {
       throw new GoneException("Wallet D1 read authority unavailable");
     }
@@ -32,19 +32,19 @@ export class WalletService {
   }
 
   async createWallet(userId: string) {
-    const d1 = this.requireD1ReadAuthority();
+    const d1 = this.requireSqliteReadAuthority();
     await d1.ensureWallet(userId);
     return { userId };
   }
 
   async getBalance(userId: string, currency: string) {
-    const d1 = this.requireD1ReadAuthority();
+    const d1 = this.requireSqliteReadAuthority();
     const account = await d1.getAccountForUser(userId, currency);
     return d1.getBalance(account.id);
   }
 
   async getAllBalances(userId: string) {
-    const d1 = this.requireD1ReadAuthority();
+    const d1 = this.requireSqliteReadAuthority();
     const accounts = (await d1.listLedgerAccounts(userId)).filter(
       (account) => String(account.scope ?? "").toUpperCase() === "MAIN",
     );
@@ -54,7 +54,7 @@ export class WalletService {
   }
 
   async getOverview(userId: string) {
-    const d1 = this.requireD1ReadAuthority();
+    const d1 = this.requireSqliteReadAuthority();
     const [accounts, currencies] = await Promise.all([
       d1.listLedgerAccounts(userId),
       d1.listCurrencies(),
@@ -108,7 +108,7 @@ export class WalletService {
   }
 
   async getSupportedCurrencies() {
-    return this.requireD1ReadAuthority().listCurrencies();
+    return this.requireSqliteReadAuthority().listCurrencies();
   }
 
   async deposit(
@@ -169,7 +169,7 @@ export class WalletService {
   }
 
   async getLedger(userId: string) {
-    const d1 = this.requireD1ReadAuthority();
+    const d1 = this.requireSqliteReadAuthority();
     const postings = await d1.listUserPostings(userId);
     return postings.map((posting) => ({
       id: posting.id,
@@ -190,7 +190,7 @@ export class WalletService {
     userId: string,
     input: { limit?: string | number; cursor?: string; type?: string; asset?: string; status?: string; scope?: string; correlationId?: string; referenceId?: string } = {},
   ) {
-    const d1 = this.requireD1ReadAuthority();
+    const d1 = this.requireSqliteReadAuthority();
     const query = this.prepareActivityQuery(input);
     const page = d1.listUserActivityPage
       ? await d1.listUserActivityPage(userId, query)

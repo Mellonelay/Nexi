@@ -1,6 +1,6 @@
 import { IsEnum, IsInt, IsString, Length, Matches, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { BinarySide } from '../prisma/d1-client';
+import { BinarySide } from '../prisma/sqlite-client';
 
 const DECIMAL = /^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/;
 

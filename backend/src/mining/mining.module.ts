@@ -4,10 +4,10 @@ import { MiningController } from './mining.controller';
 import { LedgerModule } from '../ledger/ledger.module';
 import { AuthModule } from '../auth/auth.module';
 import { RedisModule } from '../redis/redis.module';
-import { D1PrismaModule } from '../d1/d1-prisma.module';
+import { SqlitePrismaModule } from '../sqlite/sqlite-prisma.module';
 
 @Module({
-  imports: [LedgerModule, AuthModule, RedisModule, D1PrismaModule],
+  imports: [LedgerModule, AuthModule, RedisModule, SqlitePrismaModule],
   providers: [MiningService],
   controllers: [MiningController],
   exports: [MiningService],

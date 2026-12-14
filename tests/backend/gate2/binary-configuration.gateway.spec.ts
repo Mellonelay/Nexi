@@ -1,8 +1,8 @@
-import { D1FinancialCommandGateway } from "../../../backend/src/d1/d1-financial-command.gateway";
+import { SqliteFinancialCommandGateway } from "../../../backend/src/sqlite/sqlite-financial-command.gateway";
 
 describe('D1 Binary configuration reads', () => {
   function createGateway(row: Record<string, unknown>) {
-    const gateway: any = Object.create(D1FinancialCommandGateway.prototype);
+    const gateway: any = Object.create(SqliteFinancialCommandGateway.prototype);
     gateway.isEnabled = jest.fn().mockReturnValue(true);
     gateway.bridge = { select: jest.fn().mockResolvedValue({ results: [row] }) };
     return gateway;

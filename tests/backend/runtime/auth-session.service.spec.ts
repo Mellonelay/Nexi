@@ -1,4 +1,4 @@
-import { AuthSessionSurface } from "../../../backend/src/prisma/d1-client";
+import { AuthSessionSurface } from "../../../backend/src/prisma/sqlite-client";
 import { UnauthorizedException } from '@nestjs/common';
 import { AuthSecurityEventsService, AuthSecurityEvent } from "../../../backend/src/auth/auth-security-events.service";
 import {

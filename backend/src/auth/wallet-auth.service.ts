@@ -7,7 +7,7 @@ import { RedisService } from '../redis/redis.service';
 import { AuthSessionMetadata } from './auth-session.service';
 import { AuthService } from './auth.service';
 import { WalletChallengeDto, WalletVerifyDto } from './auth.dto';
-import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import { ReferralVipService } from '../referral-vip/referral-vip.service';
 
 const CHALLENGE_TTL_SECONDS = 5 * 60;
@@ -51,7 +51,7 @@ export class WalletAuthService {
     private readonly redis: RedisService,
     private readonly auth: AuthService,
     private readonly referralVip: ReferralVipService,
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
   ) {}
 
   private policy() {
@@ -95,7 +95,7 @@ export class WalletAuthService {
     const consumed = await this.redis.getClient().eval("local value = redis.call('GET', KEYS[1]); if value then redis.call('DEL', KEYS[1]); end; return value", 1, key);
     if (typeof consumed !== 'string' || consumed !== raw) throw new UnauthorizedException('Wallet challenge is expired or already consumed');
 
-    const user = await this.getOrCreateUserOnD1(address, message.chainId);
+    const user = await this.getOrCreateUserOnSqlite(address, message.chainId);
 
     const account = await this.referralVip.ensureAccountState(user.id, Number(user.userCode), input.referralCode);
     await this.d1.ensureDefaultUserAccounts(user.id);
@@ -124,7 +124,7 @@ export class WalletAuthService {
     return { id: String(user.userCode), email: user.email ?? null, displayName: user.displayName ?? null, walletAddress: user.walletAddress ?? null, chainId: user.walletChainId ?? null, kycStatus: user.kycStatus ?? 'NOT_SUBMITTED', referral: account.referral, vip: account.vip };
   }
 
-  private async getOrCreateUserOnD1(address: string, chainId: number): Promise<any> {
+  private async getOrCreateUserOnSqlite(address: string, chainId: number): Promise<any> {
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const existing = await this.d1!.getUserByWallet(address);
       if (existing) return { id: existing.id, userCode: existing.userCode, email: existing.email ?? null, displayName: existing.displayName ?? null, role: existing.role, walletIdentity: { address: existing.walletAddress, chainId: existing.walletChainId }, kyc: existing.kycStatus ? { status: existing.kycStatus } : null };

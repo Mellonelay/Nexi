@@ -1,6 +1,6 @@
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { D1WorkerBridgeService } from "../../../backend/src/d1/d1-worker-bridge.service";
+import { SqliteBridgeService } from "../../../backend/src/sqlite/sqlite-bridge.service";
 import { RedisService } from "../../../backend/src/redis/redis.service";
 import { CommunicationsService } from "../../../backend/src/communications/communications.service";
 import { LocalAsyncModule } from "../../../backend/src/jobs/local-async.module";
@@ -11,7 +11,7 @@ import { LocalAsyncRuntimeService, resolveValkeyConnectionOptions } from "../../
 
 const make = (config: Record<string,string>) => {
   const settings = {get: (key:string, fallback?:string)=>config[key]??fallback} as ConfigService;
-  return new LocalAsyncRuntimeService(settings, {} as D1WorkerBridgeService,
+  return new LocalAsyncRuntimeService(settings, {} as SqliteBridgeService,
     {} as EventOutboxService, {} as WorkflowCommandsService);
 };
 
@@ -90,7 +90,7 @@ describe('Local async NestJS module wiring', () => {
   it('resolves the communications service for durable customer notifications', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => ({ JWT_SECRET: 'nexi-module-test-only-secret-with-32chars' })] }), UsersModule, LocalAsyncModule],
-    }).overrideProvider(D1WorkerBridgeService).useValue({
+    }).overrideProvider(SqliteBridgeService).useValue({
       isEnabled: () => true,
       onModuleInit: () => undefined,
       onModuleDestroy: () => undefined,
@@ -111,7 +111,7 @@ describe('Local async NestJS module wiring', () => {
 describe('Committed Admin balance adjustment customer notification', () => {
   const deliver = jest.fn(async () => undefined);
   const runtime = new LocalAsyncRuntimeService(
-    new ConfigService(), {} as D1WorkerBridgeService,
+    new ConfigService(), {} as SqliteBridgeService,
     {} as EventOutboxService, {} as WorkflowCommandsService,
     { sendSystemNotification: deliver } as unknown as CommunicationsService,
   );
@@ -133,7 +133,7 @@ describe('Durable account-transfer notification selection', () => {
   });
   const notification = jest.fn(async () => undefined);
   const runtime = new LocalAsyncRuntimeService(
-    new ConfigService(), {} as D1WorkerBridgeService,
+    new ConfigService(), {} as SqliteBridgeService,
     {} as EventOutboxService, {} as WorkflowCommandsService,
     { sendSystemNotification: notification } as unknown as CommunicationsService,
   );
@@ -169,7 +169,7 @@ describe('Durable account-transfer notification selection', () => {
 describe('Committed customer financial event notifications', () => {
   const sendSystemNotification = jest.fn(async () => undefined);
   const runtime = new LocalAsyncRuntimeService(
-    new ConfigService(), {} as D1WorkerBridgeService,
+    new ConfigService(), {} as SqliteBridgeService,
     {} as EventOutboxService, {} as WorkflowCommandsService,
     {sendSystemNotification} as unknown as CommunicationsService,
   );

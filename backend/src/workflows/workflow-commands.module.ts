@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { FinancialOperationsModule } from "../financial/financial-operations.module";
 import { MiningModule } from "../mining/mining.module";
 import { LoansModule } from "../loans/loans.module";
-import { D1PrismaModule } from "../d1/d1-prisma.module";
+import { SqlitePrismaModule } from "../sqlite/sqlite-prisma.module";
 import { WorkflowCommandsController } from "./workflow-commands.controller";
 import { WorkflowCommandsService } from "./workflow-commands.service";
 
@@ -11,7 +11,7 @@ import { WorkflowCommandsService } from "./workflow-commands.service";
     FinancialOperationsModule,
     MiningModule,
     LoansModule,
-    D1PrismaModule,
+    SqlitePrismaModule,
   ],
   controllers: [WorkflowCommandsController],
   providers: [WorkflowCommandsService],

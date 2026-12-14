@@ -1,4 +1,4 @@
-import { BinarySide, Gate2BinaryState, MarketQuoteState, Prisma } from "../../../backend/src/prisma/d1-client";
+import { BinarySide, Gate2BinaryState, MarketQuoteState, Prisma } from "../../../backend/src/prisma/sqlite-client";
 import { BinaryService } from "../../../backend/src/binary/binary.service";
 
 describe('Gate 2 binary settlement correction semantics', () => {

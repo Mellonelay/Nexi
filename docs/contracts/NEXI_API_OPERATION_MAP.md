@@ -22,6 +22,8 @@ The follow-up joined the original 177 literal candidate rows with 30 additional 
 
 **14 December 2026 — source inventory and owner correction.** At ddc9d9ca46bae053a0ebf5296082666b7638c7c7, generated artifact 9ef1592c988dc2670d5dac58327c927084c292ee contains the extra /admin/withdrawals/{id}/complete and /fail payment-evidence contracts and existing approve/reject routes. The owner clarified that Approve itself finalizes the internal debit; no external payment recording is required. These rows describe present source only and must not be used as authority to preserve the extra workflow. The 254 paths/280 operations and generated declarations stay unchanged until separately authorized source alignment. No API execution or runtime proof.
 
+The internal SQLite source naming reconciliation does not change these API paths, operation IDs, request/response definitions, generated declarations or the Postman collection. Source locations refer to current controller/DTO owners; historical caller classifications remain revision-bound. See [naming reconciliation receipt](../../tasks/evidence/NEXI_SQLITE_NAMING_RECONCILIATION_20261214.json).
+
 ## Contract checks and exclusions
 
 | Area | Source evidence | Consequence |

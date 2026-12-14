@@ -1,4 +1,4 @@
-import { Role } from "../../../../backend/src/prisma/d1-client";
+import { Role } from "../../../../backend/src/prisma/sqlite-client";
 import { JwtStrategy } from "../../../../backend/src/auth/jwt.strategy";
 
 describe('JWT claim contract', () => {

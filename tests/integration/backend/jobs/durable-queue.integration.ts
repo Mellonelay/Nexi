@@ -7,11 +7,11 @@ import { mkdtempSync,readFileSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { LocalSqliteBridgeService } from "../../../../backend/src/d1/local-sqlite-bridge.service";
+import { LocalSqliteBridgeService } from "../../../../backend/src/sqlite/local-sqlite-bridge.service";
 import { LocalDurableJobStore } from "../../../../backend/src/jobs/local-durable-job.store";
 import { DurableQueueTransport } from "../../../../backend/src/jobs/durable-queue.transport";
-import {D1FinancialCommandGateway} from "../../../../backend/src/d1/d1-financial-command.gateway";
-import type {D1WorkerBridgeService} from "../../../../backend/src/d1/d1-worker-bridge.service";
+import {SqliteFinancialCommandGateway} from "../../../../backend/src/sqlite/sqlite-financial-command.gateway";
+import type {SqliteBridgeService} from "../../../../backend/src/sqlite/sqlite-bridge.service";
 import {EventOutboxService} from "../../../../backend/src/events/event-outbox.service";
 import {LocalWorkflowStore} from "../../../../backend/src/jobs/local-workflow.store";
 import {LocalWorkflowCoordinator} from "../../../../backend/src/jobs/local-workflow.coordinator";
@@ -87,7 +87,7 @@ describe('NestJS12/BullMQ6/Valkey durable transport integration',()=>{
  it('recovers delivery after Inbox and workflow dispatch commit but before queue completion',async()=>{
   const previous=process.env.D1_RUNTIME_ENABLED;process.env.D1_RUNTIME_ENABLED='true';
   try{
-   const gateway=new D1FinancialCommandGateway(bridge as unknown as D1WorkerBridgeService);
+   const gateway=new SqliteFinancialCommandGateway(bridge as unknown as SqliteBridgeService);
    const workflowStore=new LocalWorkflowStore(bridge);
    const coordinator=new LocalWorkflowCoordinator(workflowStore,async()=>({done:true}),()=>now);
    const consumer=new LocalQueueConsumer(new EventOutboxService(gateway),workflowStore,coordinator,()=>now);

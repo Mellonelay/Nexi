@@ -74,7 +74,7 @@ const adminBusinessRoutes = adminRoutes.filter((file) => {
   const base = path.basename(file);
   return base !== "__root.tsx" && base !== "index.tsx" && !base.startsWith("-");
 });
-const schema = readFileSync(path.join(root, "backend/prisma/schema.d1.prisma"), "utf8");
+const schema = readFileSync(path.join(root, "backend/prisma/schema.sqlite.prisma"), "utf8");
 const models = (schema.match(/^model\s+[A-Za-z_][A-Za-z0-9_]*/gm) || []).length;
 const enums = (schema.match(/^enum\s+[A-Za-z_][A-Za-z0-9_]*/gm) || []).length;
 const openapi = JSON.parse(readFileSync(path.join(root, "docs/contracts/openapi.json"), "utf8"));

@@ -3,10 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { Prisma } from "../prisma/d1-client";
+import { Prisma } from "../prisma/sqlite-client";
 import { createHash } from "crypto";
 import { RedisService } from "../redis/redis.service";
-import { D1FinancialCommandGateway } from "../d1/d1-financial-command.gateway";
+import { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-command.gateway";
 
 type LoanAdminContext = { adminId: string; reason: string };
 
@@ -14,7 +14,7 @@ type LoanAdminContext = { adminId: string; reason: string };
 export class LoanService {
   constructor(
     private readonly redis: RedisService,
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
   ) {}
 
   private async publish(

@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { Queue, Worker } from 'bullmq';
 import { CommunicationsService } from '../communications/communications.service';
 import { ReferralVipService } from '../referral-vip/referral-vip.service';
-import { D1WorkerBridgeService } from '../d1/d1-worker-bridge.service';
-import { LocalSqliteBridgeService } from '../d1/local-sqlite-bridge.service';
+import { SqliteBridgeService } from '../sqlite/sqlite-bridge.service';
+import { LocalSqliteBridgeService } from '../sqlite/local-sqlite-bridge.service';
 import { EventOutboxService } from '../events/event-outbox.service';
 import type { NexiEventEnvelope } from '../events/event-envelope';
 import { WorkflowCommandsService } from '../workflows/workflow-commands.service';
@@ -103,7 +103,7 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly config: ConfigService,
-    private readonly bridge: D1WorkerBridgeService,
+    private readonly bridge: SqliteBridgeService,
     private readonly outbox: EventOutboxService,
     private readonly commands: WorkflowCommandsService,
     @Optional() private readonly communications?: CommunicationsService,

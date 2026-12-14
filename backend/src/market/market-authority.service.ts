@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { AssetLifecycleStatus, MarketQuoteState, Prisma } from '../prisma/d1-client';
-import { D1PrismaService } from '../d1/d1-prisma.service';
+import { AssetLifecycleStatus, MarketQuoteState, Prisma } from '../prisma/sqlite-client';
+import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MARKET_QUOTES_CHANNEL } from './market.types';
 import { CANONICAL_MARKET_CATALOG, canonicalMarketPair } from './market-catalog';
@@ -65,7 +65,7 @@ export interface MarketQuoteEvent {
 
 const DEFAULT_MARKET_SYMBOLS = CANONICAL_MARKET_CATALOG.map((entry) => entry.symbol);
 
-const D1_MARKET_PROVIDER_SPECS = {
+const SQLITE_MARKET_PROVIDER_SPECS = {
   'binance-spot': {
     id: 'provider-binance-spot', displayName: 'Binance Spot', priority: 10,
     restBaseUrl: 'https://data-api.binance.vision', websocketBaseUrl: 'wss://stream.binance.com:9443',
@@ -103,11 +103,11 @@ export class MarketAuthorityService implements OnModuleInit {
 
   private readonly logger = new Logger(MarketAuthorityService.name);
   private readonly staleAfterMs = this.readStaleAfterMs();
-  private readonly d1PairCache = new Map<string, any>();
+  private readonly sqlitePairCache = new Map<string, any>();
 
   constructor(
     private readonly redis: RedisService,
-    private readonly d1: D1PrismaService,
+    private readonly d1: SqlitePrismaService,
     private readonly providerRouter: MarketProviderRouterService,
   ) {}
 
@@ -120,7 +120,7 @@ export class MarketAuthorityService implements OnModuleInit {
 
   async ensureCatalog(symbols = DEFAULT_MARKET_SYMBOLS): Promise<void> {
     if (this.d1.isEnabled()) {
-      await this.ensureCatalogD1(symbols);
+      await this.ensureCatalogSqlite(symbols);
       return;
     }
     for (const rawSymbol of symbols) {
@@ -288,7 +288,7 @@ export class MarketAuthorityService implements OnModuleInit {
   }
 
   async ingestQuote(input: NormalizedMarketQuoteInput): Promise<{ accepted: boolean; event?: MarketQuoteEvent; reason?: string }> {
-    if (this.d1.isEnabled()) return this.ingestQuoteD1(input);
+    if (this.d1.isEnabled()) return this.ingestQuoteSqlite(input);
     const symbol = this.normalizeSymbol(input.symbol);
     const provider = this.requiredText(input.provider, 'provider');
     const source = this.requiredText(input.source, 'source');
@@ -445,7 +445,7 @@ export class MarketAuthorityService implements OnModuleInit {
   }
 
   private async getOrCreatePair(symbol: string) {
-    if (this.d1.isEnabled()) return this.getOrCreatePairD1(symbol);
+    if (this.d1.isEnabled()) return this.getOrCreatePairSqlite(symbol);
     const { base, quote } = this.splitSymbol(symbol);
     const catalogEntry = canonicalMarketPair.get(symbol);
     const baseAsset = await this.db.marketAsset.upsert({
@@ -476,7 +476,7 @@ export class MarketAuthorityService implements OnModuleInit {
   }
 
 
-  private async ensureCatalogD1(symbols: readonly string[]): Promise<void> {
+  private async ensureCatalogSqlite(symbols: readonly string[]): Promise<void> {
     const db = this.d1 as any;
     const pairs = new Map<string, any>();
     for (const rawSymbol of symbols) {
@@ -523,12 +523,12 @@ export class MarketAuthorityService implements OnModuleInit {
       // primary can make a valid history fallback unreachable at runtime.
       const providers = new Set(
         policy.providerMappings
-          .filter((mapping) => (mapping.quoteSupported || mapping.klineSupported) && mapping.provider in D1_MARKET_PROVIDER_SPECS)
+          .filter((mapping) => (mapping.quoteSupported || mapping.klineSupported) && mapping.provider in SQLITE_MARKET_PROVIDER_SPECS)
           .map((mapping) => mapping.provider),
       );
       for (const provider of providers) {
         const mapping = getProviderMapping(symbol, provider);
-        if (!mapping || !(provider in D1_MARKET_PROVIDER_SPECS)) continue;
+        if (!mapping || !(provider in SQLITE_MARKET_PROVIDER_SPECS)) continue;
         const rows = required.get(provider) ?? [];
         rows.push({ symbol, providerSymbol: mapping.instrument, kline: mapping.klineSupported, websocket: mapping.websocketSupported });
         required.set(provider, rows);
@@ -537,7 +537,7 @@ export class MarketAuthorityService implements OnModuleInit {
 
     const configs = new Map<string, any>();
     for (const provider of required.keys()) {
-      const spec = D1_MARKET_PROVIDER_SPECS[provider as keyof typeof D1_MARKET_PROVIDER_SPECS];
+      const spec = SQLITE_MARKET_PROVIDER_SPECS[provider as keyof typeof SQLITE_MARKET_PROVIDER_SPECS];
       const config = await db.marketProviderConfig.upsert({
         where: { key: provider },
         update: {
@@ -601,14 +601,14 @@ export class MarketAuthorityService implements OnModuleInit {
     }
   }
 
-  private async getOrCreatePairD1(symbol: string): Promise<any> {
-    const cached = this.d1PairCache.get(symbol);
+  private async getOrCreatePairSqlite(symbol: string): Promise<any> {
+    const cached = this.sqlitePairCache.get(symbol);
     if (cached) return cached;
 
     const db = this.d1 as any;
     const existing = await db.marketPair.findUnique({ where: { symbol } });
     if (existing) {
-      this.d1PairCache.set(symbol, existing);
+      this.sqlitePairCache.set(symbol, existing);
       return existing;
     }
 
@@ -632,11 +632,11 @@ export class MarketAuthorityService implements OnModuleInit {
       update: { baseAssetId: baseAsset.id, quoteAssetId: quoteAsset.id, category: entry?.category ?? 'crypto', status: 'ACTIVE' },
       create: { symbol, baseAssetId: baseAsset.id, quoteAssetId: quoteAsset.id, category: entry?.category ?? 'crypto', status: 'ACTIVE' },
     });
-    this.d1PairCache.set(symbol, pair);
+    this.sqlitePairCache.set(symbol, pair);
     return pair;
   }
 
-  private async ingestQuoteD1(input: NormalizedMarketQuoteInput): Promise<{ accepted: boolean; event?: MarketQuoteEvent; reason?: string }> {
+  private async ingestQuoteSqlite(input: NormalizedMarketQuoteInput): Promise<{ accepted: boolean; event?: MarketQuoteEvent; reason?: string }> {
     const symbol = this.normalizeSymbol(input.symbol);
     const provider = this.requiredText(input.provider, 'provider');
     const source = this.requiredText(input.source, 'source');
@@ -646,7 +646,7 @@ export class MarketAuthorityService implements OnModuleInit {
     if (!mapping && !isDeterministicTestProvider(provider)) throw new Error('Market provider is not mapped for ' + symbol + ': ' + provider);
     const providerInstrument = input.providerInstrument?.trim() || mapping?.instrument || symbol;
     const priceType = input.priceType ?? 'LAST';
-    const pair = await this.getOrCreatePairD1(symbol);
+    const pair = await this.getOrCreatePairSqlite(symbol);
     const db = this.d1 as any;
     if (input.sessionState === 'CLOSED') {
       const price = input.price == null ? null : this.decimal(input.price, 'price');
@@ -655,7 +655,7 @@ export class MarketAuthorityService implements OnModuleInit {
       const sessionOracle = provider === primaryProvider
         || (provider === 'biquote' && policy?.assetClass === 'forex');
       if (!sessionOracle) return { accepted: false, reason: 'NON_PRIMARY_CLOSED_SESSION' };
-      return this.markClosedSessionD1(db, pair.id, symbol, provider, source, providerInstrument, priceType, price);
+      return this.markClosedSessionSqlite(db, pair.id, symbol, provider, source, providerInstrument, priceType, price);
     }
     const price = this.decimal(input.price ?? '', 'price');
     if (price.isNegative() || price.isZero()) throw new Error('Market quote price must be positive');
@@ -698,19 +698,18 @@ export class MarketAuthorityService implements OnModuleInit {
       delete latestData.rawData;
       await db.marketQuoteLatest.upsert({ where: { pairId: pair.id }, update: { ...latestData, state: 'LIVE' }, create: { pairId: pair.id, ...latestData, state: 'LIVE' } });
       const event = this.toEvent({ ...latestData, sequence, state: MarketQuoteState.LIVE, price, change24h, volume24h, high24h, low24h, bid, ask, spread } as any, { providerInstrument, priceType });
-      return this.publishD1QuoteEvent(event);
+      return this.publishSqliteQuoteEvent(event);
     }
 
-    // The Container-side Prisma adapter cannot span an atomic transaction over
-    // multiple HTTP requests. Allocate the canonical sequence and persist both
-    // latest + snapshot through one Worker-side D1Database.batch transaction.
-    const observedAtSql = this.d1DateTime(input.observedAt);
-    const receivedAtSql = this.d1DateTime(receivedAt);
+    // Allocate the canonical sequence and persist latest + snapshot through
+    // one local SQLite bridge batch transaction.
+    const observedAtSql = this.sqliteDateTime(input.observedAt);
+    const receivedAtSql = this.sqliteDateTime(receivedAt);
     const rawData = JSON.stringify(this.withLineage(input.rawData, lineage));
     const latestId = randomUUID();
     const snapshotId = randomUUID();
     const primaryProvider = policy?.displayPolicy.primaryProvider ?? provider;
-    const primaryFreshAfterSql = this.d1DateTime(new Date(receivedAt.getTime() - (policy?.displayPolicy.maxStalenessMs ?? this.staleAfterMs)));
+    const primaryFreshAfterSql = this.sqliteDateTime(new Date(receivedAt.getTime() - (policy?.displayPolicy.maxStalenessMs ?? this.staleAfterMs)));
     const scalar = {
       price: price.toString(),
       change24h: change24h?.toString() ?? null,
@@ -805,7 +804,7 @@ export class MarketAuthorityService implements OnModuleInit {
       price, change24h, volume24h, high24h, low24h, bid, ask, spread,
       observedAt: input.observedAt, receivedAt,
     }, { providerInstrument, priceType });
-    return this.publishD1QuoteEvent(event);
+    return this.publishSqliteQuoteEvent(event);
   }
 
   private async markClosedSession(
@@ -823,10 +822,10 @@ export class MarketAuthorityService implements OnModuleInit {
       update: { provider, source: closedSource, state: MarketQuoteState.UNAVAILABLE, price: price ?? undefined, receivedAt: new Date() },
       create: { pairId, symbol, provider, source: closedSource, sequence: 1n, price, state: MarketQuoteState.UNAVAILABLE },
     });
-    return this.publishD1QuoteEvent(this.toEvent({ ...latest, state: MarketQuoteState.UNAVAILABLE }, { providerInstrument, priceType }));
+    return this.publishSqliteQuoteEvent(this.toEvent({ ...latest, state: MarketQuoteState.UNAVAILABLE }, { providerInstrument, priceType }));
   }
 
-  private async markClosedSessionD1(
+  private async markClosedSessionSqlite(
     db: any,
     pairId: string,
     symbol: string,
@@ -837,7 +836,7 @@ export class MarketAuthorityService implements OnModuleInit {
     price: Prisma.Decimal | null,
   ): Promise<{ accepted: boolean; event?: MarketQuoteEvent; reason?: string }> {
     const closedSource = source.includes('closed-market') ? source : `${source}:closed-market`;
-    const receivedAt = this.d1DateTime(new Date());
+    const receivedAt = this.sqliteDateTime(new Date());
     const batch = await db.atomicBatch([{
       sql: `INSERT INTO "MarketQuoteLatest"
         ("id","pairId","symbol","provider","source","sequence","price","state","receivedAt")
@@ -858,10 +857,10 @@ export class MarketAuthorityService implements OnModuleInit {
     const latest = await db.marketQuoteLatest.findUnique({ where: { pairId } });
     if (!latest) return { accepted: false, reason: 'CLOSED_SESSION_WITHOUT_LATEST' };
     const event = this.toEvent({ ...latest, state: MarketQuoteState.UNAVAILABLE }, { providerInstrument, priceType });
-    return this.publishD1QuoteEvent(event);
+    return this.publishSqliteQuoteEvent(event);
   }
 
-  private async publishD1QuoteEvent(event: MarketQuoteEvent): Promise<{ accepted: boolean; event: MarketQuoteEvent; reason?: string }> {
+  private async publishSqliteQuoteEvent(event: MarketQuoteEvent): Promise<{ accepted: boolean; event: MarketQuoteEvent; reason?: string }> {
     try {
       if (this.redis.isAvailable()) {
         await this.redis.publish(MARKET_QUOTES_CHANNEL, JSON.stringify(event));
@@ -873,7 +872,7 @@ export class MarketAuthorityService implements OnModuleInit {
     return { accepted: true, event, reason: 'PERSISTED_NOT_PUBLISHED' };
   }
 
-  private d1DateTime(value: Date): string {
+  private sqliteDateTime(value: Date): string {
     return value.toISOString().replace('Z', '+00:00');
   }
 

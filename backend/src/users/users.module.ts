@@ -1,11 +1,11 @@
 import { forwardRef, Global, Module } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { WalletModule } from '../wallet/wallet.module';
-import { D1PrismaModule } from '../d1/d1-prisma.module';
+import { SqlitePrismaModule } from '../sqlite/sqlite-prisma.module';
 
 @Global()
 @Module({
-  imports: [forwardRef(() => WalletModule), D1PrismaModule],
+  imports: [forwardRef(() => WalletModule), SqlitePrismaModule],
   providers: [UsersService],
   exports: [UsersService],
 })

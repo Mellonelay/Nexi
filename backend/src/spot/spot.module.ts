@@ -10,10 +10,10 @@ import { MarginService } from './margin.service';
 import { MarginRecoveryScheduler } from './margin-recovery.scheduler';
 import { RedisModule } from '../redis/redis.module';
 import { MarginController } from './margin.controller';
-import { D1PrismaModule } from '../d1/d1-prisma.module';
+import { SqlitePrismaModule } from '../sqlite/sqlite-prisma.module';
 
 @Module({
-  imports: [WalletModule, AuthModule, LedgerModule, MarketModule, D1PrismaModule, RedisModule],
+  imports: [WalletModule, AuthModule, LedgerModule, MarketModule, SqlitePrismaModule, RedisModule],
   providers: [SpotService, SpotGateway, MarginService, MarginRecoveryScheduler],
   controllers: [SpotController, MarginController],
   exports: [SpotService, MarginService],

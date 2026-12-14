@@ -7,9 +7,9 @@ const read=(name)=>readFileSync(resolve(root,name),"utf8");
 const legacy=/\b(?:syntheticAvailable|syntheticLocked|fundingProvenance|syntheticStake|standardAvailable|standardLocked)\b/;
 test("active storage, API and consumers have no obsolete funding partition",()=>{
   for (const name of [
-    "backend/prisma/schema.d1.prisma",
-    "backend/src/prisma/d1-client/schema.prisma",
-    "backend/src/d1/d1-financial-command.gateway.ts",
+    "backend/prisma/schema.sqlite.prisma",
+    "backend/src/prisma/sqlite-client/schema.prisma",
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts",
     "backend/src/wallet/wallet.service.ts",
     "backend/src/binary/binary.dto.ts",
     "backend/src/wallet/wallet.controller.ts",
@@ -21,7 +21,7 @@ test("active storage, API and consumers have no obsolete funding partition",()=>
     "shared/contracts/generated/types.gen.ts",
   ]) assert.doesNotMatch(read(name),legacy,name);
   assert.equal(existsSync(resolve(root,"frontend/app/dashboard/wallet/balance-partitions.mjs")),false);
-  assert.match(read("backend/src/d1/d1-financial-command.gateway.ts"),/simulatedOutcome/);
-  assert.match(read("backend/src/d1/d1-financial-command.gateway.ts"),/researchControlVersion/);
+  assert.match(read("backend/src/sqlite/sqlite-financial-command.gateway.ts"),/simulatedOutcome/);
+  assert.match(read("backend/src/sqlite/sqlite-financial-command.gateway.ts"),/researchControlVersion/);
   assert.match(read("frontend/app/dashboard/binary/BinaryPageClient.tsx"),/Simulated outcome — not a market-price settlement/);
 });

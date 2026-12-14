@@ -7,7 +7,7 @@
   // analyzer traces their imports instead of misclassifying the regression suite as dead code.
   "supportEntry": ["tests/public/**/*.test.mjs"],
   "ignorePatterns": [
-    "backend/src/prisma/d1-client/**",
+    "backend/src/prisma/sqlite-client/**",
     "Admin/src/routeTree.gen.ts",
     // CodeQL's .qlref harness executes these fixture files outside JS entrypoint discovery.
     ".github/codeql/tests/**",

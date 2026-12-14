@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { LedgerAccountScope, Prisma, SpotMarginPositionStatus } from '../prisma/d1-client';
-import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { LedgerAccountScope, Prisma, SpotMarginPositionStatus } from '../prisma/sqlite-client';
+import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import { assertNonNegativeDecimal } from '../gate2/gate2-rules';
-import { Gate2SpotOrderType, OrderSide } from '../prisma/d1-client';
+import { Gate2SpotOrderType, OrderSide } from '../prisma/sqlite-client';
 import { MarginPositionDirection, MarginTransferDirection, MarginTransferDto, OpenMarginPositionDto } from './margin.dto';
 import { isLiquidatable, marginPnl, simpleInterest } from './margin.calculations';
 
@@ -28,7 +28,7 @@ function parseMarginBorrowMetadata(value: unknown): Record<string, unknown> | nu
 
 @Injectable()
 export class MarginService {
-  constructor(private readonly d1: D1FinancialCommandGateway) {}
+  constructor(private readonly d1: SqliteFinancialCommandGateway) {}
 
   async transfer(userId: string, input: MarginTransferDto) {
     const asset = String(input.asset).trim().toUpperCase();
@@ -256,11 +256,11 @@ export class MarginService {
   }
 
   closePosition(userId: string, positionId: string, idempotencyKey: string) {
-    return this.closePositionOnD1(userId, positionId, idempotencyKey, false);
+    return this.closePositionOnSqlite(userId, positionId, idempotencyKey, false);
   }
 
   liquidatePosition(userId: string, positionId: string, idempotencyKey: string) {
-    return this.closePositionOnD1(userId, positionId, idempotencyKey, true);
+    return this.closePositionOnSqlite(userId, positionId, idempotencyKey, true);
   }
 
   async accrueInterest(positionId: string, annualRate: string, elapsedSeconds: number, idempotencyKey: string) {
@@ -270,7 +270,7 @@ export class MarginService {
     return this.d1.accrueMarginInterest(positionId, String(position.accountUserId ?? ''), interest.toString(), annualRate, elapsedSeconds, idempotencyKey);
   }
 
-  private async closePositionOnD1(userId: string, positionId: string, idempotencyKey: string, liquidation: boolean) {
+  private async closePositionOnSqlite(userId: string, positionId: string, idempotencyKey: string, liquidation: boolean) {
     const position: any = await this.d1.getMarginPosition(positionId, userId);
     if (position && String(position.status) === (liquidation ? 'LIQUIDATED' : 'CLOSED')) {
       const committed = await this.d1.getCommittedMarginClose(positionId, userId, idempotencyKey, liquidation);

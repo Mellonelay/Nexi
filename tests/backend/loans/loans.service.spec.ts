@@ -1,4 +1,4 @@
-import { LoanStatus, Prisma } from "../../../backend/src/prisma/d1-client";
+import { LoanStatus, Prisma } from "../../../backend/src/prisma/sqlite-client";
 import { LoanService } from "../../../backend/src/loans/loans.service";
 
 describe("LoanService", () => {

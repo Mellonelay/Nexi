@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { HealthController } from './health.controller';
-import { D1PrismaModule } from '../d1/d1-prisma.module';
+import { SqlitePrismaModule } from '../sqlite/sqlite-prisma.module';
 import { RedisModule } from '../redis/redis.module';
 import { ReadinessService } from './readiness.service';
 
 @Module({
-  imports: [D1PrismaModule, RedisModule],
+  imports: [SqlitePrismaModule, RedisModule],
   controllers: [HealthController],
   providers: [ReadinessService],
   exports: [ReadinessService],

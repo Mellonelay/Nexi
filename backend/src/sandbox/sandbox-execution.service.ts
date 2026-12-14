@@ -4,8 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { AdminCommandStatus } from "../prisma/d1-client";
-import { D1PrismaService } from "../d1/d1-prisma.service";
+import { AdminCommandStatus } from "../prisma/sqlite-client";
+import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
 import { SandboxScenarioService } from "./sandbox-scenario.service";
 
 const SANDBOX_MODES = new Set(["normal", "forced_win", "forced_loss"]);
@@ -13,7 +13,7 @@ const SANDBOX_MODES = new Set(["normal", "forced_win", "forced_loss"]);
 @Injectable()
 export class SandboxExecutionService {
   constructor(
-    private readonly prisma: D1PrismaService,
+    private readonly prisma: SqlitePrismaService,
     private readonly scenarios: SandboxScenarioService,
   ) {}
 

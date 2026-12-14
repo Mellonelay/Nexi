@@ -2,7 +2,7 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { statSync } from 'node:fs';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { D1PrismaService } from '../d1/d1-prisma.service';
+import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
 
 /**
  * Non-financial, raw quote history retention. Preserves the snapshot matching
@@ -23,7 +23,7 @@ export class MarketQuoteRetentionScheduler {
   private static readonly MAX_SQLITE_BYTES = 20_000_000_000;
 
   constructor(
-    private readonly d1: D1PrismaService,
+    private readonly d1: SqlitePrismaService,
     @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}
 

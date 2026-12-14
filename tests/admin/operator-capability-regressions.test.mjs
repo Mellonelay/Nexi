@@ -91,7 +91,7 @@ test("Binary account and open-position outcome controls do not depend on funding
   const provider = await readFile(new URL("../../Admin/src/admin/data/nexi-api-provider.ts", import.meta.url), "utf8");
   const service = await readFile(new URL("../../backend/src/binary/binary.service.ts", import.meta.url), "utf8");
   const admin = await readFile(new URL("../../backend/src/admin/admin.service.ts", import.meta.url), "utf8");
-  const gateway = await readFile(new URL("../../backend/src/d1/d1-financial-command.gateway.ts", import.meta.url), "utf8");
+  const gateway = await readFile(new URL("../../backend/src/sqlite/sqlite-financial-command.gateway.ts", import.meta.url), "utf8");
   assert.doesNotMatch(users, /operator-designated synthetic|future synthetic positions/);
   assert.doesNotMatch(binary, /fundingProvenance !== "SYNTHETIC"|Mixed standard and synthetic funds|Synthetic stake/);
   assert.doesNotMatch(service, /fundingProvenance === "SYNTHETIC"/);

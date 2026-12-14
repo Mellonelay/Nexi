@@ -1,4 +1,4 @@
-import { D1CommunicationsCommandGateway } from "../../../backend/src/d1/d1-communications-command.gateway";
+import { SqliteCommunicationsCommandGateway } from "../../../backend/src/sqlite/sqlite-communications-command.gateway";
 
 describe('persistent message conversation D1 command boundary', () => {
   const previous = process.env.D1_RUNTIME_ENABLED;
@@ -9,7 +9,7 @@ describe('persistent message conversation D1 command boundary', () => {
       isEnabled: () => true,
       batch: jest.fn(async () => ({ results: [{ meta: { changes: 1 } }, { meta: { changes: 1 } }, { meta: { changes: 1 } }] })),
     };
-    const gateway = new D1CommunicationsCommandGateway(bridge);
+    const gateway = new SqliteCommunicationsCommandGateway(bridge);
 
     const changed = await gateway.resolveMessageModeration({
       id: 'case-1',
@@ -41,7 +41,7 @@ describe('persistent message conversation D1 command boundary', () => {
       isEnabled: () => true,
       batch: jest.fn(async () => ({ results: [{ meta: { changes: 1 } }, { meta: { changes: 1 } }] })),
     };
-    const gateway = new D1CommunicationsCommandGateway(bridge);
+    const gateway = new SqliteCommunicationsCommandGateway(bridge);
 
     await gateway.resolveMessageModeration({
       id: 'case-1',
@@ -69,7 +69,7 @@ describe('persistent message conversation D1 command boundary', () => {
         throw new Error('NOT NULL constraint failed: MessageModerationCase.conversationId');
       }),
     };
-    const gateway = new D1CommunicationsCommandGateway(bridge);
+    const gateway = new SqliteCommunicationsCommandGateway(bridge);
     await expect(gateway.resolveMessageModeration({
       id: 'case-1', conversationId: 'conversation:user-1:user-2',
       adminId: 'admin-2', status: 'RESOLVED', idempotencyKey: 'review-1',
@@ -91,7 +91,7 @@ describe('persistent message conversation D1 command boundary', () => {
         {}, { meta: { changes: 1 } }, {},
       ] })),
     };
-    const gateway = new D1CommunicationsCommandGateway(bridge);
+    const gateway = new SqliteCommunicationsCommandGateway(bridge);
     const input = {
       id: 'admin-message-1', conversationId: 'conversation:admin-1:user-1',
       participantAId: 'admin-1', participantBId: 'user-1',
@@ -115,7 +115,7 @@ describe('persistent message conversation D1 command boundary', () => {
       isEnabled: () => true,
       batch: jest.fn(async () => ({ results: [{}, { meta: { changes: 1 } }, {}, { meta: { changes: 1 } }] })),
     };
-    const gateway = new D1CommunicationsCommandGateway(bridge);
+    const gateway = new SqliteCommunicationsCommandGateway(bridge);
     const created = await gateway.sendMessage({
       id: 'message-1',
       conversationId: 'conversation:user-1:user-2',

@@ -1,7 +1,7 @@
 import { AdminService } from "../../../backend/src/admin/admin.service";
 
 describe("AdminService market feed contract", () => {
-  function service(prisma: any, d1Db?: any) {
+  function service(prisma: any, sqliteDb?: any) {
     return new AdminService(
       prisma,
       {} as never,
@@ -9,7 +9,7 @@ describe("AdminService market feed contract", () => {
       {} as never,
       {} as never,
       {} as never,
-      d1Db,
+      sqliteDb,
     );
   }
 

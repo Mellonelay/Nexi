@@ -3,7 +3,7 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
-    "assets": ["prisma/d1-client/**/*"],
+    "assets": ["prisma/sqlite-client/**/*"],
     "plugins": [
       {
         "name": "@nestjs/swagger/plugin",

@@ -8,7 +8,7 @@ import {
   validateAuthSession,
 } from './auth-session.policy';
 import { RefreshTokenCryptoService } from './refresh-token-crypto.service';
-import { D1AuthSessionRow, D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { SqliteAuthSessionRow, SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 
 export const AUTH_SESSION_ABSOLUTE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 export const AUTH_SESSION_IDLE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -37,7 +37,7 @@ function nextIdleExpiry(now: Date, absoluteExpiresAt: Date): Date {
   return proposed < absoluteExpiresAt ? proposed : absoluteExpiresAt;
 }
 
-function d1PolicyRecord(row: D1AuthSessionRow): AuthSessionRecord {
+function sqlitePolicyRecord(row: SqliteAuthSessionRow): AuthSessionRecord {
   return {
     id: row.id, userId: row.userId, surface: row.surface as AuthSurface, tokenFamilyId: row.tokenFamilyId,
     refreshTokenHash: row.refreshTokenHash, createdAt: new Date(row.createdAt), lastUsedAt: new Date(row.lastUsedAt),
@@ -52,7 +52,7 @@ export class AuthSessionService {
   constructor(
     private readonly refreshTokenCrypto: RefreshTokenCryptoService,
     private readonly securityEvents: AuthSecurityEventsService,
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
   ) {}
 
   async createSession(userId: string, surface: AuthSurface, metadata: AuthSessionMetadata = {}, now = new Date()): Promise<CreatedAuthSession> {
@@ -75,7 +75,7 @@ export class AuthSessionService {
       throw new UnauthorizedException('Refresh token is invalid');
     }
     const refreshTokenHash = this.refreshTokenCrypto.hash(refreshToken);
-    return this.rotateOnD1(refreshTokenHash, surface, now);
+    return this.rotateOnSqlite(refreshTokenHash, surface, now);
   }
 
   async listSessions(userId: string, surface: AuthSurface) {
@@ -104,7 +104,7 @@ export class AuthSessionService {
     return { revokedCount };
   }
 
-  private async rotateOnD1(refreshTokenHash: string, surface: AuthSurface, now: Date): Promise<RotatedAuthSession> {
+  private async rotateOnSqlite(refreshTokenHash: string, surface: AuthSurface, now: Date): Promise<RotatedAuthSession> {
     const current = await this.d1.getAuthSessionByHash(refreshTokenHash);
     if (!current || current.surface !== surface) {
       this.securityEvents.emit({ type: 'REFRESH_REJECTED', occurredAt: now, surface, reason: 'NOT_FOUND_OR_SURFACE_MISMATCH' });
@@ -119,7 +119,7 @@ export class AuthSessionService {
         this.securityEvents.emit({ type: 'LOGOUT_ALL', occurredAt: now, userId: current.userId, surface, reason: 'REFRESH_REUSE_DETECTED' });
       throw new UnauthorizedException(current.revokeReason === 'ROTATED' ? 'Refresh token reuse detected' : 'Refresh token is revoked');
     }
-    const policy = d1PolicyRecord(current);
+    const policy = sqlitePolicyRecord(current);
     const validation = validateAuthSession(policy, now);
     if (validation.valid === false) {
       await this.d1.revokeAuthSession(current.userId, surface, current.id, 'EXPIRED', now.toISOString());

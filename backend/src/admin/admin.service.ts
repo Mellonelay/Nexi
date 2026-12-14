@@ -18,7 +18,7 @@ import {
   AdminRoleId,
   Gate2BinaryConfiguration,
   Gate2BinaryState,
-} from "../prisma/d1-client";
+} from "../prisma/sqlite-client";
 import { LedgerAuthorityService } from "../ledger/ledger-authority.service";
 import { SpotService } from "../spot/spot.service";
 import { BinaryService } from "../binary/binary.service";
@@ -26,8 +26,8 @@ import { FinancialOperationsService } from "../financial/financial-operations.se
 import type { AdminWithdrawalCompletionDto } from "./admin.dto";
 import { SandboxExecutionService } from "../sandbox/sandbox-execution.service";
 import { ADMIN_ROLE_DEFINITIONS, isActiveAdminRole } from "./admin-rbac";
-import { D1FinancialCommandGateway } from "../d1/d1-financial-command.gateway";
-import { D1PrismaService } from "../d1/d1-prisma.service";
+import { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-command.gateway";
+import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
 import { executeAdminMutation } from "./admin-mutation-replay";
 import { AuthSecurityEventsService } from "../auth/auth-security-events.service";
 import { createHash, randomUUID } from "node:crypto";
@@ -47,7 +47,7 @@ import {
   assertValidMiningPlanValues,
   miningPlanDecimalPatch,
   requireMiningPlanMutationContext,
-  updateD1MiningPlan,
+  updateSqliteMiningPlan,
 } from "./admin-mining-plan-configuration";
 
 const MAX_MINING_PLAN_COUNT = 7;
@@ -206,13 +206,13 @@ export class AdminService {
   private readonly logger = new Logger(AdminService.name);
 
   constructor(
-    @Inject(D1PrismaService) private readonly prisma: any,
+    @Inject(SqlitePrismaService) private readonly prisma: any,
     private readonly ledgerAuthority: LedgerAuthorityService,
     private readonly spotService: SpotService,
     private readonly binaryService: BinaryService,
     private readonly financialOperations: FinancialOperationsService,
     private readonly sandboxExecution: SandboxExecutionService,
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
     @Optional() private readonly communications?: CommunicationsService,
     @Optional() private readonly authSecurityEvents?: AuthSecurityEventsService,
   ) {}
@@ -3008,7 +3008,7 @@ export class AdminService {
       const auditContext = requireMiningPlanMutationContext(context);
       const existing = await this.d1.getMiningPlan(id);
       if (!existing) throw new NotFoundException("Mining plan not found");
-      return updateD1MiningPlan({
+      return updateSqliteMiningPlan({
         d1: this.d1,
         id,
         data,

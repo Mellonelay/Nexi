@@ -1,23 +1,23 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { D1WorkerBridgeService } from '../d1/d1-worker-bridge.service';
-import { D1BridgeParameter } from '../d1/d1-worker-bridge.service';
+import { SqliteBridgeService } from '../sqlite/sqlite-bridge.service';
+import { SqliteBridgeParameter } from '../sqlite/sqlite-bridge.service';
 import { ReferralVipService } from '../referral-vip/referral-vip.service';
 import { UpdatePreferencesDto, UpdateProfileDto } from './profile.dto';
 
 @Injectable()
 export class ProfileService {
   constructor(
-    private readonly d1: D1WorkerBridgeService,
+    private readonly d1: SqliteBridgeService,
     private readonly referralVip: ReferralVipService,
   ) {}
 
-  private assertD1() {
+  private assertSqlite() {
     if (!this.d1.isEnabled()) throw new ServiceUnavailableException('D1 profile authority is unavailable');
   }
 
   async getProfile(userId: string) {
-    this.assertD1();
+    this.assertSqlite();
     const result = await this.d1.select<Record<string, unknown>>(
       `SELECT u."id",u."userCode",u."email",u."displayName",u."role",u."createdAt",u."lastActive",wi."address" AS "walletAddress",wi."chainId",k."status" AS "kycStatus",k."country",p."locale",p."timezone",p."theme",p."notificationSettings",p."tradingSettings" FROM "User" u LEFT JOIN "WalletIdentity" wi ON wi."userId"=u."id" LEFT JOIN "KYC" k ON k."userId"=u."id" LEFT JOIN "UserPreference" p ON p."userId"=u."id" WHERE u."id"=? LIMIT 1`,
       [userId],
@@ -50,9 +50,9 @@ export class ProfileService {
   }
 
   async updateProfile(userId: string, patch: UpdateProfileDto) {
-    this.assertD1();
+    this.assertSqlite();
     const assignments: string[] = [];
-    const params: D1BridgeParameter[] = [];
+    const params: SqliteBridgeParameter[] = [];
     if (patch.displayName !== undefined) { assignments.push(`"displayName"=?`); params.push(patch.displayName.trim()); }
     if (patch.email !== undefined) { assignments.push(`"email"=?`); params.push(patch.email.trim().toLowerCase()); }
     if (assignments.length) {
@@ -69,7 +69,7 @@ export class ProfileService {
   }
 
   async updatePreferences(userId: string, patch: UpdatePreferencesDto) {
-    this.assertD1();
+    this.assertSqlite();
     const current = await this.getPreferences(userId);
     const notificationSettings = patch.notificationSettings === undefined ? current.notificationSettings : patch.notificationSettings;
     const tradingSettings = patch.tradingSettings === undefined ? current.tradingSettings : patch.tradingSettings;

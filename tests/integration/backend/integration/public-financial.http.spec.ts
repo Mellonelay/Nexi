@@ -9,11 +9,11 @@ import { LedgerAuthorityService } from "../../../../backend/src/ledger/ledger-au
 import { JwtAuthGuard } from "../../../../backend/src/auth/jwt-auth.guard";
 import { AuthSurfaceGuard } from "../../../../backend/src/auth/auth-surface.guard";
 import { AuthService } from "../../../../backend/src/auth/auth.service";
-import { D1PrismaService } from "../../../../backend/src/d1/d1-prisma.service";
-import { D1FinancialCommandGateway } from "../../../../backend/src/d1/d1-financial-command.gateway";
+import { SqlitePrismaService } from "../../../../backend/src/sqlite/sqlite-prisma.service";
+import { SqliteFinancialCommandGateway } from "../../../../backend/src/sqlite/sqlite-financial-command.gateway";
 import { Gate2WithdrawalDto } from "../../../../backend/src/financial/financial-operations.dto";
 
-class D1FinancialHarness {
+class SqliteFinancialHarness {
   private readonly accounts = new Map([['user-1:USDT', { id: 'acct-user-1-usdt', userId: 'user-1', asset: 'USDT', scope: 'MAIN', available: '100', locked: '0', status: 'ACTIVE' }]]);
   readonly withdrawals: Array<Record<string, unknown>> = [];
   readonly activities: Array<Record<string, unknown>> = [];
@@ -42,15 +42,15 @@ class D1FinancialHarness {
 
 describe('Public financial C2 contract path', () => {
   let app: INestApplication;
-  let d1: D1FinancialHarness;
+  let d1: SqliteFinancialHarness;
   const requestUser = { user: { userId: 'user-1', role: 'USER' } } as any;
   const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, transformOptions: { enableImplicitConversion: true } });
 
   beforeAll(async () => {
-    d1 = new D1FinancialHarness();
+    d1 = new SqliteFinancialHarness();
     const module = await Test.createTestingModule({
       controllers: [FinancialOperationsController, WalletController],
-      providers: [FinancialOperationsService, WalletService, { provide: LedgerAuthorityService, useValue: {} }, { provide: D1FinancialCommandGateway, useValue: d1 }, { provide: D1PrismaService, useValue: d1 }, { provide: AuthService, useValue: { verifySensitiveAction: jest.fn().mockResolvedValue(undefined) } }, { provide: ConfigService, useValue: { get: (name: string) => name === 'NODE_ENV' ? 'test' : undefined } }],
+      providers: [FinancialOperationsService, WalletService, { provide: LedgerAuthorityService, useValue: {} }, { provide: SqliteFinancialCommandGateway, useValue: d1 }, { provide: SqlitePrismaService, useValue: d1 }, { provide: AuthService, useValue: { verifySensitiveAction: jest.fn().mockResolvedValue(undefined) } }, { provide: ConfigService, useValue: { get: (name: string) => name === 'NODE_ENV' ? 'test' : undefined } }],
     }).overrideGuard(JwtAuthGuard).useValue({ canActivate: (context: any) => { context.switchToHttp().getRequest().user = requestUser.user; return true; } }).overrideGuard(AuthSurfaceGuard).useValue({ canActivate: () => true }).compile();
     app = module.createNestApplication();
     await app.init();

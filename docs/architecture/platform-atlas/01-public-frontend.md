@@ -70,7 +70,7 @@ Wallet sheets preserve manual Deposit and the approved simple Withdrawal request
 
 ## Shared shell, chart and financial presentation ownership
 
-Current source owners (approved R2 targets in [DESIGN](../../../frontend/DESIGN.md); scoped source closure recorded in current state, not rendered acceptance):
+Component owners (visual contract: [DESIGN](../../../frontend/DESIGN.md)):
 
 | Responsibility | Source |
 |---|---|

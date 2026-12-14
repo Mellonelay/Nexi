@@ -2,15 +2,15 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Role } from '../prisma/d1-client';
+import { Role } from '../prisma/sqlite-client';
 import { AuthSurface, AuthenticatedUser, JwtPayload } from './auth.types';
-import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     config: ConfigService,
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),

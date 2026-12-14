@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { LedgerModule } from '../ledger/ledger.module';
 import { FinancialOperationsService } from './financial-operations.service';
 import { LocalDepositProofStore } from './local-deposit-proof.store';
-import { D1PrismaModule } from '../d1/d1-prisma.module';
+import { SqlitePrismaModule } from '../sqlite/sqlite-prisma.module';
 
 @Module({
-  imports: [LedgerModule, D1PrismaModule],
+  imports: [LedgerModule, SqlitePrismaModule],
   providers: [FinancialOperationsService, LocalDepositProofStore],
   exports: [FinancialOperationsService, LocalDepositProofStore],
 })

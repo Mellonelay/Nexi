@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '../prisma/d1-client';
+import { Prisma } from '../prisma/sqlite-client';
 import { FinancialOperationsService } from '../financial/financial-operations.service';
-import { D1WorkerBridgeService } from '../d1/d1-worker-bridge.service';
+import { SqliteBridgeService } from '../sqlite/sqlite-bridge.service';
 import { AssignVipDto, UpdateReferralRewardPolicyDto, UpdateVipLevelDto, UpdateVipPolicyDto } from './referral-vip.dto';
 
 interface ReferralRow {
@@ -47,11 +47,11 @@ interface VipRow {
 @Injectable()
 export class ReferralVipService {
   constructor(
-    private readonly d1: D1WorkerBridgeService,
+    private readonly d1: SqliteBridgeService,
     private readonly financial: FinancialOperationsService,
   ) {}
 
-  private assertD1() {
+  private assertSqlite() {
     if (!this.d1.isEnabled()) throw new ServiceUnavailableException('D1 account authority is unavailable');
   }
 
@@ -60,7 +60,7 @@ export class ReferralVipService {
   }
 
   async ensureAccountState(userId: string, userCode: number, suppliedReferralCode?: string) {
-    this.assertD1();
+    this.assertSqlite();
     const now = new Date().toISOString();
     const referralCode = this.referralCodeFor(userCode);
     await this.d1.batch([
@@ -73,7 +73,7 @@ export class ReferralVipService {
   }
 
   async claimReferral(userId: string, referralCode: string) {
-    this.assertD1();
+    this.assertSqlite();
     const credited = await this.d1.select<{ id: string }>('SELECT "id" FROM "Gate2Deposit" WHERE "userId"=? AND "state"=\'CREDITED\' UNION ALL SELECT "id" FROM "DepositClaim" WHERE "userId"=? AND "state"=\'CREDITED\' LIMIT 1', [userId, userId]);
     if (credited.results.length) throw new BadRequestException('Referral attribution cannot be added after a credited external deposit');
     const own = await this.d1.select<ReferralRow>(`SELECT * FROM "Affiliate" WHERE "userId"=? LIMIT 1`, [userId]);
@@ -89,7 +89,7 @@ export class ReferralVipService {
   }
 
   async getReferral(userId: string) {
-    this.assertD1();
+    this.assertSqlite();
     const result = await this.d1.select<ReferralRow>(`SELECT a.*,u."userCode" AS "userCode",ru."userCode" AS "referredByUserCode",(SELECT COUNT(*) FROM "Affiliate" r WHERE r."referredBy"=a."userId") AS "referralCount" FROM "Affiliate" a JOIN "User" u ON u."id"=a."userId" LEFT JOIN "User" ru ON ru."id"=a."referredBy" WHERE a."userId"=? LIMIT 1`, [userId]);
     const row = result.results[0];
     if (!row) throw new NotFoundException('Referral identity not found');
@@ -99,7 +99,7 @@ export class ReferralVipService {
   }
 
   async getReferralHistory(userId: string, limit = 50, offset = 0) {
-    this.assertD1();
+    this.assertSqlite();
     const safeLimit = Number.isFinite(limit) ? Math.min(Math.max(Math.trunc(limit), 1), 100) : 50;
     const safeOffset = Number.isFinite(offset) ? Math.min(Math.max(Math.trunc(offset), 0), 1_000_000) : 0;
     const queryLimit = safeLimit + 1;
@@ -151,7 +151,7 @@ export class ReferralVipService {
   }
 
   async getVip(userId: string) {
-    this.assertD1();
+    this.assertSqlite();
     const result = await this.d1.select<VipRow & { manualOverride?: number; overrideAdminId?: string | null; overrideReason?: string | null; overrideAt?: string | null }>(`SELECT s."id" AS "stateId",s."userId",s."progress",s."evaluatedAt",s."qualifiedAt",s."manualOverride",s."overrideAdminId",s."overrideReason",s."overrideAt",v."id" AS "levelId",v."level",v."name",v."threshold",v."benefits" FROM "UserVipState" s JOIN "VipLevel" v ON v."id"=s."vipLevelId" WHERE s."userId"=? LIMIT 1`, [userId]);
     const row = result.results[0];
     if (!row) throw new NotFoundException('VIP state not found');
@@ -169,7 +169,7 @@ export class ReferralVipService {
   }
 
   async listVipLevels() {
-    this.assertD1();
+    this.assertSqlite();
     const result = await this.d1.select<Record<string, unknown>>(`SELECT "id","level","name","threshold","benefits","enabled" FROM "VipLevel" WHERE "enabled"=1 ORDER BY "level" ASC`);
     return result.results.map((row) => ({ ...row, benefits: this.decodeJson(row.benefits) }));
   }
@@ -180,7 +180,7 @@ export class ReferralVipService {
   }
 
   async adminReferralOverview(limit = 100, userCode?: number) {
-    this.assertD1();
+    this.assertSqlite();
     if (userCode !== undefined && (!Number.isInteger(userCode) || userCode < 100000 || userCode > 999999)) throw new BadRequestException('NEXI user code is invalid');
     const bounded = Math.min(Math.max(Math.trunc(limit), 1), 250);
     const filter = userCode === undefined ? '' : 'WHERE u."userCode"=?';
@@ -190,7 +190,7 @@ export class ReferralVipService {
   }
 
   async adminVipOverview(limit = 100, userCode?: number) {
-    this.assertD1();
+    this.assertSqlite();
     if (userCode !== undefined && (!Number.isInteger(userCode) || userCode < 100000 || userCode > 999999)) throw new BadRequestException('NEXI user code is invalid');
     const bounded = Math.min(Math.max(Math.trunc(limit), 1), 250);
     const filter = userCode === undefined ? '' : 'WHERE u."userCode"=?';
@@ -227,7 +227,7 @@ export class ReferralVipService {
   }
 
   async adminUpsertVipLevel(adminId: string, input: UpdateVipLevelDto) {
-    this.assertD1();
+    this.assertSqlite();
     if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(input.threshold)) throw new BadRequestException('VIP threshold must be an exact non-negative decimal');
     const threshold = new Prisma.Decimal(input.threshold);
     if (!threshold.isFinite() || threshold.lt(0)) throw new BadRequestException('VIP threshold must be an exact non-negative decimal');
@@ -248,7 +248,7 @@ export class ReferralVipService {
   }
 
   async adminAssignVip(adminId: string, input: AssignVipDto) {
-    this.assertD1();
+    this.assertSqlite();
     const user = await this.d1.select<Record<string, unknown>>(`SELECT "id" FROM "User" WHERE "userCode"=? LIMIT 1`, [input.userCode]);
     const userId = user.results[0]?.id ? String(user.results[0].id) : null;
     if (!userId) throw new NotFoundException('NEXI user not found');
@@ -280,7 +280,7 @@ export class ReferralVipService {
     createdAt: string;
     updatedAt: string;
   }>> {
-    this.assertD1();
+    this.assertSqlite();
     const result = await this.d1.select<Record<string, unknown>>(`SELECT "id","level","name","threshold","benefits","enabled","createdAt","updatedAt" FROM "VipLevel" ORDER BY "level" ASC`);
     return result.results.map((row) => ({
       id: String(row.id),
@@ -310,12 +310,12 @@ export class ReferralVipService {
   }
 
   async getVipPolicy() {
-    this.assertD1();
+    this.assertSqlite();
     return this.readSystemConfig<{ baseAsset: string }>('admin.vip.policy');
   }
 
   async adminUpsertVipPolicy(adminId: string, input: UpdateVipPolicyDto) {
-    this.assertD1();
+    this.assertSqlite();
     const baseAsset = input.baseAsset.trim().toUpperCase();
     if (!/^[A-Z0-9]{2,20}$/.test(baseAsset)) throw new BadRequestException('VIP base asset is invalid');
     const existing = await this.getVipPolicy();
@@ -328,12 +328,12 @@ export class ReferralVipService {
   }
 
   async getReferralRewardPolicy() {
-    this.assertD1();
+    this.assertSqlite();
     return this.readSystemConfig<{ enabled: boolean; mode: 'FIXED' | 'PERCENT'; value: string | null; asset: string | null; minimumFirstDeposit: string | null; baseAsset: string | null }>('admin.referral.rewardPolicy');
   }
 
   async adminUpsertReferralRewardPolicy(adminId: string, input: UpdateReferralRewardPolicyDto) {
-    this.assertD1();
+    this.assertSqlite();
     const mode = input.mode;
     if (!['FIXED', 'PERCENT'].includes(mode)) throw new BadRequestException('Referral reward mode is invalid');
     const valueText = input.value?.trim() || null;
@@ -366,7 +366,7 @@ export class ReferralVipService {
   }
 
   async processCreditedExternalDeposit(sourceType: 'DEPOSIT' | 'DEPOSIT_CLAIM', sourceId: string) {
-    this.assertD1();
+    this.assertSqlite();
     if (!['DEPOSIT', 'DEPOSIT_CLAIM'].includes(sourceType) || !sourceId.trim()) throw new BadRequestException('External deposit reference is invalid');
     const sourceSql = sourceType === 'DEPOSIT'
       ? 'SELECT d."userId",d."asset",d."amount",d."creditPostingId",p."createdAt" AS "creditedAt" FROM "Gate2Deposit" d JOIN "LedgerPosting" p ON p."id"=d."creditPostingId" WHERE d."id"=? AND d."state"=\'CREDITED\' AND d."creditPostingId" IS NOT NULL LIMIT 1'
@@ -477,7 +477,7 @@ export class ReferralVipService {
   }
 
   async adminInvalidateExternalDeposit(adminId: string, sourceType: 'DEPOSIT' | 'DEPOSIT_CLAIM', sourceId: string, reason: string) {
-    this.assertD1();
+    this.assertSqlite();
     if (!['DEPOSIT', 'DEPOSIT_CLAIM'].includes(sourceType) || !sourceId.trim()) throw new BadRequestException('External deposit reference is invalid');
     const normalizedReason = reason.trim();
     if (normalizedReason.length < 3) throw new BadRequestException('Deposit invalidation reason must contain at least 3 characters');
@@ -600,7 +600,7 @@ export class ReferralVipService {
   }
 
   async adminClearVipOverride(adminId: string, userCode: number, reason: string) {
-    this.assertD1();
+    this.assertSqlite();
     if (!reason?.trim()) throw new BadRequestException('Override removal reason is required');
     const user = (await this.d1.select<{ id: string }>('SELECT "id" FROM "User" WHERE "userCode"=? LIMIT 1', [userCode])).results[0];
     if (!user) throw new NotFoundException('NEXI user not found');

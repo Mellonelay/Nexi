@@ -1,4 +1,4 @@
-import { LedgerAccountScope, OrderSide, Prisma, SpotMarginPositionStatus } from "../../../backend/src/prisma/d1-client";
+import { LedgerAccountScope, OrderSide, Prisma, SpotMarginPositionStatus } from "../../../backend/src/prisma/sqlite-client";
 import { MarginService } from "../../../backend/src/spot/margin.service";
 import { MarginPositionDirection, MarginTransferDirection } from "../../../backend/src/spot/margin.dto";
 

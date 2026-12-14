@@ -1,9 +1,9 @@
 import Database from "better-sqlite3";
-import { D1FinancialCommandGateway } from "../../../backend/src/d1/d1-financial-command.gateway";
+import { SqliteFinancialCommandGateway } from "../../../backend/src/sqlite/sqlite-financial-command.gateway";
 
 describe("Binary global policy initialization", () => {
   let db: Database.Database;
-  let gateway: D1FinancialCommandGateway;
+  let gateway: SqliteFinancialCommandGateway;
   let guardedBatchSizes: number[];
   const durations = [30, 60, 180, 280, 420];
   const payoutRates = [0.4, 0.55, 0.65, 0.75, 0.85];
@@ -98,14 +98,14 @@ describe("Binary global policy initialization", () => {
         }).immediate();
       },
     };
-    gateway = new D1FinancialCommandGateway(bridge as any);
+    gateway = new SqliteFinancialCommandGateway(bridge as any);
   });
 
   afterEach(() => {
     db.close();
     // Release Jest VM references before its environment is torn down; closing
     // a better-sqlite3 handle alone does not destroy the native wrapper.
-    gateway = undefined as unknown as D1FinancialCommandGateway;
+    gateway = undefined as unknown as SqliteFinancialCommandGateway;
     db = undefined as unknown as Database.Database;
   });
 

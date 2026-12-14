@@ -4,15 +4,15 @@ import { join } from "node:path";
 import Database from "better-sqlite3";
 import { AppController } from "../../../../backend/src/app.controller";
 import { AdminService } from "../../../../backend/src/admin/admin.service";
-import { D1FinancialCommandGateway } from "../../../../backend/src/d1/d1-financial-command.gateway";
-import { D1PrismaService } from "../../../../backend/src/d1/d1-prisma.service";
-import { D1WorkerBridgeService } from "../../../../backend/src/d1/d1-worker-bridge.service";
-import { LocalSqliteBridgeService } from "../../../../backend/src/d1/local-sqlite-bridge.service";
+import { SqliteFinancialCommandGateway } from "../../../../backend/src/sqlite/sqlite-financial-command.gateway";
+import { SqlitePrismaService } from "../../../../backend/src/sqlite/sqlite-prisma.service";
+import { SqliteBridgeService } from "../../../../backend/src/sqlite/sqlite-bridge.service";
+import { LocalSqliteBridgeService } from "../../../../backend/src/sqlite/local-sqlite-bridge.service";
 
 describe("Admin Public settings SQLite readback", () => {
   let root: string;
   let bridge: LocalSqliteBridgeService;
-  let prisma: D1PrismaService;
+  let prisma: SqlitePrismaService;
 
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), "nexi-public-settings-"));
@@ -40,7 +40,7 @@ describe("Admin Public settings SQLite readback", () => {
 
     const config = { get: (key: string) => key === "NEXI_LOCAL_SQLITE_PATH" ? filename : undefined };
     bridge = new LocalSqliteBridgeService(config as never);
-    prisma = new D1PrismaService(bridge as unknown as D1WorkerBridgeService, config as never);
+    prisma = new SqlitePrismaService(bridge as unknown as SqliteBridgeService, config as never);
   });
 
   afterEach(async () => {
@@ -51,7 +51,7 @@ describe("Admin Public settings SQLite readback", () => {
 
   it("persists Admin quotes categories and reads only safe Public values back", async () => {
     await prisma.$connect();
-    const gateway = new D1FinancialCommandGateway(bridge as never);
+    const gateway = new SqliteFinancialCommandGateway(bridge as never);
     const admin = Object.assign(Object.create(AdminService.prototype), { d1: gateway }) as AdminService;
     await admin.updateSystemConfig(
       "admin.frontend.quoteCategories",
@@ -75,7 +75,7 @@ describe("Admin Public settings SQLite readback", () => {
 
   it("rejects hiding the final visible Quotes category and preserves the saved setting", async () => {
     await prisma.$connect();
-    const gateway = new D1FinancialCommandGateway(bridge as never);
+    const gateway = new SqliteFinancialCommandGateway(bridge as never);
     const admin = Object.assign(Object.create(AdminService.prototype), { d1: gateway }) as AdminService;
     const categories = ["Crypto", "Metals", "Forex", "Stocks"].map((id) => ({
       id,
@@ -118,7 +118,7 @@ describe("Admin Public settings SQLite readback", () => {
 
   it("persists Admin translations and limits Public readback to supported shell keys and locales", async () => {
     await prisma.$connect();
-    const gateway = new D1FinancialCommandGateway(bridge as never);
+    const gateway = new SqliteFinancialCommandGateway(bridge as never);
     const admin = Object.assign(Object.create(AdminService.prototype), { d1: gateway }) as AdminService;
     await admin.updateSystemConfig(
       "admin.localization.translations",
@@ -155,7 +155,7 @@ describe("Admin Public settings SQLite readback", () => {
 
   it("persists allowlisted route states and banners for Public readback", async () => {
     await prisma.$connect();
-    const gateway = new D1FinancialCommandGateway(bridge as never);
+    const gateway = new SqliteFinancialCommandGateway(bridge as never);
     const admin = Object.assign(Object.create(AdminService.prototype), { d1: gateway }) as AdminService;
     const definitions = [
       ["dashboard", "/dashboard", "Dashboard"],

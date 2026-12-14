@@ -3,7 +3,7 @@ import { BinanceSpotAdapter } from './binance-spot.adapter';
 import type { MarketDepthSnapshot } from './market-provider.adapter';
 import { MarketProviderAdapter, MarketProviderEvent, MarketProviderRuntimeSymbol } from './market-provider.adapter';
 import type { MarketKlineInput, MarketKlineInterval } from './market-kline.contract';
-import { D1PrismaService } from '../d1/d1-prisma.service';
+import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
 import { getMarketSourcePolicy, getProviderMapping, installRuntimeProviderMappings } from './market-source-registry';
 import { MetalsApiMarketAdapter } from './metals-api-market.adapter';
 import { MetalpriceApiMarketAdapter } from './metalprice-api-market.adapter';
@@ -40,7 +40,7 @@ export class MarketProviderRouterService {
     htx: HtxMarketAdapter,
     bybit: BybitMarketAdapter,
     gate: GateMarketAdapter,
-    private readonly d1: D1PrismaService,
+    private readonly d1: SqlitePrismaService,
   ) {
     this.adapters = [binance, moex, biquote, yahoo, coingecko, coinmarketcap, oanda, metalsApi, metalpriceApi, fawazCurrency, rzzroIndustrialMetals, okx, bitget, htx, bybit, gate];
   }

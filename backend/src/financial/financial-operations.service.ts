@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
-import { Gate2ConversionQuoteState, Gate2DepositState, Gate2WithdrawalState, Prisma } from '../prisma/d1-client';
+import { Gate2ConversionQuoteState, Gate2DepositState, Gate2WithdrawalState, Prisma } from '../prisma/sqlite-client';
 import { randomUUID } from 'node:crypto';
-import { D1FinancialCommandGateway, type D1MarketPairRow, type ManualWithdrawalPayment } from '../d1/d1-financial-command.gateway';
+import { SqliteFinancialCommandGateway, type SqliteMarketPairRow, type ManualWithdrawalPayment } from '../sqlite/sqlite-financial-command.gateway';
 import { LocalDepositProofStore } from './local-deposit-proof.store';
 import { CANONICAL_MARKET_CATALOG } from '../market/market-catalog';
 import { assertNonNegativeDecimal, assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
@@ -18,14 +18,14 @@ const CONVERTIBLE_CRYPTO_SYMBOLS = new Set<string>([
 ]);
 type ConversionAssets = Pick<ConversionQuoteInput, 'fromAsset' | 'toAsset'>;
 type ConversionRateRequest = ConversionAssets & { rateKey: string };
-type ConversionMarketPair = ConversionAssets & { pair: D1MarketPairRow; inverted: boolean };
+type ConversionMarketPair = ConversionAssets & { pair: SqliteMarketPairRow; inverted: boolean };
 type ConversionMarketRate = { price: string; inverted: boolean };
 type ConversionRateSource = { rate: Prisma.Decimal; provider: string; source: string; evidenceId: string };
 export interface DepositClaimInput { asset: string; network: string; depositAddressId: string; claimedAmount: string; proofObjectKey: string; txHash?: string; idempotencyKey: string; }
 
 @Injectable()
 export class FinancialOperationsService {
-  constructor(private readonly d1: D1FinancialCommandGateway, @Optional() private readonly localProofs?: LocalDepositProofStore) {}
+  constructor(private readonly d1: SqliteFinancialCommandGateway, @Optional() private readonly localProofs?: LocalDepositProofStore) {}
 
   async observeDeposit(input: DepositObservation): Promise<any> {
     if (input.provider !== 'deterministic-test') throw new ServiceUnavailableException('External deposit providers are disabled in Gate 2');
@@ -54,7 +54,7 @@ export class FinancialOperationsService {
     }));
   }
 
-  private hasWithdrawalCapability(config: Awaited<ReturnType<D1FinancialCommandGateway['getWalletAssetNetworkConfig']>>): boolean {
+  private hasWithdrawalCapability(config: Awaited<ReturnType<SqliteFinancialCommandGateway['getWalletAssetNetworkConfig']>>): boolean {
     return Boolean(config) && [
       config?.assetActive,
       config?.withdrawEnabled,
@@ -63,7 +63,7 @@ export class FinancialOperationsService {
     ].every((value) => Number(value) === 1);
   }
 
-  private assertWithdrawalCapability(config: Awaited<ReturnType<D1FinancialCommandGateway['getWalletAssetNetworkConfig']>>): void {
+  private assertWithdrawalCapability(config: Awaited<ReturnType<SqliteFinancialCommandGateway['getWalletAssetNetworkConfig']>>): void {
     if (!this.hasWithdrawalCapability(config)) throw new BadRequestException('withdraw capability is unavailable');
   }
 
@@ -223,7 +223,7 @@ export class FinancialOperationsService {
     let replay = await this.d1.findWalletAccountTransferReplay(userId, intent);
     let debitAccountId: string;
     let creditAccountId: string;
-    let postings: Awaited<ReturnType<D1FinancialCommandGateway['pairedTransfer']>>;
+    let postings: Awaited<ReturnType<SqliteFinancialCommandGateway['pairedTransfer']>>;
     if (!replay) {
       const [sourceSupported, destinationSupported] = await Promise.all([
         this.d1.isAssetSupportedForWalletScope(sourceScope, asset),
@@ -390,12 +390,12 @@ export class FinancialOperationsService {
       if (!match || !supported.has(match[1]) || !supported.has(match[2]) || match[1] === match[2]) continue;
       configured.set(`${match[1]}:${match[2]}`, row.value);
     }
-    const uniquePairs = new Map<string, D1MarketPairRow>();
+    const uniquePairs = new Map<string, SqliteMarketPairRow>();
     for (const pair of marketPairs) {
       const symbol = String(pair.symbol ?? '').trim().toUpperCase();
       if (symbol) uniquePairs.set(symbol, pair);
     }
-    const quotes = new Map<string, Awaited<ReturnType<D1FinancialCommandGateway['getLiveMarketQuote']>>>();
+    const quotes = new Map<string, Awaited<ReturnType<SqliteFinancialCommandGateway['getLiveMarketQuote']>>>();
     await Promise.all([...new Set([...uniquePairs.values()].map((pair) => pair.id))].map(async (id) => {
       try {
         quotes.set(id, await this.d1.getLiveMarketQuote(id));

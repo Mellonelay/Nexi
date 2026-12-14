@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { Prisma } from "../prisma/d1-client";
-import { D1PrismaService } from "../d1/d1-prisma.service";
+import { Prisma } from "../prisma/sqlite-client";
+import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
 import { normalizeMarketKline } from "./market-kline.contract";
 import type {
   MarketKlineInput,
@@ -64,7 +64,7 @@ export class MarketKlineService {
     }
   }
 
-  constructor(private readonly d1: D1PrismaService) {}
+  constructor(private readonly d1: SqlitePrismaService) {}
 
   private async pairFor(symbol: string): Promise<any | null> {
     const cached = this.pairCache.get(symbol);

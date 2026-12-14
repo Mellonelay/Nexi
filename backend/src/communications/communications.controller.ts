@@ -32,7 +32,7 @@ import {
   ApiUnauthorizedResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { Role } from "../prisma/d1-client";
+import { Role } from "../prisma/sqlite-client";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import { AuthSurfaceGuard } from "../auth/auth-surface.guard";
 import { RequireAuthSurface } from "../auth/auth-surface.decorator";

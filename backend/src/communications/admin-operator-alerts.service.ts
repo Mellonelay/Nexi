@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { randomUUID } from "node:crypto";
-import { D1PrismaService } from "../d1/d1-prisma.service";
+import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
 import { CommunicationsGateway } from "./communications.gateway";
 import { BinaryGateway } from "../binary/binary.gateway";
 import { ADMIN_ROLE_DEFINITIONS, isActiveAdminRole } from "../admin/admin-rbac";
@@ -52,7 +52,7 @@ type AlertRow = { id: string; sourceEventId: string; category: Category; severit
 
 @Injectable()
 export class AdminOperatorAlertsService {
-  constructor(private readonly prisma: D1PrismaService, private readonly gateway: CommunicationsGateway, private readonly binaryGateway: BinaryGateway) {}
+  constructor(private readonly prisma: SqlitePrismaService, private readonly gateway: CommunicationsGateway, private readonly binaryGateway: BinaryGateway) {}
 
   @Cron(CronExpression.EVERY_10_SECONDS, { waitForCompletion: true })
   async materializeCommittedEvents() {

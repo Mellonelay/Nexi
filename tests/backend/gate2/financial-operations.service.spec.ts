@@ -1,7 +1,7 @@
 import { FinancialOperationsService } from "../../../backend/src/financial/financial-operations.service";
 
 describe('Gate 2 financial operations', () => {
-  function createD1() {
+  function createSqlite() {
     const withdrawal = { id: 'withdrawal-1', userId: 'user-1', asset: 'USDT', amount: '10', fee: '0.2', reservedAmount: '10.2', state: 'PENDING_REVIEW' };
     const transfer = { id: 'transfer-1', fromUserId: 'user-1', toUserId: 'user-2', asset: 'USDT', amount: '5', debitPostingId: 'debit-1', creditPostingId: 'credit-1' };
     const d1: any = {
@@ -31,7 +31,7 @@ describe('Gate 2 financial operations', () => {
   }
 
   it('reserves a configured withdrawal fee through D1 before review', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const result = await new FinancialOperationsService(d1).requestWithdrawal('user-1', { asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', idempotencyKey: 'withdraw-key-1' });
     expect(d1.reserveWithdrawal).toHaveBeenCalledWith(expect.objectContaining({ amount: '10', fee: '0.2', reservedAmount: '10.2', requestKey: 'withdraw-key-1' }));
     expect(result.providerLive).toBe(false);
@@ -39,26 +39,26 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects a changed reviewed withdrawal fee before reservation', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     await expect(new FinancialOperationsService(d1).requestWithdrawal('user-1', { asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', reviewedFee: '0.1', idempotencyKey: 'withdraw-stale-fee' })).rejects.toThrow('Withdrawal fee changed');
     expect(d1.reserveWithdrawal).not.toHaveBeenCalled();
   });
 
   it('rejects changed withdrawal parameters under an existing idempotency key', async () => {
-    const { d1, withdrawal } = createD1();
+    const { d1, withdrawal } = createSqlite();
     d1.getWithdrawal.mockResolvedValue(withdrawal);
     await expect(new FinancialOperationsService(d1).requestWithdrawal('user-1', { asset: 'USDT', network: 'TRC20', address: 'other-address', amount: '10', idempotencyKey: 'withdraw-key-1' })).rejects.toThrow('different parameters');
   });
 
   it('creates an exact conversion quote from D1 configuration evidence', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const result = await new FinancialOperationsService(d1).createConversionQuote('user-1', { fromAsset: 'USDT', toAsset: 'BTC', amount: '10', quoteKey: 'quote-key-1' });
     expect(result.replayed).toBe(false);
     expect(d1.createConversionQuote).toHaveBeenCalledWith(expect.objectContaining({ inputAmount: '10', rate: '0.000025', outputAmount: '0.00025', source: 'gate2.conversion.rate.USDT.BTC', quoteKey: 'quote-key-1' }));
   });
 
   it('recovers a concurrent identical conversion from the same immutable accepted quote', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const original = { id: 'quote-1', userId: 'user-1', state: 'OPEN', acceptanceKey: null,
       fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1' };
     const accepted = { ...original, state: 'ACCEPTED', acceptanceKey: 'accept-key-1' };
@@ -72,7 +72,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects concurrent conversion replays with a different accepted key', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const original = { id: 'quote-1', userId: 'user-1', state: 'OPEN', acceptanceKey: null,
       fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1' };
     d1.getConversionQuoteById = jest.fn()
@@ -85,7 +85,7 @@ describe('Gate 2 financial operations', () => {
 
 
   it('binds each conversion quote to the explicitly selected Spot account', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const result = await new FinancialOperationsService(d1).createConversionQuote('user-1', {
       fromAsset: 'USDT', toAsset: 'BTC', amount: '10', quoteKey: 'quote-key-spot', accountScope: 'SPOT',
     });
@@ -96,7 +96,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects a quote-key replay that switches Funding and Spot', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.getConversionQuoteByKey.mockResolvedValue({
       id: 'quote-spot', userId: 'user-1', accountScope: 'SPOT',
       fromAsset: 'USDT', toAsset: 'BTC', inputAmount: '10',
@@ -108,7 +108,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects accept when requested account differs from the persisted quote', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.getConversionQuoteById = jest.fn().mockResolvedValue({
       id: 'quote-spot', userId: 'user-1', accountScope: 'SPOT', state: 'OPEN',
       fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1',
@@ -121,7 +121,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('passes original Spot scope into the authoritative conversion gateway', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const quote = {
       id: 'quote-spot', userId: 'user-1', accountScope: 'SPOT', state: 'OPEN',
       fromAsset: 'BTC', toAsset: 'USDT', inputAmount: '0.00001', outputAmount: '1',
@@ -142,7 +142,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('advertises crypto-to-crypto routes through two live USDT pricing legs', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.listCurrencies.mockResolvedValue([
       { symbol: 'BTC' }, { symbol: 'ETH' }, { symbol: 'USDT' },
     ]);
@@ -176,7 +176,7 @@ describe('Gate 2 financial operations', () => {
 
 
   it('uses active crypto market assets rather than the smaller deposit Currency registry', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.listActiveConvertibleMarketAssets.mockResolvedValue(['BTC', 'ETH', 'USDT', 'USD', 'XAU']);
     d1.listConversionRateConfig.mockResolvedValue([
       { key: 'gate2.conversion.rate.ETH.BTC', value: '0.05' },
@@ -194,7 +194,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('keeps healthy and configured conversion routes when another market quote provider fails', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.listActiveConvertibleMarketAssets.mockResolvedValue(['BTC', 'ETH', 'USDT']);
     d1.listConversionRateConfig.mockResolvedValue([
       { key: 'gate2.conversion.rate.BTC.ETH', value: '12' },
@@ -214,7 +214,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('lists configured conversion routes without requiring a live frontend market ticker or writing quotes', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const result = await new FinancialOperationsService(d1).getConversionPairs();
     expect(result).toEqual({ pairs: [{ from: 'USDT', to: 'BTC', source: 'CONFIGURED' }] });
     expect(d1.getLiveMarketQuote).not.toHaveBeenCalled();
@@ -222,7 +222,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('lists only fresh active market routes and lets configured rates override them', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.listConversionRateConfig.mockResolvedValue([]);
     d1.listActiveConversionMarketPairs.mockResolvedValue([{ id: 'pair-btc-usdt', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' }]);
     const result = await new FinancialOperationsService(d1).getConversionPairs();
@@ -234,7 +234,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('does not fall back to a market route when its configured conversion rate is invalid', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.listConversionRateConfig.mockResolvedValue([{ key: 'gate2.conversion.rate.USDT.BTC', value: '0' }]);
     d1.listActiveConversionMarketPairs.mockResolvedValue([{ id: 'pair-btc-usdt', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' }]);
     const result = await new FinancialOperationsService(d1).getConversionPairs();
@@ -242,7 +242,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('does not advertise market rates that quote creation cannot use', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.listConversionRateConfig.mockResolvedValue([]);
     d1.listActiveConversionMarketPairs.mockResolvedValue([{ id: 'pair-btc-usdt', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' }]);
     const service = new FinancialOperationsService(d1);
@@ -253,13 +253,13 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects changed conversion parameters under an existing quote key', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.getConversionQuoteByKey.mockResolvedValue({ userId: 'user-1', fromAsset: 'USDT', toAsset: 'BTC', inputAmount: '10' });
     await expect(new FinancialOperationsService(d1).createConversionQuote('user-1', { fromAsset: 'USDT', toAsset: 'BTC', amount: '11', quoteKey: 'quote-key-1' })).rejects.toThrow('different parameters');
   });
 
   it('uses a fresh D1 market quote and its lineage when conversion config is absent', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.getSystemConfigValue.mockResolvedValue(null);
     const result = await new FinancialOperationsService(d1).createConversionQuote('user-1', { fromAsset: 'USDT', toAsset: 'BTC', amount: '10', quoteKey: 'market-quote-key-1' });
     expect(result.replayed).toBe(false);
@@ -273,7 +273,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('fails closed when market-pair metadata disagrees with the requested conversion direction', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.getSystemConfigValue.mockResolvedValue(null);
     d1.getActiveMarketPair.mockImplementation(async (symbol: string) => symbol === 'BTCUSDT'
       ? { id: 'pair-btc-usdt', symbol: 'BTCUSDT', baseAsset: 'USDT', quoteAsset: 'BTC' }
@@ -283,7 +283,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('fails closed when neither config nor an active market pair exists', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.getSystemConfigValue.mockResolvedValue(null);
     d1.getActiveMarketPair.mockResolvedValue(null);
     await expect(new FinancialOperationsService(d1).createConversionQuote('user-1', { fromAsset: 'USDT', toAsset: 'BTC', amount: '10', quoteKey: 'market-unavailable-key' })).rejects.toThrow('Conversion market unavailable');
@@ -291,7 +291,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('moves funds between this user’s supported Wallet scopes through paired ledger postings', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const result = await new FinancialOperationsService(d1).transferBetweenAccounts('user-1', {
       sourceScope: 'MAIN', destinationScope: 'SPOT', asset: 'BTC', amount: '0.25', idempotencyKey: 'wallet-transfer-001',
     });
@@ -306,7 +306,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('recovers a committed scope transfer without checking current eligibility or provisioning accounts', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.findWalletAccountTransferReplay.mockResolvedValue({ debitAccountId: 'account-MAIN', creditAccountId: 'account-SPOT', postings: { debitPostingId: 'debit-1', creditPostingId: 'credit-1', replayed: true } });
     d1.isAssetSupportedForWalletScope.mockResolvedValue(false);
     const result = await new FinancialOperationsService(d1).transferBetweenAccounts('user-1', {
@@ -319,7 +319,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects unsupported destination assets before opening or debiting accounts', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.isAssetSupportedForWalletScope.mockImplementation(async (scope: string, asset: string) => scope !== 'BINARY' || asset === 'USDT');
     await expect(new FinancialOperationsService(d1).transferBetweenAccounts('user-1', {
       sourceScope: 'MAIN', destinationScope: 'BINARY', asset: 'BTC', amount: '0.25', idempotencyKey: 'wallet-transfer-002',
@@ -329,7 +329,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects same-account transfers before reaching the ledger', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     await expect(new FinancialOperationsService(d1).transferBetweenAccounts('user-1', {
       sourceScope: 'MAIN', destinationScope: 'MAIN', asset: 'USDT', amount: '1', idempotencyKey: 'wallet-transfer-003',
     })).rejects.toThrow('Wallet transfer accounts must differ');
@@ -337,7 +337,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('uses paired D1 ledger postings for an internal transfer', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     d1.getInternalTransfer.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'transfer-1', fromUserId: 'user-1', toUserId: 'user-2', asset: 'USDT', amount: '5' });
     const result = await new FinancialOperationsService(d1).transfer('user-1', { toUserId: 'user-2', asset: 'USDT', amount: '5', idempotencyKey: 'transfer-key-1' });
     expect(result.transfer).toMatchObject({ id: 'transfer-1' });
@@ -345,13 +345,13 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects a changed destination under an existing internal transfer key', async () => {
-    const { d1, transfer } = createD1();
+    const { d1, transfer } = createSqlite();
     d1.getInternalTransfer.mockResolvedValue(transfer);
     await expect(new FinancialOperationsService(d1).transfer('user-1', { toUserId: 'user-3', asset: 'USDT', amount: '5', idempotencyKey: 'transfer-key-1' })).rejects.toThrow('different parameters');
   });
 
   it('recovers an existing recipient-code transfer through the original durable recipient', async () => {
-    const { d1, transfer } = createD1();
+    const { d1, transfer } = createSqlite();
     d1.getInternalTransfer.mockResolvedValue(transfer);
     d1.getUserById.mockResolvedValue({ id: 'user-2', userCode: 123456 });
     d1.getUserByUserCode = jest.fn().mockResolvedValue(null);
@@ -363,7 +363,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects ambiguous or missing recipient identity before durable lookup', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const service = new FinancialOperationsService(d1);
     await expect(service.transfer('user-1', { toUserId: 'user-2', toUserCode: 123456, asset: 'USDT', amount: '5', idempotencyKey: 'transfer-ambiguous' })).rejects.toThrow('exactly one transfer recipient');
     await expect(service.transfer('user-1', { asset: 'USDT', amount: '5', idempotencyKey: 'transfer-none' })).rejects.toThrow('exactly one transfer recipient');
@@ -372,7 +372,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('refuses a changed recipient code for a committed transfer key', async () => {
-    const { d1, transfer } = createD1();
+    const { d1, transfer } = createSqlite();
     d1.getInternalTransfer.mockResolvedValue(transfer);
     d1.getUserById.mockResolvedValue({ id: 'user-2', userCode: 222222 });
     await expect(new FinancialOperationsService(d1).transfer('user-1', { toUserCode: 123456, asset: 'USDT', amount: '5', idempotencyKey: 'transfer-key-1' })).rejects.toThrow('different parameters');
@@ -380,7 +380,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('reports exact deposit claim replay and rejects changed payloads', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     const service = new FinancialOperationsService(d1);
     const input = { asset: 'USDT', network: 'TRC20', depositAddressId: 'address-1', claimedAmount: '10', proofObjectKey: 'deposit-proofs/user-1/123e4567-e89b-12d3-a456-426614174000', idempotencyKey: 'deposit-key-123' };
     await expect(service.submitDepositClaim('user-1', input)).resolves.toMatchObject({ replayed: true });
@@ -388,7 +388,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects another user’s proof key when submitting a deposit claim', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     await expect(new FinancialOperationsService(d1).submitDepositClaim('user-1', {
       asset: 'USDT', network: 'TRC20', depositAddressId: 'address-1', claimedAmount: '10',
       proofObjectKey: 'deposit-proofs/user-2/123e4567-e89b-12d3-a456-426614174000', idempotencyKey: 'deposit-key-123',
@@ -396,7 +396,7 @@ describe('Gate 2 financial operations', () => {
   });
 
   it('rejects malformed financial idempotency before D1 mutation', async () => {
-    const { d1 } = createD1();
+    const { d1 } = createSqlite();
     await expect(new FinancialOperationsService(d1).transfer('user-1', { toUserId: 'user-2', asset: 'USDT', amount: '5', idempotencyKey: 'short' })).rejects.toThrow('Idempotency key is invalid');
     expect(d1.pairedTransfer).not.toHaveBeenCalled();
   });

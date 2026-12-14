@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { ConfigService } from '@nestjs/config';
 import { ExecutionContext, ForbiddenException, ServiceUnavailableException, UnauthorizedException, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Role } from "../../../backend/src/prisma/d1-client";
+import { Role } from "../../../backend/src/prisma/sqlite-client";
 import { AuthController } from "../../../backend/src/auth/auth.controller";
 import { KycController } from "../../../backend/src/kyc/kyc.controller";
 import { KycSubmissionDto, SignupDto } from "../../../backend/src/auth/auth.dto";

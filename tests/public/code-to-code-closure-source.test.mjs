@@ -58,7 +58,7 @@ const adminController = read('backend/src/admin/admin.controller.ts');
 const adminService = read('backend/src/admin/admin.service.ts');
 const adminRbac = read('backend/src/admin/admin-rbac.ts');
 const adminProvider = read('Admin/src/admin/data/nexi-api-provider.ts');
-const d1 = read('backend/src/d1/d1-financial-command.gateway.ts');
+const d1 = read('backend/src/sqlite/sqlite-financial-command.gateway.ts');
 const sandboxScenario = read('backend/src/sandbox/sandbox-scenario.service.ts');
 const sandboxExecution = read('backend/src/sandbox/sandbox-execution.service.ts');
 
@@ -115,7 +115,7 @@ test('A06 Binary normal settlement: Public position/readback + D1/outbox/realtim
   hasAll(binaryPublic, ["api.post('/binary/position'", 'binaryPositionQueryOptions', 'currentPositionsQuery.refetch()', 'historyPositionsQuery.refetch()', 'binary_position_update']);
   hasAll(binaryPositionQueries, ['sessionPrincipalId()', 'signal', 'collection']);
   hasAll(binaryController, ['@Post("position")', '@Get("positions/current")', '@Get("positions/history")']);
-  hasAll(binaryService, ['openPositionOnD1', 'emitPositionUpdate']);
+  hasAll(binaryService, ['openPositionOnSqlite', 'emitPositionUpdate']);
   hasAll(d1, ['eventType: "BINARY_POSITION_OPENED"', 'listBinaryPositions']);
   hasAll(adminProvider, ['/admin/binary/config', '/admin/binary/positions']);
 });

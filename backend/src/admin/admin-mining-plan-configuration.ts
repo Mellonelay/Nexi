@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
-import { Prisma } from "../prisma/d1-client";
-import type { D1FinancialCommandGateway } from "../d1/d1-financial-command.gateway";
+import { Prisma } from "../prisma/sqlite-client";
+import type { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-command.gateway";
 
 export type AdminPlanMutationContext = {
   adminId: string;
@@ -67,8 +67,8 @@ function miningPlanDecimal(value: unknown, fallback: unknown): Prisma.Decimal {
   return new Prisma.Decimal(String(miningPlanPatchedValue(value, fallback)));
 }
 
-export async function updateD1MiningPlan(input: {
-  d1: D1FinancialCommandGateway;
+export async function updateSqliteMiningPlan(input: {
+  d1: SqliteFinancialCommandGateway;
   id: string;
   data: any;
   existing: any;

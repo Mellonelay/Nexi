@@ -1,9 +1,9 @@
 import { Injectable, Optional, ServiceUnavailableException } from "@nestjs/common";
-import { D1FinancialCommandGateway } from "../d1/d1-financial-command.gateway";
+import { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-command.gateway";
 import { ConfigService } from "@nestjs/config";
 import { NexiEventEnvelope } from "./event-envelope";
-import { D1WorkerBridgeService } from "../d1/d1-worker-bridge.service";
-import { LocalSqliteBridgeService } from "../d1/local-sqlite-bridge.service";
+import { SqliteBridgeService } from "../sqlite/sqlite-bridge.service";
+import { LocalSqliteBridgeService } from "../sqlite/local-sqlite-bridge.service";
 import { LocalDurableJobStore } from "../jobs/local-durable-job.store";
 
 const QUEUE_BRIDGE_REQUEST_TIMEOUT_MS = 8_000;
@@ -24,8 +24,8 @@ export type EventOutboxPublishReceipt = {
 @Injectable()
 export class EventOutboxService {
   constructor(
-    private readonly d1: D1FinancialCommandGateway,
-    @Optional() private readonly bridge?: D1WorkerBridgeService,
+    private readonly d1: SqliteFinancialCommandGateway,
+    @Optional() private readonly bridge?: SqliteBridgeService,
     @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}
 

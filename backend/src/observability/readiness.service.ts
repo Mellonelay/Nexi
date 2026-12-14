@@ -4,7 +4,7 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { D1PrismaService } from '../d1/d1-prisma.service';
+import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
 import { RedisService } from '../redis/redis.service';
 
 export type ReadinessReport = {
@@ -16,7 +16,7 @@ export type ReadinessReport = {
 @Injectable()
 export class ReadinessService {
   constructor(
-    private readonly d1: D1PrismaService,
+    private readonly d1: SqlitePrismaService,
     private readonly redis: RedisService,
   ) {}
 

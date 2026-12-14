@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { randomUUID } from 'node:crypto';
 import { RedisService } from '../redis/redis.service';
-import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import { MarginService } from './margin.service';
 
 @Injectable()
@@ -11,7 +11,7 @@ export class MarginRecoveryScheduler {
   private readonly logger = new Logger(MarginRecoveryScheduler.name);
   constructor(
     private readonly margin: MarginService,
-    private readonly gateway: D1FinancialCommandGateway,
+    private readonly gateway: SqliteFinancialCommandGateway,
     private readonly redis: RedisService,
     @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}

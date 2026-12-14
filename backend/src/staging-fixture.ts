@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { AppModule } from './app.module';
-import { D1FinancialCommandGateway } from './d1/d1-financial-command.gateway';
+import { SqliteFinancialCommandGateway } from './sqlite/sqlite-financial-command.gateway';
 import { UsersService } from './users/users.service';
 import { AdminService } from './admin/admin.service';
 
@@ -14,7 +14,7 @@ async function main() {
   if (process.env.NEXI_SQLITE_LOCAL_ENABLED !== 'true') FAIL('REQUIRES_SQLITE_LOCAL_ENABLED');
   const app = await NestFactory.createApplicationContext(AppModule, { logger: false });
   try {
-    const d1 = app.get(D1FinancialCommandGateway);
+    const d1 = app.get(SqliteFinancialCommandGateway);
     const users = app.get(UsersService);
     const adminService = app.get(AdminService);
     if (!d1.isEnabled()) FAIL('D1_GATEWAY_DISABLED');

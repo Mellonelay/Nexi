@@ -1,20 +1,20 @@
 import { jest } from "@jest/globals";
-jest.unstable_mockModule("../../../backend/src/d1/d1-prisma.service", () => ({
-  D1PrismaService: class D1PrismaService {},
+jest.unstable_mockModule("../../../backend/src/sqlite/sqlite-prisma.service", () => ({
+  SqlitePrismaService: class SqlitePrismaService {},
 }));
 
 const { MarketKlineService } =
   await import("../../../backend/src/market/market-kline.service");
 
 describe("MarketKlineService quote aggregation", () => {
-  const createService = (d1Enabled = false) => {
+  const createService = (sqliteEnabled = false) => {
     const rows = new Map<string, any>();
     const keyFor = (where: any) => {
       const key = where.pairId_interval_openTime;
       return `${key.pairId}:${key.interval}:${key.openTime.toISOString()}`;
     };
     const prisma: any = {
-      isEnabled: jest.fn().mockReturnValue(d1Enabled),
+      isEnabled: jest.fn().mockReturnValue(sqliteEnabled),
       marketPair: {
         findUnique: jest.fn(async () => ({
           id: "pair-btcusdt",

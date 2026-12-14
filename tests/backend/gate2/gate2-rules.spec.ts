@@ -1,4 +1,4 @@
-import { Prisma } from "../../../backend/src/prisma/d1-client";
+import { Prisma } from "../../../backend/src/prisma/sqlite-client";
 import {
   assertPositiveDecimal,
   binaryTransitionAllowed,

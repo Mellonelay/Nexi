@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
-import { LocalSqliteBridgeService } from "../../../backend/src/d1/local-sqlite-bridge.service";
+import { LocalSqliteBridgeService } from "../../../backend/src/sqlite/local-sqlite-bridge.service";
 import { LocalDurableJobStore } from "../../../backend/src/jobs/local-durable-job.store";
 
 describe('SQLite durable transport journal', () => {

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { LedgerAccountScope } from '../prisma/d1-client';
-import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { LedgerAccountScope } from '../prisma/sqlite-client';
+import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import {
   LedgerMutationResult,
   LedgerPostingCommand,
@@ -10,7 +10,7 @@ import {
 
 @Injectable()
 export class LedgerAuthorityService implements WalletLedgerAuthority {
-  constructor(private readonly d1: D1FinancialCommandGateway) {}
+  constructor(private readonly d1: SqliteFinancialCommandGateway) {}
 
   async ensureAccount(userId: string, asset: string, tx?: unknown) {
     this.assertNoTransaction(tx);

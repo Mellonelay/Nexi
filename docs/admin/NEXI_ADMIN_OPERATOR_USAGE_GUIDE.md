@@ -110,7 +110,7 @@ Retired standalone Admin destinations: /approvals, /audit, /exposure, /feature-f
 | Clients | `users.view` | `listUsers`, customer detail, sessions/wallets as separately permitted | Admin controller/service; sessions and wallet owners |
 | Clients — VIP & referrals | `users.view`; mutations require `users.entitlements` | `getVipReferralCustomer`, `getVipReferralAdminSettings`, VIP level/base-asset/reward-policy saves, audited assignment/override-clear | `ReferralVipAdminController` / `ReferralVipService`; credited external deposits, SQLite qualification/decision records, Ledger/Outbox reward commands |
 | KYC Reviews | `kyc.view` | `listKyc`, evidence and review methods | KYC controller/service |
-| Binary · Ongoing | `binary.view` | Binary configuration/position methods | Admin controller/service; Binary owner and `D1FinancialCommandGateway` |
+| Binary · Ongoing | `binary.view` | Binary configuration/position methods | Admin controller/service; Binary owner and `SqliteFinancialCommandGateway` |
 | History & Settlements | `settlements.view` | Settlement queries and actions | Admin controller/service and settlement authority |
 | Spot & Margin | `spot.view` | Spot pair/order methods | Market/Spot services and financial command owner |
 | Deposit Wallet Settings | UI route: `networks.view`; API reads: `assets.view`; protected UI controls and seven mutation handlers: `deposit_wallet.edit` | Network/deposit-asset/address methods | Admin wallet configuration service and durable configuration store |
@@ -164,7 +164,7 @@ Source inspection and this guide are not tests, deployed evidence, or browser ac
 
 **CONFIRMED source distinction:** A permissioned ledger adjustment is a direct, reasoned and audited financial operation. It does not automatically enter the separate Governance approval queue. Governance requests use their own command/decision permissions and reject requester self-approval. The API route and permission attached to the selected action determine which process applies; do not promise a second reviewer for a direct adjustment or use a direct correction to simulate a governance workflow.
 
-**CONFLICT / UNKNOWN:** This guide and current owner architecture identify SQLite as financial authority; backend Admin/service source still contains conditional D1FinancialCommandGateway branches. The class/service path is backed by the local SQLite bridge in source, but active runtime flags and deployed artifact are not established by this guide. Use the maintained [system architecture](../architecture/NEXI_SYSTEM_ARCHITECTURE.md) and exact release evidence for runtime claims.
+**Database boundary:** Admin consumes authenticated Backend APIs. Backend uses the local SQLite transaction bridge and Prisma for one authoritative database. See [system architecture](../architecture/NEXI_SYSTEM_ARCHITECTURE.md) for component ownership and current state for deployed identity.
 
 
 ## Operator-only Admin identity reconciliation

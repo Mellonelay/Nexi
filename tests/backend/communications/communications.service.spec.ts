@@ -3,7 +3,7 @@ import { CommunicationsService, NEXI_SUPPORT_CHANNEL_ID } from "../../../backend
 describe('CommunicationsService', () => {
   const outbox = { recordEvent: jest.fn().mockResolvedValue(undefined) };
   const redis = { isAvailable: jest.fn().mockReturnValue(false), publish: jest.fn() };
-  const d1Communications = { isEnabled: jest.fn(() => false) };
+  const sqliteCommunications = { isEnabled: jest.fn(() => false) };
 
   it('returns only the conversation state required by the Admin moderation contract', async () => {
     const rows = [{ id: 'case-1', conversation: { state: 'ACTIVE' } }];
@@ -11,7 +11,7 @@ describe('CommunicationsService', () => {
     const service = new CommunicationsService(
       { messageModerationCase: { findMany } } as any,
       outbox as any,
-      d1Communications as any,
+      sqliteCommunications as any,
       redis as any,
     );
 
@@ -32,7 +32,7 @@ describe('CommunicationsService', () => {
       messageModerationCase: { findUnique },
       $transaction: jest.fn(),
     };
-    const d1Commands = {
+    const sqliteCommands = {
       isEnabled: jest.fn(() => true),
       resolveMessageModeration: jest.fn().mockResolvedValue({ replayed: false }),
     };
@@ -40,7 +40,7 @@ describe('CommunicationsService', () => {
     const service = new CommunicationsService(
       prisma,
       durableOutbox as any,
-      d1Commands as any,
+      sqliteCommands as any,
       redis as any,
     );
 
@@ -51,7 +51,7 @@ describe('CommunicationsService', () => {
       idempotencyKey: 'review-1',
     })).resolves.toEqual(expect.objectContaining({ ...updated, auditId: expect.any(String), replayed: false }));
 
-    expect(d1Commands.resolveMessageModeration).toHaveBeenCalledWith(expect.objectContaining({
+    expect(sqliteCommands.resolveMessageModeration).toHaveBeenCalledWith(expect.objectContaining({
       id: 'case-1',
       conversationId: current.conversationId,
       adminId: 'admin-1',
@@ -119,7 +119,7 @@ describe('CommunicationsService', () => {
       atomicBatch,
       supportTicket: { findUnique: jest.fn(async () => ticket) },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
     const result = await service.createTicket('user-1', 'Help', 'Body', 'key-1');
     expect(result).toBe(ticket);
     expect(atomicBatch).toHaveBeenCalledWith(expect.arrayContaining([
@@ -139,7 +139,7 @@ describe('CommunicationsService', () => {
     const durableOutbox = { recordEvent: jest.fn(async () => { order.push('outbox'); }) };
     const redisFailure = { isAvailable: jest.fn().mockReturnValue(true),
       publish: jest.fn(async () => { order.push('notification'); throw new Error('Redis disconnected'); }) };
-    const service = new CommunicationsService(db, durableOutbox as any, d1Communications as any, redisFailure as any);
+    const service = new CommunicationsService(db, durableOutbox as any, sqliteCommunications as any, redisFailure as any);
     await expect(service.createTicket('user-1', 'Help', 'Body', 'key-1')).resolves.toBe(ticket);
     expect(order).toEqual(['ticket', 'outbox', 'notification']);
     expect(durableOutbox.recordEvent).toHaveBeenCalledWith(expect.objectContaining({
@@ -170,7 +170,7 @@ describe('CommunicationsService', () => {
       $transaction: async (fn: any) => fn(tx),
       persistentMessage: { findUnique: jest.fn(async () => message) },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
     const result = await service.sendMessage('user-2', 'user-1', 'Hello', 'key-1');
     expect(result.sequence).toBe(4);
     expect(tx.messageConversation.upsert).toHaveBeenCalledWith(expect.objectContaining({
@@ -216,7 +216,7 @@ describe('CommunicationsService', () => {
       eventOutbox: { upsert: outboxUpsert },
     };
     const prisma: any = { $transaction: async (fn: any) => fn(tx) };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
 
     await expect(service.sendMessage('user-1', 'user-2', 'Changed body', 'same-key'))
       .rejects.toThrow('Message idempotency key was already used with a different payload');
@@ -248,7 +248,7 @@ describe('CommunicationsService', () => {
       user: { findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }) },
       adminAuditLog: { upsert: jest.fn(async ({ create }: any) => create) },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
 
     const publicMessage = await service.sendMessage('user-1', 'admin-1', 'Question', 'public-key');
     const adminMessage = await service.sendAdminMessage('admin-1', {
@@ -300,7 +300,7 @@ describe('CommunicationsService', () => {
       user: { findFirst: jest.fn().mockResolvedValue({ id: customerId }) },
       adminAuditLog: { upsert: jest.fn(async ({ create }: any) => create) },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
 
     const first = await service.sendSupportMessage(customerId, 'Help', 'public-key');
     const reply = await service.sendAdminMessage('admin-1', {
@@ -338,7 +338,7 @@ describe('CommunicationsService', () => {
       }) },
       persistentMessage: { findUnique: jest.fn().mockResolvedValue(persisted) },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any, attachmentStorage as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any, attachmentStorage as any);
 
     await expect(service.sendSupportMessage(customerId, 'Please help', 'retry-key', [attachment.id]))
       .resolves.toMatchObject({ id: persisted.id, attachments: [attachment] });
@@ -364,7 +364,7 @@ describe('CommunicationsService', () => {
       }) },
       persistentMessage: { findUnique: jest.fn().mockResolvedValue(persisted) },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any, attachmentStorage as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any, attachmentStorage as any);
 
     await expect(service.sendSupportMessage(customerId, 'Changed body', 'retry-key', [attachment.id]))
       .rejects.toThrow('Message idempotency key was already used with a different payload');
@@ -384,7 +384,7 @@ describe('CommunicationsService', () => {
       },
       persistentMessage: { findMany: messageFindMany },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
 
     await expect(service.supportThread(customerId)).resolves.toEqual({
       conversationId: supportConversationId,
@@ -397,7 +397,7 @@ describe('CommunicationsService', () => {
   });
 
   it('keeps retired support tickets out of realtime snapshots', async () => {
-    const service = new CommunicationsService({} as any, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService({} as any, outbox as any, sqliteCommunications as any, redis as any);
     const listTickets = jest.spyOn(service, 'listTickets').mockResolvedValue([{ id: 'historical-ticket' }] as any);
     jest.spyOn(service, 'listMessages').mockResolvedValue([] as any);
     jest.spyOn(service, 'listNotifications').mockResolvedValue([] as any);
@@ -437,7 +437,7 @@ describe('CommunicationsService', () => {
     const service = new CommunicationsService(
       prisma,
       outbox as any,
-      { ...d1Communications, markMessageRead } as any,
+      { ...sqliteCommunications, markMessageRead } as any,
       redis as any,
     );
 
@@ -468,7 +468,7 @@ describe('CommunicationsService', () => {
         id: conversationId, participantAId, participantBId, state: 'ACTIVE',
       }) },
       persistentMessage: { findMany },
-    } as any, outbox as any, d1Communications as any, redis as any, { read } as any);
+    } as any, outbox as any, sqliteCommunications as any, redis as any, { read } as any);
 
     await expect(service.getSupportAttachment(customerId, foreignAttachmentId))
       .rejects.toMatchObject({ status: 404 });
@@ -501,7 +501,7 @@ describe('CommunicationsService', () => {
         id: conversationId, participantAId, participantBId, state: 'ACTIVE',
       }) },
       persistentMessage: { findUnique: jest.fn().mockResolvedValue(saved) },
-    } as any, outbox as any, d1Communications as any, redis as any, { resolve } as any);
+    } as any, outbox as any, sqliteCommunications as any, redis as any, { resolve } as any);
 
     await expect(service.sendSupportMessage(customerId, saved.body, 'retry-key', [attachment.id]))
       .resolves.toEqual({ ...saved, attachments: [attachment] });
@@ -523,7 +523,7 @@ describe('CommunicationsService', () => {
       $transaction: async (fn: any) => fn(tx),
       persistentMessage: { findUnique: jest.fn() },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
     await expect(service.sendMessage('user-1', 'user-2', 'Hello', 'key-2')).rejects.toThrow('restricted');
     expect(tx.persistentMessage.upsert).not.toHaveBeenCalled();
   });
@@ -546,7 +546,7 @@ describe('CommunicationsService', () => {
     }];
     const findMany = jest.fn(async () => conversations);
     const prisma: any = { messageConversation: { findMany } };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
     const result = await service.listConversations('user-1', 1, 25);
     expect(result[0]).toEqual(expect.objectContaining({
       id: conversations[0].id,
@@ -568,13 +568,13 @@ describe('CommunicationsService', () => {
         findUnique: jest.fn(async () => notification),
       },
     };
-    const d1Gateway = { createNotification: jest.fn().mockResolvedValue({ replayed: false }) };
-    const service = new CommunicationsService(d1, outbox as any, d1Gateway as any, redis as any);
+    const sqliteGateway = { createNotification: jest.fn().mockResolvedValue({ replayed: false }) };
+    const service = new CommunicationsService(d1, outbox as any, sqliteGateway as any, redis as any);
     const result = await service.sendAdminNotification({
       userId: 'user-1', type: 'info', title: 'Hello', body: 'Body', idempotencyKey: 'key-1',
     });
     expect(result).toBe(notification);
-    expect(d1Gateway.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-1', title: 'Hello', body: 'Body' }));
+    expect(sqliteGateway.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-1', title: 'Hello', body: 'Body' }));
   });
 
   it('lists admin messages and notifications with bounded pagination', async () => {
@@ -583,7 +583,7 @@ describe('CommunicationsService', () => {
       persistentMessage: { findMany },
       notification: { findMany },
     };
-    const service = new CommunicationsService(d1, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(d1, outbox as any, sqliteCommunications as any, redis as any);
     await service.adminMessages(2, 10);
     await service.adminNotifications(3, 5);
     expect(findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
@@ -609,7 +609,7 @@ describe('CommunicationsService', () => {
     const service = new CommunicationsService(
       { persistentMessage: { findMany } } as any,
       outbox as any,
-      d1Communications as any,
+      sqliteCommunications as any,
       redis as any,
     );
 
@@ -633,7 +633,7 @@ describe('CommunicationsService', () => {
     const prisma: any = {
       user: { findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }) },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
     const send = jest.spyOn(service, 'sendMessage').mockImplementation(
       async (_sender, _recipient, _body, _key, _attachments, audit) =>
         ({ ...message, auditId: audit?.id } as any),
@@ -654,7 +654,7 @@ describe('CommunicationsService', () => {
   it('hides internal replies from the public ticket timeline', async () => {
     const findMany = jest.fn(async () => []);
     const prisma: any = { supportTicket: { findMany } };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, redis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, redis as any);
 
     await service.listTickets('user-1', 1, 25);
 
@@ -681,7 +681,7 @@ describe('CommunicationsService', () => {
       },
       supportTicketReply: { upsert: jest.fn(async () => reply) },
     };
-    const service = new CommunicationsService(prisma, outbox as any, d1Communications as any, realtimeRedis as any);
+    const service = new CommunicationsService(prisma, outbox as any, sqliteCommunications as any, realtimeRedis as any);
 
     await service.reply('admin-1', 'ticket-1', 'Reply', 'reply-key', false, undefined, 'ADMIN' as any);
     await service.assign('ticket-1', 'admin-2');

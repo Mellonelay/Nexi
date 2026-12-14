@@ -144,7 +144,7 @@ note bottom of Binary
   they are not relationships to an internal quote table here.
 end note
 note bottom of Audit
-  This is a selected ER view, not every model in schema.d1.prisma.
+  This is a selected ER view, not every model in schema.sqlite.prisma.
   Verify live constraints from the migration applied to the target DB.
 end note
 @enduml

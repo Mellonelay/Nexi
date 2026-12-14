@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { LocalSqliteBridgeService } from '../d1/local-sqlite-bridge.service';
-import type { D1BridgeParameter } from '../d1/d1-worker-bridge.service';
+import { LocalSqliteBridgeService } from '../sqlite/local-sqlite-bridge.service';
+import type { SqliteBridgeParameter } from '../sqlite/sqlite-bridge.service';
 
 export type LocalDurableJob = {
   id: string; queue: string; logicalKey: string; envelope: string; contentHash: string;
@@ -47,7 +47,7 @@ export class LocalDurableJobStore {
       "SELECT * FROM LocalDurableJob WHERE state = 'PENDING' AND availableAt <= ? AND (leaseUntil IS NULL OR leaseUntil <= ?) ORDER BY availableAt,id LIMIT ?", [now,now,limit])).results;
   }
 
-  private async update(sql: string, params: D1BridgeParameter[]): Promise<LocalDurableJob | null> {
+  private async update(sql: string, params: SqliteBridgeParameter[]): Promise<LocalDurableJob | null> {
     const result = await this.bridge.batch([{sql,params}]);
     return (result.results[0].results?.[0] as LocalDurableJob) ?? null;
   }

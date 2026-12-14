@@ -14,7 +14,7 @@ The current AppModule imports 29 feature modules. The number represents explicit
 |---|---|---|
 | Identity and authorization | Auth/session modules, permission guards | Principal/session and endpoint permission |
 | Financial orchestration | FinancialOperationsService, domain command services | Scope, quote/rate, domain validation, idempotency |
-| Atomic mutation | D1FinancialCommandGateway and SQLite adapter | Transactional account, posting and product-state changes |
+| Atomic mutation | SqliteFinancialCommandGateway and SQLite adapter | Transactional account, posting and product-state changes |
 | Product domains | Wallet, Spot/Margin, Binary, Mining, Loans, deposit/withdrawal, Convert | Product-specific state machines and invariants |
 | Admin operations | Admin/product configuration modules | Privileged review/configuration guarded by server permissions |
 | Market data | Provider/market modules | Normalize source, observation time, freshness and sequence |
@@ -27,7 +27,7 @@ HTTP controllers and guards resolve a principal and permission. Domain services 
 
 Socket.IO gateways use Valkey-backed distribution for scoped live projections. They do not replace a durable record or replay log. Market updates additionally have bounded buffer/channel semantics; consumers re-anchor from a REST snapshot.
 
-Withdrawal uses existing AdminController, FinancialOperationsService and financial gateway. Approved target: Admin approval finalizes original applicable debit once, rejection releases any pending hold; notify Admin on submission. Current source at ddc9d9ca46bae053a0ebf5296082666b7638c7c7 still includes the extra post-approval payment-recording workflow; it is not the approved behavior. Correct that mismatch only in a separately authorized source phase. Deposit remains manual receipt review and authorized credit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
+Withdrawal uses existing AdminController, FinancialOperationsService and financial gateway. Approved target: Admin approval finalizes original applicable debit once, rejection releases any pending hold; notify Admin on submission. See [current state](../../../NEXI_CURRENT_STATE.md) for any source deviation. Deposit remains manual receipt review and authorized credit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
 
 ## Authority and unknowns
 
@@ -41,11 +41,11 @@ Withdrawal uses existing AdminController, FinancialOperationsService and financi
 
 - backend/src/app.module.ts — feature module composition.
 - backend/src/financial/financial-operations.service.ts — Convert and manual financial command orchestration.
-- backend/src/d1/d1-financial-command.gateway.ts — financial mutation gateway including Binary settlement.
-- backend/src/d1/d1-prisma.service.ts — local SQLite adapter configuration.
+- backend/src/sqlite/sqlite-financial-command.gateway.ts — financial mutation gateway including Binary settlement.
+- backend/src/sqlite/sqlite-prisma.service.ts — local SQLite adapter configuration.
 - backend/src/events/event-outbox.service.ts and event-outbox.scheduler.ts — outbox dispatch.
 - backend/src/jobs/local-async-runtime.service.ts — in-process BullMQ queue/worker construction.
 - backend/src/jobs/local-durable-job.store.ts, local-workflow.store.ts and local-workflow.coordinator.ts — recovery records and coordination.
 - backend/src/binary/binary-settlement.scheduler.ts and binary.service.ts — expiry scan and settlement orchestration.
 - backend/src/gateways — realtime namespace/gateway owners.
-- backend/prisma/schema.d1.prisma and backend/prisma/schema/local-durable-job.schema.sql — persistence definitions.
+- backend/prisma/schema.sqlite.prisma and backend/src/jobs/local-durable-job.schema.sql — persistence definitions.

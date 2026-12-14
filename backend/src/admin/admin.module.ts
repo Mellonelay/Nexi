@@ -12,7 +12,7 @@ import { FinancialOperationsModule } from "../financial/financial-operations.mod
 import { SandboxModule } from "../sandbox/sandbox.module";
 import { MiningModule } from "../mining/mining.module";
 import { LoansModule } from "../loans/loans.module";
-import { D1PrismaModule } from "../d1/d1-prisma.module";
+import { SqlitePrismaModule } from "../sqlite/sqlite-prisma.module";
 import { ReferralVipModule } from "../referral-vip/referral-vip.module";
 import { ReferralVipAdminController } from "../referral-vip/referral-vip-admin.controller";
 import { CommunicationsModule } from "../communications/communications.module";
@@ -29,7 +29,7 @@ import { KycModule } from "../kyc/kyc.module";
     SandboxModule,
     MiningModule,
     LoansModule,
-    D1PrismaModule,
+    SqlitePrismaModule,
     ReferralVipModule,
     CommunicationsModule,
     MarketModule,

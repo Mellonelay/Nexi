@@ -1,12 +1,12 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { BinarySide, Gate2BinaryState, Prisma } from '../prisma/d1-client';
-import { D1PrismaService } from '../d1/d1-prisma.service';
+import { BinarySide, Gate2BinaryState, Prisma } from '../prisma/sqlite-client';
+import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
 import { assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
 import { BinaryGateway } from './binary.gateway';
 import { SandboxScenarioService } from '../sandbox/sandbox-scenario.service';
 import { getMarketSourcePolicy, getProviderMapping, isDeterministicTestProvider, isSettlementApproved } from '../market/market-source-registry';
-import { D1FinancialCommandGateway, type D1BinarySettleCommand } from '../d1/d1-financial-command.gateway';
+import { SqliteFinancialCommandGateway, type SqliteBinarySettleCommand } from '../sqlite/sqlite-financial-command.gateway';
 
 export interface OpenBinaryPositionInput {
   pair: string;
@@ -31,25 +31,25 @@ export class BinaryService {
     }
   }
   constructor(
-    private readonly prisma: D1PrismaService,
+    private readonly prisma: SqlitePrismaService,
     private readonly binaryGateway: BinaryGateway,
     private readonly sandboxScenarios: SandboxScenarioService,
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
     @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}
 
   async openPosition(userId: string, input: OpenBinaryPositionInput) {
     this.assertIdempotencyKey(input.idempotencyKey);
     const stake = assertPositiveDecimal(input.stake);
-    return this.openPositionOnD1(userId, input, stake);
+    return this.openPositionOnSqlite(userId, input, stake);
   }
 
   async settlePosition(
     positionId: string,
     actorUserId?: string,
-    adminAudit?: D1BinarySettleCommand['adminAudit'],
+    adminAudit?: SqliteBinarySettleCommand['adminAudit'],
   ) {
-    return this.settlePositionOnD1(positionId, actorUserId, adminAudit);
+    return this.settlePositionOnSqlite(positionId, actorUserId, adminAudit);
   }
 
   private async delayedSettlement(
@@ -71,10 +71,10 @@ export class BinaryService {
     return { position, delayed: true, reason };
   }
 
-  private async settlePositionOnD1(
+  private async settlePositionOnSqlite(
     positionId: string,
     actorUserId?: string,
-    adminAudit?: D1BinarySettleCommand['adminAudit'],
+    adminAudit?: SqliteBinarySettleCommand['adminAudit'],
   ) {
     const raw: any = await this.d1.getBinaryPosition(positionId);
     if (!raw) throw new NotFoundException('Binary position not found');
@@ -112,7 +112,7 @@ export class BinaryService {
     configuration: any;
     expiresAt: Date;
     sandbox: NonNullable<Awaited<ReturnType<SandboxScenarioService['findBinaryDirective']>>>;
-    adminAudit?: D1BinarySettleCommand['adminAudit'];
+    adminAudit?: SqliteBinarySettleCommand['adminAudit'];
   }) {
     const entryPrice = new Prisma.Decimal(String(context.raw.entryPrice));
     const expiryPrice = this.sandboxExpiryPrice(entryPrice, String(context.raw.side) as BinarySide, context.sandbox.result);
@@ -126,7 +126,7 @@ export class BinaryService {
     expiresAt: Date;
     sandbox: null;
     quote: NonNullable<Awaited<ReturnType<BinaryService['getApprovedSettlementQuote']>>>;
-    adminAudit?: D1BinarySettleCommand['adminAudit'];
+    adminAudit?: SqliteBinarySettleCommand['adminAudit'];
   }) {
     const entryPrice = new Prisma.Decimal(String(context.raw.entryPrice));
     const expiryPrice = new Prisma.Decimal(String(context.quote.price));
@@ -144,7 +144,7 @@ export class BinaryService {
     entryPrice: Prisma.Decimal;
     expiryPrice: Prisma.Decimal;
     state: 'WIN' | 'LOSS';
-    adminAudit?: D1BinarySettleCommand['adminAudit'];
+    adminAudit?: SqliteBinarySettleCommand['adminAudit'];
   }) {
     const payout = this.payoutFor(context.state, new Prisma.Decimal(String(context.raw.stake)), context.configuration);
     const simulated = Boolean(context.sandbox);
@@ -180,7 +180,7 @@ export class BinaryService {
     };
   }
 
-  private async openPositionOnD1(userId: string, input: OpenBinaryPositionInput, stake: Prisma.Decimal) {
+  private async openPositionOnSqlite(userId: string, input: OpenBinaryPositionInput, stake: Prisma.Decimal) {
     const previous = await this.d1.getBinaryPositionForIntent(userId, input.idempotencyKey);
     if (previous) {
       if (String(previous.pair).toUpperCase() !== input.pair.trim().toUpperCase() ||

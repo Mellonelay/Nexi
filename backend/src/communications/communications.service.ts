@@ -7,13 +7,13 @@ import {
   Optional,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { Role, Prisma } from "../prisma/d1-client";
+import { Role, Prisma } from "../prisma/sqlite-client";
 import { createHash, randomUUID } from "crypto";
-import { D1PrismaService } from "../d1/d1-prisma.service";
+import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
 import { RedisService } from "../redis/redis.service";
 import { EventOutboxService } from "../events/event-outbox.service";
-import { D1CommunicationsCommandGateway } from "../d1/d1-communications-command.gateway";
-import type { D1BridgeBatchStatement } from "../d1/d1-worker-bridge.service";
+import { SqliteCommunicationsCommandGateway } from "../sqlite/sqlite-communications-command.gateway";
+import type { SqliteBridgeBatchStatement } from "../sqlite/sqlite-bridge.service";
 import { SUPPORT_ATTACHMENT_MAX_COUNT, SupportAttachmentStorageService, type SupportAttachment, type SupportUpload } from "./support-attachment-storage.service";
 
 export const NEXI_SUPPORT_CHANNEL_ID = "support:nexi";
@@ -71,9 +71,9 @@ function parseSupportAttachments(value: unknown): SupportAttachment[] {
 @Injectable()
 export class CommunicationsService {
   constructor(
-    private readonly d1: D1PrismaService,
+    private readonly d1: SqlitePrismaService,
     private readonly outbox: EventOutboxService,
-    private readonly d1Communications: D1CommunicationsCommandGateway,
+    private readonly sqliteCommunications: SqliteCommunicationsCommandGateway,
     private readonly redis: RedisService,
     @Optional() private readonly supportAttachments?: SupportAttachmentStorageService,
   ) {}
@@ -273,7 +273,7 @@ export class CommunicationsService {
   private async supportConversation(userId: string, create: boolean) {
     const identity = this.supportConversationIdentity(userId);
     if (create) {
-      if (this.d1Communications.isEnabled()) await this.d1Communications.ensureConversation({
+      if (this.sqliteCommunications.isEnabled()) await this.sqliteCommunications.ensureConversation({
         id: identity.conversationId,
         participantAId: identity.participantAId,
         participantBId: identity.participantBId,
@@ -421,8 +421,8 @@ export class CommunicationsService {
     const serializedAttachments = attachments === undefined ? null : JSON.stringify(attachments);
     const expected = { conversationId: identity.conversationId, senderId, recipientId, body, attachments: serializedAttachments };
     let created: boolean;
-    if (this.d1Communications.isEnabled()) {
-      created = await this.d1Communications.sendMessage({
+    if (this.sqliteCommunications.isEnabled()) {
+      created = await this.sqliteCommunications.sendMessage({
         id: messageId,
         ...identity,
         senderId,
@@ -507,7 +507,7 @@ export class CommunicationsService {
   }
 
   async markMessageRead(userId: string, messageId: string) {
-    const updated = await this.d1Communications.markMessageRead(userId, messageId);
+    const updated = await this.sqliteCommunications.markMessageRead(userId, messageId);
     if (!updated) throw new NotFoundException("Message not found");
     const message = await this.d1.persistentMessage.findUnique({
       where: { id: messageId },
@@ -635,8 +635,8 @@ export class CommunicationsService {
     };
     const auditId = this.id("message-moderation-audit", eventKey);
     const auditDetails = JSON.stringify({ idempotencyKey: input.idempotencyKey, ...eventPayload });
-    const result = this.d1Communications.isEnabled()
-      ? await this.resolveMessageModerationWithD1(id, current.conversationId, adminId, input, auditId, auditDetails)
+    const result = this.sqliteCommunications.isEnabled()
+      ? await this.resolveMessageModerationWithSqlite(id, current.conversationId, adminId, input, auditId, auditDetails)
       : await this.resolveMessageModerationWithTransaction(id, current.conversationId, adminId, input, eventKey, eventPayload, auditId, auditDetails);
     if (!result.replayed) {
       await this.publishRealtimeEvent("MESSAGE_MODERATION_UPDATED", id, {
@@ -648,7 +648,7 @@ export class CommunicationsService {
     return result;
   }
 
-  private async resolveMessageModerationWithD1(
+  private async resolveMessageModerationWithSqlite(
     id: string,
     conversationId: string,
     adminId: string,
@@ -656,7 +656,7 @@ export class CommunicationsService {
     auditId: string,
     auditDetails: string,
   ) {
-    const receipt = await this.d1Communications.resolveMessageModeration({
+    const receipt = await this.sqliteCommunications.resolveMessageModeration({
       id, conversationId, adminId,
       status: input.status, resolution: input.resolution,
       conversationState: input.conversationState,
@@ -814,7 +814,7 @@ export class CommunicationsService {
     const notificationKey = source === "system" ? `notification:system:${this.id("source-event", data.idempotencyKey)}` : data.idempotencyKey;
     const id = this.id(`${source}-notification`, notificationKey);
     let notification: any;
-    const receipt = await this.d1Communications.createNotification({
+    const receipt = await this.sqliteCommunications.createNotification({
         id,
         userId: data.userId,
         type: data.type,
@@ -890,7 +890,7 @@ export class CommunicationsService {
     });
   }
   async markNotificationRead(userId: string, id: string) {
-    const changed = await this.d1Communications.markNotificationRead(userId, id, {
+    const changed = await this.sqliteCommunications.markNotificationRead(userId, id, {
         idempotencyKey: "notification-read:" + id + ":" + userId,
         aggregateId: id,
         eventType: "NOTIFICATION_READ",
@@ -977,7 +977,7 @@ export class CommunicationsService {
     };
     const intentHash = createHash("sha256")
       .update(JSON.stringify({ values, reason: data.reason ?? null })).digest("hex");
-    await this.d1Communications.mutateAnnouncementAtomic({
+    await this.sqliteCommunications.mutateAnnouncementAtomic({
       id, key, intentHash, mode: "create", values, published: Boolean(data.published),
       auditId, adminId, reason: data.reason,
     });
@@ -1028,7 +1028,7 @@ export class CommunicationsService {
     // The gateway derives the event type and resulting publication state
     // from the row held by SQLite's BEGIN IMMEDIATE transaction.
     const auditId = this.id("announcement-audit:" + adminId, "announcement:" + id + ":" + data.idempotencyKey);
-    await this.d1Communications.mutateAnnouncementAtomic({
+    await this.sqliteCommunications.mutateAnnouncementAtomic({
       id, key: data.idempotencyKey, intentHash, mode: "update", values,
       auditId, adminId, reason: data.reason,
     });
@@ -1458,9 +1458,9 @@ export class CommunicationsService {
 
   private learnUpdateStatements(
     input: LearnArticleUpdateContext,
-  ): D1BridgeBatchStatement[] {
+  ): SqliteBridgeBatchStatement[] {
     const { id, data, next, now } = input;
-    const statements: D1BridgeBatchStatement[] = [
+    const statements: SqliteBridgeBatchStatement[] = [
       {
         sql: 'UPDATE "LearnContent" SET "title"=?,"body"=?,"summary"=?,"localizations"=?,"status"=?,"attachments"=?,"categoryId"=?,"scheduledAt"=?,"publishedAt"=?,"archivedAt"=?,"updatedAt"=? WHERE "id"=?',
         params: [
@@ -1504,7 +1504,7 @@ export class CommunicationsService {
     // The publish intent, article transition, revision and both durable
     // event envelopes must commit together. Replayed keys cannot mutate.
     const newEvent = 'EXISTS (SELECT 1 FROM "EventOutbox" WHERE "id"=? AND "idempotencyKey"=?)';
-    const statements: D1BridgeBatchStatement[] = [
+    const statements: SqliteBridgeBatchStatement[] = [
       {
         sql: 'INSERT OR IGNORE INTO "EventOutbox" ("id","idempotencyKey","aggregateType","aggregateId","eventType","eventVersion","correlationId","payload","state","availableAt","createdAt","updatedAt") SELECT ?,?,\'LEARN_ARTICLE\',?,\'LEARN_ARTICLE_PUBLISHED\',1,?,?,\'PENDING\',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "LearnContent" WHERE "id"=?)',
         params: [eventId, eventKey, id, eventKey, eventPayload, id],
@@ -1578,7 +1578,7 @@ export class CommunicationsService {
     scheduledAt: Date | undefined;
     publishedAt: Date | undefined;
     now: string;
-  }): D1BridgeBatchStatement[] {
+  }): SqliteBridgeBatchStatement[] {
     const { data, articleId, revisionId, status, scheduledAt, publishedAt, now } = input;
     const sharedContent = [
       data.title,
@@ -1588,7 +1588,7 @@ export class CommunicationsService {
       status,
       this.learnStoredValue(data.attachments),
     ];
-    const statements: D1BridgeBatchStatement[] = [
+    const statements: SqliteBridgeBatchStatement[] = [
       {
         sql: `INSERT INTO "LearnContent" ("id", "slug", "title", "body", "summary", "localizations", "status", "attachments", "categoryId", "scheduledAt", "publishedAt", "createdAt", "updatedAt") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         params: [articleId, data.slug, ...sharedContent, data.categoryId ?? null, scheduledAt?.toISOString() ?? null, publishedAt?.toISOString() ?? null, now, now],
@@ -1609,7 +1609,7 @@ export class CommunicationsService {
   }
 
   private appendLearnAdminAudit(
-    statements: D1BridgeBatchStatement[],
+    statements: SqliteBridgeBatchStatement[],
     adminId: string,
     articleId: string,
     eventKey: string,
@@ -1629,7 +1629,7 @@ export class CommunicationsService {
   }
 
   private appendLearnEvent(
-    statements: D1BridgeBatchStatement[],
+    statements: SqliteBridgeBatchStatement[],
     eventKey: string,
     articleId: string,
     eventType: string,
@@ -1650,7 +1650,7 @@ export class CommunicationsService {
   }
 
   private replaceLearnRelations(
-    statements: D1BridgeBatchStatement[],
+    statements: SqliteBridgeBatchStatement[],
     articleId: string,
     tags?: string[],
     media?: Array<{
@@ -1680,7 +1680,7 @@ export class CommunicationsService {
   }
 
   private appendLearnRelationStatements(input: {
-    statements: D1BridgeBatchStatement[];
+    statements: SqliteBridgeBatchStatement[];
     articleId: string;
     tags?: string[];
     media?: Array<{ url: string; altText?: string; provider?: string; metadata?: unknown }>;

@@ -6,7 +6,7 @@ graphify-out/
 .codebase-memory/
 backend/node_modules/
 backend/dist/
-backend/src/prisma/d1-client/
+backend/src/prisma/sqlite-client/
 frontend/node_modules/
 frontend/.next/
 *.tsbuildinfo

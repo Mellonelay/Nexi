@@ -1,8 +1,8 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
 import { BinaryModule } from "../binary/binary.module";
-import { D1PrismaModule } from "../d1/d1-prisma.module";
-import { D1CommunicationsCommandGateway } from "../d1/d1-communications-command.gateway";
+import { SqlitePrismaModule } from "../sqlite/sqlite-prisma.module";
+import { SqliteCommunicationsCommandGateway } from "../sqlite/sqlite-communications-command.gateway";
 import { EventsModule } from "../events/events.module";
 import { RedisModule } from "../redis/redis.module";
 import { CommunicationsController } from "./communications.controller";
@@ -13,12 +13,12 @@ import { SupportAttachmentStorageService } from "./support-attachment-storage.se
 import { AdminOperatorAlertsService } from "./admin-operator-alerts.service";
 
 @Module({
-  imports: [AuthModule, D1PrismaModule, RedisModule, EventsModule, BinaryModule],
+  imports: [AuthModule, SqlitePrismaModule, RedisModule, EventsModule, BinaryModule],
   controllers: [CommunicationsController],
   providers: [
     CommunicationsService,
     CommunicationsGateway,
-    D1CommunicationsCommandGateway,
+    SqliteCommunicationsCommandGateway,
     AdminPermissionGuard,
     SupportAttachmentStorageService,
     AdminOperatorAlertsService,

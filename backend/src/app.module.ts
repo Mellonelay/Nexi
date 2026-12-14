@@ -34,8 +34,8 @@ import { validateRuntimeEnvironment } from "./runtime/runtime.config";
 import { FinancialOperationsModule } from "./financial/financial-operations.module";
 import { FinancialHttpModule } from "./financial/financial-http.module";
 import { ObservabilityModule } from "./observability/observability.module";
-import { D1WorkerBridgeModule } from "./d1/d1-worker-bridge.module";
-import { D1PrismaModule } from "./d1/d1-prisma.module";
+import { SqliteBridgeModule } from "./sqlite/sqlite-bridge.module";
+import { SqlitePrismaModule } from "./sqlite/sqlite-prisma.module";
 import { WorkflowCommandsModule } from "./workflows/workflow-commands.module";
 import { LocalAsyncModule } from "./jobs/local-async.module";
 import { ReferralVipModule } from "./referral-vip/referral-vip.module";
@@ -76,8 +76,8 @@ import { ProfileModule } from "./profile/profile.module";
     FinancialOperationsModule,
     FinancialHttpModule,
     ObservabilityModule,
-    D1WorkerBridgeModule,
-    D1PrismaModule,
+    SqliteBridgeModule,
+    SqlitePrismaModule,
     WorkflowCommandsModule,
     LocalAsyncModule,
     ReferralVipModule,

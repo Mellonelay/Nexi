@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma } from '../prisma/d1-client';
+import { Prisma } from '../prisma/sqlite-client';
 import { createHash, randomUUID } from 'crypto';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { RedisService } from '../redis/redis.service';
-import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import { SentryCron } from '@sentry/nestjs';
 import * as Sentry from '@sentry/nestjs';
 
@@ -13,7 +13,7 @@ export class MiningService {
   private readonly logger = new Logger(MiningService.name);
   constructor(
     private readonly redis: RedisService,
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
     @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}
 
@@ -50,7 +50,7 @@ export class MiningService {
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${(parseInt(hex.slice(16, 18), 16) & 0x3f | 0x80).toString(16).padStart(2, '0')}${hex.slice(18, 20)}-${hex.slice(20)}`;
   }
 
-  private requireD1FinancialAuthority(): D1FinancialCommandGateway {
+  private requireSqliteFinancialAuthority(): SqliteFinancialCommandGateway {
     return this.d1;
   }
 
@@ -72,7 +72,7 @@ export class MiningService {
     if ([input.adminContext.adminId, input.adminContext.reason.trim(), input.adminContext.idempotencyKey.trim()].some((value) => !value)) {
       throw new BadRequestException('Mining plan audit context is required');
     }
-    const d1 = this.requireD1FinancialAuthority();
+    const d1 = this.requireSqliteFinancialAuthority();
     return d1.createMiningPlan({
       id: randomUUID(),
       name: input.name,
@@ -90,7 +90,7 @@ export class MiningService {
 
   async subscribe(userId: string, planId: string, amountText: string, idempotencyKey: string) {
     if (!idempotencyKey?.trim()) throw new BadRequestException('Idempotency key is required');
-    const d1 = this.requireD1FinancialAuthority();
+    const d1 = this.requireSqliteFinancialAuthority();
     const amount = this.decimal(amountText, 'amount');
     const subscriptionId = this.idempotentId(`mining:${userId}:${planId}`, idempotencyKey);
     const planSnapshot = (current: any) => ({
@@ -144,7 +144,7 @@ export class MiningService {
   })
   async distributeRewards() {
     if (this.config.get<string>('NEXI_SCHEDULER_ENABLED') !== 'true') return { skipped: true };
-    const d1 = this.requireD1FinancialAuthority();
+    const d1 = this.requireSqliteFinancialAuthority();
     const owner = randomUUID();
     const lockKey = 'nexi:scheduler:mining-rewards:daily';
     if (!this.redis || !(await this.redis.tryAcquireLock(lockKey, owner, 23 * 60 * 60))) return { skipped: true, reason: 'scheduler-lock-unavailable' };
@@ -178,7 +178,7 @@ export class MiningService {
   }
 
   async accrue(subscriptionId: string) {
-    const d1 = this.requireD1FinancialAuthority();
+    const d1 = this.requireSqliteFinancialAuthority();
     const subscription: any = await d1.getMiningSubscription(subscriptionId);
     if (!subscription || String(subscription.status) !== 'ACTIVE') throw new NotFoundException('Active mining subscription not found');
     if (subscription.endDate && new Date(String(subscription.endDate)) <= new Date()) return d1.releaseMiningSubscription(subscriptionId, String(subscription.userId), `mature:${subscriptionId}`, 'COMPLETED');
@@ -201,7 +201,7 @@ export class MiningService {
 
   async redeem(subscriptionId: string, matured = false, tx?: any, idempotencyKey?: string) {
     if (tx) throw new Error('D1 mining redemption cannot use a Prisma transaction');
-    const d1 = this.requireD1FinancialAuthority();
+    const d1 = this.requireSqliteFinancialAuthority();
     const subscription: any = await d1.getMiningSubscription(subscriptionId);
     if (!subscription) throw new NotFoundException('Mining subscription not found');
     if (!matured && subscription.endDate && new Date(String(subscription.endDate)) > new Date()) throw new BadRequestException('Mining subscription has not matured');
@@ -218,7 +218,7 @@ export class MiningService {
 
   async redeemForUser(userId: string, subscriptionId: string, idempotencyKey: string) {
     if (!idempotencyKey?.trim()) throw new BadRequestException('Idempotency key is required');
-    const d1 = this.requireD1FinancialAuthority();
+    const d1 = this.requireSqliteFinancialAuthority();
     const subscription: any = await d1.getMiningSubscription(subscriptionId, userId);
     if (!subscription || subscription.userId !== userId) throw new NotFoundException('Mining subscription not found');
     return this.redeem(subscriptionId, false, undefined, idempotencyKey);

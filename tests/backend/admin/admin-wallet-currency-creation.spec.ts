@@ -1,5 +1,5 @@
-import { D1FinancialCommandGateway } from "../../../backend/src/d1/d1-financial-command.gateway";
-import { D1BridgeBatchStatement, D1WorkerBridgeService } from "../../../backend/src/d1/d1-worker-bridge.service";
+import { SqliteFinancialCommandGateway } from "../../../backend/src/sqlite/sqlite-financial-command.gateway";
+import { SqliteBridgeBatchStatement, SqliteBridgeService } from "../../../backend/src/sqlite/sqlite-bridge.service";
 
 const createdCurrency = {
   id: 101, symbol: "BTC", name: "Bitcoin", rate: "1.0",
@@ -68,7 +68,7 @@ function createCurrencyBridge() {
     select: jest.fn().mockImplementation(async (sql: string, params: unknown[] = []) =>
       selectCurrency(sql, params, auditRecord),
     ),
-    batch: jest.fn().mockImplementation(async (statements: D1BridgeBatchStatement[]) => {
+    batch: jest.fn().mockImplementation(async (statements: SqliteBridgeBatchStatement[]) => {
       // Simulate a successful atomic commit before subsequent readback queries.
       const audit = statements[1];
       if (audit?.sql.includes('"AdminAuditLog"')) {
@@ -84,7 +84,7 @@ function createCurrencyBridge() {
       }
       return { results: statements.map(() => ({ success: true, meta: { changes: 1 } })) };
     }),
-  } as unknown as D1WorkerBridgeService;
+  } as unknown as SqliteBridgeService;
   return {
     bridge,
     recordAudit(command: { adminId: string; symbol: string }, details: Record<string, unknown>) {
@@ -100,8 +100,8 @@ function createCurrencyBridge() {
   };
 }
 
-function assertCurrencyCreationStatements(bridge: D1WorkerBridgeService, command: Record<string, unknown>) {
-  const statements = (bridge.batch as jest.Mock).mock.calls[0][0] as D1BridgeBatchStatement[];
+function assertCurrencyCreationStatements(bridge: SqliteBridgeService, command: Record<string, unknown>) {
+  const statements = (bridge.batch as jest.Mock).mock.calls[0][0] as SqliteBridgeBatchStatement[];
   expect(statements[0].sql).toContain('INSERT OR IGNORE INTO "Currency"');
   expect(statements[0].sql).not.toContain("MarketAssetCapability");
   expect(statements[1].sql).toContain('INSERT INTO "AdminAuditLog"');
@@ -125,7 +125,7 @@ describe("D1 Admin currency creation", () => {
 
   it("creates a disabled currency with idempotent Admin audit and outbox evidence", async () => {
     const { bridge, recordAudit } = createCurrencyBridge();
-    const gateway = new D1FinancialCommandGateway(bridge);
+    const gateway = new SqliteFinancialCommandGateway(bridge);
     const command = {
       symbol: "BTC", name: "Bitcoin", rate: "1.0",
       minDeposit: "0.001", maxDeposit: "10",

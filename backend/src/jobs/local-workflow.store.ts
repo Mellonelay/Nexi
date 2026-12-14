@@ -1,5 +1,5 @@
-import { LocalSqliteBridgeService } from '../d1/local-sqlite-bridge.service';
-import type { D1BridgeBatchStatement } from '../d1/d1-worker-bridge.service';
+import { LocalSqliteBridgeService } from '../sqlite/local-sqlite-bridge.service';
+import type { SqliteBridgeBatchStatement } from '../sqlite/sqlite-bridge.service';
 
 export type WorkflowState = {
  id: string; workflow: string; entityId: string; status: string; phase: string;
@@ -76,7 +76,7 @@ export class LocalWorkflowStore {
     || typeof step.commandKey !== 'string' || !step.commandKey.trim() || step.commandKey.length > 512)) {
     throw Error('Invalid workflow checkpoint step');
   }
-  const batch:D1BridgeBatchStatement[]=[{sql:"UPDATE LocalWorkflowInstance SET status = ?,phase = ?,nextAt = CASE WHEN ? = 'WAITING' AND EXISTS (SELECT 1 FROM LocalWorkflowEvent WHERE instanceId = ? AND eventType = ? AND consumedAt IS NULL) THEN ? ELSE ? END,awaitedEvent = ?,context = ?,revision = revision + 1,leaseToken = NULL,leaseUntil = NULL,updatedAt = ? WHERE id = ? AND revision = ? AND leaseToken = ? AND leaseUntil > ? AND (? IS NULL OR EXISTS (SELECT 1 FROM LocalWorkflowEvent WHERE instanceId = ? AND eventKey = ? AND consumedAt IS NULL)) RETURNING *",params:[state.status,state.phase,state.status,id,state.awaitedEvent??null,now,state.nextAt,state.awaitedEvent??null,body(state.context),now,id,revision,token,now,eventKey??null,id,eventKey??null]}];
+  const batch:SqliteBridgeBatchStatement[]=[{sql:"UPDATE LocalWorkflowInstance SET status = ?,phase = ?,nextAt = CASE WHEN ? = 'WAITING' AND EXISTS (SELECT 1 FROM LocalWorkflowEvent WHERE instanceId = ? AND eventType = ? AND consumedAt IS NULL) THEN ? ELSE ? END,awaitedEvent = ?,context = ?,revision = revision + 1,leaseToken = NULL,leaseUntil = NULL,updatedAt = ? WHERE id = ? AND revision = ? AND leaseToken = ? AND leaseUntil > ? AND (? IS NULL OR EXISTS (SELECT 1 FROM LocalWorkflowEvent WHERE instanceId = ? AND eventKey = ? AND consumedAt IS NULL)) RETURNING *",params:[state.status,state.phase,state.status,id,state.awaitedEvent??null,now,state.nextAt,state.awaitedEvent??null,body(state.context),now,id,revision,token,now,eventKey??null,id,eventKey??null]}];
   // The bridge fences dependent effects by the first UPDATE RETURNING row count inside one IMMEDIATE transaction; no changes() chain.
   if(eventKey)batch.push({sql:'UPDATE LocalWorkflowEvent SET consumedAt = ? WHERE instanceId = ? AND eventKey = ? AND consumedAt IS NULL',params:[now,id,eventKey]});
   if(step)batch.push({sql:'INSERT INTO LocalWorkflowStep (instanceId,name,commandKey,result,completedAt) VALUES (?,?,?,?,?) ON CONFLICT(instanceId,name) DO NOTHING',params:[id,step.name,step.commandKey,body(step.result),now]});

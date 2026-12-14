@@ -10,7 +10,7 @@ import { Optional } from "@nestjs/common";
 import { FinancialOperationsService } from "../financial/financial-operations.service";
 import { MiningService } from "../mining/mining.service";
 import { LoanService } from "../loans/loans.service";
-import { D1FinancialCommandGateway } from "../d1/d1-financial-command.gateway";
+import { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-command.gateway";
 
 export type WorkflowCommand = {
   workflow: string;
@@ -27,7 +27,7 @@ export class WorkflowCommandsService {
     private readonly financial: FinancialOperationsService,
     private readonly mining: MiningService,
     private readonly loans: LoanService,
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
     @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}
 

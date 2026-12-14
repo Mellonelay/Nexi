@@ -1,4 +1,4 @@
-import { Role } from "../../../backend/src/prisma/d1-client";
+import { Role } from "../../../backend/src/prisma/sqlite-client";
 import { CommunicationsGateway } from "../../../backend/src/communications/communications.gateway";
 
 function makeGateway() {

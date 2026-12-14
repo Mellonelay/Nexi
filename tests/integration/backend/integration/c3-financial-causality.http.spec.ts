@@ -18,7 +18,7 @@ import { CommunicationsService } from "../../../../backend/src/communications/co
 import { AuthSurfaceGuard } from "../../../../backend/src/auth/auth-surface.guard";
 import { RolesGuard } from "../../../../backend/src/auth/roles.guard";
 import { AdminPermissionGuard } from "../../../../backend/src/admin/admin-permission.guard";
-import { D1FinancialCommandGateway } from "../../../../backend/src/d1/d1-financial-command.gateway";
+import { SqliteFinancialCommandGateway } from "../../../../backend/src/sqlite/sqlite-financial-command.gateway";
 import { MarketProviderRouterService } from "../../../../backend/src/market/market-provider-router.service";
 
 /**
@@ -131,7 +131,7 @@ describe("C3 Public ↔ Backend ↔ Admin financial causality", () => {
         { provide: MiningService, useValue: {} },
         { provide: LoanService, useValue: {} },
         { provide: KycService, useValue: {} },
-        { provide: D1FinancialCommandGateway, useValue: state },
+        { provide: SqliteFinancialCommandGateway, useValue: state },
         { provide: MarketProviderRouterService, useValue: { currentStatus: jest.fn() } },
         { provide: AuthService, useValue: { verifySensitiveAction: jest.fn().mockResolvedValue(undefined) } },
         { provide: RedisRateLimitService, useValue: { consume: jest.fn().mockResolvedValue({ allowed: true }) } },

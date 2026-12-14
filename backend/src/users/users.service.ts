@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { User, Prisma } from '../prisma/d1-client';
+import { User, Prisma } from '../prisma/sqlite-client';
 import * as bcrypt from 'bcrypt';
 import { SignupDto } from '../auth/auth.dto';
 import { randomInt } from 'node:crypto';
 import { randomUUID } from 'node:crypto';
-import { D1FinancialCommandGateway } from '../d1/d1-financial-command.gateway';
+import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 
 const PASSWORD_HASH_ROUNDS = 12;
 const USER_CODE_MIN = 100000;
@@ -14,7 +14,7 @@ type UserWithKyc = Prisma.UserGetPayload<{ include: { kyc: { select: { status: t
 @Injectable()
 export class UsersService {
   constructor(
-    private readonly d1: D1FinancialCommandGateway,
+    private readonly d1: SqliteFinancialCommandGateway,
   ) {}
 
   async findOne(email: string): Promise<UserWithKyc | null> {

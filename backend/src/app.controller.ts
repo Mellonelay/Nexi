@@ -3,7 +3,7 @@ import { ApiOkResponse, ApiProperty, ApiServiceUnavailableResponse, ApiTags } fr
 import { AppService } from "./app.service";
 import { MarketAuthorityService } from "./market/market-authority.service";
 import { ReadinessService } from "./observability/readiness.service";
-import { D1PrismaService } from "./d1/d1-prisma.service";
+import { SqlitePrismaService } from "./sqlite/sqlite-prisma.service";
 import { normalizePublicBanners, normalizePublicRouteSettings, normalizePublicSupportContacts, normalizePublicNavigation, normalizePublicQuotesCategories, normalizePublicLocalization } from "./admin/public-ui-config";
 
 class PublicSupportContactsResponseDto {
@@ -20,7 +20,7 @@ export class AppController {
   constructor(
     private readonly appService: AppService,
     private readonly readinessService: ReadinessService,
-    private readonly prisma: D1PrismaService,
+    private readonly prisma: SqlitePrismaService,
     private readonly marketAuthority?: MarketAuthorityService,
   ) {}
 

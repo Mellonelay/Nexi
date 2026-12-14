@@ -1,13 +1,13 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { D1FinancialCommandGateway } from "../d1/d1-financial-command.gateway";
-import { D1PrismaService } from "../d1/d1-prisma.service";
+import { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-command.gateway";
+import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
 import { executeAdminMutation } from "./admin-mutation-replay";
 
 @Injectable()
 export class AdminWalletConfigurationService {
   constructor(
-    @Inject(D1PrismaService) private readonly prisma: any,
-    private readonly d1: D1FinancialCommandGateway,
+    @Inject(SqlitePrismaService) private readonly prisma: any,
+    private readonly d1: SqliteFinancialCommandGateway,
   ) {}
 
   async createCurrency(data: any, adminId: string) {

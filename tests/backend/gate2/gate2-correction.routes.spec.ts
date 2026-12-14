@@ -1,5 +1,5 @@
 import { GoneException } from '@nestjs/common';
-import { Gate2SpotOrderType, OrderSide } from "../../../backend/src/prisma/d1-client";
+import { Gate2SpotOrderType, OrderSide } from "../../../backend/src/prisma/sqlite-client";
 import { ConversionController } from "../../../backend/src/conversion/conversion.controller";
 import { ConversionService } from "../../../backend/src/conversion/conversion.service";
 import { SpotController } from "../../../backend/src/spot/spot.controller";

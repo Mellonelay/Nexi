@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { D1PrismaModule } from '../d1/d1-prisma.module';
+import { SqlitePrismaModule } from '../sqlite/sqlite-prisma.module';
 import { LedgerAuthorityService } from './ledger-authority.service';
 
 @Module({
-  imports: [D1PrismaModule],
+  imports: [SqlitePrismaModule],
   providers: [LedgerAuthorityService],
   exports: [LedgerAuthorityService],
 })

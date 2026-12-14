@@ -16,14 +16,14 @@ import { AuthSurfaceGuard } from './auth-surface.guard';
 import { AuthSessionService } from './auth-session.service';
 import { AuthSecurityEventsService } from './auth-security-events.service';
 import { WalletAuthService } from './wallet-auth.service';
-import { D1PrismaModule } from '../d1/d1-prisma.module';
+import { SqlitePrismaModule } from '../sqlite/sqlite-prisma.module';
 import { ReferralVipModule } from '../referral-vip/referral-vip.module';
 
 @Module({
   imports: [
     PassportModule,
     ConfigModule,
-    D1PrismaModule,
+    SqlitePrismaModule,
     forwardRef(() => ReferralVipModule),
     JwtModule.registerAsync({
       imports: [ConfigModule],

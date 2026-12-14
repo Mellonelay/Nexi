@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
 import {ConfigService} from '@nestjs/config';
-import {LocalSqliteBridgeService} from "../../../backend/src/d1/local-sqlite-bridge.service";
+import {LocalSqliteBridgeService} from "../../../backend/src/sqlite/local-sqlite-bridge.service";
 import {LocalWorkflowStore} from "../../../backend/src/jobs/local-workflow.store";
 import {LocalWorkflowCoordinator} from "../../../backend/src/jobs/local-workflow.coordinator";
 import type {WorkflowCommand} from "../../../backend/src/workflows/workflow-commands.service";

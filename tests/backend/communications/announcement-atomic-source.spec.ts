@@ -1,9 +1,9 @@
-import { D1CommunicationsCommandGateway } from "../../../backend/src/d1/d1-communications-command.gateway";
+import { SqliteCommunicationsCommandGateway } from "../../../backend/src/sqlite/sqlite-communications-command.gateway";
 
 describe("announcement original-intent transaction source contract", () => {
   const makeGateway = () => {
     const batch = jest.fn(async (_statements: any[]) => ({ results: [] }));
-    const gateway = new D1CommunicationsCommandGateway({
+    const gateway = new SqliteCommunicationsCommandGateway({
       isEnabled: () => true, batch,
     } as any);
     return { gateway, batch };

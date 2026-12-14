@@ -6,8 +6,8 @@ import Database from "better-sqlite3";
 // The D1 service imports the remote adapter, which is outside this unit's
 // boundary and ships as ESM. Its behavior is represented by the local fixture
 // below instead.
-jest.unstable_mockModule("../../../backend/src/d1/d1-prisma.service", () => ({
-  D1PrismaService: class D1PrismaService {},
+jest.unstable_mockModule("../../../backend/src/sqlite/sqlite-prisma.service", () => ({
+  SqlitePrismaService: class SqlitePrismaService {},
 }));
 
 const { MarketAuthorityService } = await import("../../../backend/src/market/market-authority.service");

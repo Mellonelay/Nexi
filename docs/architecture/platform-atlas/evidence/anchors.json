@@ -17,8 +17,8 @@
       "paths": [
         "backend/src/app.module.ts",
         "backend/src/financial/financial-operations.service.ts",
-        "backend/src/d1/d1-financial-command.gateway.ts",
-        "backend/src/d1/d1-prisma.service.ts",
+        "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+        "backend/src/sqlite/sqlite-prisma.service.ts",
         "backend/src/events/event-outbox.service.ts",
         "backend/src/events/event-outbox.scheduler.ts",
         "backend/src/jobs/local-async-runtime.service.ts",
@@ -26,7 +26,7 @@
         "backend/src/jobs/local-workflow.schema.sql",
         "backend/src/binary/binary.service.ts",
         "backend/src/binary/binary-settlement.scheduler.ts",
-        "backend/prisma/schema.d1.prisma"
+        "backend/prisma/schema.sqlite.prisma"
       ]
     },
     {
@@ -101,7 +101,7 @@
         "backend/src/admin/admin.controller.ts",
         "backend/src/admin/admin.service.ts",
         "backend/src/admin/admin.dto.ts",
-        "backend/src/d1/d1-financial-command.gateway.ts",
+        "backend/src/sqlite/sqlite-financial-command.gateway.ts",
         "backend/src/workflows/workflow-commands.service.ts",
         "backend/src/jobs/local-async-runtime.service.ts"
       ]

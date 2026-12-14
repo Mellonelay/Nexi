@@ -1,5 +1,5 @@
 import { CommunicationsService } from "../../../backend/src/communications/communications.service";
-import { D1CommunicationsCommandGateway } from "../../../backend/src/d1/d1-communications-command.gateway";
+import { SqliteCommunicationsCommandGateway } from "../../../backend/src/sqlite/sqlite-communications-command.gateway";
 import { CommunicationsController } from "../../../backend/src/communications/communications.controller";
 import { JwtAuthGuard } from "../../../backend/src/auth/jwt-auth.guard";
 import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
@@ -14,7 +14,7 @@ describe('recipient-owned message read', () => {
 
   it('batches ownership-scoped read and guarded outbox insertion, preserving first read time', async () => {
     const bridge: any = { isEnabled: () => true, batch: jest.fn(async () => ({ results: [{ meta: { changes: 1 } }] })) };
-    const gateway = new D1CommunicationsCommandGateway(bridge);
+    const gateway = new SqliteCommunicationsCommandGateway(bridge);
     expect(await gateway.markMessageRead('recipient', 'message')).toBe(true);
     const statements = bridge.batch.mock.calls[0][0];
     expect(statements).toHaveLength(2);
@@ -54,7 +54,7 @@ describe('recipient-owned message read', () => {
 
   it('reports zero changes and fails closed on disabled bridge or batch failure', async () => {
     const bridge: any = { isEnabled: () => true, batch: jest.fn(async () => ({ results: [{ meta: { changes: 0 } }] })) };
-    const gateway = new D1CommunicationsCommandGateway(bridge);
+    const gateway = new SqliteCommunicationsCommandGateway(bridge);
     expect(await gateway.markMessageRead('stranger', 'message')).toBe(false);
     bridge.batch.mockRejectedValueOnce(new Error('batch failed'));
     await expect(gateway.markMessageRead('recipient', 'message')).rejects.toThrow('batch failed');

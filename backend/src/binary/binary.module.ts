@@ -8,7 +8,7 @@ import { AuthModule } from '../auth/auth.module';
 import { SandboxModule } from '../sandbox/sandbox.module';
 import { RedisModule } from '../redis/redis.module';
 import { BinarySettlementScheduler } from './binary-settlement.scheduler';
-import { D1PrismaModule } from '../d1/d1-prisma.module';
+import { SqlitePrismaModule } from '../sqlite/sqlite-prisma.module';
 
 @Module({
   imports: [
@@ -17,7 +17,7 @@ import { D1PrismaModule } from '../d1/d1-prisma.module';
       AuthModule,
       SandboxModule,
       RedisModule,
-      D1PrismaModule
+      SqlitePrismaModule
   ],
   providers: [BinaryService, BinaryGateway, BinarySettlementScheduler],
   controllers: [BinaryController],

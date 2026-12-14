@@ -1,10 +1,10 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { verify } from 'crypto';
-import { D1PrismaService } from '../d1/d1-prisma.service';
+import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
 
 @Injectable()
 export class WalletGateGuard implements CanActivate {
-  constructor(private readonly prisma: D1PrismaService) {}
+  constructor(private readonly prisma: SqlitePrismaService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();

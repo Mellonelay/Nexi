@@ -5,10 +5,10 @@ import { EventOutboxService } from "./event-outbox.service";
 import { EventOutboxScheduler } from "./event-outbox.scheduler";
 import { RedisModule } from "../redis/redis.module";
 import { AuthModule } from "../auth/auth.module";
-import { D1PrismaModule } from "../d1/d1-prisma.module";
+import { SqlitePrismaModule } from "../sqlite/sqlite-prisma.module";
 
 @Module({
-  imports: [RedisModule, AuthModule, D1PrismaModule],
+  imports: [RedisModule, AuthModule, SqlitePrismaModule],
   controllers: [EventsController],
   providers: [EventsGateway, EventOutboxService, EventOutboxScheduler],
   exports: [EventsGateway, EventOutboxService],

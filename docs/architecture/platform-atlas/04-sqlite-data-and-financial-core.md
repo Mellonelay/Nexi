@@ -27,7 +27,7 @@ Withdrawal accounting preserves the original Funding/MAIN request and reservatio
 
 ## Schema scope and limits
 
-The selected ER views show key records and explicit relations only. The current Prisma schema contains 98 model declarations and 42 enum declarations; these are source declarations, not a count of tables in a particular live database. The schema filename schema.d1.prisma is historical naming: the datasource/provider and application adapter in this path are local SQLite. No live rows, balances or PII were read for the atlas.
+The selected ER views show key records and explicit relations only. The current Prisma schema contains 98 model declarations and 42 enum declarations; these are source declarations, not a count of tables in a particular live database. The Prisma schema and application adapter use local SQLite. No live rows, balances or PII were read for the atlas.
 
 - An explicit Prisma relation may generate a database constraint through the migration.
 - A scalar posting ID, correlation ID, outbox aggregate ID or payload reference is not automatically an FK.
@@ -36,10 +36,10 @@ The selected ER views show key records and explicit relations only. The current 
 
 ## Evidence anchors
 
-- backend/prisma/schema.d1.prisma — model, enum and relation declarations. MarketPair.status uses AssetLifecycleStatus (ACTIVE, MAINTENANCE, INACTIVE).
-- backend/src/jobs/local-durable-job.schema.sql and local-workflow.schema.sql — VPS SQLite async tables; these are not Prisma migrations and are not D1 schemas.
-- backend/src/d1/d1-prisma.service.ts — SQLite connection and pragmas.
-- backend/src/d1/d1-financial-command.gateway.ts — transactional domain commands.
+- backend/prisma/schema.sqlite.prisma — model, enum and relation declarations. MarketPair.status uses AssetLifecycleStatus (ACTIVE, MAINTENANCE, INACTIVE).
+- backend/src/jobs/local-durable-job.schema.sql and local-workflow.schema.sql — VPS SQLite async tables; these are not Prisma migrations and are separate native SQLite schema definitions.
+- backend/src/sqlite/sqlite-prisma.service.ts — SQLite connection and pragmas.
+- backend/src/sqlite/sqlite-financial-command.gateway.ts — transactional domain commands.
 - backend/src/events/event-outbox.service.ts and event-outbox.scheduler.ts — durable handoff.
 - backend/src/jobs/local-durable-job.store.ts, local-workflow.store.ts, local-workflow.coordinator.ts — recovery state.
 - backend/src/jobs/durable-queue.transport.ts and local-async-runtime.service.ts — queue transport and process composition.

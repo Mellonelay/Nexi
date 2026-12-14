@@ -1,4 +1,4 @@
-import { BinarySide, Gate2BinaryState } from "../../../backend/src/prisma/d1-client";
+import { BinarySide, Gate2BinaryState } from "../../../backend/src/prisma/sqlite-client";
 import { BinaryService } from "../../../backend/src/binary/binary.service";
 
 describe('Gate 2 Binary authority', () => {
@@ -219,7 +219,7 @@ describe('D1 binary settlement sandbox directive', () => {
   };
   const config = { pair: 'BTCUSDT', durationSeconds: 30, payoutRate: '0.85', lossRate: '0', minStake: '1', maxStake: '1000', version: 7, enabled: true };
 
-  function createD1Service(researchDefault: 'NORMAL' | 'WIN' | 'LOSS' | null, quotePrice = '90', side: BinarySide = BinarySide.CALL) {
+  function createSqliteService(researchDefault: 'NORMAL' | 'WIN' | 'LOSS' | null, quotePrice = '90', side: BinarySide = BinarySide.CALL) {
     const d1 = {
       isEnabled: jest.fn().mockReturnValue(true),
       listBinaryPositions: jest.fn().mockResolvedValue([]),
@@ -242,7 +242,7 @@ describe('D1 binary settlement sandbox directive', () => {
     { side: BinarySide.PUT, mode: 'forced_win', result: 'WIN', quotePrice: '110', expiryAboveEntry: false },
     { side: BinarySide.PUT, mode: 'forced_loss', result: 'LOSS', quotePrice: '90', expiryAboveEntry: true },
   ])('keeps $side $mode settlement price and candles consistent with its result', async ({ side, mode, result, quotePrice, expiryAboveEntry }) => {
-    const { service, d1 } = createD1Service(result as 'WIN' | 'LOSS', quotePrice, side);
+    const { service, d1 } = createSqliteService(result as 'WIN' | 'LOSS', quotePrice, side);
     const settled: any = await service.settlePosition('position-d1-1');
     expect(d1.getBinaryExpiryQuote).not.toHaveBeenCalled();
     expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(
@@ -275,7 +275,7 @@ describe('D1 binary settlement sandbox directive', () => {
     { mode: 'forced_win', result: 'WIN', payout: '4', profit: '3' },
     { mode: 'forced_loss', result: 'LOSS', payout: '0', profit: '-1' },
   ])('uses the accepted 480s 300% configuration for $mode settlement', async ({ mode, result, payout, profit }) => {
-    const { service, d1 } = createD1Service(result as 'WIN' | 'LOSS');
+    const { service, d1 } = createSqliteService(result as 'WIN' | 'LOSS');
     d1.getBinaryPosition.mockResolvedValueOnce({
       ...rawPosition, stake: '1', durationSeconds: 480,
       researchDefault: result, researchControlVersion: 3,
@@ -297,7 +297,7 @@ describe('D1 binary settlement sandbox directive', () => {
       result: 'WIN',
       expiresAt: new Date(Date.now() + 60_000),
     };
-    const { service, d1, sandboxScenarios } = createD1Service('WIN');
+    const { service, d1, sandboxScenarios } = createSqliteService('WIN');
     d1.listBinaryPositions = jest.fn().mockResolvedValue([{ ...rawPosition, researchDefault: 'WIN', researchControlVersion: 3 }]);
     const positions: any[] = await service.getCurrentPositions('user-1');
     expect(sandboxScenarios.findBinaryDirective).not.toHaveBeenCalled();
@@ -311,7 +311,7 @@ describe('D1 binary settlement sandbox directive', () => {
   });
 
   it('rebuilds the same sandbox candle sequence from the persisted settlement receipt', async () => {
-    const { service, d1 } = createD1Service(null);
+    const { service, d1 } = createSqliteService(null);
     const persisted = {
       ...rawPosition,
       state: 'WIN',
@@ -327,7 +327,7 @@ describe('D1 binary settlement sandbox directive', () => {
   });
 
   it('settles an existing expired trade when its pair is no longer enabled for new orders', async () => {
-    const { service, d1 } = createD1Service(null, '110');
+    const { service, d1 } = createSqliteService(null, '110');
     d1.getActiveMarketPair.mockResolvedValue(null);
     await service.settlePosition('position-d1-1');
     expect(d1.getMarketPairForSettlement).toHaveBeenCalledWith('BTCUSDT');
@@ -338,7 +338,7 @@ describe('D1 binary settlement sandbox directive', () => {
   });
 
   it('settles from the opened configuration version after that version is disabled', async () => {
-    const { service, d1 } = createD1Service(null, '110');
+    const { service, d1 } = createSqliteService(null, '110');
     d1.getBinaryConfiguration.mockResolvedValueOnce({ ...config, payoutRate: '0.9', enabled: 0 });
     await service.settlePosition('position-d1-1');
     expect(d1.getBinaryConfiguration).toHaveBeenCalledWith('BTCUSDT', 30, 7);
@@ -348,7 +348,7 @@ describe('D1 binary settlement sandbox directive', () => {
   });
 
   it('D1 settlement falls back to computed outcome when no sandbox directive', async () => {
-    const { service, d1 } = createD1Service(null, '110');
+    const { service, d1 } = createSqliteService(null, '110');
     await service.settlePosition('position-d1-1');
     expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(
       expect.objectContaining({ state: 'WIN' }),
@@ -356,7 +356,7 @@ describe('D1 binary settlement sandbox directive', () => {
   });
 
   it('applies the position research override to standard-funding history with version-fenced settlement', async () => {
-    const { service, d1 } = createD1Service(null, '90');
+    const { service, d1 } = createSqliteService(null, '90');
     d1.getBinaryPosition.mockResolvedValue({
       ...rawPosition,
       researchDefault: 'NORMAL',
@@ -375,7 +375,7 @@ describe('D1 binary settlement sandbox directive', () => {
   });
 
   it('honors account default forced LOSS for positions without synthetic origin', async () => {
-    const { service, d1 } = createD1Service(null, '110');
+    const { service, d1 } = createSqliteService(null, '110');
     d1.getBinaryPosition.mockResolvedValue({
       ...rawPosition,
       researchDefault: 'LOSS',
@@ -393,7 +393,7 @@ describe('D1 binary settlement sandbox directive', () => {
 
   it('does not apply a legacy scenario directive to a standard-funded position', async () => {
     const directive = { commandId: 'legacy', mode: 'forced_win', result: 'WIN', expiresAt: new Date(Date.now() + 60_000) };
-    const { service, d1, sandboxScenarios } = createD1Service(null, '90');
+    const { service, d1, sandboxScenarios } = createSqliteService(null, '90');
     sandboxScenarios.findBinaryDirective.mockResolvedValue(directive);
     d1.getBinaryPosition.mockResolvedValue({ ...rawPosition, researchDefault: 'NORMAL' });
     await service.settlePosition('position-d1-1');
@@ -403,7 +403,7 @@ describe('D1 binary settlement sandbox directive', () => {
   });
 
   it('calculates the configured nonzero LOSS payout with exact decimal amounts', async () => {
-    const { service, d1 } = createD1Service(null, '90');
+    const { service, d1 } = createSqliteService(null, '90');
     d1.getBinaryConfiguration.mockResolvedValueOnce({ ...config, lossRate: '0.15' });
     await service.settlePosition('position-d1-1');
     expect(d1.settleBinaryPositionAtomic).toHaveBeenCalledWith(

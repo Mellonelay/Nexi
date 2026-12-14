@@ -4,7 +4,7 @@ import { MarketGateway } from './market.gateway';
 import { MarketSeederService } from './market-seeder.service';
 import { MarketSubscriberService } from './market-subscriber.service';
 import { RedisModule } from '../redis/redis.module';
-import { D1PrismaModule } from '../d1/d1-prisma.module';
+import { SqlitePrismaModule } from '../sqlite/sqlite-prisma.module';
 import { BinaryModule } from '../binary/binary.module';
 import { MarketAuthorityService } from './market-authority.service';
 import { MarketQuoteRetentionScheduler } from './market-quote-retention.scheduler';
@@ -28,7 +28,7 @@ import { CoinMarketCapMarketAdapter } from './coinmarketcap-market.adapter';
 import { OkxMarketAdapter, BitgetMarketAdapter, HtxMarketAdapter, BybitMarketAdapter, GateMarketAdapter } from './public-exchange-market.adapter';
 
 @Module({
-  imports: [D1PrismaModule, RedisModule, BinaryModule],
+  imports: [SqlitePrismaModule, RedisModule, BinaryModule],
   controllers: [MarketKlineController, MarketPublicController],
   providers: [MarketQuoteRetentionScheduler, MarketAuthorityService, MarketAssetMetadataService, MarketIngestService, MarketGateway, MarketSeederService, MarketSubscriberService, MarketKlineService, MarketKlineQueryService, BinanceSpotAdapter, MoexUsdRubAdapter, BiquoteMarketAdapter, YahooMarketAdapter, CoinGeckoMarketAdapter, CoinMarketCapMarketAdapter, OandaMarketAdapter, MetalsApiMarketAdapter, MetalpriceApiMarketAdapter, FawazCurrencyMarketAdapter, RzzroIndustrialMetalsMarketAdapter, OkxMarketAdapter, BitgetMarketAdapter, HtxMarketAdapter, BybitMarketAdapter, GateMarketAdapter, MarketProviderRouterService],
   exports: [MarketAuthorityService, MarketIngestService, MarketGateway, MarketSeederService, MarketSubscriberService, BinanceSpotAdapter, MoexUsdRubAdapter, BiquoteMarketAdapter, YahooMarketAdapter, CoinGeckoMarketAdapter, CoinMarketCapMarketAdapter, OandaMarketAdapter, MetalsApiMarketAdapter, MetalpriceApiMarketAdapter, FawazCurrencyMarketAdapter, RzzroIndustrialMetalsMarketAdapter, OkxMarketAdapter, BitgetMarketAdapter, HtxMarketAdapter, BybitMarketAdapter, GateMarketAdapter, MarketProviderRouterService],

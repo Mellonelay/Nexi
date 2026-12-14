@@ -9,7 +9,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiBearerAuth, ApiGoneResponse, ApiOkResponse, ApiQuery, ApiTags } from "@nestjs/swagger";
-import { Role } from "../prisma/d1-client";
+import { Role } from "../prisma/sqlite-client";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import { DevelopmentOnlyGuard } from "../auth/development-only.guard";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";

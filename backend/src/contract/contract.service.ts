@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { WalletService } from '../wallet/wallet.service';
-import { LedgerType } from '../prisma/d1-client';
+import { LedgerType } from '../prisma/sqlite-client';
 
 @Injectable()
 export class ContractService {
