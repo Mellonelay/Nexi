@@ -992,7 +992,7 @@ describe('financial operations on local SQLite', () => {
     })).rejects.toThrow('Insufficient available funds');
   });
 
-  it('rejects missing original withdrawal reserve and reused payment evidence, then releases an explicitly unpaid approved request', async () => {
+  it('rejects missing original withdrawal reserve and reused command identity, then releases an explicitly unpaid approved request', async () => {
     const request = { asset: 'USDT', network: 'TRC20', address: 'fixture-destination', amount: '1', idempotencyKey: 'manual-withdrawal-first' };
     const first = await operations.requestWithdrawal('user-1', request);
     const firstId = String(first.withdrawal.id);
@@ -1003,7 +1003,7 @@ describe('financial operations on local SQLite', () => {
     const secondId = String(second.withdrawal.id);
     await operations.approveWithdrawal(secondId, 'approved fixture', 'admin-1', 'manual-second-approval');
     const before = await gateway.getBalance('main-1');
-    await expect(operations.completeWithdrawal(secondId, payment, 'admin-1', 'verified fixture', 'manual-second-completion')).rejects.toThrow('reconcile before retrying');
+    await expect(operations.completeWithdrawal(secondId, payment, 'admin-1', 'verified fixture', 'manual-first-completion')).rejects.toThrow('reconcile before retrying');
     const reserveKey = String(second.withdrawal.reserveKey);
     const reservation = (await bridge.select<{ debitPostingId: string }>('SELECT "debitPostingId" FROM "LedgerIdempotency" WHERE "idempotencyKey"=?', [reserveKey])).results[0];
     await bridge.batch([{ sql: 'UPDATE "LedgerIdempotency" SET "debitPostingId"=NULL WHERE "idempotencyKey"=?', params: [reserveKey] }]);
@@ -1014,6 +1014,31 @@ describe('financial operations on local SQLite', () => {
     const failed = await operations.failWithdrawal(secondId, 'unpaid fixture', 'admin-1', 'manual-second-failure', true);
     expect(failed.withdrawal.state).toBe('FAILED');
     expect(await operations.failWithdrawal(secondId, 'unpaid fixture', 'admin-1', 'manual-second-failure', true)).toMatchObject({ replayed: true, auditId: failed.auditId });
+  });
+
+  it('allows independently verified withdrawals to share a transaction reference without settling either reservation twice', async () => {
+    const request = { asset: 'USDT', network: 'TRC20', address: 'fixture-destination', amount: '1', idempotencyKey: 'manual-shared-reference-first' };
+    const first = await operations.requestWithdrawal('user-1', request);
+    const second = await operations.requestWithdrawal('user-1', { ...request, amount: '2', idempotencyKey: 'manual-shared-reference-second' });
+    const firstId = String(first.withdrawal.id);
+    const secondId = String(second.withdrawal.id);
+    await operations.approveWithdrawal(firstId, 'approved fixture', 'admin-1', 'shared-reference-first-approval');
+    await operations.approveWithdrawal(secondId, 'approved fixture', 'admin-1', 'shared-reference-second-approval');
+    const payment = { asset: request.asset, network: request.network, address: request.address, amount: request.amount, txHash: 'e'.repeat(64), paymentVerified: true };
+    const a = await operations.completeWithdrawal(firstId, payment, 'admin-1', 'verified fixture', 'shared-reference-first-completion');
+    const b = await operations.completeWithdrawal(secondId, { ...payment, amount: '2' }, 'admin-1', 'verified fixture', 'shared-reference-second-completion');
+    expect(a.withdrawal).toMatchObject({ state: 'SETTLED', txHash: payment.txHash });
+    expect(b.withdrawal).toMatchObject({ state: 'SETTLED', txHash: payment.txHash });
+    expect(a.auditId).not.toBe(b.auditId);
+    const balance = await gateway.getBalance('main-1');
+    expect(await operations.completeWithdrawal(firstId, payment, 'admin-1', 'verified fixture', 'shared-reference-first-completion')).toMatchObject({ replayed: true, auditId: a.auditId });
+    expect(await operations.completeWithdrawal(secondId, { ...payment, amount: '2' }, 'admin-1', 'verified fixture', 'shared-reference-second-completion')).toMatchObject({ replayed: true, auditId: b.auditId });
+    expect(await gateway.getBalance('main-1')).toEqual(balance);
+    const postings = await bridge.select<{ count: number }>(
+      'SELECT count(*) AS count FROM "LedgerPosting" WHERE "referenceType"=? AND "referenceId" IN (?,?)',
+      ['GATE2_WITHDRAWAL_SETTLEMENT', firstId, secondId],
+    );
+    expect(postings.results[0].count).toBe(2);
   });
 
   async function seedReviewedBinaryConfiguration() {

@@ -9068,8 +9068,6 @@ export class D1FinancialCommandGateway {
     const idemId = randomUUID();
     const postingId = randomUUID();
     const auditId = adminId ? randomUUID() : null;
-    const hexReference = /^(?:0x)?[0-9a-f]{64}$/i.test(providerReceipt);
-    const referenceKey = providerReceipt.toLowerCase().replace(/^0x/, "");
     const claim: D1BridgeBatchStatement = payment && original ? {
       sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt")
         SELECT ?,?,'SETTLEMENT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
@@ -9087,16 +9085,13 @@ export class D1FinancialCommandGateway {
           )
           AND NOT EXISTS (SELECT 1 FROM "LedgerPosting" WHERE "referenceId"=?
             AND "referenceType" IN ('GATE2_WITHDRAWAL_SETTLEMENT','GATE2_WITHDRAWAL_RELEASE'))
-          AND NOT EXISTS (SELECT 1 FROM "Gate2Withdrawal" WHERE "id"<>? AND "state"='SETTLED'
-            AND ("txHash"=? OR (?=1 AND lower("txHash") IN (?,?))))
           AND NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "action"='WITHDRAWAL_SETTLED' AND "target"<>?
             AND CASE WHEN json_valid("details") THEN json_extract("details",'$.manualCompletionKey') ELSE NULL END=?)
         RETURNING "id"`,
       params: [idemId, key, account.id, key, requestId, String(withdrawal.requestKey), String(withdrawal.reserveKey),
         String(withdrawal.asset), String(withdrawal.network), String(withdrawal.address), String(withdrawal.amount),
         String(withdrawal.fee), String(withdrawal.reservedAmount), original.id, account.id,
-        current.available, current.locked, requestId, requestId, providerReceipt, hexReference ? 1 : 0,
-        referenceKey, "0x" + referenceKey, requestId, payment.idempotencyKey],
+        current.available, current.locked, requestId, requestId, payment.idempotencyKey],
     } : {
       sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'SETTLEMENT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "Gate2Withdrawal" WHERE "id"=? AND "state"='APPROVED')`,
       params: [idemId, key, account.id, key, requestId],
@@ -9213,7 +9208,7 @@ export class D1FinancialCommandGateway {
     if (payment && (result.results[0]?.results?.length ?? 0) !== 1) {
       const latest = await this.getWithdrawalById(requestId);
       if (latest?.state === "SETTLED") return replay(latest);
-      throw new ConflictException("Withdrawal state, reservation, payment reference or command key changed; reconcile before retrying");
+      throw new ConflictException("Withdrawal state, reservation or command key changed; reconcile before retrying");
     }
     this.requireChanges(
       result,
