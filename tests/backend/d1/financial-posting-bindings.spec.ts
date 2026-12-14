@@ -41,7 +41,7 @@ function expectBindingsToMatch(sqlStatements: D1BridgeBatchStatement[]) {
 
 test("binds withdrawal settlement ledger fields in SQL placeholder order", async () => {
   const test = setup([1, 3, 6]);
-  await test.gateway.settleWithdrawalAtomic("withdrawal-1", "receipt-1");
+  await test.gateway.settleWithdrawalAtomic("withdrawal-1", "deterministic:receipt-1");
   const posting = test.statements().find(statement => statement.sql.includes("GATE2_WITHDRAWAL_SETTLEMENT"));
   expect(posting).toBeDefined();
   expectBindingsToMatch(test.statements());

@@ -9873,6 +9873,113 @@
         ]
       }
     },
+    "/admin/withdrawals/{id}/complete": {
+      "post": {
+        "operationId": "AdminController_completeAdminWithdrawal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminWithdrawalCompletionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Records an operator-verified manual payment and settles the original reservation once. Exact replay returns the original audit receipt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "withdrawal",
+                    "replayed",
+                    "auditId",
+                    "processingMode"
+                  ],
+                  "properties": {
+                    "withdrawal": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "required": [
+                        "id",
+                        "state",
+                        "txHash",
+                        "providerState"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "SETTLED"
+                          ]
+                        },
+                        "txHash": {
+                          "type": "string"
+                        },
+                        "providerState": {
+                          "type": "string",
+                          "enum": [
+                            "MANUAL_PAYMENT_VERIFIED"
+                          ]
+                        }
+                      }
+                    },
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "auditId": {
+                      "type": "string"
+                    },
+                    "processingMode": {
+                      "type": "string",
+                      "enum": [
+                        "MANUAL"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payment evidence, missing attestation, or withdrawal not approved"
+          },
+          "403": {
+            "description": "Authenticated Admin lacks withdrawal approval permission"
+          },
+          "404": {
+            "description": "Withdrawal not found"
+          },
+          "409": {
+            "description": "Payment terms, original reserve, transaction reference, command key or state conflict"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Admin Control Plane"
+        ]
+      }
+    },
     "/admin/withdrawals/{id}/fail": {
       "post": {
         "operationId": "AdminController_failAdminWithdrawal",
@@ -9891,7 +9998,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminIncidentAcknowledgeDto"
+                "$ref": "#/components/schemas/AdminWithdrawalFailureDto"
               }
             }
           }
@@ -11786,7 +11893,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Configured withdrawal review asset/networks with exact limits and fees; external provider is non-live. Read-only.",
+            "description": "Configured manual withdrawal asset/networks with exact limits and fees. providerLive describes automated integration only. Read-only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11800,6 +11907,7 @@
                       "minWithdrawal",
                       "maxWithdrawal",
                       "withdrawalFee",
+                      "processingMode",
                       "providerLive"
                     ],
                     "properties": {
@@ -11821,11 +11929,18 @@
                       "withdrawalFee": {
                         "type": "string"
                       },
+                      "processingMode": {
+                        "type": "string",
+                        "enum": [
+                          "MANUAL"
+                        ]
+                      },
                       "providerLive": {
                         "type": "boolean",
                         "enum": [
                           false
-                        ]
+                        ],
+                        "deprecated": true
                       }
                     }
                   }
@@ -11860,7 +11975,7 @@
         },
         "responses": {
           "201": {
-            "description": "Withdrawal request and replay status. The non-live provider flag is always false.",
+            "description": "Manual withdrawal request and replay status. Submission reserves funds for review, not payment. The legacy provider flag describes automated integration only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11868,6 +11983,7 @@
                   "required": [
                     "withdrawal",
                     "replayed",
+                    "processingMode",
                     "providerLive"
                   ],
                   "properties": {
@@ -11958,11 +12074,18 @@
                     "replayed": {
                       "type": "boolean"
                     },
+                    "processingMode": {
+                      "type": "string",
+                      "enum": [
+                        "MANUAL"
+                      ]
+                    },
                     "providerLive": {
                       "type": "boolean",
                       "enum": [
                         false
-                      ]
+                      ],
+                      "deprecated": true
                     }
                   }
                 }
@@ -16879,6 +17002,95 @@
         "required": [
           "symbol",
           "enabled",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
+      "AdminWithdrawalCompletionDto": {
+        "type": "object",
+        "properties": {
+          "asset": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Asset observed in the actual external payment"
+          },
+          "network": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Network observed in the actual external payment"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Actual destination, which must match the accepted withdrawal address"
+          },
+          "amount": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^\\d+(?:\\.\\d+)?$",
+            "description": "Actual recipient amount as an exact decimal string, excluding the withdrawal fee"
+          },
+          "txHash": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{16,256}$",
+            "description": "Actual transaction reference; not an invented or deterministic test receipt"
+          },
+          "paymentVerified": {
+            "type": "boolean",
+            "description": "Operator attests that external payment was executed and independently checked against the accepted request",
+            "enum": [
+              true
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "asset",
+          "network",
+          "address",
+          "amount",
+          "txHash",
+          "paymentVerified",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
+      "AdminWithdrawalFailureDto": {
+        "type": "object",
+        "properties": {
+          "paymentNotSent": {
+            "type": "boolean",
+            "description": "Operator confirms no external payment was sent",
+            "enum": [
+              true
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "paymentNotSent",
           "reason",
           "idempotencyKey"
         ]

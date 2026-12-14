@@ -23,6 +23,7 @@ import { LedgerAuthorityService } from "../ledger/ledger-authority.service";
 import { SpotService } from "../spot/spot.service";
 import { BinaryService } from "../binary/binary.service";
 import { FinancialOperationsService } from "../financial/financial-operations.service";
+import type { AdminWithdrawalCompletionDto } from "./admin.dto";
 import { SandboxExecutionService } from "../sandbox/sandbox-execution.service";
 import { ADMIN_ROLE_DEFINITIONS, isActiveAdminRole } from "./admin-rbac";
 import { D1FinancialCommandGateway } from "../d1/d1-financial-command.gateway";
@@ -2600,17 +2601,29 @@ export class AdminService {
     );
   }
 
+  async completeAdminWithdrawal(
+    id: string,
+    adminId: string,
+    body: AdminWithdrawalCompletionDto,
+  ) {
+    return this.financialOperations.completeWithdrawal(
+      id, body, adminId, body.reason, body.idempotencyKey,
+    );
+  }
+
   async failAdminWithdrawal(
     id: string,
     adminId: string,
     reason: string,
     idempotencyKey: string,
+    paymentNotSent: boolean,
   ) {
     return this.financialOperations.failWithdrawal(
       id,
       reason,
       adminId,
       idempotencyKey,
+      paymentNotSent,
     );
   }
 

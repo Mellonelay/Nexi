@@ -640,7 +640,9 @@ export interface Withdrawal {
   approver?: string;
   /** Optional Batch 3 fields — populated for new fixtures. */
   fee?: string;
+  reservedAmount?: string;
   txHash?: string;
+  settlementProvenance?: "MANUAL_PAYMENT_VERIFIED" | "DETERMINISTIC_TEST_NON_LIVE" | "UNKNOWN";
   riskState?: WithdrawalRiskState;
   approvalState?: WithdrawalApprovalState;
   processingState?: WithdrawalProcessingState;

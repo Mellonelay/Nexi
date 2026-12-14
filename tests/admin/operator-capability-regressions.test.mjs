@@ -13,10 +13,14 @@ test("The two active Admin roles have scoped permissions and the legacy role has
   }
 });
 
-test("withdrawals expose supported review/failure actions without unsupported processing/completion", async () => {
+test("withdrawals expose verified manual completion and unpaid failure without unsupported automation", async () => {
   const source = await readFile(new URL("../../Admin/src/routes/withdrawals.tsx", import.meta.url), "utf8");
   assert.match(source, /kind: "review"/);
   assert.match(source, /kind: "failed"/);
+  assert.match(source, /kind: "complete"/);
+  assert.match(source, /paymentVerified/);
+  assert.match(source, /paymentNotSent/);
+  assert.match(source, /provider.completeWithdrawal/);
   assert.match(source, /kind: "approve"/);
   assert.match(source, /kind: "reject"/);
   assert.doesNotMatch(source, /Mark processing|Mark completed/);

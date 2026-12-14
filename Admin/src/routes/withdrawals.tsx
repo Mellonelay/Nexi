@@ -16,6 +16,8 @@ import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { WithdrawalPaymentEvidence } from "@/admin/data/provider";
 import type {
   Withdrawal,
   WithdrawalApprovalState,
@@ -31,6 +33,7 @@ type PendingAction =
   | { kind: "reject"; row: Withdrawal }
   | { kind: "review"; row: Withdrawal }
   | { kind: "return-review"; row: Withdrawal }
+  | { kind: "complete"; row: Withdrawal }
   | { kind: "failed"; row: Withdrawal };
 
 function Page() {
@@ -81,7 +84,7 @@ function Inner() {
     (r) => r.approvalState !== "approved" && r.approvalState !== "rejected",
   ).length;
   const processingCount = rows.filter(
-    (r) => r.processingState === "processing" || r.processingState === "broadcast",
+    (r) => r.processingState === "queued" || r.processingState === "processing" || r.processingState === "broadcast",
   ).length;
 
   const columns: DataTableColumn<Withdrawal>[] = [
@@ -151,7 +154,7 @@ function Inner() {
       header: "Processing",
       cell: (w) =>
         w.processingState ? (
-          <StatusBadge tone={processingTone(w.processingState)}>{w.processingState === "completed" ? "Internally settled" : w.processingState}</StatusBadge>
+          <StatusBadge tone={processingTone(w.processingState)}>{processingLabel(w)}</StatusBadge>
         ) : (
           <span className="text-xs text-muted-foreground">—</span>
         ),
@@ -274,7 +277,7 @@ function Inner() {
               </StatusBadge>
               {selected.processingState ? (
                 <StatusBadge tone={processingTone(selected.processingState)}>
-                  processing · {selected.processingState}
+                  processing · {processingLabel(selected)}
                 </StatusBadge>
               ) : null}
             </>
@@ -293,6 +296,7 @@ function Inner() {
                     { label: "Network", value: selected.network, mono: true },
                     { label: "Amount", value: selected.amount, mono: true },
                     { label: "Fee", value: selected.fee ?? "—", mono: true },
+                    { label: "Total reserved", value: selected.reservedAmount ?? "—", mono: true },
                     { label: "Destination", value: selected.destination, mono: true },
                     {
                       label: "Requested at",
@@ -300,7 +304,7 @@ function Inner() {
                       mono: true,
                     },
                     { label: "Approver", value: selected.approver ?? "—" },
-                    { label: "Tx hash", value: selected.txHash ?? "—", mono: true },
+                    { label: selected.settlementProvenance === "MANUAL_PAYMENT_VERIFIED" ? "Transaction reference" : "Recorded reference", value: selected.txHash ?? "—", mono: true },
                   ],
                 },
                 {
@@ -337,6 +341,7 @@ function Inner() {
 
       {pending ? (
         <ActionDialog
+          key={pending.kind + ":" + pending.row.id}
           action={pending}
           onClose={() => setPending(null)}
           provider={provider}
@@ -403,12 +408,8 @@ function DetailActions({
   const canReview = canApprove && approval === "pending_review";
   const canDecide = canApprove && approval === "pending_review";
   const canReturn = canApprove && approval === "additional_review";
-  const canFail =
-    canApprove &&
-    approval === "approved" &&
-    processing !== "completed" &&
-    processing !== "failed" &&
-    processing !== "cancelled";
+  const canComplete = canApprove && approval === "approved" && processing === "queued";
+  const canFail = canComplete;
 
   return (
     <>
@@ -451,6 +452,11 @@ function DetailActions({
           </Button>
         </>
       ) : null}
+      {canComplete ? (
+        <Button size="sm" data-testid="wd-detail-complete" onClick={() => onAct({ kind: "complete", row })}>
+          <ShieldCheck className="mr-1 h-3.5 w-3.5" /> Record verified payment
+        </Button>
+      ) : null}
       {canFail ? (
         <Button
           variant="destructive"
@@ -478,6 +484,17 @@ function ActionDialog({
 }) {
   const row = action.row;
   const currentApproval = row.approvalState ?? mapLegacyApproval(row.status);
+  const [payment, setPayment] = useState<WithdrawalPaymentEvidence>({
+    asset: "", network: "", address: "", amount: "", txHash: "", paymentVerified: false,
+  });
+  const [paymentNotSent, setPaymentNotSent] = useState(false);
+  const paidAmount = canonicalDecimal(payment.amount);
+  const paymentReady = payment.paymentVerified &&
+    payment.asset.trim().toUpperCase() === row.asset.toUpperCase() &&
+    payment.network.trim().toUpperCase() === row.network.toUpperCase() &&
+    payment.address.trim() === row.destination &&
+    paidAmount !== null && paidAmount === canonicalDecimal(row.amount) &&
+    /^[A-Za-z0-9]{16,256}$/.test(payment.txHash.trim());
 
   const configs: Record<
     PendingAction["kind"],
@@ -547,9 +564,26 @@ function ActionDialog({
       proposed: <StatusBadge tone="warning">pending review</StatusBadge>,
       onConfirm: (reason) => provider.returnWithdrawalFromReview(row.id, ctx(session, reason)),
     },
+    complete: {
+      title: "Record verified manual payment",
+      description: "Only after an external payment was executed and checked. Record the actual payment facts against the accepted request; this action does not send cryptocurrency. If the result is uncertain, reconcile the original request and audit before retrying; do not send payment again.",
+      actionName: "withdrawals.complete",
+      submitLabel: "Record payment",
+      successMessage: "Verified manual payment recorded",
+      current: <StatusBadge tone="warning">Awaiting manual payment</StatusBadge>,
+      proposed: <StatusBadge tone="success">Manual payment recorded</StatusBadge>,
+      onConfirm: (reason) => provider.completeWithdrawal(row.id, {
+        asset: payment.asset.trim().toUpperCase(),
+        network: payment.network.trim().toUpperCase(),
+        address: payment.address.trim(),
+        amount: payment.amount.trim(),
+        txHash: payment.txHash.trim(),
+        paymentVerified: payment.paymentVerified,
+      }, ctx(session, reason)),
+    },
     failed: {
       title: "Mark as failed",
-      description: "Records processing failure and releases the applicable reservation. This does not record a network broadcast.",
+      description: "Only if no external payment was sent. Records processing failure and releases the original reservation.",
       actionName: "withdrawals.mark_failed",
       submitLabel: "Mark failed",
       successMessage: "Marked failed",
@@ -561,7 +595,7 @@ function ActionDialog({
       ),
       proposed: <StatusBadge tone="destructive">failed</StatusBadge>,
       onConfirm: (reason) =>
-        provider.setWithdrawalProcessing(row.id, "failed", ctx(session, reason)),
+        provider.setWithdrawalProcessing(row.id, "failed", ctx(session, reason), paymentNotSent),
     },
   };
 
@@ -588,9 +622,46 @@ function ActionDialog({
       destructive={c.destructive}
       submitLabel={c.submitLabel}
       successMessage={c.successMessage}
+      confirmationReady={action.kind === "complete" ? paymentReady : action.kind === "failed" ? paymentNotSent : true}
       onConfirm={c.onConfirm}
       onSuccess={onClose}
-    />
+    >
+      {action.kind === "complete" ? (
+        <div className="grid gap-3 text-xs">
+          <div className="rounded-md border border-border/60 p-3">
+            <p className="font-semibold">Accepted request (read-only)</p>
+            <p className="mt-1">{row.amount} {row.asset} · {row.network} · fee {row.fee ?? "—"} {row.asset} · reserved {row.reservedAmount ?? "—"} {row.asset}</p>
+            <p className="mono mt-1 break-all">{row.destination}</p>
+          </div>
+          <p className="text-muted-foreground">Enter facts from the verified external transaction, not estimated or planned values.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {([
+              ["asset", "Paid asset", 32],
+              ["network", "Payment network", 64],
+              ["amount", "Recipient amount (excluding fee)", 80],
+              ["address", "Actual recipient address", 256],
+              ["txHash", "Actual transaction reference", 256],
+            ] as const).map(([key, label, maxLength]) => (
+              <label key={key} className={key === "address" || key === "txHash" ? "grid gap-1 sm:col-span-2" : "grid gap-1"}>
+                {label}
+                <Input autoComplete="off" maxLength={maxLength} value={payment[key]} className="mono"
+                  onChange={(event) => setPayment((previous) => ({ ...previous, [key]: event.target.value, paymentVerified: false }))} />
+              </label>
+            ))}
+          </div>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" checked={payment.paymentVerified} onChange={(event) => setPayment((previous) => ({ ...previous, paymentVerified: event.target.checked }))} />
+            <span>I executed and independently verified this payment against the accepted request. Record it and settle the original reservation once.</span>
+          </label>
+          {!paymentReady && <p className="text-muted-foreground">All actual payment facts must match the accepted request, including the exact recipient amount. Enter the transaction reference and confirm verification.</p>}
+        </div>
+      ) : action.kind === "failed" ? (
+        <label className="flex items-start gap-2 text-xs">
+          <input type="checkbox" checked={paymentNotSent} onChange={(event) => setPaymentNotSent(event.target.checked)} />
+          <span>I confirm that no external payment was sent. Release this request's original reservation.</span>
+        </label>
+      ) : null}
+    </ConsequentialActionDialog>
   );
 }
 
@@ -618,7 +689,7 @@ function Shell({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Withdrawals"
-        description="Governed review, approval, and processing queue with linked audit history."
+        description="Manual withdrawal review, approved payment queue, verified completion and linked audit history."
         badges={
           <>
             <ProviderBadge />
@@ -634,7 +705,7 @@ function Shell({
             ) : null}
             {processing ? (
               <StatusBadge tone="primary" dot={false}>
-                {processing} processing
+                {processing} awaiting processing
               </StatusBadge>
             ) : null}
           </>
@@ -668,6 +739,22 @@ function approvalTone(a: WithdrawalApprovalState) {
     case "rejected":
       return "destructive" as const;
   }
+}
+function canonicalDecimal(value: string): string | null {
+  if (!/^\d+(?:\.\d+)?$/.test(value.trim())) return null;
+  const [whole, fraction = ""] = value.trim().split(".");
+  const integral = whole.replace(/^0+(?=\d)/, "");
+  const decimal = fraction.replace(/0+$/, "");
+  return decimal ? integral + "." + decimal : integral;
+}
+function processingLabel(row: Withdrawal): string {
+  if (row.processingState === "queued") return "Awaiting manual payment";
+  if (row.processingState === "completed") {
+    if (row.settlementProvenance === "MANUAL_PAYMENT_VERIFIED") return "Manual payment recorded";
+    if (row.settlementProvenance === "DETERMINISTIC_TEST_NON_LIVE") return "Non-live simulation";
+    return "Settlement provenance unavailable";
+  }
+  return row.processingState ?? "—";
 }
 function processingTone(p: WithdrawalProcessingState | undefined) {
   switch (p) {

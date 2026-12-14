@@ -120,4 +120,19 @@ describe("Admin withdrawal idempotency contract", () => {
       "admin-withdrawal-001",
     );
   });
+  it("binds completion to authenticated Admin identity and exact external payment facts", async () => {
+    const completeAdminWithdrawal = jest.fn().mockResolvedValue({ auditId: "audit-1" });
+    const controller = new AdminController({ completeAdminWithdrawal } as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const evidence = { ...body, asset: "USDT", network: "TRC20", address: "fixture-address", amount: "1.25", txHash: "a".repeat(64), paymentVerified: true };
+    await controller.completeAdminWithdrawal("withdrawal-1", evidence, request);
+    expect(completeAdminWithdrawal).toHaveBeenCalledWith("withdrawal-1", "admin-1", evidence);
+  });
+
+  it("forwards explicit unpaid failure attestation from the Admin boundary", async () => {
+    const failAdminWithdrawal = jest.fn().mockResolvedValue({ auditId: "audit-2" });
+    const controller = new AdminController({ failAdminWithdrawal } as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    await controller.failAdminWithdrawal("withdrawal-1", { ...body, paymentNotSent: true }, request);
+    expect(failAdminWithdrawal).toHaveBeenCalledWith("withdrawal-1", "admin-1", body.reason, body.idempotencyKey, true);
+  });
+
 });

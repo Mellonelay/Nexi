@@ -777,6 +777,44 @@ export type AdminPairMaintenanceDto = {
     idempotencyKey: string;
 };
 
+export type AdminWithdrawalCompletionDto = {
+    /**
+     * Asset observed in the actual external payment
+     */
+    asset: string;
+    /**
+     * Network observed in the actual external payment
+     */
+    network: string;
+    /**
+     * Actual destination, which must match the accepted withdrawal address
+     */
+    address: string;
+    /**
+     * Actual recipient amount as an exact decimal string, excluding the withdrawal fee
+     */
+    amount: string;
+    /**
+     * Actual transaction reference; not an invented or deterministic test receipt
+     */
+    txHash: string;
+    /**
+     * Operator attests that external payment was executed and independently checked against the accepted request
+     */
+    paymentVerified: true;
+    reason: string;
+    idempotencyKey: string;
+};
+
+export type AdminWithdrawalFailureDto = {
+    /**
+     * Operator confirms no external payment was sent
+     */
+    paymentNotSent: true;
+    reason: string;
+    idempotencyKey: string;
+};
+
 export type CreateCurrencyDto = {
     symbol: string;
     name: string;
@@ -5286,8 +5324,56 @@ export type AdminControllerReturnAdminWithdrawalFromReviewResponses = {
 
 export type AdminControllerReturnAdminWithdrawalFromReviewResponse = AdminControllerReturnAdminWithdrawalFromReviewResponses[keyof AdminControllerReturnAdminWithdrawalFromReviewResponses];
 
+export type AdminControllerCompleteAdminWithdrawalData = {
+    body: AdminWithdrawalCompletionDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/withdrawals/{id}/complete';
+};
+
+export type AdminControllerCompleteAdminWithdrawalErrors = {
+    /**
+     * Invalid payment evidence, missing attestation, or withdrawal not approved
+     */
+    400: unknown;
+    /**
+     * Authenticated Admin lacks withdrawal approval permission
+     */
+    403: unknown;
+    /**
+     * Withdrawal not found
+     */
+    404: unknown;
+    /**
+     * Payment terms, original reserve, transaction reference, command key or state conflict
+     */
+    409: unknown;
+};
+
+export type AdminControllerCompleteAdminWithdrawalResponses = {
+    /**
+     * Records an operator-verified manual payment and settles the original reservation once. Exact replay returns the original audit receipt.
+     */
+    201: {
+        withdrawal: {
+            id: string;
+            state: 'SETTLED';
+            txHash: string;
+            providerState: 'MANUAL_PAYMENT_VERIFIED';
+            [key: string]: unknown;
+        };
+        replayed: boolean;
+        auditId: string;
+        processingMode: 'MANUAL';
+    };
+};
+
+export type AdminControllerCompleteAdminWithdrawalResponse = AdminControllerCompleteAdminWithdrawalResponses[keyof AdminControllerCompleteAdminWithdrawalResponses];
+
 export type AdminControllerFailAdminWithdrawalData = {
-    body: AdminIncidentAcknowledgeDto;
+    body: AdminWithdrawalFailureDto;
     path: {
         id: string;
     };
@@ -6034,7 +6120,7 @@ export type FinancialOperationsControllerWithdrawalCapabilitiesData = {
 
 export type FinancialOperationsControllerWithdrawalCapabilitiesResponses = {
     /**
-     * Configured withdrawal review asset/networks with exact limits and fees; external provider is non-live. Read-only.
+     * Configured manual withdrawal asset/networks with exact limits and fees. providerLive describes automated integration only. Read-only.
      */
     200: Array<{
         asset: string;
@@ -6043,6 +6129,10 @@ export type FinancialOperationsControllerWithdrawalCapabilitiesResponses = {
         minWithdrawal: string;
         maxWithdrawal: string;
         withdrawalFee: string;
+        processingMode: 'MANUAL';
+        /**
+         * @deprecated
+         */
         providerLive: false;
     }>;
 };
@@ -6078,7 +6168,7 @@ export type FinancialOperationsControllerRequestWithdrawalData = {
 
 export type FinancialOperationsControllerRequestWithdrawalResponses = {
     /**
-     * Withdrawal request and replay status. The non-live provider flag is always false.
+     * Manual withdrawal request and replay status. Submission reserves funds for review, not payment. The legacy provider flag describes automated integration only.
      */
     201: {
         withdrawal: {
@@ -6100,6 +6190,10 @@ export type FinancialOperationsControllerRequestWithdrawalResponses = {
             updatedAt: string;
         };
         replayed: boolean;
+        processingMode: 'MANUAL';
+        /**
+         * @deprecated
+         */
         providerLive: false;
     };
 };

@@ -32,6 +32,7 @@ export interface ConsequentialActionDialogProps {
   currentState: ReactNode;
   proposedState: ReactNode;
   children?: ReactNode;
+  confirmationReady?: boolean;
   destructive?: boolean;
   productionConfirmText?: string;
   submitLabel?: string;
@@ -61,6 +62,7 @@ export function ConsequentialActionDialog({
   currentState,
   proposedState,
   children,
+  confirmationReady = true,
   destructive,
   productionConfirmText,
   submitLabel = "Confirm",
@@ -89,7 +91,7 @@ export function ConsequentialActionDialog({
   const requiredTyped = productionConfirmText ?? targetId;
   const productionOk = !isProduction || typedConfirm.trim() === requiredTyped;
   const reasonOk = reason.trim().length >= minReasonLength;
-  const canSubmit = authorized && reasonOk && productionOk && !pending;
+  const canSubmit = authorized && reasonOk && productionOk && confirmationReady && !pending;
 
   const roleLabel = session.roleLabel;
 
@@ -122,7 +124,7 @@ export function ConsequentialActionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="consequential-dialog"
-        className="max-w-lg gap-4 border-border/60 p-0"
+        className="max-h-[calc(100dvh-2rem)] max-w-lg gap-4 overflow-y-auto border-border/60 p-0"
       >
         <DialogHeader className="border-b border-border/60 px-5 py-4 text-left">
           <DialogTitle className="flex items-center gap-2 text-base">

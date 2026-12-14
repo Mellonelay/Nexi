@@ -1,3 +1,4 @@
+import type { WithdrawalPaymentEvidence } from "./provider";
 import type { AdminControllerGetBinaryGlobalConfigurationResponse, AdminControllerGetBinaryConfigurationResponse } from "../../../../shared/contracts/generated";
 import type {
   AdminDataProvider,
@@ -1801,7 +1802,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         const outcomes = {
           pending_review: { status: "pending", approvalState: "pending_review" },
           additional_review: { status: "pending", approvalState: "additional_review" },
-          approved: { status: "approved", approvalState: "approved" },
+          approved: { status: "approved", approvalState: "approved", processingState: "queued" },
           settled: { status: "confirmed", approvalState: "approved", processingState: "completed" },
           rejected: { status: "rejected", approvalState: "rejected" },
           failed: { status: "approved", approvalState: "approved", processingState: "failed" },
@@ -1819,9 +1820,21 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           ...outcomes[state as keyof typeof outcomes],
           createdAt: stringValue(row.createdAt, new Date(0).toISOString()),
           fee: stringValue(row.fee),
+          reservedAmount: typeof row.reservedAmount === "string" ? row.reservedAmount : undefined,
+          approver: typeof row.reviewedBy === "string" ? row.reviewedBy : undefined,
           txHash: typeof row.txHash === "string" ? row.txHash : undefined,
+          reviewNote: typeof row.reviewReason === "string" ? row.reviewReason : undefined,
+          ...(state === "settled" ? { settlementProvenance:
+            row.providerState === "MANUAL_PAYMENT_VERIFIED" ? "MANUAL_PAYMENT_VERIFIED"
+              : row.providerState === "DETERMINISTIC_TEST_NON_LIVE" ? "DETERMINISTIC_TEST_NON_LIVE" : "UNKNOWN" } : {}),
         } as Withdrawal;
       }),
+    );
+  }
+  completeWithdrawal(id: string, payment: WithdrawalPaymentEvidence, ctx: ConsequentialContext): Promise<MutationResult> {
+    if (payment.paymentVerified !== true) throw new NexiAdminApiError(400, "Verified external payment attestation is required");
+    return this.requestMutation(
+      `/admin/withdrawals/${encodeURIComponent(id)}/complete`, ctx, { ...payment, paymentVerified: true }, [id],
     );
   }
   decideWithdrawal(
@@ -2540,9 +2553,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     id: string,
     processing: "processing" | "completed" | "failed",
     ctx: ConsequentialContext,
+    paymentNotSent?: boolean,
   ): Promise<MutationResult> {
     if (processing === "failed") {
-      return this.requestMutation(`/admin/withdrawals/${encodeURIComponent(id)}/fail`, ctx, {}, [
+      if (paymentNotSent !== true) throw new NexiAdminApiError(400, "Confirm that no external payment was sent");
+      return this.requestMutation(`/admin/withdrawals/${encodeURIComponent(id)}/fail`, ctx, { paymentNotSent: true }, [
         id,
         processing,
       ]);
@@ -2551,7 +2566,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       409,
       processing === "processing"
         ? "Withdrawal processing state is not represented by the canonical Gate2 state machine"
-        : "Withdrawal completion requires an externally verified provider receipt",
+        : "Use the manual completion command with independently verified payment evidence",
     );
   }
   listReconciliation() {

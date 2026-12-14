@@ -50,7 +50,8 @@ type Category = 'All' | AssetCategory;
 type WalletAsset = { name: string; displayName: string; iconUrl: string | null; available: unknown; locked: unknown; total: unknown; accountExists: boolean; category?: AssetCategory; marketListed?: boolean; depositSupported?: boolean; depositNetworks?: string[] };
 type ActivityPosting = { id: string; asset: string; kind: string; amount: string; availableDelta: string; lockedDelta: string; scope: string; referenceType: string; referenceId: string; idempotencyKey: string; correlationId: string; createdAt: unknown };
 type ActivityTransferScopes = { sourceScope?: string; destinationScope?: string; sourceAccountId?: string; destinationAccountId?: string };
-type Activity = { id: string; ledgerId?: string; type: unknown; status: unknown; referenceType?: string; referenceId?: string; ledgerCorrelationId?: string; asset: unknown; amount: unknown; createdAt: unknown; relatedLedgerPostings?: ActivityPosting[]; transferScopes?: ActivityTransferScopes; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string; accountScope?: 'MAIN' | 'SPOT' } };
+type WithdrawalSettlement = { provenance: 'MANUAL_PAYMENT_VERIFIED' | 'DETERMINISTIC_TEST_NON_LIVE' | 'UNKNOWN'; txHash?: string ; paidAmount?: string; fee?: string; reservedAmount?: string; network?: string };
+type Activity = { withdrawalSettlement?: WithdrawalSettlement; id: string; ledgerId?: string; type: unknown; status: unknown; referenceType?: string; referenceId?: string; ledgerCorrelationId?: string; asset: unknown; amount: unknown; createdAt: unknown; relatedLedgerPostings?: ActivityPosting[]; transferScopes?: ActivityTransferScopes; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string; accountScope?: 'MAIN' | 'SPOT' } };
 type WalletActivityPage = { activities: Activity[]; hasMore: boolean; nextCursor: string | null };
 
 const tabs: Tab[] = ['Overview', 'Funding', 'Spot', 'Margin', 'Binary', 'Finance'];
@@ -295,6 +296,23 @@ function readActivities(payload: unknown): Activity[] {
     const scopeValue = (value: unknown) => ['MAIN', 'SPOT', 'MARGIN', 'BINARY', 'FINANCE'].includes(String(value)) ? String(value) : undefined;
     const transferScopes: ActivityTransferScopes = { sourceScope: scopeValue(details.sourceScope), destinationScope: scopeValue(details.destinationScope), sourceAccountId: isActivityIdentifier(details.sourceAccountId) ? details.sourceAccountId : undefined, destinationAccountId: isActivityIdentifier(details.destinationAccountId) ? details.destinationAccountId : undefined };
     const relatedLedgerPostings = Array.isArray(item.relatedLedgerPostings) ? item.relatedLedgerPostings.flatMap((rawPosting) => { const posting = record(rawPosting); if (!isActivityIdentifier(posting.id)) return []; return [{ id: posting.id, asset: String(posting.asset ?? ''), kind: String(posting.kind ?? ''), amount: String(posting.amount ?? ''), availableDelta: String(posting.availableDelta ?? ''), lockedDelta: String(posting.lockedDelta ?? ''), scope: String(posting.scope ?? ''), referenceType: String(posting.referenceType ?? ''), referenceId: String(posting.referenceId ?? ''), idempotencyKey: String(posting.idempotencyKey ?? ''), correlationId: String(posting.correlationId ?? ''), createdAt: posting.createdAt }]; }) : [];
+    let withdrawalSettlement: WithdrawalSettlement | undefined;
+    if (item.type === 'WITHDRAWAL' && item.referenceType === 'GATE2_WITHDRAWAL_SETTLEMENT') {
+      if (details.settlementProvenance === 'MANUAL_PAYMENT_VERIFIED' && typeof details.txHash === 'string' && details.txHash) {
+        withdrawalSettlement = {
+          provenance: 'MANUAL_PAYMENT_VERIFIED', txHash: details.txHash,
+          paidAmount: typeof details.withdrawalAmount === 'string' ? details.withdrawalAmount : undefined,
+          fee: typeof details.withdrawalFee === 'string' ? details.withdrawalFee : undefined,
+          reservedAmount: typeof details.reservedAmount === 'string' ? details.reservedAmount : undefined,
+          network: typeof details.network === 'string' ? details.network : undefined,
+        };
+      } else if (details.settlementProvenance === 'DETERMINISTIC_TEST_NON_LIVE' ||
+        (typeof details.providerReceipt === 'string' && details.providerReceipt.startsWith('deterministic:'))) {
+        withdrawalSettlement = { provenance: 'DETERMINISTIC_TEST_NON_LIVE' };
+      } else {
+        withdrawalSettlement = { provenance: 'UNKNOWN' };
+      }
+    }
     const isBinarySettlement = item.type === 'BINARY_SETTLEMENT' || item.type === 'BINARY_PAYOUT';
     const simulatedOutcome = isBinarySettlement && details.simulatedOutcome === true;
     const simulationMode = simulatedOutcome && typeof details.simulationMode === 'string'
@@ -304,6 +322,7 @@ function readActivities(payload: unknown): Activity[] {
     return [{
       id, ...(ledgerId ? { ledgerId } : {}), type: item.type, status: item.status, referenceType: isActivityIdentifier(item.referenceType) ? item.referenceType : undefined, referenceId: isActivityIdentifier(item.referenceId) ? item.referenceId : undefined, ledgerCorrelationId: isActivityIdentifier(item.ledgerCorrelationId) ? item.ledgerCorrelationId : undefined, asset: item.asset, amount: item.amount, createdAt: item.createdAt,
       ...(simulatedOutcome ? { simulatedOutcome: true, ...(simulationMode ? { simulationMode } : {}) } : {}),
+      ...(withdrawalSettlement ? { withdrawalSettlement } : {}),
       ...(conversion ? { conversion } : {}),
       ...(transferScopes.sourceScope || transferScopes.destinationScope ? { transferScopes } : {}),
       ...(relatedLedgerPostings.length ? { relatedLedgerPostings } : {}),
@@ -405,6 +424,12 @@ function activityTransferDirection(item: Activity, scope: string | null): string
   return `${direction} · ${walletScopeName(sourceScope)} → ${walletScopeName(destinationScope)}`;
 }
 
+function withdrawalSettlementLabel(settlement: WithdrawalSettlement): string {
+  if (settlement.provenance === 'MANUAL_PAYMENT_VERIFIED') return 'Operator-verified manual payment';
+  if (settlement.provenance === 'DETERMINISTIC_TEST_NON_LIVE') return 'Non-live settlement — no external payment';
+  return 'Settlement recorded — payment provenance unavailable';
+}
+
 function WalletActivityReceipt({ item, concealed }: { item: Activity; concealed: boolean }) {
   const timestamp = activityTimestamp(item.createdAt);
   return (
@@ -414,6 +439,12 @@ function WalletActivityReceipt({ item, concealed }: { item: Activity; concealed:
         <div><dt className="inline font-semibold">Activity ID: </dt><dd className="inline break-all font-mono">{item.id}</dd></div>
         {item.referenceId && <div><dt className="inline font-semibold">Record: </dt><dd className="inline break-all">{item.referenceType ?? 'Activity'} · {item.referenceId}</dd></div>}
         <div><dt className="inline font-semibold">Status: </dt><dd className="inline">{text(item.status)}</dd></div>
+        {item.withdrawalSettlement && <div><dt className="inline font-semibold">Payment: </dt><dd className="inline">{withdrawalSettlementLabel(item.withdrawalSettlement)}</dd></div>}
+        {item.withdrawalSettlement?.txHash && <div><dt className="inline font-semibold">Transaction reference: </dt><dd className="inline break-all font-mono">{item.withdrawalSettlement.txHash}</dd></div>}
+        {item.withdrawalSettlement?.network && <div><dt className="inline font-semibold">Network: </dt><dd className="inline">{item.withdrawalSettlement.network}</dd></div>}
+        {item.withdrawalSettlement?.paidAmount !== undefined && <div><dt className="inline font-semibold">Recipient amount: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.paidAmount} {text(item.asset)}</dd></div>}
+        {item.withdrawalSettlement?.fee !== undefined && <div><dt className="inline font-semibold">Fee: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.fee} {text(item.asset)}</dd></div>}
+        {item.withdrawalSettlement?.reservedAmount !== undefined && <div><dt className="inline font-semibold">Total debited: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.reservedAmount} {text(item.asset)}</dd></div>}
         {timestamp && <div><dt className="inline font-semibold">Recorded: </dt><dd className="inline"><time dateTime={timestamp}><LocalDateTime value={timestamp} format="activity" /></time></dd></div>}
         {item.transferScopes?.sourceScope && item.transferScopes.destinationScope && <div><dt className="inline font-semibold">Account scopes: </dt><dd className="inline">{walletScopeName(item.transferScopes.sourceScope)} → {walletScopeName(item.transferScopes.destinationScope)}</dd></div>}
         {item.relatedLedgerPostings?.map((posting) => <div key={posting.id} className="break-words"><dt className="inline font-semibold">{posting.kind} · {walletScopeName(posting.scope)}: </dt><dd className="inline font-mono tabular-nums"><bdi>{concealed ? '••••••' : posting.amount}</bdi> {posting.asset}</dd></div>)}
@@ -523,6 +554,7 @@ function WalletActivityHistory({
                       {item.conversion && <p className="mt-1 min-w-0 break-words text-xs text-[#C3BBD0]">Received <span className="font-mono tabular-nums">{concealed ? '••••••' : item.conversion.outputAmount} {item.conversion.toAsset}</span>{item.conversion.accountScope && <span> · {item.conversion.accountScope === 'MAIN' ? 'Funding' : 'Spot'}</span>}</p>}
                       <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#8C8299]"><LocalDateTime value={timestamp} format="activity" /></time>
                       {transferDirection && <p className="mt-1 text-xs font-semibold text-[#C3BBD0]">{transferDirection}</p>}
+                      {item.withdrawalSettlement && <p className="mt-1 break-words text-xs font-semibold text-[#C3BBD0]">{withdrawalSettlementLabel(item.withdrawalSettlement)}</p>}
                       <WalletActivityReceipt item={item} concealed={concealed} />
                     </div>
                     <WalletQuantity value={item.amount} unit={text(item.asset) === '—' ? undefined : text(item.asset)} assetSymbol={text(item.asset) === '—' ? undefined : text(item.asset)} fieldLabel="Activity" concealed={concealed} className="break-normal text-sm font-semibold text-[#F2ECFA] sm:justify-self-end sm:text-right" />

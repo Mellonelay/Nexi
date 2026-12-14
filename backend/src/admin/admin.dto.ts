@@ -475,3 +475,46 @@ export class CancelMaintenanceWindowDto {
   @IsString() @Length(3, 500) reason!: string;
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
+
+
+/** Operator enters verified external payment facts, not a provider instruction. */
+export class AdminWithdrawalCompletionDto extends AdminIncidentAcknowledgeDto {
+  @ApiProperty({ description: "Asset observed in the actual external payment" })
+  @IsString()
+  @Length(1, 32)
+  asset!: string;
+
+  @ApiProperty({ description: "Network observed in the actual external payment" })
+  @IsString()
+  @Length(1, 64)
+  network!: string;
+
+  @ApiProperty({ description: "Actual destination, which must match the accepted withdrawal address" })
+  @IsString()
+  @Length(1, 256)
+  address!: string;
+
+  @ApiProperty({ description: "Actual recipient amount as an exact decimal string, excluding the withdrawal fee" })
+  @IsString()
+  @Length(1, 80)
+  @Matches(/^\d+(?:\.\d+)?$/)
+  amount!: string;
+
+  @ApiProperty({ description: "Actual transaction reference; not an invented or deterministic test receipt" })
+  @IsString()
+  @Matches(/^[A-Za-z0-9]{16,256}$/)
+  txHash!: string;
+
+  @ApiProperty({ description: "Operator attests that external payment was executed and independently checked against the accepted request", type: Boolean, enum: [true] })
+  @IsBoolean()
+  @IsIn([true])
+  paymentVerified!: boolean;
+}
+
+/** Explicit attestation: release only when no external payment was sent. */
+export class AdminWithdrawalFailureDto extends AdminIncidentAcknowledgeDto {
+  @ApiProperty({ description: "Operator confirms no external payment was sent", type: Boolean, enum: [true] })
+  @IsBoolean()
+  @IsIn([true])
+  paymentNotSent!: boolean;
+}

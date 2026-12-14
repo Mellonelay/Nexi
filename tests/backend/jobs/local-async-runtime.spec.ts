@@ -183,6 +183,8 @@ describe('Committed customer financial event notifications', () => {
     ['WITHDRAWAL_APPROVED', {userId:'user-1',asset:'USDT'}, 'Withdrawal approved'],
     ['WITHDRAWAL_RESERVED', {userId:'user-1',amount:'5',asset:'USDT',network:'Ethereum'}, 'Withdrawal requested'],
     ['WITHDRAWAL_SETTLED', {userId:'user-1',amount:'5',asset:'USDT'}, 'Withdrawal settlement recorded'],
+    ['WITHDRAWAL_SETTLED', {userId:'user-1',amount:'5',asset:'USDT',settlementProvenance:'MANUAL_PAYMENT_VERIFIED'}, 'Withdrawal payment recorded'],
+    ['WITHDRAWAL_SETTLED', {userId:'user-1',amount:'5',asset:'USDT',providerReceipt:'deterministic:fixture'}, 'Non-live withdrawal settlement recorded'],
     ['BINARY_POSITION_OPENED', {userId:'user-1',side:'LONG',pair:'BTCUSDT',stake:'5'}, 'Options position opened'],
     ['BINARY_POSITION_SETTLED', {userId:'user-1',state:'WIN',stake:'5',payout:'9',asset:'USDT'}, 'Options position settled'],
     ['BINARY_SETTLEMENT_DELAYED', {userId:'user-1',reason:'quote-unavailable'}, 'Options settlement delay recorded'],
@@ -201,7 +203,9 @@ describe('Committed customer financial event notifications', () => {
     expect(sendSystemNotification).toHaveBeenCalledWith(expect.objectContaining({
       userId:'user-1', title, type, idempotencyKey:'event:financial:123:user-1',
       ...(type === 'MARGIN_POSITION_OPENED' ? { body: expect.stringContaining('Check Positions for fill status.') } : {}),
-      ...(type === 'WITHDRAWAL_SETTLED' ? { body: expect.stringContaining('No blockchain transfer was sent.') } : {}),
+      ...(title === 'Non-live withdrawal settlement recorded' ? { body: expect.stringContaining('No blockchain transfer was sent.') } : {}),
+      ...(title === 'Withdrawal payment recorded' ? { body: expect.stringContaining('manual payment verified by the operator') } : {}),
+      ...(title === 'Withdrawal settlement recorded' ? { body: expect.stringContaining('external payment provenance is unavailable') } : {}),
       ...(type === 'BINARY_SETTLEMENT_DELAYED' ? { body: expect.stringContaining('Check Options History for the latest status.') } : {}),
     }));
   });

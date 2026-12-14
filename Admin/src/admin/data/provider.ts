@@ -1,3 +1,4 @@
+import type { AdminWithdrawalCompletionDto } from "../../../../shared/contracts/generated";
 import type {
   User,
   KycReview,
@@ -428,6 +429,7 @@ export interface AdminDataProvider {
   failDeposit(id: string, reason: string, ctx: ConsequentialContext): Promise<MutationResult>;
 
   listWithdrawals(signal?: AbortSignal): Promise<Withdrawal[]>;
+  completeWithdrawal(id: string, payment: WithdrawalPaymentEvidence, ctx: ConsequentialContext): Promise<MutationResult>;
   decideWithdrawal(
     id: string,
     decision: "approved" | "rejected",
@@ -439,6 +441,7 @@ export interface AdminDataProvider {
     id: string,
     processing: "processing" | "completed" | "failed",
     ctx: ConsequentialContext,
+    paymentNotSent?: boolean,
   ): Promise<MutationResult>;
 
   listReconciliation(): Promise<ReconciliationItem[]>;
@@ -680,3 +683,6 @@ export class NotConnectedError extends Error {
     this.name = "NotConnectedError";
   }
 }
+
+/** Form values; the provider requires a true attestation at submission. */
+export type WithdrawalPaymentEvidence = Omit<AdminWithdrawalCompletionDto, "reason" | "idempotencyKey" | "paymentVerified"> & { paymentVerified: boolean };

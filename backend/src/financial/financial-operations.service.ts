@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Gate2ConversionQuoteState, Gate2DepositState, Gate2WithdrawalState, Prisma } from '../prisma/d1-client';
 import { randomUUID } from 'node:crypto';
-import { D1FinancialCommandGateway, type D1MarketPairRow } from '../d1/d1-financial-command.gateway';
+import { D1FinancialCommandGateway, type D1MarketPairRow, type ManualWithdrawalPayment } from '../d1/d1-financial-command.gateway';
 import { LocalDepositProofStore } from './local-deposit-proof.store';
 import { CANONICAL_MARKET_CATALOG } from '../market/market-catalog';
 import { assertNonNegativeDecimal, assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
@@ -47,7 +47,9 @@ export class FinancialOperationsService {
       minWithdrawal: String(row.minWithdrawal),
       maxWithdrawal: String(row.maxWithdrawal),
       withdrawalFee: String(row.withdrawalFee),
-      // A configured reviewable network is not an operational broadcast provider.
+      // Manual processing is available for configured networks. The legacy
+      // flag describes only automated provider integration, not availability.
+      processingMode: 'MANUAL' as const,
       providerLive: false,
     }));
   }
@@ -93,13 +95,13 @@ export class FinancialOperationsService {
         || !assertPositiveDecimal(String(existing.reservedAmount)).eq(storedAmount.add(storedFee)))
         throw new BadRequestException('Withdrawal idempotency key was reused with different parameters');
       // The accepted original fee/network terms remain authoritative on replay.
-      return { withdrawal: existing, replayed: true, providerLive: false };
+      return { withdrawal: existing, replayed: true, processingMode: 'MANUAL' as const, providerLive: false };
     }
     const { fee, configuration } = await this.configuredWithdrawalTerms(input.asset, input.network, amount);
     if (input.reviewedFee !== undefined && !fee.eq(assertNonNegativeDecimal(input.reviewedFee)))
       throw new ConflictException({ code: 'WITHDRAWAL_TERMS_CHANGED', message: 'Withdrawal fee changed; review the current terms' });
-    const { replayed, ...withdrawal } = await this.d1.reserveWithdrawal({ userId, asset: input.asset, network: input.network, address: input.address, amount: amount.toString(), fee: fee.toString(), reservedAmount: amount.add(fee).toString(), requestKey: input.idempotencyKey, reserveKey: `gate2:withdrawal:reserve:${input.idempotencyKey}`, providerState: 'DETERMINISTIC_TEST_NON_LIVE', configuration });
-    return { withdrawal, replayed: replayed === true, providerLive: false };
+    const { replayed, ...withdrawal } = await this.d1.reserveWithdrawal({ userId, asset: input.asset, network: input.network, address: input.address, amount: amount.toString(), fee: fee.toString(), reservedAmount: amount.add(fee).toString(), requestKey: input.idempotencyKey, reserveKey: `gate2:withdrawal:reserve:${input.idempotencyKey}`, providerState: 'MANUAL_PENDING', configuration });
+    return { withdrawal, replayed: replayed === true, processingMode: 'MANUAL' as const, providerLive: false };
   }
 
   async approveWithdrawal(id: string, reason: string, adminId = 'system', idempotencyKey = `approve:${id}`): Promise<any> {
@@ -142,11 +144,13 @@ export class FinancialOperationsService {
     return { ...(await this.d1.returnWithdrawalFromReview(id, reason, adminId, idempotencyKey)), providerLive: false };
   }
 
-  async failWithdrawal(id: string, reason: string, adminId: string, idempotencyKey: string): Promise<any> {
+  async failWithdrawal(id: string, reason: string, adminId: string, idempotencyKey: string, paymentNotSent: boolean): Promise<any> {
+    this.assertIdempotencyKey(idempotencyKey);
+    if (paymentNotSent !== true || !adminId?.trim()) throw new BadRequestException('Authorized operator must confirm that no external payment was sent');
     if (!reason?.trim()) throw new BadRequestException('Failure reason is required');
     const withdrawal: any = await this.d1.getWithdrawalById(id);
     if (!withdrawal) throw new NotFoundException('Withdrawal not found');
-    if (withdrawal.state === Gate2WithdrawalState.SETTLED) throw new BadRequestException('Settled withdrawal cannot fail');
+    if (![Gate2WithdrawalState.APPROVED, Gate2WithdrawalState.FAILED].includes(withdrawal.state)) throw new BadRequestException('Only an approved unpaid withdrawal can fail');
     const released = await this.d1.releaseWithdrawal(id, reason, adminId, 'FAILED', idempotencyKey);
     return { withdrawal: released, replayed: released.replayed === true, auditId: released.auditId ?? null, providerLive: false };
   }
@@ -182,12 +186,24 @@ export class FinancialOperationsService {
     };
   }
 
+  async completeWithdrawal(id: string, payment: ManualWithdrawalPayment, adminId: string, reason: string, idempotencyKey: string) {
+    this.assertIdempotencyKey(idempotencyKey);
+    if (!adminId?.trim() || !reason?.trim()) throw new BadRequestException('Manual completion actor and reason are required');
+    const { replayed, auditId, ...withdrawal } = await this.d1.completeWithdrawalAtomic(id, payment, adminId, reason, idempotencyKey);
+    return { withdrawal, replayed: replayed === true, auditId: String(auditId), processingMode: 'MANUAL' as const };
+  }
+
+  /** Historical simulated settlement is available only to isolated tests. */
   async settleWithdrawal(id: string, providerReceipt?: string, adminId?: string, reason?: string): Promise<any> {
     if (adminId && !reason?.trim()) throw new BadRequestException('Settlement reason is required');
-    if (!providerReceipt || !providerReceipt.startsWith('deterministic:')) return { state: 'UNAVAILABLE', providerLive: false, reason: 'External provider disabled; no broadcast performed' };
+    if (process.env.NODE_ENV !== 'test' || !providerReceipt || !providerReceipt.startsWith('deterministic:')) return { state: 'UNAVAILABLE', providerLive: false, reason: 'Use the authorized Admin manual completion command; no automated settlement is available' };
     const withdrawal: any = await this.d1.getWithdrawalById(id);
     if (!withdrawal) throw new NotFoundException('Withdrawal not found');
-    if (withdrawal.state === Gate2WithdrawalState.SETTLED) return { withdrawal, replayed: true, providerLive: false };
+    if (withdrawal.state === Gate2WithdrawalState.SETTLED) {
+      if (withdrawal.providerState !== 'DETERMINISTIC_TEST_NON_LIVE' || withdrawal.txHash !== providerReceipt)
+        throw new ConflictException('Original simulated settlement receipt does not match');
+      return { withdrawal, replayed: true, providerLive: false };
+    }
     if (withdrawal.state !== Gate2WithdrawalState.APPROVED) throw new BadRequestException('Withdrawal is not approved');
     return { withdrawal: await this.d1.settleWithdrawalAtomic(id, providerReceipt, adminId, reason), replayed: false, providerLive: false };
   }

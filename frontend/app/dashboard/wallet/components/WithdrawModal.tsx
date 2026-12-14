@@ -27,7 +27,7 @@ type SecurityState = { passwordSet: boolean; mfa: { enabled: boolean } };
 type WithdrawalCapability = {
   asset: string; network: string; networkName: string;
   minWithdrawal: string; maxWithdrawal: string; withdrawalFee: string;
-  providerLive?: boolean;
+  processingMode?: 'MANUAL';
 };
 
 function addUnsignedDecimals(a: string, b: string): string | null {
@@ -109,7 +109,6 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
 
   const availableCapabilities = capabilities.filter((entry) => entry.asset.toUpperCase() === selectedCurrency.toUpperCase());
   const selectedCapability = availableCapabilities.find((entry) => entry.network === network);
-  const externalRailOperational = selectedCapability?.providerLive === true;
   const amountInRange = Boolean(selectedCapability && decimalLessThanOrEqual(selectedCapability.minWithdrawal, amount.trim())
     && decimalAmountWithinBalance(amount.trim(), selectedCapability.maxWithdrawal));
   const expectedDebit = selectedCapability && amountInRange
@@ -265,9 +264,9 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           <p>Minimum: <span className="font-mono text-white">{selectedCapability.minWithdrawal} {selectedCurrency}</span></p>
           <p className="mt-1">Maximum: <span className="font-mono text-white">{selectedCapability.maxWithdrawal} {selectedCurrency}</span></p>
           <p className="mt-1">Network fee: <span className="font-mono text-white">{selectedCapability.withdrawalFee} {selectedCurrency}</span></p>
-          <p className="mt-2 text-[#A99DB8]">The withdrawal fee is added to the amount reserved from your account. {externalRailOperational
-            ? 'Network delivery requires a separate authoritative provider receipt; approval is not delivery.'
-            : 'External blockchain delivery is unavailable. This request is for internal review only and does not broadcast funds.'}</p>
+          <p className="mt-2 text-[#A99DB8]">The withdrawal fee is added to the amount reserved from your account. {selectedCapability.processingMode === 'MANUAL'
+            ? 'Withdrawals are reviewed and processed manually. Approval is not payment; completion is recorded after verified delivery.'
+            : 'Submission reserves funds for review; no payment is sent by this action.'}</p>
         </div>}
         <label className="block text-xs text-[#C3BBD0]">Destination address
           <input className="nexi-input mt-1 w-full font-mono" value={address} onChange={(event) => { setReviewOpen(false); setAddress(event.target.value); }} required />
@@ -291,7 +290,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           <p>Requested amount: <span className="font-mono text-white">{amount.trim()} {selectedCurrency}</span></p>
           <p>Fee: <span className="font-mono text-white">{selectedCapability.withdrawalFee} {selectedCurrency}</span></p>
           <p>Expected amount plus fee: <span className="break-words font-mono text-white">{expectedDebit ?? 'Unavailable'} {selectedCurrency}</span></p>
-          <p className="text-amber-100">Confirming reserves the amount plus fee for review. This does not broadcast a blockchain transaction.</p>
+          <p className="text-amber-100">Confirming reserves the amount plus fee for manual review. No payment is sent by this action.</p>
           <button type="button" className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3" onClick={() => setReviewOpen(false)}>Edit request</button>
         </section>}
         {unknownIntentKey && <div role="alert" className="rounded-lg border border-amber-300/25 p-3 text-sm text-amber-100">

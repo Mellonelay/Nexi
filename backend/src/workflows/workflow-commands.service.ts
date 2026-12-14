@@ -92,6 +92,15 @@ export class WorkflowCommandsService {
     const withdrawal: any = await this.d1.getWithdrawalById(input.entityId);
     if (!withdrawal) throw new NotFoundException("Withdrawal not found");
     const state = String(withdrawal.state);
+    if (!["prepare", "settle", "fail"].includes(input.action))
+      throw new BadRequestException("Unsupported withdrawal workflow action");
+    // A finished automation workflow is NOT a settled withdrawal. Real requests
+    // await the authorized manual Admin decision; old provider events cannot
+    // settle or release them.
+    if (process.env.NODE_ENV !== "test" ||
+        ["MANUAL_PENDING", "MANUAL_PAYMENT_VERIFIED"].includes(String(withdrawal.providerState))) {
+      return { done: true, state, withdrawal, processingMode: "MANUAL" };
+    }
     if (input.action === "prepare")
       return {
         done: ["SETTLED", "FAILED", "REJECTED"].includes(state),
@@ -100,11 +109,9 @@ export class WorkflowCommandsService {
       };
     const actor = `workflow:${input.instanceId}`;
     if (input.action === "settle") {
-      const receipt =
-        typeof payload.receipt === "string" &&
-        payload.receipt.startsWith("deterministic:")
-          ? payload.receipt
-          : `deterministic:workflow:${input.entityId}:${input.idempotencyKey}`;
+      if (typeof payload.receipt !== "string" || !payload.receipt.startsWith("deterministic:"))
+        throw new BadRequestException("Explicit deterministic test receipt is required");
+      const receipt = payload.receipt;
       return this.financial.settleWithdrawal(
         input.entityId,
         receipt,
@@ -120,6 +127,7 @@ export class WorkflowCommandsService {
           : "Workflow provider failure",
         actor,
         input.idempotencyKey,
+        true, // Isolated deterministic test workflow: no payment occurred.
       );
     throw new BadRequestException("Unsupported withdrawal workflow action");
   }

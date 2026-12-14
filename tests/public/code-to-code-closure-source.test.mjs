@@ -143,7 +143,7 @@ test('A09 Wallet Deposit: Public claim → Admin decision → D1 ledger/outbox �
 });
 
 test('A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired', () => {
-  hasAll(withdrawPublic, ["api.post<{ withdrawal?: { requestKey?: string } }>('/financial/withdrawals'", 'security?.passwordSet', 'getSessionGeneration()', 'External blockchain delivery is unavailable.', "financialRejectionMessage('withdrawal', error)"]);
+  hasAll(withdrawPublic, ["api.post<{ withdrawal?: { requestKey?: string } }>('/financial/withdrawals'", 'security?.passwordSet', 'getSessionGeneration()', 'Withdrawals are reviewed and processed manually.', "financialRejectionMessage('withdrawal', error)"]);
   hasAll(financialController, ['@Post("withdrawals")', '@Get("withdrawals")']);
   hasAll(d1, ['eventType: "WITHDRAWAL_RESERVED"', 'eventType: "WITHDRAWAL_APPROVED"', 'eventType: "WITHDRAWAL_SETTLED"']);
   hasAll(adminProvider, ['/admin/withdrawals/']);

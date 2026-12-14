@@ -1406,8 +1406,8 @@ describe("D1FinancialCommandGateway", () => {
     const gateway = new D1FinancialCommandGateway(bridge);
 
     const results = await Promise.allSettled([
-      gateway.settleWithdrawalAtomic("withdrawal-concurrent-1", "tx-receipt-1"),
-      gateway.settleWithdrawalAtomic("withdrawal-concurrent-1", "tx-receipt-2"),
+      gateway.settleWithdrawalAtomic("withdrawal-concurrent-1", "deterministic:tx-receipt-1"),
+      gateway.settleWithdrawalAtomic("withdrawal-concurrent-1", "deterministic:tx-receipt-2"),
     ]);
 
     expect(
@@ -1448,7 +1448,7 @@ describe("D1FinancialCommandGateway", () => {
     const gateway = new D1FinancialCommandGateway(bridge);
 
     await expect(
-      gateway.settleWithdrawalAtomic("withdrawal-partial-1", "tx-receipt-fail"),
+      gateway.settleWithdrawalAtomic("withdrawal-partial-1", "deterministic:tx-receipt-fail"),
     ).rejects.toThrow("D1 withdrawal settlement account transition");
     expect(bridge.batch).toHaveBeenCalledTimes(1);
   });

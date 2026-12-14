@@ -35,6 +35,7 @@ describe('Gate 2 financial operations', () => {
     const result = await new FinancialOperationsService(d1).requestWithdrawal('user-1', { asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', idempotencyKey: 'withdraw-key-1' });
     expect(d1.reserveWithdrawal).toHaveBeenCalledWith(expect.objectContaining({ amount: '10', fee: '0.2', reservedAmount: '10.2', requestKey: 'withdraw-key-1' }));
     expect(result.providerLive).toBe(false);
+    expect(result.processingMode).toBe('MANUAL');
   });
 
   it('rejects a changed reviewed withdrawal fee before reservation', async () => {

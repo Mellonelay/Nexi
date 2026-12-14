@@ -198,7 +198,17 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
       case 'WITHDRAWAL_RESERVED':
         title = 'Withdrawal requested'; body = `${field('amount')} ${field('asset')} withdrawal requested on ${field('network')}.`; break;
       case 'WITHDRAWAL_SETTLED':
-        title = 'Withdrawal settlement recorded'; body = `${field('amount')} ${field('asset')} settled within NEXI. No blockchain transfer was sent.`; break;
+        if (payload.settlementProvenance === 'MANUAL_PAYMENT_VERIFIED') {
+          title = 'Withdrawal payment recorded';
+          body = `${field('amount')} ${field('asset')} manual payment verified by the operator. See your Wallet receipt.`;
+        } else if (payload.settlementProvenance === 'DETERMINISTIC_TEST_NON_LIVE' || (typeof payload.providerReceipt === 'string' && payload.providerReceipt.startsWith('deterministic:'))) {
+          title = 'Non-live withdrawal settlement recorded';
+          body = `${field('amount')} ${field('asset')} settled within NEXI. No blockchain transfer was sent.`;
+        } else {
+          title = 'Withdrawal settlement recorded';
+          body = 'A settlement was recorded; external payment provenance is unavailable. See your Wallet receipt.';
+        }
+        break;
       case 'BINARY_POSITION_OPENED':
         title = 'Options position opened'; body = `${field('side')} on ${field('pair')}: ${field('stake')} USDT stake reserved.`; break;
       case 'BINARY_POSITION_SETTLED':

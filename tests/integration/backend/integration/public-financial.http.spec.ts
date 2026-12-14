@@ -66,10 +66,10 @@ describe('Public financial C2 contract path', () => {
     }]);
   });
 
-  it('exposes non-live withdrawal capability while preserving internal review', async () => {
+  it('exposes configured manual withdrawal capability independently of automated provider status', async () => {
     expect(await app.get(FinancialOperationsController).withdrawalCapabilities()).toEqual([{
       asset: 'USDT', network: 'TRC20', networkName: 'Tron',
-      minWithdrawal: '1', maxWithdrawal: '1000', withdrawalFee: '0.2', providerLive: false,
+      minWithdrawal: '1', maxWithdrawal: '1000', withdrawalFee: '0.2', processingMode: 'MANUAL', providerLive: false,
     }]);
   });
 
@@ -79,7 +79,7 @@ describe('Public financial C2 contract path', () => {
     const raw = { asset: 'USDT', network: 'TRC20', address: 'T-public-c2-destination', amount: '10', reviewedFee: '0.2', idempotencyKey: 'public-c2-withdrawal-001', securityPassword: 'test-security-password' };
     const body = await pipe.transform(raw, { type: 'body', metatype: Gate2WithdrawalDto } as any) as Gate2WithdrawalDto;
     const withdrawal = await financial.requestWithdrawal(body, requestUser);
-    expect(withdrawal).toMatchObject({ replayed: false, providerLive: false, withdrawal: { state: 'PENDING_REVIEW', requestKey: raw.idempotencyKey } });
+    expect(withdrawal).toMatchObject({ replayed: false, processingMode: 'MANUAL', providerLive: false, withdrawal: { state: 'PENDING_REVIEW', requestKey: raw.idempotencyKey } });
     expect(await wallet.getMyWallet(requestUser)).toMatchObject({ USDT: { available: '89.8', locked: '10.2', total: '100' } });
     expect(await wallet.getActivity(requestUser)).toMatchObject({ activities: expect.arrayContaining([expect.objectContaining({ type: 'WITHDRAWAL', ledgerCorrelationId: raw.idempotencyKey, ledgerPostingId: 'posting-1' })]), hasMore: false, nextCursor: null });
     const replay = await financial.requestWithdrawal(body, requestUser);

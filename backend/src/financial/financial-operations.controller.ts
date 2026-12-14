@@ -46,12 +46,12 @@ export class FinancialOperationsController {
 
   @ApiBearerAuth()
   @ApiOkResponse({
-    description: "Configured withdrawal review asset/networks with exact limits and fees; external provider is non-live. Read-only.",
+    description: "Configured manual withdrawal asset/networks with exact limits and fees. providerLive describes automated integration only. Read-only.",
     schema: {
       type: "array",
       items: {
         type: "object",
-        required: ["asset", "network", "networkName", "minWithdrawal", "maxWithdrawal", "withdrawalFee", "providerLive"],
+        required: ["asset", "network", "networkName", "minWithdrawal", "maxWithdrawal", "withdrawalFee", "processingMode", "providerLive"],
         properties: {
           asset: { type: "string" },
           network: { type: "string" },
@@ -59,7 +59,8 @@ export class FinancialOperationsController {
           minWithdrawal: { type: "string" },
           maxWithdrawal: { type: "string" },
           withdrawalFee: { type: "string" },
-          providerLive: { type: "boolean", enum: [false] },
+          processingMode: { type: "string", enum: ["MANUAL"] },
+          providerLive: { type: "boolean", enum: [false], deprecated: true },
         },
       },
     },
@@ -74,10 +75,10 @@ export class FinancialOperationsController {
   @ApiBearerAuth()
   @Post("withdrawals")
   @ApiCreatedResponse({
-    description: "Withdrawal request and replay status. The non-live provider flag is always false.",
+    description: "Manual withdrawal request and replay status. Submission reserves funds for review, not payment. The legacy provider flag describes automated integration only.",
     schema: {
       type: "object",
-      required: ["withdrawal", "replayed", "providerLive"],
+      required: ["withdrawal", "replayed", "processingMode", "providerLive"],
       properties: {
         withdrawal: {
           type: "object",
@@ -102,7 +103,8 @@ export class FinancialOperationsController {
           },
         },
         replayed: { type: "boolean" },
-        providerLive: { type: "boolean", enum: [false] },
+        processingMode: { type: "string", enum: ["MANUAL"] },
+        providerLive: { type: "boolean", enum: [false], deprecated: true },
       },
     },
   })

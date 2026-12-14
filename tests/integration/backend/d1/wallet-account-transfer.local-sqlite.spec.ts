@@ -846,7 +846,7 @@ describe('financial operations on local SQLite', () => {
       db.prepare('UPDATE LedgerAccount SET locked=? WHERE id=?').run('1.34', 'main-1');
     } finally { db.close(); }
     const key = 'gate2:withdrawal:settle:' + id;
-    await expect(gateway.settleWithdrawalAtomic(id, 'deterministic:insufficient-reserve', 'admin-1', 'reviewed'))
+    await expect(operations.completeWithdrawal(id, { asset: request.asset, network: request.network, address: request.address, amount: request.amount, txHash: 'a'.repeat(64), paymentVerified: true }, 'admin-1', 'reviewed', 'short-reserve-completion'))
       .rejects.toThrow('Insufficient locked funds for withdrawal settlement');
     expect(await gateway.getWithdrawalById(id)).toMatchObject({ state: 'APPROVED' });
     expect((await bridge.select('SELECT available,locked FROM LedgerAccount WHERE id=?', ['main-1'])).results)
@@ -897,8 +897,24 @@ describe('financial operations on local SQLite', () => {
       ['WITHDRAWAL_APPROVED', withdrawalId],
     );
     expect(approvalAudits.results[0].count).toBe(1);
-    expect((await operations.settleWithdrawal(withdrawalId, 'deterministic:receipt-001', 'admin-1', 'controlled non-live settlement')).withdrawal.state).toBe('SETTLED');
-    expect((await operations.settleWithdrawal(withdrawalId, 'deterministic:receipt-001', 'admin-1', 'controlled non-live settlement')).replayed).toBe(true);
+    // Fixture evidence only: the integration database is disposable; no external payment is executed.
+    const payment = { asset: request.asset, network: request.network, address: request.address,
+      amount: request.amount, txHash: 'a'.repeat(64), paymentVerified: true };
+    const completionKey = 'withdrawal-manual-complete-001';
+    const beforeCompletion = await gateway.getBalance('main-1');
+    await expect(operations.completeWithdrawal(withdrawalId, { ...payment, amount: '1.35' }, 'admin-1', 'verified fixture payment', completionKey)).rejects.toThrow('does not match');
+    await expect(operations.completeWithdrawal(withdrawalId, { ...payment, paymentVerified: false }, 'admin-1', 'verified fixture payment', completionKey)).rejects.toThrow('verification');
+    await expect(operations.settleWithdrawal(withdrawalId, 'deterministic:receipt-001', 'admin-1', 'isolated simulation')).rejects.toThrow('isolated non-live');
+    await expect(operations.failWithdrawal(withdrawalId, 'no payment evidence', 'admin-1', 'withdrawal-failure-no-attestation', false)).rejects.toThrow('no external payment');
+    expect(await gateway.getBalance('main-1')).toEqual(beforeCompletion);
+    const completion = await operations.completeWithdrawal(withdrawalId, payment, 'admin-1', 'verified fixture payment', completionKey);
+    expect(completion).toMatchObject({ processingMode: 'MANUAL', replayed: false, withdrawal: { state: 'SETTLED', providerState: 'MANUAL_PAYMENT_VERIFIED', txHash: payment.txHash } });
+    expect(completion.auditId).toEqual(expect.any(String));
+    expect(await operations.completeWithdrawal(withdrawalId, payment, 'admin-1', 'verified fixture payment', completionKey)).toMatchObject({ replayed: true, auditId: completion.auditId });
+    await expect(operations.completeWithdrawal(withdrawalId, payment, 'different-admin', 'verified fixture payment', completionKey)).rejects.toThrow('receipt');
+    await expect(operations.completeWithdrawal(withdrawalId, payment, 'admin-1', 'verified fixture payment', 'changed-completion-key')).rejects.toThrow('receipt');
+    await expect(operations.completeWithdrawal(withdrawalId, { ...payment, txHash: 'b'.repeat(64) }, 'admin-1', 'verified fixture payment', completionKey)).rejects.toThrow('different payment evidence');
+    await expect(operations.failWithdrawal(withdrawalId, 'incorrect failure', 'admin-1', 'settled-cannot-fail', true)).rejects.toThrow('approved unpaid');
     await expect(bridge.select<{ available: string; locked: string }>(
       'SELECT "available","locked" FROM "LedgerAccount" WHERE "id"=?', ['main-1'],
     )).resolves.toMatchObject({ results: [{ available: '8.65', locked: '0' }] });
@@ -974,6 +990,30 @@ describe('financial operations on local SQLite', () => {
     await expect(operations.requestWithdrawal('user-1', {
       ...request, amount: '1000', idempotencyKey: 'withdrawal-local-overdraft-001',
     })).rejects.toThrow('Insufficient available funds');
+  });
+
+  it('rejects missing original withdrawal reserve and reused payment evidence, then releases an explicitly unpaid approved request', async () => {
+    const request = { asset: 'USDT', network: 'TRC20', address: 'fixture-destination', amount: '1', idempotencyKey: 'manual-withdrawal-first' };
+    const first = await operations.requestWithdrawal('user-1', request);
+    const firstId = String(first.withdrawal.id);
+    await operations.approveWithdrawal(firstId, 'approved fixture', 'admin-1', 'manual-first-approval');
+    const payment = { asset: request.asset, network: request.network, address: request.address, amount: request.amount, txHash: 'c'.repeat(64), paymentVerified: true };
+    await operations.completeWithdrawal(firstId, payment, 'admin-1', 'verified fixture', 'manual-first-completion');
+    const second = await operations.requestWithdrawal('user-1', { ...request, idempotencyKey: 'manual-withdrawal-second' });
+    const secondId = String(second.withdrawal.id);
+    await operations.approveWithdrawal(secondId, 'approved fixture', 'admin-1', 'manual-second-approval');
+    const before = await gateway.getBalance('main-1');
+    await expect(operations.completeWithdrawal(secondId, payment, 'admin-1', 'verified fixture', 'manual-second-completion')).rejects.toThrow('reconcile before retrying');
+    const reserveKey = String(second.withdrawal.reserveKey);
+    const reservation = (await bridge.select<{ debitPostingId: string }>('SELECT "debitPostingId" FROM "LedgerIdempotency" WHERE "idempotencyKey"=?', [reserveKey])).results[0];
+    await bridge.batch([{ sql: 'UPDATE "LedgerIdempotency" SET "debitPostingId"=NULL WHERE "idempotencyKey"=?', params: [reserveKey] }]);
+    await expect(operations.completeWithdrawal(secondId, { ...payment, txHash: 'd'.repeat(64) }, 'admin-1', 'verified fixture', 'manual-second-completion')).rejects.toThrow('Original withdrawal reservation');
+    await expect(operations.failWithdrawal(secondId, 'unpaid fixture', 'admin-1', 'manual-second-failure', true)).rejects.toThrow('Original withdrawal reservation');
+    expect(await gateway.getBalance('main-1')).toEqual(before);
+    await bridge.batch([{ sql: 'UPDATE "LedgerIdempotency" SET "debitPostingId"=? WHERE "idempotencyKey"=?', params: [reservation.debitPostingId, reserveKey] }]);
+    const failed = await operations.failWithdrawal(secondId, 'unpaid fixture', 'admin-1', 'manual-second-failure', true);
+    expect(failed.withdrawal.state).toBe('FAILED');
+    expect(await operations.failWithdrawal(secondId, 'unpaid fixture', 'admin-1', 'manual-second-failure', true)).toMatchObject({ replayed: true, auditId: failed.auditId });
   });
 
   async function seedReviewedBinaryConfiguration() {
