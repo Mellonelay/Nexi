@@ -1,0 +1,183 @@
+{
+  "schema": "nexi-independent-audit-followup/v1",
+  "date": "2026-12-15",
+  "authority": {
+    "sentinelx_context": "sxc_Q9J5BBWG",
+    "revision_at_execution_start": 19,
+    "workflow": "owner-approved internal Approve/Reject withdrawal; no external payment operation"
+  },
+  "baseline": {
+    "source_head": "710e4b7d3c9087c808fd4af95f0d42f6ded73972",
+    "prior_candidate": "e5137c8f0b648b0f8160d290c47f11dcd58bdf06",
+    "comparison_baseline": "374ba1079640c397bd720183be65a1e39e86b971",
+    "branch": "main"
+  },
+  "findings": [
+    {
+      "priority": "P1",
+      "finding": "Historical approval command replay returned a success-shaped receipt without proving the corresponding internal debit.",
+      "correction": "SQLite gateway now requires the persisted withdrawal state to be APPROVED and exactly one LedgerPosting with the same withdrawal reference, GATE2_WITHDRAWAL_APPROVAL reference type and SETTLEMENT kind. Missing or multiple postings return conflict. The guard is read-only and does not repair history or post funds."
+    },
+    {
+      "priority": "P1",
+      "finding": "Rejection initial-state validation allowed PENDING_REVIEW and ADDITIONAL_REVIEW while SQL transition allowed PENDING_REVIEW and APPROVED.",
+      "correction": "The SQL state guard now matches the existing validation states PENDING_REVIEW and ADDITIONAL_REVIEW."
+    },
+    {
+      "priority": "P2",
+      "finding": "SQLite EXISTS returned numeric 0/1 while API declared approvalPostingExists boolean.",
+      "correction": "SQLite gateway normalizes the field to a JavaScript boolean before returning rows; generated API contract remains boolean."
+    },
+    {
+      "priority": "P2",
+      "finding": "Approve/reject operation response contracts were generic for both Admin route families.",
+      "correction": "NestJS controller metadata now declares {withdrawal,replayed,auditId} response schemas and decision/replay/internal-accounting descriptions for /admin/withdrawals/{id}/approve|reject and /financial/admin/withdrawals/approve|reject. OpenAPI and shared client types were regenerated through backend generate:contracts."
+    },
+    {
+      "priority": "regression",
+      "finding": "Six concrete stale source assertions did not match current Admin/Public behavior or receipt rendering.",
+      "correction": "Corrected Admin pending-dialog recovery and historical label assertions; updated Public wording, approval-posting helper, and semantic receipt-label predicates. Added source-level declarations for replay guard, rejection guard, and the four response envelopes. No test files were executed."
+    }
+  ],
+  "historical_data_boundary": {
+    "database_reads": "No SQLite/database reads were performed during this follow-up.",
+    "database_writes": "None. No financial command, posting, balance, event or historical outcome was changed."
+  },
+  "contract_generation": {
+    "command": "backend npm run generate:contracts",
+    "result": "PASS; OpenAPI written and two shared generated files updated from source",
+    "operations_affected": [
+      "AdminController_approveAdminWithdrawal",
+      "AdminController_rejectAdminWithdrawal",
+      "FinancialOperationsController_approve",
+      "FinancialOperationsController_reject"
+    ],
+    "api_execution": "none"
+  },
+  "typecheck_no_emit": {
+    "backend": "PASS",
+    "Admin": "PASS",
+    "frontend": "PASS"
+  },
+  "source_diff_check": "PASS (git diff --check before the source commit)",
+  "regression_declarations": "UPDATED_NOT_EXECUTED",
+  "deletions": "No files or dependencies were deleted in this follow-up; no new reachability finding justified deletion.",
+  "api_documentation_checker": {
+    "result": "NOT_EVALUATED",
+    "reason": "The checker rejected the supplied operation excerpt as out_of_scope for its stateless coverage analysis; generated-source contract inspection and native declarations were used instead."
+  },
+  "candidate": {
+    "source_commit": "9fe34bb0d03401b3d23dfe24c07358b6cefb4775",
+    "status": "COMMITTED_SOURCE_ONLY_AWAITING_QUALIFICATION",
+    "runtime": "not synchronized",
+    "deployment": "not performed"
+  },
+  "qualification_boundary": {
+    "application_tests": "not run",
+    "full_builds": "not run",
+    "runtime_sync": "not performed",
+    "deployment": "not performed",
+    "migrations": "not performed",
+    "financial_operations": "not performed",
+    "browser_acceptance": "not performed"
+  },
+  "scope_sha256": {
+    "backend/src/admin/admin.controller.ts": "21566c2ddd91958320583d94ff6377b69b8beeb8cbd85231edf5f6cfd13dd67a",
+    "backend/src/financial/financial-operations.controller.ts": "a00a7a7e5c8bbe9a648608fccd05e9fbd38d6819b120ccc248218aea69030941",
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts": "b27587c7bbd1cc344707cac93362a14a83888095a6e53b4b86b3ada0efc58ac9",
+    "docs/contracts/NEXI_API_OPERATION_MAP.md": "ee1500094b7f69d036c9915bc51f4c9cdb52fc2017d09e5cbabeb731f4927b44",
+    "docs/contracts/openapi.json": "f12b4448c8ac26b20eb9d1392460a5fba1c08e359cd167f4ea06e54a82cbe8bc",
+    "docs/quality/NEXI_PRODUCT_ACCEPTANCE.md": "fef0520cac3e056486edaf051932db261b5afe3318648b1a3e4b60558f7d448e",
+    "shared/contracts/generated/index.ts": "6f09fde2cd879a382b427ed9159ad4a20834ec262488fd64f3db2a129bb1524a",
+    "shared/contracts/generated/types.gen.ts": "a7b72ee37d2904116b757ecf892d15b051bc49ca9365c95d9485117bed9ced87",
+    "tests/admin/operator-capability-regressions.test.mjs": "b44a733eae677a0e8a1d771220ba45fff91ec5d941628cc8c4763b842dcf7201",
+    "tests/backend/sqlite/sqlite-financial-command.gateway.spec.ts": "0c2e48e27d682f8fa8d10beca4c0f77b763055bcdedfae69f61072262bc19111",
+    "tests/contracts/backend/withdrawal-provider-openapi-contract.test.mjs": "93495b77ed716235f92ab98d6dc1cae379601eb0df478f42e477218c76f50a18",
+    "tests/public/withdrawal-provider-readiness-contract.test.mjs": "324d888dbead2700f0279ffac116e74095c0365b8fe65b9a55e2e80eab8029a5",
+    "NEXI_CURRENT_STATE.md": "ba4ad944880c2b9698fe00d92c8757a69ef76c9dac0a21bbfac069d822a0fa8d",
+    "tasks/plan.md": "dd9dabb86f76320c253e011e9eb46e466506a444c162e9c02b5456000a8440f6",
+    "tasks/todo.md": "77d882f7d0781ac494c6c175c8162fd9bfc5f547d9d8722bafd345667ab61e00",
+    "tests/README.md": "885c920295eb825780a261157871f9f70886af5727bdd50146ac28e8a390d703",
+    "tests/inventory.json": "61a45da66b7bb9b2d8af2147b755b2aeef636a4626be60026542e031cade8bf1",
+    "docs/architecture/platform-atlas/evidence/source-manifest.json": "3081ba7eb0abd55881286e5a63911996901d61200ff5b7a0c1aedbc3adf4f8d4"
+  },
+  "self_hash_excluded": true,
+  "independent_static_contract_check": {
+    "result": "PASS",
+    "operation_count": 4,
+    "operations": [
+      "AdminController_approveAdminWithdrawal",
+      "AdminController_rejectAdminWithdrawal",
+      "FinancialOperationsController_approve",
+      "FinancialOperationsController_reject"
+    ],
+    "response_fields": [
+      "withdrawal",
+      "replayed",
+      "auditId"
+    ],
+    "replayed_type": "boolean",
+    "auditId_nullable": true,
+    "openapi_unique_operation_ids": 275
+  },
+  "atlas_evidence_check": {
+    "result": "PASS",
+    "anchor_count": 79,
+    "command": "node docs/architecture/platform-atlas/scripts/evidence-census.mjs --check",
+    "refreshed": true
+  },
+  "dead_code_review": {
+    "tool": "Fallow 3.53.0",
+    "command": "fallow audit --base 710e4b7d3c9087c808fd4af95f0d42f6ded73972 --only dead-code --no-css --format json --quiet",
+    "head": "9fe34bb0d03401b3d23dfe24c07358b6cefb4775",
+    "changed_files_count": 19,
+    "total_findings": 942,
+    "inherited_findings": 938,
+    "introduced_findings": 4,
+    "introduced_findings_detail": [
+      "AdminControllerApproveAdminWithdrawalErrors",
+      "AdminControllerRejectAdminWithdrawalErrors",
+      "FinancialOperationsControllerApproveErrors",
+      "FinancialOperationsControllerRejectErrors"
+    ],
+    "finding_location": "shared/contracts/generated/index.ts",
+    "analysis_limitations": [
+      "Workspace node_modules is absent, degrading package export and framework reachability analysis.",
+      "Rule packs are not configured, so policy violations were not measured."
+    ],
+    "exit_code": 1,
+    "disposition": "Retain generator-produced public error-response types; no source deletion is justified by these findings. Scanner-only reachability is insufficient."
+  },
+  "codescene": {
+    "status": "UNAVAILABLE",
+    "detail": "No CodeScene CLI executable was found on the engineering VM; no CodeScene result is claimed."
+  },
+  "graphify_dev": {
+    "mode": "existing DEV Watch",
+    "stats": {
+      "nodes": 8086,
+      "edges": 22844,
+      "communities": 258
+    },
+    "built_at_commit_marker": "710e4b7d3c9087c808fd4af95f0d42f6ded73972",
+    "freshness": "Watch rebuilt working source after code edits; marker identifies pre-commit base and is not exact-candidate identity.",
+    "live_graph": "untouched"
+  },
+  "space_updates": {
+    "financial_persistence_page": {
+      "page_id": "page_b6dead60e05081918b8705845f8ce01f",
+      "sequence": 6
+    },
+    "engineering_execution_page": {
+      "page_id": "page_9336c772cb1881918204669f93586642",
+      "sequence": 33
+    },
+    "wiki_publication_changelog": {
+      "page_id": "page_3e6a02cd11688191a49e53148b409383",
+      "sequence": 219
+    },
+    "supermemory_namespace": "nexi",
+    "document_id": "uZs1Et47pTNHqJStFnAtsK",
+    "status": "accepted_for_background_extraction"
+  }
+}

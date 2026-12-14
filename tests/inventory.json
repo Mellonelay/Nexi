@@ -23287,5 +23287,62 @@
     "declaration_file_count": 16,
     "inventory_self_hash_excluded": true,
     "comparison_revision": "374ba1079640c397bd720183be65a1e39e86b971"
+  },
+  "source_candidate_correction_20261215_followup": {
+    "schema": "nexi-source-candidate-test-declaration-delta/v1",
+    "base_revision": "710e4b7d3c9087c808fd4af95f0d42f6ded73972",
+    "candidate_revision": "9fe34bb0d03401b3d23dfe24c07358b6cefb4775",
+    "observed_status": "COMMITTED_SOURCE_ONLY_AWAITING_QUALIFICATION",
+    "scope": "Independent-review follow-up: historical withdrawal approval replay guards, rejection state consistency, normalized boolean wire field, explicit approval/rejection response contracts, and corrected affected regression declarations.",
+    "test_files": [
+      {
+        "path": "tests/README.md",
+        "sha256": "885c920295eb825780a261157871f9f70886af5727bdd50146ac28e8a390d703",
+        "affected_case_names": [],
+        "execution": "DOCUMENTATION_INDEX_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/admin/operator-capability-regressions.test.mjs",
+        "sha256": "b44a733eae677a0e8a1d771220ba45fff91ec5d941628cc8c4763b842dcf7201",
+        "affected_case_names": [
+          "withdrawals expose only the final internal approve/reject decision"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/sqlite/sqlite-financial-command.gateway.spec.ts",
+        "sha256": "0c2e48e27d682f8fa8d10beca4c0f77b763055bcdedfae69f61072262bc19111",
+        "affected_case_names": [
+          "records the single approval posting and guards historical replay with persisted state and posting evidence"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/contracts/backend/withdrawal-provider-openapi-contract.test.mjs",
+        "sha256": "93495b77ed716235f92ab98d6dc1cae379601eb0df478f42e477218c76f50a18",
+        "affected_case_names": [
+          "Withdrawal exposes request, capability and final Admin approve/reject operations only"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/public/withdrawal-provider-readiness-contract.test.mjs",
+        "sha256": "324d888dbead2700f0279ffac116e74095c0365b8fe65b9a55e2e80eab8029a5",
+        "affected_case_names": [
+          "withdrawal submission reserves the accepted amount and configured fee for one Admin decision",
+          "Admin approval and rejection are the only active withdrawal actions",
+          "wallet receipt distinguishes posting-backed approval from approval-only historical activity"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      }
+    ],
+    "limitations": [
+      "Application tests were not executed under the source-only authorization boundary.",
+      "Historical test results/counts remain unchanged and revision-bound.",
+      "Case names and hashes describe current source declarations only; they are not execution evidence."
+    ],
+    "declaration_file_count": 4,
+    "inventory_self_hash_excluded": true,
+    "comparison_revision": "374ba1079640c397bd720183be65a1e39e86b971"
   }
 }
