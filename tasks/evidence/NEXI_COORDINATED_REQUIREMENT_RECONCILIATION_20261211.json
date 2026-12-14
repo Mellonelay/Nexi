@@ -23754,6 +23754,337 @@
           "push"
         ],
         "qualification_boundary": "No rendered geometry, accessibility runtime, wallet-browser or physical-device acceptance is claimed. Existing R2 renderer/device proof remains a separately authorized qualification boundary."
+      },
+      "final_r2_source_convergence_20261214": {
+        "status": "A01_A09_SOURCE_CORRECTIONS_COMMITTED_NOT_QUALIFIED",
+        "base_head": "b18f99053aa383f85e0474272336e63b4417301c",
+        "application_source_commit": "7112b805c867d9fa680e8968d60d194851f235f4",
+        "authority": "Owner 2026-12-14 takeover of interrupted Work source-only implementation; existing R2 decisions and prehandoff evidence retained",
+        "review_receipt": "/home/mellonelay1999/.local/share/native-python-evidence/r2-prehandoff-b18f99053aa3-supplement.json",
+        "review_receipt_sha256": "c0b262851ecfefa76032aaa2c426b0b6a495c90392f49764d23603a065a1d5d4",
+        "findings": [
+          {
+            "id": "R2-A01",
+            "classification": "confirmed source conflict",
+            "finding": "Chart initial density is reapplied on same-key width change; delayed resize initial fit captures density from chart creation.",
+            "related_groups": "GEO-16-17 REACT-04-11 CHART-04-05 CHART-16-17",
+            "source_locations": "frontend/app/components/TradingChart.tsx:176-179,248-258,360-377,414,641-655",
+            "repair_boundary": "Retain chart and data ownership; use current density only for initial valid layout of genuinely new key; preserve existing inspection.",
+            "supplemental_analysis": "Same-key width-profile changes reapply barSpacing; delayed first layout captures old density. Preserve existing candle identity, range restore, live return and lifecycle. Reuse one canonical TradingChart owner.",
+            "handoff_status": "confirmed source correction",
+            "disposition": "source correction implemented",
+            "implementation": "Single keyed initial-fit scheduler after native layout, current profile, actual timeScale width; resize does not reapply density; preserve fitted key through outage; restore timestamp intersection or last available window without re-fit.",
+            "changed_owners": [
+              "frontend/app/components/TradingChart.tsx"
+            ]
+          },
+          {
+            "id": "R2-A02",
+            "classification": "confirmed source conflict",
+            "finding": "Short landscape chrome relies on layout media height rather than measured normal-scale visible height <=500.",
+            "related_groups": "GEO-08 SPOT-01-04",
+            "source_locations": "frontend/app/globals.css:1150-1213; frontend/app/components/RootClientRuntime.tsx:30-85",
+            "repair_boundary": "Derive compact composition from measured visible height plus layout orientation/workspace width; keep independent host formula, collapsed stats and semantics.",
+            "supplemental_analysis": "Also reconcile 650/700px short-height chrome predicates with measured visible height where R2 requires it; preserve layout orientation, actual workspace width and existing four chart height formulas.",
+            "handoff_status": "confirmed source correction",
+            "disposition": "source correction implemented",
+            "implementation": "Root visible-height flags 500/650/700 at normal scale; layout orientation/width rules retained; no change to four chart-height formulas.",
+            "changed_owners": [
+              "frontend/app/components/RootClientRuntime.tsx",
+              "frontend/app/globals.css"
+            ]
+          },
+          {
+            "id": "R2-A03",
+            "classification": "confirmed conditional source conflict",
+            "finding": "When keyboard-obstructed mobile shell reserves bottom inset, fallback usableMain omits it. At H180/top0/bottom34 threshold calculation says 180 instead of 146.",
+            "related_groups": "GEO-03 GEO-16-17",
+            "source_locations": "frontend/app/components/RootClientRuntime.tsx:61-85; frontend/app/globals.css:995-1021",
+            "repair_boundary": "Use actual mandatory reservations once; verify flow/dock behavior at boundary, no extra normal-flow header subtraction.",
+            "supplemental_analysis": "H=180/top=0/bottom=34: current hidden-dock calculation gives 180; actual reserved shell main 146; flow threshold 160 crossed. Check keyboard-obstructed plus flow-fallback coexistence; do not subtract scroll-in-flow header again.",
+            "handoff_status": "confirmed source correction",
+            "disposition": "source correction implemented",
+            "implementation": "Hidden dock safe bottom counted once, threshold 160 and sticky threshold 240 preserved, fallback dock accessible in ordinary flow; overlay uses visible dock intersection.",
+            "changed_owners": [
+              "frontend/app/components/RootClientRuntime.tsx",
+              "frontend/app/globals.css"
+            ]
+          },
+          {
+            "id": "R2-A04",
+            "classification": "confirmed source conflict",
+            "finding": "44px timeframe hit target is also painted selection; global pressed-state background/outline reinforces full-height paint.",
+            "related_groups": "CHART-14-15 DS-01-14",
+            "source_locations": "frontend/app/components/TimeframeSelector.tsx:25-30; frontend/app/globals.css:584-594",
+            "repair_boundary": "Separate intrinsic 44px hit area from 32px selected surface, including shared pressed refraction; keep focus, rail and 7 intervals.",
+            "supplemental_analysis": "All four direct TimeframeSelector consumers in three files; 44px target must remain; actual 32px inner selection including global aria-pressed styles.",
+            "handoff_status": "confirmed source correction",
+            "disposition": "source correction implemented",
+            "implementation": "Separate min-h-11/min-w-11 hit target and min-h-8 inner surface, redirect global pressed refraction and contrast to inner surface, preserve seven intervals and shared haptics.",
+            "changed_owners": [
+              "frontend/app/components/TimeframeSelector.tsx",
+              "frontend/app/globals.css"
+            ]
+          },
+          {
+            "id": "R2-A05",
+            "classification": "confirmed source conflict",
+            "finding": "Asset route loading boundary uses old 200/.36/400,260/.46/560,260/.62/640 wrapper instead of canonical asset host clamp(180,.34H,280).",
+            "related_groups": "GEO-06 REACT-14-16 CHART-02-03 ASSET-01-14",
+            "source_locations": "frontend/app/dashboard/asset/[symbol]/loading.tsx:9-12; frontend/app/components/TradingChartLoading.tsx:3-8; frontend/app/dashboard/asset/[symbol]/page.tsx:398; frontend/app/globals.css:1118-1123",
+            "repair_boundary": "Reuse canonical asset geometry for route fallback, keep genuine chart loading state; no new chart owner.",
+            "supplemental_analysis": "Five loading component importer files; only obsolete Asset route wrapper needs correction, preserve canonical trading fallback and existing dynamic loading.",
+            "handoff_status": "confirmed source correction",
+            "disposition": "source correction implemented",
+            "implementation": "Asset loading wrapper uses canonical nexi-asset-chart host geometry.",
+            "changed_owners": [
+              "frontend/app/dashboard/asset/[symbol]/loading.tsx"
+            ]
+          },
+          {
+            "id": "R2-A06",
+            "classification": "confirmed selected default divergence",
+            "finding": "Shared title/section line-height 1.3 vs 30/22 at baseline; Wallet and Asset local mobile page headings use 20px rather than selected 24px. Asset holdings select text-sm and wallet activity sm:text-sm can override 16px mobile select font.",
+            "related_groups": "DS-01-14 WALLET-04-07 ASSET-01-14",
+            "source_locations": "frontend/app/components/PagePrimitives.tsx:59,75; frontend/app/dashboard/wallet/page.tsx:480,489,1058; frontend/app/dashboard/asset/[symbol]/page.tsx:83,358; frontend/app/globals.css:25-30,796-800,1078-1081",
+            "repair_boundary": "Use semantic role-specific tokens/defaults, reconcile local overrides only where actual role applies; preserve accepted compact labels, intrinsic growth and exact amounts.",
+            "supplemental_analysis": "Native Tailwind 3.4.19 resolves text-sm=14/20, base=16/24, xl=20/28, 2xl=24/32, sm begins 640, md 768. Shared headings 1.3 line-height vs semantic 24/30 and 16/22. Mobile entry override sites: Asset page:83; Wallet page:477,480,486,489,861; Messages page:430 (nonfinancial composer, mobile text-entry rule applies). Desktop-only Sidebar text-xs is not a mobile issue. Check role and responsive applicability, not all headings or text. No host computed-style claim.",
+            "handoff_status": "confirmed source correction",
+            "disposition": "source correction implemented",
+            "implementation": "Shared mobile role sizes and line heights, Wallet/Asset headings, Options heading line height, five Wallet inputs/selects, Asset select and Messages composer; wider responsive roles retained.",
+            "changed_owners": [
+              "frontend/app/components/PagePrimitives.tsx",
+              "frontend/app/globals.css",
+              "frontend/app/dashboard/wallet/page.tsx",
+              "frontend/app/dashboard/asset/[symbol]/page.tsx",
+              "frontend/app/dashboard/messages/page.tsx",
+              "frontend/app/dashboard/binary/BinaryPageClient.tsx"
+            ]
+          },
+          {
+            "id": "R2-A07",
+            "classification": "confirmed source condition; small layout/accessibility impact",
+            "finding": "Indicator values region remains focusable/padded when only BOLL/VOL active below md, despite both children hidden.",
+            "related_groups": "CHART-14-15 DS-01-14",
+            "source_locations": "frontend/app/components/TradingChart.tsx:121-128",
+            "repair_boundary": "Render meaningful visible secondary values or hide empty rail and focus target; keep actual indicators and volume.",
+            "supplemental_analysis": "Default Spot/Margin VOL-only rail is empty/focusable below md because VOL and BOLL labels hidden. Keep native volume pane and actual values; remove only empty rail.",
+            "handoff_status": "confirmed source correction",
+            "disposition": "source correction implemented",
+            "implementation": "Hide compact VOL/BOLL-only values region and focus target below md; retain indicator data and native volume pane.",
+            "changed_owners": [
+              "frontend/app/components/TradingChart.tsx"
+            ]
+          },
+          {
+            "id": "R2-A08",
+            "classification": "confirmed selected default divergence",
+            "finding": "Asset icon wrapper 36px contains sm AssetIcon whose actual mark is 28px; selected Asset icon is 36px.",
+            "related_groups": "ASSET-01-14 DS-01-14",
+            "source_locations": "frontend/app/dashboard/asset/[symbol]/page.tsx:376; frontend/app/components/AssetIcon.tsx:23-30,39",
+            "repair_boundary": "Reconcile authentic icon anatomy with selected role, not global icon enlargement; preserve other consumers.",
+            "supplemental_analysis": "Asset role wrapper h9/w9 but AssetIcon size sm h7/w7. Existing md variant is 36px; 9 render sites across 7 files, avoid global enlargement.",
+            "handoff_status": "confirmed source correction",
+            "disposition": "source correction implemented",
+            "implementation": "Asset identity uses existing md 36px border-box AssetIcon directly; other consumers unchanged.",
+            "changed_owners": [
+              "frontend/app/dashboard/asset/[symbol]/page.tsx"
+            ]
+          },
+          {
+            "id": "R2-A09",
+            "classification": "bounded source investigation",
+            "finding": "Asset holdings scope select does not mark or invoke selection haptic; local Asset tab keyboard handler prevents shared handler. Active toggle-off is excluded by global aria-pressed=true guard.",
+            "related_groups": "HAPTIC-01-08 ASSET-01-14",
+            "source_locations": "frontend/app/dashboard/asset/[symbol]/page.tsx:83,342-347; frontend/app/components/RootClientRuntime.tsx:151,158-159,175-179; frontend/app/components/TradingChart.tsx:140,240-245",
+            "repair_boundary": "Distinguish meaningful changes from no-op, user activation and existing local ownership; only repair required interactions, no global blanket vibration.",
+            "supplemental_analysis": "Asset account scope onChange is confirmed missing selection haptic. Local Asset tab keyboard handler prevents root handler; selected indicator toggle-off is excluded by global pressed guard. Resolve meaningful change-only interaction ownership, avoid duplicate haptic/no-op/financial-result feedback. Physical vibration remains qualification.",
+            "handoff_status": "confirmed scope-selection omission; bounded keyboard/toggle reconciliation",
+            "disposition": "source correction implemented",
+            "implementation": "Trusted changed account scope, meaningful local keyboard tab changes and indicator toggles use existing selection feedback; no global duplicate owner.",
+            "changed_owners": [
+              "frontend/app/components/TradingChart.tsx",
+              "frontend/app/dashboard/asset/[symbol]/page.tsx"
+            ]
+          }
+        ],
+        "source_integrity": {
+          "typescript_ast_parse": {
+            "files": 9,
+            "parse_diagnostics": 0
+          },
+          "postcss_parse": {
+            "files": 1,
+            "errors": 0
+          },
+          "regression_declaration_syntax_only": {
+            "files": 2,
+            "executed": false,
+            "node_check": "pass"
+          },
+          "git_diff_check": "pass",
+          "sha256": {
+            "frontend/app/components/PagePrimitives.tsx": "586ac3efe808256aa9a4676b36dbbba99a5bdc90d753ae1a6c31763c378c366f",
+            "frontend/app/components/RootClientRuntime.tsx": "21f14e4711b818e559a9296bf496d63b9f251d23ad260d66b254821d04d7899b",
+            "frontend/app/components/TimeframeSelector.tsx": "9ee0a8f76fd29cebf773aca9fc70aff66155eab5797cd1608f790b9ba349cec2",
+            "frontend/app/components/TradingChart.tsx": "5f9a2ab54a2e2cf5ab7b2f7483645604598460ea192da84f47af2e6a137bf180",
+            "frontend/app/dashboard/asset/[symbol]/loading.tsx": "69103363d04c2cce9cc35f93b4318b83cec54405eccf979a5760f37d9f82b7c7",
+            "frontend/app/dashboard/asset/[symbol]/page.tsx": "fedd95c87062da11aa2e2167e7a3473a891fdfb529e0e42e6cbd144240c3b8a5",
+            "frontend/app/dashboard/binary/BinaryPageClient.tsx": "cd07c45d1f435636080adde1bc8007d8e20e04d34d9447bb63fa9d4aced06af2",
+            "frontend/app/dashboard/messages/page.tsx": "6938fff454bd2d5b2f4c69520b59b9b332a10c7d27ae1bf54baf60a1c3445243",
+            "frontend/app/dashboard/wallet/page.tsx": "6e5a0775f78e78dee6861f0001d1af81e21c135e11d7cab103329a12c7c34c5a",
+            "frontend/app/globals.css": "9ec932b8ba574fcd4574d76cd786adc857005a991e9edfcf3e119f98a92cc0d1",
+            "tests/public/frontend-convergence.test.mjs": "319f72294acab8e224950759e8a596d4dee82317868840abe0dd9456135edbc9",
+            "tests/public/viewport-dock-contract.test.mjs": "570551af8bfbcb492635823dcaf8401be1fbcbe0e11b674798fabbb36a82edbd"
+          }
+        },
+        "native_analysis": {
+          "fallow_receipt": "/home/mellonelay1999/.local/share/native-python-evidence/r2-final-convergence-fallow-20261214.json",
+          "sha256": "d8241455ac5d4d716d99f722160d9de246a9dcb137189da1ace43f6e554ee202",
+          "inspections": [
+            {
+              "file": "app/components/TradingChart.tsx",
+              "exit": 0,
+              "identity": {
+                "file": "app/components/TradingChart.tsx",
+                "is_reachable": true,
+                "is_entry_point": false,
+                "export_count": 2,
+                "import_count": 6,
+                "imported_by_count": 1
+              },
+              "imported_by": [
+                "app/components/RealtimeTradingChart.tsx"
+              ],
+              "warnings": []
+            },
+            {
+              "file": "app/components/RootClientRuntime.tsx",
+              "exit": 0,
+              "identity": {
+                "file": "app/components/RootClientRuntime.tsx",
+                "is_reachable": true,
+                "is_entry_point": false,
+                "export_count": 1,
+                "import_count": 3,
+                "imported_by_count": 1
+              },
+              "imported_by": [
+                "app/layout.tsx"
+              ],
+              "warnings": []
+            },
+            {
+              "file": "app/components/TimeframeSelector.tsx",
+              "exit": 0,
+              "identity": {
+                "file": "app/components/TimeframeSelector.tsx",
+                "is_reachable": true,
+                "is_entry_point": false,
+                "export_count": 2,
+                "import_count": 0,
+                "imported_by_count": 3
+              },
+              "imported_by": [
+                "app/dashboard/asset/[symbol]/page.tsx",
+                "app/dashboard/binary/BinaryPageClient.tsx",
+                "app/dashboard/spot/SpotPageClient.tsx"
+              ],
+              "warnings": []
+            },
+            {
+              "file": "app/components/PagePrimitives.tsx",
+              "exit": 0,
+              "identity": {
+                "file": "app/components/PagePrimitives.tsx",
+                "is_reachable": true,
+                "is_entry_point": false,
+                "export_count": 12,
+                "import_count": 4,
+                "imported_by_count": 9
+              },
+              "imported_by": [
+                "app/dashboard/announcement/page.tsx",
+                "app/dashboard/learn/LearnContent.tsx",
+                "app/dashboard/learn/page.tsx",
+                "app/dashboard/loans/page.tsx",
+                "app/dashboard/mining/page.tsx",
+                "app/dashboard/settings/page.tsx",
+                "app/dashboard/support/page.tsx",
+                "app/dashboard/wallet/components/WalletRecoveryCard.tsx",
+                "app/dashboard/wallet/page.tsx"
+              ],
+              "warnings": []
+            },
+            {
+              "file": "app/dashboard/asset/[symbol]/page.tsx",
+              "exit": 0,
+              "identity": {
+                "file": "app/dashboard/asset/[symbol]/page.tsx",
+                "is_reachable": true,
+                "is_entry_point": true,
+                "export_count": 1,
+                "import_count": 19,
+                "imported_by_count": 0
+              },
+              "imported_by": [],
+              "warnings": []
+            },
+            {
+              "file": "app/dashboard/asset/[symbol]/loading.tsx",
+              "exit": 0,
+              "identity": {
+                "file": "app/dashboard/asset/[symbol]/loading.tsx",
+                "is_reachable": true,
+                "is_entry_point": true,
+                "export_count": 1,
+                "import_count": 1,
+                "imported_by_count": 0
+              },
+              "imported_by": [],
+              "warnings": []
+            }
+          ],
+          "method": "Actual pinned DEV MCPC source tracing, Knowledge MCPC relevant passages, Context7 v5.3 and installed API declarations; guarded native Python source transaction; scoped Fallow inspect, TS and PostCSS parsing."
+        },
+        "graph": {
+          "path": "/srv/nexi/graph-enrichment/dev/graphify-out/graph.json",
+          "nodes": 8085,
+          "edges": 22915,
+          "sha256": "6e030901780e82f896fbb848063e3c6a6ff0452296ecb1f304c06caa71a292ef",
+          "built_at_commit": "b18f99053aa383f85e0474272336e63b4417301c",
+          "provenance": "Existing Watch incremental graph; not exact revision-pinned proof; LIVE untouched."
+        },
+        "evidence_checker": {
+          "assessment": "partially_supported",
+          "scope": "Summary and modified-file material sufficiency only; no independent code or runtime inspection by checker."
+        },
+        "preserved": [
+          "195 original IDs and 64 groups; no fabricated individual passes",
+          "Completed Options and previous Notification/Learn fixes",
+          "Financial data, wallet auth, Backend/Admin, dependencies and chart host formulas",
+          "One semantic writer, engineering UID1000, no push"
+        ],
+        "not_performed": [
+          "application tests",
+          "application typecheck",
+          "quality gates",
+          "build",
+          "browser/device qualification",
+          "deployment",
+          "migration",
+          "financial operations",
+          "push"
+        ],
+        "remaining_boundaries": [
+          "Independent source review of integrated changes",
+          "Separately authorized functional source phase and integrated contract closure",
+          "Consolidated qualification, candidate build and physical wallet-browser acceptance"
+        ],
+        "limitations": [
+          "Only interrupted session screenshots available, not full Work transcript. Current source and prior independent evidence recovered directly.",
+          "No computed browser geometry, device behavior, chart gesture/lifecycle, or fresh full 195-ID semantic certification."
+        ]
       }
     }
   },

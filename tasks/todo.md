@@ -13,7 +13,7 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 
 - [x] R2 EEC `sxc_Q9J5BBWG` rev1 saved/read back; linked native methodology and frontend caches, source fingerprints and existing five reconstructed runbooks. Revalidate changed source/tool/schema/authority at entry, not repeat full discovery.
 
-## Phase 1 — R2 frontend source completion (complete; initial checkpoint `e06b2cdfe2ce19fb51c28a8ef2d0a685d699fc6e`, focused continuation `e84733a70fd3482dcfcfc75677b53d9d5349af71`)
+## Phase 1 — R2 frontend source completion (source corrections committed; independent review pending; initial checkpoint `e06b2cdfe2ce19fb51c28a8ef2d0a685d699fc6e`, focused continuation `e84733a70fd3482dcfcfc75677b53d9d5349af71`)
 
 - [x] Finish full original R2 source conformity using approved DESIGN and existing 195-ID/64-group reconciliation, specialist mobile wallet-browser/financial UI methods and EEC native workflow. Existing S/Q findings below are a starting frontier, not a scope ceiling; preserve correct mechanisms, only repair demonstrated remaining gaps. Use Graphify, Fallow, Next.js, Tailwind, TypeScript, Impeccable and CodeScene according to actual engineering questions, not a scanner checklist. Include indispensable data-contract dependencies only. Protect completed Options. No application tests/builds or fresh browser acceptance during source work.
 
@@ -22,6 +22,9 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 - [x] Q02: bounded Notification Center session-denial/private-state review; distinguish definitive authorization loss from record-specific denial/transient failure. Q03: change-only Wallet selection haptics and existing dedup reviewed. Q04: original §14 route-specific source predicates reconciled, with Support topic icons corrected. Q05: actual emitted notification/receipt map reconciled; only verified Margin references gain receipt metadata. Corrected demonstrated gaps only. All existing R2 family mechanisms and original group mappings remain in the reconciliation. Do not redo protected Options or repeat the prior 195-ID audit; use its source groups and valid evidence to establish full remaining R2 source conformity.
 - [x] Establish R2 source closure and exact residual qualification evidence, retaining original design requirements. Do not equate source review with rendered correctness. Then move to Phase 2 under separate authorization. One semantic writer; no new feature work from historical evidence or renderer/device proof pending.
 - [x] Authorized focused R2 continuation after the initial e06b2cd checkpoint: Notifications clears cached private collection state on definitive collection 401/403 while retaining it on transient and record-specific failures; Learn preserves selected-article summary and truthful loading/error/retry states. Source checkpoint e84733a70fd3482dcfcfc75677b53d9d5349af71; regression declarations aligned but not executed.
+
+- [x] Final authorized A01–A09 source convergence: keyed native chart fit and recovery, measured compact height, safe-area/dock fallback, timeframe hit/paint, Asset loading, typography/input, indicator rail, icon and trusted haptics. Source commit `7112b805c867d9fa680e8968d60d194851f235f4`; evidence in existing reconciliation. Two regression declarations syntax-checked only; no application qualification.
+- [ ] Independent source review of A01–A09 integrated candidate; retain later qualification boundary.
 
 ## Phase 2 — remaining functional source corrections and separate investigations (after R2; explicit authorization)
 
