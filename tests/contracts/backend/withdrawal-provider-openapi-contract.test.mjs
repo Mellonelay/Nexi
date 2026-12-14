@@ -15,11 +15,14 @@ test('Withdrawal exposes request, capability and final Admin approve/reject oper
   assert.equal(spec.paths['/financial/admin/withdrawals/settle'], undefined);
   assert.ok(spec.paths['/admin/withdrawals/{id}/approve']);
   assert.ok(spec.paths['/admin/withdrawals/{id}/reject']);
+  const adminRows = spec.paths['/admin/withdrawals'].get.responses['200'].content['application/json'].schema.items;
+  assert.equal(adminRows.properties.approvalPostingExists.type, 'boolean');
+  assert.match(adminRows.properties.approvalPostingExists.description, /final internal approval debit posting/);
   assert.doesNotMatch(source + service, /AdminWithdrawalCompletionDto|AdminWithdrawalFailureDto|Gate2WithdrawalSettleDto/);
   const capabilities = spec.paths['/financial/withdrawal-capabilities'].get.responses['200'].content['application/json'].schema.items;
   assert.equal(capabilities.properties.processingMode, undefined);
   assert.equal(capabilities.properties.providerLive, undefined);
-  assert.match(source, /approval finalizes the internal/);
+  assert.match(source, /Approval records the final internal deduction/);
 });
 
 test('Deposit destination and manual claim contracts have no automated-provider readiness requirement', () => {

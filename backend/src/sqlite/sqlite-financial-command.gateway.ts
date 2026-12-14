@@ -4393,7 +4393,12 @@ export class SqliteFinancialCommandGateway {
   async listAdminWithdrawals(): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Gate2Withdrawal" ORDER BY "createdAt" DESC LIMIT 500`,
+      `SELECT w.*,
+         EXISTS (SELECT 1 FROM "LedgerPosting" p
+           WHERE p."referenceId"=w."id"
+             AND p."referenceType"='GATE2_WITHDRAWAL_APPROVAL'
+             AND p."kind"='SETTLEMENT') AS "approvalPostingExists"
+       FROM "Gate2Withdrawal" w ORDER BY w."createdAt" DESC LIMIT 500`,
       [],
     );
     return result.results;

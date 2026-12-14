@@ -27,7 +27,7 @@ HTTP controllers and guards resolve a principal and permission. Domain services 
 
 Socket.IO gateways use Valkey-backed distribution for scoped live projections. They do not replace a durable record or replay log. Market updates additionally have bounded buffer/channel semantics; consumers re-anchor from a REST snapshot.
 
-Withdrawal uses existing AdminController, FinancialOperationsService and financial gateway. Admin approval finalizes the original applicable debit once; rejection releases any pending hold. Submission notifies Admin. The local withdrawal provider/settlement coordinator is not part of the active workflow; legacy workflow records remain readable but are not dispatched. Deposit remains manual receipt review and authorized credit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
+Withdrawal uses existing AdminController, FinancialOperationsService and financial gateway. Admin approval finalizes the original applicable debit once; rejection releases any pending hold. Submission notifies Admin. The local withdrawal provider/settlement coordinator is not part of the active workflow; legacy workflow records remain readable but are not dispatched. Admin readback derives final-approval posting existence from Ledger; notification projection falls back to neutral text for historical approval events lacking amount/fee. These compatibility paths are read-only. Deposit remains manual receipt review and authorized credit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
 
 ## Authority and unknowns
 

@@ -814,3 +814,5 @@ Source changes cover adaptive header/dock geometry, shared viewport and overlay 
 ### R2 material token regeneration
 
 The existing Tokens Studio reference remains the source for glass-role color, blur, saturation, edges, radius and density. Run `npm run tokens:sync` in `frontend` to update those declarations in the existing generated stylesheet; `npm run tokens:check` verifies parity without writing. Separately calibrated production palette values remain unchanged. No separate theme or runtime token loader is introduced.
+
+For Withdrawal history, distinguish a current approval backed by its associated Ledger debit from a historical approval-only record with no proven debit. Show the accepted amount, configured fee, and total internal accounting effect as separate values only when the associated posting supports them. Do not imply that either record proves an external blockchain payment.

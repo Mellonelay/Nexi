@@ -1,0 +1,108 @@
+{
+  "schema": "nexi-independent-audit-source-correction/v1",
+  "date": "2026-12-15",
+  "authority": {
+    "sentinelx_context": "sxc_Q9J5BBWG",
+    "revision": 18,
+    "source_base": "650d19b2ac3505323d3c15b2b0c22ce1073a89a2",
+    "comparison_baseline": "374ba1079640c397bd720183be65a1e39e86b971",
+    "prior_candidate": "47962743d19a59c6d6a0a87d8adc845d75ff446d"
+  },
+  "scope": "Resolve EEC revision 18 findings and integrate source/contracts/documentation. Source correction only; qualification, builds, runtime synchronization, deployment, migrations and financial operations are separate.",
+  "findings": [
+    {
+      "area": "Admin withdrawal actions",
+      "finding": "Detail action used an invalid negated boolean/string comparison and exposed actions on terminal rows.",
+      "correction": "Both row and detail actions plus queue count use isWithdrawalPendingReview; permission remains withdrawals.approve. Read error exposes existing query refresh. Pending action dialog clears only after terminal readback."
+    },
+    {
+      "area": "Historical/current withdrawal approval",
+      "finding": "An old APPROVED state or audit alone did not prove the new final internal debit.",
+      "correction": "Admin list projects approvalPostingExists through an EXISTS on the same withdrawal referenceId, approval referenceType and SETTLEMENT kind. Provider/UI label approval-only, legacy failure and legacy settlement distinctly. Public Activity requires the matching posting to say final debit; otherwise approval-only is explicit."
+    },
+    {
+      "area": "Notification compatibility",
+      "finding": "Historical WITHDRAWAL_APPROVED events may lack amount/fee expected by current notifier.",
+      "correction": "Neutral accounting fallback says approval was recorded, directs the customer to Wallet Activity, and states NEXI does not send blockchain payments. Complete current event retains amount/fee notification."
+    },
+    {
+      "area": "Public receipt and filters",
+      "finding": "Receipt omitted distinct accepted amount, configured fee and total internal accounting effect; status select repeated Pending.",
+      "correction": "Receipt shows those three values only with matching approval posting and required accounting details; duplicate Pending option removed and PENDING_REVIEW maps to Pending."
+    },
+    {
+      "area": "Deposit and tests",
+      "finding": "Manual test-data Deposit disclosure was not explicit; stale tests referenced nonexistent methods, reversed source slices, broad providerLive, stale API wording and retired processingMode.",
+      "correction": "Added truthful research-only/non-real-funds disclosure without changing manual destination/QR/copy/amount/receipt/claim workflow; corrected only affected behavioral/contract predicates and retained unrelated Deposit providerLive behavior."
+    },
+    {
+      "area": "Atlas and API map",
+      "finding": "Prior Atlas check had stale anchors and API map handler locations were displaced.",
+      "correction": "Refreshed source manifest; evidence census matches 79 files. Operation map was reconciled to source: 249 paths, 275 operation objects, 275 unique operation IDs; 0 handler/DTO anchor mismatches in bounded reconciliation."
+    }
+  ],
+  "historical_data_boundary": {
+    "method": "Bounded read-only reconciliation against the existing SQLite authority; no commands or postings were issued.",
+    "aggregate_observations": [
+      "No current APPROVED row was observed in the inspected set.",
+      "Historical rejection had release posting; historical settled row had an associated posting.",
+      "One historical WITHDRAWAL_APPROVED event lacked amount/fee."
+    ],
+    "disposition": "No historical row, balance, notification outcome or event was changed or replayed. No audit row alone is treated as posting proof."
+  },
+  "compatibility_and_reachability": {
+    "active_completion_symbols": "No active completeWithdrawal, AdminWithdrawalCompletionDto, AdminWithdrawalFailureDto or Gate2WithdrawalSettleDto found under backend/src, Admin/src, frontend/app or generated API contracts.",
+    "retained": "Read-only legacy settlement/activity decoding and notification handling remain for historical records; they do not expose a current completion action. Existing Deposit providerLive paths are unrelated and preserved.",
+    "deletions": "No additional source-file deletion was justified by reachability analysis. Fallow reported zero dead-code issues; legacy readers have demonstrated historical consumers."
+  },
+  "verification": {
+    "typecheck_no_emit": {
+      "frontend": "PASS",
+      "Admin": "PASS",
+      "backend": "PASS"
+    },
+    "contracts": "Canonical OpenAPI/client generation and client type comparison passed; no live mutation API was called.",
+    "atlas": {
+      "evidence_manifest": "PASS, 79 anchors",
+      "counts": {
+        "openapiPathItems": 249,
+        "openapiOperationObjects": 275,
+        "uniqueOperationIds": 275
+      }
+    },
+    "git_diff_check": "PASS",
+    "fallow": {
+      "version": "3.53.0",
+      "verdict": "WARN",
+      "dead_code_issues": 0,
+      "dead_code_has_errors": false,
+      "complexity_findings": 41,
+      "introduced_withdrawal_helper": {
+        "cyclomatic": 6,
+        "cognitive": 5,
+        "crap": 42
+      },
+      "note": "Warnings include inherited frontend complexity; helper is scoped and simple. No dead files/exports/types/dependencies were identified."
+    },
+    "graphify": {
+      "dev_watch": "active; watch rebuilt after changed source; 8077 nodes, 22821 edges, 248 communities",
+      "identity_limit": "Graph report still names base commit 650d19b2; it is a dirty-tree DEV watch result, not a committed-candidate identity. LIVE graph was not modified."
+    },
+    "codescene": "Not available in current tool registry; no current CodeScene result claimed.",
+    "atlas_diagram_validator": "Not run successfully: configured likec4 executable is unavailable. Evidence census/check passed independently.",
+    "tests": "No application tests were run. Regression files are declarations, not execution evidence.",
+    "build_deploy_runtime": "No full build, runtime synchronization, deployment, migration, financial mutation or browser acceptance was performed."
+  },
+  "contract_documentation": {
+    "openapi": "Regenerated from NestJS source through canonical pipeline; Admin withdrawals response includes approvalPostingExists.",
+    "generated_client": "Regenerated and client type comparison passed.",
+    "operation_map": "Source identities and anchors reconciled; no manual duplicate contract was introduced.",
+    "product_and_architecture": "Product model states owner behavior; architecture/Atlas describe the posting-backed projection and non-mutating historical readback.",
+    "acceptance": "Historical outcomes retained; T04 modal interaction proof remains pending and separate from historical chart range regression."
+  },
+  "candidate": {
+    "status": "SOURCE_CORRECTION_INTEGRATED_AWAITING_COMMIT",
+    "commit": "PENDING",
+    "qualification_boundary": "Consolidated application tests, full builds, runtime sync, deployment, migrations, financial operations and physical browser acceptance remain not performed and require their separate authorization."
+  }
+}

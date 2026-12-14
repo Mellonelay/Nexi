@@ -136,10 +136,10 @@ The exact provider methods and `@Controller` routes are maintained in `Admin/src
 ## Status meanings
 
 - **Pending review:** submitted and awaiting an authorized decision; not accepted or credited.
-- **Approved/accepted:** a workflow decision; does not itself prove a Ledger posting.
+- **Approved/accepted:** a workflow decision. For current withdrawals, the associated final approval Ledger posting establishes the internal debit; a historical approval without that posting is labeled approval-only. For other workflows, verify the owning posting.
 - **Credited:** canonical deposit credit state; verify the associated posting and activity.
 - **Rejected/failed:** a terminal/review outcome defined by the owning service; inspect the reason and audit entry.
-- **Settled/completed:** a recorded terminal transition; verify its transaction/posting reference.
+- **Settled/completed:** a recorded terminal transition. For historical withdrawals, review the associated internal posting; legacy settlement metadata does not establish an external blockchain payment.
 - **Disabled:** unavailable for new use where the owning consumer enforces it; confirm readback.
 - **Not revoked:** a session has not been revoked. It does not mean online now.
 - **Offline/not observed:** no presence proof. Do not infer customer presence from authentication session state.

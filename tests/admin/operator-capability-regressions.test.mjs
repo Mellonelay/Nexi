@@ -17,7 +17,17 @@ test("withdrawals expose only the final internal approve/reject decision", async
   const source = await readFile(new URL("../../Admin/src/routes/withdrawals.tsx", import.meta.url), "utf8");
   assert.match(source, /kind: "approve"/);
   assert.match(source, /kind: "reject"/);
-  assert.match(source, /deducts the accepted amount and fee from Funding/);
+  assert.match(source, /Approving deducts the accepted withdrawal amount and configured fee from Funding/);
+  assert.match(source, /function isWithdrawalPendingReview\(row: Withdrawal\): boolean/);
+  assert.match(source, /if \(!canApprove \|\| !isWithdrawalPendingReview\(row\)\) return null;/);
+  assert.match(source, /onRetry=\{q\.refresh\}/);
+  assert.match(source, /if \(latest && !isWithdrawalPendingReview\(latest\)\) setPending\(null\)/);
+  const provider = await readFile(new URL("../../Admin/src/admin/data/nexi-api-provider.ts", import.meta.url), "utf8");
+  assert.match(provider, /approvalPostingExists: hasApprovalPosting\(row\.approvalPostingExists\)/);
+  assert.match(provider, /function hasApprovalPosting\(value: unknown\): boolean/);
+  assert.match(provider, /legacyState: "approval_only"/);
+  assert.match(source, /approved · internal debit recorded/);
+  assert.match(source, /Total internal debit/);
   assert.doesNotMatch(source, /paymentVerified|paymentNotSent|provider\.completeWithdrawal|kind: "complete"|kind: "processing"/);
 });
 

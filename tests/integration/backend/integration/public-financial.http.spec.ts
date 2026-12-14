@@ -58,7 +58,7 @@ describe('Public financial C2 contract path', () => {
 
   afterAll(async () => { if (app) await app.close(); });
 
-  it('marks configured destinations as non-operational without a verified provider', async () => {
+  it('serves configured manual Deposit destinations without a provider-readiness gate', async () => {
     const destinations = await app.get(FinancialOperationsController).getDepositDestinations();
     expect(destinations).toEqual([{
       asset: 'USDT', network: 'TRC20', depositAddressId: 'configured-only',
@@ -66,14 +66,14 @@ describe('Public financial C2 contract path', () => {
     }]);
   });
 
-  it('exposes configured manual withdrawal capability independently of automated provider status', async () => {
+  it('exposes configured withdrawal assets, limits, and fee', async () => {
     expect(await app.get(FinancialOperationsController).withdrawalCapabilities()).toEqual([{
       asset: 'USDT', network: 'TRC20', networkName: 'Tron',
-      minWithdrawal: '1', maxWithdrawal: '1000', withdrawalFee: '0.2', processingMode: 'MANUAL',
+      minWithdrawal: '1', maxWithdrawal: '1000', withdrawalFee: '0.2',
     }]);
   });
 
-  it('proves Public-shaped JSON through controller, DTO validation, D1 reservation, and wallet read-back', async () => {
+  it('proves Public-shaped JSON through controller, DTO validation, SQLite reservation, and wallet read-back', async () => {
     const financial = app.get(FinancialOperationsController);
     const wallet = app.get(WalletController);
     const raw = { asset: 'USDT', network: 'TRC20', address: 'T-public-c2-destination', amount: '10', reviewedFee: '0.2', idempotencyKey: 'public-c2-withdrawal-001', securityPassword: 'test-security-password' };
@@ -87,7 +87,7 @@ describe('Public financial C2 contract path', () => {
     expect(d1.withdrawals).toHaveLength(1);
   });
 
-  it('rejects malformed Public withdrawal input before D1 mutation', async () => {
+  it('rejects malformed Public withdrawal input before SQLite mutation', async () => {
     await expect(pipe.transform({ asset: 'USDT', network: 'TRC20', address: 'T-public-c2-destination', amount: 'not-a-decimal', idempotencyKey: 'public-c2-invalid', securityPassword: 'test' }, { type: 'body', metatype: Gate2WithdrawalDto } as any)).rejects.toBeDefined();
     expect(d1.withdrawals).toHaveLength(1);
   });

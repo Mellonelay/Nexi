@@ -26,7 +26,7 @@ Public and Admin are separate clients; NestJS owns policy and command processing
 | API → Socket.IO | Gateway authorization and scope | Realtime projection | Resubscribe and fetch snapshot after disconnect. |
 | Provider → market subsystem | Provider identity, observed time and freshness policy | Normalized quote/candle | Stale/missing input blocks dependent decision; never infer accounting outcome. |
 
-Manual Deposit and internal Withdrawal use the existing authenticated API → SQLite transaction → durable event → projection boundaries. Deposit manual review/credit is preserved. Withdrawal Approve finalizes internal debit; external wallet payment is outside NEXI. No automated broadcaster or monitor is implied; no claim of external payment.
+Manual Deposit and internal Withdrawal use the existing authenticated API → SQLite transaction → durable event → projection boundaries. Deposit manual review/credit is preserved. Withdrawal Approve finalizes internal debit; external wallet payment is outside NEXI. No automated broadcaster or monitor is implied; no claim of external payment. Current approval readback is tied to its Ledger posting; historical approval-only events remain distinguishable without synthesized amount or fee.
 
 ## Deployment limits
 

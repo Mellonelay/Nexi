@@ -84,6 +84,15 @@ export function resolveValkeyConnectionOptions(
   };
 }
 
+function withdrawalApprovedNotificationBody(payload: Record<string, unknown>): string {
+  const [amount, asset, fee] = [payload.amount, payload.asset, payload.fee] as [unknown, unknown, unknown];
+  const hasAccountingDetails = [amount, asset, fee].every(
+    (value) => typeof value === "string" && value.trim().length > 0,
+  );
+  return hasAccountingDetails
+    ? `${amount} ${asset} plus the ${fee} ${asset} fee was deducted from Funding. No external blockchain payment is sent by NEXI.`
+    : "Withdrawal approval was recorded. Review Wallet Activity for the available accounting details. NEXI does not send external blockchain payments.";
+}
 /**
  * Inactive unless both local SQLite and local asynchronous processing are explicitly enabled.
  * SQLite remains the source of delivery truth; BullMQ/Valkey provide wakeups only.
@@ -194,7 +203,9 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
       case 'DEPOSIT_REJECTED':
         title = 'Deposit rejected'; body = 'Your deposit was rejected. Review your deposit activity for details.'; break;
       case 'WITHDRAWAL_APPROVED':
-        title = 'Withdrawal approved'; body = `${field('amount')} ${field('asset')} plus the ${field('fee')} ${field('asset')} fee was deducted from Funding. No external blockchain payment is sent by NEXI.`; break;
+        title = 'Withdrawal approved';
+        body = withdrawalApprovedNotificationBody(payload);
+        break;
       case 'WITHDRAWAL_RESERVED':
         title = 'Withdrawal requested'; body = `${field('amount')} ${field('asset')} withdrawal requested on ${field('network')}.`; break;
       case 'WITHDRAWAL_SETTLED':

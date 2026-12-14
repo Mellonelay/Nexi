@@ -10,11 +10,11 @@ const service = read('backend/src/financial/financial-operations.service.ts');
 test('configured Deposit destinations are loaded without an automated-provider availability gate', () => {
   assert.match(service, /async getDepositDestinations\(\)/);
   assert.match(service, /listDepositDestinations\(\)/);
-  assert.doesNotMatch(service.slice(service.indexOf('async getDepositDestinations'), service.indexOf('async getWithdrawalCapabilities')), /providerLive/);
+  assert.doesNotMatch(service.slice(service.indexOf('async getDepositDestinations'), service.indexOf('async getConversionPairs')), /providerLive/);
 });
 
 test('manual Deposit retains QR, copy, amount, receipt and claim submission controls for configured test data', () => {
-  for (const pattern of [/QRCodeSVG/, /navigator\.clipboard\.writeText/, /setAmount\(/, /setProof\(/, /submitDepositClaim/])
+  for (const pattern of [/QRCodeSVG/, /navigator\.clipboard\.writeText/, /setAmount\(/, /setProof\(/, /financial\/deposit-claims/])
     assert.match(modal, pattern);
   assert.doesNotMatch(modal, /destinationOperational|providerLive|Deposit destination is not operational/);
 });

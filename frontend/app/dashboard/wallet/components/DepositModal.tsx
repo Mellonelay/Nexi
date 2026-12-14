@@ -375,6 +375,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                     {destination.instructions?.trim() && <p className="mt-2">{destination.instructions}</p>}
                   </section>
                 )}
+                <p className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-xs leading-5 text-amber-100">Research only: NEXI balances are not real funds. Do not send real cryptocurrency to this displayed address.</p>
                 <p className="text-xs leading-5 text-[#C3BBD0]">After you submit your receipt, the Admin team will review your deposit. When they accept it, your account is credited automatically.</p>
                 {destinationEnabled && (
                 <section className="space-y-4 rounded-2xl border border-[#2B2037] bg-[#12101A] p-4">

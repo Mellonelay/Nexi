@@ -642,8 +642,10 @@ export interface Withdrawal {
   settlementProvenance?: "MANUAL_PAYMENT_VERIFIED" | "DETERMINISTIC_TEST_NON_LIVE" | "UNKNOWN";
   riskState?: WithdrawalRiskState;
   approvalState?: WithdrawalApprovalState;
-  /** Read-only outcome from the retired post-approval processing flow. */
-  legacyState?: "settled" | "failed";
+  /** Whether the exact final internal approval debit exists in the Ledger. */
+  approvalPostingExists?: boolean;
+  /** Read-only classification for historical withdrawal records. */
+  legacyState?: "settled" | "failed" | "approval_only";
   reviewNote?: string;
 }
 

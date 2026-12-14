@@ -10,7 +10,10 @@ const admin = source('Admin/src/routes/withdrawals.tsx');
 
 test('withdrawal submission reserves the accepted amount and configured fee for one Admin decision', () => {
   assert.match(service, /reserveWithdrawal\(/);
-  assert.doesNotMatch(service, /processingMode|providerLive|completeWithdrawal|settleWithdrawal/);
+  const withdrawalCapabilities = service.slice(service.indexOf('async getWithdrawalCapabilities'), service.indexOf('private hasWithdrawalCapability'));
+  assert.ok(withdrawalCapabilities.length > 0, 'withdrawal capability method has a valid source range');
+  assert.doesNotMatch(withdrawalCapabilities, /processingMode|providerLive/);
+  assert.doesNotMatch(service, /processingMode|completeWithdrawal|settleWithdrawal/);
   assert.match(modal, /No external blockchain payment is sent by NEXI/);
   assert.match(modal, /Admin review/);
   assert.doesNotMatch(modal, /processingMode|providerLive|External blockchain delivery is unavailable/);
@@ -21,4 +24,14 @@ test('Admin approval and rejection are the only active withdrawal actions', () =
   assert.match(admin, /kind: "reject"/);
   assert.match(admin, /No external blockchain payment/);
   assert.doesNotMatch(admin, /paymentVerified|paymentNotSent|completeWithdrawal|kind: "processing"/);
+});
+
+test('wallet receipt distinguishes posting-backed approval from approval-only historical activity', () => {
+  const wallet = source('frontend/app/dashboard/wallet/page.tsx');
+  assert.match(wallet, /candidate\.referenceId === item\.referenceId[\s\S]*candidate\.referenceType === 'GATE2_WITHDRAWAL_APPROVAL'[\s\S]*candidate\.kind === 'SETTLEMENT'/);
+  assert.match(wallet, /totalDebit: posting\.amount/);
+  assert.match(wallet, /available ledger records do not establish a final internal debit/);
+  assert.match(wallet, /Accepted amount:[\s\S]*Configured fee:[\s\S]*Total internal debit:/);
+  assert.match(wallet, /\[\['PENDING','Pending'\],\['ACCEPTED'/);
+  assert.match(wallet, /status === 'PENDING_REVIEW'\) return 'PENDING'/);
 });

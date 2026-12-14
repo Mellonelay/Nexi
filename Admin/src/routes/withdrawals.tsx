@@ -54,6 +54,9 @@ function Inner() {
   const [pending, setPending] = useState<PendingAction | null>(null);
 
   const rows = useMemo(() => q.data ?? [], [q.data]);
+  useEffect(() => {
+    setPending((current) => isWithdrawalActionResolved(current, rows) ? null : current);
+  }, [rows]);
   const selected = useMemo(
     () => (selectedId ? (rows.find((r) => r.id === selectedId) ?? null) : null),
     [rows, selectedId],
@@ -68,14 +71,12 @@ function Inner() {
   if (q.error)
     return (
       <Shell>
-        <ErrorState title="Could not load withdrawals" description={q.error.message} />
+        <ErrorState title="Could not load withdrawals" description={q.error.message} onRetry={q.refresh} />
       </Shell>
     );
 
   const canApprove = session.can("withdrawals.approve");
-  const queueCount = rows.filter((r) =>
-    r.approvalState === "pending_review" || (!r.approvalState && mapLegacyApproval(r.status) === "pending_review"),
-  ).length;
+  const queueCount = rows.filter(isWithdrawalPendingReview).length;
 
   const columns: DataTableColumn<Withdrawal>[] = [
     {
@@ -131,7 +132,7 @@ function Inner() {
       cell: (w) =>
         w.approvalState ? (
           <StatusBadge tone={w.legacyState === "failed" ? "destructive" : approvalTone(w.approvalState)}>
-            {w.legacyState ? `legacy ${w.legacyState}` : w.approvalState.replace("_", " ")}
+            {withdrawalApprovalLabel(w, w.approvalState)}
           </StatusBadge>
         ) : (
           <StatusBadge tone={approvalTone(mapLegacyApproval(w.status))}>
@@ -237,8 +238,10 @@ function Inner() {
               <StatusBadge
                 tone={approvalTone(selected.approvalState ?? mapLegacyApproval(selected.status))}
               >
-                approval ·{" "}
-                {(selected.approvalState ?? mapLegacyApproval(selected.status)).replace("_", " ")}
+                approval · {withdrawalApprovalLabel(
+                  selected,
+                  selected.approvalState ?? mapLegacyApproval(selected.status),
+                )}
               </StatusBadge>
 
             </>
@@ -257,7 +260,7 @@ function Inner() {
                     { label: "Network", value: selected.network, mono: true },
                     { label: "Amount", value: selected.amount, mono: true },
                     { label: "Fee", value: selected.fee ?? "—", mono: true },
-                    { label: "Total reserved", value: selected.reservedAmount ?? "—", mono: true },
+                    { label: selected.approvalPostingExists ? "Total internal debit" : "Total reserved", value: selected.reservedAmount ?? "—", mono: true },
                     { label: "Destination", value: selected.destination, mono: true },
                     {
                       label: "Requested at",
@@ -324,13 +327,12 @@ function RowActions({
   onInspect: () => void;
   canApprove: boolean;
 }) {
-  const approval = row.approvalState ?? mapLegacyApproval(row.status);
   return (
     <div className="flex justify-end gap-2">
       <Button variant="outline" size="sm" data-testid={`wd-inspect-${row.id}`} onClick={onInspect}>
         Inspect
       </Button>
-      {approval === "pending_review" ? (
+      {isWithdrawalPendingReview(row) ? (
         <>
           <Button
             size="sm"
@@ -364,8 +366,7 @@ function DetailActions({
   onAct: (a: PendingAction) => void;
   canApprove: boolean;
 }) {
-  const approval = row.approvalState ?? mapLegacyApproval(row.status);
-  if (!canApprove || !approval === "pending_review") return null;
+  if (!canApprove || !isWithdrawalPendingReview(row)) return null;
   return (
     <>
       <Button variant="destructive" size="sm" data-testid="wd-detail-reject" onClick={() => onAct({ kind: "reject", row })}>
@@ -493,6 +494,26 @@ function approvalTone(a: WithdrawalApprovalState) {
       return "destructive" as const;
   }
 }
+function withdrawalApprovalLabel(row: Withdrawal, state: WithdrawalApprovalState): string {
+  const key = row.legacyState ?? `${state}:${row.approvalPostingExists}`;
+  const labels: Record<string, string> = {
+    approval_only: "approval recorded · deduction not established",
+    failed: "legacy failed · posting unverified",
+    settled: "legacy settled · review posting",
+    "approved:true": "approved · internal debit recorded",
+  };
+  return labels[key] ?? state.replace("_", " ");
+}
+function isWithdrawalPendingReview(row: Withdrawal): boolean {
+  return (row.approvalState ?? mapLegacyApproval(row.status)) === "pending_review";
+}
+
+function isWithdrawalActionResolved(action: PendingAction | null, rows: Withdrawal[]): boolean {
+  if (!action) return false;
+  const current = rows.find((row) => row.id === action.row.id);
+  return current !== undefined && !isWithdrawalPendingReview(current);
+}
+
 function mapLegacyApproval(status: Withdrawal["status"]): WithdrawalApprovalState {
   switch (status) {
     case "pending":

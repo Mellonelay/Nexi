@@ -347,6 +347,31 @@ function scope(commandType: string): ApprovalRequest["scope"] {
  * NexiAdminApiError(501); they never fall back to mock data or return
  * success-shaped placeholders.
  */
+function hasApprovalPosting(value: unknown): boolean {
+  return value === true || value === 1;
+}
+
+function withdrawalLegacyFields(
+  state: string,
+  row: Record<string, unknown>,
+): Pick<Withdrawal, "legacyState" | "settlementProvenance"> {
+  const legacyStateByState: Record<string, Withdrawal["legacyState"] | undefined> = {
+    approved: hasApprovalPosting(row.approvalPostingExists) ? undefined : "approval_only",
+    settled: "settled",
+    failed: "failed",
+  };
+  const legacyState = legacyStateByState[state];
+  const provenanceByProviderState = {
+    MANUAL_PAYMENT_VERIFIED: "MANUAL_PAYMENT_VERIFIED",
+    DETERMINISTIC_TEST_NON_LIVE: "DETERMINISTIC_TEST_NON_LIVE",
+  } as const;
+  const settlementProvenance = provenanceByProviderState[String(row.providerState) as keyof typeof provenanceByProviderState]
+    ?? "UNKNOWN";
+  return {
+    legacyState,
+    settlementProvenance: legacyState === "settled" ? settlementProvenance : undefined,
+  };
+}
 export class NexiAdminApiProvider implements AdminDataProvider {
   private readonly listeners = new Set<() => void>();
   private readonly communicationsListeners = new Set<() => void>();
@@ -1798,13 +1823,14 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       rows.map((value) => {
         const row = record(value);
         const state = stringValue(row.state).toLowerCase();
+        const legacyFields = withdrawalLegacyFields(state, row);
         const outcomes = {
           pending_review: { status: "pending", approvalState: "pending_review" },
           additional_review: { status: "pending", approvalState: "pending_review" },
           approved: { status: "approved", approvalState: "approved" },
           settled: { status: "confirmed", approvalState: "approved" },
           rejected: { status: "rejected", approvalState: "rejected" },
-          failed: { status: "approved", approvalState: "approved", legacyState: "failed" },
+          failed: { status: "approved", approvalState: "approved" },
         } as const satisfies Record<string, Pick<Withdrawal, "status" | "approvalState" | "legacyState">>;
         if (!Object.prototype.hasOwnProperty.call(outcomes, state)) {
           throw new NexiAdminApiError(502, "Unrecognized withdrawal state from the API");
@@ -1817,15 +1843,14 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           amount: stringValue(row.amount),
           destination: stringValue(row.address),
           ...outcomes[state as keyof typeof outcomes],
+          ...legacyFields,
           createdAt: stringValue(row.createdAt, new Date(0).toISOString()),
           fee: stringValue(row.fee),
+          approvalPostingExists: hasApprovalPosting(row.approvalPostingExists),
           reservedAmount: typeof row.reservedAmount === "string" ? row.reservedAmount : undefined,
           approver: typeof row.reviewedBy === "string" ? row.reviewedBy : undefined,
           txHash: typeof row.txHash === "string" ? row.txHash : undefined,
           reviewNote: typeof row.reviewReason === "string" ? row.reviewReason : undefined,
-          ...(state === "settled" ? { legacyState: "settled", settlementProvenance:
-            row.providerState === "MANUAL_PAYMENT_VERIFIED" ? "MANUAL_PAYMENT_VERIFIED"
-              : row.providerState === "DETERMINISTIC_TEST_NON_LIVE" ? "DETERMINISTIC_TEST_NON_LIVE" : "UNKNOWN" } : {}),
         } as Withdrawal;
       }),
     );

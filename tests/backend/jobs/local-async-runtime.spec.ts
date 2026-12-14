@@ -177,10 +177,19 @@ describe('Committed customer financial event notifications', () => {
     type, version: 1, idempotencyKey: 'event:financial:123', correlationId: 'correlation:123', payload,
   });
   beforeEach(() => sendSystemNotification.mockClear());
+  it('uses an accounting-neutral fallback for historical withdrawal approval events', async () => {
+    await (runtime as any).notifyCustomerEvent(event('WITHDRAWAL_APPROVED', {
+      userId: 'user-1', asset: 'USDT',
+    }));
+    expect(sendSystemNotification).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'user-1',
+      title: 'Withdrawal approved',
+      body: expect.stringContaining('Review Wallet Activity for the available accounting details'),
+    }));
+  });
   it.each([
     ['DEPOSIT_CREDITED', {userId:'user-1',amount:'5',asset:'USDT'}, 'Deposit confirmed'],
     ['DEPOSIT_REJECTED', {userId:'user-1'}, 'Deposit rejected'],
-    ['WITHDRAWAL_APPROVED', {userId:'user-1',asset:'USDT'}, 'Withdrawal approved'],
     ['WITHDRAWAL_RESERVED', {userId:'user-1',amount:'5',asset:'USDT',network:'Ethereum'}, 'Withdrawal requested'],
     ['WITHDRAWAL_SETTLED', {userId:'user-1',amount:'5',asset:'USDT'}, 'Legacy withdrawal record'],
     ['WITHDRAWAL_SETTLED', {userId:'user-1',amount:'5',asset:'USDT',settlementProvenance:'MANUAL_PAYMENT_VERIFIED'}, 'Legacy withdrawal record'],

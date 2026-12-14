@@ -512,10 +512,10 @@
       "proposed_path": "tests/admin/operator-capability-regressions.test.mjs",
       "owner": "admin",
       "lane": "node-test",
-      "sha256": "b5d72eecf3b8fe2a3445133146108adc634c977a5b282973352982473932bb53",
+      "sha256": "bf1d72f45fd35222fd3a87101d13f669bd902c2243a5a1014f1a5279017b13b0",
       "literal_case_names": [
         "The two active Admin roles have scoped permissions and the legacy role has none",
-        "withdrawals expose verified manual completion and unpaid failure without unsupported automation",
+        "withdrawals expose only the final internal approve/reject decision",
         "Announcements use identity-scoped Query reads and invalidate after writes",
         "Maintenance reads use identity-scoped Query state and reconcile schedule/cancel",
         "Binary Admin invalidates scoped reads after settlement, realtime updates and tab recovery",
@@ -2225,14 +2225,11 @@
       "proposed_path": "tests/backend/admin/admin-withdrawal-contract.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "1415a281affadcd06eaad423420be7f826f09c8b43524cbf824331e05c7b39f0",
+      "sha256": "e3ed4bd65c3fbb1da19b020dfd9ecb70a8640de5c45f75b1e4d3e2832597ef87",
       "literal_case_names": [
-        "passes the request idempotency key from the approve controller boundary",
-        "passes the return-from-review command through the authenticated controller boundary",
-        "forwards the review return idempotency key to the financial operation",
-        "forwards the idempotency key to the financial decision operation",
-        "binds completion to authenticated Admin identity and exact external payment facts",
-        "forwards explicit unpaid failure attestation from the Admin boundary"
+        "passes the original withdrawal and command identity through the authenticated approval boundary",
+        "passes the original withdrawal and command identity through the authenticated rejection boundary",
+        "forwards the accepted identity and reason to the internal financial decision"
       ],
       "direct_literal_dependencies": [
         "backend/src/admin/admin.controller.ts",
@@ -5838,7 +5835,7 @@
       "proposed_path": "tests/backend/sqlite/sqlite-financial-command.gateway.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "d72b64ce146233378a852d9f9dc1741b6288af4ebdebfc2ae183f1a832dca3d8",
+      "sha256": "2a6c03fae6fe144b37d6df52d37bde6080db636e8cc61b433f721324061c271a",
       "literal_case_names": [
         "keeps Margin order cancellation behind the position workflow",
         "does not return a quote owned by another request after an insert-or-ignore race",
@@ -5851,7 +5848,7 @@
         "uses exact decimal strings and an atomic D1 batch for credit",
         "rejects insufficient funds before emitting a financial batch",
         "returns a completed idempotent posting without issuing another batch",
-        "guards withdrawal approval to the pending state and emits audit/outbox statements",
+        "records the single approval posting and projects approved activity/audit/outbox",
         "marks overdue loans and emits one idempotent outbox event per transition",
         "creates a D1 loan application with a guarded submission outbox event",
         "rejects changed loan parameters when the deterministic application id already exists",
@@ -5869,8 +5866,6 @@
         "matches crossing Spot orders with one atomic D1 batch and no incompatible locking syntax",
         "credits a deposit with ledger, guarded state, audit, and outbox in one batch",
         "rejects a deposit atomically and publishes a replay-safe outbox event",
-        "accepts only one concurrent withdrawal settlement and rejects a lost guarded transition",
-        "fails closed when a guarded settlement statement reports no account change",
         "freezes active accounts with the dedicated ADMIN_FROZEN state",
         "does not unfreeze ledger accounts held by another restriction",
         "rejects an Admin debit that would make available funds negative",
@@ -6199,9 +6194,8 @@
       "proposed_path": "tests/backend/sqlite/financial-posting-bindings.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "f8d09a30bced5b18ea3a3abf0724de9b26b2077e395c86601b22ff97accd5f3b",
+      "sha256": "411147fc7ca5117539a02d6a67829f5c5d0d2bf472d582c592bd7d3d7ed33200",
       "literal_case_names": [
-        "binds withdrawal settlement ledger fields in SQL placeholder order",
         "projects Margin interest to canonical Activity and EventOutbox atomically",
         "binds Margin close ledger fields in SQL placeholder order"
       ],
@@ -6695,7 +6689,7 @@
       "proposed_path": "tests/integration/backend/sqlite/wallet-account-transfer.local-sqlite.spec.ts",
       "owner": "backend",
       "lane": "jest-local-sqlite",
-      "sha256": "a4b7639452c833de88e10983ce2ccc9b4ab574482a2648af00b4ede08e5a874e",
+      "sha256": "5e8f70bb45de0740ec1ab3c6b65dfcb7a6888840c9ee852073729950e8e77787",
       "literal_case_names": [
         "rolls back a withdrawal reserve if the required Withdrawal row is suppressed by SQLite",
         "preserves the original AuthSession if the rotated successor is suppressed",
@@ -6723,10 +6717,8 @@
         "replays a committed transfer after asset deactivation without another economic effect",
         "rejects unsupported scope assets, cross-user accounts, idempotency collisions, and overdrafts without partial writes",
         "rejects a withdrawal configuration change before reserving and preserves accepted fee on replay",
-        "does not settle an approved withdrawal when its locked reservation is insufficient",
-        "reserves, approves and settles withdrawals once, and rejects by refunding the reserve",
-        "rejects missing original withdrawal reserve and reused command identity, then releases an explicitly unpaid approved request",
-        "allows independently verified withdrawals to share a transaction reference without settling either reservation twice",
+        "approves a pending withdrawal with one internal amount-plus-fee debit and idempotent readback",
+        "rejects a pending withdrawal and releases its reservation without an approval debit",
         "reconciles a concurrently accepted Binary intent before classifying a guarded no-op",
         "classifies a transaction-time stale Binary configuration as requiring renewed review",
         "rolls back a Binary opening when its reserve Activity is suppressed",
@@ -7308,7 +7300,7 @@
       "proposed_path": "tests/backend/gate2/financial-operations.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "b313fefe7305857252cdbc9b60b02cbf5ea1d2f88575b2d5c16df255fde427e4",
+      "sha256": "45e4ab7209a84efc9fa6dc484eb3eda060cb087200eaaac16e6b2b3ae74e53a8",
       "literal_case_names": [
         "reserves a configured withdrawal fee through D1 before review",
         "rejects a changed reviewed withdrawal fee before reservation",
@@ -7331,7 +7323,7 @@
         "uses a fresh D1 market quote and its lineage when conversion config is absent",
         "fails closed when market-pair metadata disagrees with the requested conversion direction",
         "fails closed when neither config nor an active market pair exists",
-        "moves funds between this user’s supported Wallet scopes through paired ledger postings",
+        "moves funds between this user\u2019s supported Wallet scopes through paired ledger postings",
         "recovers a committed scope transfer without checking current eligibility or provisioning accounts",
         "rejects unsupported destination assets before opening or debiting accounts",
         "rejects same-account transfers before reaching the ledger",
@@ -7341,7 +7333,7 @@
         "rejects ambiguous or missing recipient identity before durable lookup",
         "refuses a changed recipient code for a committed transfer key",
         "reports exact deposit claim replay and rejects changed payloads",
-        "rejects another user’s proof key when submitting a deposit claim",
+        "rejects another user\u2019s proof key when submitting a deposit claim",
         "rejects malformed financial idempotency before D1 mutation"
       ],
       "direct_literal_dependencies": [
@@ -8046,12 +8038,12 @@
       "proposed_path": "tests/integration/backend/integration/public-financial.http.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "7b55638ee1aff2fbd47b30c61ceea7fdded2df6da6d8f67d4d6ad93b69c4e3d3",
+      "sha256": "473320960b9ccf56d20f4e21acdd294d2cdf784e63f41b16782e11fe44e23341",
       "literal_case_names": [
-        "marks configured destinations as non-operational without a verified provider",
-        "exposes configured manual withdrawal capability independently of automated provider status",
-        "proves Public-shaped JSON through controller, DTO validation, D1 reservation, and wallet read-back",
-        "rejects malformed Public withdrawal input before D1 mutation"
+        "serves configured manual Deposit destinations without a provider-readiness gate",
+        "exposes configured withdrawal assets, limits, and fee",
+        "proves Public-shaped JSON through controller, DTO validation, SQLite reservation, and wallet read-back",
+        "rejects malformed Public withdrawal input before SQLite mutation"
       ],
       "direct_literal_dependencies": [
         "backend/src/auth/auth-surface.guard.ts",
@@ -8700,7 +8692,7 @@
       "proposed_path": "tests/backend/jobs/local-async-runtime.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "8ca873379fd7157b6e96fb8f5da8ac4074af976c7e0499c390781305b36abf21",
+      "sha256": "13da057498505689792dd95f7406da573546b2ff14fd0be5e9caa70729fe54e6",
       "literal_case_names": [
         "keeps the existing Unix socket connection as the default",
         "supports authenticated rediss endpoints with certificate validation",
@@ -9247,14 +9239,13 @@
       "proposed_path": "tests/backend/jobs/local-workflow.coordinator.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "648ed777f2479557cfa614c89f63e099650c0f066cc9d2db7c4402958c6e740c",
+      "sha256": "fb2640924e45725c6f56cb05e0ac834923e23c0114bdecfcee976f2ad4b87843",
       "literal_case_names": [
         "persists approval and schedule across restart, then completes at the real due time",
         "retries a nonterminal due check without caching its failed result",
         "expires the365-day approval wait without invoking a financial command",
-        "persists a withdrawal provider result across restart without inventing a receipt",
-        "fails an invalid provider status before executing settlement",
-        "persists a mining accrual checkpoint before invoking its existing economic command"
+        "persists a mining accrual checkpoint before invoking its existing economic command",
+        "keeps historical withdrawal workflow rows readable but outside dispatch"
       ],
       "direct_literal_dependencies": [
         "backend/src/sqlite/local-sqlite-bridge.service.ts",
@@ -9478,10 +9469,10 @@
       "proposed_path": "tests/integration/backend/jobs/workflow-commands.integration.ts",
       "owner": "backend",
       "lane": "jest-async",
-      "sha256": "2071b60ee34aaf75795582bc3b1ea0a7223bb02050824d07b1a74e8646ffeac8",
+      "sha256": "027fc6b5a650ba4f8e0172b79d39fafa1e3f320220e7a92ebded834878767620",
       "literal_case_names": [
         "resolves real Nest providers against the disposable local SQLite file",
-        "settles a withdrawal exactly once through the real financial service and Ledger gateway",
+        "does not expose an automated withdrawal settlement workflow",
         "accrues one real mining reward and publishes through the canonical EventOutbox",
         "marks an overdue loan once and records the canonical Outbox event",
         "durably accepts generic envelopes from each deployed queue class",
@@ -12911,7 +12902,7 @@
       "proposed_path": "tests/backend/runtime/workflow-commands.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "c69b213aa37dbda91e99adc42ebb8b5453b59e361983dbcd3afa1600c33accb7",
+      "sha256": "630d4c60a8eb8da63f4c4c0f5b39ee41e56cb0ff5e52b5ff4cb959e0ed8c4a3b",
       "literal_case_names": [
         "keeps an active loan nonterminal so the Worker workflow retries its check",
         "accepts the signed payload and rejects a payload changed after signing"
@@ -14377,24 +14368,24 @@
       "proposed_path": "tests/public/code-to-code-closure-source.test.mjs",
       "owner": "public",
       "lane": "node-test",
-      "sha256": "e9b18d118c98d26caf076516cc981cee6df6197925e97cc09034af7ea86c6387",
+      "sha256": "2be1f911ff0e9f07f25a9dc36588da51649108f4d85df399f4e0ada3a254508b",
       "literal_case_names": [
-        "A02 Dashboard/market data: canonical 53 assets × required seven Public Kline intervals are wired",
-        "A03 Asset Detail: canonical market state → chart → Spot/Binary navigation is wired",
+        "A02 Dashboard/market data: canonical 53 assets \u00d7 required seven Public Kline intervals are wired",
+        "A03 Asset Detail: canonical market state \u2192 chart \u2192 Spot/Binary navigation is wired",
         "A04 Spot: Public command/readback + Nest/D1/outbox/realtime + Admin control are wired",
-        "A05 Isolated Margin: Public ↔ Nest ↔ D1 ledger path + Admin risk config/readback are wired",
+        "A05 Isolated Margin: Public \u2194 Nest \u2194 D1 ledger path + Admin risk config/readback are wired",
         "A06 Binary normal settlement: Public position/readback + D1/outbox/realtime + Admin config are wired",
         "A07 Binary forced_win: governed directive reaches D1 settlement and Public recovery surface",
         "A08 Binary forced_loss: governed directive reaches D1 settlement and Public recovery surface",
-        "A09 Wallet Deposit: Public claim → Admin decision → D1 ledger/outbox → wallet/activity readback is wired",
-        "A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired",
-        "A11 Transfer: Public command → D1 paired ledger/outbox → wallet activity recovery is wired",
+        "A09 Wallet Deposit: Public claim \u2192 Admin decision \u2192 D1 ledger/outbox \u2192 wallet/activity readback is wired",
+        "A10 Withdrawal: Public request \u2192 Admin decision \u2192 D1/outbox \u2192 Public/wallet readback is wired",
+        "A11 Transfer: Public command \u2192 D1 paired ledger/outbox \u2192 wallet activity recovery is wired",
         "Wallet private proof upload and transfer readback are generation-fenced",
-        "A12 Convert: Public quote/accept → D1 atomic ledger/outbox → wallet recovery is wired",
-        "A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/readback is wired",
-        "A14 Loans: Public apply/repay → D1 ledger/outbox/realtime → Admin/readback is wired",
+        "A12 Convert: Public quote/accept \u2192 D1 atomic ledger/outbox \u2192 wallet recovery is wired",
+        "A13 Mining/Earn: Public lifecycle \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
+        "A14 Loans: Public apply/repay \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
         "A21 Admin RBAC: route permissions are explicit and backed by canonical role authority",
-        "A22 Admin governance/approval: independent decision → D1 audit → governed execution path is wired",
+        "A22 Admin governance/approval: independent decision \u2192 D1 audit \u2192 governed execution path is wired",
         "A23 Admin market controls: Admin mutations reach canonical backend/D1 market truth consumed by Public",
         "A24 Admin financial controls: governed correction reaches D1 ledger/audit/outbox and canonical readback"
       ],
@@ -14704,21 +14695,21 @@
       ],
       "backend_pass_log": null,
       "frontend_unique_title_matches": [
-        "A02 Dashboard/market data: canonical 53 assets × required seven Public Kline intervals are wired",
-        "A03 Asset Detail: canonical market state → chart → Spot/Binary navigation is wired",
+        "A02 Dashboard/market data: canonical 53 assets \u00d7 required seven Public Kline intervals are wired",
+        "A03 Asset Detail: canonical market state \u2192 chart \u2192 Spot/Binary navigation is wired",
         "A04 Spot: Public command/readback + Nest/D1/outbox/realtime + Admin control are wired",
-        "A05 Isolated Margin: Public ↔ Nest ↔ D1 ledger path + Admin risk config/readback are wired",
+        "A05 Isolated Margin: Public \u2194 Nest \u2194 D1 ledger path + Admin risk config/readback are wired",
         "A06 Binary normal settlement: Public position/readback + D1/outbox/realtime + Admin config are wired",
         "A07 Binary forced_win: governed directive reaches D1 settlement and Public recovery surface",
         "A08 Binary forced_loss: governed directive reaches D1 settlement and Public recovery surface",
-        "A09 Wallet Deposit: Public claim → Admin decision → D1 ledger/outbox → wallet/activity readback is wired",
-        "A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired",
-        "A11 Transfer: Public command → D1 paired ledger/outbox → wallet activity recovery is wired",
-        "A12 Convert: Public quote/accept → D1 atomic ledger/outbox → wallet recovery is wired",
-        "A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/readback is wired",
-        "A14 Loans: Public apply/repay → D1 ledger/outbox/realtime → Admin/readback is wired",
+        "A09 Wallet Deposit: Public claim \u2192 Admin decision \u2192 D1 ledger/outbox \u2192 wallet/activity readback is wired",
+        "A10 Withdrawal: Public request \u2192 Admin decision \u2192 D1/outbox \u2192 Public/wallet readback is wired",
+        "A11 Transfer: Public command \u2192 D1 paired ledger/outbox \u2192 wallet activity recovery is wired",
+        "A12 Convert: Public quote/accept \u2192 D1 atomic ledger/outbox \u2192 wallet recovery is wired",
+        "A13 Mining/Earn: Public lifecycle \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
+        "A14 Loans: Public apply/repay \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
         "A21 Admin RBAC: route permissions are explicit and backed by canonical role authority",
-        "A22 Admin governance/approval: independent decision → D1 audit → governed execution path is wired",
+        "A22 Admin governance/approval: independent decision \u2192 D1 audit \u2192 governed execution path is wired",
         "A23 Admin market controls: Admin mutations reach canonical backend/D1 market truth consumed by Public",
         "A24 Admin financial controls: governed correction reaches D1 ledger/audit/outbox and canonical readback"
       ],
@@ -18061,7 +18052,7 @@
             ]
           },
           {
-            "name": "rejects another user’s proof key when submitting a deposit claim",
+            "name": "rejects another user\u2019s proof key when submitting a deposit claim",
             "line": 183,
             "symbols": [
               "submitDepositClaim"
@@ -22741,7 +22732,7 @@
         "uses a fresh D1 market quote and its lineage when conversion config is absent",
         "fails closed when market-pair metadata disagrees with the requested conversion direction",
         "fails closed when neither config nor an active market pair exists",
-        "moves funds between this user’s supported Wallet scopes through paired ledger postings",
+        "moves funds between this user\u2019s supported Wallet scopes through paired ledger postings",
         "recovers a committed scope transfer without checking current eligibility or provisioning accounts",
         "rejects unsupported destination assets before opening or debiting accounts",
         "rejects same-account transfers before reaching the ledger",
@@ -22750,7 +22741,7 @@
         "recovers an existing recipient-code transfer through the original durable recipient",
         "refuses a changed recipient code for a committed transfer key",
         "reports exact deposit claim replay and rejects changed payloads",
-        "rejects another user’s proof key when submitting a deposit claim",
+        "rejects another user\u2019s proof key when submitting a deposit claim",
         "rejects malformed financial idempotency before D1 mutation",
         "advertises crypto-to-crypto routes through two live USDT pricing legs",
         "binds each conversion quote to the explicitly selected Spot account",
@@ -22918,7 +22909,7 @@
           "uses a fresh D1 market quote and its lineage when conversion config is absent",
           "fails closed when market-pair metadata disagrees with the requested conversion direction",
           "fails closed when neither config nor an active market pair exists",
-          "moves funds between this user’s supported Wallet scopes through paired ledger postings",
+          "moves funds between this user\u2019s supported Wallet scopes through paired ledger postings",
           "recovers a committed scope transfer without checking current eligibility or provisioning accounts",
           "rejects unsupported destination assets before opening or debiting accounts",
           "rejects same-account transfers before reaching the ledger",
@@ -22928,7 +22919,7 @@
           "rejects ambiguous or missing recipient identity before durable lookup",
           "refuses a changed recipient code for a committed transfer key",
           "reports exact deposit claim replay and rejects changed payloads",
-          "rejects another user’s proof key when submitting a deposit claim",
+          "rejects another user\u2019s proof key when submitting a deposit claim",
           "rejects malformed financial idempotency before D1 mutation"
         ],
         "proof": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
@@ -22952,22 +22943,22 @@
       "tests/public/code-to-code-closure-source.test.mjs": {
         "sha256": "057dc6aedfb0017eb5f50977b6915a3dcc4e211d8bc28f2ca60e353e1ece01e7",
         "static_literal_case_names": [
-          "A02 Dashboard/market data: canonical 53 assets × required seven Public Kline intervals are wired",
-          "A03 Asset Detail: canonical market state → chart → Spot/Binary navigation is wired",
+          "A02 Dashboard/market data: canonical 53 assets \u00d7 required seven Public Kline intervals are wired",
+          "A03 Asset Detail: canonical market state \u2192 chart \u2192 Spot/Binary navigation is wired",
           "A04 Spot: Public command/readback + Nest/D1/outbox/realtime + Admin control are wired",
-          "A05 Isolated Margin: Public ↔ Nest ↔ D1 ledger path + Admin risk config/readback are wired",
+          "A05 Isolated Margin: Public \u2194 Nest \u2194 D1 ledger path + Admin risk config/readback are wired",
           "A06 Binary normal settlement: Public position/readback + D1/outbox/realtime + Admin config are wired",
           "A07 Binary forced_win: governed directive reaches D1 settlement and Public recovery surface",
           "A08 Binary forced_loss: governed directive reaches D1 settlement and Public recovery surface",
-          "A09 Wallet Deposit: Public claim → Admin decision → D1 ledger/outbox → wallet/activity readback is wired",
-          "A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired",
-          "A11 Transfer: Public command → D1 paired ledger/outbox → wallet activity recovery is wired",
+          "A09 Wallet Deposit: Public claim \u2192 Admin decision \u2192 D1 ledger/outbox \u2192 wallet/activity readback is wired",
+          "A10 Withdrawal: Public request \u2192 Admin decision \u2192 D1/outbox \u2192 Public/wallet readback is wired",
+          "A11 Transfer: Public command \u2192 D1 paired ledger/outbox \u2192 wallet activity recovery is wired",
           "Wallet private proof upload and transfer readback are generation-fenced",
-          "A12 Convert: Public quote/accept → D1 atomic ledger/outbox → wallet recovery is wired",
-          "A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/readback is wired",
-          "A14 Loans: Public apply/repay → D1 ledger/outbox/realtime → Admin/readback is wired",
+          "A12 Convert: Public quote/accept \u2192 D1 atomic ledger/outbox \u2192 wallet recovery is wired",
+          "A13 Mining/Earn: Public lifecycle \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
+          "A14 Loans: Public apply/repay \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
           "A21 Admin RBAC: route permissions are explicit and backed by canonical role authority",
-          "A22 Admin governance/approval: independent decision → D1 audit → governed execution path is wired",
+          "A22 Admin governance/approval: independent decision \u2192 D1 audit \u2192 governed execution path is wired",
           "A23 Admin market controls: Admin mutations reach canonical backend/D1 market truth consumed by Public",
           "A24 Admin financial controls: governed correction reaches D1 ledger/audit/outbox and canonical readback"
         ],
@@ -23114,20 +23105,20 @@
   },
   "source_candidate_correction_20261214": {
     "schema": "nexi-source-candidate-test-declaration-delta/v1",
-    "base_revision": "374ba1079640c397bd720183be65a1e39e86b971",
-    "candidate_revision": "PENDING_COMMIT",
-    "observed_status": "IN_PROGRESS_SOURCE_ONLY",
-    "scope": "Withdrawal final internal Approve/Reject; manual Deposit controls without provider-readiness gate; legacy withdrawal workflow rows remain readable but are not dispatched.",
+    "base_revision": "650d19b2ac3505323d3c15b2b0c22ce1073a89a2",
+    "candidate_revision": "SOURCE_COMMIT_PENDING",
+    "observed_status": "SOURCE_CORRECTION_INTEGRATED_AWAITING_COMMIT",
+    "scope": "Withdrawal final internal Approve/Reject with truthful historical posting readback; preserved manual Deposit workflow and safety disclosure; corrected affected Admin/Public/contracts/regression declarations.",
     "test_files": [
       {
         "path": "tests/README.md",
-        "sha256": "1231273cda190b30a17fb4d8d986bdf8ee441138002c800272294dfb2e7c29ff",
+        "sha256": "653584859f605a3f6f70620e3902b5f74563f63fc3d9df7fd4e745fcc4a9c882",
         "affected_case_names": [],
         "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
       },
       {
         "path": "tests/admin/operator-capability-regressions.test.mjs",
-        "sha256": "34ba889b36e6d60d8003ec6327d6f18ebf2a924650fc1ba2b14b09c81cbb8f4d",
+        "sha256": "3406cce98f03e2ddfab103394867ad0763cc5e9b1f3bd0be848d4ba4c9654ac2",
         "affected_case_names": [
           "withdrawals expose only the final internal approve/reject decision",
           "Binary Admin invalidates scoped reads after settlement, realtime updates and tab recovery"
@@ -23152,22 +23143,22 @@
           "rejects changed withdrawal parameters under an existing idempotency key",
           "uses active crypto market assets rather than the smaller deposit Currency registry",
           "keeps healthy and configured conversion routes when another market quote provider fails",
-          "moves funds between this user’s supported Wallet scopes through paired ledger postings",
+          "moves funds between this user\u2019s supported Wallet scopes through paired ledger postings",
           "rejects unsupported destination assets before opening or debiting accounts",
           "uses paired D1 ledger postings for an internal transfer",
           "rejects a changed destination under an existing internal transfer key",
           "reports exact deposit claim replay and rejects changed payloads",
-          "rejects another user’s proof key when submitting a deposit claim"
+          "rejects another user\u2019s proof key when submitting a deposit claim"
         ],
         "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
       },
       {
         "path": "tests/backend/jobs/local-async-runtime.spec.ts",
         "affected_case_names": [
-          "uses neutral historical withdrawal notification text without external-payment verification claims"
+          "uses an accounting-neutral fallback for historical withdrawal approval events"
         ],
         "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED",
-        "sha256": "29b7f1ae8e27e75dfb392e59d55b76d78da37b59b9c08851eb6df74c036dbc84"
+        "sha256": "0c809a62ca1034a580e9b3d575b385a7a39097dc70ac6ed77f8c5e9209c0ae59"
       },
       {
         "path": "tests/backend/jobs/local-workflow.coordinator.spec.ts",
@@ -23214,7 +23205,7 @@
       },
       {
         "path": "tests/contracts/backend/withdrawal-provider-openapi-contract.test.mjs",
-        "sha256": "efdf6132d1049b0dbedeb3602d39c576bcf6040e6a08cee1459b8f3f79c95a74",
+        "sha256": "454dfc3e3a06e7336e3b79a5ecc06b82a54d063d71857185b0c98ed3cefb812f",
         "affected_case_names": [
           "Withdrawal exposes request, capability and final Admin approve/reject operations only",
           "Deposit destination and manual claim contracts have no automated-provider readiness requirement"
@@ -23223,11 +23214,12 @@
       },
       {
         "path": "tests/integration/backend/integration/public-financial.http.spec.ts",
-        "sha256": "33142c3bb97500d368cfc05078f1b11087f26960c5ce7ad06f13152dee4f7d4f",
+        "sha256": "473320960b9ccf56d20f4e21acdd294d2cdf784e63f41b16782e11fe44e23341",
         "affected_case_names": [
-          "marks configured destinations as non-operational without a verified provider",
-          "exposes configured manual withdrawal capability independently of automated provider status",
-          "rejects malformed Public withdrawal input before D1 mutation"
+          "serves configured manual Deposit destinations without a provider-readiness gate",
+          "exposes configured withdrawal assets, limits, and fee",
+          "proves Public-shaped JSON through controller, DTO validation, SQLite reservation, and wallet read-back",
+          "rejects malformed Public withdrawal input before SQLite mutation"
         ],
         "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
       },
@@ -23262,14 +23254,14 @@
       {
         "path": "tests/public/code-to-code-closure-source.test.mjs",
         "affected_case_names": [
-          "A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired"
+          "A10 Withdrawal: Public request \u2192 Admin decision \u2192 D1/outbox \u2192 Public/wallet readback is wired"
         ],
         "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED",
         "sha256": "2be1f911ff0e9f07f25a9dc36588da51649108f4d85df399f4e0ada3a254508b"
       },
       {
         "path": "tests/public/deposit-provider-readiness-contract.test.mjs",
-        "sha256": "d4852cde8eb76ee888c0def9251457819f03d0826b9b9a0df6186e37ca7198ea",
+        "sha256": "037127adc4019a320474439c163baa33b89c9b057485a08c934b3f1faaf8dec1",
         "affected_case_names": [
           "configured Deposit destinations are loaded without an automated-provider availability gate",
           "manual Deposit retains QR, copy, amount, receipt and claim submission controls for configured test data"
@@ -23278,20 +23270,22 @@
       },
       {
         "path": "tests/public/withdrawal-provider-readiness-contract.test.mjs",
-        "sha256": "cbf857d409d1d38ae95f39b0a1b357515cd1901180bfe63ac6859167fb365da9",
+        "sha256": "82684f2d293d08f0fa43309bcc78eb5b24f17f127b5add462d8ba66c121195b6",
         "affected_case_names": [
           "withdrawal submission reserves the accepted amount and configured fee for one Admin decision",
-          "Admin approval and rejection are the only active withdrawal actions"
+          "Admin approval and rejection are the only active withdrawal actions",
+          "wallet receipt distinguishes posting-backed approval from approval-only historical activity"
         ],
         "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
       }
     ],
     "limitations": [
-      "No test command was run for this source candidate.",
-      "Historical results/counts above remain unchanged and are revision-bound.",
-      "Case names and hashes describe source declarations only."
+      "No application test command was run for this source correction.",
+      "Historical test results/counts remain unchanged and revision-bound.",
+      "Case names and hashes describe current source declarations only; they are not execution evidence."
     ],
     "declaration_file_count": 16,
-    "inventory_self_hash_excluded": true
+    "inventory_self_hash_excluded": true,
+    "comparison_revision": "374ba1079640c397bd720183be65a1e39e86b971"
   }
 }

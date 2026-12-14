@@ -1120,6 +1120,22 @@ export class AdminController {
   }
 
   @Get("withdrawals")
+  @ApiOkResponse({
+    description: "Withdrawal rows include approvalPostingExists, derived from the internal ledger approval posting. A false value means the approval record alone does not establish an internal deduction.",
+    schema: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: true,
+        properties: {
+          approvalPostingExists: {
+            type: "boolean",
+            description: "True only when a final internal approval debit posting exists for this withdrawal.",
+          },
+        },
+      },
+    },
+  })
   @RequireAdminPermission("withdrawals.view")
   getAdminWithdrawals() {
     return this.adminService.getAdminWithdrawals();

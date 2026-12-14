@@ -77,7 +77,7 @@ Framework examples and package features are candidates to evaluate against these
 1. Public wallet/customer or permissioned Admin submits an immutable intent and explicit original-request identity.
 2. NestJS authenticates, authorizes and validates state/configuration, balances, ownership, asset/precision and replay/mismatch guards.
 3. Coordinated SQLite write commits domain record, balanced Ledger effect, durable audit/Activity/Outbox as applicable; failures are not success-shaped.
-4. Worker delivery is at least once; retry checks durable original intent/Inbox and must not double-post. Socket updates are advisory; clients reconcile persisted REST/readbacks.
+4. Worker delivery is at least once; retry checks durable original intent/Inbox and must not double-post. Socket updates are advisory; clients reconcile persisted REST/readbacks. The Admin withdrawal projection derives approval-posting existence from the associated Ledger posting; Public Activity uses that posting relationship to distinguish a current debit from historical approval-only data. These read paths never mutate or replay historical financial records.
 5. Public and Admin present one truthful status for the same command, account, amount, asset, direction and receipt. An HTTP 200, UI toast, structural graph path or single Ledger row does not establish whole-user-flow correctness.
 
 ## Source-domain ownership

@@ -23,7 +23,7 @@ The local adapter configures SQLite WAL, FULL synchronous mode, foreign-key enfo
 
 For normal market-based Binary expiry, the source scheduler finds due work under a distributed Valkey lease. BinaryService resolves a valid expiry quote and calls an atomic settlement command. If required market evidence is unavailable, the source retains retryable delayed state rather than inventing a price.
 
-Withdrawal accounting preserves the original Funding/MAIN request and reservation if applicable. Approval finalizes one internal debit; rejection releases any hold without a final debit. The former provider/settlement completion path is removed from active dispatch; historical rows and values remain readable. Preserve FINANCE-only Mining; historical discrepancies are separate evidence questions, not permission to rewrite postings.
+Withdrawal accounting preserves the original Funding/MAIN request and reservation if applicable. Approval finalizes one internal debit; rejection releases any hold without a final debit. The former provider/settlement completion path is removed from active dispatch; historical rows and values remain readable. Read projections distinguish approval state from a final debit through the associated Ledger posting; reconciliation is read-only and does not rewrite or replay history. Preserve FINANCE-only Mining; historical discrepancies are separate evidence questions, not permission to rewrite postings.
 
 ## Schema scope and limits
 

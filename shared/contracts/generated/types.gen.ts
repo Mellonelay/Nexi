@@ -5205,9 +5205,16 @@ export type AdminControllerGetAdminWithdrawalsData = {
 };
 
 export type AdminControllerGetAdminWithdrawalsResponses = {
-    200: {
+    /**
+     * Withdrawal rows include approvalPostingExists, derived from the internal ledger approval posting. A false value means the approval record alone does not establish an internal deduction.
+     */
+    200: Array<{
+        /**
+         * True only when a final internal approval debit posting exists for this withdrawal.
+         */
+        approvalPostingExists?: boolean;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetAdminWithdrawalsResponse = AdminControllerGetAdminWithdrawalsResponses[keyof AdminControllerGetAdminWithdrawalsResponses];
