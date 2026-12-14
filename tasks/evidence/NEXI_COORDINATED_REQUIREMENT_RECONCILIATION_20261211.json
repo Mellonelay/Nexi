@@ -24496,6 +24496,19 @@
       },
       "next": "RQ-02 and remaining queued evidence-based responsibilities, then integrated closure",
       "space_publication": "pending if Space connector not exposed"
+    },
+    "withdrawal_reference_rule_correction_20261214": {
+      "owner_directive": "Remove the assistant-introduced global transaction-reference restriction. Do not add payout features or product rules.",
+      "supersedes": "withdrawal_source_completion_20261214.contract.duplicate_reference_policy",
+      "source_commit": "ddc9d9ca46bae053a0ebf5296082666b7638c7c7",
+      "base": "2b08897d40511d6a4cbae29f196667d681f3fd90",
+      "current_contract": "Manual operator verification and matching request evidence remain. A reference is recorded as evidence, not a globally unique payment identity. Original reservation, authorized actor, request-specific settlement, original command identity and exact replay protections remain.",
+      "source_manifest": {
+        "backend/src/d1/d1-financial-command.gateway.ts": "fc3d63fb1603549351c08a07bddbc24dbb0b97dbe96d1718fe97f35ee8bdbc01",
+        "tests/integration/backend/d1/wallet-account-transfer.local-sqlite.spec.ts": "900b08decb90413ce29db723d32faa614373c0690a8177c3be50c301c704a87e",
+        "tests/inventory.json": "251a3453f03580470c5c6bb08c0ad643f959096da5afd981a02ef81f4a69a4f4"
+      },
+      "proof": "TypeScript syntax, SQL placeholder/parameter cardinality, source readback and Git diff checks. Regression declaration updated; no application tests, deployment or financial effects."
     }
   },
   "temporary_evidence_reconciliation_20261213": {
