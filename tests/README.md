@@ -2,7 +2,7 @@
 
 For acceptance, use [NEXI Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md). This test catalog is an engineering evidence index, not an acceptance tracker. The unified record owns the current product checkpoint results, the release/native ABI proof gates and the rules for reusing earlier receipts.
 
-Source-only relocation recorded 204 moves. The current inventory has 207 entries: 204 physical paths inside tests/ and three intentionally retained Backend Jest setup/config files (backend/test/jest-local-async.config.cjs, jest-local-sqlite.config.cjs and jest.setup.ts). An additional 46 native tooling files are tracked separately. All 207 current file hashes matched the inventory in this review. See inventory.json for exact paths, owners and proof relationships.
+Source-only relocation recorded 204 moves. The relocation inventory records 207 entries at its original observation: 204 physical paths inside tests/ and three intentionally retained Backend Jest setup/config files (backend/test/jest-local-async.config.cjs, jest-local-sqlite.config.cjs and jest.setup.ts). An additional 46 native tooling files are tracked separately. Those counts and hashes are historical. The additive `source_candidate_correction_20261214` entry in inventory.json records directly affected declarations and current hashes as declaration-only; it is not execution evidence.
 
 - tests/backend: Backend Jest suites; tests/contracts/backend: contract tests/helpers.
 - tests/integration/backend: real SQLite and explicit async lane; native setup/config stays under backend/test.

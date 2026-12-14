@@ -5,7 +5,7 @@ import {LocalSqliteBridgeService} from "../../../backend/src/sqlite/local-sqlite
 import {LocalWorkflowStore} from "../../../backend/src/jobs/local-workflow.store";
 import {LocalWorkflowCoordinator} from "../../../backend/src/jobs/local-workflow.coordinator";
 import type {WorkflowCommand} from "../../../backend/src/workflows/workflow-commands.service";
-describe('Durable loan, withdrawal and mining workflow coordinator',()=>{
+describe('Durable loan and mining workflow coordinator',()=>{
  let dir:string;let filename:string;let bridge:LocalSqliteBridgeService;let store:LocalWorkflowStore;let engine:LocalWorkflowCoordinator;
  let now:number;let due:number;let terminal:boolean;let calls:WorkflowCommand[];
  const invoke=async(input:WorkflowCommand):Promise<Record<string,unknown>>=>{calls.push(input);return input.action==='schedule'?{done:false,dueAt:new Date(due).toISOString()}:{done:terminal,state:terminal?'OVERDUE':'ACTIVE'};};
@@ -29,24 +29,6 @@ describe('Durable loan, withdrawal and mining workflow coordinator',()=>{
   await engine.start('loan','loan-synthetic','synthetic');now+=365*86400000;await engine.tick('loan-synthetic');
   expect(await store.get('loan-synthetic')).toMatchObject({status:'FAILED'});expect(calls).toHaveLength(0);
  });
- it('persists a withdrawal provider result across restart without inventing a receipt',async()=>{
-  let settlements=0;const supplied='deterministic:synthetic-provider-proof';
-  const withdrawal=async(input:WorkflowCommand):Promise<Record<string,unknown>>=>{calls.push(input);if(input.action==='prepare')return {done:false,state:'APPROVED'};settlements++;return {state:'SETTLED',providerLive:false};};
-  engine=new LocalWorkflowCoordinator(store,withdrawal,()=>now);await engine.start('withdrawal','withdrawal-synthetic','synthetic');await engine.tick('withdrawal-synthetic');
-  expect(await store.get('withdrawal-synthetic')).toMatchObject({status:'WAITING'});
-  await engine.signal('withdrawal-synthetic','provider-result','result-1',{status:'SETTLED',receipt:supplied});await engine.tick('withdrawal-synthetic');
-  bridge.onModuleDestroy();reopen();engine=new LocalWorkflowCoordinator(store,withdrawal,()=>now);await engine.tick('withdrawal-synthetic');
-  expect(await store.get('withdrawal-synthetic')).toMatchObject({status:'COMPLETED'});expect(settlements).toBe(1);
-  expect(calls[1]).toMatchObject({action:'settle',idempotencyKey:'withdrawal-synthetic:settle',payload:{receipt:supplied}});
-  expect(await engine.tick('withdrawal-synthetic')).toBe(false);expect(settlements).toBe(1);
- });
- it('fails an invalid provider status before executing settlement',async()=>{
-  const withdrawal=async(input:WorkflowCommand):Promise<Record<string,unknown>>=>{calls.push(input);return {done:false,state:'APPROVED'};};
-  engine=new LocalWorkflowCoordinator(store,withdrawal,()=>now);await engine.start('withdrawal','withdrawal-synthetic','synthetic');await engine.tick('withdrawal-synthetic');
-  await engine.signal('withdrawal-synthetic','provider-result','result-1',{status:'UNKNOWN'});await engine.tick('withdrawal-synthetic');
-  expect(await store.get('withdrawal-synthetic')).toMatchObject({status:'FAILED'});expect(calls).toHaveLength(1);
- });
-
  it('persists a mining accrual checkpoint before invoking its existing economic command',async()=>{
   let rewardCalls=0;
   const mining=async(input:WorkflowCommand):Promise<Record<string,unknown>>=>{calls.push(input);
@@ -61,4 +43,11 @@ describe('Durable loan, withdrawal and mining workflow coordinator',()=>{
   expect(await store.get('mining-synthetic')).toMatchObject({status:'SLEEPING',context:{cycle:1}});
  });
 
+ it('keeps historical withdrawal workflow rows readable but outside dispatch',async()=>{
+  const d=new Database(filename);d.prepare('INSERT INTO LocalWorkflowInstance (id,workflow,entityId,status,phase,nextAt,awaitedEvent,context,createdAt,updatedAt) VALUES (?,?,?,?,?,?,?,?,?,?)').run('legacy-withdrawal','withdrawal','request-1','WAITING','withdrawal-provider',now,null,'{}',now,now);d.close();
+  expect(await store.get('legacy-withdrawal')).toMatchObject({workflow:'withdrawal',phase:'withdrawal-provider'});
+  expect(await store.due(now)).toEqual([]);expect(await engine.tick('legacy-withdrawal')).toBe(false);
+  await expect(engine.start('withdrawal','new-withdrawal','request-2')).rejects.toThrow('Unsupported local workflow');
+  expect(await store.get('legacy-withdrawal')).toMatchObject({status:'WAITING',phase:'withdrawal-provider'});expect(calls).toHaveLength(0);
+ });
 });

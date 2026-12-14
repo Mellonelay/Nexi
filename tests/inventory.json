@@ -23111,5 +23111,187 @@
     "renamed_tests": 18,
     "changed_or_renamed_test_sources": 63,
     "untouched_historical_sha_preserved": 19
+  },
+  "source_candidate_correction_20261214": {
+    "schema": "nexi-source-candidate-test-declaration-delta/v1",
+    "base_revision": "374ba1079640c397bd720183be65a1e39e86b971",
+    "candidate_revision": "PENDING_COMMIT",
+    "observed_status": "IN_PROGRESS_SOURCE_ONLY",
+    "scope": "Withdrawal final internal Approve/Reject; manual Deposit controls without provider-readiness gate; legacy withdrawal workflow rows remain readable but are not dispatched.",
+    "test_files": [
+      {
+        "path": "tests/README.md",
+        "sha256": "1231273cda190b30a17fb4d8d986bdf8ee441138002c800272294dfb2e7c29ff",
+        "affected_case_names": [],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/admin/operator-capability-regressions.test.mjs",
+        "sha256": "34ba889b36e6d60d8003ec6327d6f18ebf2a924650fc1ba2b14b09c81cbb8f4d",
+        "affected_case_names": [
+          "withdrawals expose only the final internal approve/reject decision",
+          "Binary Admin invalidates scoped reads after settlement, realtime updates and tab recovery"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/admin/admin-withdrawal-contract.spec.ts",
+        "sha256": "e3ed4bd65c3fbb1da19b020dfd9ecb70a8640de5c45f75b1e4d3e2832597ef87",
+        "affected_case_names": [
+          "passes the original withdrawal and command identity through the authenticated approval boundary",
+          "passes the original withdrawal and command identity through the authenticated rejection boundary"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/gate2/financial-operations.service.spec.ts",
+        "sha256": "45e4ab7209a84efc9fa6dc484eb3eda060cb087200eaaac16e6b2b3ae74e53a8",
+        "affected_case_names": [
+          "reserves a configured withdrawal fee through D1 before review",
+          "rejects a changed reviewed withdrawal fee before reservation",
+          "rejects changed withdrawal parameters under an existing idempotency key",
+          "uses active crypto market assets rather than the smaller deposit Currency registry",
+          "keeps healthy and configured conversion routes when another market quote provider fails",
+          "moves funds between this user’s supported Wallet scopes through paired ledger postings",
+          "rejects unsupported destination assets before opening or debiting accounts",
+          "uses paired D1 ledger postings for an internal transfer",
+          "rejects a changed destination under an existing internal transfer key",
+          "reports exact deposit claim replay and rejects changed payloads",
+          "rejects another user’s proof key when submitting a deposit claim"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/jobs/local-async-runtime.spec.ts",
+        "affected_case_names": [
+          "uses neutral historical withdrawal notification text without external-payment verification claims"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED",
+        "sha256": "29b7f1ae8e27e75dfb392e59d55b76d78da37b59b9c08851eb6df74c036dbc84"
+      },
+      {
+        "path": "tests/backend/jobs/local-workflow.coordinator.spec.ts",
+        "sha256": "fb2640924e45725c6f56cb05e0ac834923e23c0114bdecfcee976f2ad4b87843",
+        "affected_case_names": [
+          "persists approval and schedule across restart, then completes at the real due time",
+          "expires the365-day approval wait without invoking a financial command",
+          "keeps historical withdrawal workflow rows readable but outside dispatch"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/runtime/workflow-commands.service.spec.ts",
+        "sha256": "630d4c60a8eb8da63f4c4c0f5b39ee41e56cb0ff5e52b5ff4cb959e0ed8c4a3b",
+        "affected_case_names": [
+          "keeps an active loan nonterminal so the Worker workflow retries its check"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/sqlite/financial-posting-bindings.spec.ts",
+        "sha256": "411147fc7ca5117539a02d6a67829f5c5d0d2bf472d582c592bd7d3d7ed33200",
+        "affected_case_names": [],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/sqlite/sqlite-financial-command.gateway.spec.ts",
+        "sha256": "2a6c03fae6fe144b37d6df52d37bde6080db636e8cc61b433f721324061c271a",
+        "affected_case_names": [
+          "keeps Margin order cancellation behind the position workflow",
+          "does not claim a successful replay without the original persisted posting",
+          "returns a completed idempotent posting without issuing another batch",
+          "records the single approval posting and projects approved activity/audit/outbox",
+          "credits a deposit with ledger, guarded state, audit, and outbox in one batch",
+          "rejects a deposit atomically and publishes a replay-safe outbox event",
+          "executes a direct Admin financial correction atomically without governance approval",
+          "binds new deposit addresses to configured Wallet networks and keeps them inactive",
+          "serves deposit destinations only through active Wallet asset, network, and address authority",
+          "includes the loan identity in the committed approval event for workflow dispatch",
+          "enforces F7 deposit amount limits with exact decimals",
+          "defers binary settlement when there is no observation in the expiry window"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/contracts/backend/withdrawal-provider-openapi-contract.test.mjs",
+        "sha256": "efdf6132d1049b0dbedeb3602d39c576bcf6040e6a08cee1459b8f3f79c95a74",
+        "affected_case_names": [
+          "Withdrawal exposes request, capability and final Admin approve/reject operations only",
+          "Deposit destination and manual claim contracts have no automated-provider readiness requirement"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/integration/backend/integration/public-financial.http.spec.ts",
+        "sha256": "33142c3bb97500d368cfc05078f1b11087f26960c5ce7ad06f13152dee4f7d4f",
+        "affected_case_names": [
+          "marks configured destinations as non-operational without a verified provider",
+          "exposes configured manual withdrawal capability independently of automated provider status",
+          "rejects malformed Public withdrawal input before D1 mutation"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/integration/backend/jobs/workflow-commands.integration.ts",
+        "sha256": "027fc6b5a650ba4f8e0172b79d39fafa1e3f320220e7a92ebded834878767620",
+        "affected_case_names": [
+          "resolves real Nest providers against the disposable local SQLite file",
+          "does not expose an automated withdrawal settlement workflow",
+          "recovers an actual loan workflow across lost queue acknowledgment and Nest restart"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/integration/backend/sqlite/wallet-account-transfer.local-sqlite.spec.ts",
+        "sha256": "5e8f70bb45de0740ec1ab3c6b65dfcb7a6888840c9ee852073729950e8e77787",
+        "affected_case_names": [
+          "rolls back a withdrawal reserve if the required Withdrawal row is suppressed by SQLite",
+          "rolls back both accounts and postings when paired-transfer Activity is not inserted",
+          "replays the same final Loan repayment after the loan becomes PAID without double posting",
+          "allows only one concurrent DepositClaim review decision to commit",
+          "retains historical Binary pair metadata for settlement when new trading is disabled",
+          "rejects a withdrawal configuration change before reserving and preserves accepted fee on replay",
+          "approves a pending withdrawal with one internal amount-plus-fee debit and idempotent readback",
+          "rejects a pending withdrawal and releases its reservation without an approval debit",
+          "settles a Binary stake once and publishes a durable settlement event",
+          "rolls back the stake release when a research control changes after settlement readback",
+          "rolls back Binary settlement when its Outbox idempotency key is occupied"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/public/code-to-code-closure-source.test.mjs",
+        "affected_case_names": [
+          "A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED",
+        "sha256": "2be1f911ff0e9f07f25a9dc36588da51649108f4d85df399f4e0ada3a254508b"
+      },
+      {
+        "path": "tests/public/deposit-provider-readiness-contract.test.mjs",
+        "sha256": "d4852cde8eb76ee888c0def9251457819f03d0826b9b9a0df6186e37ca7198ea",
+        "affected_case_names": [
+          "configured Deposit destinations are loaded without an automated-provider availability gate",
+          "manual Deposit retains QR, copy, amount, receipt and claim submission controls for configured test data"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/public/withdrawal-provider-readiness-contract.test.mjs",
+        "sha256": "cbf857d409d1d38ae95f39b0a1b357515cd1901180bfe63ac6859167fb365da9",
+        "affected_case_names": [
+          "withdrawal submission reserves the accepted amount and configured fee for one Admin decision",
+          "Admin approval and rejection are the only active withdrawal actions"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      }
+    ],
+    "limitations": [
+      "No test command was run for this source candidate.",
+      "Historical results/counts above remain unchanged and are revision-bound.",
+      "Case names and hashes describe source declarations only."
+    ],
+    "declaration_file_count": 16,
+    "inventory_self_hash_excluded": true
   }
 }

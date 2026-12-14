@@ -65,11 +65,11 @@ describe("WorkflowCommandsService command payload integrity", () => {
         {} as any,
       );
       const input = {
-        workflow: "withdrawal",
+        workflow: "loan",
         instanceId: "workflow-1",
-        action: "fail",
-        entityId: "withdrawal-1",
-        idempotencyKey: "withdrawal-1:fail",
+        action: "check-due",
+        entityId: "loan-1",
+        idempotencyKey: "loan-1:check-due",
         payload: { reason: "provider rejected" },
       };
       const timestamp = Date.now();
@@ -101,8 +101,8 @@ describe("WorkflowCommandsService command payload integrity", () => {
         service.assertSignature(
           {
             ...input,
-            entityId: "withdrawal-1:withdrawal-1",
-            idempotencyKey: "fail",
+            entityId: "loan-1:loan-1",
+            idempotencyKey: "check-due",
           },
           signature,
           String(timestamp),

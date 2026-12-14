@@ -72,8 +72,6 @@ import {
   AdminAuditQueryDto,
   AdminIncidentQueryDto,
   AdminIncidentAcknowledgeDto,
-  AdminWithdrawalCompletionDto,
-  AdminWithdrawalFailureDto,
   AdminSendMessageDto,
   AdminPairMaintenanceDto,
   AdminKycDecisionDto,
@@ -1156,89 +1154,6 @@ export class AdminController {
       request.user.userId,
       body.reason,
       body.idempotencyKey,
-    );
-  }
-
-  @Post("withdrawals/:id/review")
-  @RequireAdminPermission("withdrawals.approve")
-  requestAdminWithdrawalReview(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: AdminIncidentAcknowledgeDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.adminService.requestAdminWithdrawalReview(
-      id,
-      request.user.userId,
-      body.reason,
-      body.idempotencyKey,
-    );
-  }
-
-  @Post("withdrawals/:id/review/return")
-  @RequireAdminPermission("withdrawals.approve")
-  returnAdminWithdrawalFromReview(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: AdminIncidentAcknowledgeDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.adminService.returnAdminWithdrawalFromReview(
-      id,
-      request.user.userId,
-      body.reason,
-      body.idempotencyKey,
-    );
-  }
-
-  @Post("withdrawals/:id/complete")
-  @RequireAdminPermission("withdrawals.approve")
-  @ApiCreatedResponse({
-    description: "Records an operator-verified manual payment and settles the original reservation once. Exact replay returns the original audit receipt.",
-    schema: {
-      type: "object",
-      required: ["withdrawal", "replayed", "auditId", "processingMode"],
-      properties: {
-        withdrawal: {
-          type: "object",
-          additionalProperties: true,
-          required: ["id", "state", "txHash", "providerState"],
-          properties: {
-            id: { type: "string" },
-            state: { type: "string", enum: ["SETTLED"] },
-            txHash: { type: "string" },
-            providerState: { type: "string", enum: ["MANUAL_PAYMENT_VERIFIED"] },
-          },
-        },
-        replayed: { type: "boolean" },
-        auditId: { type: "string" },
-        processingMode: { type: "string", enum: ["MANUAL"] },
-      },
-    },
-  })
-  @ApiBadRequestResponse({ description: "Invalid payment evidence, missing attestation, or withdrawal not approved" })
-  @ApiForbiddenResponse({ description: "Authenticated Admin lacks withdrawal approval permission" })
-  @ApiNotFoundResponse({ description: "Withdrawal not found" })
-  @ApiConflictResponse({ description: "Payment terms, original reserve, transaction reference, command key or state conflict" })
-  completeAdminWithdrawal(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: AdminWithdrawalCompletionDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.adminService.completeAdminWithdrawal(id, request.user.userId, body);
-  }
-
-  @Post("withdrawals/:id/fail")
-  @RequireAdminPermission("withdrawals.approve")
-  failAdminWithdrawal(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: AdminWithdrawalFailureDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.adminService.failAdminWithdrawal(
-      id,
-      request.user.userId,
-      body.reason,
-      body.idempotencyKey,
-      body.paymentNotSent,
     );
   }
 

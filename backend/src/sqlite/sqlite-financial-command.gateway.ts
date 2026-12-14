@@ -33,17 +33,6 @@ import {
   SqliteBridgeService,
 } from "./sqlite-bridge.service";
 
-/** Actual payment details independently attested by the authorized operator.
- * This is a manual record, not an automated chain-provider verification. */
-export interface ManualWithdrawalPayment {
-  asset: string;
-  network: string;
-  address: string;
-  amount: string;
-  txHash: string;
-  paymentVerified: boolean;
-}
-
 const MAX_MINING_PLAN_COUNT = 7;
 
 // The same receipt establishes a posted reward for workflow recovery, history and totals.
@@ -238,7 +227,7 @@ export interface SqliteWithdrawalCreateCommand {
   reservedAmount: string;
   requestKey: string;
   reserveKey: string;
-  providerState: string;
+  providerState?: string | null;
 }
 
 export type SqliteMarketPairRow = {
@@ -8581,7 +8570,7 @@ export class SqliteFinancialCommandGateway {
           command.reservedAmount,
           command.requestKey,
           command.reserveKey,
-          command.providerState,
+          command.providerState ?? null,
         ],
       },
     ]);
@@ -8598,7 +8587,7 @@ export class SqliteFinancialCommandGateway {
   async reserveWithdrawal(
     command: SqliteWithdrawalCreateCommand & { configuration: { minWithdrawal: string; maxWithdrawal: string; withdrawalFee: string } },
   ): Promise<Record<string, unknown>> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    if (!this.isEnabled()) throw new Error("SQLite runtime is disabled");
     const replay = (existing: Record<string, unknown>) => {
       if (String(existing.userId) !== command.userId
         || String(existing.asset).toUpperCase() !== command.asset.trim().toUpperCase()
@@ -8722,7 +8711,7 @@ export class SqliteFinancialCommandGateway {
           command.reservedAmount,
           command.requestKey,
           command.reserveKey,
-          command.providerState,
+          command.providerState ?? null,
           reserveKey,
           postingId,
         ],
@@ -8758,10 +8747,10 @@ export class SqliteFinancialCommandGateway {
     requestId: string,
     reason: string,
     actorId: string,
-    terminalState: "REJECTED" | "FAILED",
+    terminalState: "REJECTED",
     requestedIdempotencyKey?: string,
   ): Promise<Record<string, unknown>> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    if (!this.isEnabled()) throw new Error("SQLite runtime is disabled");
     const withdrawal: any = await this.getWithdrawalById(requestId);
     if (!withdrawal) throw new NotFoundException("Withdrawal not found");
     if (String(withdrawal.state) === terminalState) {
@@ -8800,8 +8789,8 @@ export class SqliteFinancialCommandGateway {
         throw new ConflictException("Original withdrawal release audit receipt does not match");
       return { ...withdrawal, auditId: audit.id, replayed: true };
     }
-    const expectedState = terminalState === "FAILED" ? "APPROVED" : "PENDING_REVIEW";
-    if (String(withdrawal.state) !== expectedState)
+    const expectedStates = ["PENDING_REVIEW", "ADDITIONAL_REVIEW"];
+    if (!expectedStates.includes(String(withdrawal.state)))
       throw new BadRequestException(
         "Withdrawal cannot be released from its current state",
       );
@@ -8821,9 +8810,9 @@ export class SqliteFinancialCommandGateway {
     const auditId = randomUUID();
     const result = await this.batchWithRequiredProjections([
       {
-        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RELEASE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "Gate2Withdrawal" w JOIN "LedgerIdempotency" r ON r."idempotencyKey"=w."reserveKey" AND r."operation"='RESERVE' JOIN "LedgerPosting" p ON p."id"=r."debitPostingId" AND p."accountId"=r."accountId" WHERE w."id"=? AND w."state"=? AND p."id"=? AND p."accountId"=? AND p."referenceId"=w."requestKey" AND p."referenceType"='GATE2_WITHDRAWAL_RESERVE' AND p."kind"='RESERVE')
-          AND NOT EXISTS (SELECT 1 FROM "LedgerPosting" WHERE "referenceId"=? AND "referenceType" IN ('GATE2_WITHDRAWAL_RELEASE','GATE2_WITHDRAWAL_SETTLEMENT')) RETURNING "id"`,
-        params: [idemId, key, account.id, key, requestId, expectedState, original.id, account.id, requestId],
+        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RELEASE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "Gate2Withdrawal" w JOIN "LedgerIdempotency" r ON r."idempotencyKey"=w."reserveKey" AND r."operation"='RESERVE' JOIN "LedgerPosting" p ON p."id"=r."debitPostingId" AND p."accountId"=r."accountId" WHERE w."id"=? AND w."state" IN ('PENDING_REVIEW','ADDITIONAL_REVIEW') AND p."id"=? AND p."accountId"=? AND p."referenceId"=w."requestKey" AND p."referenceType"='GATE2_WITHDRAWAL_RESERVE' AND p."kind"='RESERVE')
+          AND NOT EXISTS (SELECT 1 FROM "LedgerPosting" WHERE "referenceId"=? AND "referenceType" IN ('GATE2_WITHDRAWAL_RELEASE','GATE2_WITHDRAWAL_SETTLEMENT','GATE2_WITHDRAWAL_APPROVAL')) RETURNING "id"`,
+        params: [idemId, key, account.id, key, requestId, original.id, account.id, requestId],
       },
       {
         sql: `UPDATE "LedgerAccount" SET "available"=? ,"locked"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)`,
@@ -8851,7 +8840,7 @@ export class SqliteFinancialCommandGateway {
           key,
           requestId,
           requestId,
-          JSON.stringify({ reason, actorId, state: terminalState, ...(terminalState === "FAILED" ? { paymentNotSent: true } : {}) }),
+          JSON.stringify({ reason, actorId, state: terminalState }),
           key,
         ],
       },
@@ -8902,7 +8891,7 @@ export class SqliteFinancialCommandGateway {
           actorId,
           `WITHDRAWAL_${terminalState}`,
           requestId,
-          JSON.stringify({ reason, idempotencyKey: key, ...(terminalState === "FAILED" ? { paymentNotSent: true } : {}) }),
+          JSON.stringify({ reason, idempotencyKey: key }),
         ],
       },
       this.eventOutboxStatement({
@@ -8926,13 +8915,13 @@ export class SqliteFinancialCommandGateway {
         return this.releaseWithdrawal(requestId, reason, actorId, terminalState, requestedIdempotencyKey);
       throw new ConflictException("Withdrawal release state or original reservation changed; reconcile before retrying");
     }
-    this.requireChanges(result, 1, "D1 withdrawal release account transition");
-    this.requireChanges(result, 3, "D1 withdrawal release posting");
-    this.requireChanges(result, 6, "D1 withdrawal state transition");
+    this.requireChanges(result, 1, "SQLite withdrawal release account transition");
+    this.requireChanges(result, 3, "SQLite withdrawal release posting");
+    this.requireChanges(result, 6, "SQLite withdrawal state transition");
     const row = await this.getWithdrawalById(requestId);
     if (!row)
       throw new BadRequestException(
-        "D1 withdrawal release was not materialized",
+        "SQLite withdrawal release was not materialized",
       );
     return { ...row, auditId, replayed: false };
   }
@@ -8967,321 +8956,127 @@ export class SqliteFinancialCommandGateway {
     return { id: row.id, accountId: row.accountId };
   }
 
-  async completeWithdrawalAtomic(
-    requestId: string,
-    payment: ManualWithdrawalPayment,
-    adminId: string,
-    reason: string,
-    idempotencyKey: string,
-  ): Promise<Record<string, unknown>> {
-    return this.settleWithdrawalAtomic(requestId, payment.txHash, adminId, reason, {
-      ...payment, idempotencyKey,
-    });
-  }
-
-  async settleWithdrawalAtomic(
-    requestId: string,
-    providerReceipt: string,
-    adminId?: string,
-    reason?: string,
-    manualPayment?: ManualWithdrawalPayment & { idempotencyKey: string },
-  ): Promise<Record<string, unknown>> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    const withdrawal: any = await this.getWithdrawalById(requestId);
-    if (!withdrawal) throw new NotFoundException("Withdrawal not found");
-    let payment: (ManualWithdrawalPayment & { idempotencyKey: string }) | undefined;
-    if (manualPayment) {
-      if (!adminId?.trim() || !reason?.trim() || reason.trim().length > 500 ||
-          !/^[A-Za-z0-9._:-]{8,160}$/.test(manualPayment.idempotencyKey) ||
-          manualPayment.paymentVerified !== true)
-        throw new BadRequestException("Authorized operator, reason, original command key and payment verification are required");
-      const txHash = manualPayment.txHash.trim();
-      if (!/^[A-Za-z0-9]{16,256}$/.test(txHash) ||
-          !/^\d+(?:\.\d+)?$/.test(manualPayment.amount) || manualPayment.amount.length > 80)
-        throw new BadRequestException("Payment transaction reference or amount is invalid");
-      const paidAmount = this.decimal(manualPayment.amount);
-      const asset = this.normalizeAsset(manualPayment.asset);
-      const network = manualPayment.network.trim().toUpperCase();
-      if (asset !== this.normalizeAsset(String(withdrawal.asset)) ||
-          network !== String(withdrawal.network).trim().toUpperCase() ||
-          manualPayment.address !== String(withdrawal.address) ||
-          paidAmount.lte(0) || !paidAmount.eq(this.decimal(String(withdrawal.amount))))
-        throw new ConflictException("Verified payment does not match the accepted withdrawal terms");
-      providerReceipt = txHash;
-      reason = reason.trim();
-      payment = {
-        asset, network, address: manualPayment.address, amount: paidAmount.toString(),
-        txHash, paymentVerified: true, idempotencyKey: manualPayment.idempotencyKey,
-      };
-    } else if (process.env.NODE_ENV !== "test" ||
-        !providerReceipt.startsWith("deterministic:") ||
-        ["MANUAL_PENDING", "MANUAL_PAYMENT_VERIFIED"].includes(String(withdrawal.providerState))) {
-      throw new BadRequestException("Deterministic settlement is restricted to isolated non-live test records");
-    }
-    const key = `gate2:withdrawal:settle:${requestId}`;
-    const provenance = payment ? "MANUAL_PAYMENT_VERIFIED" : "DETERMINISTIC_TEST_NON_LIVE";
-    const metadata = JSON.stringify({
-      providerReceipt, adminId: adminId ?? null, reason: reason ?? null,
-      ...(payment ? { manualPayment: payment, manualCompletionKey: payment.idempotencyKey } : {}),
-    });
-    const replay = async (row: Record<string, unknown>) => {
-      if (!payment) {
-        if (row.providerState !== provenance || row.txHash !== providerReceipt)
-          throw new ConflictException("Original simulated settlement receipt does not match");
-        return row;
-      }
-      if (String(row.state) !== "SETTLED" || row.providerState !== provenance ||
-          row.txHash !== providerReceipt)
-        throw new ConflictException("Withdrawal was already resolved using different payment evidence");
-      const receipt = await this.bridge.select<{ auditId: string }>(
-        `SELECT audit."id" AS "auditId" FROM "LedgerIdempotency" i
-          JOIN "LedgerPosting" p ON p."id"=i."debitPostingId" AND p."accountId"=i."accountId"
-          JOIN "AdminAuditLog" audit ON audit."target"=p."referenceId" AND audit."action"='WITHDRAWAL_SETTLED'
-          JOIN "Activity" a ON a."ledgerPostingId"=p."id" AND a."status"='COMPLETED' AND a."type"='WITHDRAWAL'
-          WHERE i."idempotencyKey"=? AND i."operation"='SETTLEMENT'
-            AND p."kind"='SETTLEMENT' AND p."referenceType"='GATE2_WITHDRAWAL_SETTLEMENT'
-            AND p."referenceId"=? AND p."idempotencyKey"=i."idempotencyKey"
-            AND p."metadata"=? AND audit."adminId"=? AND audit."details"=?
-            AND a."userId"=? AND a."idempotencyKey"=?`,
-        [key, requestId, metadata, adminId!, metadata, String(row.userId), String(row.reserveKey)],
-      );
-      if (receipt.results.length !== 1)
-        throw new ConflictException("Original manual completion receipt is missing or the command was changed");
-      return { ...row, auditId: receipt.results[0].auditId, replayed: true };
-    };
-    if (String(withdrawal.state) === "SETTLED") return replay(withdrawal);
-    if (String(withdrawal.state) !== "APPROVED")
-      throw new BadRequestException("Withdrawal is not approved");
-    // Real withdrawals must consume their own immutable reserve, not another
-    // request's aggregate locked balance or a newly created account.
-    const original = payment ? await this.originalWithdrawalReservation(withdrawal) : null;
-    const account = original ? { id: original.accountId } : await this.getAccountForUser(
-      String(withdrawal.userId), String(withdrawal.asset),
-    );
-    const current = await this.findAccount(account.id);
-    const amount = this.decimal(String(withdrawal.reservedAmount));
-    const locked = this.nonNegativeDecimal(current.locked);
-    if (locked.lt(amount)) {
-      throw new BadRequestException("Insufficient locked funds for withdrawal settlement");
-    }
-    const idemId = randomUUID();
-    const postingId = randomUUID();
-    const auditId = adminId ? randomUUID() : null;
-    const claim: SqliteBridgeBatchStatement = payment && original ? {
-      sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt")
-        SELECT ?,?,'SETTLEMENT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
-        WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?)
-          AND EXISTS (
-            SELECT 1 FROM "Gate2Withdrawal" w
-            JOIN "LedgerIdempotency" r ON r."idempotencyKey"=w."reserveKey" AND r."operation"='RESERVE'
-            JOIN "LedgerPosting" p ON p."id"=r."debitPostingId" AND p."accountId"=r."accountId"
-            JOIN "LedgerAccount" a ON a."id"=p."accountId" AND a."userId"=w."userId" AND a."scope"='MAIN'
-            WHERE w."id"=? AND w."state"='APPROVED' AND w."requestKey"=? AND w."reserveKey"=?
-              AND w."asset"=? AND w."network"=? AND w."address"=? AND w."amount"=? AND w."fee"=? AND w."reservedAmount"=?
-              AND p."id"=? AND p."kind"='RESERVE' AND p."referenceType"='GATE2_WITHDRAWAL_RESERVE'
-              AND p."referenceId"=w."requestKey" AND p."idempotencyKey"=w."reserveKey"
-              AND a."id"=? AND a."asset"=p."asset" AND a."status"='ACTIVE' AND a."available"=? AND a."locked"=?
-          )
-          AND NOT EXISTS (SELECT 1 FROM "LedgerPosting" WHERE "referenceId"=?
-            AND "referenceType" IN ('GATE2_WITHDRAWAL_SETTLEMENT','GATE2_WITHDRAWAL_RELEASE'))
-          AND NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "action"='WITHDRAWAL_SETTLED' AND "target"<>?
-            AND CASE WHEN json_valid("details") THEN json_extract("details",'$.manualCompletionKey') ELSE NULL END=?)
-        RETURNING "id"`,
-      params: [idemId, key, account.id, key, requestId, String(withdrawal.requestKey), String(withdrawal.reserveKey),
-        String(withdrawal.asset), String(withdrawal.network), String(withdrawal.address), String(withdrawal.amount),
-        String(withdrawal.fee), String(withdrawal.reservedAmount), original.id, account.id,
-        current.available, current.locked, requestId, requestId, payment.idempotencyKey],
-    } : {
-      sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'SETTLEMENT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "Gate2Withdrawal" WHERE "id"=? AND "state"='APPROVED')`,
-      params: [idemId, key, account.id, key, requestId],
-    };
-    const statements: SqliteBridgeBatchStatement[] = [
-      claim,
-      {
-        sql: `UPDATE "LedgerAccount" SET "locked"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)`,
-        params: [
-          locked.minus(amount).toString(),
-          account.id,
-          this.normalizeAsset(String(withdrawal.asset)),
-          current.available,
-          current.locked,
-          key,
-        ],
-      },
-      this.rollbackIfNoChanges(key, "WITHDRAWAL_SETTLEMENT"),
-      {
-        sql: `INSERT INTO "LedgerPosting" ("id","accountId","asset","kind","amount","availableDelta","lockedDelta","referenceType","referenceId","idempotencyKey","correlationId","economicGroup","createdAt","metadata") SELECT ?,?,?, 'SETTLEMENT',?,?,?, 'GATE2_WITHDRAWAL_SETTLEMENT',?,?,?,?,CURRENT_TIMESTAMP,? WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)`,
-        params: [
-          postingId,
-          account.id,
-          this.normalizeAsset(String(withdrawal.asset)),
-          amount.toString(),
-          "0",
-          amount.negated().toString(),
-          requestId,
-          key,
-          requestId,
-          requestId,
-          metadata,
-          key,
-        ],
-      },
-      {
-        sql: `UPDATE "LedgerIdempotency" SET "debitPostingId"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL AND EXISTS (SELECT 1 FROM "LedgerPosting" WHERE "id"=?)`,
-        params: [postingId, key, postingId],
-      },
-      this.auditStatement(
-        account.id,
-        postingId,
-        "WITHDRAWAL_SETTLEMENT_POSTED",
-        key,
-        requestId,
-        "GATE2_WITHDRAWAL_SETTLEMENT",
-        requestId,
-      ),
-      {
-        sql: `UPDATE "Gate2Withdrawal" SET "state"='SETTLED',"txHash"=? ,"providerState"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "state"='APPROVED' AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId"=?)`,
-        params: [providerReceipt, provenance, requestId, key, postingId],
-      },
-      this.rollbackIfNoChanges(key, "WITHDRAWAL_SETTLEMENT_STATE"),
-      {
-        sql: `UPDATE "Activity" SET "status"='COMPLETED',"referenceType"='GATE2_WITHDRAWAL_SETTLEMENT',"referenceId"=?,"ledgerCorrelationId"=?,"ledgerPostingId"=?,"asset"=?,"amount"=?,"details"=? WHERE "userId"=? AND "type"='WITHDRAWAL' AND "idempotencyKey"=? AND EXISTS (SELECT 1 FROM "Gate2Withdrawal" WHERE "id"=? AND "state"='SETTLED')`,
-        params: [
-          requestId,
-          requestId,
-          postingId,
-          this.normalizeAsset(String(withdrawal.asset)),
-          amount.toString(),
-          JSON.stringify({
-            withdrawalId: requestId,
-            reserveIdempotencyKey: String(withdrawal.reserveKey),
-            settlementPostingId: postingId,
-            providerReceipt,
-            settlementProvenance: provenance,
-            ...(payment ? {
-              txHash: providerReceipt,
-              withdrawalAmount: String(withdrawal.amount),
-              withdrawalFee: String(withdrawal.fee),
-              reservedAmount: String(withdrawal.reservedAmount),
-              network: String(withdrawal.network),
-            } : {}),
-          }),
-          String(withdrawal.userId),
-          String(withdrawal.reserveKey),
-          requestId,
-        ],
-      },
-      ...(adminId
-        ? [
-            {
-              sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,'WITHDRAWAL_SETTLED',?,?,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "Gate2Withdrawal" WHERE "id"=? AND "state"='SETTLED')`,
-              params: [
-                auditId!,
-                adminId,
-                requestId,
-                payment ? metadata : JSON.stringify({ providerReceipt, reason }),
-                requestId,
-              ],
-            } as SqliteBridgeBatchStatement,
-          ]
-        : []),
-      this.eventOutboxStatement({
-        idempotencyKey: `event:withdrawal:settle:${requestId}`,
-        aggregateType: "WITHDRAWAL",
-        aggregateId: requestId,
-        eventType: "WITHDRAWAL_SETTLED",
-        correlationId: requestId,
-        payload: {
-          userId: String(withdrawal.userId),
-          asset: String(withdrawal.asset),
-          amount: String(withdrawal.amount),
-          providerReceipt,
-          settlementProvenance: provenance,
-        },
-      }),
-    ];
-    const result = await this.batchWithRequiredProjections(
-      statements, key, [3, 4, 5, 8, ...(adminId ? [9] : []), statements.length - 1],
-      { guardFirstRow: Boolean(payment) },
-    );
-    if (payment && (result.results[0]?.results?.length ?? 0) !== 1) {
-      const latest = await this.getWithdrawalById(requestId);
-      if (latest?.state === "SETTLED") return replay(latest);
-      throw new ConflictException("Withdrawal state, reservation or command key changed; reconcile before retrying");
-    }
-    this.requireChanges(
-      result,
-      1,
-      "D1 withdrawal settlement account transition",
-    );
-    this.requireChanges(result, 3, "D1 withdrawal settlement posting");
-    this.requireChanges(result, 6, "D1 withdrawal settlement state");
-    const row = await this.getWithdrawalById(requestId);
-    if (!row) {
-      if (payment) throw new ServiceUnavailableException("Withdrawal completion readback requires reconciliation using the original command");
-      throw new BadRequestException("D1 withdrawal settlement was not materialized");
-    }
-    if (payment) {
-      if (row.state !== "SETTLED" || row.providerState !== provenance || row.txHash !== providerReceipt)
-        throw new ServiceUnavailableException("Withdrawal completion readback requires reconciliation using the original command");
-      return { ...row, auditId: auditId!, replayed: false };
-    }
-    return row;
-  }
-
   async approveWithdrawal(
     requestId: string,
     reason: string,
     adminId: string,
     idempotencyKey: string,
   ): Promise<Record<string, unknown>> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    if (!idempotencyKey?.trim())
-      throw new BadRequestException("Idempotency key is required");
-    const prior = await this.bridge.select<{
-      id: string;
-      adminId: string;
-      details: string;
-    }>(
-      `SELECT "id","adminId","details" FROM "AdminAuditLog" WHERE "action"='WITHDRAWAL_APPROVED' AND "target"=? AND json_extract("details",'$.idempotencyKey')=? LIMIT 2`,
+    if (!this.isEnabled()) throw new Error("SQLite runtime is disabled");
+    if (!idempotencyKey?.trim()) throw new BadRequestException("Idempotency key is required");
+    const prior = await this.bridge.select<{ id: string; adminId: string; details: string }>(
+      `SELECT "id","adminId","details" FROM "AdminAuditLog"
+       WHERE "action"='WITHDRAWAL_APPROVED' AND "target"=?
+         AND json_extract("details",'$.idempotencyKey')=? LIMIT 2`,
       [requestId, idempotencyKey],
     );
     if (prior.results.length > 1) throw new ConflictException("Ambiguous original withdrawal approval audit receipts");
     if (prior.results[0]) {
       let details: Record<string, unknown>;
-      try {
-        details = JSON.parse(
-          String(prior.results[0].details ?? "{}"),
-        ) as Record<string, unknown>;
-      } catch {
-        throw new BadRequestException(
-          "Withdrawal approval idempotency record is invalid",
-        );
-      }
+      try { details = JSON.parse(String(prior.results[0].details ?? "{}")) as Record<string, unknown>; }
+      catch { throw new BadRequestException("Withdrawal approval idempotency record is invalid"); }
       if (prior.results[0].adminId !== adminId || details.reason !== reason)
-        throw new BadRequestException(
-          "Withdrawal approval idempotency key was already used",
-        );
+        throw new BadRequestException("Withdrawal approval idempotency key was already used");
       const withdrawal = await this.getWithdrawalById(requestId);
       if (!withdrawal) throw new NotFoundException("Withdrawal not found");
+      // Historical approval receipts are read-only here. A replay never creates a posting.
       return { ...withdrawal, auditId: prior.results[0].id, replayed: true };
     }
     const withdrawal = await this.getWithdrawalById(requestId);
     if (!withdrawal) throw new NotFoundException("Withdrawal not found");
+    if (!["PENDING_REVIEW", "ADDITIONAL_REVIEW"].includes(String(withdrawal.state)))
+      throw new ConflictException("Only a pending withdrawal can be newly approved");
+    const original = await this.originalWithdrawalReservation(withdrawal);
+    const account = { id: original.accountId };
+    const current = await this.findAccount(account.id);
+    const amount = this.decimal(String(withdrawal.reservedAmount));
+    const locked = this.nonNegativeDecimal(current.locked);
+    if (locked.lt(amount)) throw new ConflictException("Withdrawal locked funds are insufficient");
+    const key = `gate2:withdrawal:approve:${requestId}`;
+    const metadata = JSON.stringify({
+      withdrawalId: requestId,
+      reserveIdempotencyKey: String(withdrawal.reserveKey),
+      amount: String(withdrawal.amount),
+      fee: String(withdrawal.fee),
+      reservedAmount: String(withdrawal.reservedAmount),
+      network: String(withdrawal.network),
+    });
+    const idemId = randomUUID();
+    const postingId = randomUUID();
     const auditId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
-        sql: `UPDATE "Gate2Withdrawal" SET "state"='APPROVED',"reviewReason"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "state"='PENDING_REVIEW'`,
-        params: [reason, requestId],
+        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt")
+          SELECT ?,?,'SETTLEMENT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
+          WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?)
+            AND EXISTS (
+              SELECT 1 FROM "Gate2Withdrawal" w
+              JOIN "LedgerIdempotency" r ON r."idempotencyKey"=w."reserveKey" AND r."operation"='RESERVE'
+              JOIN "LedgerPosting" p ON p."id"=r."debitPostingId" AND p."accountId"=r."accountId"
+              JOIN "LedgerAccount" a ON a."id"=p."accountId" AND a."userId"=w."userId" AND a."scope"='MAIN'
+              WHERE w."id"=? AND w."state" IN ('PENDING_REVIEW','ADDITIONAL_REVIEW')
+                AND w."requestKey"=? AND w."reserveKey"=?
+                AND w."asset"=? AND w."network"=? AND w."address"=?
+                AND w."amount"=? AND w."fee"=? AND w."reservedAmount"=?
+                AND p."id"=? AND p."kind"='RESERVE'
+                AND p."referenceType"='GATE2_WITHDRAWAL_RESERVE'
+                AND p."referenceId"=w."requestKey" AND p."idempotencyKey"=w."reserveKey"
+                AND a."id"=? AND a."asset"=p."asset" AND a."status"='ACTIVE'
+                AND a."available"=? AND a."locked"=?
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM "LedgerPosting" WHERE "referenceId"=?
+                AND "referenceType" IN ('GATE2_WITHDRAWAL_APPROVAL','GATE2_WITHDRAWAL_SETTLEMENT','GATE2_WITHDRAWAL_RELEASE')
+            )
+          RETURNING "id"`,
+        params: [idemId, key, account.id, key, requestId, String(withdrawal.requestKey), String(withdrawal.reserveKey),
+          String(withdrawal.asset), String(withdrawal.network), String(withdrawal.address),
+          String(withdrawal.amount), String(withdrawal.fee), String(withdrawal.reservedAmount),
+          original.id, account.id, current.available, current.locked, requestId],
       },
       {
-        sql: `INSERT OR IGNORE INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?, 'WITHDRAWAL_APPROVED',?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
-        params: [
-          auditId,
-          adminId,
-          requestId,
-          JSON.stringify({ reason, idempotencyKey }),
-        ],
+        sql: `UPDATE "LedgerAccount" SET "locked"=?,"updatedAt"=CURRENT_TIMESTAMP
+          WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?
+            AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)`,
+        params: [locked.minus(amount).toString(), account.id, this.normalizeAsset(String(withdrawal.asset)),
+          current.available, current.locked, key],
+      },
+      this.rollbackIfNoChanges(key, "WITHDRAWAL_APPROVAL_BALANCE"),
+      {
+        sql: `INSERT INTO "LedgerPosting" ("id","accountId","asset","kind","amount","availableDelta","lockedDelta","referenceType","referenceId","idempotencyKey","correlationId","economicGroup","createdAt","metadata")
+          SELECT ?,?,?, 'SETTLEMENT',?,?,?, 'GATE2_WITHDRAWAL_APPROVAL',?,?,?,?,CURRENT_TIMESTAMP,?
+          WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL)`,
+        params: [postingId, account.id, this.normalizeAsset(String(withdrawal.asset)), amount.toString(), "0",
+          amount.negated().toString(), requestId, key, requestId, requestId, metadata, key],
+      },
+      {
+        sql: `UPDATE "LedgerIdempotency" SET "debitPostingId"=?,"updatedAt"=CURRENT_TIMESTAMP
+          WHERE "idempotencyKey"=? AND "debitPostingId" IS NULL AND EXISTS (SELECT 1 FROM "LedgerPosting" WHERE "id"=?)`,
+        params: [postingId, key, postingId],
+      },
+      this.auditStatement(account.id, postingId, "WITHDRAWAL_APPROVAL_POSTED", key, requestId,
+        "GATE2_WITHDRAWAL_APPROVAL", requestId),
+      {
+        sql: `UPDATE "Gate2Withdrawal" SET "state"='APPROVED',"reviewReason"=?,"txHash"=NULL,"providerState"=NULL,"updatedAt"=CURRENT_TIMESTAMP
+          WHERE "id"=? AND "state" IN ('PENDING_REVIEW','ADDITIONAL_REVIEW')
+            AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId"=?)`,
+        params: [reason, requestId, key, postingId],
+      },
+      this.rollbackIfNoChanges(key, "WITHDRAWAL_APPROVAL_STATE"),
+      {
+        sql: `UPDATE "Activity" SET "status"='APPROVED',"referenceType"='GATE2_WITHDRAWAL_APPROVAL',
+          "referenceId"=?,"ledgerCorrelationId"=?,"ledgerPostingId"=?,"asset"=?,"amount"=?,"details"=?
+          WHERE "userId"=? AND "type"='WITHDRAWAL' AND "idempotencyKey"=?
+            AND EXISTS (SELECT 1 FROM "Gate2Withdrawal" WHERE "id"=? AND "state"='APPROVED')`,
+        params: [requestId, requestId, postingId, this.normalizeAsset(String(withdrawal.asset)),
+          amount.toString(), metadata, String(withdrawal.userId), String(withdrawal.reserveKey), requestId],
+      },
+      {
+        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
+          SELECT ?,?,'WITHDRAWAL_APPROVED',?,?,CURRENT_TIMESTAMP
+          WHERE EXISTS (SELECT 1 FROM "Gate2Withdrawal" WHERE "id"=? AND "state"='APPROVED'
+            AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId"=?))`,
+        params: [auditId, adminId, requestId, JSON.stringify({ reason, idempotencyKey }), requestId, key, postingId],
       },
       this.eventOutboxStatement({
         idempotencyKey: `event:withdrawal:approve:${requestId}:${idempotencyKey}`,
@@ -9289,164 +9084,27 @@ export class SqliteFinancialCommandGateway {
         aggregateId: requestId,
         eventType: "WITHDRAWAL_APPROVED",
         correlationId: idempotencyKey,
-        payload: {
-          userId: String(withdrawal.userId),
-          asset: String(withdrawal.asset),
-          adminId,
-          reason,
-        },
+        payload: { userId: String(withdrawal.userId), asset: String(withdrawal.asset),
+          amount: String(withdrawal.amount), fee: String(withdrawal.fee), adminId, reason },
         guard: { sql: "changes()=1", params: [] },
       }),
-      this.rollbackIfNoChanges(idempotencyKey, "WITHDRAWAL_APPROVAL_OUTBOX"),
-    ]);
-    this.requireChanges(result, 0, "D1 withdrawal approval");
-    this.requireChanges(result, 1, "D1 withdrawal approval audit");
-    this.requireChanges(result, 2, "D1 withdrawal approval outbox");
+    ], key, [3, 4, 5, 6, 8, 9, 10], { guardFirstRow: true });
+    if ((result.results[0]?.results?.length ?? 0) !== 1) {
+      const latest = await this.getWithdrawalById(requestId);
+      if (latest?.state === "APPROVED")
+        throw new ConflictException("Withdrawal already has an approval; no new accounting was applied");
+      throw new ConflictException("Withdrawal state or original reservation changed; reconcile before retrying");
+    }
+    this.requireChanges(result, 1, "SQLite withdrawal approval balance");
+    this.requireChanges(result, 3, "SQLite withdrawal approval posting");
+    this.requireChanges(result, 6, "SQLite withdrawal approval state");
+    this.requireChanges(result, 8, "SQLite withdrawal approval activity");
+    this.requireChanges(result, 9, "SQLite withdrawal approval audit");
+    this.requireChanges(result, 10, "SQLite withdrawal approval notification");
     const row = await this.getWithdrawalById(requestId);
-    if (!row) throw new NotFoundException("Withdrawal not found");
+    if (!row || row.state !== "APPROVED")
+      throw new ServiceUnavailableException("Withdrawal approval readback requires reconciliation using the original command");
     return { ...row, auditId, replayed: false };
-  }
-
-  async requestWithdrawalReview(
-    requestId: string,
-    reason: string,
-    adminId: string,
-    idempotencyKey: string,
-  ): Promise<{ withdrawal: Record<string, unknown>; replayed: boolean; auditId: string }> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    if (!idempotencyKey?.trim())
-      throw new BadRequestException("Idempotency key is required");
-    const existing = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "id","adminId","details" FROM "AdminAuditLog" WHERE "action"='WITHDRAWAL_REVIEW_REQUESTED' AND "target"=? AND json_extract("details",'$.idempotencyKey')=? LIMIT 2`,
-      [requestId, idempotencyKey],
-    );
-    if (existing.results.length > 1)
-      throw new ConflictException("Ambiguous original withdrawal review audit receipts");
-    const audit = existing.results[0];
-    if (audit) {
-      let details: Record<string, unknown>;
-      try {
-        details = JSON.parse(String(audit.details ?? "{}")) as Record<
-          string,
-          unknown
-        >;
-      } catch {
-        throw new BadRequestException(
-          "Withdrawal review idempotency record is invalid",
-        );
-      }
-      if (audit.adminId !== adminId || details.reason !== reason)
-        throw new BadRequestException(
-          "Withdrawal review idempotency key was already used",
-        );
-      const withdrawal = await this.getWithdrawalById(requestId);
-      if (!withdrawal) throw new NotFoundException("Withdrawal not found");
-      if (typeof audit.id !== "string") throw new ConflictException("Original withdrawal review receipt ID is unavailable");
-      return { withdrawal, replayed: true, auditId: audit.id };
-    }
-    const auditId = randomUUID();
-    const result = await this.bridge.batch([
-      {
-        sql: `UPDATE "Gate2Withdrawal" SET "state"='ADDITIONAL_REVIEW',"reviewReason"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "state"='PENDING_REVIEW'`,
-        params: [reason, requestId],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,'WITHDRAWAL_REVIEW_REQUESTED',?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
-        params: [
-          auditId,
-          adminId,
-          requestId,
-          JSON.stringify({ reason, idempotencyKey }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: `event:withdrawal:review:${requestId}:${idempotencyKey}`,
-        aggregateType: "WITHDRAWAL",
-        aggregateId: requestId,
-        eventType: "WITHDRAWAL_REVIEW_REQUESTED",
-        correlationId: idempotencyKey,
-        payload: { adminId, reason },
-        guard: { sql: "changes()=1", params: [] },
-      }),
-      this.rollbackIfNoChanges(idempotencyKey, "WITHDRAWAL_REVIEW_OUTBOX"),
-    ]);
-    this.requireChanges(result, 0, "D1 withdrawal review request");
-    this.requireChanges(result, 1, "D1 withdrawal review audit");
-    this.requireChanges(result, 2, "D1 withdrawal review outbox");
-    const withdrawal = await this.getWithdrawalById(requestId);
-    if (!withdrawal) throw new NotFoundException("Withdrawal not found");
-    return { withdrawal, replayed: false, auditId };
-  }
-
-  async returnWithdrawalFromReview(
-    requestId: string,
-    reason: string,
-    adminId: string,
-    idempotencyKey: string,
-  ): Promise<{ withdrawal: Record<string, unknown>; replayed: boolean; auditId: string }> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    if (!idempotencyKey?.trim())
-      throw new BadRequestException("Idempotency key is required");
-    const existing = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "id","adminId","details" FROM "AdminAuditLog" WHERE "action"='WITHDRAWAL_REVIEW_RETURNED' AND "target"=? AND json_extract("details",'$.idempotencyKey')=? LIMIT 2`,
-      [requestId, idempotencyKey],
-    );
-    if (existing.results.length > 1)
-      throw new ConflictException("Ambiguous original withdrawal review audit receipts");
-    const audit = existing.results[0];
-    if (audit) {
-      let details: Record<string, unknown>;
-      try {
-        details = JSON.parse(String(audit.details ?? "{}")) as Record<
-          string,
-          unknown
-        >;
-      } catch {
-        throw new BadRequestException(
-          "Withdrawal review return idempotency record is invalid",
-        );
-      }
-      if (audit.adminId !== adminId || details.reason !== reason)
-        throw new BadRequestException(
-          "Withdrawal review return idempotency key was already used",
-        );
-      const withdrawal = await this.getWithdrawalById(requestId);
-      if (!withdrawal) throw new NotFoundException("Withdrawal not found");
-      if (typeof audit.id !== "string") throw new ConflictException("Original withdrawal review receipt ID is unavailable");
-      return { withdrawal, replayed: true, auditId: audit.id };
-    }
-    const auditId = randomUUID();
-    const result = await this.bridge.batch([
-      {
-        sql: `UPDATE "Gate2Withdrawal" SET "state"='PENDING_REVIEW',"reviewReason"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "state"='ADDITIONAL_REVIEW'`,
-        params: [reason, requestId],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,'WITHDRAWAL_REVIEW_RETURNED',?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
-        params: [
-          auditId,
-          adminId,
-          requestId,
-          JSON.stringify({ reason, idempotencyKey }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: `event:withdrawal:review-return:${requestId}:${idempotencyKey}`,
-        aggregateType: "WITHDRAWAL",
-        aggregateId: requestId,
-        eventType: "WITHDRAWAL_REVIEW_RETURNED",
-        correlationId: idempotencyKey,
-        payload: { adminId, reason },
-        guard: { sql: "changes()=1", params: [] },
-      }),
-      this.rollbackIfNoChanges(idempotencyKey, "WITHDRAWAL_REVIEW_RETURN_OUTBOX"),
-    ]);
-    this.requireChanges(result, 0, "D1 withdrawal review return");
-    this.requireChanges(result, 1, "D1 withdrawal review return audit");
-    this.requireChanges(result, 2, "D1 withdrawal review return outbox");
-    const withdrawal = await this.getWithdrawalById(requestId);
-    if (!withdrawal) throw new NotFoundException("Withdrawal not found");
-    return { withdrawal, replayed: false, auditId };
   }
 
   async settleBinaryPosition(

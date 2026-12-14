@@ -1,4 +1,3 @@
-import type { WithdrawalPaymentEvidence } from "./provider";
 import type { AdminControllerGetBinaryGlobalConfigurationResponse, AdminControllerGetBinaryConfigurationResponse } from "../../../../shared/contracts/generated";
 import type {
   AdminDataProvider,
@@ -1801,12 +1800,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         const state = stringValue(row.state).toLowerCase();
         const outcomes = {
           pending_review: { status: "pending", approvalState: "pending_review" },
-          additional_review: { status: "pending", approvalState: "additional_review" },
-          approved: { status: "approved", approvalState: "approved", processingState: "queued" },
-          settled: { status: "confirmed", approvalState: "approved", processingState: "completed" },
+          additional_review: { status: "pending", approvalState: "pending_review" },
+          approved: { status: "approved", approvalState: "approved" },
+          settled: { status: "confirmed", approvalState: "approved" },
           rejected: { status: "rejected", approvalState: "rejected" },
-          failed: { status: "approved", approvalState: "approved", processingState: "failed" },
-        } as const satisfies Record<string, Pick<Withdrawal, "status" | "approvalState" | "processingState">>;
+          failed: { status: "approved", approvalState: "approved", legacyState: "failed" },
+        } as const satisfies Record<string, Pick<Withdrawal, "status" | "approvalState" | "legacyState">>;
         if (!Object.prototype.hasOwnProperty.call(outcomes, state)) {
           throw new NexiAdminApiError(502, "Unrecognized withdrawal state from the API");
         }
@@ -1824,17 +1823,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           approver: typeof row.reviewedBy === "string" ? row.reviewedBy : undefined,
           txHash: typeof row.txHash === "string" ? row.txHash : undefined,
           reviewNote: typeof row.reviewReason === "string" ? row.reviewReason : undefined,
-          ...(state === "settled" ? { settlementProvenance:
+          ...(state === "settled" ? { legacyState: "settled", settlementProvenance:
             row.providerState === "MANUAL_PAYMENT_VERIFIED" ? "MANUAL_PAYMENT_VERIFIED"
               : row.providerState === "DETERMINISTIC_TEST_NON_LIVE" ? "DETERMINISTIC_TEST_NON_LIVE" : "UNKNOWN" } : {}),
         } as Withdrawal;
       }),
-    );
-  }
-  completeWithdrawal(id: string, payment: WithdrawalPaymentEvidence, ctx: ConsequentialContext): Promise<MutationResult> {
-    if (payment.paymentVerified !== true) throw new NexiAdminApiError(400, "Verified external payment attestation is required");
-    return this.requestMutation(
-      `/admin/withdrawals/${encodeURIComponent(id)}/complete`, ctx, { ...payment, paymentVerified: true }, [id],
     );
   }
   decideWithdrawal(
@@ -2537,36 +2530,6 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       { ...ctx, reason },
       {},
       [id, reason],
-    );
-  }
-  requestWithdrawalReview(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    return this.requestMutation(`/admin/withdrawals/${encodeURIComponent(id)}/review`, ctx, {}, [
-      id,
-    ]);
-  }
-  returnWithdrawalFromReview(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    return this.requestMutation(
-      `/admin/withdrawals/${encodeURIComponent(id)}/review/return`, ctx, {}, [id],
-    );
-  }
-  setWithdrawalProcessing(
-    id: string,
-    processing: "processing" | "completed" | "failed",
-    ctx: ConsequentialContext,
-    paymentNotSent?: boolean,
-  ): Promise<MutationResult> {
-    if (processing === "failed") {
-      if (paymentNotSent !== true) throw new NexiAdminApiError(400, "Confirm that no external payment was sent");
-      return this.requestMutation(`/admin/withdrawals/${encodeURIComponent(id)}/fail`, ctx, { paymentNotSent: true }, [
-        id,
-        processing,
-      ]);
-    }
-    throw new NexiAdminApiError(
-      409,
-      processing === "processing"
-        ? "Withdrawal processing state is not represented by the canonical Gate2 state machine"
-        : "Use the manual completion command with independently verified payment evidence",
     );
   }
   listReconciliation() {

@@ -27,7 +27,6 @@ type SecurityState = { passwordSet: boolean; mfa: { enabled: boolean } };
 type WithdrawalCapability = {
   asset: string; network: string; networkName: string;
   minWithdrawal: string; maxWithdrawal: string; withdrawalFee: string;
-  processingMode?: 'MANUAL';
 };
 
 function addUnsignedDecimals(a: string, b: string): string | null {
@@ -264,9 +263,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           <p>Minimum: <span className="font-mono text-white">{selectedCapability.minWithdrawal} {selectedCurrency}</span></p>
           <p className="mt-1">Maximum: <span className="font-mono text-white">{selectedCapability.maxWithdrawal} {selectedCurrency}</span></p>
           <p className="mt-1">Network fee: <span className="font-mono text-white">{selectedCapability.withdrawalFee} {selectedCurrency}</span></p>
-          <p className="mt-2 text-[#A99DB8]">The withdrawal fee is added to the amount reserved from your account. {selectedCapability.processingMode === 'MANUAL'
-            ? 'Withdrawals are reviewed and processed manually. Approval is not payment; completion is recorded after verified delivery.'
-            : 'Submission reserves funds for review; no payment is sent by this action.'}</p>
+          <p className="mt-2 text-[#A99DB8]">The withdrawal request reserves this amount plus the configured fee for Admin review. Approval completes the internal balance deduction; NEXI does not send an external blockchain payment.</p>
         </div>}
         <label className="block text-xs text-[#C3BBD0]">Destination address
           <input className="nexi-input mt-1 w-full font-mono" value={address} onChange={(event) => { setReviewOpen(false); setAddress(event.target.value); }} required />

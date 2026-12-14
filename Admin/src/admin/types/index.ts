@@ -621,10 +621,7 @@ export interface Deposit {
 }
 
 export type WithdrawalRiskState = "clean" | "review" | "flagged" | "blocked";
-export type WithdrawalApprovalState =
-  "pending_review" | "additional_review" | "approved" | "rejected";
-export type WithdrawalProcessingState =
-  "queued" | "processing" | "broadcast" | "completed" | "failed" | "cancelled";
+export type WithdrawalApprovalState = "pending_review" | "approved" | "rejected";
 export type WithdrawalStatus =
   "pending" | "approved" | "broadcast" | "confirmed" | "rejected" | "cancelled";
 
@@ -645,7 +642,8 @@ export interface Withdrawal {
   settlementProvenance?: "MANUAL_PAYMENT_VERIFIED" | "DETERMINISTIC_TEST_NON_LIVE" | "UNKNOWN";
   riskState?: WithdrawalRiskState;
   approvalState?: WithdrawalApprovalState;
-  processingState?: WithdrawalProcessingState;
+  /** Read-only outcome from the retired post-approval processing flow. */
+  legacyState?: "settled" | "failed";
   reviewNote?: string;
 }
 

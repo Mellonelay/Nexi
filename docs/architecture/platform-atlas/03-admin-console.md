@@ -31,7 +31,7 @@ The source defines ADMIN and SUPER_ADMIN roles; SUPER_ADMIN alone has deposit_wa
 
 Admin query data, filters and forms are operator UI state. A command becomes durable only after server acceptance and the backend’s transaction. High-impact results must be read back from the server projection.
 
-The existing Withdrawals workspace reads canonical requests. Approved target is Pending with Admin notification, Approve and Reject only; current additional payment-recording controls are a source deviation, not product authority. Deposit evidence review and Accept & credit remain unchanged. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
+The existing Withdrawals workspace reads canonical requests. It presents Pending with Admin notification, Approve and Reject. Approval records the internal balance deduction and does not represent external payment. Deposit evidence review and Accept & credit remain unchanged. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
 
 ## Evidence anchors
 

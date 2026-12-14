@@ -39,15 +39,6 @@ function expectBindingsToMatch(sqlStatements: SqliteBridgeBatchStatement[]) {
   }
 }
 
-test("binds withdrawal settlement ledger fields in SQL placeholder order", async () => {
-  const test = setup([1, 3, 6]);
-  await test.gateway.settleWithdrawalAtomic("withdrawal-1", "deterministic:receipt-1");
-  const posting = test.statements().find(statement => statement.sql.includes("GATE2_WITHDRAWAL_SETTLEMENT"));
-  expect(posting).toBeDefined();
-  expectBindingsToMatch(test.statements());
-  expect(posting?.params).toContain("-3");
-});
-
 test("projects Margin interest to canonical Activity and EventOutbox atomically", async () => {
   const test = setup([0, 4]);
   await test.gateway.accrueMarginInterest("position-1", "user-1", "0.25", "0.1", 3600, "interest-key");

@@ -39,24 +39,24 @@ export class LocalWorkflowStore {
  async resumeFailed(row:WorkflowRow,now:number):Promise<boolean>{
   validTime(now);validTime(row.revision);
   const context={...row.context,retryCount:0,restartCount:Number(row.context.restartCount??0)+1,...(row.phase==='loan-decision'?{waitDeadline:now+365*86_400_000}:{})};
-  const result=await this.bridge.batch([{sql:"UPDATE LocalWorkflowInstance SET status = 'RUNNING',nextAt = ?,context = ?,revision = revision + 1,leaseToken = NULL,leaseUntil = NULL,updatedAt = ? WHERE id = ? AND status = 'FAILED' AND revision = ? RETURNING id",params:[now,body(context),now,row.id,row.revision]}]);
+  const result=await this.bridge.batch([{sql:"UPDATE LocalWorkflowInstance SET status = 'RUNNING',nextAt = ?,context = ?,revision = revision + 1,leaseToken = NULL,leaseUntil = NULL,updatedAt = ? WHERE id = ? AND workflow <> 'withdrawal' AND status = 'FAILED' AND revision = ? RETURNING id",params:[now,body(context),now,row.id,row.revision]}]);
   return result.results[0].results?.length===1;
  }
  async due(now:number):Promise<WorkflowRow[]> {
-  validTime(now);return (await this.bridge.select<RawRow>(`SELECT * FROM LocalWorkflowInstance WHERE status IN (${active}) AND nextAt <= ? AND (leaseUntil IS NULL OR leaseUntil <= ?) ORDER BY nextAt,id LIMIT 10`,[now,now])).results.map(r=>decode(r)!);
+  validTime(now);return (await this.bridge.select<RawRow>(`SELECT * FROM LocalWorkflowInstance WHERE workflow <> 'withdrawal' AND status IN (${active}) AND nextAt <= ? AND (leaseUntil IS NULL OR leaseUntil <= ?) ORDER BY nextAt,id LIMIT 10`,[now,now])).results.map(r=>decode(r)!);
  }
  async claim(id:string,token:string,now:number):Promise<WorkflowRow|null>{
   validTime(now);if(!token||token.length>128)throw Error('Fresh workflow lease required');
-  const result=await this.bridge.batch([{sql:`UPDATE LocalWorkflowInstance SET leaseToken = ?,leaseUntil = ?,updatedAt = ? WHERE id = ? AND status IN (${active}) AND nextAt <= ? AND (leaseUntil IS NULL OR leaseUntil <= ?) RETURNING *`,params:[token,now+60000,now,id,now,now]}]);
+  const result=await this.bridge.batch([{sql:`UPDATE LocalWorkflowInstance SET leaseToken = ?,leaseUntil = ?,updatedAt = ? WHERE id = ? AND workflow <> 'withdrawal' AND status IN (${active}) AND nextAt <= ? AND (leaseUntil IS NULL OR leaseUntil <= ?) RETURNING *`,params:[token,now+60000,now,id,now,now]}]);
   return decode(result.results[0].results?.[0] as RawRow|undefined);
  }
  async signal(id:string,type:string,key:string,payload:unknown,now:number):Promise<{replayed:boolean}>{
   validTime(now);if(!/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,99}$/.test(type)||!key||key.length>512)throw Error('Invalid workflow event');
   const encoded=body(payload);
   const result=await this.bridge.batch([
-   {sql:`INSERT INTO LocalWorkflowEvent (instanceId,eventType,eventKey,payload,receivedAt) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM LocalWorkflowInstance WHERE id = ? AND status IN (${active})) ON CONFLICT(instanceId,eventKey) DO NOTHING`,params:[id,type,key,encoded,now,id]},
-   {sql:`SELECT payload,eventType FROM LocalWorkflowEvent WHERE instanceId = ? AND eventKey = ? AND EXISTS (SELECT 1 FROM LocalWorkflowInstance WHERE id = ? AND status IN (${active}))`,params:[id,key,id]},
-   {sql:"UPDATE LocalWorkflowInstance SET nextAt = MIN(nextAt,?),updatedAt = ? WHERE id = ? AND status = 'WAITING' AND awaitedEvent = ?",params:[now,now,id,type]},
+   {sql:`INSERT INTO LocalWorkflowEvent (instanceId,eventType,eventKey,payload,receivedAt) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM LocalWorkflowInstance WHERE id = ? AND workflow <> 'withdrawal' AND status IN (${active})) ON CONFLICT(instanceId,eventKey) DO NOTHING`,params:[id,type,key,encoded,now,id]},
+   {sql:`SELECT payload,eventType FROM LocalWorkflowEvent WHERE instanceId = ? AND eventKey = ? AND EXISTS (SELECT 1 FROM LocalWorkflowInstance WHERE id = ? AND workflow <> 'withdrawal' AND status IN (${active}))`,params:[id,key,id]},
+   {sql:"UPDATE LocalWorkflowInstance SET nextAt = MIN(nextAt,?),updatedAt = ? WHERE id = ? AND workflow <> 'withdrawal' AND status = 'WAITING' AND awaitedEvent = ?",params:[now,now,id,type]},
   ]);
   const row=result.results[1].results?.[0] as {payload:string;eventType:string}|undefined;
   if(!row)throw Error('Workflow is not accepting events');

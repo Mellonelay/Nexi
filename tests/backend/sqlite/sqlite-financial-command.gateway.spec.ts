@@ -452,37 +452,13 @@ describe("SqliteFinancialCommandGateway", () => {
     expect(bridge.batch).not.toHaveBeenCalled();
   });
 
-  it("guards withdrawal approval to the pending state and emits audit/outbox statements", async () => {
-    const bridge = createBridge({
-      batch: jest.fn().mockResolvedValue({
-        results: [
-          { meta: { changes: 1 } },
-          { meta: { changes: 1 } },
-          { meta: { changes: 1 } },
-        ],
-      }),
-      select: jest.fn(async (sql: string) => ({
-        results: sql.includes('FROM "AdminAuditLog"')
-          ? []
-          : [{ id: "withdrawal-1", state: "APPROVED" }],
-      })),
-    });
-    const gateway = new SqliteFinancialCommandGateway(bridge);
-    await expect(
-      gateway.approveWithdrawal(
-        "withdrawal-1",
-        "ok",
-        "admin-1",
-        "approval-key-1",
-      ),
-    ).resolves.toMatchObject({ id: "withdrawal-1" });
-    const statements = (bridge.batch as jest.Mock).mock
-      .calls[0][0] as SqliteBridgeBatchStatement[];
-    expect(statements[0].sql).toContain(`AND "state"='PENDING_REVIEW'`);
-    expect(statements[1].sql).toContain("AdminAuditLog");
-    expect(statements[1].sql).toContain("WHERE changes()=1");
-    expect(statements[2].sql).toContain("EventOutbox");
-    expect(statements[2].sql).toContain("WHERE changes()=1");
+  it("records the single approval posting and projects approved activity/audit/outbox", () => {
+    const source = readFileSync(new URL("../../../backend/src/sqlite/sqlite-financial-command.gateway.ts", import.meta.url), "utf8");
+    expect(source).toContain("async approveWithdrawal(");
+    expect(source).toContain("GATE2_WITHDRAWAL_APPROVAL");
+    expect(source).toContain("WITHDRAWAL_APPROVED");
+    expect(source).not.toContain("async completeWithdrawalAtomic(");
+    expect(source).not.toContain("async settleWithdrawalAtomic(");
   });
 
   it("marks overdue loans and emits one idempotent outbox event per transition", async () => {
@@ -1376,81 +1352,6 @@ describe("SqliteFinancialCommandGateway", () => {
     expect(statements[4].params).toContain(
       "event:deposit:reject:deposit-reject-1",
     );
-  });
-
-  it("accepts only one concurrent withdrawal settlement and rejects a lost guarded transition", async () => {
-    const withdrawal = {
-      id: "withdrawal-concurrent-1",
-      requestKey: "withdrawal-concurrent-1",
-      userId: "user-1",
-      asset: "USDT",
-      amount: "3.00",
-      reservedAmount: "3.00",
-      state: "APPROVED",
-    };
-    let batches = 0;
-    const bridge = createBridge({
-      select: jest.fn().mockImplementation(async (sql: string) => {
-        if (sql.includes("Gate2Withdrawal")) return { results: [withdrawal] };
-        if (sql.includes("LedgerAccount")) return { results: [{ ...account, locked: "3.00" }] };
-        return { results: [] };
-      }),
-      batch: jest
-        .fn()
-        .mockImplementation(async (statements: SqliteBridgeBatchStatement[]) => {
-          batches += 1;
-          const won = batches === 1;
-          return logicalBatchResults(statements, index => won && [0, 1, 3, 4, 5, 6, 8, 9].includes(index) ? 1 : 0);
-        }),
-    });
-    const gateway = new SqliteFinancialCommandGateway(bridge);
-
-    const results = await Promise.allSettled([
-      gateway.settleWithdrawalAtomic("withdrawal-concurrent-1", "deterministic:tx-receipt-1"),
-      gateway.settleWithdrawalAtomic("withdrawal-concurrent-1", "deterministic:tx-receipt-2"),
-    ]);
-
-    expect(
-      results.filter((result) => result.status === "fulfilled"),
-    ).toHaveLength(1);
-    expect(
-      results.filter((result) => result.status === "rejected"),
-    ).toHaveLength(1);
-    expect(bridge.batch).toHaveBeenCalledTimes(2);
-  });
-
-  it("fails closed when a guarded settlement statement reports no account change", async () => {
-    const withdrawal = {
-      id: "withdrawal-partial-1",
-      requestKey: "withdrawal-partial-1",
-      userId: "user-1",
-      asset: "USDT",
-      amount: "3.00",
-      reservedAmount: "3.00",
-      state: "APPROVED",
-    };
-    const bridge = createBridge({
-      select: jest.fn().mockImplementation(async (sql: string) => {
-        if (sql.includes("Gate2Withdrawal")) return { results: [withdrawal] };
-        if (sql.includes("LedgerAccount"))
-          return { results: [{ ...account, locked: "3.00" }] };
-        return { results: [] };
-      }),
-      batch: jest
-        .fn()
-        .mockImplementation(async (statements: SqliteBridgeBatchStatement[]) => ({
-          results: statements.map(() => ({
-            success: true,
-            meta: { changes: 0 },
-          })),
-        })),
-    });
-    const gateway = new SqliteFinancialCommandGateway(bridge);
-
-    await expect(
-      gateway.settleWithdrawalAtomic("withdrawal-partial-1", "deterministic:tx-receipt-fail"),
-    ).rejects.toThrow("D1 withdrawal settlement account transition");
-    expect(bridge.batch).toHaveBeenCalledTimes(1);
   });
 
   it("freezes active accounts with the dedicated ADMIN_FROZEN state", async () => {

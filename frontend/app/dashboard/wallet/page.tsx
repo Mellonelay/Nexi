@@ -51,7 +51,7 @@ type WalletAsset = { name: string; displayName: string; iconUrl: string | null; 
 type ActivityPosting = { id: string; asset: string; kind: string; amount: string; availableDelta: string; lockedDelta: string; scope: string; referenceType: string; referenceId: string; idempotencyKey: string; correlationId: string; createdAt: unknown };
 type ActivityTransferScopes = { sourceScope?: string; destinationScope?: string; sourceAccountId?: string; destinationAccountId?: string };
 type WithdrawalSettlement = { provenance: 'MANUAL_PAYMENT_VERIFIED' | 'DETERMINISTIC_TEST_NON_LIVE' | 'UNKNOWN'; txHash?: string ; paidAmount?: string; fee?: string; reservedAmount?: string; network?: string };
-type Activity = { withdrawalSettlement?: WithdrawalSettlement; id: string; ledgerId?: string; type: unknown; status: unknown; referenceType?: string; referenceId?: string; ledgerCorrelationId?: string; asset: unknown; amount: unknown; createdAt: unknown; relatedLedgerPostings?: ActivityPosting[]; transferScopes?: ActivityTransferScopes; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string; accountScope?: 'MAIN' | 'SPOT' } };
+type Activity = { withdrawalApprovedInternally?: boolean; withdrawalSettlement?: WithdrawalSettlement; id: string; ledgerId?: string; type: unknown; status: unknown; referenceType?: string; referenceId?: string; ledgerCorrelationId?: string; asset: unknown; amount: unknown; createdAt: unknown; relatedLedgerPostings?: ActivityPosting[]; transferScopes?: ActivityTransferScopes; simulatedOutcome?: boolean; simulationMode?: string; conversion?: { toAsset: string; outputAmount: string; accountScope?: 'MAIN' | 'SPOT' } };
 type WalletActivityPage = { activities: Activity[]; hasMore: boolean; nextCursor: string | null };
 
 const tabs: Tab[] = ['Overview', 'Funding', 'Spot', 'Margin', 'Binary', 'Finance'];
@@ -297,6 +297,8 @@ function readActivities(payload: unknown): Activity[] {
     const transferScopes: ActivityTransferScopes = { sourceScope: scopeValue(details.sourceScope), destinationScope: scopeValue(details.destinationScope), sourceAccountId: isActivityIdentifier(details.sourceAccountId) ? details.sourceAccountId : undefined, destinationAccountId: isActivityIdentifier(details.destinationAccountId) ? details.destinationAccountId : undefined };
     const relatedLedgerPostings = Array.isArray(item.relatedLedgerPostings) ? item.relatedLedgerPostings.flatMap((rawPosting) => { const posting = record(rawPosting); if (!isActivityIdentifier(posting.id)) return []; return [{ id: posting.id, asset: String(posting.asset ?? ''), kind: String(posting.kind ?? ''), amount: String(posting.amount ?? ''), availableDelta: String(posting.availableDelta ?? ''), lockedDelta: String(posting.lockedDelta ?? ''), scope: String(posting.scope ?? ''), referenceType: String(posting.referenceType ?? ''), referenceId: String(posting.referenceId ?? ''), idempotencyKey: String(posting.idempotencyKey ?? ''), correlationId: String(posting.correlationId ?? ''), createdAt: posting.createdAt }]; }) : [];
     let withdrawalSettlement: WithdrawalSettlement | undefined;
+    const withdrawalApprovedInternally = item.type === 'WITHDRAWAL'
+      && item.referenceType === 'GATE2_WITHDRAWAL_APPROVAL';
     if (item.type === 'WITHDRAWAL' && item.referenceType === 'GATE2_WITHDRAWAL_SETTLEMENT') {
       if (details.settlementProvenance === 'MANUAL_PAYMENT_VERIFIED' && typeof details.txHash === 'string' && details.txHash) {
         withdrawalSettlement = {
@@ -323,6 +325,7 @@ function readActivities(payload: unknown): Activity[] {
       id, ...(ledgerId ? { ledgerId } : {}), type: item.type, status: item.status, referenceType: isActivityIdentifier(item.referenceType) ? item.referenceType : undefined, referenceId: isActivityIdentifier(item.referenceId) ? item.referenceId : undefined, ledgerCorrelationId: isActivityIdentifier(item.ledgerCorrelationId) ? item.ledgerCorrelationId : undefined, asset: item.asset, amount: item.amount, createdAt: item.createdAt,
       ...(simulatedOutcome ? { simulatedOutcome: true, ...(simulationMode ? { simulationMode } : {}) } : {}),
       ...(withdrawalSettlement ? { withdrawalSettlement } : {}),
+      ...(withdrawalApprovedInternally ? { withdrawalApprovedInternally: true } : {}),
       ...(conversion ? { conversion } : {}),
       ...(transferScopes.sourceScope || transferScopes.destinationScope ? { transferScopes } : {}),
       ...(relatedLedgerPostings.length ? { relatedLedgerPostings } : {}),
@@ -378,9 +381,10 @@ function activityTypeIcon(value: unknown) {
   return WalletCards;
 }
 
-function activityStatus(value: unknown): string | null {
+function activityStatus(value: unknown, type?: unknown): string | null {
   const status = String(value ?? '').trim().toUpperCase();
-  const known = new Set(['PENDING', 'PENDING_REVIEW', 'ACCEPTED', 'COMPLETED', 'CONFIRMED', 'FAILED', 'REJECTED', 'CANCELLED', 'CANCELED', 'PROCESSING', 'IN_PROGRESS', 'SUBMITTED', 'QUEUED', 'SETTLED']);
+  if (String(type ?? '').toUpperCase() === 'WITHDRAWAL' && status === 'PENDING_REVIEW') return 'PENDING';
+  const known = new Set(['PENDING', 'PENDING_REVIEW', 'ACCEPTED', 'APPROVED', 'COMPLETED', 'CONFIRMED', 'FAILED', 'REJECTED', 'CANCELLED', 'CANCELED', 'PROCESSING', 'IN_PROGRESS', 'SUBMITTED', 'QUEUED', 'SETTLED']);
   return known.has(status) ? status : status ? 'STATUS_UPDATE' : null;
 }
 
@@ -425,9 +429,9 @@ function activityTransferDirection(item: Activity, scope: string | null): string
 }
 
 function withdrawalSettlementLabel(settlement: WithdrawalSettlement): string {
-  if (settlement.provenance === 'MANUAL_PAYMENT_VERIFIED') return 'Operator-verified manual payment';
+  if (settlement.provenance === 'MANUAL_PAYMENT_VERIFIED') return 'Legacy payment metadata; not blockchain verification';
   if (settlement.provenance === 'DETERMINISTIC_TEST_NON_LIVE') return 'Non-live settlement — no external payment';
-  return 'Settlement recorded — payment provenance unavailable';
+  return 'Legacy settlement record — external payment provenance unavailable';
 }
 
 function WalletActivityReceipt({ item, concealed }: { item: Activity; concealed: boolean }) {
@@ -439,8 +443,9 @@ function WalletActivityReceipt({ item, concealed }: { item: Activity; concealed:
         <div><dt className="inline font-semibold">Activity ID: </dt><dd className="inline break-all font-mono">{item.id}</dd></div>
         {item.referenceId && <div><dt className="inline font-semibold">Record: </dt><dd className="inline break-all">{item.referenceType ?? 'Activity'} · {item.referenceId}</dd></div>}
         <div><dt className="inline font-semibold">Status: </dt><dd className="inline">{text(item.status)}</dd></div>
-        {item.withdrawalSettlement && <div><dt className="inline font-semibold">Payment: </dt><dd className="inline">{withdrawalSettlementLabel(item.withdrawalSettlement)}</dd></div>}
-        {item.withdrawalSettlement?.txHash && <div><dt className="inline font-semibold">Transaction reference: </dt><dd className="inline break-all font-mono">{item.withdrawalSettlement.txHash}</dd></div>}
+        {item.withdrawalApprovedInternally && <div><dt className="inline font-semibold">Approval: </dt><dd className="inline">Approved internally; amount and fee deducted from Funding. No external blockchain payment was sent.</dd></div>}
+        {item.withdrawalSettlement && <div><dt className="inline font-semibold">Legacy payment record: </dt><dd className="inline">{withdrawalSettlementLabel(item.withdrawalSettlement)}</dd></div>}
+        {item.withdrawalSettlement?.txHash && <div><dt className="inline font-semibold">Legacy transaction reference: </dt><dd className="inline break-all font-mono">{item.withdrawalSettlement.txHash}</dd></div>}
         {item.withdrawalSettlement?.network && <div><dt className="inline font-semibold">Network: </dt><dd className="inline">{item.withdrawalSettlement.network}</dd></div>}
         {item.withdrawalSettlement?.paidAmount !== undefined && <div><dt className="inline font-semibold">Recipient amount: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.paidAmount} {text(item.asset)}</dd></div>}
         {item.withdrawalSettlement?.fee !== undefined && <div><dt className="inline font-semibold">Fee: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.fee} {text(item.asset)}</dd></div>}
@@ -519,7 +524,7 @@ function WalletActivityHistory({
           <label className="min-w-0 text-xs text-[#C3BBD0]">Status
             <select aria-label="Filter wallet activity by exact status" className="nexi-input mt-1 min-h-11 w-full px-3 text-base leading-[1.375] lg:text-sm lg:leading-5" value={statusFilter} onChange={(event) => onStatusFilter(event.target.value)}>
               <option value="">All statuses</option>
-              {([['PENDING','Pending'],['PENDING_REVIEW','Awaiting review'],['ACCEPTED','Accepted'],['COMPLETED','Completed'],['CONFIRMED','Confirmed'],['FAILED','Failed'],['REJECTED','Rejected'],['CANCELLED','Cancelled'],['CANCELED','Canceled'],['PROCESSING','Processing'],['IN_PROGRESS','In progress'],['SUBMITTED','Submitted'],['QUEUED','Queued'],['SETTLED','Settled']] as const).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+              {([['PENDING','Pending'],['PENDING_REVIEW','Pending'],['ACCEPTED','Accepted'],['APPROVED','Approved'],['COMPLETED','Completed'],['CONFIRMED','Confirmed'],['FAILED','Failed'],['REJECTED','Rejected'],['CANCELLED','Cancelled'],['CANCELED','Canceled'],['PROCESSING','Processing'],['IN_PROGRESS','In progress'],['SUBMITTED','Submitted'],['QUEUED','Queued'],['SETTLED','Settled']] as const).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
               {statusFilter && activityStatus(statusFilter) === 'STATUS_UPDATE' && <option value={statusFilter}>Current status filter</option>}
             </select>
           </label>
@@ -539,7 +544,7 @@ function WalletActivityHistory({
           <div className="divide-y divide-[#2B2037]">
             {activities.map((item) => {
               const Icon = activityTypeIcon(item.type);
-              const status = activityStatus(item.status);
+              const status = activityStatus(item.status, item.type);
               const timestamp = activityTimestamp(item.createdAt);
               const transferDirection = activityTransferDirection(item, activityScope);
               return (

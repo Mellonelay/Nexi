@@ -13,18 +13,12 @@ test("The two active Admin roles have scoped permissions and the legacy role has
   }
 });
 
-test("withdrawals expose verified manual completion and unpaid failure without unsupported automation", async () => {
+test("withdrawals expose only the final internal approve/reject decision", async () => {
   const source = await readFile(new URL("../../Admin/src/routes/withdrawals.tsx", import.meta.url), "utf8");
-  assert.match(source, /kind: "review"/);
-  assert.match(source, /kind: "failed"/);
-  assert.match(source, /kind: "complete"/);
-  assert.match(source, /paymentVerified/);
-  assert.match(source, /paymentNotSent/);
-  assert.match(source, /provider.completeWithdrawal/);
   assert.match(source, /kind: "approve"/);
   assert.match(source, /kind: "reject"/);
-  assert.doesNotMatch(source, /Mark processing|Mark completed/);
-  assert.doesNotMatch(source, /kind: "processing"|kind: "completed"/);
+  assert.match(source, /deducts the accepted amount and fee from Funding/);
+  assert.doesNotMatch(source, /paymentVerified|paymentNotSent|provider\.completeWithdrawal|kind: "complete"|kind: "processing"/);
 });
 
 test("Announcements use identity-scoped Query reads and invalidate after writes", async () => {

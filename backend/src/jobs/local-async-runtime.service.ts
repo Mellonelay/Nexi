@@ -194,20 +194,12 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
       case 'DEPOSIT_REJECTED':
         title = 'Deposit rejected'; body = 'Your deposit was rejected. Review your deposit activity for details.'; break;
       case 'WITHDRAWAL_APPROVED':
-        title = 'Withdrawal approved'; body = `Your ${field('asset')} withdrawal was approved for processing.`; break;
+        title = 'Withdrawal approved'; body = `${field('amount')} ${field('asset')} plus the ${field('fee')} ${field('asset')} fee was deducted from Funding. No external blockchain payment is sent by NEXI.`; break;
       case 'WITHDRAWAL_RESERVED':
         title = 'Withdrawal requested'; body = `${field('amount')} ${field('asset')} withdrawal requested on ${field('network')}.`; break;
       case 'WITHDRAWAL_SETTLED':
-        if (payload.settlementProvenance === 'MANUAL_PAYMENT_VERIFIED') {
-          title = 'Withdrawal payment recorded';
-          body = `${field('amount')} ${field('asset')} manual payment verified by the operator. See your Wallet receipt.`;
-        } else if (payload.settlementProvenance === 'DETERMINISTIC_TEST_NON_LIVE' || (typeof payload.providerReceipt === 'string' && payload.providerReceipt.startsWith('deterministic:'))) {
-          title = 'Non-live withdrawal settlement recorded';
-          body = `${field('amount')} ${field('asset')} settled within NEXI. No blockchain transfer was sent.`;
-        } else {
-          title = 'Withdrawal settlement recorded';
-          body = 'A settlement was recorded; external payment provenance is unavailable. See your Wallet receipt.';
-        }
+        title = 'Legacy withdrawal record';
+        body = 'A historical withdrawal record is available in Wallet Activity. NEXI does not verify or send external wallet payments.';
         break;
       case 'BINARY_POSITION_OPENED':
         title = 'Options position opened'; body = `${field('side')} on ${field('pair')}: ${field('stake')} USDT stake reserved.`; break;

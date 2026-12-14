@@ -11,8 +11,8 @@ const timestamp = (value:unknown):number => {
 export class LocalWorkflowCoordinator {
  constructor(private readonly store:LocalWorkflowStore,private readonly invoke:(input:WorkflowCommand)=>Promise<Record<string,unknown>>,private readonly clock=Date.now) {}
  async start(workflow:string,id:string,entityId:string):Promise<{replayed:boolean}>{
-  if(!['loan','withdrawal','mining'].includes(workflow))throw new LocalWorkflowFatalError('Unsupported local workflow');
-  const now=this.clock();const loan=workflow==='loan';return this.store.create({id,workflow,entityId,status:loan?'WAITING':'RUNNING',phase:loan?'loan-decision':workflow==='withdrawal'?'withdrawal-prepare':'mining-plan',awaitedEvent:loan?'decision':null,nextAt:loan?now+WAIT_MS:now,context:loan?{waitDeadline:now+WAIT_MS}:workflow==='mining'?{cycle:0}:{}},now);
+  if(!['loan','mining'].includes(workflow))throw new LocalWorkflowFatalError('Unsupported local workflow');
+  const now=this.clock();const loan=workflow==='loan';return this.store.create({id,workflow,entityId,status:loan?'WAITING':'RUNNING',phase:loan?'loan-decision':'mining-plan',awaitedEvent:loan?'decision':null,nextAt:loan?now+WAIT_MS:now,context:loan?{waitDeadline:now+WAIT_MS}:{cycle:0}},now);
  }
  async signal(id:string,type:string,key:string,payload:unknown):Promise<{replayed:boolean}>{return this.store.signal(id,type,key,payload,this.clock());}
  private async save(row:WorkflowRow,patch:Partial<WorkflowState>,step?:{name:string;commandKey:string;result:unknown},eventKey?:string):Promise<void>{
@@ -26,7 +26,7 @@ export class LocalWorkflowCoordinator {
  }
  async tick(id:string):Promise<boolean>{
   const row=await this.store.claim(id,randomUUID(),this.clock());if(!row)return false;
-  try{if(row.workflow==='loan')await this.loan(row);else if(row.workflow==='withdrawal')await this.withdrawal(row);else await this.mining(row);return true;}
+  try{if(row.workflow==='loan')await this.loan(row);else if(row.workflow==='mining')await this.mining(row);else throw new LocalWorkflowFatalError('Unsupported local workflow');return true;}
   catch(error){
    const retries = Number(row.context.retryCount ?? 0) + 1;
    const terminal = error instanceof LocalWorkflowFatalError || retries > 5;
@@ -52,25 +52,6 @@ export class LocalWorkflowCoordinator {
   }
   throw new LocalWorkflowFatalError('Unknown loan workflow phase');
  }
- private async withdrawal(row:WorkflowRow):Promise<void>{
-  if(row.phase==='withdrawal-prepare'){
-   const {result,receipt}=await this.command(row,'withdrawal-prepare','prepare',':prepare');const done=result.done===true;
-   await this.save(row,{status:done?'COMPLETED':'WAITING',phase:done?'complete':'withdrawal-provider',awaitedEvent:done?null:'provider-result',nextAt:done?this.clock():this.clock()+WAIT_MS,context:{waitDeadline:this.clock()+WAIT_MS}},receipt);return;
-  }
-  if(row.phase==='withdrawal-provider'){
-   const event=await this.store.event(row.id,'provider-result');const deadline=timestamp(row.context.waitDeadline);
-   if(!event||event.receivedAt>deadline){if(this.clock()>=deadline)throw new LocalWorkflowFatalError('Provider wait expired');await this.save(row,{status:'WAITING',nextAt:deadline});return;}
-   const status=String(event.payload?.status??'').toUpperCase();if(!['SETTLED','FAILED'].includes(status))throw new LocalWorkflowFatalError('Invalid provider status');
-   await this.save(row,{status:'RUNNING',phase:status==='SETTLED'?'withdrawal-settle':'withdrawal-fail',nextAt:this.clock(),awaitedEvent:null,context:{provider:event.payload}},undefined,event.eventKey);return;
-  }
-  if(['withdrawal-settle','withdrawal-fail'].includes(row.phase)){
-   const action=row.phase.slice('withdrawal-'.length);
-   const {receipt}=await this.command(row,row.phase,action,':'+action,row.context.provider as Record<string,unknown>);
-   await this.save(row,{status:'COMPLETED',phase:'complete',nextAt:this.clock()},receipt);return;
-  }
-  throw new LocalWorkflowFatalError('Unknown withdrawal workflow phase');
- }
-
  private async mining(row:WorkflowRow):Promise<void>{
   const cycle=Number(row.context.cycle??0);if(!Number.isSafeInteger(cycle)||cycle<0||cycle>=1000)throw new LocalWorkflowFatalError('Mining cycle limit');
   if(row.phase==='mining-plan'){

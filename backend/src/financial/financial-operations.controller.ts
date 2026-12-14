@@ -19,7 +19,6 @@ import {
   WalletAccountTransferDto,
   Gate2WithdrawalDto,
   Gate2WithdrawalReviewDto,
-  Gate2WithdrawalSettleDto,
 } from "./financial-operations.dto";
 
 const conversionQuoteResponseSchema = {
@@ -46,12 +45,12 @@ export class FinancialOperationsController {
 
   @ApiBearerAuth()
   @ApiOkResponse({
-    description: "Configured manual withdrawal asset/networks with exact limits and fees. providerLive describes automated integration only. Read-only.",
+    description: "Configured withdrawal assets and networks with their current limits and fees. Read-only.",
     schema: {
       type: "array",
       items: {
         type: "object",
-        required: ["asset", "network", "networkName", "minWithdrawal", "maxWithdrawal", "withdrawalFee", "processingMode", "providerLive"],
+        required: ["asset", "network", "networkName", "minWithdrawal", "maxWithdrawal", "withdrawalFee"],
         properties: {
           asset: { type: "string" },
           network: { type: "string" },
@@ -59,8 +58,6 @@ export class FinancialOperationsController {
           minWithdrawal: { type: "string" },
           maxWithdrawal: { type: "string" },
           withdrawalFee: { type: "string" },
-          processingMode: { type: "string", enum: ["MANUAL"] },
-          providerLive: { type: "boolean", enum: [false], deprecated: true },
         },
       },
     },
@@ -75,14 +72,14 @@ export class FinancialOperationsController {
   @ApiBearerAuth()
   @Post("withdrawals")
   @ApiCreatedResponse({
-    description: "Manual withdrawal request and replay status. Submission reserves funds for review, not payment. The legacy provider flag describes automated integration only.",
+    description: "Submits a withdrawal request and reserves the requested amount plus the configured fee while it is pending Admin review. Approval records the final internal deduction; it does not send an external blockchain payment.",
     schema: {
       type: "object",
-      required: ["withdrawal", "replayed", "processingMode", "providerLive"],
+      required: ["withdrawal", "replayed"],
       properties: {
         withdrawal: {
           type: "object",
-          required: ["id", "userId", "asset", "network", "address", "amount", "fee", "reservedAmount", "state", "requestKey", "reserveKey", "reviewReason", "txHash", "providerState", "createdAt", "updatedAt"],
+          required: ["id", "userId", "asset", "network", "address", "amount", "fee", "reservedAmount", "state", "requestKey", "reserveKey", "createdAt", "updatedAt"],
           properties: {
             id: { type: "string" },
             userId: { type: "string" },
@@ -96,15 +93,13 @@ export class FinancialOperationsController {
             requestKey: { type: "string" },
             reserveKey: { type: "string" },
             reviewReason: { type: "string", nullable: true },
-            txHash: { type: "string", nullable: true },
-            providerState: { type: "string", nullable: true },
+            txHash: { type: "string", nullable: true, description: "Legacy readback only." },
+            providerState: { type: "string", nullable: true, description: "Legacy readback only." },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
           },
         },
         replayed: { type: "boolean" },
-        processingMode: { type: "string", enum: ["MANUAL"] },
-        providerLive: { type: "boolean", enum: [false], deprecated: true },
       },
     },
   })
@@ -484,23 +479,6 @@ export class FinancialOperationsController {
       body.withdrawalId,
       body.reason,
       request.user.userId,
-    );
-  }
-
-  @ApiBearerAuth()
-  @Post("admin/withdrawals/settle")
-  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
-  @RequireAuthSurface("ADMIN")
-  @Roles(Role.ADMIN)
-  settle(
-    @Body() body: Gate2WithdrawalSettleDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.financial.settleWithdrawal(
-      body.withdrawalId,
-      body.providerReceipt,
-      request.user.userId,
-      body.reason,
     );
   }
 }

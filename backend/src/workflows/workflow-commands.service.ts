@@ -73,63 +73,15 @@ export class WorkflowCommandsService {
     if (!this.d1.isEnabled())
       throw new UnauthorizedException("D1 workflow authority is unavailable");
     if (
-      !/^(withdrawal|mining|loan)$/.test(input.workflow) ||
+      !/^(mining|loan)$/.test(input.workflow) ||
       !/^[A-Za-z0-9._:-]{1,160}$/.test(input.entityId) ||
       !input.idempotencyKey?.trim()
     ) {
       throw new BadRequestException("Invalid workflow command");
     }
     const payload = input.payload ?? {};
-    if (input.workflow === "withdrawal") return this.withdrawal(input, payload);
     if (input.workflow === "mining") return this.miningCommand(input, payload);
     return this.loanCommand(input, payload);
-  }
-
-  private async withdrawal(
-    input: WorkflowCommand,
-    payload: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const withdrawal: any = await this.d1.getWithdrawalById(input.entityId);
-    if (!withdrawal) throw new NotFoundException("Withdrawal not found");
-    const state = String(withdrawal.state);
-    if (!["prepare", "settle", "fail"].includes(input.action))
-      throw new BadRequestException("Unsupported withdrawal workflow action");
-    // A finished automation workflow is NOT a settled withdrawal. Real requests
-    // await the authorized manual Admin decision; old provider events cannot
-    // settle or release them.
-    if (process.env.NODE_ENV !== "test" ||
-        ["MANUAL_PENDING", "MANUAL_PAYMENT_VERIFIED"].includes(String(withdrawal.providerState))) {
-      return { done: true, state, withdrawal, processingMode: "MANUAL" };
-    }
-    if (input.action === "prepare")
-      return {
-        done: ["SETTLED", "FAILED", "REJECTED"].includes(state),
-        state,
-        withdrawal,
-      };
-    const actor = `workflow:${input.instanceId}`;
-    if (input.action === "settle") {
-      if (typeof payload.receipt !== "string" || !payload.receipt.startsWith("deterministic:"))
-        throw new BadRequestException("Explicit deterministic test receipt is required");
-      const receipt = payload.receipt;
-      return this.financial.settleWithdrawal(
-        input.entityId,
-        receipt,
-        actor,
-        "Workflow provider settlement",
-      ) as Promise<Record<string, unknown>>;
-    }
-    if (input.action === "fail")
-      return this.financial.failWithdrawal(
-        input.entityId,
-        typeof payload.reason === "string"
-          ? payload.reason
-          : "Workflow provider failure",
-        actor,
-        input.idempotencyKey,
-        true, // Isolated deterministic test workflow: no payment occurred.
-      );
-    throw new BadRequestException("Unsupported withdrawal workflow action");
   }
 
   private async miningCommand(

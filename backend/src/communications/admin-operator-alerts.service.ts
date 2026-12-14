@@ -18,7 +18,7 @@ const RULES: Record<string, Rule> = {
   WITHDRAWAL_REVIEW_REQUESTED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal review requested" },
   WITHDRAWAL_RESERVED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal requested" },
   WITHDRAWAL_APPROVED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal approved" },
-  WITHDRAWAL_SETTLED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal settled" },
+  WITHDRAWAL_SETTLED: { category: "WALLET", permission: "withdrawals.view", title: "Legacy withdrawal record" },
   WITHDRAWAL_REVIEW_RETURNED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal returned for review" },
   WITHDRAWAL_REJECTED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal rejected" },
   WITHDRAWAL_FAILED: { category: "WALLET", permission: "withdrawals.view", title: "Withdrawal failed" },

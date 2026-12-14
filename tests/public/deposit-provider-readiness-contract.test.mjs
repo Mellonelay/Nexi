@@ -7,19 +7,14 @@ const read = (p) => readFileSync(resolve(import.meta.dirname, '../..', p), 'utf8
 const modal = read('frontend/app/dashboard/wallet/components/DepositModal.tsx');
 const service = read('backend/src/financial/financial-operations.service.ts');
 
-test('backend does not certify unverified configured destinations as operational', () => {
+test('configured Deposit destinations are loaded without an automated-provider availability gate', () => {
   assert.match(service, /async getDepositDestinations\(\)/);
   assert.match(service, /listDepositDestinations\(\)/);
-  assert.match(service, /providerLive:\s*false/);
+  assert.doesNotMatch(service.slice(service.indexOf('async getDepositDestinations'), service.indexOf('async getWithdrawalCapabilities')), /providerLive/);
 });
 
-test('deposit QR, copy, and submissions require explicit operational provider capability', () => {
-  assert.match(modal, /providerLive\?:\s*boolean/);
-  assert.match(modal, /const destinationOperational = destination\?\.providerLive === true/);
-  assert.match(modal, /if \(!destinationOperational \|\| !destination\?\.address\) return/);
-  assert.match(modal, /if \(busy \|\| !destinationOperational \|\| !destination \|\| !proof \|\| !withinClaimLimits\) return/);
-  assert.match(modal, /\{destinationOperational \? \(/);
-  assert.match(modal, /\{destinationOperational && \(/);
-  assert.match(modal, /disabled=\{busy \|\| !destinationOperational \|\| !proof \|\| !withinClaimLimits\}/);
-  assert.match(modal, /Deposit destination is not operational/);
+test('manual Deposit retains QR, copy, amount, receipt and claim submission controls for configured test data', () => {
+  for (const pattern of [/QRCodeSVG/, /navigator\.clipboard\.writeText/, /setAmount\(/, /setProof\(/, /submitDepositClaim/])
+    assert.match(modal, pattern);
+  assert.doesNotMatch(modal, /destinationOperational|providerLive|Deposit destination is not operational/);
 });

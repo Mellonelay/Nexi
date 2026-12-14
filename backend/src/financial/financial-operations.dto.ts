@@ -49,12 +49,6 @@ export class Gate2WithdrawalReviewDto {
   @IsString() @Length(1, 500) reason!: string;
 }
 
-export class Gate2WithdrawalSettleDto {
-  @IsString() @Length(1, 128) withdrawalId!: string;
-  @IsString() @Length(1, 256) providerReceipt!: string;
-  @IsString() @Length(3, 500) reason!: string;
-}
-
 export class DepositClaimDto {
   @IsString() @Length(2, 32) asset!: string;
   @IsString() @Length(1, 32) network!: string;

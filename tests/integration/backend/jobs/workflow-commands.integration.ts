@@ -131,23 +131,12 @@ describe('real NestJS local runtime and financial workflow commands', () => {
     expect(await prisma.isReady()).toBe(true);
   });
 
-  it('settles a withdrawal exactly once through the real financial service and Ledger gateway', async () => {
+  it('does not expose an automated withdrawal settlement workflow', async () => {
     const input = { workflow: 'withdrawal', instanceId: 'withdrawal-test', entityId: 'withdrawal-integration',
       action: 'settle', idempotencyKey: 'settle-integration', payload: { receipt: 'deterministic:integration' } };
-    await commands.execute(input);
-    const replay = await commands.execute(input);
-    const withdrawal = (await bridge.select<any>('SELECT state FROM "Gate2Withdrawal" WHERE id=?', ['withdrawal-integration'])).results[0];
-    const account = (await bridge.select<any>('SELECT available,locked FROM "LedgerAccount" WHERE id=?', ['withdrawal-account'])).results[0];
-    const postings = await bridge.select<any>('SELECT id FROM "LedgerPosting" WHERE referenceType=? AND referenceId=?',
-      ['GATE2_WITHDRAWAL_SETTLEMENT', 'withdrawal-integration']);
-    expect(withdrawal.state).toBe('SETTLED');
-    expect(account).toEqual({ available: '25', locked: '0' });
-    expect(postings.results).toHaveLength(1);
-    const activity = await bridge.select<any>('SELECT status,referenceType,referenceId,ledgerPostingId FROM "Activity" WHERE idempotencyKey=?',
-      ['reserve-integration']);
-    expect(activity.results).toEqual([{ status: 'COMPLETED', referenceType: 'GATE2_WITHDRAWAL_SETTLEMENT',
-      referenceId: 'withdrawal-integration', ledgerPostingId: postings.results[0].id }]);
-    expect(replay).toMatchObject({ replayed: true, providerLive: false });
+    await expect(commands.execute(input)).rejects.toThrow();
+    expect((await bridge.select('SELECT state FROM "Gate2Withdrawal" WHERE id=?', ['withdrawal-integration'])).results).toEqual([]);
+    expect((await bridge.select('SELECT id FROM "LedgerPosting" WHERE referenceId=?', ['withdrawal-integration'])).results).toEqual([]);
   });
 
   it('accrues one real mining reward and publishes through the canonical EventOutbox', async () => {

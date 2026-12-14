@@ -836,209 +836,37 @@ describe('financial operations on local SQLite', () => {
     expect(await operations.requestWithdrawal('user-1', { ...request, reviewedFee: '0.2' })).toMatchObject({ replayed: true, withdrawal: { fee: '0.2', reservedAmount: '1.45' } });
   });
 
-  it('does not settle an approved withdrawal when its locked reservation is insufficient', async () => {
-    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', idempotencyKey: 'withdrawal-short-reserve' };
+  it('approves a pending withdrawal with one internal amount-plus-fee debit and idempotent readback', async () => {
+    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', idempotencyKey: 'withdrawal-internal-approval' };
     const created = await operations.requestWithdrawal('user-1', request);
     const id = String(created.withdrawal.id);
-    await operations.approveWithdrawal(id, 'reviewed', 'admin-1', 'withdrawal-short-reserve-approve');
-    const db = new Database(join(directory, 'fixture.sqlite'));
-    try {
-      db.prepare('UPDATE LedgerAccount SET locked=? WHERE id=?').run('1.34', 'main-1');
-    } finally { db.close(); }
-    const key = 'gate2:withdrawal:settle:' + id;
-    await expect(operations.completeWithdrawal(id, { asset: request.asset, network: request.network, address: request.address, amount: request.amount, txHash: 'a'.repeat(64), paymentVerified: true }, 'admin-1', 'reviewed', 'short-reserve-completion'))
-      .rejects.toThrow('Insufficient locked funds for withdrawal settlement');
-    expect(await gateway.getWithdrawalById(id)).toMatchObject({ state: 'APPROVED' });
-    expect((await bridge.select('SELECT available,locked FROM LedgerAccount WHERE id=?', ['main-1'])).results)
-      .toEqual([{ available: '8.65', locked: '1.34' }]);
-    for (const table of ['LedgerPosting', 'LedgerIdempotency', 'LedgerAuditEvent'])
-      expect((await bridge.select('SELECT id FROM "' + table + '" WHERE idempotencyKey=?', [key])).results).toHaveLength(0);
-    expect((await bridge.select('SELECT id FROM EventOutbox WHERE aggregateId=? AND eventType=?', [id, 'WITHDRAWAL_SETTLED'])).results).toHaveLength(0);
-  });
-
-  it('reserves, approves and settles withdrawals once, and rejects by refunding the reserve', async () => {
-    const settledKey = 'withdrawal-local-settle-001';
-    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', idempotencyKey: settledKey };
-    const created = await operations.requestWithdrawal('user-1', request);
-    expect(created.withdrawal).toMatchObject({ state: 'PENDING_REVIEW', amount: '1.25', fee: '0.1', reservedAmount: '1.35' });
-    expect((await operations.requestWithdrawal('user-1', request)).replayed).toBe(true);
-    await expect(bridge.select<{ available: string; locked: string }>(
-      'SELECT "available","locked" FROM "LedgerAccount" WHERE "id"=?', ['main-1'],
-    )).resolves.toMatchObject({ results: [{ available: '8.65', locked: '1.35' }] });
-
-    const withdrawalId = String(created.withdrawal.id);
-    const review = await operations.requestWithdrawalReview(withdrawalId, 'enhanced compliance review', 'admin-1', 'withdrawal-review-001');
-    expect(review.withdrawal).toMatchObject({ state: 'ADDITIONAL_REVIEW', reviewReason: 'enhanced compliance review' });
-    const reviewReplay = await operations.requestWithdrawalReview(withdrawalId, 'enhanced compliance review', 'admin-1', 'withdrawal-review-001');
-    expect(reviewReplay.replayed).toBe(true);
-    expect(reviewReplay.auditId).toBe(review.auditId);
-    await expect(operations.requestWithdrawalReview(withdrawalId, 'different reason', 'admin-1', 'withdrawal-review-001')).rejects.toThrow('idempotency key was already used');
-    await expect(operations.approveWithdrawal(withdrawalId, 'premature approval', 'admin-1', 'withdrawal-approve-premature-001')).rejects.toThrow('not pending review');
-    const returned = await operations.returnWithdrawalFromReview(withdrawalId, 'compliance review complete', 'admin-1', 'withdrawal-review-return-001');
-    expect(returned.withdrawal.state).toBe('PENDING_REVIEW');
-    const returnReplay = await operations.returnWithdrawalFromReview(withdrawalId, 'compliance review complete', 'admin-1', 'withdrawal-review-return-001');
-    expect(returnReplay.replayed).toBe(true);
-    expect(returnReplay.auditId).toBe(returned.auditId);
-    const approved = await operations.approveWithdrawal(withdrawalId, 'identity and destination reviewed', 'admin-1', 'withdrawal-approve-001');
-    expect(approved.withdrawal.state).toBe('APPROVED');
-    const approvalReplay = await operations.approveWithdrawal(withdrawalId, 'identity and destination reviewed', 'admin-1', 'withdrawal-approve-001');
-    expect(approvalReplay.replayed).toBe(true);
-    expect(approvalReplay.auditId).toBe(approved.auditId);
-    const reviewAfterApproval = await operations.requestWithdrawalReview(withdrawalId, 'enhanced compliance review', 'admin-1', 'withdrawal-review-001');
-    expect(reviewAfterApproval.auditId).toBe(review.auditId);
-    expect(reviewAfterApproval.replayed).toBe(true);
-    const returnAfterApproval = await operations.returnWithdrawalFromReview(withdrawalId, 'compliance review complete', 'admin-1', 'withdrawal-review-return-001');
-    expect(returnAfterApproval.auditId).toBe(returned.auditId);
-    expect(returnAfterApproval.replayed).toBe(true);
-    await expect(operations.approveWithdrawal(withdrawalId, 'changed reason', 'admin-1', 'withdrawal-approve-001')).rejects.toThrow('idempotency key was already used');
-    await expect(operations.approveWithdrawal(withdrawalId, 'identity and destination reviewed', 'admin-1', 'withdrawal-approve-different-key')).rejects.toThrow();
-    const approvalAudits = await bridge.select<{ count: number }>(
-      'SELECT count(*) AS count FROM "AdminAuditLog" WHERE "action"=? AND "target"=?',
-      ['WITHDRAWAL_APPROVED', withdrawalId],
-    );
-    expect(approvalAudits.results[0].count).toBe(1);
-    // Fixture evidence only: the integration database is disposable; no external payment is executed.
-    const payment = { asset: request.asset, network: request.network, address: request.address,
-      amount: request.amount, txHash: 'a'.repeat(64), paymentVerified: true };
-    const completionKey = 'withdrawal-manual-complete-001';
-    const beforeCompletion = await gateway.getBalance('main-1');
-    await expect(operations.completeWithdrawal(withdrawalId, { ...payment, amount: '1.35' }, 'admin-1', 'verified fixture payment', completionKey)).rejects.toThrow('does not match');
-    await expect(operations.completeWithdrawal(withdrawalId, { ...payment, paymentVerified: false }, 'admin-1', 'verified fixture payment', completionKey)).rejects.toThrow('verification');
-    await expect(operations.settleWithdrawal(withdrawalId, 'deterministic:receipt-001', 'admin-1', 'isolated simulation')).rejects.toThrow('isolated non-live');
-    await expect(operations.failWithdrawal(withdrawalId, 'no payment evidence', 'admin-1', 'withdrawal-failure-no-attestation', false)).rejects.toThrow('no external payment');
-    expect(await gateway.getBalance('main-1')).toEqual(beforeCompletion);
-    const completion = await operations.completeWithdrawal(withdrawalId, payment, 'admin-1', 'verified fixture payment', completionKey);
-    expect(completion).toMatchObject({ processingMode: 'MANUAL', replayed: false, withdrawal: { state: 'SETTLED', providerState: 'MANUAL_PAYMENT_VERIFIED', txHash: payment.txHash } });
-    expect(completion.auditId).toEqual(expect.any(String));
-    expect(await operations.completeWithdrawal(withdrawalId, payment, 'admin-1', 'verified fixture payment', completionKey)).toMatchObject({ replayed: true, auditId: completion.auditId });
-    await expect(operations.completeWithdrawal(withdrawalId, payment, 'different-admin', 'verified fixture payment', completionKey)).rejects.toThrow('receipt');
-    await expect(operations.completeWithdrawal(withdrawalId, payment, 'admin-1', 'verified fixture payment', 'changed-completion-key')).rejects.toThrow('receipt');
-    await expect(operations.completeWithdrawal(withdrawalId, { ...payment, txHash: 'b'.repeat(64) }, 'admin-1', 'verified fixture payment', completionKey)).rejects.toThrow('different payment evidence');
-    await expect(operations.failWithdrawal(withdrawalId, 'incorrect failure', 'admin-1', 'settled-cannot-fail', true)).rejects.toThrow('approved unpaid');
-    await expect(bridge.select<{ available: string; locked: string }>(
-      'SELECT "available","locked" FROM "LedgerAccount" WHERE "id"=?', ['main-1'],
-    )).resolves.toMatchObject({ results: [{ available: '8.65', locked: '0' }] });
-    const settledPostings = await bridge.select<{ referenceType: string; availableDelta: string; lockedDelta: string }>(
-      'SELECT "referenceType","availableDelta","lockedDelta" FROM "LedgerPosting" WHERE "idempotencyKey"=? OR "referenceId"=?',
-      [`gate2:withdrawal:reserve:${settledKey}`, withdrawalId],
-    );
-    expect(settledPostings.results.map(row => [row.referenceType, row.availableDelta, row.lockedDelta])).toEqual(expect.arrayContaining([
-      ['GATE2_WITHDRAWAL_RESERVE', '-1.35', '1.35'],
-      ['GATE2_WITHDRAWAL_SETTLEMENT', '0', '-1.35'],
-    ]));
-    const settledAudits = await bridge.select<{ count: number }>(
-      'SELECT count(*) AS count FROM "LedgerAuditEvent" WHERE "idempotencyKey" IN (?,?)',
-      [`gate2:withdrawal:reserve:${settledKey}`, `gate2:withdrawal:settle:${withdrawalId}`],
-    );
-    expect(settledAudits.results[0].count).toBe(2);
-    const settledActivity = await bridge.select<{ status: string; referenceType: string; amount: string }>(
-      'SELECT "status","referenceType","amount" FROM "Activity" WHERE "idempotencyKey"=?',
-      [`gate2:withdrawal:reserve:${settledKey}`],
-    );
-    expect(settledActivity.results).toEqual([{ status: 'COMPLETED', referenceType: 'GATE2_WITHDRAWAL_SETTLEMENT', amount: '1.35' }]);
-    const settledEvents = await bridge.select<{ eventType: string }>(
-      'SELECT "eventType" FROM "EventOutbox" WHERE "aggregateId"=? ORDER BY "eventType"', [withdrawalId],
-    );
-    expect(settledEvents.results.map(event => event.eventType)).toEqual(['WITHDRAWAL_APPROVED', 'WITHDRAWAL_RESERVED', 'WITHDRAWAL_REVIEW_REQUESTED', 'WITHDRAWAL_REVIEW_RETURNED', 'WITHDRAWAL_SETTLED']);
-    const reviewAudit = await bridge.select<{ adminId: string; action: string; details: string }>(
-      'SELECT "adminId","action","details" FROM "AdminAuditLog" WHERE "action"=? AND "target"=?',
-      ['WITHDRAWAL_REVIEW_REQUESTED', withdrawalId],
-    );
-    expect(reviewAudit.results).toHaveLength(1);
-    expect(reviewAudit.results[0]).toMatchObject({ adminId: 'admin-1', action: 'WITHDRAWAL_REVIEW_REQUESTED' });
-    const reviewReturnAudit = await bridge.select<{ adminId: string; action: string }>(
-      'SELECT "adminId","action" FROM "AdminAuditLog" WHERE "action"=? AND "target"=?',
-      ['WITHDRAWAL_REVIEW_RETURNED', withdrawalId],
-    );
-    expect(reviewReturnAudit.results).toEqual([{ adminId: 'admin-1', action: 'WITHDRAWAL_REVIEW_RETURNED' }]);
-
-    const rejectedKey = 'withdrawal-local-reject-001';
-    const rejected = await operations.requestWithdrawal('user-1', { ...request, amount: '2', idempotencyKey: rejectedKey });
-    const rejectedId = String(rejected.withdrawal.id);
-    const released = await operations.rejectWithdrawal(rejectedId, 'controlled rejection refund', 'admin-1', 'withdrawal-reject-001');
-    expect(released.withdrawal.state).toBe('REJECTED');
-    const rejectedReplay = await operations.rejectWithdrawal(rejectedId, 'controlled rejection refund', 'admin-1', 'withdrawal-reject-001');
-    expect(rejectedReplay.replayed).toBe(true);
-    expect(rejectedReplay.auditId).toBe(released.auditId);
-    await expect(operations.rejectWithdrawal(rejectedId, 'controlled rejection refund', 'admin-1', 'another-reject-key')).rejects.toThrow('original intent does not match');
-    await expect(operations.rejectWithdrawal(rejectedId, 'controlled rejection refund', 'another-admin', 'withdrawal-reject-001')).rejects.toThrow('original intent does not match');
-    await expect(operations.rejectWithdrawal(rejectedId, 'different reason', 'admin-1', 'withdrawal-reject-001')).rejects.toThrow('original intent does not match');
-    await expect(bridge.select<{ available: string; locked: string }>(
-      'SELECT "available","locked" FROM "LedgerAccount" WHERE "id"=?', ['main-1'],
-    )).resolves.toMatchObject({ results: [{ available: '8.65', locked: '0' }] });
-    const rejectedActivity = await bridge.select<{ status: string; referenceType: string }>(
-      'SELECT "status","referenceType" FROM "Activity" WHERE "idempotencyKey"=?',
-      [`gate2:withdrawal:reserve:${rejectedKey}`],
-    );
-    expect(rejectedActivity.results).toEqual([{ status: 'REJECTED', referenceType: 'GATE2_WITHDRAWAL_RELEASE' }]);
-    const rejectedEvents = await bridge.select<{ eventType: string }>(
-      'SELECT "eventType" FROM "EventOutbox" WHERE "aggregateId"=? ORDER BY "eventType"', [rejectedId],
-    );
-    expect(rejectedEvents.results.map(event => event.eventType)).toEqual(['WITHDRAWAL_REJECTED', 'WITHDRAWAL_RESERVED']);
-    const rejectedPosting = await bridge.select<{ availableDelta: string; lockedDelta: string }>(
-      'SELECT "availableDelta","lockedDelta" FROM "LedgerPosting" WHERE "referenceType"=? AND "referenceId"=?',
-      ['GATE2_WITHDRAWAL_RELEASE', rejectedId],
-    );
-    expect(rejectedPosting.results).toEqual([{ availableDelta: '2.1', lockedDelta: '-2.1' }]);
-    const adminAudits = await bridge.select<{ action: string }>(
-      'SELECT "action" FROM "AdminAuditLog" WHERE "target" IN (?,?) ORDER BY "action"', [withdrawalId, rejectedId],
-    );
-    expect(adminAudits.results.map(row => row.action)).toEqual([
-      'WITHDRAWAL_APPROVED', 'WITHDRAWAL_REJECTED', 'WITHDRAWAL_REVIEW_REQUESTED', 'WITHDRAWAL_REVIEW_RETURNED', 'WITHDRAWAL_SETTLED',
-    ]);
-
-    await expect(operations.requestWithdrawal('user-1', {
-      ...request, amount: '1000', idempotencyKey: 'withdrawal-local-overdraft-001',
-    })).rejects.toThrow('Insufficient available funds');
-  });
-
-  it('rejects missing original withdrawal reserve and reused command identity, then releases an explicitly unpaid approved request', async () => {
-    const request = { asset: 'USDT', network: 'TRC20', address: 'fixture-destination', amount: '1', idempotencyKey: 'manual-withdrawal-first' };
-    const first = await operations.requestWithdrawal('user-1', request);
-    const firstId = String(first.withdrawal.id);
-    await operations.approveWithdrawal(firstId, 'approved fixture', 'admin-1', 'manual-first-approval');
-    const payment = { asset: request.asset, network: request.network, address: request.address, amount: request.amount, txHash: 'c'.repeat(64), paymentVerified: true };
-    await operations.completeWithdrawal(firstId, payment, 'admin-1', 'verified fixture', 'manual-first-completion');
-    const second = await operations.requestWithdrawal('user-1', { ...request, idempotencyKey: 'manual-withdrawal-second' });
-    const secondId = String(second.withdrawal.id);
-    await operations.approveWithdrawal(secondId, 'approved fixture', 'admin-1', 'manual-second-approval');
     const before = await gateway.getBalance('main-1');
-    await expect(operations.completeWithdrawal(secondId, payment, 'admin-1', 'verified fixture', 'manual-first-completion')).rejects.toThrow('reconcile before retrying');
-    const reserveKey = String(second.withdrawal.reserveKey);
-    const reservation = (await bridge.select<{ debitPostingId: string }>('SELECT "debitPostingId" FROM "LedgerIdempotency" WHERE "idempotencyKey"=?', [reserveKey])).results[0];
-    await bridge.batch([{ sql: 'UPDATE "LedgerIdempotency" SET "debitPostingId"=NULL WHERE "idempotencyKey"=?', params: [reserveKey] }]);
-    await expect(operations.completeWithdrawal(secondId, { ...payment, txHash: 'd'.repeat(64) }, 'admin-1', 'verified fixture', 'manual-second-completion')).rejects.toThrow('Original withdrawal reservation');
-    await expect(operations.failWithdrawal(secondId, 'unpaid fixture', 'admin-1', 'manual-second-failure', true)).rejects.toThrow('Original withdrawal reservation');
-    expect(await gateway.getBalance('main-1')).toEqual(before);
-    await bridge.batch([{ sql: 'UPDATE "LedgerIdempotency" SET "debitPostingId"=? WHERE "idempotencyKey"=?', params: [reservation.debitPostingId, reserveKey] }]);
-    const failed = await operations.failWithdrawal(secondId, 'unpaid fixture', 'admin-1', 'manual-second-failure', true);
-    expect(failed.withdrawal.state).toBe('FAILED');
-    expect(await operations.failWithdrawal(secondId, 'unpaid fixture', 'admin-1', 'manual-second-failure', true)).toMatchObject({ replayed: true, auditId: failed.auditId });
+    const approved = await operations.approveWithdrawal(id, 'reviewed', 'admin-1', 'withdrawal-internal-approval-admin');
+    expect(approved.withdrawal).toMatchObject({ id, state: 'APPROVED' });
+    const after = await gateway.getBalance('main-1');
+    expect(after.available).toBe(before.available);
+    expect(after.locked).toBe('0');
+    expect(approved.replayed).toBe(false);
+    expect(await operations.approveWithdrawal(id, 'reviewed', 'admin-1', 'withdrawal-internal-approval-admin')).toMatchObject({ replayed: true });
+    const postings = await bridge.select<{ id: string; amount: string; lockedDelta: string }>(
+      'SELECT id, amount, lockedDelta FROM "LedgerPosting" WHERE referenceType=? AND referenceId=?',
+      ['GATE2_WITHDRAWAL_APPROVAL', id],
+    );
+    expect(postings.results).toHaveLength(1);
+    expect(postings.results[0].amount).toBe(created.withdrawal.reservedAmount);
+    expect(postings.results[0].lockedDelta).toBe('-' + created.withdrawal.reservedAmount);
+    expect((await gateway.getWithdrawal(request.idempotencyKey))?.state).toBe('APPROVED');
+    expect((await bridge.select('SELECT id FROM EventOutbox WHERE aggregateId=? AND eventType=?', [id, 'WITHDRAWAL_APPROVED'])).results).toHaveLength(1);
   });
 
-  it('allows independently verified withdrawals to share a transaction reference without settling either reservation twice', async () => {
-    const request = { asset: 'USDT', network: 'TRC20', address: 'fixture-destination', amount: '1', idempotencyKey: 'manual-shared-reference-first' };
-    const first = await operations.requestWithdrawal('user-1', request);
-    const second = await operations.requestWithdrawal('user-1', { ...request, amount: '2', idempotencyKey: 'manual-shared-reference-second' });
-    const firstId = String(first.withdrawal.id);
-    const secondId = String(second.withdrawal.id);
-    await operations.approveWithdrawal(firstId, 'approved fixture', 'admin-1', 'shared-reference-first-approval');
-    await operations.approveWithdrawal(secondId, 'approved fixture', 'admin-1', 'shared-reference-second-approval');
-    const payment = { asset: request.asset, network: request.network, address: request.address, amount: request.amount, txHash: 'e'.repeat(64), paymentVerified: true };
-    const a = await operations.completeWithdrawal(firstId, payment, 'admin-1', 'verified fixture', 'shared-reference-first-completion');
-    const b = await operations.completeWithdrawal(secondId, { ...payment, amount: '2' }, 'admin-1', 'verified fixture', 'shared-reference-second-completion');
-    expect(a.withdrawal).toMatchObject({ state: 'SETTLED', txHash: payment.txHash });
-    expect(b.withdrawal).toMatchObject({ state: 'SETTLED', txHash: payment.txHash });
-    expect(a.auditId).not.toBe(b.auditId);
-    const balance = await gateway.getBalance('main-1');
-    expect(await operations.completeWithdrawal(firstId, payment, 'admin-1', 'verified fixture', 'shared-reference-first-completion')).toMatchObject({ replayed: true, auditId: a.auditId });
-    expect(await operations.completeWithdrawal(secondId, { ...payment, amount: '2' }, 'admin-1', 'verified fixture', 'shared-reference-second-completion')).toMatchObject({ replayed: true, auditId: b.auditId });
-    expect(await gateway.getBalance('main-1')).toEqual(balance);
-    const postings = await bridge.select<{ count: number }>(
-      'SELECT count(*) AS count FROM "LedgerPosting" WHERE "referenceType"=? AND "referenceId" IN (?,?)',
-      ['GATE2_WITHDRAWAL_SETTLEMENT', firstId, secondId],
-    );
-    expect(postings.results[0].count).toBe(2);
+  it('rejects a pending withdrawal and releases its reservation without an approval debit', async () => {
+    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', idempotencyKey: 'withdrawal-internal-rejection' };
+    const before = await gateway.getBalance('main-1');
+    const created = await operations.requestWithdrawal('user-1', request);
+    const rejected = await operations.rejectWithdrawal(String(created.withdrawal.id), 'not accepted', 'admin-1', 'withdrawal-internal-rejection-admin');
+    expect(rejected.withdrawal).toMatchObject({ state: 'REJECTED' });
+    expect(await gateway.getBalance('main-1')).toEqual(before);
+    expect((await bridge.select('SELECT id FROM LedgerPosting WHERE referenceType=? AND referenceId=?', ['GATE2_WITHDRAWAL_APPROVAL', created.withdrawal.id])).results).toHaveLength(0);
   });
 
   async function seedReviewedBinaryConfiguration() {
