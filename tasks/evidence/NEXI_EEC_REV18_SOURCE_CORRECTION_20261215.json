@@ -101,8 +101,8 @@
     "acceptance": "Historical outcomes retained; T04 modal interaction proof remains pending and separate from historical chart range regression."
   },
   "candidate": {
-    "status": "SOURCE_CORRECTION_INTEGRATED_AWAITING_COMMIT",
-    "commit": "PENDING",
+    "status": "COMMITTED_SOURCE_ONLY_AWAITING_QUALIFICATION",
+    "commit": "e5137c8f0b648b0f8160d290c47f11dcd58bdf06",
     "qualification_boundary": "Consolidated application tests, full builds, runtime sync, deployment, migrations, financial operations and physical browser acceptance remain not performed and require their separate authorization."
   }
 }

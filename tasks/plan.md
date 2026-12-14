@@ -1,6 +1,6 @@
 # NEXI — active engineering and acceptance plan
 
-**Current phase:** Owner-authorized EEC revision 18 source correction based on verified HEAD `650d19b2ac3505323d3c15b2b0c22ce1073a89a2`; comparison baseline `374ba1079640c397bd720183be65a1e39e86b971` remains historical. Scope is the corrected Withdrawal Approve/Reject behavior, directly affected Admin/Public/API/generated contracts, actual Deposit readiness regression declarations, necessary docs/evidence, and commit. No tests, builds, runtime sync, deployment or acceptance in this phase.
+**Current phase:** EEC revision 18 source correction committed as `e5137c8f0b648b0f8160d290c47f11dcd58bdf06`, based on `650d19b2ac3505323d3c15b2b0c22ce1073a89a2`; comparison baseline `374ba1079640c397bd720183be65a1e39e86b971` is historical. Frontend/Admin/Backend no-emit TypeScript checks passed; no application tests, full builds, runtime sync, deployment or acceptance were performed. Consolidated qualification remains a separate gate.
 
 ## Scope separation
 
@@ -17,7 +17,7 @@ Original [R2](evidence/NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.r
 | CHART/SPOT/MARGIN | Existing chart host, density, native panes/indicators, stream/worker recovery, depth/reference format, Spot and Margin controls remain preserved. The S01 owner fence is complete; Q01 required no policy change. T04 is the Product Acceptance modal focus/scroll-containment and dock-interaction requirement; its interaction proof remains pending. The separately named historical chart range regression is not T04. |
 | OPT | Protected completed Options source. Original R2 OPT IDs guide future coverage, not repeat repair. Preserve accepted terms, research-only truthful outcome provenance, actual-value safeguards and audit. |
 | WALLET/ASSET/MINING/LOAN/NOTIFY | Existing route/component implementations; S02 exact Wallet Activity type choices completed; Q05 producer-to-receipt mapping completed for verified Margin references. RQ-05 confirmed-zero policy/evidence remains distinct. Preserve actual financial behavior, provider precision and sourced descriptions. |
-| Manual Withdrawal | Public submits a withdrawal request; Admin is notified; Pending until Approve or Reject. Approve finalizes the applicable Funding debit once, including the existing configured fee, and shows Approved. Reject shows Rejected without a final debit. External wallet payment is outside NEXI. The correction is being integrated into the current source; commit and qualification remain pending. |
+| Manual Withdrawal | Public submits a withdrawal request; Admin is notified; Pending until Approve or Reject. Approve finalizes the applicable Funding debit once, including the existing configured fee, and shows Approved. Reject shows Rejected without a final debit. External wallet payment is outside NEXI. Source correction committed at `e5137c8f0b648b0f8160d290c47f11dcd58bdf06`; qualification remains pending. |
 | Investigations | Historical RQ-02/03/05, INV-01/02 and provider/profile questions are not required source tasks; INV-03 is physical qualification. Preserve existing source unless evidence demonstrates a current defect or owner authorizes work. |
 | Integration | Existing source-derived contracts and causally affected consumers. The actual Deposit readiness regression declarations are aligned in source. Product Acceptance T01–T03 are Options requirements. T04 is modal focus/scroll containment and dock interaction; its proof remains pending, separate from the historical chart range regression. No test execution during source closure. |
 
@@ -31,7 +31,7 @@ Follow [Python workflow](../docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md), 
 
 ## Phase order
 
-1. **Integrated source correction (current):** finish Backend, Admin, Public, generated API contracts, directly affected regression declarations, product/operator/task/evidence docs, and affected Atlas evidence; commit the candidate. No tests, builds, runtime sync, deployment, migration or acceptance during this phase.
+1. **Integrated source correction (committed):** Backend, Admin, Public, generated API contracts, directly affected regression declarations, product/operator/task/evidence docs and affected Atlas evidence are committed at `e5137c8f0b648b0f8160d290c47f11dcd58bdf06`. No application tests, full builds, runtime sync, deployment, migration or acceptance were performed.
 2. **Consolidated qualification (separate authorization):** run relevant regressions, contract/type and quality checks against the exact committed source revision. Historical passes remain revision-bound.
 3. **Candidate and runtime (separate authorization):** build and synchronize the integrated candidate, then verify runtime identity and health. No migration or real financial action without its separate authority.
 4. **Fresh product acceptance (separate authorization):** begin candidate-matched acceptance from the start with exact artifacts, roles, device and evidence. Renderer, physical wallet proof, deployed runtime and owner acceptance remain distinct.

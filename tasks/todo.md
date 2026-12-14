@@ -33,7 +33,7 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 - [x] Correct the actual affected Deposit provider-readiness and Withdrawal regression declarations. Product Acceptance T01–T03 are Options requirements. T04 is modal focus/scroll containment and dock interaction; interaction proof remains pending. The historical chart range regression is separate.
 - Historical evidence only (not mandatory implementation or next-work assignments): RQ-02 Mining historical MAIN/FINANCE discrepancy (current FINANCE-only preserved); RQ-03 configured destination/receipt/alert proof (Deposit preserved); RQ-05 scoped zero/unknown; INV-01/02 historical Spot/Options; INV-03 physical wallet-browser proof belongs to later qualification. Provider tick/Asset profile historical evidence is not a new feature request. Only demonstrated current defects or explicit new owner instructions can reopen these.
 - [x] Complete the owner-authorized internal SQLite naming and documentation cleanup (see the [receipt](evidence/NEXI_SQLITE_NAMING_RECONCILIATION_20261214.json)); no functional or release work follows automatically.
-- [ ] Finish the unified source review, write the additive source-candidate evidence and inventory delta, refresh the affected Atlas evidence manifest, commit the integrated source candidate. No tests/build/runtime/deploy/acceptance in this phase.
+- [x] Finish the unified source review, add revision 18 source-correction evidence and inventory delta, refresh the affected Atlas evidence manifest, and commit integrated source candidate `e5137c8f0b648b0f8160d290c47f11dcd58bdf06`. No application tests/build/runtime/deploy/acceptance in this phase.
 
 ## Phase 3 — consolidated qualification (separate authorization)
 
