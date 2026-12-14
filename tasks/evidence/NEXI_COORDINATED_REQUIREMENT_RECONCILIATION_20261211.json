@@ -24400,6 +24400,36 @@
           "Consolidated full regression/qualification, renderer and physical Android/iOS wallet-browser acceptance including CHART-26, no build/push/deployment/financial effects in this pass"
         ]
       }
+    },
+    "functional_phase_entry_20261214": {
+      "date": "2026-12-14",
+      "authority": "Owner requests reconcile R2 closure against documents/tasks and proceed to remaining Withdrawal and other queued functional work. Current pass reconciles scope and source entry; no payment or deployment authority.",
+      "base_head": "f41d1ec53d9ae9580ad7b6201b81553988de9c59",
+      "r2_application_checkpoint": "1f59f2c4c2bc31d543a45f568f6caaf0168843e4",
+      "r2_status": "SOURCE_CLOSED_SCOPED_QUALITY; qualification pending",
+      "proof": "Existing source_quality_closure_20261214 receipt fingerprints revalidated; 87 focused tests and TypeScript passed; React Doctor residual diagnostic and Fallow WARN remain.",
+      "active_phase": "Phase 2 functional source: manual Withdrawal RQ-04/FIX-09 first; evidence-based remaining queued questions; no Deferred/Options restart.",
+      "withdrawal_source_frontier": {
+        "public": "WithdrawModal.tsx reads providerLive:false and truthfully says internal review only; retain sensitive authorization, immutable reviewed fee/limits, amount plus fee reservation and original request recovery.",
+        "service": "FinancialOperationsService.getWithdrawalCapabilities returns providerLive:false; settleWithdrawal accepts deterministic: receipt only and returns UNAVAILABLE otherwise. Existing reserve/review/reject/release retained.",
+        "admin": "AdminController exposes view, approve, reject, review, review/return and fail guarded by existing permissions. Admin provider setWithdrawalProcessing rejects completion. No established manual completion route or UI.",
+        "gateway": "settleWithdrawalAtomic uses one settlement key and guarded batch, persists deterministic providerState. Reconcile original reserve/posting identity, matching evidence and exact replay before implementing manual path. Do not infer these new manual invariants from locked-balance check alone.",
+        "api": "Tracked OpenAPI has financial/admin/withdrawals/settle using Gate2WithdrawalSettleDto and Admin review/fail routes; no approved manual completion contract. Existing generated API must reflect actual source only.",
+        "target": "Manual operator verified payment record bound to approved request, asset/network/destination/amount, actor, durable evidence and original reservation exactly-once. Preserve reviewed fee, role/security boundaries, existing rejected/failed release and original-key recovery. Approval or review return does not pay or release; no external broadcaster or automatic monitor. Exact evidence schema/replay conflict and readback to be resolved from current owners before source change."
+      },
+      "other_queue": {
+        "RQ-02": "Historical MAIN/FINANCE cause investigation; preserve original-reserve guard; no journal correction.",
+        "RQ-03": "Configured Deposit validity/private receipt queue and actual Admin alert evidence; preserve manual Accept & credit, no provider gate.",
+        "RQ-05": "Scoped verified zero/unknown/unopened; preserve accountExists, decimal sums, Funding/Spot Convert.",
+        "INV-01/02": "Historical evidence dependent; no speculative matching/Options changes.",
+        "INV-03": "Physical wallet qualification, not source.",
+        "MARKET/ASSET": "Evidence questions only absent demonstrated defect."
+      },
+      "regression_alignment": {
+        "T01-T03": "Pending integrated contract/declaration alignment after functional source; do not restore Deposit provider readiness gate.",
+        "T04": "Closed by explicit mobile/desktop profiles and native inclusive range test at R2 app checkpoint; focused 87/87 receipt includes file."
+      },
+      "limits": "No application edits, tests, build, release, financial mutation or fresh acceptance in this transition. Original 195/64 mappings and historical records unchanged. API checker attempt failed INVALID_ARGUMENT; direct source and tracked OpenAPI used; no tool-based API certification."
     }
   },
   "temporary_evidence_reconciliation_20261213": {
