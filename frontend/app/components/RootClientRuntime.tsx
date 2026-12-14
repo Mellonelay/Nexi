@@ -11,8 +11,8 @@ function useVisibleViewportHeight() {
     const viewport = window.visualViewport;
     let readFrame = 0;
     let focusFrame = 0;
-    let normalHeight = viewport?.height ?? window.innerHeight;
-    let lastWidth = window.innerWidth;
+    let normalHeight = 0;
+    let normalWidth = 0;
     let lastDockHeight = 0;
 
     const isTextEntry = (element: Element | null) =>
@@ -52,31 +52,37 @@ function useVisibleViewportHeight() {
 
       setCompactHeight(visibleHeight);
       const focused = isTextEntry(document.activeElement);
-      if (window.innerWidth !== lastWidth) {
-        lastWidth = window.innerWidth;
+      const layoutWidth = window.innerWidth;
+      if (!focused) {
+        normalWidth = layoutWidth;
         normalHeight = visibleHeight;
-        lastDockHeight = 0;
       }
+      const knownBaseline = normalWidth === layoutWidth && normalHeight > 0;
       const dock = document.querySelector<HTMLElement>('.nexi-mobile-dock-wrap');
+      const mobileDock = layoutWidth < 1024 && dock !== null;
       const measuredDock = dock?.getBoundingClientRect().height ?? 0;
-      if (measuredDock > 0) lastDockHeight = measuredDock;
-      if (window.innerWidth >= 1024) lastDockHeight = 0;
-      const obstruction = shouldCompactDockForKeyboard(focused, normalHeight, {
-        visibleHeight, layoutHeight: window.innerHeight, offsetTop, scale,
-        dockHeight: lastDockHeight,
-      });
+      // Hidden dock measurements are zero; keep the last actual mobile height.
+      if (mobileDock && measuredDock > 0) lastDockHeight = measuredDock;
+      const obstruction = mobileDock && shouldCompactDockForKeyboard(focused,
+        knownBaseline ? normalHeight : visibleHeight, {
+          visibleHeight, layoutHeight: window.innerHeight, offsetTop, scale,
+          dockHeight: lastDockHeight,
+        });
+      // A new width while editing can resize both viewports. Without a normal
+      // baseline we cannot infer keyboard closure; retain scroll access to the dock.
+      const unresolvedGeometry = mobileDock && focused && !knownBaseline && !obstruction;
       root.classList.toggle('nexi-keyboard-obstructed', obstruction);
       const style = getComputedStyle(root);
       const topInset = parseFloat(style.getPropertyValue('--nexi-safe-top')) || 0;
       const safeBottom = parseFloat(style.getPropertyValue('--nexi-safe-bottom')) || 0;
       // The visible dock already includes its safe area. When hidden, the
       // shell owns that inset instead. Keep the scrolled header in normal flow.
-      const bottomReservation = window.innerWidth >= 1024 ? 0 :
+      const bottomReservation = !mobileDock ? 0 :
         obstruction ? safeBottom : (lastDockHeight || safeBottom);
       const usableMain = Math.min(visibleHeight, window.innerHeight) - topInset - bottomReservation;
       const task = document.activeElement;
       const taskHeight = focused && task instanceof HTMLElement ? task.getBoundingClientRect().height : 0;
-      const nextFlow = usableMain < 160 || taskHeight > usableMain;
+      const nextFlow = unresolvedGeometry || usableMain < 160 || taskHeight > usableMain;
       const previousFlow = root.classList.contains('nexi-flow-fallback');
       const main = document.getElementById('nexi-primary-scroll');
       const previousScroll = previousFlow ? window.scrollY : main?.scrollTop ?? 0;
@@ -86,7 +92,6 @@ function useVisibleViewportHeight() {
         else { main.scrollTop = previousScroll; window.scrollTo({ top: 0, behavior: 'instant' }); }
       }
       root.classList.toggle('nexi-short-main', usableMain < 240);
-      if (!focused) normalHeight = visibleHeight;
 
       setDimension('--nexi-visible-viewport-height', visibleHeight);
       setDimension('--nexi-visible-viewport-width', visibleWidth);
@@ -94,7 +99,7 @@ function useVisibleViewportHeight() {
       setDimension('--nexi-visible-viewport-left', offsetLeft);
       setDimension('--nexi-measured-overlay-clearance', visibleDockClearance(
         offsetTop, visibleHeight, safeBottom,
-        (obstruction && !nextFlow) || window.innerWidth >= 1024 ? null : dock?.getBoundingClientRect(),
+        (obstruction && !nextFlow) || !mobileDock ? null : dock?.getBoundingClientRect(),
       ));
     };
 

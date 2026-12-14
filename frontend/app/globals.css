@@ -1081,12 +1081,15 @@ dialog.nexi-drawer {
   }
 }
 
-/* Mobile input sizing prevents focus zoom on iOS while preserving NEXI's responsive layout. */
-@media (max-width: 767px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+/* Mobile text-entry sizing follows the mobile dock workspace, including landscape.
+   Preserve user text scaling and leave non-entry controls to their own roles. */
+@media (max-width: 1023px) {
+  input:not(:is([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="color"])),
   select,
   textarea {
     font-size: 16px;
+    font-size: max(16px, 1rem);
+    line-height: 1.375;
   }
 }
 

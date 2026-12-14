@@ -81,7 +81,7 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
         </div>
         <label className="flex min-h-11 items-center gap-2 text-xs text-[#C3BBD0]">
           Account
-          <select aria-label="Asset holdings account scope" value={scope} onChange={(event) => { const next = event.target.value as 'MAIN' | 'SPOT'; if (next === scope) return; if (event.nativeEvent.isTrusted) hapticFeedback('selection'); setScope(next); }} className="nexi-input min-h-11 px-2 text-base leading-[1.375] md:text-sm md:leading-5">
+          <select aria-label="Asset holdings account scope" value={scope} onChange={(event) => { const next = event.target.value as 'MAIN' | 'SPOT'; if (next === scope) return; if (event.nativeEvent.isTrusted) hapticFeedback('selection'); setScope(next); }} className="nexi-input min-h-11 px-2 text-base leading-[1.375] lg:text-sm lg:leading-5">
             <option value="MAIN">Funding</option>
             <option value="SPOT">Spot</option>
           </select>

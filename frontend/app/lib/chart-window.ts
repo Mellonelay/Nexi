@@ -24,10 +24,20 @@ export function chartInspectionWindow(candles: Candle[], time?: number): Candle[
   return index < 0 || index === candles.length - 1 ? candles : candles.slice(0, index + 1);
 }
 
+// Native v5.3 uses an inclusive logical range: count = to - from + 1.
 // Negative logical indices retain empty space instead of inventing price bars.
-export function initialChartLogicalRange(barCount: number, plotWidth: number, densityProfile: 'mobile' | 'desktop' = 'desktop') {
-  if (!Number.isInteger(barCount) || barCount <= 0 || !Number.isFinite(plotWidth) || plotWidth <= 0) return null;
+export function initialChartLogicalRange(
+  barCount: number,
+  plotWidth: number,
+  densityProfile: 'mobile' | 'desktop',
+  latestLogicalIndex = barCount - 1,
+) {
+  if (!Number.isInteger(barCount) || barCount <= 0 || !Number.isFinite(plotWidth) || plotWidth <= 0 ||
+      !Number.isInteger(latestLogicalIndex) || latestLogicalIndex < 0) return null;
   const spacing = densityProfile === 'mobile' ? 6 : 8;
-  const slots = Math.max(1, Math.floor(plotWidth / spacing) - 2);
-  return { spacing, from: barCount - slots - 0.5, to: barCount - 0.5 + 2 };
+  const slots = plotWidth / spacing;
+  // A transient/collapsed plot cannot fit the native minimum visible bars and two blank slots.
+  if (slots < Math.min(2, barCount) + 2) return null;
+  const to = latestLogicalIndex + 2;
+  return { spacing, from: to - slots + 1, to };
 }

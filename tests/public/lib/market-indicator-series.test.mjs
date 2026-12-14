@@ -23,8 +23,9 @@ test('native oscillator panes are created only for available enabled history and
  assert.match(s,/relativeStrengthIndexSeries\(chartCandles\)/);
  assert.match(s,/macdSeries\(chartCandles\)/);
  assert.match(s,/chart\.panes\(\)\.length/);
- assert.match(s,/chart\.removeSeries\(rsiSeries\)/);
- assert.match(s,/chart\.removeSeries\(macdHistogramSeries\)/);
+ assert.match(s,/reconcileOptionalPane\(chart, rsiSeriesRef, rsiData\.length > 0/);
+ assert.match(s,/chart\.removeSeries\(ref\.current\)/);
+ assert.match(s,/\[refs\.line, refs\.signal, refs\.histogram\]/);
  assert.match(s,/setStretchFactor\(index === 0 \? 4 : 1\)/);
 });
 
@@ -32,9 +33,9 @@ test('optional analytical panes add canvas height and use a shared MACD pane wit
  const source=readFileSync(new URL('../../../frontend/app/components/TradingChart.tsx',import.meta.url),'utf8');
  const css=readFileSync(new URL('../../../frontend/app/globals.css',import.meta.url),'utf8');
  assert.match(source,/data-oscillator-count=\{oscillatorCount \|\| undefined\}/);
- assert.match(source,/macdHistogramSeries\.getPane\(\)\.paneIndex\(\)/);
- assert.match(source,/macdLineRef\.current\?\.setData\(macdLineData\)/);
- assert.match(source,/macdSignalRef\.current\?\.setData\(macdSignalData\)/);
+ assert.match(source,/histogram\.getPane\(\)\.paneIndex\(\)/);
+ assert.match(source,/seriesSynchronization\(macdLineRef\.current, macdLineData\)/);
+ assert.match(source,/seriesSynchronization\(macdSignalRef\.current, macdSignalData\)/);
  assert.match(source,/getComputedStyle\(container\)\.fontFamily/);
  assert.match(source,/document\.fonts\?\.ready\.then/);
  assert.match(source,/<details className="nexi-chart-indicators/);
@@ -50,4 +51,37 @@ test('optional analytical panes add canvas height and use a shared MACD pane wit
    assert.ok(price>=basePrice);
   }
  }
+});
+
+test('native chart series synchronization preserves separate price/volume and retained viewport', async () => {
+ const {createRequire}=await import('node:module');
+ const vm=await import('node:vm');
+ const ts=createRequire(new URL('../../../frontend/package.json',import.meta.url))('typescript');
+ const body=readFileSync(new URL('../../../frontend/app/components/TradingChart.tsx',import.meta.url),'utf8');
+ const sf=ts.createSourceFile('TradingChart.tsx',body,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ const names=['updateSeriesAtTime','seriesSynchronization','captureChartView','restoreChartView','replaceChartHistory','updateChartSeriesWindow'];
+ const functions=sf.statements.filter(n=>ts.isFunctionDeclaration(n)&&names.includes(n.name?.text)).map(n=>n.getText(sf));
+ assert.equal(functions.length,names.length);
+ const ctx={exports:{}};
+ vm.runInNewContext(ts.transpileModule(functions.join('\n')+'\nObject.assign(exports,{'+names.join(',')+'});',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,ctx);
+ const {seriesSynchronization,replaceChartHistory,updateChartSeriesWindow}=ctx.exports;
+ const calls=[];
+ const price={update:p=>calls.push(['price',p.time]),setData:p=>calls.push(['price-replace',p.length])};
+ const volume={update:p=>calls.push(['volume',p.time]),setData:p=>calls.push(['volume-replace',p.length])};
+ const points=[{time:10,value:1},{time:20}];
+ const secondaries=[seriesSynchronization(volume,points)];
+ updateChartSeriesWindow(price,points,secondaries,10);
+ assert.deepEqual(calls,[['price',10],['volume',10],['price',20],['volume',20]]);
+ const scale={getVisibleRange:()=>({from:10,to:15}),scrollPosition:()=>2,scrollToPosition:(n,a)=>calls.push(['scroll',n,a]),setVisibleRange:r=>calls.push(['range',r.from,r.to]),scrollToRealTime:()=>calls.push(['live'])};
+ const outage=replaceChartHistory({scale,key:'A',previousKey:'A',previousLatestTime:20,fitted:true,saved:null,candles:[],replace:()=>price.setData([])});
+ assert.equal(outage.restored,false);
+ assert.equal(outage.outageView.key,'A');
+ const recovered=replaceChartHistory({scale,key:'A',previousKey:'A',previousLatestTime:undefined,fitted:true,saved:outage.outageView,candles:[{time:12},{time:20}],replace:()=>price.setData(points)});
+ assert.equal(recovered.restored,true);
+ assert.equal(recovered.outageView,null);
+ assert.deepEqual(calls.at(-1),['range',12,15]);
+ const other=replaceChartHistory({scale,key:'B',previousKey:'A',previousLatestTime:20,fitted:false,saved:outage.outageView,candles:[{time:12},{time:20}],replace:()=>price.setData(points)});
+ assert.equal(other.restored,false);
+ assert.equal(other.outageView,null);
+ assert.deepEqual(calls.at(-1),['price-replace',2]);
 });

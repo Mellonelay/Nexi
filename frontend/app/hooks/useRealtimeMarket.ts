@@ -93,6 +93,18 @@ async function loadBaseline(
   };
 }
 
+function startMarketBaseline(symbol: string, interval: string) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5_000);
+  const cancel = () => {
+    clearTimeout(timeout);
+    controller.abort();
+  };
+  const promise = loadBaseline(symbol, interval, controller.signal)
+    .finally(() => clearTimeout(timeout));
+  return { promise, cancel };
+}
+
 export function useRealtimeMarket(symbol: string, interval = "1m") {
   const streamKey = JSON.stringify([symbol, interval]);
   const [{ snapshotKey, snapshot }, setStreamState] = useState<{
@@ -107,17 +119,15 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
   useEffect(() => {
     let disposed = false;
     let published = false;
-    let baselineController: AbortController | null = null;
+    let baselineRequest: ReturnType<typeof startMarketBaseline> | null = null;
     const requestBaseline = async () => {
-      baselineController?.abort();
-      const controller = new AbortController();
-      baselineController = controller;
-      const timeout = setTimeout(() => controller.abort(), 5_000);
+      baselineRequest?.cancel();
+      const request = startMarketBaseline(symbol, interval);
+      baselineRequest = request;
       try {
-        return await loadBaseline(symbol, interval, controller.signal);
+        return await request.promise;
       } finally {
-        clearTimeout(timeout);
-        if (baselineController === controller) baselineController = null;
+        if (baselineRequest === request) baselineRequest = null;
       }
     };
     const publishSnapshot = (next: MarketStreamSnapshot) => {
@@ -252,7 +262,8 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
         // Invalidate an initial in-flight baseline as soon as recovery starts,
         // not only when the delayed recovery request eventually begins.
         recoveryGeneration++;
-        baselineController?.abort();
+        baselineRequest?.cancel();
+        baselineRequest = null;
         setSnapshot((current) => ({ ...current, status: reconnectRecoveryStatus(current) }));
         recoveryEvents = [];
         // Invalidate any already-queued worker reply at the recovery boundary.
@@ -338,7 +349,8 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
         setSnapshot((current) => ({ ...current, status: "RECONNECTING" }));
       const handleDisconnect = () => {
         recoveryGeneration++;
-        baselineController?.abort();
+        baselineRequest?.cancel();
+        baselineRequest = null;
         recoveryInFlight = false;
         recovering = false;
         recoveryEvents = [];
@@ -458,10 +470,12 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
 
     return () => {
       disposed = true;
-      baselineController?.abort();
+      baselineRequest?.cancel();
+      baselineRequest = null;
       recoverFromOverflow = null;
       if (staleTimer) clearInterval(staleTimer);
-      if (retryTimer) clearTimeout(retryTimer);
+      clearTimeout(retryTimer ?? undefined);
+      retryTimer = null;
       cleanupStream?.();
       socket?.disconnect();
       worker?.terminate();

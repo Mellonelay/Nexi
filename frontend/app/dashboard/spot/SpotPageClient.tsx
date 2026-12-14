@@ -1057,30 +1057,26 @@ type MarginPositionReadback = MarginPositionResponse & {
   accountQuoteAsset?: string;
 };
 
-function useMarginTradingState({
+function useMarginReadback({
   userId,
   sessionGeneration,
   displayPair,
   normalizedSymbol,
   marginVisible,
+  setMarginFeedback,
 }: {
   userId: string | null;
   sessionGeneration: number;
   displayPair: string;
   normalizedSymbol: string;
   marginVisible: boolean;
+  setMarginFeedback: (message: string | null) => void;
 }) {
-  const [marginDirection, setMarginDirection] = useState<MarginDirection>('LONG');
-  const [marginLeverage, setMarginLeverage] = useState<MarginLeverage>(0);
-  const [marginCollateral, setMarginCollateral] = useState('');
   const [marginQuote, setMarginQuote] = useState<MarginQuoteResponse | null>(null);
   const [marginPositions, setMarginPositions] = useState<MarginPositionReadback[]>([]);
-  const [marginPositionsState, setMarginPositionsState] = useState<'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE' | 'DENIED'>(userId ? 'LOADING' : 'DENIED');
+  const initialPositionsState = userId ? 'LOADING' : 'DENIED';
+  const [marginPositionsState, setMarginPositionsState] = useState<'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE' | 'DENIED'>(initialPositionsState);
   const [marginSnapshotOwner, setMarginSnapshotOwner] = useState({ userId, sessionGeneration });
-  const [marginFeedback, setMarginFeedback] = useState<string | null>(null);
-  const [marginUnknownIntentKey, setMarginUnknownIntentKey] = useState<string | null>(null);
-  const [marginSubmitting, setMarginSubmitting] = useState(false);
-  const marginSubmissionLock = useRef(false);
   const marginPositionReadRevision = useRef(0);
   const marginPositionOwnerRef = useRef({ userId, sessionGeneration });
   const isCurrentMarginSession = () => Boolean(userId && sessionPrincipalId() === userId
@@ -1092,11 +1088,7 @@ function useMarginTradingState({
     && marginQuote && normalizePair(marginQuote.pair) === normalizedSymbol
     ? marginQuote : null;
   const currentMarginPositions = isMarginSnapshotOwnerCurrent ? marginPositions : [];
-  const currentMarginPositionsState = isMarginSnapshotOwnerCurrent
-    ? marginPositionsState : (userId ? 'LOADING' : 'DENIED');
-  const pendingMarginIntent = useRef<PendingIntentKey | null>(null);
-  const [unknownMarginExit, setUnknownMarginExit] = useState<{ positionId: string; operation: 'close' | 'cancel-pending'; key: string } | null>(null);
-
+  const currentMarginPositionsState = isMarginSnapshotOwnerCurrent ? marginPositionsState : initialPositionsState;
   useEffect(() => {
     let cancelled = false;
     const revision = ++marginPositionReadRevision.current;
@@ -1131,22 +1123,6 @@ function useMarginTradingState({
     return () => { cancelled = true; ++marginPositionReadRevision.current; };
   }, [displayPair, userId, sessionGeneration, marginSnapshotOwner.userId, marginSnapshotOwner.sessionGeneration]);
 
-  useEffect(() => {
-    marginSubmissionLock.current = false;
-    setMarginSubmitting(false);
-    setMarginCollateral('');
-    setMarginFeedback(null);
-    const stored = userId ? readPendingEconomicIntent('margin-open', userId) : null;
-    pendingMarginIntent.current = stored?.intent ?? null;
-    setMarginUnknownIntentKey(stored?.intent.key ?? null);
-    if (stored) setMarginFeedback('A previous Margin opening outcome is unresolved. Recheck the original position before another opening.');
-    const savedExit = userId ? readPendingEconomicIntent('margin-exit', userId) : null;
-    const operation = savedExit?.context.operation;
-    setUnknownMarginExit(savedExit && (operation === 'close' || operation === 'cancel-pending') && savedExit.context.positionId
-      ? { key: savedExit.intent.key, positionId: savedExit.context.positionId, operation }
-      : null);
-  }, [userId, sessionGeneration]);
-
   const hasPendingMarginPosition = marginPositions.some(
     (position) => position.status === 'PENDING' || position.status === 'CLOSING',
   );
@@ -1176,20 +1152,6 @@ function useMarginTradingState({
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [marginVisible, userId, hasPendingMarginPosition, displayPair, sessionGeneration, marginPositions]);
 
-  const marginCollateralValue = positiveNumber(marginCollateral);
-  const marginLeverageOptions = useMemo(
-    () => Array.from(new Set(currentMarginQuote?.leverageOptions ?? [])),
-    [currentMarginQuote],
-  );
-  const effectiveMarginLeverage = marginLeverageOptions.includes(marginLeverage)
-    ? marginLeverage
-    : (marginLeverageOptions[0] ?? 0);
-  const marginReady = Boolean(
-    isMarginSnapshotOwnerCurrent && userId && currentMarginQuote?.state === 'LIVE'
-    && effectiveMarginLeverage !== 0 && marginCollateralValue !== null && !marginSubmitting
-    && !marginUnknownIntentKey,
-  );
-
   const refreshMarginPositions = async (requestUserId: string) => {
     const revision = ++marginPositionReadRevision.current;
     try {
@@ -1207,6 +1169,74 @@ function useMarginTradingState({
       }
     }
   };
+
+  return {
+    isMarginSnapshotOwnerCurrent, isCurrentMarginSnapshot,
+    currentMarginQuote, currentMarginPositions, currentMarginPositionsState,
+    marginPositionReadRevision, setMarginPositions, setMarginPositionsState,
+    refreshMarginPositions,
+  };
+}
+
+function useMarginTradingState({
+  userId,
+  sessionGeneration,
+  displayPair,
+  normalizedSymbol,
+  marginVisible,
+}: {
+  userId: string | null;
+  sessionGeneration: number;
+  displayPair: string;
+  normalizedSymbol: string;
+  marginVisible: boolean;
+}) {
+  const [marginDirection, setMarginDirection] = useState<MarginDirection>('LONG');
+  const [marginLeverage, setMarginLeverage] = useState<MarginLeverage>(0);
+  const [marginCollateral, setMarginCollateral] = useState('');
+  const [marginFeedback, setMarginFeedback] = useState<string | null>(null);
+  const [marginUnknownIntentKey, setMarginUnknownIntentKey] = useState<string | null>(null);
+  const [marginSubmitting, setMarginSubmitting] = useState(false);
+  const marginSubmissionLock = useRef(false);
+  const {
+    isMarginSnapshotOwnerCurrent, isCurrentMarginSnapshot,
+    currentMarginQuote, currentMarginPositions, currentMarginPositionsState,
+    marginPositionReadRevision, setMarginPositions, setMarginPositionsState,
+    refreshMarginPositions,
+  } = useMarginReadback({ userId, sessionGeneration, displayPair, normalizedSymbol, marginVisible, setMarginFeedback });
+  const pendingMarginIntent = useRef<PendingIntentKey | null>(null);
+  const [unknownMarginExit, setUnknownMarginExit] = useState<{ positionId: string; operation: 'close' | 'cancel-pending'; key: string } | null>(null);
+
+
+  useEffect(() => {
+    marginSubmissionLock.current = false;
+    setMarginSubmitting(false);
+    setMarginCollateral('');
+    setMarginFeedback(null);
+    const stored = userId ? readPendingEconomicIntent('margin-open', userId) : null;
+    pendingMarginIntent.current = stored?.intent ?? null;
+    setMarginUnknownIntentKey(stored?.intent.key ?? null);
+    if (stored) setMarginFeedback('A previous Margin opening outcome is unresolved. Recheck the original position before another opening.');
+    const savedExit = userId ? readPendingEconomicIntent('margin-exit', userId) : null;
+    const operation = savedExit?.context.operation;
+    setUnknownMarginExit(savedExit && (operation === 'close' || operation === 'cancel-pending') && savedExit.context.positionId
+      ? { key: savedExit.intent.key, positionId: savedExit.context.positionId, operation }
+      : null);
+  }, [userId, sessionGeneration]);
+
+  const marginCollateralValue = positiveNumber(marginCollateral);
+  const marginLeverageOptions = useMemo(
+    () => Array.from(new Set(currentMarginQuote?.leverageOptions ?? [])),
+    [currentMarginQuote],
+  );
+  const effectiveMarginLeverage = marginLeverageOptions.includes(marginLeverage)
+    ? marginLeverage
+    : (marginLeverageOptions[0] ?? 0);
+  const marginReady = Boolean(
+    isMarginSnapshotOwnerCurrent && userId && currentMarginQuote?.state === 'LIVE'
+    && effectiveMarginLeverage !== 0 && marginCollateralValue !== null && !marginSubmitting
+    && !marginUnknownIntentKey,
+  );
 
   const recheckUnknownMarginOpening = async (key: string) => {
     if (!userId || !isCurrentMarginSnapshot()) return;

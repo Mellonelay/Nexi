@@ -12,6 +12,7 @@ import {
   HistogramSeries,
   type IChartApi,
   type ISeriesApi,
+  type SeriesType,
   type LineData,
   LineSeries,
   LineStyle,
@@ -146,6 +147,124 @@ function ChartIndicatorRail({ activeIndicators, onToggle }: { activeIndicators: 
   );
 }
 
+function updateSeriesAtTime<T extends { time: Time }>(
+  series: { update: (point: T) => void } | null,
+  points: readonly T[],
+  time: number,
+) {
+  const point = points.find((entry) => Number(entry.time) === time);
+  if (series && point) series.update(point);
+}
+
+function seriesSynchronization<T extends { time: Time }>(
+  series: { update: (point: T) => void; setData: (points: T[]) => void } | null,
+  points: T[],
+) {
+  return {
+    updateAt: (time: number) => updateSeriesAtTime(series, points, time),
+    updateLatest: () => {
+      const point = points.at(-1);
+      if (series && point) series.update(point);
+    },
+    replace: () => series?.setData(points),
+  };
+}
+
+type ChartSeriesRef<T extends SeriesType> = { current: ISeriesApi<T> | null };
+
+function reconcileOptionalPane<T extends SeriesType>(
+  chart: IChartApi, ref: ChartSeriesRef<T>, enabled: boolean, create: () => ISeriesApi<T>,
+) {
+  if (enabled === Boolean(ref.current)) return false;
+  if (ref.current) {
+    chart.removeSeries(ref.current);
+    ref.current = null;
+  } else {
+    ref.current = create();
+  }
+  return true;
+}
+
+function reconcileMacdPane(chart: IChartApi, refs: {
+  histogram: ChartSeriesRef<"Histogram">;
+  line: ChartSeriesRef<"Line">;
+  signal: ChartSeriesRef<"Line">;
+}, enabled: boolean) {
+  if (enabled === Boolean(refs.histogram.current)) return false;
+  if (enabled) {
+    const histogram = chart.addSeries(HistogramSeries, { title: "MACD histogram", priceLineVisible: false }, chart.panes().length);
+    refs.histogram.current = histogram;
+    const paneIndex = histogram.getPane().paneIndex();
+    refs.line.current = chart.addSeries(LineSeries, { title: "MACD 12/26", color: "#48C0CC", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, paneIndex);
+    refs.signal.current = chart.addSeries(LineSeries, { title: "Signal 9", color: "#F4D35E", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, paneIndex);
+  } else {
+    // Remove the lines first; the final removal releases their native pane.
+    for (const ref of [refs.line, refs.signal, refs.histogram]) {
+      if (ref.current) chart.removeSeries(ref.current);
+      ref.current = null;
+    }
+  }
+  return true;
+}
+
+type ChartViewSnapshot = { key: string; range: { from: Time; to: Time }; offset: number; following: boolean };
+type ChartTimeScale = ReturnType<IChartApi["timeScale"]>;
+
+function captureChartView(scale: ChartTimeScale, key: string, latestTime: number): ChartViewSnapshot | null {
+  const range = scale.getVisibleRange();
+  if (!range) return null;
+  return { key, range, offset: scale.scrollPosition(), following: Number(range.to) >= latestTime };
+}
+
+function restoreChartView(scale: ChartTimeScale, view: ChartViewSnapshot | null, candles: Candle[], fitted: boolean) {
+  if (!view || !candles.length) return false;
+  if (view.following) {
+    const rightOffset = view.offset;
+    scale.scrollToPosition(rightOffset, false);
+    return true;
+  }
+  const from = Math.max(Number(view.range.from), candles[0].time);
+  const to = Math.min(Number(view.range.to), candles[candles.length - 1].time);
+  if (from < to) {
+    scale.setVisibleRange({ from: from as UTCTimestamp, to: to as UTCTimestamp });
+    return true;
+  }
+  // A fully evicted inspected range cannot be restored. Retain density.
+  if (fitted) scale.scrollToRealTime();
+  return false;
+}
+
+function replaceChartHistory({
+  scale, key, previousKey, previousLatestTime, fitted, saved, candles, replace,
+}: {
+  scale: ChartTimeScale; key: string; previousKey: string; previousLatestTime: number | undefined;
+  fitted: boolean; saved: ChartViewSnapshot | null; candles: Candle[]; replace: () => void;
+}) {
+  const sameKey = previousKey === key;
+  const currentView = sameKey && fitted && previousLatestTime !== undefined
+    ? captureChartView(scale, key, previousLatestTime) : null;
+  const view = currentView ?? (sameKey && saved?.key === key ? saved : null);
+  replace();
+  return {
+    restored: restoreChartView(scale, view, candles, fitted),
+    outageView: candles.length ? null : view,
+  };
+}
+
+function updateChartSeriesWindow(
+  candleSeries: ISeriesApi<"Candlestick">,
+  candleData: CandlestickData<Time>[],
+  secondarySeries: ReturnType<typeof seriesSynchronization>[],
+  previousTime: number | undefined,
+) {
+  if (previousTime !== undefined) {
+    updateSeriesAtTime(candleSeries, candleData, previousTime);
+    for (const series of secondarySeries) series.updateAt(previousTime);
+  }
+  candleSeries.update(candleData[candleData.length - 1]);
+  for (const series of secondarySeries) series.updateLatest();
+}
+
 function sizeChartPanes(chart: IChartApi) {
   // Native stretch factors retain the default 80/20 split for price + volume,
   // and give optional oscillator panes room without sharing a financial scale.
@@ -180,7 +299,7 @@ export default function TradingChart({
   const expanded = controlledExpanded ?? localExpanded;
   const setExpanded = onExpandedChange ?? setLocalExpanded;
   const [keyboardAnnouncement, setKeyboardAnnouncement] = useState<{ key: string; text: string } | null>(null);
-  const viewBeforeOutage = useRef<{ key: string; range: { from: Time; to: Time }; offset: number; following: boolean } | null>(null);
+  const viewBeforeOutage = useRef<ChartViewSnapshot | null>(null);
   const chartKey = symbol + ":" + interval;
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -196,6 +315,7 @@ export default function TradingChart({
   const bollUpperSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const bollLowerSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const fittedKeyRef = useRef("");
+  const fitGenerationRef = useRef(0);
   const scheduleInitialFitRef = useRef<(() => void) | null>(null);
   const renderedKeyRef = useRef("");
   const renderedCandlesRef = useRef<Candle[]>([]);
@@ -272,7 +392,7 @@ export default function TradingChart({
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 2,
-        barSpacing: window.matchMedia("(max-width: 639px)").matches ? 6 : 8,
+        barSpacing: window.matchMedia("(max-width: 1023px)").matches ? 6 : 8,
       },
       crosshair: {
         vertLine: { color: "#48C0CC", labelBackgroundColor: "#1A0C24" },
@@ -344,33 +464,55 @@ export default function TradingChart({
         current?.key === renderedKeyRef.current && current.time === time ? current :
           { key: renderedKeyRef.current, time });
     });
-    // The native data/layout pass must precede measurement of the plot (not host) width.
-    // One pending fit per chart key; resizing a fitted chart never reapplies default density.
+    // Measure the native plot after data and layout, once for each chart context.
+    // Size/axis changes after a successful fit must not reset user inspection.
     const scale = chart.timeScale();
     let fitFrame = 0;
+    let layoutGeneration = 0;
     const scheduleInitialFit = () => {
       const key = renderedKeyRef.current;
       if (fitFrame || !key || fittedKeyRef.current === key || !renderedCandlesRef.current.length) return;
+      const generation = fitGenerationRef.current;
       fitFrame = window.requestAnimationFrame(() => {
-        fitFrame = 0;
-        const key = renderedKeyRef.current;
-        const bars = renderedCandlesRef.current;
-        if (chartRef.current !== chart || !key || !bars.length ||
-            container.clientWidth <= 0 || container.clientHeight <= 0) return;
-        if (fittedKeyRef.current !== key) {
-          const profile = window.matchMedia("(max-width: 639px)").matches ? "mobile" : "desktop";
-          const range = initialChartLogicalRange(bars.length, scale.width(), profile);
+        const measuredLayout = layoutGeneration;
+        fitFrame = window.requestAnimationFrame(() => {
+          fitFrame = 0;
+          if (chartRef.current !== chart) return;
+          if (generation !== fitGenerationRef.current || key !== renderedKeyRef.current ||
+              measuredLayout !== layoutGeneration) {
+            scheduleInitialFit();
+            return;
+          }
+          const bars = renderedCandlesRef.current;
+          if (fittedKeyRef.current === key || !bars.length ||
+              container.clientWidth <= 0 || container.clientHeight <= 0) return;
+          const profile = window.matchMedia("(max-width: 1023px)").matches ? "mobile" : "desktop";
+          const lastPriceIndex = scale.timeToIndex(bars[bars.length - 1].time as UTCTimestamp, false);
+          const visible = scale.getVisibleLogicalRange();
+          if (lastPriceIndex === null || !visible) return;
+          const range = initialChartLogicalRange(bars.length, scale.width(), profile, lastPriceIndex);
           if (!range) return;
-          scale.applyOptions({ barSpacing: range.spacing, rightOffset: 2 });
-          scale.setVisibleLogicalRange({ from: range.from, to: range.to });
+          // Native logical right border = base index + scroll position.
+          // Anchor to the last real price point, not to an auxiliary series.
+          const baseIndex = visible.to - scale.scrollPosition();
+          const rightOffset = range.to - baseIndex;
+          if (!Number.isFinite(rightOffset)) return;
+          // One native options operation owns spacing and margin. A second
+          // setVisibleLogicalRange would recalculate spacing at draw time.
+          scale.applyOptions({ barSpacing: range.spacing, rightOffset });
           fittedKeyRef.current = key;
-        }
+        });
       });
     };
+    const onScaleSizeChange = () => {
+      layoutGeneration += 1;
+      scheduleInitialFit();
+    };
     scheduleInitialFitRef.current = scheduleInitialFit;
-    scale.subscribeSizeChange(scheduleInitialFit);
+    scale.subscribeSizeChange(onScaleSizeChange);
     const resize = () => {
       if (container.clientWidth <= 0 || container.clientHeight <= 0) return;
+      layoutGeneration += 1;
       chart.resize(container.clientWidth, container.clientHeight);
       const axisFontSize = container.clientWidth < 640 ? 11 : 12;
       if (chart.options().layout.fontSize !== axisFontSize) chart.applyOptions({ layout: { fontSize: axisFontSize } });
@@ -384,6 +526,7 @@ export default function TradingChart({
     void document.fonts?.ready.then(() => {
       if (chartRef.current !== chart || !container.isConnected) return;
       const fontFamily = getComputedStyle(container).fontFamily || "monospace";
+      layoutGeneration += 1;
       chart.applyOptions({ layout: { fontFamily } });
       if (container.clientWidth > 0 && container.clientHeight > 0)
         chart.resize(container.clientWidth, container.clientHeight, true);
@@ -392,7 +535,7 @@ export default function TradingChart({
 
     return () => {
       if (resizeObserver) resizeObserver.disconnect();
-      scale.unsubscribeSizeChange(scheduleInitialFit);
+      scale.unsubscribeSizeChange(onScaleSizeChange);
       if (fitFrame) window.cancelAnimationFrame(fitFrame);
       scheduleInitialFitRef.current = null;
       if (!resizeObserver) window.removeEventListener("resize", resize);
@@ -448,6 +591,7 @@ export default function TradingChart({
   // context change. Clear the old instrument before the browser paints the
   // new label; the data effect below repopulates the same native instance.
   useLayoutEffect(() => {
+    fitGenerationRef.current += 1;
     if (!renderedKeyRef.current || renderedKeyRef.current === chartKey) return;
     for (const series of [candleSeriesRef.current, areaSeriesRef.current, volumeSeriesRef.current,
       rsiSeriesRef.current, macdSeriesRef.current, macdLineRef.current, macdSignalRef.current,
@@ -471,53 +615,19 @@ export default function TradingChart({
     }));
     const macdLineData = lineData(macdPoints.map(point => ({ time: point.time, value: point.macd })));
     const macdSignalData = lineData(macdPoints.map(point => ({ time: point.time, value: point.signal })));
-    let rsiSeries = rsiSeriesRef.current;
-    let macdHistogramSeries = macdSeriesRef.current;
-    let volumeSeries = volumeSeriesRef.current;
-    const newVolumePane = wantsVolume && !volumeSeries;
-    let topologyChanged = Boolean(newVolumePane);
-    if (newVolumePane) {
-      volumeSeries = chart.addSeries(HistogramSeries, {
-        priceFormat: { type: "volume" },
-        lastValueVisible: false,
-        priceLineVisible: false,
+    const volumeChanged = reconcileOptionalPane(chart, volumeSeriesRef, wantsVolume, () => {
+      const series = chart.addSeries(HistogramSeries, {
+        priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false,
       }, chart.panes().length);
-      volumeSeriesRef.current = volumeSeries;
-      volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.05, bottom: 0 } });
-    } else if (!wantsVolume && volumeSeries) {
-      chart.removeSeries(volumeSeries);
-      volumeSeriesRef.current = null;
-      volumeSeries = null;
-      topologyChanged = true;
-    }
-    if (rsiData.length && !rsiSeries) {
-      rsiSeries = chart.addSeries(LineSeries, { title: "RSI 14", color: "#48C0CC", priceLineVisible: false, lastValueVisible: true }, chart.panes().length);
-      rsiSeriesRef.current = rsiSeries;
-      topologyChanged = true;
-    } else if (!rsiData.length && rsiSeries) {
-      chart.removeSeries(rsiSeries);
-      rsiSeriesRef.current = null;
-      rsiSeries = null;
-      topologyChanged = true;
-    }
-    if (macdData.length && !macdHistogramSeries) {
-      macdHistogramSeries = chart.addSeries(HistogramSeries, { title: "MACD histogram", priceLineVisible: false }, chart.panes().length);
-      macdSeriesRef.current = macdHistogramSeries;
-      const paneIndex = macdHistogramSeries.getPane().paneIndex();
-      macdLineRef.current = chart.addSeries(LineSeries, { title: "MACD 12/26", color: "#48C0CC", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, paneIndex);
-      macdSignalRef.current = chart.addSeries(LineSeries, { title: "Signal 9", color: "#F4D35E", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }, paneIndex);
-      topologyChanged = true;
-    } else if (!macdData.length && macdHistogramSeries) {
-      // Remove the lines first; the final removal releases their native pane.
-      if (macdLineRef.current) chart.removeSeries(macdLineRef.current);
-      if (macdSignalRef.current) chart.removeSeries(macdSignalRef.current);
-      macdLineRef.current = null;
-      macdSignalRef.current = null;
-      chart.removeSeries(macdHistogramSeries);
-      macdSeriesRef.current = null;
-      macdHistogramSeries = null;
-      topologyChanged = true;
-    }
+      series.priceScale().applyOptions({ scaleMargins: { top: 0.05, bottom: 0 } });
+      return series;
+    });
+    const rsiChanged = reconcileOptionalPane(chart, rsiSeriesRef, rsiData.length > 0, () =>
+      chart.addSeries(LineSeries, { title: "RSI 14", color: "#48C0CC", priceLineVisible: false, lastValueVisible: true }, chart.panes().length));
+    const macdChanged = reconcileMacdPane(chart, {
+      histogram: macdSeriesRef, line: macdLineRef, signal: macdSignalRef,
+    }, macdData.length > 0);
+    const topologyChanged = volumeChanged || rsiChanged || macdChanged;
 
     const areaData: AreaData<Time>[] = chartCandles.map((candle) => ({
       time: candle.time as UTCTimestamp, value: candle.close,
@@ -545,103 +655,41 @@ export default function TradingChart({
     const key = `${symbol}:${interval}`;
     const previous = renderedCandlesRef.current;
     const sameKey = renderedKeyRef.current === key;
-    const previousLatest = previous.at(-1);
-    const nextLatest = chartCandles.at(-1);
+    const previousLatestTime = previous.at(-1)?.time;
     const transition = classifyChartWindow(previous, chartCandles, sameKey);
-    const replacingLatest = transition === "latest";
-    const appendingLatest = transition === "append";
     // An append/update cannot evict the oldest bar retained by the chart
     // library. Once the 500-candle input window slides, replace every series
     // so plotted price, volume and indicator histories remain bounded.
-    const incremental = !topologyChanged && Boolean(replacingLatest || appendingLatest);
-    const indicatorSeries = [
-      [ma20SeriesRef.current, maData],
-      [ema20SeriesRef.current, ema20Data],
-      [ema50SeriesRef.current, ema50Data],
-      [bollUpperSeriesRef.current, bollUpperData],
-      [bollLowerSeriesRef.current, bollLowerData],
-    ] as const;
+    const incremental = !topologyChanged && (transition === "latest" || transition === "append");
+    const secondarySeries = [
+      seriesSynchronization(areaSeries, areaData),
+      seriesSynchronization(volumeSeriesRef.current, volumeData),
+      seriesSynchronization(rsiSeriesRef.current, rsiData),
+      seriesSynchronization(macdSeriesRef.current, macdData),
+      seriesSynchronization(macdLineRef.current, macdLineData),
+      seriesSynchronization(macdSignalRef.current, macdSignalData),
+      seriesSynchronization(ma20SeriesRef.current, maData),
+      seriesSynchronization(ema20SeriesRef.current, ema20Data),
+      seriesSynchronization(ema50SeriesRef.current, ema50Data),
+      seriesSynchronization(bollUpperSeriesRef.current, bollUpperData),
+      seriesSynchronization(bollLowerSeriesRef.current, bollLowerData),
+    ];
 
-    if (incremental && nextLatest) {
-      if (appendingLatest && previousLatest) {
-        const previousCandle = candleData.find((candle) => Number(candle.time) === previousLatest.time);
-        const previousVolume = volumeData.find((volume) => Number(volume.time) === previousLatest.time);
-        if (previousCandle) candleSeries.update(previousCandle);
-        const previousArea = areaData.find((point) => Number(point.time) === previousLatest.time);
-        if (areaSeries && previousArea) areaSeries.update(previousArea);
-        if (previousVolume && !newVolumePane) volumeSeries?.update(previousVolume);
-        const priorRsi = rsiData.find(point => Number(point.time) === previousLatest.time);
-        const priorMacd = macdData.find(point => Number(point.time) === previousLatest.time);
-        if (priorRsi) rsiSeries?.update(priorRsi);
-        if (priorMacd) macdHistogramSeries?.update(priorMacd);
-        for (const [series, points] of [[macdLineRef.current, macdLineData], [macdSignalRef.current, macdSignalData]] as const) {
-          const priorPoint = points.find(point => Number(point.time) === previousLatest.time);
-          if (series && priorPoint) series.update(priorPoint);
-        }
-        for (const [series, points] of indicatorSeries) {
-          const priorPoint = points.find((point) => Number(point.time) === previousLatest.time);
-          if (series && priorPoint) series.update(priorPoint);
-        }
-      }
-      candleSeries.update(candleData[candleData.length - 1]);
-      if (areaSeries) areaSeries.update(areaData[areaData.length - 1]);
-      const latestVolume = volumeData.find((volume) => Number(volume.time) === nextLatest.time);
-      if (latestVolume && !newVolumePane) volumeSeries?.update(latestVolume);
-      const latestRsi = rsiData.at(-1);
-      const latestMacd = macdData.at(-1);
-      if (latestRsi) rsiSeries?.update(latestRsi);
-      if (latestMacd) macdHistogramSeries?.update(latestMacd);
-      const latestMacdLine = macdLineData.at(-1), latestMacdSignal = macdSignalData.at(-1);
-      if (latestMacdLine) macdLineRef.current?.update(latestMacdLine);
-      if (latestMacdSignal) macdSignalRef.current?.update(latestMacdSignal);
-      for (const [series, points] of indicatorSeries) {
-        const latestPoint = points.at(-1);
-        if (series && latestPoint) series.update(latestPoint);
-      }
+    if (incremental && chartCandles.length) {
+      updateChartSeriesWindow(candleSeries, candleData, secondarySeries,
+        transition === "append" ? previousLatestTime : undefined);
     } else {
-      // Preserve the user's viewport through a full bounded-window reset.
-      // At the live right edge preserve the existing scroll offset instead
-      // of snapping a chart the user has deliberately panned into history.
-      const timeScale = chartRef.current?.timeScale();
-      const currentRange = sameKey && previousLatest && fittedKeyRef.current === key ? timeScale?.getVisibleRange() : null;
-      const currentOffset = sameKey && previousLatest && fittedKeyRef.current === key ? timeScale?.scrollPosition() : null;
-      if (!nextLatest && currentRange && previousLatest && currentOffset != null) {
-        viewBeforeOutage.current = { key, range: currentRange, offset: currentOffset,
-          following: Number(currentRange.to) >= previousLatest.time };
-      } else if (!sameKey) viewBeforeOutage.current = null;
-      const saved = viewBeforeOutage.current?.key === key ? viewBeforeOutage.current : null;
-      const visibleRange = nextLatest ? currentRange ?? saved?.range : null;
-      const rightOffset = currentOffset ?? saved?.offset ?? null;
-      const atLiveEdge = currentRange && previousLatest
-        ? Number(currentRange.to) >= previousLatest.time : saved?.following ?? false;
-      candleSeries.setData(candleData);
-      areaSeries?.setData(areaData);
-      volumeSeries?.setData(volumeData);
-      rsiSeries?.setData(rsiData);
-      macdHistogramSeries?.setData(macdData);
-      macdLineRef.current?.setData(macdLineData);
-      macdSignalRef.current?.setData(macdSignalData);
-      ma20SeriesRef.current?.setData(maData);
-      ema20SeriesRef.current?.setData(ema20Data);
-      ema50SeriesRef.current?.setData(ema50Data);
-      bollUpperSeriesRef.current?.setData(bollUpperData);
-      bollLowerSeriesRef.current?.setData(bollLowerData);
-      if (nextLatest && atLiveEdge && rightOffset !== null && rightOffset !== undefined) {
-        timeScale?.scrollToPosition(rightOffset, false);
-        fittedKeyRef.current = key;
-      } else if (visibleRange && chartCandles.length) {
-        const from = Math.max(Number(visibleRange.from), chartCandles[0].time);
-        const to = Math.min(Number(visibleRange.to), chartCandles[chartCandles.length - 1].time);
-        if (from < to) {
-          timeScale?.setVisibleRange({ from: from as UTCTimestamp, to: to as UTCTimestamp });
-          fittedKeyRef.current = key;
-        } else if (fittedKeyRef.current === key) {
-          // The previously inspected window has been fully evicted. Use the
-          // available latest window without resetting the user's bar spacing.
-          timeScale?.scrollToRealTime();
-        }
-      }
-      if (chartCandles.length) viewBeforeOutage.current = null;
+      const replacement = replaceChartHistory({
+        scale: chart.timeScale(), key, previousKey: renderedKeyRef.current,
+        previousLatestTime, fitted: fittedKeyRef.current === key,
+        saved: viewBeforeOutage.current, candles: chartCandles,
+        replace: () => {
+          candleSeries.setData(candleData);
+          for (const series of secondarySeries) series.replace();
+        },
+      });
+      if (replacement.restored) fittedKeyRef.current = key;
+      viewBeforeOutage.current = replacement.outageView;
     }
 
     if (topologyChanged) sizeChartPanes(chart);

@@ -49,7 +49,7 @@ test('tiny positive balance and reference price never display as a verified zero
 test('compact trading headings remain accessible without duplicate hiding rules',()=>{
  const css=readFileSync(new URL('../../frontend/app/globals.css',import.meta.url),'utf8');
  assert.ok(/className="nexi-trading-heading[^"]*\bsr-only\b[^"]*\bmd:not-sr-only\b/.test(s), "required shared geometry/accessibility contract");
- assert.ok(/\.nexi-trading-page \.nexi-trading-heading,\s*\.nexi-trading-page \.nexi-margin-heading\s*\{[^}]*position:\s*absolute;[^}]*clip:\s*rect\(0, 0, 0, 0\);/s.test(css), "required shared geometry/accessibility contract");
+ assert.ok(/\:root\.nexi-visible-le-500 \.nexi-trading-page \.nexi-trading-heading,\s*\:root\.nexi-visible-le-500 \.nexi-trading-page \.nexi-margin-heading\s*\{[^}]*position:\s*absolute;[^}]*clip:\s*rect\(0, 0, 0, 0\);/s.test(css), "required shared geometry/accessibility contract");
 });
 
 test('Spot chart presentation retains independent panel, expansion and timeframe state', async () => {

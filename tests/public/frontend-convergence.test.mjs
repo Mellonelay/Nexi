@@ -8,7 +8,7 @@ import { simpleMovingAverage, exponentialMovingAverage, bollingerBands, relative
 import { instrumentFromMarketPair, instrumentFromPair, normalizePair } from "../../frontend/app/state/active-instrument.ts";
 import { binaryOrderReady } from "../../frontend/app/lib/trading-states.ts";
 
-const read = (path) => readFileSync(new URL('../app/' + path, new URL("../../frontend/tests/frontend-convergence.test.mjs", import.meta.url).href), 'utf8');
+const read = (path) => readFileSync(new URL('../../frontend/app/' + path, import.meta.url), 'utf8');
 
 test('all 53 assets remain discoverable without prices and share one route identity', () => {
   const catalog = marketCatalog();
@@ -20,7 +20,7 @@ test('all 53 assets remain discoverable without prices and share one route ident
     assert.equal(row.dataState, 'UNAVAILABLE');
     assert.equal(row.source, 'fallback');
     const asset = findAsset(row.assetId);
-    assert.ok(existsSync(new URL('../public' + assetIconPath(asset), new URL("../../frontend/tests/frontend-convergence.test.mjs", import.meta.url).href)));
+    assert.ok(existsSync(new URL('../../frontend/public' + assetIconPath(asset), import.meta.url)));
     const fromQuote = instrumentFromMarketPair(row);
     const fromRoute = instrumentFromPair(normalizePair(fromQuote.pair));
     assert.equal(fromRoute.assetId, row.assetId);
@@ -120,8 +120,8 @@ test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive
     'scrollPosition()',
     'scrollToPosition(rightOffset, false)',
     'setVisibleRange({ from: from as UTCTimestamp, to: to as UTCTimestamp })',
-    'fittedKeyRef.current !== key',
-    'setVisibleLogicalRange(',
+    'fittedKeyRef.current === key',
+    'scale.applyOptions({ barSpacing: range.spacing, rightOffset })',
     'const INDICATORS: IndicatorKey[] = ["MA", "EMA", "BOLL", "RSI", "MACD", "VOL"]',
   ]) assert.ok(chart.includes(invariant), 'chart contract retains ' + invariant);
   const realtime = read('components/RealtimeTradingChart.tsx');
@@ -146,7 +146,9 @@ test('chart recreation and pair changes discard rendered history from the prior 
   assert.match(cleanup, /renderedKeyRef\.current = ""/);
   assert.match(cleanup, /renderedCandlesRef\.current = \[\]/);
   assert.match(stream, /return snapshotKey === streamKey/);
-  assert.match(stream, /setStreamState\(\{ snapshotKey: streamKey, snapshot: next \}\)/);
+  assert.match(stream, /setStreamState\(\{ snapshotKey: streamKey, snapshot: status === next.status \? next : \{ \.\.\.next, status \} \}\)/);
+  assert.match(stream, /current.snapshotKey !== streamKey/);
+  assert.match(stream, /return next === current.snapshot \? current : \{ snapshotKey: streamKey, snapshot: next \}/);
 });
 
 test('chart controls follow the plot and Options keeps five config-driven duration boxes', () => {
@@ -464,12 +466,28 @@ test('R2 chart fit is scheduled after native layout and does not follow resize d
   const chart = read('components/TradingChart.tsx');
   const fit = chart.slice(chart.indexOf('const scheduleInitialFit ='), chart.indexOf('const resize ='));
   assert.match(fit, /requestAnimationFrame/);
-  assert.match(fit, /fittedKeyRef\.current !== key/);
-  assert.match(fit, /initialChartLogicalRange\(bars.length, scale.width\(\), profile\)/);
-  assert.match(fit, /subscribeSizeChange\(scheduleInitialFit\)/);
-  assert.match(chart, /unsubscribeSizeChange\(scheduleInitialFit\)/);
+  assert.match(fit, /fittedKeyRef\.current === key/);
+  assert.match(fit, /initialChartLogicalRange\(bars.length, scale.width\(\), profile, lastPriceIndex\)/);
+  assert.match(fit, /subscribeSizeChange\(onScaleSizeChange\)/);
+  assert.match(fit, /generation !== fitGenerationRef\.current/);
+  assert.match(fit, /measuredLayout !== layoutGeneration/);
+  assert.match(fit, /scale\.timeToIndex/);
+  assert.match(fit, /scale\.applyOptions\(\{ barSpacing: range.spacing, rightOffset \}\)/);
+  assert.doesNotMatch(fit, /scale\.setVisibleLogicalRange\(/);
+  assert.match(chart, /unsubscribeSizeChange\(onScaleSizeChange\)/);
   assert.match(chart, /scheduleInitialFitRef\.current\?\.\(\)/);
   assert.doesNotMatch(chart, /setDensityProfile|\[densitySpacing\]/);
   assert.match(chart, /hidden min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap py-1 md:flex/);
   assert.match(chart, /aria-pressed=\{active\} onClick=\{\(event\) => \{ if \(event.nativeEvent.isTrusted\) hapticFeedback\("selection"\)/);
+});
+
+test('market baseline deadline belongs to the cancellable request and stream teardown', () => {
+  const stream = read('hooks/useRealtimeMarket.ts');
+  const owner = stream.slice(stream.indexOf('function startMarketBaseline('), stream.indexOf('export function useRealtimeMarket('));
+  assert.match(owner, /const timeout = setTimeout\(\(\) => controller.abort\(\), 5_000\)/);
+  assert.match(owner, /const cancel = \(\) => \{\s*clearTimeout\(timeout\);\s*controller.abort\(\)/);
+  assert.match(owner, /\.finally\(\(\) => clearTimeout\(timeout\)\)/);
+  assert.match(stream, /baselineRequest\?\.cancel\(\);\s*const request = startMarketBaseline/);
+  assert.match(stream, /if \(baselineRequest === request\) baselineRequest = null/);
+  assert.match(stream, /disposed = true;\s*baselineRequest\?\.cancel\(\);\s*baselineRequest = null/);
 });

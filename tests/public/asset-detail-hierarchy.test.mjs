@@ -27,8 +27,10 @@ test('Asset Detail prioritizes analytical chart, actions, holdings then research
  assert.match(source, /onDetailTabKeyDown/);
  assert.match(source, /role="tabpanel" aria-labelledby="asset-tab-holdings"/);
  assert.match(source, /role="tabpanel" aria-labelledby="asset-tab-info"/);
- assert.match(chartSource, /areaSeries\?\.setData\(areaData\)/);
- assert.match(chartSource, /areaSeries\.update\(areaData\[areaData\.length - 1\]\)/);
+ assert.match(chartSource, /seriesSynchronization\(areaSeries, areaData\)/);
+ assert.match(chartSource, /for \(const series of secondarySeries\) series\.replace\(\)/);
+ assert.match(chartSource, /for \(const series of secondarySeries\) series\.updateLatest\(\)/);
+ assert.match(chartSource, /replace: \(\) => series\?\.setData\(points\)/);
 });
 
 test('Asset chart can expand without a second chart or data source',()=>{

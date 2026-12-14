@@ -89,3 +89,19 @@ test('R2 compact viewport and fallback share measured height and one safe-area r
   assert.match(css, /nexi-keyboard-obstructed:not\(\.nexi-flow-fallback\) \.nexi-mobile-dock-wrap/);
   for (const limit of [500,650,700]) assert.ok(css.includes('nexi-visible-le-' + limit));
 });
+
+test('R2 mobile workspace keeps text entry and uncertain viewport geometry usable', () => {
+  const runtime = source('frontend/app/components/RootClientRuntime.tsx');
+  const css = source('frontend/app/globals.css');
+  assert.match(runtime, /normalWidth === layoutWidth && normalHeight > 0/);
+  assert.match(runtime, /if \(!focused\) \{\s*normalWidth = layoutWidth;\s*normalHeight = visibleHeight;/);
+  assert.match(runtime, /mobileDock && measuredDock > 0/);
+  assert.match(runtime, /knownBaseline \? normalHeight : visibleHeight/);
+  assert.match(runtime, /unresolvedGeometry \|\| usableMain < 160/);
+  assert.match(css, /@media \(max-width: 1023px\) \{\s*input:not\([\s\S]*?font-size: max\(16px, 1rem\);\s*line-height: 1\.375;/);
+  for (const file of ['frontend/app/dashboard/asset/[symbol]/page.tsx',
+    'frontend/app/dashboard/wallet/page.tsx','frontend/app/dashboard/messages/page.tsx']) {
+    assert.doesNotMatch(source(file), /md:text-sm md:leading-5/);
+    assert.match(source(file), /lg:text-sm lg:leading-5/);
+  }
+});

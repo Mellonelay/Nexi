@@ -95,11 +95,14 @@ test('Spot cancellation uses its bound order work surface and authenticated read
 });
 
 test('Margin position and intent readbacks cannot settle into a newer login of the same wallet', () => {
-  const margin = page.slice(page.indexOf('function useMarginTradingState('), page.indexOf('sessionGeneration: orderSessionGeneration'));
+  const margin = page.slice(page.indexOf('function useMarginReadback('), page.indexOf('sessionGeneration: orderSessionGeneration'));
   assert.ok(margin.includes('sessionPrincipalId() === userId'));
   assert.ok(margin.includes('getSessionGeneration() === sessionGeneration'));
   assert.ok(margin.includes('}, [userId, sessionGeneration]);'));
-  assert.ok(margin.includes('if (!isCurrentMarginSession()) return;'));
-  assert.ok(margin.includes('requestUserId === userId && isCurrentMarginSession()'));
-  assert.ok(margin.includes('if (isCurrentMarginSession()) {\n        marginSubmissionLock.current = false;'));
+  assert.ok(margin.includes('marginSnapshotOwner.sessionGeneration === sessionGeneration'));
+  assert.ok(margin.includes('Boolean(isMarginSnapshotOwnerCurrent && isCurrentMarginSession())'));
+  assert.ok(margin.includes('isMarginSnapshotOwnerCurrent ? marginPositions : []'));
+  assert.ok(margin.includes('if (!isCurrentMarginSnapshot()) return;'));
+  assert.ok(margin.includes('requestUserId === userId && isCurrentMarginSnapshot()'));
+  assert.ok(margin.includes('if (isCurrentMarginSnapshot()) {\n        marginSubmissionLock.current = false;'));
 });
