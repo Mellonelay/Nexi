@@ -513,7 +513,7 @@ Choose multiple independent or sequential graph operations when they contribute 
 The following examples are executable command forms after replacing placeholders with real symbols, file paths and node IDs. They describe analysis recipes rather than facts about a particular current codebase. Run in the engineering workspace and select the intended dataset explicitly.
 
 ```bash
-GRAPH=/srv/nexi/graph-enrichment/dev/graphify-out/graph.json
+GRAPH=/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json
 MCPC=/usr/local/bin/nexi-mcpc
 # Replace placeholders with actual discovered entities.
 graphify def 'ActualClass.actualMethod' --graph "$GRAPH"
@@ -696,103 +696,20 @@ Inspect `graphify diagnose` and relevant graph metadata when a question depends 
 
 The minimum evidence for a consequential source claim is the graph's dataset/source identity, exact node and relation, confidence/provenance, relevant location and actual source confirmation. For broad architecture or impact work, document which relationship families and consumer sets were investigated and what remains unresolved. Graph-derived candidate topology, current source, tests, builds, deployment, runtime behavior and browser acceptance are different proof classes. Preserve those distinctions instead of converting a clean graph result into product success.
 
-## 13. NEXI environment integration and operational procedures
+## 13. NEXI native environment integration — owner decision 2026-12-15
 
-### Current installation and dataset identities
+Graphify uses the full native package (graphifyy[all], 0.9.129), native CLI/MCP/Python, reports and Wikis. Custom enrichment drivers, adapters, stale graph copies and staging artifacts are retired from active use. Use native structural and semantic capabilities; use direct source/framework evidence for unsupported relationships rather than introducing another enrichment pipeline.
 
-Installed baseline (12 December 2026). Recheck version or dataset identity when it changes.
+| Dataset | Canonical graph | Corpus | Session |
+|---|---|---|---|
+| DEV | `/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json` | Checkout source, relevant native-supported files, current ignore rules | `@nexi-graphify-dev` |
+| LIVE | `/srv/nexi/graph-enrichment/graphify-out/graph.json` | Actual deployed source in backend, public/current, admin/current and shared, constrained by /srv/nexi/.graphifyignore and release inventory | `@nexi-graphify-live` |
 
-| Item | Existing canonical route |
-|---|---|
-| Engineering workspace | `/home/mellonelay1999/workspaces/Nexi` |
-| Engineering user | `mellonelay1999` |
-| Graphify CLI | `/home/mellonelay1999/.local/bin/graphify`, 0.9.129 |
-| Graphify MCP | `/home/mellonelay1999/.local/bin/graphify-mcp`; local 0.9.129 package baseline with 13 registered tools |
-| Tool interpreter | Existing uv Python 3.12 installation, `graphifyy[all]`; do not infer package/extras solely from binary path |
-| MCPC wrapper | `/usr/local/bin/nexi-mcpc`; underlying `/home/mellonelay1999/.local/npm/bin/mcpc` |
-| DEV source graph | `/srv/nexi/graph-enrichment/dev/graphify-out/graph.json`; `@nexi-graphify-dev` |
-| LIVE deployment-reference graph | `/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json`; `@nexi-graphify-live` |
-| Engineering knowledge | `@nexi-knowledge`; active generation from `/srv/nexi/engineering-knowledge/20261110/active-generation.json` |
-| DEV Watch service | `nexi-graphify-dev-watch.service`; explicit `GRAPHIFY_OUT=/srv/nexi/graph-enrichment/dev/graphify-out` |
-| Preserved enrichment workflow | `/srv/nexi/graph-enrichment/refresh.py`; receipt `/srv/nexi/graph-enrichment/out/current-run-report.json` |
-| CLI defaults | Project `.graphifyrc`: `query_budget=4000`, `query_depth=2` |
-| Local MCP defaults | `query_graph`: BFS, depth 3, budget 2000; `shortest_path`: directed, max_hops 8 |
+Each dataset owns its native manifest/cache/GRAPH_REPORT.md/wiki/index.md. DEV is the default checkout graph. LIVE is release-source reference, not runtime proof. Never mix datasets. The existing nexi-graphify-dev-watch.service is the sole automatic DEV writer; GRAPHIFY_OUT points to the checkout graphify-out. Pause it for authorized graph replacement. Native watch maintains structural changes; regenerate the matching report/Wiki after graph changes, and use a separately authorized semantic refresh for documentation. LIVE refresh is a release-side graph operation: reconcile actual RELEASE_SHA values, deployed source inventory and ignore scope first. Exclude generated code, dependencies, historical evidence, secrets and old graphs.
 
-**Select dataset by question.** DEV provides working-source navigation. LIVE is the preserved enriched deployment-reference snapshot, not a substitute for current DEV and not current runtime proof. Knowledge is a reference corpus rather than source topology. Their IDs, revisions and coverage are independent. Use explicit CLI `--graph` and the corresponding existing session. The checkout's default `graphify-out` is LIVE; do not run incidental graph-writing commands there. No new graph server or product environment is needed.
+Native structural extraction: `graphify extract . --code-only` from the selected root; LIVE uses `graphify extract /srv/nexi --code-only --out /srv/nexi/graph-enrichment`. For replacement, stage in a fresh output directory, check all source roots, graph integrity, manifest and revision, then publish and verify the existing session. Use `graphify cluster-only <output-parent> --no-label --no-viz` to regenerate the report and `graphify export wiki --graph <graph.json>` for the matching Wiki. Native semantic extraction can use the existing registered Kilo route (credential file ~/.config/graphify/kilo.env, free model configured; synthetic native extraction on 15 Dec returned HTTP 401 invalid authentication token); reauthenticate and verify provider availability, corpus confidentiality and actual extraction success, never send secrets or use an unapproved paid fallback. Structural baseline is not semantic completion. Keep private credentials outside graph outputs.
 
-```bash
-cd /home/mellonelay1999/workspaces/Nexi
-MCPC=/usr/local/bin/nexi-mcpc
-GRAPH=/srv/nexi/graph-enrichment/dev/graphify-out/graph.json
-graphify --version
-"$MCPC" @nexi-graphify-dev tools-list --json
-"$MCPC" @nexi-graphify-dev tools-get query_graph
-"$MCPC" @nexi-graphify-dev tools-call graph_stats '{}' --json
-```
-
-Confirm actual source/graph revision, scope, artifact identity and dirty-worktree applicability when the question requires it. Reuse applicable evidence until a material change. LIVE may deliberately differ from HEAD. A Watch-produced graph's `built_at_commit` does not encode an uncommitted worktree diff. Do not impose repeated canaries or hashing on every individual query after identity is established.
-
-### Working with the preserved enriched graph
-
-The LIVE dataset can contain custom SQLite, Prisma, application and deployment-reference relations in addition to native AST/semantic graph records. Resolve exact custom IDs and relations, not only display labels. A known enrichment convention from the original guide is `sqlite:table:LedgerPosting` and `PRISMA_MODEL_MAPS_TO_SQLITE_TABLE`. Such records describe the preserved snapshot and must not be used to infer current schema, active runtime behavior or current DEV coverage. Inspect actual current schema/source for consequential conclusions. Native Graphify extraction and NEXI-specific enrichment are different mechanisms. Do not restore retired patched extractors or overwrite custom enrichment with a bare update. The existing enrichment driver and its receipts retain authority over that artifact.
-
-### DEV Watch lifecycle
-
-The supervised Watch service is the single standing automatic DEV writer. It monitors the canonical checkout, uses an explicit DEV output directory, and was configured with source read-only access. Startup registers watches rather than necessarily rebuilding. Code changes may trigger code-only updates; documentation/media changes can require a separate semantic refresh. Use service status/logs and graph readback for actual freshness. Do not start a second writer or target LIVE.
-
-```bash
-systemctl status nexi-graphify-dev-watch.service
-journalctl -u nexi-graphify-dev-watch.service -n 100 --no-pager
-```
-
-Service start/stop/restart and graph promotion are operations with effects; apply actual owner authority rather than interpreting the examples as permission. After an authorized package update, restarting the existing watcher/session may be necessary to load new code, but it does not itself rebuild graph data. If the MCP cache reloads after graph replacement, a session restart is not necessary. Confirm actual readback when it matters.
-
-### Pinned graph checkpoint and promotion (when authorized)
-
-For a fixed revision, complete coverage refresh or graph promotion, pause the applicable DEV writer to prevent conflicting writes. Establish the exact source revision and manifest. Extract into a fresh revision-specific candidate outside the checkout, with explicit corpus and output settings. Validate source identity, graph identity, unique IDs, endpoints, required coverage, provenance and representative owner symbols. Publish atomically to the intended DEV path using the established procedure, then read back graph stats and representative source evidence through the existing session. Preserve the previous graph/receipt and LIVE. Resume the authorized watcher policy. A graph refresh is not an application build or release.
-
-A deployment-reference refresh uses the existing enrichment driver, only under its own applicable deployment-reconciliation authorization. Its documented check-only interface takes `--source-baseline PATH --semantic-candidate PATH --with-semantics --with-sqlite`; inspect the current driver help, exact source/candidate identity and validation output. `--activate` is an actual publication operation, not a diagnostic flag. Do not use the old historical provider commands or arbitrary semantic credentials as current authority.
-
-### Relationship to other engineering tools
-
-Use `NEXI_CAPABILITY_ROUTING.md`, root/subtree `AGENTS.md`, the current engineering checkpoint and existing reference guides for overall workflow, authorization and integration. Graphify contributes source/knowledge topology; Fallow, CodeScene, framework sources and actual source/runtime verification contribute other evidence. For cross-tool orchestration, consult the canonical NEXI native engineering execution reference. The general NEXI task authority and source-first/release gates continue to govern actual engineering actions.
-
-### Maintain the installed package and watcher without altering graph identity
-
-Package maintenance and graph maintenance are independent. The existing uv tool uses Python 3.12 and `graphifyy[all]` so the local MCP extras remain installed. The original installation procedure used this exact interpreter path; check it still exists before an authorized upgrade. Choose an approved target version rather than upgrading automatically. [G-native-help]; NEXI canonical Graphify integration contract.
-
-```bash
-# Read-only identity checks
-command -v graphify graphify-mcp uv mcpc
-graphify --version
-uv tool list
-systemctl show nexi-graphify-dev-watch.service -p User -p Environment -p ExecStart
-# In an authorized package maintenance operation only:
-: "${APPROVED_GRAPHIFY_VERSION:?Pin an approved version}"
-PY=/home/mellonelay1999/.local/share/uv/python/cpython-3.12-linux-x86_64-gnu/bin/python3.12
-test -x "$PY" || exit 2
-uv tool install --force --python "$PY" "graphifyy[all]==${APPROVED_GRAPHIFY_VERSION}"
-graphify --version
-mcpc restart @nexi-graphify-dev
-mcpc restart @nexi-graphify-live
-mcpc --json @nexi-graphify-dev tools-call graph_stats '{}'
-mcpc --json @nexi-graphify-live tools-call graph_stats '{}'
-# If required by the approved maintenance operation, reload the sole existing Watch service:
-# sudo systemctl restart nexi-graphify-dev-watch.service
-```
-
-Verify that the existing sessions retained their correct dataset locations and that package/server code was actually reloaded. Compare graph identities before and after package maintenance. A newer resolver may not be represented until affected cache inputs are re-extracted. Do not start a new watcher or write the checkout default graph. For a pinned graph operation, the separate authorized service pause/resume commands are `sudo systemctl stop nexi-graphify-dev-watch.service` and `sudo systemctl start nexi-graphify-dev-watch.service`; verify service state before publication and after resume. A package-only update or service start is not graph freshness proof. Use the current candidate/promotion owner and exact receipts; do not invent a replacement promotion mechanism.
-
-For an authorized enriched LIVE candidate, the existing driver can be inspected without activation:
-
-```bash
-python3 /srv/nexi/graph-enrichment/refresh.py --help
-# Once the matching clean-source and semantic candidate artifacts are established:
-python3 /srv/nexi/graph-enrichment/refresh.py --source-baseline "$SOURCE_BASELINE" \
-  --semantic-candidate "$SEMANTIC_CANDIDATE_GRAPH" --with-semantics --with-sqlite
-```
-
-The check-only command is not permission to activate the result. Read the driver's current validation receipt and required publication procedure. The bare `graphify update` cannot safely replace the enriched snapshot's custom relations. Preserve the existing DEV/LIVE contract and source-first/release authority.
+Start broad architecture investigation with the revision-matched GRAPH_REPORT.md and Wiki. Exploit God Nodes (global and domain), communities/cohesion, surprising connections, knowledge gaps, suggested questions, direction-aware traversal, reverse impact, comparison, diagnostics and native Python/NetworkX temporary projections according to task scope. Query defaults are not analytical ceilings. Verify consequential source claims against actual source. Maintain graph identity and Wiki correspondence; graph connectivity does not prove product behavior. Knowledge MCP and other tool routes remain separate.
 
 ## 14. Authoritative references and maintenance
 

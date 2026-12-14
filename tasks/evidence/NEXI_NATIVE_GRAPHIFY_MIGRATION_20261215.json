@@ -1,0 +1,74 @@
+{
+  "mode": "native-only structural baseline",
+  "dev": {
+    "nodes": 8066,
+    "edges": 22842,
+    "communities": 242,
+    "wiki_files": 253,
+    "graph_sha256": "b3b384d6a052cd76b5681f0604af8574edfa5f2f6dee6b7dea43ef9fbe18ba38",
+    "built_at_commit": "b554fcfaba8a18ae835ef5a5d565ab2169ed6294",
+    "mode": "native structural",
+    "root": "/home/mellonelay1999/workspaces/Nexi",
+    "wiki_status": "matched to initial native graph"
+  },
+  "live": {
+    "release_sha": "602912c3749f1daccb26875fc7f3f2d549dd7f13",
+    "nodes": 7544,
+    "edges": 21151,
+    "communities": 219,
+    "wiki_files": 230,
+    "graph_sha256": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb",
+    "root": "/srv/nexi",
+    "represented_files": 477,
+    "external_package_refs": [
+      "@nestjs/common",
+      "@tanstack/react-start",
+      "next"
+    ],
+    "release_inventory": 645,
+    "missing": [],
+    "mode": "native structural",
+    "excluded_generated_client": "backend/src/prisma/d1-client/",
+    "wiki_status": "matched to initial native graph"
+  },
+  "dev_path": "/home/mellonelay1999/workspaces/Nexi/graphify-out",
+  "live_path": "/srv/nexi/graph-enrichment/graphify-out",
+  "removed": [
+    "/tmp/nexi-native-graphify-20261215/retired-workspace-live",
+    "/srv/nexi/graph-enrichment/.phase1-execution.lock",
+    "/srv/nexi/graph-enrichment/source-snapshot",
+    "/srv/nexi/graph-enrichment/vendor",
+    "/srv/nexi/graph-enrichment/dev-candidates",
+    "/srv/nexi/graph-enrichment/dev-candidate-2b7a6e1cf392",
+    "/srv/nexi/graph-enrichment/out",
+    "/srv/nexi/graph-enrichment/README.md",
+    "/srv/nexi/graph-enrichment/backups",
+    "/srv/nexi/graph-enrichment/.refresh.lock",
+    "/srv/nexi/graph-enrichment/refresh.py",
+    "/srv/nexi/graph-enrichment/adapter",
+    "/srv/nexi/graph-enrichment/dev",
+    "/srv/nexi/graph-enrichment/__pycache__",
+    "/srv/nexi/backend/graphify-out",
+    "/srv/nexi/public/current/graphify-out",
+    "/srv/nexi/admin/current/graphify-out"
+  ],
+  "watcher": "active",
+  "provider": "kilo configured free hosted gateway; semantic extraction not yet verified",
+  "application_changes": false,
+  "native_full_kit": {
+    "package": "graphifyy[all]",
+    "version": "0.9.129",
+    "missing_requirements": [],
+    "graspologic": "3.4.4",
+    "leiden_import_callable": true
+  },
+  "semantic_provider": {
+    "name": "kilo",
+    "endpoint": "https://ai-gateway.kilo.ai/api/v1",
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "credential_file": "~/.config/graphify/kilo.env",
+    "probe": "synthetic markdown only",
+    "result": "HTTP 401 invalid authentication token; no private source transmitted",
+    "remaining": "reauthenticate existing Kilo route before semantic extraction"
+  }
+}
