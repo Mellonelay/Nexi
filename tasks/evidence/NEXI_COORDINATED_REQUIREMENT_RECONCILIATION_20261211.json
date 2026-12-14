@@ -24085,6 +24085,320 @@
           "Only interrupted session screenshots available, not full Work transcript. Current source and prior independent evidence recovered directly.",
           "No computed browser geometry, device behavior, chart gesture/lifecycle, or fresh full 195-ID semantic certification."
         ]
+      },
+      "source_quality_closure_20261214": {
+        "status": "R2_SOURCE_IMPLEMENTATION_CLOSED_SCOPED_CHECKS_PASSED_REACT_DOCTOR_ADVISORY_RETAINED",
+        "authority": "2026-12-14 owner authorizes local commits and necessary source quality checks after R2 source completion; no build/deployment/physical acceptance or new functional phase",
+        "base_head": "213a21a885277063fa05b8a80bdc2ac616ed7837",
+        "application_source_commit": "1f59f2c4c2bc31d543a45f568f6caaf0168843e4",
+        "original_r2_member_sha256": "d137baa7c63fba619166f41bffd11a4f17af27f9cc368e8349d60df5590a1361",
+        "coverage": "195 existing original identities / 64 semantic groups retained. Bounded A01/A03/A06 follow-up and quality-driven affected-consumer reconciliation, not fresh individual acceptance certification.",
+        "source_manifest": {
+          "frontend/app/components/RootClientRuntime.tsx": "aa747ee817936d4ad146ec6a9c2c78d680e41147834c346972a410f4cd0ad2fd",
+          "frontend/app/components/TradingChart.tsx": "9d8d52ea1bccc85017eeb5a23e2cf3ee23eef2ea2589494fa59e478c276284bd",
+          "frontend/app/dashboard/asset/[symbol]/page.tsx": "c5e6f4fe50f624cf2343cbbfc727406304c8c9c65cc73b24958c6d0fe40e8981",
+          "frontend/app/dashboard/messages/page.tsx": "09f8b206cc850b197b3d4f4a56788b107f9fad31a2968662bce8a9d5b6e918da",
+          "frontend/app/dashboard/spot/SpotPageClient.tsx": "4ccaad350f787f5b787837e3d1501d4c44c1eb4586a357651c79247d724eb4bf",
+          "frontend/app/dashboard/wallet/page.tsx": "3f3c25feb83c6349342fa6420ba180eb253aaa2dbe4d4b89c55a4f69efe6ccfb",
+          "frontend/app/globals.css": "3c3a419946bd59d2b364eb516fcdb0bd6ff9fe491dfbbd3d5d422adc5aed1ac9",
+          "frontend/app/hooks/useRealtimeMarket.ts": "e91ffcedc53c89f5969c7ec0ce3f7576051600acb49a2a76d2ad2f6753c9f017",
+          "frontend/app/lib/chart-window.ts": "60b13610f580b539f3f9fb25d120870a3ca6f7dd73946ed2b003bdf853d72ae3",
+          "tests/public/asset-detail-hierarchy.test.mjs": "58dd0e1e99a055e26557ac9ea8c4bdf4768f66c39da05e8f33d49c792c8c0dab",
+          "tests/public/frontend-convergence.test.mjs": "c391e29a20d4b70c919e34a457484d6ea5e5385028b641258d591eddf5a5f629",
+          "tests/public/lib/market-indicator-series.test.mjs": "df9ef132f13e5e00020507fd439a18fbf5c0d264c4b4f04214d40a6fe2aec39a",
+          "tests/public/lib/r2-chart-density.test.mjs": "a36d41f513fb3145e0a66eb6d3e492155b2431a0b4044c3cde8f116bb4f19abf",
+          "tests/public/r2-spot-presentation.test.mjs": "ea07216f073bef602307c9167476f837e8a84a68cff0a882904551a661736234",
+          "tests/public/spot-contract.test.mjs": "e8c1e5a9466fbe4e507c163a22a7539847eafb1b7a1502fb3fb9b292d0cde28b",
+          "tests/public/viewport-dock-contract.test.mjs": "d3c53672a3b832fbfc4f8b120a7270d60d8e8d70c49a4e4fa51b64a139d98148"
+        },
+        "receipt_dir": "/home/mellonelay1999/.local/share/native-python-evidence/r2-final-quality-70h7iabz/closure",
+        "checks": {
+          "typescript": {
+            "cmd": [
+              "./node_modules/.bin/tsc",
+              "--noEmit",
+              "--incremental",
+              "false"
+            ],
+            "cwd": "/home/mellonelay1999/workspaces/Nexi/frontend",
+            "exit": 0,
+            "seconds": 70.57,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "focused": {
+            "cmd": [
+              "node",
+              "--experimental-strip-types",
+              "--test",
+              "--test-reporter=tap",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/frontend-convergence.test.mjs",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/lib/r2-chart-density.test.mjs",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/viewport-dock-contract.test.mjs",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/spot-contract.test.mjs",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/asset-detail-hierarchy.test.mjs",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/lib/market-indicator-series.test.mjs",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/r2-spot-presentation.test.mjs",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/lib/chart-window.test.mjs",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/principal-response-race.test.mjs",
+              "/home/mellonelay1999/workspaces/Nexi/tests/public/lib/market-stream.test.mjs"
+            ],
+            "cwd": "/home/mellonelay1999/workspaces/Nexi/frontend",
+            "exit": 0,
+            "seconds": 34.36,
+            "stdout_sha256": "fb8f934dfb95ce0015c696eb6dd04d0a3146c581f2cf285f4a9567a6a3c9c446",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "fallow": {
+            "cmd": [
+              "fallow",
+              "audit",
+              "--base",
+              "72d062e2c22f79a8efe35208c2d522bd7e925fd9",
+              "--format",
+              "json",
+              "--quiet"
+            ],
+            "cwd": "/home/mellonelay1999/workspaces/Nexi",
+            "exit": 0,
+            "seconds": 21.33,
+            "stdout_sha256": "f362bb084632e04a3f272bd7da1cc9411cb095bad48023e5c00f6dd7ae9885af",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "doctor": {
+            "cmd": [
+              "./node_modules/.bin/react-doctor",
+              ".",
+              "--scope",
+              "full",
+              "--json",
+              "--yes",
+              "--no-supply-chain",
+              "--no-score",
+              "--blocking",
+              "none"
+            ],
+            "cwd": "/home/mellonelay1999/workspaces/Nexi/frontend",
+            "exit": 0,
+            "seconds": 41.97,
+            "stdout_sha256": "01ac6c4ed4903a48a6b7a525ca009a8449241c60e6381a98961125368df4dcbd",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "impeccable": {
+            "cmd": [
+              "impeccable",
+              "detect",
+              "--changed",
+              "--json"
+            ],
+            "cwd": "/home/mellonelay1999/workspaces/Nexi",
+            "exit": 0,
+            "seconds": 1.5,
+            "stdout_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "next_typegen_prior_candidate": {
+          "cmd": [
+            "./node_modules/.bin/next",
+            "typegen"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi/frontend",
+          "exit": 0,
+          "seconds": 18.3,
+          "stdout_sha256": "adba4af9194e10e47dda75ff0fd0f8c2b756474896d0eba5612799c527ff372a",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "token_check_prior_candidate": {
+          "cmd": [
+            "npm",
+            "run",
+            "tokens:check"
+          ],
+          "cwd": "/home/mellonelay1999/workspaces/Nexi/frontend",
+          "exit": 0,
+          "seconds": 3.02,
+          "stdout_sha256": "2d7d7dfad64647fd9e3fcf2b6198ac95eecce656147a57a315a2ae38d141c11c",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "native_review_receipts": {
+          "chart-trace.json": {
+            "cmd": [
+              "fallow",
+              "dead-code",
+              "--trace-file",
+              "frontend/app/components/TradingChart.tsx",
+              "--format",
+              "json",
+              "--quiet"
+            ],
+            "exit": 0,
+            "stdout_sha256": "f2d0bf7a52e2a88ea8d6a5e00e6d104bfa7fdd317355fa8e103566dec3fbf889",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "css-health.json": {
+            "cmd": [
+              "fallow",
+              "health",
+              "--css",
+              "--format",
+              "json",
+              "--quiet"
+            ],
+            "exit": 1,
+            "stdout_sha256": "ab3129c494820d8412802ea6964fb39f2921be731ff98a97c7d808d8175a6ca9",
+            "stderr_sha256": "4b9b226b04bb867d694fc301388bcfc76aa139d6d47e3f3fb983335dfcb94c7a"
+          },
+          "graph-state.json": {
+            "cmd": [
+              "graphify",
+              "--version"
+            ],
+            "exit": 0,
+            "stdout_sha256": "2f5fa9d3e5b2c97914435e1dad6adce1fbcd854d7864523c269c60c07df5f348",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "impeccable-changed.json": {
+            "cmd": [
+              "impeccable",
+              "detect",
+              "--changed",
+              "--json"
+            ],
+            "exit": 0,
+            "stdout_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "margin-impact.json": {
+            "cmd": [
+              "fallow",
+              "dead-code",
+              "--impact-closure",
+              "frontend/app/dashboard/spot/SpotPageClient.tsx",
+              "--format",
+              "json",
+              "--quiet"
+            ],
+            "exit": 0,
+            "stdout_sha256": "50fc1cffe21e2de190ac922b5926cd5940a1f065af4ff27da05f3bd2844778ff",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stream-impact.json": {
+            "cmd": [
+              "fallow",
+              "dead-code",
+              "--impact-closure",
+              "frontend/app/hooks/useRealtimeMarket.ts",
+              "--format",
+              "json",
+              "--quiet"
+            ],
+            "exit": 0,
+            "stdout_sha256": "e0077876007933aa21903f755f483cf74edbd4dd901ce2096abbbed17da72b27",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "focused_regression": "87/87, 10 files including native chart series/window test doubles; no broad Public regression suite or physical-device proof",
+        "fallow": {
+          "version": "3.53.0",
+          "verdict": "warn",
+          "attribution": {
+            "gate": "new-only",
+            "worsened": "warn",
+            "dead_code_introduced": 0,
+            "dead_code_inherited": 3,
+            "complexity_introduced": 2,
+            "complexity_inherited": 181,
+            "complexity_worsened": 8,
+            "duplication_introduced": 0,
+            "duplication_inherited": 9,
+            "styling_introduced": 24,
+            "styling_inherited": 27,
+            "duplication_demoted": 0,
+            "diff_risk_introduced": 0
+          },
+          "introduced_complexity": [
+            {
+              "path": "frontend/app/components/TradingChart.tsx",
+              "line": 606,
+              "name": "<arrow>",
+              "cyclomatic": 15,
+              "cognitive": 14,
+              "effective_severity": "warn"
+            },
+            {
+              "path": "frontend/app/components/RootClientRuntime.tsx",
+              "line": 126,
+              "name": "<arrow>",
+              "cyclomatic": 5,
+              "cognitive": 4,
+              "effective_severity": "warn"
+            }
+          ],
+          "gate_outcomes": {
+            "audit-verdict": {
+              "status": "warn",
+              "enforced": true
+            }
+          },
+          "css_health_prior_candidate": 95.4
+        },
+        "react_doctor": {
+          "version": "0.9.14",
+          "summary": {
+            "errorCount": 1,
+            "warningCount": 125,
+            "affectedFileCount": 25,
+            "totalDiagnosticCount": 126,
+            "score": null,
+            "scoreLabel": null
+          },
+          "error_diagnostics": [
+            {
+              "filePath": "app/hooks/useRealtimeMarket.ts",
+              "plugin": "react-doctor",
+              "rule": "effect-needs-cleanup",
+              "severity": "error",
+              "title": "Effect subscription or timer never cleaned up",
+              "message": "`setTimeout` creates a timer in useEffect without guaranteed cleanup. Return a cleanup function that owns every allocation so it does not leak after unmount.",
+              "help": "Return a cleanup function that stops the subscription or timer: `return () => target.removeEventListener(name, handler)` for listeners, `return () => clearInterval(id)` or `clearTimeout(id)` for timers, `return () => observer.disconnect()` for observers, `return () => socket.close()` for connections, or `return unsubscribe` if the subscribe call already gave you one.",
+              "line": 119,
+              "column": 3,
+              "offset": 4089,
+              "length": 14982,
+              "endLine": 483,
+              "category": "Bugs",
+              "id": "app/hooks/useRealtimeMarket.ts::119:3::react-doctor/effect-needs-cleanup::69bb8da0a189a7f2491cb3c2a4a3304dccf590b345c74a811a0e6cd0f3ab4410",
+              "normalizedFilePath": "app/hooks/useRealtimeMarket.ts",
+              "tags": [
+                "test-noise"
+              ]
+            }
+          ],
+          "disposition": "Residual timer-cleanup diagnostic retained. Explicit baseline request cancel and deadline ownership, replacement/recovery/disconnect cancellation, disposed guard and effect cleanup including retry timer are present. No suppression or analyzer configuration change; advisory scan is not an error-free result."
+        },
+        "repairs": [
+          "A01 native measured initial density keyed by context/layout generation, actual price index, inclusive native range and single spacing/offset operation; native optional pane and series/window lifecycle separation with retained inspection and outage recovery.",
+          "A03 width-associated unobstructed viewport baseline, retained measured dock height and ordinary scroll fallback for uncertain focused geometry.",
+          "A06 mobile workspace 16/22 input sizing below 1024px and local override alignment.",
+          "Market stream request owns its deadline and explicit cancellation; recovery/disconnect/teardown release owned request and retry timer.",
+          "Margin readback owner separated from mutation/intent owner; principal/session-generation checks and approved financial contracts retained.",
+          "Affected regression declarations aligned with actual source mechanisms; native helper behavior regression added."
+        ],
+        "graph": {
+          "version": "0.9.129",
+          "nodes": 8102,
+          "edges": 22936,
+          "built_at_commit": "213a21a885277063fa05b8a80bdc2ac616ed7837",
+          "sha256": "b97f0c25e2f197b1898e237ed0f891d2ab3d6569358bf39a54a0c9be469711c2",
+          "scope": "incremental DEV Watch observation; not exact postcommit graph proof; LIVE untouched"
+        },
+        "preserved": "Existing completed Options, manual Deposit/Withdrawal operating direction, FINANCE-only Mining, Convert account scope, financial amounts/authority and accepted design. No backend or Admin source changes.",
+        "remaining_boundaries": [
+          "React Doctor residual static diagnostic and advisory warnings documented, no zero-finding claim",
+          "Final cross-surface integrated functional/contract phase only under separate authority",
+          "Consolidated full regression/qualification, renderer and physical Android/iOS wallet-browser acceptance including CHART-26, no build/push/deployment/financial effects in this pass"
+        ]
       }
     }
   },

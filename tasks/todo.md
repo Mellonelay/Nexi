@@ -13,7 +13,7 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 
 - [x] R2 EEC `sxc_Q9J5BBWG` rev1 saved/read back; linked native methodology and frontend caches, source fingerprints and existing five reconstructed runbooks. Revalidate changed source/tool/schema/authority at entry, not repeat full discovery.
 
-## Phase 1 — R2 frontend source completion (source corrections committed; independent review pending; initial checkpoint `e06b2cdfe2ce19fb51c28a8ef2d0a685d699fc6e`, focused continuation `e84733a70fd3482dcfcfc75677b53d9d5349af71`)
+## Phase 1 — R2 frontend source completion (closed at scoped source-quality boundary; initial checkpoint `e06b2cdfe2ce19fb51c28a8ef2d0a685d699fc6e`, focused continuation `e84733a70fd3482dcfcfc75677b53d9d5349af71`)
 
 - [x] Finish full original R2 source conformity using approved DESIGN and existing 195-ID/64-group reconciliation, specialist mobile wallet-browser/financial UI methods and EEC native workflow. Existing S/Q findings below are a starting frontier, not a scope ceiling; preserve correct mechanisms, only repair demonstrated remaining gaps. Use Graphify, Fallow, Next.js, Tailwind, TypeScript, Impeccable and CodeScene according to actual engineering questions, not a scanner checklist. Include indispensable data-contract dependencies only. Protect completed Options. No application tests/builds or fresh browser acceptance during source work.
 
@@ -24,7 +24,7 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 - [x] Authorized focused R2 continuation after the initial e06b2cd checkpoint: Notifications clears cached private collection state on definitive collection 401/403 while retaining it on transient and record-specific failures; Learn preserves selected-article summary and truthful loading/error/retry states. Source checkpoint e84733a70fd3482dcfcfc75677b53d9d5349af71; regression declarations aligned but not executed.
 
 - [x] Final authorized A01–A09 source convergence: keyed native chart fit and recovery, measured compact height, safe-area/dock fallback, timeframe hit/paint, Asset loading, typography/input, indicator rail, icon and trusted haptics. Source commit `7112b805c867d9fa680e8968d60d194851f235f4`; evidence in existing reconciliation. Two regression declarations syntax-checked only; no application qualification.
-- [ ] Independent source review of A01–A09 integrated candidate; retain later qualification boundary.
+- [x] Bounded independent review and final A01/A03/A06 source follow-up with owner-authorized source-quality checks: `1f59f2c4c2bc31d543a45f568f6caaf0168843e4`. 87/87 focused regressions, TypeScript pass, Next typegen pass, Fallow WARN/exit 0, Impeccable zero findings. React Doctor residual timer-cleanup diagnostic and 125 warnings retained in the reconciliation; no suppression. R2 source phase closed, not a fresh 195-ID rendered acceptance certification. Full consolidated qualification, physical wallet-browser and separate functional/integrated-source phases remain outstanding.
 
 ## Phase 2 — remaining functional source corrections and separate investigations (after R2; explicit authorization)
 
