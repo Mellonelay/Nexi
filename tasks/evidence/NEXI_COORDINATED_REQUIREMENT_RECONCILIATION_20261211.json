@@ -24602,6 +24602,13 @@
       "pending_future_authorization": "Targeted Withdrawal source correction and Public wording where still present, affected DTO/API/consumers and stale regression declarations; no new Work preparation, tests/build/release/financial operations now.",
       "preimage_head": "f1737741a4877e05ee6f8c1b54e425174866bcb9",
       "space_publication": "Pending if connector unavailable"
+    },
+    "owner_deposit_testing_clarification_20261214": {
+      "authority": "Owner clarifies that FIX-08 is removal of internal Public wording, not a new financial eligibility policy. Blanket restrictions on placeholder QR/copy/submit interfere with normal controlled UI testing. Preserve existing working Deposit and financial behavior; no unrequested policy changes.",
+      "supersedes": "owner_operating_model_correction_20261214.copy_authority where it imposes blanket test/placeholder control restrictions; original Deferred review retained as history, not authorization.",
+      "approved_scope": "Existing Admin-configured destinations and full controlled research/UI workflow using test data: QR, copy, amount, receipt submission, Admin review and Accept & credit. No real transfer required; do not misrepresent test data as real payment or introduce automated provider requirements. Preserve existing eligibility, permissions and accounting; no new gate or infrastructure.",
+      "execution_scope": "Documentation correction only; application code, existing test declarations, generated contracts, database and runtime untouched. No Work dispatch.",
+      "preimage_head": "641077e5fd0dee7c10a62dafb281c7460a2500a6"
     }
   },
   "temporary_evidence_reconciliation_20261213": {
