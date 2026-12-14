@@ -23106,8 +23106,8 @@
   "source_candidate_correction_20261214": {
     "schema": "nexi-source-candidate-test-declaration-delta/v1",
     "base_revision": "650d19b2ac3505323d3c15b2b0c22ce1073a89a2",
-    "candidate_revision": "SOURCE_COMMIT_PENDING",
-    "observed_status": "SOURCE_CORRECTION_INTEGRATED_AWAITING_COMMIT",
+    "candidate_revision": "e5137c8f0b648b0f8160d290c47f11dcd58bdf06",
+    "observed_status": "COMMITTED_SOURCE_ONLY_AWAITING_QUALIFICATION",
     "scope": "Withdrawal final internal Approve/Reject with truthful historical posting readback; preserved manual Deposit workflow and safety disclosure; corrected affected Admin/Public/contracts/regression declarations.",
     "test_files": [
       {
