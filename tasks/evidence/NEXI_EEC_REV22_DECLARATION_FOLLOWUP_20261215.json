@@ -1,0 +1,46 @@
+{
+  "schema": "nexi-independent-audit-followup/v1",
+  "observed_utc": "2026-12-15T08:15:19.709773+00:00",
+  "source_export_sha256": "fd1a89f0858f1577b0cd53b5569727518393fa34bee0e26c00844ddf7f1ac44d",
+  "export_coverage": {
+    "messages": 100,
+    "characters": 575591
+  },
+  "previous_receipt": "tasks/evidence/NEXI_EEC_REV19_SOURCE_FOLLOWUP_20261215.json",
+  "source_commit": "4013fd80abcd1c9aab85524555f4fb06e9af109f",
+  "application_source_commit": "9fe34bb0d03401b3d23dfe24c07358b6cefb4775",
+  "base_revision": "1f4f0fb8192bf7aebc47e0949f69b0a821265c83",
+  "findings": [
+    {
+      "path": "tests/public/withdrawal-provider-readiness-contract.test.mjs",
+      "before": "candidate predicate targeted obsolete caller expression",
+      "after": "bounded actual helper predicates and caller invocation"
+    },
+    {
+      "path": "tests/backend/sqlite/sqlite-financial-command.gateway.spec.ts",
+      "before": "private async releaseWithdrawal anchor not present",
+      "after": "actual public method anchor with positive ordered bounds for both methods"
+    }
+  ],
+  "static_verification": {
+    "positive_source_predicates": 18,
+    "negative_retired_method_predicates": 2,
+    "syntax_files": 2,
+    "range_checks": 3,
+    "application_tests_executed": 0
+  },
+  "scope_sha256": {
+    "tests/public/withdrawal-provider-readiness-contract.test.mjs": "022b32753ef78eeb93452348720d23a1be62f2347942450dba4177635478dc32",
+    "tests/backend/sqlite/sqlite-financial-command.gateway.spec.ts": "7246f2abd9c9d5765b691a2d5b21483dfe2d3456472054d2a8aa21a950c1e6ed",
+    "tests/inventory.json": "39464d90d6feb1ff6633182166eaf7fb1aed768ef3da3fb3b610329ae0829d5d"
+  },
+  "qualification": "PENDING_SEPARATE_AUTHORIZATION",
+  "preserved_other_worktree_changes": [
+    "M NEXI_CURRENT_STATE.md",
+    " M docs/operations/NEXI_GRAPHIFY_CLOUD_CLI_MCPC_RUNBOOK_20261116.md",
+    "?? tasks/evidence/NEXI_GRAPHIFY_METHOD_QUALIFICATION_20261215.json",
+    "?? tasks/evidence/NEXI_NATIVE_GRAPHIFY_0130_REFRESH_20261215.json",
+    "?? tasks/evidence/NEXI_NATIVE_GRAPHIFY_DEEP_DEV_20261215.json"
+  ],
+  "effects": "No application source, runtime, build, migration, deployment or financial operation."
+}

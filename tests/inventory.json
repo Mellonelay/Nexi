@@ -7323,7 +7323,7 @@
         "uses a fresh D1 market quote and its lineage when conversion config is absent",
         "fails closed when market-pair metadata disagrees with the requested conversion direction",
         "fails closed when neither config nor an active market pair exists",
-        "moves funds between this user\u2019s supported Wallet scopes through paired ledger postings",
+        "moves funds between this user’s supported Wallet scopes through paired ledger postings",
         "recovers a committed scope transfer without checking current eligibility or provisioning accounts",
         "rejects unsupported destination assets before opening or debiting accounts",
         "rejects same-account transfers before reaching the ledger",
@@ -7333,7 +7333,7 @@
         "rejects ambiguous or missing recipient identity before durable lookup",
         "refuses a changed recipient code for a committed transfer key",
         "reports exact deposit claim replay and rejects changed payloads",
-        "rejects another user\u2019s proof key when submitting a deposit claim",
+        "rejects another user’s proof key when submitting a deposit claim",
         "rejects malformed financial idempotency before D1 mutation"
       ],
       "direct_literal_dependencies": [
@@ -14370,22 +14370,22 @@
       "lane": "node-test",
       "sha256": "2be1f911ff0e9f07f25a9dc36588da51649108f4d85df399f4e0ada3a254508b",
       "literal_case_names": [
-        "A02 Dashboard/market data: canonical 53 assets \u00d7 required seven Public Kline intervals are wired",
-        "A03 Asset Detail: canonical market state \u2192 chart \u2192 Spot/Binary navigation is wired",
+        "A02 Dashboard/market data: canonical 53 assets × required seven Public Kline intervals are wired",
+        "A03 Asset Detail: canonical market state → chart → Spot/Binary navigation is wired",
         "A04 Spot: Public command/readback + Nest/D1/outbox/realtime + Admin control are wired",
-        "A05 Isolated Margin: Public \u2194 Nest \u2194 D1 ledger path + Admin risk config/readback are wired",
+        "A05 Isolated Margin: Public ↔ Nest ↔ D1 ledger path + Admin risk config/readback are wired",
         "A06 Binary normal settlement: Public position/readback + D1/outbox/realtime + Admin config are wired",
         "A07 Binary forced_win: governed directive reaches D1 settlement and Public recovery surface",
         "A08 Binary forced_loss: governed directive reaches D1 settlement and Public recovery surface",
-        "A09 Wallet Deposit: Public claim \u2192 Admin decision \u2192 D1 ledger/outbox \u2192 wallet/activity readback is wired",
-        "A10 Withdrawal: Public request \u2192 Admin decision \u2192 D1/outbox \u2192 Public/wallet readback is wired",
-        "A11 Transfer: Public command \u2192 D1 paired ledger/outbox \u2192 wallet activity recovery is wired",
+        "A09 Wallet Deposit: Public claim → Admin decision → D1 ledger/outbox → wallet/activity readback is wired",
+        "A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired",
+        "A11 Transfer: Public command → D1 paired ledger/outbox → wallet activity recovery is wired",
         "Wallet private proof upload and transfer readback are generation-fenced",
-        "A12 Convert: Public quote/accept \u2192 D1 atomic ledger/outbox \u2192 wallet recovery is wired",
-        "A13 Mining/Earn: Public lifecycle \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
-        "A14 Loans: Public apply/repay \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
+        "A12 Convert: Public quote/accept → D1 atomic ledger/outbox → wallet recovery is wired",
+        "A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/readback is wired",
+        "A14 Loans: Public apply/repay → D1 ledger/outbox/realtime → Admin/readback is wired",
         "A21 Admin RBAC: route permissions are explicit and backed by canonical role authority",
-        "A22 Admin governance/approval: independent decision \u2192 D1 audit \u2192 governed execution path is wired",
+        "A22 Admin governance/approval: independent decision → D1 audit → governed execution path is wired",
         "A23 Admin market controls: Admin mutations reach canonical backend/D1 market truth consumed by Public",
         "A24 Admin financial controls: governed correction reaches D1 ledger/audit/outbox and canonical readback"
       ],
@@ -14695,21 +14695,21 @@
       ],
       "backend_pass_log": null,
       "frontend_unique_title_matches": [
-        "A02 Dashboard/market data: canonical 53 assets \u00d7 required seven Public Kline intervals are wired",
-        "A03 Asset Detail: canonical market state \u2192 chart \u2192 Spot/Binary navigation is wired",
+        "A02 Dashboard/market data: canonical 53 assets × required seven Public Kline intervals are wired",
+        "A03 Asset Detail: canonical market state → chart → Spot/Binary navigation is wired",
         "A04 Spot: Public command/readback + Nest/D1/outbox/realtime + Admin control are wired",
-        "A05 Isolated Margin: Public \u2194 Nest \u2194 D1 ledger path + Admin risk config/readback are wired",
+        "A05 Isolated Margin: Public ↔ Nest ↔ D1 ledger path + Admin risk config/readback are wired",
         "A06 Binary normal settlement: Public position/readback + D1/outbox/realtime + Admin config are wired",
         "A07 Binary forced_win: governed directive reaches D1 settlement and Public recovery surface",
         "A08 Binary forced_loss: governed directive reaches D1 settlement and Public recovery surface",
-        "A09 Wallet Deposit: Public claim \u2192 Admin decision \u2192 D1 ledger/outbox \u2192 wallet/activity readback is wired",
-        "A10 Withdrawal: Public request \u2192 Admin decision \u2192 D1/outbox \u2192 Public/wallet readback is wired",
-        "A11 Transfer: Public command \u2192 D1 paired ledger/outbox \u2192 wallet activity recovery is wired",
-        "A12 Convert: Public quote/accept \u2192 D1 atomic ledger/outbox \u2192 wallet recovery is wired",
-        "A13 Mining/Earn: Public lifecycle \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
-        "A14 Loans: Public apply/repay \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
+        "A09 Wallet Deposit: Public claim → Admin decision → D1 ledger/outbox → wallet/activity readback is wired",
+        "A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired",
+        "A11 Transfer: Public command → D1 paired ledger/outbox → wallet activity recovery is wired",
+        "A12 Convert: Public quote/accept → D1 atomic ledger/outbox → wallet recovery is wired",
+        "A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/readback is wired",
+        "A14 Loans: Public apply/repay → D1 ledger/outbox/realtime → Admin/readback is wired",
         "A21 Admin RBAC: route permissions are explicit and backed by canonical role authority",
-        "A22 Admin governance/approval: independent decision \u2192 D1 audit \u2192 governed execution path is wired",
+        "A22 Admin governance/approval: independent decision → D1 audit → governed execution path is wired",
         "A23 Admin market controls: Admin mutations reach canonical backend/D1 market truth consumed by Public",
         "A24 Admin financial controls: governed correction reaches D1 ledger/audit/outbox and canonical readback"
       ],
@@ -18052,7 +18052,7 @@
             ]
           },
           {
-            "name": "rejects another user\u2019s proof key when submitting a deposit claim",
+            "name": "rejects another user’s proof key when submitting a deposit claim",
             "line": 183,
             "symbols": [
               "submitDepositClaim"
@@ -22732,7 +22732,7 @@
         "uses a fresh D1 market quote and its lineage when conversion config is absent",
         "fails closed when market-pair metadata disagrees with the requested conversion direction",
         "fails closed when neither config nor an active market pair exists",
-        "moves funds between this user\u2019s supported Wallet scopes through paired ledger postings",
+        "moves funds between this user’s supported Wallet scopes through paired ledger postings",
         "recovers a committed scope transfer without checking current eligibility or provisioning accounts",
         "rejects unsupported destination assets before opening or debiting accounts",
         "rejects same-account transfers before reaching the ledger",
@@ -22741,7 +22741,7 @@
         "recovers an existing recipient-code transfer through the original durable recipient",
         "refuses a changed recipient code for a committed transfer key",
         "reports exact deposit claim replay and rejects changed payloads",
-        "rejects another user\u2019s proof key when submitting a deposit claim",
+        "rejects another user’s proof key when submitting a deposit claim",
         "rejects malformed financial idempotency before D1 mutation",
         "advertises crypto-to-crypto routes through two live USDT pricing legs",
         "binds each conversion quote to the explicitly selected Spot account",
@@ -22909,7 +22909,7 @@
           "uses a fresh D1 market quote and its lineage when conversion config is absent",
           "fails closed when market-pair metadata disagrees with the requested conversion direction",
           "fails closed when neither config nor an active market pair exists",
-          "moves funds between this user\u2019s supported Wallet scopes through paired ledger postings",
+          "moves funds between this user’s supported Wallet scopes through paired ledger postings",
           "recovers a committed scope transfer without checking current eligibility or provisioning accounts",
           "rejects unsupported destination assets before opening or debiting accounts",
           "rejects same-account transfers before reaching the ledger",
@@ -22919,7 +22919,7 @@
           "rejects ambiguous or missing recipient identity before durable lookup",
           "refuses a changed recipient code for a committed transfer key",
           "reports exact deposit claim replay and rejects changed payloads",
-          "rejects another user\u2019s proof key when submitting a deposit claim",
+          "rejects another user’s proof key when submitting a deposit claim",
           "rejects malformed financial idempotency before D1 mutation"
         ],
         "proof": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
@@ -22943,22 +22943,22 @@
       "tests/public/code-to-code-closure-source.test.mjs": {
         "sha256": "057dc6aedfb0017eb5f50977b6915a3dcc4e211d8bc28f2ca60e353e1ece01e7",
         "static_literal_case_names": [
-          "A02 Dashboard/market data: canonical 53 assets \u00d7 required seven Public Kline intervals are wired",
-          "A03 Asset Detail: canonical market state \u2192 chart \u2192 Spot/Binary navigation is wired",
+          "A02 Dashboard/market data: canonical 53 assets × required seven Public Kline intervals are wired",
+          "A03 Asset Detail: canonical market state → chart → Spot/Binary navigation is wired",
           "A04 Spot: Public command/readback + Nest/D1/outbox/realtime + Admin control are wired",
-          "A05 Isolated Margin: Public \u2194 Nest \u2194 D1 ledger path + Admin risk config/readback are wired",
+          "A05 Isolated Margin: Public ↔ Nest ↔ D1 ledger path + Admin risk config/readback are wired",
           "A06 Binary normal settlement: Public position/readback + D1/outbox/realtime + Admin config are wired",
           "A07 Binary forced_win: governed directive reaches D1 settlement and Public recovery surface",
           "A08 Binary forced_loss: governed directive reaches D1 settlement and Public recovery surface",
-          "A09 Wallet Deposit: Public claim \u2192 Admin decision \u2192 D1 ledger/outbox \u2192 wallet/activity readback is wired",
-          "A10 Withdrawal: Public request \u2192 Admin decision \u2192 D1/outbox \u2192 Public/wallet readback is wired",
-          "A11 Transfer: Public command \u2192 D1 paired ledger/outbox \u2192 wallet activity recovery is wired",
+          "A09 Wallet Deposit: Public claim → Admin decision → D1 ledger/outbox → wallet/activity readback is wired",
+          "A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired",
+          "A11 Transfer: Public command → D1 paired ledger/outbox → wallet activity recovery is wired",
           "Wallet private proof upload and transfer readback are generation-fenced",
-          "A12 Convert: Public quote/accept \u2192 D1 atomic ledger/outbox \u2192 wallet recovery is wired",
-          "A13 Mining/Earn: Public lifecycle \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
-          "A14 Loans: Public apply/repay \u2192 D1 ledger/outbox/realtime \u2192 Admin/readback is wired",
+          "A12 Convert: Public quote/accept → D1 atomic ledger/outbox → wallet recovery is wired",
+          "A13 Mining/Earn: Public lifecycle → D1 ledger/outbox/realtime → Admin/readback is wired",
+          "A14 Loans: Public apply/repay → D1 ledger/outbox/realtime → Admin/readback is wired",
           "A21 Admin RBAC: route permissions are explicit and backed by canonical role authority",
-          "A22 Admin governance/approval: independent decision \u2192 D1 audit \u2192 governed execution path is wired",
+          "A22 Admin governance/approval: independent decision → D1 audit → governed execution path is wired",
           "A23 Admin market controls: Admin mutations reach canonical backend/D1 market truth consumed by Public",
           "A24 Admin financial controls: governed correction reaches D1 ledger/audit/outbox and canonical readback"
         ],
@@ -23143,12 +23143,12 @@
           "rejects changed withdrawal parameters under an existing idempotency key",
           "uses active crypto market assets rather than the smaller deposit Currency registry",
           "keeps healthy and configured conversion routes when another market quote provider fails",
-          "moves funds between this user\u2019s supported Wallet scopes through paired ledger postings",
+          "moves funds between this user’s supported Wallet scopes through paired ledger postings",
           "rejects unsupported destination assets before opening or debiting accounts",
           "uses paired D1 ledger postings for an internal transfer",
           "rejects a changed destination under an existing internal transfer key",
           "reports exact deposit claim replay and rejects changed payloads",
-          "rejects another user\u2019s proof key when submitting a deposit claim"
+          "rejects another user’s proof key when submitting a deposit claim"
         ],
         "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
       },
@@ -23254,7 +23254,7 @@
       {
         "path": "tests/public/code-to-code-closure-source.test.mjs",
         "affected_case_names": [
-          "A10 Withdrawal: Public request \u2192 Admin decision \u2192 D1/outbox \u2192 Public/wallet readback is wired"
+          "A10 Withdrawal: Public request → Admin decision → D1/outbox → Public/wallet readback is wired"
         ],
         "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED",
         "sha256": "2be1f911ff0e9f07f25a9dc36588da51649108f4d85df399f4e0ada3a254508b"
@@ -23344,5 +23344,35 @@
     "declaration_file_count": 4,
     "inventory_self_hash_excluded": true,
     "comparison_revision": "374ba1079640c397bd720183be65a1e39e86b971"
+  },
+  "source_candidate_declaration_followup_20261215": {
+    "schema": "nexi-source-candidate-test-declaration-delta/v1",
+    "base_revision": "1f4f0fb8192bf7aebc47e0949f69b0a821265c83",
+    "candidate_revision": "4013fd80abcd1c9aab85524555f4fb06e9af109f",
+    "application_source_revision": "9fe34bb0d03401b3d23dfe24c07358b6cefb4775",
+    "observed_status": "COMMITTED_DECLARATION_ONLY_AWAITING_QUALIFICATION",
+    "scope": "Correct two residual static source predicates without changing application behavior or running tests.",
+    "test_files": [
+      {
+        "path": "tests/public/withdrawal-provider-readiness-contract.test.mjs",
+        "sha256": "022b32753ef78eeb93452348720d23a1be62f2347942450dba4177635478dc32",
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED",
+        "affected_case_names": [
+          "wallet receipt distinguishes posting-backed approval from approval-only historical activity"
+        ]
+      },
+      {
+        "path": "tests/backend/sqlite/sqlite-financial-command.gateway.spec.ts",
+        "sha256": "7246f2abd9c9d5765b691a2d5b21483dfe2d3456472054d2a8aa21a950c1e6ed",
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED",
+        "affected_case_names": [
+          "records the single approval posting and guards historical replay with persisted state and posting evidence"
+        ]
+      }
+    ],
+    "limitations": [
+      "No application or regression suite executed; native source predicates and syntax only.",
+      "Historical inventory and prior source candidate receipts preserved."
+    ]
   }
 }
