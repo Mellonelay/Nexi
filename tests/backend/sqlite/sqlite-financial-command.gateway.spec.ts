@@ -454,8 +454,16 @@ describe("SqliteFinancialCommandGateway", () => {
 
   it("records the single approval posting and guards historical replay with persisted state and posting evidence", () => {
     const source = readFileSync(new URL("../../../backend/src/sqlite/sqlite-financial-command.gateway.ts", import.meta.url), "utf8");
-    const approval = source.slice(source.indexOf("async approveWithdrawal("), source.indexOf("async settleBinaryPosition("));
-    const release = source.slice(source.indexOf("private async releaseWithdrawal("), source.indexOf("private async originalWithdrawalReservation("));
+    const approvalStart = source.indexOf("  async approveWithdrawal(");
+    const approvalEnd = source.indexOf("  async settleBinaryPosition(", approvalStart);
+    const releaseStart = source.indexOf("  async releaseWithdrawal(");
+    const releaseEnd = source.indexOf("  private async originalWithdrawalReservation(", releaseStart);
+    expect(approvalStart).toBeGreaterThanOrEqual(0);
+    expect(approvalEnd).toBeGreaterThan(approvalStart);
+    expect(releaseStart).toBeGreaterThanOrEqual(0);
+    expect(releaseEnd).toBeGreaterThan(releaseStart);
+    const approval = source.slice(approvalStart, approvalEnd);
+    const release = source.slice(releaseStart, releaseEnd);
     expect(approval).toContain("GATE2_WITHDRAWAL_APPROVAL");
     expect(approval).toContain("WITHDRAWAL_APPROVED");
     expect(approval).toContain('withdrawal.state !== "APPROVED"');

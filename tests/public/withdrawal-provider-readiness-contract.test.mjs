@@ -29,7 +29,16 @@ test('Admin approval and rejection are the only active withdrawal actions', () =
 test('wallet receipt distinguishes posting-backed approval from approval-only historical activity', () => {
   const wallet = source('frontend/app/dashboard/wallet/page.tsx');
   assert.match(wallet, /function isWithdrawalApprovalPosting/);
-  assert.match(wallet, /candidate\.referenceId === item\.referenceId[\s\S]*candidate\.referenceType === "GATE2_WITHDRAWAL_APPROVAL"[\s\S]*candidate\.kind === "SETTLEMENT"/);
+  const helperStart = wallet.indexOf('function isWithdrawalApprovalPosting(');
+  const helperEnd = wallet.indexOf('function readWithdrawalApproval(', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'posting helper has a valid source range');
+  const helper = wallet.slice(helperStart, helperEnd);
+  assert.match(helper, /item\.type === "WITHDRAWAL"/);
+  assert.match(helper, /item\.referenceType === "GATE2_WITHDRAWAL_APPROVAL"/);
+  assert.match(helper, /posting\.referenceId === item\.referenceId/);
+  assert.match(helper, /posting\.referenceType === "GATE2_WITHDRAWAL_APPROVAL"/);
+  assert.match(helper, /posting\.kind === "SETTLEMENT"/);
+  assert.match(wallet, /postings\.find\(\(candidate\) => isWithdrawalApprovalPosting\(item, candidate\)\)/);
   assert.match(wallet, /totalDebit: posting\.amount/);
   assert.match(wallet, /available ledger records do not establish a final internal debit/);
   assert.match(wallet, /label: "Accepted amount"[\s\S]*label: "Configured fee"[\s\S]*label: "Total internal debit"/);
