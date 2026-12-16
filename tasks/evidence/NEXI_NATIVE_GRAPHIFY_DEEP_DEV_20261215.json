@@ -1,0 +1,218 @@
+{
+  "revision": "1f4f0fb8192bf7aebc47e0949f69b0a821265c83",
+  "backend": "kilo authenticated free models; native semantic cache",
+  "mode": "deep native structural + semantic",
+  "inventory": {
+    "code": 736,
+    "document": 32,
+    "paper": 0,
+    "image": 10,
+    "video": 0
+  },
+  "semantic_files": 42,
+  "missing_semantic_files": [],
+  "warnings": [],
+  "native_collision_warnings": 13,
+  "nodes": 9715,
+  "edges": 24664,
+  "communities": 515,
+  "wiki_files": 526,
+  "graph_sha256": "4fa4fb06a645a3106425ac7fe692ad841530075fbce62d472b0026d20435a4dd",
+  "confidence": {
+    "EXTRACTED": 23550,
+    "INFERRED": 1112,
+    "AMBIGUOUS": 2
+  },
+  "community_labels": "native cluster, no model labeling requested during recovery",
+  "single_writer_lock": "/tmp/nexi-native-dev-deep-20261215/dev-writer.lock",
+  "path": "/home/mellonelay1999/workspaces/Nexi/graphify-out",
+  "cli_probes": {
+    "query": {
+      "rc": 0,
+      "output_bytes": 7868,
+      "nonempty": true
+    },
+    "path": {
+      "rc": 0,
+      "output_bytes": 144,
+      "nonempty": true
+    },
+    "explain": {
+      "rc": 0,
+      "output_bytes": 591,
+      "nonempty": true
+    },
+    "affected": {
+      "rc": 0,
+      "output_bytes": 320,
+      "nonempty": true
+    },
+    "section": {
+      "rc": 4,
+      "output_bytes": 118,
+      "nonempty": true
+    },
+    "god-nodes": {
+      "rc": 0,
+      "output_bytes": 1897,
+      "nonempty": true
+    },
+    "cycles": {
+      "rc": 0,
+      "output_bytes": 3,
+      "nonempty": true
+    },
+    "diagnose": {
+      "rc": 0,
+      "output_bytes": 3379,
+      "nonempty": true
+    },
+    "def": {
+      "rc": 0,
+      "output_bytes": 137,
+      "nonempty": true
+    },
+    "callers": {
+      "rc": 0,
+      "output_bytes": 87,
+      "nonempty": true
+    },
+    "callees": {
+      "rc": 0,
+      "output_bytes": 82,
+      "nonempty": true
+    },
+    "chain": {
+      "rc": 0,
+      "output_bytes": 182,
+      "nonempty": true
+    },
+    "importers": {
+      "rc": 0,
+      "output_bytes": 38,
+      "nonempty": true
+    },
+    "tests": {
+      "rc": 0,
+      "output_bytes": 46,
+      "nonempty": true
+    },
+    "outline": {
+      "rc": 0,
+      "output_bytes": 660,
+      "nonempty": true
+    }
+  },
+  "mcp_probes": {
+    "query_graph": {
+      "rc": 0,
+      "ok": true,
+      "bytes": 8093
+    },
+    "affected": {
+      "rc": 0,
+      "ok": true,
+      "bytes": 467
+    },
+    "get_node": {
+      "rc": 0,
+      "ok": true,
+      "bytes": 437
+    },
+    "get_section": {
+      "rc": 0,
+      "ok": false,
+      "bytes": 332,
+      "reason": "No matching node; section navigation not qualified"
+    },
+    "get_neighbors": {
+      "rc": 0,
+      "ok": true,
+      "bytes": 597
+    },
+    "get_community": {
+      "rc": 0,
+      "ok": true,
+      "bytes": 3505
+    },
+    "god_nodes": {
+      "rc": 0,
+      "ok": true,
+      "bytes": 622
+    },
+    "graph_stats": {
+      "rc": 0,
+      "ok": true,
+      "bytes": 379
+    },
+    "shortest_path": {
+      "rc": 0,
+      "ok": true,
+      "bytes": 360
+    },
+    "import_cycles": {
+      "rc": 0,
+      "ok": true,
+      "bytes": 256
+    }
+  },
+  "mcp_tools_inspected": [
+    "affected",
+    "get_community",
+    "get_neighbors",
+    "get_node",
+    "get_pr_impact",
+    "get_section",
+    "god_nodes",
+    "graph_stats",
+    "import_cycles",
+    "list_prs",
+    "query_graph",
+    "shortest_path",
+    "triage_prs"
+  ],
+  "pr_tools": "schema inspected; no unrelated GitHub PR queries executed",
+  "watcher_active": true,
+  "previous_structural_dataset_removed": true,
+  "live_untouched": true,
+  "completion": "PUBLISHED_NATIVE_DEEP_GRAPH",
+  "semantic_cache_valid": 42,
+  "semantic_files_missing": 0,
+  "canonical_wiki_refreshed": true,
+  "analysis_members": 9715,
+  "native_backup_dirs_removed": [
+    "2026-12-14",
+    "2026-12-15"
+  ],
+  "graph_matches_head": true,
+  "needs_update": false,
+  "cli_section": "not qualified for NEXI: no native Markdown heading/page nodes in headless semantic corpus",
+  "mcp_get_section": "transport succeeded, returned no matching node; not a functional pass",
+  "native_limitations": [
+    "13 cross-file semantic node-ID collisions reported by native builder",
+    "community labels are native numeric placeholders; no separate model labeling run",
+    "document-section navigation requires native heading/page nodes"
+  ],
+  "single_writer_recovery": {
+    "previous_jobs": "terminal",
+    "remaining_files_recovered": 7,
+    "model": "meta/muse-ember-1.1:free",
+    "failed_chunks": 0
+  },
+  "exports": {
+    "graph.html": 1125182,
+    "GRAPH_TREE.html": 515556,
+    "GRAPH_CALLFLOW.html": 377116
+  },
+  "live_graph_sha256": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb",
+  "temporary_graph_copies_removed": [
+    "authenticated-fixture",
+    "authenticated-glm-probe",
+    "authenticated-ultra-probe",
+    "candidate",
+    "fixture",
+    "glm-fixture"
+  ],
+  "live_unchanged_from_migration_receipt": true,
+  "final_evidence_note": "Current native DEV graph and this receipt supersede the earlier revision-specific structural statistics; no repository source changes were needed for deep extraction."
+}

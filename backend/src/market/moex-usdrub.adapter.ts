@@ -25,6 +25,9 @@ export class MoexUsdRubAdapter implements MarketProviderAdapter {
   private readonly logger = new Logger(MoexUsdRubAdapter.name);
   private enabled = false;
   private timer?: NodeJS.Timeout;
+  private lifecycleGeneration = 0;
+  private running = false;
+  private pollingGeneration?: number;
 
   configure(symbols: readonly MarketProviderRuntimeSymbol[]): void {
     this.enabled = symbols.some((entry) => entry.symbol === 'USDRUB');
@@ -35,15 +38,24 @@ export class MoexUsdRubAdapter implements MarketProviderAdapter {
   }
 
   async start(onEvent: (event: MarketProviderEvent) => void): Promise<void> {
-    if (!this.isEnabled()) return;
-    await this.poll(onEvent);
+    if (!this.isEnabled() || this.running) return;
+    this.running = true;
+    const generation = ++this.lifecycleGeneration;
+    await this.poll(onEvent, generation);
+    if (!this.isCurrentLifecycle(generation)) return;
     const interval = Math.max(15_000, Number(process.env.MOEX_POLL_INTERVAL_MS ?? 30_000));
-    this.timer = setInterval(() => { void this.poll(onEvent); }, interval);
+    this.timer = setInterval(() => { void this.poll(onEvent, generation); }, interval);
     this.timer.unref?.();
     this.logger.log(`MOEX ISS delayed USD/RUB polling started every ${interval}ms.`);
   }
 
+  private isCurrentLifecycle(generation: number): boolean {
+    return this.running && generation === this.lifecycleGeneration;
+  }
+
   stop(): void {
+    this.running = false;
+    this.lifecycleGeneration += 1;
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
   }
@@ -71,38 +83,50 @@ export class MoexUsdRubAdapter implements MarketProviderAdapter {
     }));
   }
 
-  private async poll(onEvent: (event: MarketProviderEvent) => void): Promise<void> {
+  private async poll(onEvent: (event: MarketProviderEvent) => void, generation: number): Promise<void> {
+    if (!this.isCurrentLifecycle(generation) || this.pollingGeneration === generation) return;
+    this.pollingGeneration = generation;
     try {
       const url = new URL(`/iss/engines/currency/markets/selt/boards/CETS/securities/${MOEX_SYMBOL}.json`, MOEX_BASE);
       url.searchParams.set('iss.meta', 'off');
       url.searchParams.set('iss.only', 'marketdata');
       url.searchParams.set('marketdata.columns', 'SECID,LAST,BID,OFFER,TIME,SYSTIME,TRADINGSTATUS');
       const payload = await this.request<MoexPayload>(url);
-      const row = this.tableRows(payload.marketdata)[0];
-      if (!row) return;
-      const tradingStatus = String(row.TRADINGSTATUS ?? '');
-      if (!MOEX_TRADING_STATUSES.has(tradingStatus)) return;
-      const closed = MOEX_CLOSED_STATUSES.has(tradingStatus);
-      const last = Number(row.LAST);
-      const bid = Number(row.BID);
-      const ask = Number(row.OFFER);
-      if (!closed && (!Number.isFinite(last) || last <= 0)) return;
-      const observedAt = this.parseMoexSystemTime(String(row.SYSTIME ?? '')) ?? new Date();
-      const spread = Number.isFinite(bid) && Number.isFinite(ask) && ask >= bid ? ask - bid : undefined;
-      const event: ProviderQuoteEvent = {
-        kind: 'ticker', symbol: 'USDRUB', provider: this.provider,
-        source: closed ? 'moex:iss:delayed:closed-market' : 'moex:iss:delayed',
-        providerInstrument: MOEX_SYMBOL, priceType: 'REFERENCE', eventTime: observedAt.getTime(),
-        price: Number.isFinite(last) && last > 0 ? String(last) : undefined,
-        bid: Number.isFinite(bid) && bid > 0 ? String(bid) : undefined,
-        ask: Number.isFinite(ask) && ask > 0 ? String(ask) : undefined,
-        spread: spread === undefined ? undefined : String(spread),
-        sessionState: closed ? 'CLOSED' : 'OPEN',
-      };
-      onEvent(event);
+      if (!this.isCurrentLifecycle(generation)) return;
+      const event = this.quoteFromMarketData(payload);
+      if (event) onEvent(event);
     } catch (error) {
-      this.logger.warn(`MOEX USD/RUB quote request failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+      if (this.isCurrentLifecycle(generation)) {
+        this.logger.warn(`MOEX USD/RUB quote request failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+      }
+    } finally {
+      if (this.pollingGeneration === generation) this.pollingGeneration = undefined;
     }
+  }
+
+  private quoteFromMarketData(payload: MoexPayload): ProviderQuoteEvent | undefined {
+    const row = this.tableRows(payload.marketdata)[0];
+    if (!row) return;
+    const tradingStatus = String(row.TRADINGSTATUS ?? '');
+    if (!MOEX_TRADING_STATUSES.has(tradingStatus)) return;
+    const closed = MOEX_CLOSED_STATUSES.has(tradingStatus);
+    const last = Number(row.LAST);
+    const bid = Number(row.BID);
+    const ask = Number(row.OFFER);
+    if (!closed && (!Number.isFinite(last) || last <= 0)) return;
+    const positivePrice = (value: number) => Number.isFinite(value) && value > 0 ? String(value) : undefined;
+    const observedAt = this.parseMoexSystemTime(String(row.SYSTIME ?? '')) ?? new Date();
+    const spread = Number.isFinite(bid) && Number.isFinite(ask) && ask >= bid ? ask - bid : undefined;
+    return {
+      kind: 'ticker', symbol: 'USDRUB', provider: this.provider,
+      source: closed ? 'moex:iss:delayed:closed-market' : 'moex:iss:delayed',
+      providerInstrument: MOEX_SYMBOL, priceType: 'REFERENCE', eventTime: observedAt.getTime(),
+      price: positivePrice(last),
+      bid: positivePrice(bid),
+      ask: positivePrice(ask),
+      spread: spread === undefined ? undefined : String(spread),
+      sessionState: closed ? 'CLOSED' : 'OPEN',
+    };
   }
 
   private intervalPlan(interval: MarketKlineInterval): { sourceMinutes: number; targetMinutes: number; lookbackDays: number } {

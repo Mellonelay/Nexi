@@ -9807,12 +9807,14 @@
       "proposed_path": "tests/backend/market/binance-spot.adapter.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "5fcee6581d100a0f8ca90fe9873cc5dafbca7782c462aa173c9134b6c26e2187",
+      "sha256": "d911e8c73e3cd1e35293092553c49630f37a732a75b54e5f2565747955c92a77",
       "literal_case_names": [
         "uses the provider-specific Binance symbol list when the generic list is absent",
         "normalizes combined ticker, kline, depth, and trade events",
         "maps public REST depth and trades without credentials",
         "recovers a silent ticker stream through the bounded REST watchdog",
+        "does not publish a REST watchdog response that completes after stop",
+        "does not resume socket startup when discovery completes after stop",
         "schedules the watchdog with phase headroom before the public stale boundary",
         "refreshes a quiet symbol before the public quote stale boundary",
         "terminates an open but globally silent stream so reconnect can resubscribe",
@@ -9856,10 +9858,12 @@
       "pre_relocation_sha256": "771691c64e566cd85a2ac093be8461faa2511409ee2d709a0f318905b35d07b1",
       "previous_proof_disposition": "HISTORICAL_PASS_CONDITIONAL_REUSE",
       "continuation_after_1654e9a": {
-        "current_sha256": "5fcee6581d100a0f8ca90fe9873cc5dafbca7782c462aa173c9134b6c26e2187",
-        "test_source_changed": false,
-        "new_literal_dependency_hits": [],
-        "status": "CONDITIONAL_REUSE_PENDING_DISCOVERY_AND_ENVIRONMENT",
+        "current_sha256": "d911e8c73e3cd1e35293092553c49630f37a732a75b54e5f2565747955c92a77",
+        "test_source_changed": true,
+        "new_literal_dependency_hits": [
+          "backend/src/market/binance-spot.adapter.ts"
+        ],
+        "status": "SOURCE_DELTA_CAUSAL_REVIEW_REQUIRED",
         "unconditional_skip": false
       }
     },
@@ -21079,12 +21083,14 @@
       {
         "path": "tests/backend/market/binance-spot.adapter.spec.ts",
         "lane": "jest",
-        "sha256": "5fcee6581d100a0f8ca90fe9873cc5dafbca7782c462aa173c9134b6c26e2187",
-        "source_changed_from_integrated_head": false,
-        "sha_changed_from_previous_entry": false,
-        "changed_literal_dependencies": [],
+        "sha256": "d911e8c73e3cd1e35293092553c49630f37a732a75b54e5f2565747955c92a77",
+        "source_changed_from_integrated_head": true,
+        "sha_changed_from_previous_entry": true,
+        "changed_literal_dependencies": [
+          "backend/src/market/binance-spot.adapter.ts"
+        ],
         "historic_disposition": "RELOCATION_REQUIRES_DISCOVERY_AND_CAUSAL_REVIEW",
-        "disposition": "CONDITIONAL_REUSE_REQUIRES_EQUIVALENCE",
+        "disposition": "AFFECTED_REQUIRES_TARGETED_VERIFICATION",
         "configuration_discovery_required": true,
         "unconditional_skip": false
       },
@@ -23373,6 +23379,160 @@
     "limitations": [
       "No application or regression suite executed; native source predicates and syntax only.",
       "Historical inventory and prior source candidate receipts preserved."
+    ]
+  },
+  "source_conformance_auth_followup_20261215": {
+    "schema": "nexi-test-qualification-delta/v1",
+    "base_revision": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+    "receipt_sha256": "249ce5b12f5db1ea0215a20bdf91d36e233c0eb453ca471dc2a9817fff59fc31",
+    "scope": "legacy Admin permission guard focused red/green, seven new cases",
+    "passed": 37,
+    "failed": 0,
+    "suites": [
+      {
+        "path": "tests/backend/auth/financial-auth-surface.spec.ts",
+        "sha256_observed_now": "520ce5082448a0533a423c9337d3e9e656c2d914c3e743d4f673bfea22c3b1b7",
+        "passed": 26,
+        "executed_case_names": [
+          "Financial HTTP authentication surfaces does not expose the retired automated settlement handler",
+          "Financial HTTP authentication surfaces requestWithdrawal requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces transferBetweenAccounts requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces transfer requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces quote requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces accept requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces deposits requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces createDepositProofIntent requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces authorizeDepositProofUpload requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces submitDepositClaim requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces getDepositClaims requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces withdrawals requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces transfers requires public JWT and surface guards",
+          "Financial HTTP authentication surfaces approve preserves Admin JWT, surface and role guards",
+          "Financial HTTP authentication surfaces reject preserves Admin JWT, surface and role guards",
+          "Financial HTTP authentication surfaces enforces public transfer surface against PUBLIC identity",
+          "Financial HTTP authentication surfaces enforces public transfer surface against ADMIN identity",
+          "Financial HTTP authentication surfaces enforces public transfer surface against undefined identity",
+          "Financial HTTP authentication surfaces retains public deposit-destination discovery with no route guard",
+          "Legacy operational Admin routes enforce persisted permissions class FinancialOperationsController {\n    financial;\n    authService;\n    constructor(financial, authService) {\n        this.financial = financial;\n        this.authService = authService;\n    }\n    withdrawalCapabilities() {\n        return this.financial.getWithdrawalCapabilities();\n    }\n    async requestWithdrawal(body, request) {\n        await this.authService.verifySensitiveAction(request.user.userId, body.securityPassword, body.mfaToken);\n        return this.financial.requestWithdrawal(request.user.userId, {\n            asset: body.asset,\n            network: body.network,\n            address: body.address,\n            amount: body.amount,\n            reviewedFee: body.reviewedFee,\n            idempotencyKey: body.idempotencyKey,\n        });\n    }\n    transferBetweenAccounts(body, request) {\n        return this.financial.transferBetweenAccounts(request.user.userId, body);\n    }\n    transfer(body, request) {\n        return this.financial.transfer(request.user.userId, body);\n    }\n    conversionPairs() {\n        return this.financial.getConversionPairs();\n    }\n    quote(body, request) {\n        return this.financial.createConversionQuote(request.user.userId, body);\n    }\n    accept(body, request) {\n        return this.financial.acceptConversion(request.user.userId, body.quoteId, body.acceptanceKey, body.accountScope);\n    }\n    deposits(request) {\n        return this.financial.getDeposits(request.user.userId);\n    }\n    getDepositDestinations() {\n        return this.financial.getDepositDestinations();\n    }\n    createDepositProofIntent(body, request) {\n        return this.financial.createDepositProofIntent(request.user.userId, body.contentType, body.byteSize);\n    }\n    authorizeDepositProofUpload(body, request) {\n        return this.financial.authorizeDepositProofUpload(request.user.userId, body.key);\n    }\n    submitDepositClaim(body, request) {\n        return this.financial.submitDepositClaim(request.user.userId, body);\n    }\n    getDepositClaims(request, idempotencyKey) {\n        return this.financial.getDepositClaims(request.user.userId, idempotencyKey);\n    }\n    withdrawals(request, requestKey) {\n        return this.financial.getWithdrawals(request.user.userId, requestKey);\n    }\n    transfers(request, idempotencyKey) {\n        return this.financial.getTransfers(request.user.userId, idempotencyKey);\n    }\n    approve(body, request) {\n        return this.financial.approveWithdrawal(body.withdrawalId, body.reason, request.user.userId);\n    }\n    reject(body, request) {\n        return this.financial.rejectWithdrawal(body.withdrawalId, body.reason, request.user.userId);\n    }\n} approve requires withdrawals.approve from the persisted assignment",
+          "Legacy operational Admin routes enforce persisted permissions class FinancialOperationsController {\n    financial;\n    authService;\n    constructor(financial, authService) {\n        this.financial = financial;\n        this.authService = authService;\n    }\n    withdrawalCapabilities() {\n        return this.financial.getWithdrawalCapabilities();\n    }\n    async requestWithdrawal(body, request) {\n        await this.authService.verifySensitiveAction(request.user.userId, body.securityPassword, body.mfaToken);\n        return this.financial.requestWithdrawal(request.user.userId, {\n            asset: body.asset,\n            network: body.network,\n            address: body.address,\n            amount: body.amount,\n            reviewedFee: body.reviewedFee,\n            idempotencyKey: body.idempotencyKey,\n        });\n    }\n    transferBetweenAccounts(body, request) {\n        return this.financial.transferBetweenAccounts(request.user.userId, body);\n    }\n    transfer(body, request) {\n        return this.financial.transfer(request.user.userId, body);\n    }\n    conversionPairs() {\n        return this.financial.getConversionPairs();\n    }\n    quote(body, request) {\n        return this.financial.createConversionQuote(request.user.userId, body);\n    }\n    accept(body, request) {\n        return this.financial.acceptConversion(request.user.userId, body.quoteId, body.acceptanceKey, body.accountScope);\n    }\n    deposits(request) {\n        return this.financial.getDeposits(request.user.userId);\n    }\n    getDepositDestinations() {\n        return this.financial.getDepositDestinations();\n    }\n    createDepositProofIntent(body, request) {\n        return this.financial.createDepositProofIntent(request.user.userId, body.contentType, body.byteSize);\n    }\n    authorizeDepositProofUpload(body, request) {\n        return this.financial.authorizeDepositProofUpload(request.user.userId, body.key);\n    }\n    submitDepositClaim(body, request) {\n        return this.financial.submitDepositClaim(request.user.userId, body);\n    }\n    getDepositClaims(request, idempotencyKey) {\n        return this.financial.getDepositClaims(request.user.userId, idempotencyKey);\n    }\n    withdrawals(request, requestKey) {\n        return this.financial.getWithdrawals(request.user.userId, requestKey);\n    }\n    transfers(request, idempotencyKey) {\n        return this.financial.getTransfers(request.user.userId, idempotencyKey);\n    }\n    approve(body, request) {\n        return this.financial.approveWithdrawal(body.withdrawalId, body.reason, request.user.userId);\n    }\n    reject(body, request) {\n        return this.financial.rejectWithdrawal(body.withdrawalId, body.reason, request.user.userId);\n    }\n} reject requires withdrawals.approve from the persisted assignment",
+          "Legacy operational Admin routes enforce persisted permissions class MiningController {\n    miningService;\n    constructor(miningService) {\n        this.miningService = miningService;\n    }\n    async getPlans() {\n        return this.miningService.getPlans();\n    }\n    async getSummary(request) {\n        return this.miningService.getSummary(request.user.userId);\n    }\n    async getRewards(_userId, request) {\n        return this.miningService.getRewardHistory(request.user.userId);\n    }\n    async subscribe(body, request) {\n        return this.miningService.subscribe(request.user.userId, body.planId, body.amount, body.idempotencyKey);\n    }\n    async getMySubs(_userId, request) {\n        return this.miningService.getUserSubscriptions(request.user.userId);\n    }\n    async redeem(body, request) {\n        return this.miningService.redeemForUser(request.user.userId, body.subscriptionId, body.idempotencyKey);\n    }\n    // Admin: Create Plan\n    async createPlan(body, request) {\n        return this.miningService.createPlan({\n            name: body.name,\n            dailyYield: body.dailyYield,\n            lockupPeriod: body.lockupPeriod,\n            minDeposit: body.min,\n            maxDeposit: body.max,\n            currency: body.currency ?? \"USDT\",\n            adminContext: {\n                adminId: request.user.userId,\n                reason: body.reason,\n                idempotencyKey: body.idempotencyKey,\n            },\n        });\n    }\n    // Dev: Force Yield Distribution\n    async forceDistribute() {\n        return this.miningService.distributeRewards();\n    }\n} createPlan requires mining.edit from the persisted assignment",
+          "Legacy operational Admin routes enforce persisted permissions class MiningController {\n    miningService;\n    constructor(miningService) {\n        this.miningService = miningService;\n    }\n    async getPlans() {\n        return this.miningService.getPlans();\n    }\n    async getSummary(request) {\n        return this.miningService.getSummary(request.user.userId);\n    }\n    async getRewards(_userId, request) {\n        return this.miningService.getRewardHistory(request.user.userId);\n    }\n    async subscribe(body, request) {\n        return this.miningService.subscribe(request.user.userId, body.planId, body.amount, body.idempotencyKey);\n    }\n    async getMySubs(_userId, request) {\n        return this.miningService.getUserSubscriptions(request.user.userId);\n    }\n    async redeem(body, request) {\n        return this.miningService.redeemForUser(request.user.userId, body.subscriptionId, body.idempotencyKey);\n    }\n    // Admin: Create Plan\n    async createPlan(body, request) {\n        return this.miningService.createPlan({\n            name: body.name,\n            dailyYield: body.dailyYield,\n            lockupPeriod: body.lockupPeriod,\n            minDeposit: body.min,\n            maxDeposit: body.max,\n            currency: body.currency ?? \"USDT\",\n            adminContext: {\n                adminId: request.user.userId,\n                reason: body.reason,\n                idempotencyKey: body.idempotencyKey,\n            },\n        });\n    }\n    // Dev: Force Yield Distribution\n    async forceDistribute() {\n        return this.miningService.distributeRewards();\n    }\n} forceDistribute requires mining.edit from the persisted assignment",
+          "Legacy operational Admin routes enforce persisted permissions class LoansController {\n    loanService;\n    constructor(loanService) {\n        this.loanService = loanService;\n    }\n    async getPlans() {\n        return this.loanService.getActiveLoanPlans();\n    }\n    async apply(body, request) {\n        return this.loanService.applyForLoan(request.user.userId, body.amount, body.duration, body.collateralImg, body.collateral, body.idempotencyKey, body.planId);\n    }\n    async getApplicationByIntent(idempotencyKey, request) {\n        return this.loanService.getApplicationByIntent(request.user.userId, idempotencyKey);\n    }\n    async getMyLoans(_userId, request) {\n        return this.loanService.getUserLoans(request.user.userId);\n    }\n    // Admin Endpoints\n    async getAllLoans() {\n        return this.loanService.getAllLoans();\n    }\n    async approve(body, request) {\n        return this.loanService.approveLoan(body.loanId, body.idempotencyKey, {\n            adminId: request.user.userId,\n            reason: body.reason,\n        });\n    }\n    async reject(body, request) {\n        return this.loanService.rejectLoan(body.loanId, body.idempotencyKey, {\n            adminId: request.user.userId,\n            reason: body.reason,\n        });\n    }\n    async repay(body, request) {\n        return this.loanService.repay(request.user.userId, body.loanId, body.amount, body.idempotencyKey);\n    }\n} getAllLoans requires loans.view from the persisted assignment",
+          "Legacy operational Admin routes enforce persisted permissions class LoansController {\n    loanService;\n    constructor(loanService) {\n        this.loanService = loanService;\n    }\n    async getPlans() {\n        return this.loanService.getActiveLoanPlans();\n    }\n    async apply(body, request) {\n        return this.loanService.applyForLoan(request.user.userId, body.amount, body.duration, body.collateralImg, body.collateral, body.idempotencyKey, body.planId);\n    }\n    async getApplicationByIntent(idempotencyKey, request) {\n        return this.loanService.getApplicationByIntent(request.user.userId, idempotencyKey);\n    }\n    async getMyLoans(_userId, request) {\n        return this.loanService.getUserLoans(request.user.userId);\n    }\n    // Admin Endpoints\n    async getAllLoans() {\n        return this.loanService.getAllLoans();\n    }\n    async approve(body, request) {\n        return this.loanService.approveLoan(body.loanId, body.idempotencyKey, {\n            adminId: request.user.userId,\n            reason: body.reason,\n        });\n    }\n    async reject(body, request) {\n        return this.loanService.rejectLoan(body.loanId, body.idempotencyKey, {\n            adminId: request.user.userId,\n            reason: body.reason,\n        });\n    }\n    async repay(body, request) {\n        return this.loanService.repay(request.user.userId, body.loanId, body.amount, body.idempotencyKey);\n    }\n} approve requires loans.edit from the persisted assignment",
+          "Legacy operational Admin routes enforce persisted permissions class LoansController {\n    loanService;\n    constructor(loanService) {\n        this.loanService = loanService;\n    }\n    async getPlans() {\n        return this.loanService.getActiveLoanPlans();\n    }\n    async apply(body, request) {\n        return this.loanService.applyForLoan(request.user.userId, body.amount, body.duration, body.collateralImg, body.collateral, body.idempotencyKey, body.planId);\n    }\n    async getApplicationByIntent(idempotencyKey, request) {\n        return this.loanService.getApplicationByIntent(request.user.userId, idempotencyKey);\n    }\n    async getMyLoans(_userId, request) {\n        return this.loanService.getUserLoans(request.user.userId);\n    }\n    // Admin Endpoints\n    async getAllLoans() {\n        return this.loanService.getAllLoans();\n    }\n    async approve(body, request) {\n        return this.loanService.approveLoan(body.loanId, body.idempotencyKey, {\n            adminId: request.user.userId,\n            reason: body.reason,\n        });\n    }\n    async reject(body, request) {\n        return this.loanService.rejectLoan(body.loanId, body.idempotencyKey, {\n            adminId: request.user.userId,\n            reason: body.reason,\n        });\n    }\n    async repay(body, request) {\n        return this.loanService.repay(request.user.userId, body.loanId, body.amount, body.idempotencyKey);\n    }\n} reject requires loans.edit from the persisted assignment"
+        ]
+      },
+      {
+        "path": "tests/backend/auth/financial-domain-surface.spec.ts",
+        "sha256_observed_now": "45884d61e28091aca642b87b02575a1bb1112a69ed7a5b1696e49a4e8cedcc19",
+        "passed": 7,
+        "executed_case_names": [
+          "Seven financial controller HTTP JWT surfaces class BinaryController {\n    binaryService;\n    constructor(binaryService) {\n        this.binaryService = binaryService;\n    }\n    getConfig() {\n        return this.binaryService.getConfig();\n    }\n    openPosition(body, request) {\n        return this.binaryService.openPosition(request.user.userId, body);\n    }\n    settlePosition(body, request) {\n        return this.binaryService.settlePosition(body.positionId, request.user.userId);\n    }\n    currentPositions(request) {\n        return this.binaryService.getCurrentPositions(request.user.userId);\n    }\n    history(request) {\n        return this.binaryService.getHistory(request.user.userId);\n    }\n} binds all 4 protected methods to their correct auth surface",
+          "Seven financial controller HTTP JWT surfaces class SpotController {\n    spotService;\n    constructor(spotService) {\n        this.spotService = spotService;\n    }\n    async placeOrder(body, request) {\n        return this.spotService.placeOrder(request.user.userId, {\n            pair: body.pair,\n            side: body.side,\n            type: body.type,\n            amount: body.amount,\n            price: body.price,\n            stopPrice: body.stopPrice,\n            idempotencyKey: body.idempotencyKey,\n        });\n    }\n    async cancelOrder(body, request) {\n        return this.spotService.cancelOrder(request.user.userId, body.orderId);\n    }\n    async getOrderBook(pair) {\n        return this.spotService.getOrderBook(pair);\n    }\n    async getMarketTrades(pair) {\n        return this.spotService.getMarketTrades(pair);\n    }\n    getOrderByIntent(request, idempotencyKey) {\n        return this.spotService.getOrderByIntent(request.user.userId, idempotencyKey);\n    }\n    async getOpenOrders(request) {\n        return this.spotService.getOpenOrders(request.user.userId);\n    }\n    async getOrderHistory(request) {\n        return this.spotService.getOrderHistory(request.user.userId);\n    }\n    getOwnedOrder(request, orderId) {\n        return this.spotService.getOwnedOrder(request.user.userId, orderId);\n    }\n    async getTradeHistory(request) {\n        return this.spotService.getTradeHistory(request.user.userId);\n    }\n} binds all 7 protected methods to their correct auth surface",
+          "Seven financial controller HTTP JWT surfaces class MarginController {\n    marginService;\n    constructor(marginService) {\n        this.marginService = marginService;\n    }\n    getQuote(pair) {\n        return this.marginService.getQuote(pair);\n    }\n    listPositions(request) {\n        return this.marginService.listPositions(request.user.userId);\n    }\n    openPosition(body, request) {\n        return this.marginService.openPosition(request.user.userId, body);\n    }\n    getExitIntent(positionId, idempotencyKey, operation, request) {\n        return this.marginService.getExitIntent(request.user.userId, positionId, idempotencyKey, operation);\n    }\n    cancelPendingPosition(positionId, body, request) {\n        return this.marginService.cancelPendingPosition(request.user.userId, positionId, body.idempotencyKey);\n    }\n    closePosition(positionId, body, request) {\n        return this.marginService.closePosition(request.user.userId, positionId, body.idempotencyKey);\n    }\n    markPosition(positionId, request) {\n        return this.marginService.markPosition(request.user.userId, positionId);\n    }\n    liquidatePosition(positionId, body, request) {\n        return this.marginService.liquidatePosition(request.user.userId, positionId, body.idempotencyKey);\n    }\n    transfer(body, request) {\n        return this.marginService.transfer(request.user.userId, body);\n    }\n    repayUnmatchedBorrow(body, request) {\n        return this.marginService.repayUnmatchedBorrow(request.user.userId, body.openIdempotencyKey);\n    }\n    history(request, take) {\n        const parsedTake = take === undefined ? undefined : Number(take);\n        return this.marginService.history(request.user.userId, parsedTake ?? 50);\n    }\n} binds all 10 protected methods to their correct auth surface",
+          "Seven financial controller HTTP JWT surfaces class MiningController {\n    miningService;\n    constructor(miningService) {\n        this.miningService = miningService;\n    }\n    async getPlans() {\n        return this.miningService.getPlans();\n    }\n    async getSummary(request) {\n        return this.miningService.getSummary(request.user.userId);\n    }\n    async getRewards(_userId, request) {\n        return this.miningService.getRewardHistory(request.user.userId);\n    }\n    async subscribe(body, request) {\n        return this.miningService.subscribe(request.user.userId, body.planId, body.amount, body.idempotencyKey);\n    }\n    async getMySubs(_userId, request) {\n        return this.miningService.getUserSubscriptions(request.user.userId);\n    }\n    async redeem(body, request) {\n        return this.miningService.redeemForUser(request.user.userId, body.subscriptionId, body.idempotencyKey);\n    }\n    // Admin: Create Plan\n    async createPlan(body, request) {\n        return this.miningService.createPlan({\n            name: body.name,\n            dailyYield: body.dailyYield,\n            lockupPeriod: body.lockupPeriod,\n            minDeposit: body.min,\n            maxDeposit: body.max,\n            currency: body.currency ?? \"USDT\",\n            adminContext: {\n                adminId: request.user.userId,\n                reason: body.reason,\n                idempotencyKey: body.idempotencyKey,\n            },\n        });\n    }\n    // Dev: Force Yield Distribution\n    async forceDistribute() {\n        return this.miningService.distributeRewards();\n    }\n} binds all 7 protected methods to their correct auth surface",
+          "Seven financial controller HTTP JWT surfaces class LoansController {\n    loanService;\n    constructor(loanService) {\n        this.loanService = loanService;\n    }\n    async getPlans() {\n        return this.loanService.getActiveLoanPlans();\n    }\n    async apply(body, request) {\n        return this.loanService.applyForLoan(request.user.userId, body.amount, body.duration, body.collateralImg, body.collateral, body.idempotencyKey, body.planId);\n    }\n    async getApplicationByIntent(idempotencyKey, request) {\n        return this.loanService.getApplicationByIntent(request.user.userId, idempotencyKey);\n    }\n    async getMyLoans(_userId, request) {\n        return this.loanService.getUserLoans(request.user.userId);\n    }\n    // Admin Endpoints\n    async getAllLoans() {\n        return this.loanService.getAllLoans();\n    }\n    async approve(body, request) {\n        return this.loanService.approveLoan(body.loanId, body.idempotencyKey, {\n            adminId: request.user.userId,\n            reason: body.reason,\n        });\n    }\n    async reject(body, request) {\n        return this.loanService.rejectLoan(body.loanId, body.idempotencyKey, {\n            adminId: request.user.userId,\n            reason: body.reason,\n        });\n    }\n    async repay(body, request) {\n        return this.loanService.repay(request.user.userId, body.loanId, body.amount, body.idempotencyKey);\n    }\n} binds all 7 protected methods to their correct auth surface",
+          "Seven financial controller HTTP JWT surfaces class WalletController {\n    walletService;\n    constructor(walletService) {\n        this.walletService = walletService;\n    }\n    legacyFinancialRouteDisabled() {\n        throw new GoneException(\"Legacy wallet mutation route disabled; use the Gate 2 financial operations API\");\n    }\n    async getCurrencies() {\n        return this.walletService.getSupportedCurrencies();\n    }\n    async getActivity(request, limit, cursor, type, asset, status, scope, correlationId, referenceId) {\n        return this.walletService.getActivity(request.user.userId, { limit, cursor, type, asset, status, scope, correlationId, referenceId });\n    }\n    async getOverview(request) {\n        return this.walletService.getOverview(request.user.userId);\n    }\n    async getMyWallet(request) {\n        return this.walletService.getAllBalances(request.user.userId);\n    }\n    async getMyLedger(request) {\n        return this.walletService.getLedger(request.user.userId);\n    }\n    async getWallet(_userId, request) {\n        return this.walletService.getAllBalances(request.user.userId);\n    }\n    async getLedger(_userId, request) {\n        return this.walletService.getLedger(request.user.userId);\n    }\n    // Admin or Dev Testing Endpoints\n    async deposit(_body) {\n        return this.legacyFinancialRouteDisabled();\n    }\n    async withdraw(_body) {\n        return this.legacyFinancialRouteDisabled();\n    }\n    // Admin Endpoints\n    async adminCredit(_body) {\n        return this.legacyFinancialRouteDisabled();\n    }\n    async adminDebit(_body) {\n        return this.legacyFinancialRouteDisabled();\n    }\n    async getPendingWithdrawals() {\n        return this.legacyFinancialRouteDisabled();\n    }\n    async approveWithdrawal(_body) {\n        return this.legacyFinancialRouteDisabled();\n    }\n    async rejectWithdrawal(_body) {\n        return this.legacyFinancialRouteDisabled();\n    }\n} binds all 13 protected methods to their correct auth surface",
+          "Seven financial controller HTTP JWT surfaces class LocalDepositProofController {\n    financial;\n    objects;\n    config;\n    constructor(financial, objects, config = new ConfigService()) {\n        this.financial = financial;\n        this.objects = objects;\n        this.config = config;\n    }\n    async upload(key, request, type) {\n        if (this.config.get('NEXI_LOCAL_OBJECTS_ENABLED') !== 'true')\n            throw new BadRequestException('Local proof upload is disabled');\n        if (typeof key !== 'string')\n            throw new BadRequestException('Deposit proof key must be a string');\n        if (!type)\n            throw new BadRequestException('Content type required');\n        this.financial.authorizeDepositProofUpload(request.user.userId, key);\n        const declared = Number(request.headers?.['content-length']);\n        if (Number.isFinite(declared) && declared > MAX_BYTES)\n            throw new PayloadTooLargeException('Deposit proof exceeds 10 MiB');\n        return this.objects.uploadStream(request.user.userId, key, request, type, request.headers?.['content-length']);\n    }\n} binds all 1 protected methods to their correct auth surface"
+        ]
+      },
+      {
+        "path": "tests/backend/admin/admin-governance-fallback.spec.ts",
+        "sha256_observed_now": "a0616fc960456b0dab159b2f7735ff53205d18c997d88d570d00becbb70a30c0",
+        "passed": 4,
+        "executed_case_names": [
+          "Admin governance Prisma fallback rejects an altered payload under an existing idempotency key",
+          "Admin governance Prisma fallback keeps the losing concurrent decision free of approval and audit rows",
+          "Admin governance Prisma fallback commits the winning decision, approval, and audit in one transaction",
+          "Admin permission fallback resolves the assigned role from Prisma when D1 is disabled"
+        ]
+      }
+    ],
+    "limitations": [
+      "No full final-worktree rerun. Current test hashes observed now; changed auth test hash explicitly bound in prior canonical source receipt. Baseline entries remain historical."
+    ]
+  },
+  "source_continuation_admin_refresh_20261216": {
+    "schema": "nexi-source-candidate-test-declaration-delta/v1",
+    "base_revision": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+    "scope": "Reject blank refresh response tokens before storage or protected retry; preserve original credential and principal fences. Prior login declaration included in current fingerprint.",
+    "test_files": [
+      {
+        "path": "tests/admin/nexi-api-provider-reorder.test.mjs",
+        "sha256": "84f3ea1bad54c382d3b6e0e27b2bfb8477d095cf8b3f464a53cdfcc371ab65c9",
+        "literal_case_count": 37,
+        "affected_case_names": [
+          "Admin login rejects malformed success and accepts an optional refresh token",
+          "Admin rejects empty refreshed credentials without writing or retrying"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      }
+    ]
+  },
+  "source_continuation_wallet_allocation_20261216": {
+    "schema": "nexi-source-candidate-test-declaration-delta/v1",
+    "base_revision": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+    "scope": "Map SQLite userCode collision to existing retry contract; avoid duplicate allocation of same wallet under stale caller lookup.",
+    "test_files": [
+      {
+        "path": "tests/integration/backend/sqlite/wallet-account-transfer.local-sqlite.spec.ts",
+        "sha256": "8777bd9975a5f2292f53f2e0a316aefbe7abb8018e215d9b68302036666cb414",
+        "affected_case_names": [
+          "reports a userCode collision as retryable without creating orphan wallet rows",
+          "reuses an already allocated wallet without creating another user or wallet"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      }
+    ]
+  },
+  "source_continuation_lifecycle_intent_20261216": {
+    "schema": "nexi-source-candidate-test-declaration-delta/v1",
+    "base_revision": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+    "scope": "Post-reservation unresolved response contract; principal-generation restore and provider stop fences. No application regression execution.",
+    "test_files": [
+      {
+        "path": "tests/backend/gate2/margin.service.spec.ts",
+        "sha256": "646223e6c421f5026cd74ce46a2e2d916475772007e9136ac56bd1f6babf7f78",
+        "affected_case_names": [
+          "does not open a margin position from a FILLED order without executed quantity",
+          "rejects a non-finite reported fill before creating the financial position"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/gate2/spot.service.spec.ts",
+        "sha256": "2aa2f6578dce304c0cf5a5762c7bba8ca1326f297656a4a3fe95192072f80ec2",
+        "affected_case_names": [
+          "reports a post-reservation client exception as unresolved, not rejected"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/market/binance-spot.adapter.spec.ts",
+        "sha256": "d911e8c73e3cd1e35293092553c49630f37a732a75b54e5f2565747955c92a77",
+        "affected_case_names": [
+          "does not publish a REST watchdog response that completes after stop",
+          "does not resume socket startup when discovery completes after stop"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/market/non-crypto-market.adapters.spec.ts",
+        "sha256": "65c18eca543c141b9a2df888914f4feeba3f22351d32cfc555692baf346be919",
+        "affected_case_names": [
+          "suppresses an in-flight MOEX response and timer after stop",
+          "suppresses an in-flight shared polling response and timer after stop"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/public/principal-response-race.test.mjs",
+        "sha256": "a95448b9ddc823fb8df3de8f4f9d3ca70612990d3dfe2e8cac60380e23ae74b7",
+        "affected_case_names": [
+          "Spot order owner restores the pending intent on mount and fences same-principal re-login"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      }
     ]
   }
 }

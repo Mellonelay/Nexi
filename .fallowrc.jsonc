@@ -3,9 +3,15 @@
 
   // Keep framework ownership with Fallow's built-ins:
   // Next.js (Public), NestJS/Jest/Prisma (Backend), TanStack/Vite (Admin).
-  // Node test discovery is dynamic; declare executed Public test files as entries so the
-  // analyzer traces their imports instead of misclassifying the regression suite as dead code.
-  "supportEntry": ["tests/public/**/*.test.mjs"],
+  // Declare dynamically discovered Public Node tests and canonical Backend Jest
+  // standard/local/async test roots so the analyzer follows real test imports.
+  "supportEntry": ["tests/public/**/*.test.mjs", "tests/backend/**/*.spec.ts", "tests/contracts/backend/**/*.spec.ts", "tests/integration/backend/**/*.spec.ts", "tests/integration/backend/jobs/*.integration.ts"],
+  // Preserve the generated, complete OpenAPI type surface. Current local
+  // import absence is not evidence that a generated contract can be removed.
+  // Generator parity and contract checks remain independent quality gates.
+  "ignoreExports": [
+    { "file": "shared/contracts/generated/index.ts", "exports": ["*"] }
+  ],
   "ignorePatterns": [
     "backend/src/prisma/sqlite-client/**",
     "Admin/src/routeTree.gen.ts",

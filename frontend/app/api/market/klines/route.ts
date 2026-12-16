@@ -78,6 +78,18 @@ function normalizeConfiguredRows(payload: unknown, symbol: string, interval: str
   });
 }
 
+function configuredMarketDataState(value: unknown): 'LIVE' | 'STALE' | 'ERROR' | 'CLOSED' | 'UNAVAILABLE' {
+  switch (value) {
+    case 'LIVE':
+    case 'STALE':
+    case 'ERROR':
+    case 'CLOSED':
+      return value;
+    default:
+      return 'UNAVAILABLE';
+  }
+}
+
 export async function GET(request: NextRequest) {
   const symbol = (request.nextUrl.searchParams.get('symbol') ?? '').replaceAll('/', '').toUpperCase();
   const interval = request.nextUrl.searchParams.get('interval') ?? '1m';
@@ -111,7 +123,7 @@ export async function GET(request: NextRequest) {
     }
     return NextResponse.json(
       {
-        dataState: baseline.dataState === 'LIVE' || baseline.dataState === 'STALE' || baseline.dataState === 'ERROR' || baseline.dataState === 'CLOSED' ? baseline.dataState : 'UNAVAILABLE',
+        dataState: configuredMarketDataState(baseline.dataState),
         symbol,
         interval,
         candles,

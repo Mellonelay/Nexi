@@ -19,7 +19,19 @@ test('Help retains topic discovery and renders only configured Contact Us method
   assert.match(support, /telegramUrl: string \| null; email: string \| null/);
   assert.match(support, /contacts\.telegramUrl &&/);
   assert.match(support, /contacts\.email &&/);
-  assert.match(support, /import \{ LifeBuoy, Mail, Search, Send \}/);
+  // R2: topic-specific icons, with the existing contact/search affordances.
+  const iconImport = support.match(/import \{([^}]+)\} from 'lucide-react'/);
+  assert.ok(iconImport);
+  const icons = new Set(iconImport[1].split(',').map((name) => name.trim()));
+  for (const [category, icon] of [['Wallet', 'WalletCards'], ['Account', 'UserRound'], ['Trading', 'ChartCandlestick'], ['Security', 'ShieldCheck']]) {
+    assert.ok(icons.has(icon), `Missing ${icon}`);
+    assert.ok(support.includes(`category: '${category}', icon: ${icon}`));
+  }
+  for (const icon of ['Mail', 'Search', 'Send']) {
+    assert.ok(icons.has(icon));
+    assert.ok(support.includes(`<${icon} `));
+  }
+  assert.match(support, /<topic\.icon[^>]*aria-hidden="true"/);
   assert.doesNotMatch(support, /communications\/tickets|Recent tickets|Ticket timeline|Submit ticket/);
 });
 

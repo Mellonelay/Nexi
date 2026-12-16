@@ -124,13 +124,20 @@ export class WalletAuthService {
     return { id: String(user.userCode), email: user.email ?? null, displayName: user.displayName ?? null, walletAddress: user.walletAddress ?? null, chainId: user.walletChainId ?? null, kycStatus: user.kycStatus ?? 'NOT_SUBMITTED', referral: account.referral, vip: account.vip };
   }
 
+  private walletAuthIdentity(user: Record<string, unknown>) {
+    return { id: user.id, userCode: user.userCode, email: user.email ?? null,
+      displayName: user.displayName ?? null, role: user.role,
+      walletIdentity: { address: user.walletAddress, chainId: user.walletChainId },
+      kyc: user.kycStatus ? { status: user.kycStatus } : null };
+  }
+
   private async getOrCreateUserOnSqlite(address: string, chainId: number): Promise<any> {
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const existing = await this.d1!.getUserByWallet(address);
-      if (existing) return { id: existing.id, userCode: existing.userCode, email: existing.email ?? null, displayName: existing.displayName ?? null, role: existing.role, walletIdentity: { address: existing.walletAddress, chainId: existing.walletChainId }, kyc: existing.kycStatus ? { status: existing.kycStatus } : null };
+      if (existing) return this.walletAuthIdentity(existing);
       try {
         const created = await this.d1!.createWalletUser({ userId: randomUUID(), userCode: randomInt(USER_CODE_MIN, USER_CODE_MAX), address, chainId });
-        return { id: created.id, userCode: created.userCode, email: created.email ?? null, displayName: created.displayName ?? null, role: created.role, walletIdentity: { address: created.walletAddress, chainId: created.walletChainId }, kyc: created.kycStatus ? { status: created.kycStatus } : null };
+        return this.walletAuthIdentity(created);
       } catch (error) {
         if (!(error instanceof BadRequestException) || !error.message.includes('D1 wallet user could not be created') || attempt === 7) throw error;
       }

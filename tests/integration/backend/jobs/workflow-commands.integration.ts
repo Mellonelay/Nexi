@@ -135,7 +135,8 @@ describe('real NestJS local runtime and financial workflow commands', () => {
     const input = { workflow: 'withdrawal', instanceId: 'withdrawal-test', entityId: 'withdrawal-integration',
       action: 'settle', idempotencyKey: 'settle-integration', payload: { receipt: 'deterministic:integration' } };
     await expect(commands.execute(input)).rejects.toThrow();
-    expect((await bridge.select('SELECT state FROM "Gate2Withdrawal" WHERE id=?', ['withdrawal-integration'])).results).toEqual([]);
+    expect((await bridge.select('SELECT state FROM "Gate2Withdrawal" WHERE id=?', ['withdrawal-integration'])).results).toEqual([{ state: 'APPROVED' }]);
+    expect((await bridge.select('SELECT available,locked FROM "LedgerAccount" WHERE id=?', ['withdrawal-account'])).results).toEqual([{ available: '25', locked: '1' }]);
     expect((await bridge.select('SELECT id FROM "LedgerPosting" WHERE referenceId=?', ['withdrawal-integration'])).results).toEqual([]);
   });
 
@@ -180,7 +181,7 @@ describe('real NestJS local runtime and financial workflow commands', () => {
     }
     const workflows = await bridge.select<any>("SELECT id FROM LocalWorkflowInstance WHERE id LIKE 'loan-queue-parity-%'");
     expect(workflows.results).toHaveLength(0);
-  });
+  }, 60000); // Three sequential bounded 15-second queue polls plus setup/readback.
 
   it('recovers an actual loan workflow across lost queue acknowledgment and Nest restart', async () => {
     const journal = new LocalDurableJobStore(bridge);

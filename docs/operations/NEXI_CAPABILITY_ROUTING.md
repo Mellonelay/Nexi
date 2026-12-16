@@ -28,9 +28,9 @@ For each **separately authorized NEXI source** work slice, obtain all relevant t
 \`\`\`bash
 # Run as mellonelay1999 on the VM; inspect returned JSON and actual schemas.
 command -v graphify fallow mcpc git python3
-/home/mellonelay1999/.local/npm/bin/mcpc --json
-/home/mellonelay1999/.local/npm/bin/mcpc --json @nexi-knowledge tools-list
-/home/mellonelay1999/.local/npm/bin/mcpc --json @nexi-graphify-dev tools-get query_graph
+/usr/local/bin/nexi-mcpc --json
+/usr/local/bin/nexi-mcpc --json @nexi-knowledge tools-list
+/usr/local/bin/nexi-mcpc --json @nexi-graphify-dev tools-get query_graph
 # Illustrative exact-location call; use appropriate seeds, relationship filters, depth and budget for the full objective.
 # mcpc --json @nexi-graphify-dev tools-call query_graph '{"question":"ACTUAL_SYMBOL","depth":1,"token_budget":1200}'
 \`\`\`
@@ -82,6 +82,8 @@ Both SentinelX and RDC can execute authorized **read and write** work. Neither i
 - Dispatch as many independent RDC terminal/REPL and SentinelX workstreams as the actual assignment, permissions and measured host resources support. Select any heavyweight concurrency budget dynamically; there is no permanent one-heavy-job or two-lane cap. Do not force both transports or run conflicting writers. Both lanes can write proven-disjoint files after the controller assigns explicit ownership and checks shared semantics; one coordinated integration/Git writer. Serialize shared contracts, lockfiles, database/ledger effects, shared graph outputs, builds and deployment. No permission bypass between transports, no competing agents/worktrees or duplicate jobs.
 - Example: SentinelX script repairs authorized Backend scope while RDC script repairs an independent Public scope against an agreed contract; join, inspect cross-surface diff, reconcile dependencies and run approved proof. If the contract is not stable, do independent investigation in parallel and sequence dependent edits.
 - Retain canonical task state and immutable evidence, including task/scope, writer, HEAD/dirty state, generation/schema receipts, handles, result and next proof. Report blocked/unverified work honestly.
+
+For programmatic MCPC execution, use the canonical owner wrapper `/usr/local/bin/nexi-mcpc` rather than raw PATH-dependent commands. It selects Node 24.22.0 and defaults Fallow analysis calls to 420 seconds, Knowledge/CodeScene calls to 240 seconds (explicit overrides honored). Fallow's server launcher separately bounds analysis, checker and output. Its Code Mode sandbox still has a 30-second maximum; choose native direct tools/CLI or supported tasks where necessary. Use the Engineering Reference section 2 for native Skills/Tasks/resources/prompts, actual protocol negotiation, strict Fallow schema snapshots and inner-result validation. Reuse the named engineering sessions. No app service restart, duplicate server, root dependency store or project-account mutation is implied.
 
 ## 6. Tool and runbook map
 

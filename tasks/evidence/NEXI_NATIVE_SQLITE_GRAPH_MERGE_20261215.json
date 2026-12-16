@@ -1,0 +1,36 @@
+{
+  "status": "published",
+  "head": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "database": "/var/lib/nexi/sqlite/nexi-staging.sqlite",
+  "database_schema_version": 313,
+  "catalog_source": "docs/architecture/platform-atlas/observed-sqlite-catalog.sql",
+  "catalog_sha256": "0bcafc77b98ac172de40c875f87fe1f952ee2726c77a2ce39d58c9fbcf37f3be",
+  "catalog_objects": {
+    "table": 104,
+    "index": 200,
+    "trigger": 3
+  },
+  "native_fragment_nodes": 308,
+  "native_fragment_edges": 597,
+  "foreign_key_pairs": 81,
+  "merged_db_nodes": 308,
+  "merged_db_relations": {
+    "contains": 307,
+    "indexes": 200,
+    "references": 81,
+    "triggers": 3
+  },
+  "baseline_graph_sha256": "2717599d572a4a5964e16486ec3778c6eeb4e74eeefa05c6e6d47603042e9688",
+  "graph_sha256": "0b47dba456d9d7ddfb0ab3f53869de328f64b83fe72e3f0bb1b80fbfd50ed9da",
+  "nodes": 10043,
+  "links": 25322,
+  "hyperedges": 124,
+  "communities": 545,
+  "wiki_articles": 555,
+  "prior_node_ids_preserved": 9735,
+  "prior_edge_keys_preserved": 24731,
+  "cross_boundary_edges": 0,
+  "live_sha256_unchanged": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb",
+  "scope": "observed SQLite DDL only, not database records; base DEV graph and existing semantic records retained; native same-root merge",
+  "published_at_utc": "2026-12-15T11:16:21.443919+00:00"
+}

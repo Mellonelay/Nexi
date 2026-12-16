@@ -44,6 +44,8 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
   private reconnectAttempt = 0;
   private eventHandler?: (event: MarketProviderEvent) => void;
   private stopping = false;
+  private lifecycleGeneration = 0;
+  private starting = false;
   private watchdogInFlight = false;
   private streamRecoveryInFlight = false;
   private streamOpenedAt = 0;
@@ -71,20 +73,33 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
     return this.symbols.includes(pair.replaceAll('/', '').toLowerCase());
   }
 
-  async start(onEvent: (event: MarketProviderEvent) => void): Promise<void> {
-    if (!this.enabled || this.socket || this.symbols.length === 0) return;
-    this.stopping = false;
-    this.eventHandler = onEvent;
-    if (this.symbols.includes('canonical_crypto')) {
-      try {
-        this.symbols = (await this.discoverCanonicalCryptoSymbols()).map((symbol) => symbol.toLowerCase());
-      } catch (error) {
-        this.logger.warn(`Binance Spot exchangeInfo discovery failed: ${error instanceof Error ? error.message : 'unknown error'}`);
-        this.symbols = [];
-        return;
-      }
+  private isCurrentLifecycle(generation: number): boolean {
+    return !this.stopping && generation === this.lifecycleGeneration;
+  }
+
+  private async resolveStartupSymbols(generation: number): Promise<void> {
+    this.starting = true;
+    try {
+      const symbols = await this.discoverCanonicalCryptoSymbols();
+      if (!this.isCurrentLifecycle(generation)) return;
+      this.symbols = symbols.map((symbol) => symbol.toLowerCase());
+    } catch (error) {
+      if (!this.isCurrentLifecycle(generation)) return;
+      this.logger.warn(`Binance Spot exchangeInfo discovery failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+      this.symbols = [];
+      return;
+    } finally {
+      if (generation === this.lifecycleGeneration) this.starting = false;
     }
-    if (this.symbols.length === 0) return;
+  }
+
+  async start(onEvent: (event: MarketProviderEvent) => void): Promise<void> {
+    if (!this.enabled || this.socket || this.starting || this.symbols.length === 0) return;
+    this.stopping = false;
+    const generation = this.lifecycleGeneration;
+    this.eventHandler = onEvent;
+    if (this.symbols.includes('canonical_crypto')) await this.resolveStartupSymbols(generation);
+    if (!this.isCurrentLifecycle(generation) || this.symbols.length === 0) return;
     const streams = this.symbols.flatMap((symbol) => [
       `${symbol}@ticker`, `${symbol}@kline_1m`, `${symbol}@depth20@1000ms`, `${symbol}@trade`,
     ]).join('/');
@@ -96,10 +111,12 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
     this.socket = new WebSocket(url);
     const socket = this.socket;
     socket.on('open', () => {
+      if (this.socket !== socket || !this.isCurrentLifecycle(generation)) return;
       this.reconnectAttempt = 0;
       this.logger.log(`Connected to Binance Spot public streams for ${this.symbols.length} symbol(s).`);
     });
     socket.on('message', (data: RawData) => {
+      if (this.socket !== socket || !this.isCurrentLifecycle(generation)) return;
       this.lastStreamEventAt = Date.now();
       const event = this.normalize(data.toString());
       if (event) {
@@ -123,6 +140,8 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
 
   async stop(): Promise<void> {
     this.stopping = true;
+    this.lifecycleGeneration++;
+    this.starting = false;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.watchdogTimer) clearInterval(this.watchdogTimer);
     this.reconnectTimer = undefined;
@@ -187,42 +206,49 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
     const refreshAfterMs = Math.max(5_000, Math.floor(this.quoteStaleAfterMs / 2));
     const stale = this.symbols.filter((symbol) => now - (this.lastTickerAt.get(symbol) ?? 0) >= refreshAfterMs);
     if (stale.length === 0) return;
+    const generation = this.lifecycleGeneration;
     this.watchdogInFlight = true;
     try {
       const quotes = await this.request<Array<Record<string, unknown>>>('/api/v3/ticker/24hr', {
         symbols: JSON.stringify(stale.map((symbol) => symbol.toUpperCase())),
       });
       for (const quote of quotes) {
-        const symbol = String(quote.symbol ?? '').toUpperCase();
-        const price = String(quote.lastPrice ?? '');
-        if (!symbol || !Number.isFinite(Number(price)) || Number(price) <= 0) continue;
-        // A successful watchdog fetch is a current observation of Binance's
-        // latest quote. ticker/24hr closeTime is market-activity time and can
-        // legitimately lag for quiet symbols; using it as observedAt makes a
-        // successfully re-observed quote immediately stale.
-        const eventTime = Date.now();
-        const event: BinanceSpotMarketEvent = {
-          kind: 'ticker',
-          symbol,
-          provider: 'binance-spot',
-          source: 'rest:watchdog',
-          providerInstrument: symbol,
-          priceType: 'LAST',
-          eventTime: Number.isFinite(eventTime) && eventTime > 0 ? eventTime : Date.now(),
-          price,
-          change24h: String(quote.priceChangePercent ?? ''),
-          volume24h: String(quote.volume ?? ''),
-          high24h: String(quote.highPrice ?? ''),
-          low24h: String(quote.lowPrice ?? ''),
-        };
-        this.lastTickerAt.set(symbol.toLowerCase(), Date.now());
+        if (!this.isCurrentLifecycle(generation)) return;
+        const event = this.watchdogTickerEvent(quote);
+        if (!event) continue;
+        this.lastTickerAt.set(event.symbol.toLowerCase(), Date.now());
         onEvent(event);
       }
     } catch (error) {
       this.logger.warn(`Binance Spot REST watchdog failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     } finally {
-      this.watchdogInFlight = false;
+      if (generation === this.lifecycleGeneration) this.watchdogInFlight = false;
     }
+  }
+
+  private watchdogTickerEvent(quote: Record<string, unknown>): BinanceSpotMarketEvent | undefined {
+    const symbol = String(quote.symbol ?? '').toUpperCase();
+    const price = String(quote.lastPrice ?? '');
+    if (!symbol || !Number.isFinite(Number(price)) || Number(price) <= 0) return undefined;
+    // A successful watchdog fetch is a current observation of Binance's
+    // latest quote. ticker/24hr closeTime is market-activity time and can
+    // legitimately lag for quiet symbols; using it as observedAt makes a
+    // successfully re-observed quote immediately stale.
+    const eventTime = Date.now();
+    return {
+      kind: 'ticker',
+      symbol,
+      provider: 'binance-spot',
+      source: 'rest:watchdog',
+      providerInstrument: symbol,
+      priceType: 'LAST',
+      eventTime: Number.isFinite(eventTime) && eventTime > 0 ? eventTime : Date.now(),
+      price,
+      change24h: String(quote.priceChangePercent ?? ''),
+      volume24h: String(quote.volume ?? ''),
+      high24h: String(quote.highPrice ?? ''),
+      low24h: String(quote.lowPrice ?? ''),
+    };
   }
 
   private recoverSilentStream(now: number): boolean {

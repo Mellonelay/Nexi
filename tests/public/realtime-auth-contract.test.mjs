@@ -11,7 +11,7 @@ const consumers = [
 
 for (const path of consumers) {
   test(`${path} reads the current session at each socket handshake`, () => {
-    const source = readFileSync(new URL(`../${path}`, new URL("../../frontend/tests/realtime-auth-contract.test.mjs", import.meta.url).href), "utf8");
+    const source = readFileSync(new URL(`../../frontend/${path}`, import.meta.url), "utf8");
     const callback = source.match(
       /auth:\s*(\(callback\)\s*=>\s*callback\(\{\s*token:\s*getAccessToken\(\)\s*\}\))/,
     )?.[1];

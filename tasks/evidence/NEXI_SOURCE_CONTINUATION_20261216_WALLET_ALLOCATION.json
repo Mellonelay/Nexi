@@ -1,0 +1,173 @@
+{
+  "status": "PARTIAL_SOURCE_CONTINUATION",
+  "utc": "2026-12-15T19:23:17.156424+00:00",
+  "base_head": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "previous": "tasks/evidence/NEXI_SOURCE_CONTINUATION_20261216_ADMIN_REFRESH.json",
+  "raw_evidence": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-2",
+  "wallet_allocation": {
+    "scope": "wallet authentication allocation source correction",
+    "before": {
+      "backend/src/sqlite/sqlite-financial-command.gateway.ts": "055c667891fb7ec5d2ca50ae1097c0b06f7670c458ed8e28e650ffac95a38442",
+      "tests/integration/backend/sqlite/wallet-account-transfer.local-sqlite.spec.ts": "24927e91cb89c00377320e7283ae8160b40427665e7ca65e33b8c595015bc5eb",
+      "tests/inventory.json": "be0ecf02ef46bb4002bc68f43071cdd51c1ec3f36b573f130a831f9baf2e02ac"
+    },
+    "after": {
+      "backend/src/sqlite/sqlite-financial-command.gateway.ts": "298f3f1856c3a26742d063f010a22f9c12534883c91166605ff22b544579282e",
+      "tests/integration/backend/sqlite/wallet-account-transfer.local-sqlite.spec.ts": "8777bd9975a5f2292f53f2e0a316aefbe7abb8018e215d9b68302036666cb414",
+      "tests/inventory.json": "686d944a734c53e59b18266d4f12e22416899891419323d8274afb51c6cab4a0"
+    },
+    "source_predicates": {
+      "first_insert_conflict_is_noop": true,
+      "dependent_inserts_conditioned_on_preceding_insert": true,
+      "retry_contract_preserved": true,
+      "existing_wallet_reuse": true
+    },
+    "tests": "declaration only; not executed",
+    "evidence": [
+      "wallet-allocation-graph.json",
+      "wallet-allocation-knowledge.json"
+    ],
+    "file_ownership": "existing root-owned gateway replaced atomically by authorized engineering account; original mode preserved"
+  },
+  "verification": {
+    "typescript_source_parse": "passed for gateway and integration test declaration",
+    "git_diff_check": 0,
+    "tests": "not executed",
+    "build": "not executed"
+  },
+  "quality_owner_mapping": {
+    "direct_unique_graph_matches": 14,
+    "native_ast_enclosing_owners": [
+      {
+        "file": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+        "line": 354,
+        "owners": [
+          {
+            "name": "useSpotMarketFeed",
+            "begin": 234,
+            "end": 446,
+            "kind": "FunctionDeclaration"
+          },
+          {
+            "name": "useEffect callback",
+            "begin": 254,
+            "end": 440,
+            "kind": "ArrowFunction"
+          },
+          {
+            "name": "refreshBook",
+            "begin": 350,
+            "end": 381,
+            "kind": "ArrowFunction"
+          },
+          {
+            "name": "api.get('/market/depth', { params: { symbol: normalizedSymbol, limit: 20 }, timeout: 15_000 })\n        .then callback",
+            "begin": 354,
+            "end": 379,
+            "kind": "ArrowFunction"
+          }
+        ]
+      },
+      {
+        "file": "frontend/app/components/NotificationsPanel.tsx",
+        "line": 239,
+        "owners": [
+          {
+            "name": "NotificationsPanel",
+            "begin": 171,
+            "end": 702,
+            "kind": "FunctionDeclaration"
+          },
+          {
+            "name": "useCallback callback",
+            "begin": 239,
+            "end": 344,
+            "kind": "ArrowFunction"
+          }
+        ]
+      },
+      {
+        "file": "frontend/app/components/NotificationsPanel.tsx",
+        "line": 442,
+        "owners": [
+          {
+            "name": "NotificationsPanel",
+            "begin": 171,
+            "end": 702,
+            "kind": "FunctionDeclaration"
+          },
+          {
+            "name": "useEffect callback",
+            "begin": 417,
+            "end": 478,
+            "kind": "ArrowFunction"
+          },
+          {
+            "name": "handleEvent",
+            "begin": 442,
+            "end": 469,
+            "kind": "ArrowFunction"
+          }
+        ]
+      },
+      {
+        "file": "frontend/app/hooks/useRealtimeMarket.ts",
+        "line": 186,
+        "owners": [
+          {
+            "name": "useRealtimeMarket",
+            "begin": 108,
+            "end": 488,
+            "kind": "FunctionDeclaration"
+          },
+          {
+            "name": "useEffect callback",
+            "begin": 119,
+            "end": 483,
+            "kind": "ArrowFunction"
+          },
+          {
+            "name": "initialize",
+            "begin": 186,
+            "end": 467,
+            "kind": "ArrowFunction"
+          }
+        ]
+      }
+    ],
+    "limitation": "Four nested callbacks absent as individual graph nodes; AST containment provides ownership, not a fabricated graph node or completed remediation. All 18 findings remain to disposition."
+  },
+  "graph": {
+    "sha256": "c505a8e202c8d0caa69dee78bb46e8d783185b8710ba036bc4ce555b6528bbca",
+    "nodes": 10816,
+    "edges": 28819,
+    "hyperedges": 123,
+    "needs_update": true,
+    "live_sha256": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb"
+  },
+  "remaining": [
+    "original independently required consumer coverage among 14 residual direct routes",
+    "causal remediation and disposition of 18 historical introduced complexity findings and CodeScene findings; wallet allocation correction is not a complexity gate pass",
+    "complete model semantic refresh and retain needs_update until qualified",
+    "complete formal broad engineering decomposition validation and source qualification",
+    "later separately authorized tests/build/deploy/acceptance"
+  ],
+  "raw_sha256": {
+    "admin-refresh-correction.json": "f78338677d459c457daa4b7bc8130f8bd38afb2f90cf5b1264084d71398aeba4",
+    "auth-knowledge.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "auth-knowledge.stdout": "c7feef5e9a4f7de2b0aa30ae29e413eeef1db693d1215c9c8aa29917fe758579",
+    "callback-ast-owners.json": "72271a84464621b93dcf952a8116a7ba33fea95d5036d09bc8269fc329aba172",
+    "fallow-provider-corrected.stdout": "b0df9caf3cf0eac7084b4767b112157b57bb21c094d99b110e0454bd0231703d",
+    "fallow-provider.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "fallow-provider.stdout": "87edcdd40a9b102be76abf50e05aa4d104b263e5bd611705b0f0ab2ce6b0288c",
+    "native-receipts.json": "f2db92adf3ed189c4949807a2a1bd05de17a71571e4e0cbf9e2de00e2dcdfd35",
+    "quality-owner-connectivity.json": "a8e3433c20313a163129a6dabf1f688b1287c1a0e5fe44c48a5a2c1b9ea4e9ef",
+    "refresh-impact.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "refresh-impact.stdout": "12314422df6032dc727d62bc6d2d892ea31fc711a104091d459a5e9ca8797652",
+    "refresh-neighbors.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "refresh-neighbors.stdout": "2a0a6bba5d5969cf96ccb04a30a09441ff8a7584188298a85396def99cef181b",
+    "wallet-allocation-correction.json": "0a899123c53c141e6fd8c3e4442027d52c6138ca723fcb705cd2e7735b59d051",
+    "wallet-allocation-graph.json": "32ae5a3b04aefb7987620f792241cb28d795f8b5d19d48577e6b6458398febb5",
+    "wallet-allocation-knowledge.json": "fc19ae89273dcdb0a4929d885cd66828914abec823ca512a65bf7b774e5620f2"
+  }
+}

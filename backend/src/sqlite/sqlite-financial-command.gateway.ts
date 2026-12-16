@@ -528,31 +528,38 @@ export class SqliteFinancialCommandGateway {
     chainId: number;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const address = command.address.toLowerCase();
+    // The bridge holds one IMMEDIATE transaction. If a wallet was allocated
+    // after the caller's lookup, do not create another user or wallet.
     const result = await this.bridge.batch([
       {
-        sql: `INSERT OR IGNORE INTO "User" ("id","userCode","role","forceOutcome","createdAt","updatedAt","lastActive") VALUES (?,?, 'USER','NORMAL',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-        params: [command.userId, command.userCode],
+        sql: `INSERT INTO "User" ("id","userCode","role","forceOutcome","createdAt","updatedAt","lastActive") SELECT ?,?, 'USER','NORMAL',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "WalletIdentity" WHERE "address"=?) ON CONFLICT("userCode") DO NOTHING`,
+        params: [command.userId, command.userCode, address],
       },
       {
-        sql: `INSERT OR IGNORE INTO "WalletIdentity" ("id","userId","address","chainId","createdAt","updatedAt") SELECT ?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "User" WHERE "id"=?)`,
+        sql: `INSERT INTO "WalletIdentity" ("id","userId","address","chainId","createdAt","updatedAt") SELECT ?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE changes() = 1`,
         params: [
           randomUUID(),
           command.userId,
-          command.address.toLowerCase(),
+          address,
           command.chainId,
-          command.userId,
         ],
       },
       {
-        sql: `INSERT OR IGNORE INTO "Wallet" ("id","userId","balance","frozenBalance","balances","createdAt","updatedAt") SELECT ?,?,'0','0','{}',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "User" WHERE "id"=?)`,
-        params: [randomUUID(), command.userId, command.userId],
+        sql: `INSERT INTO "Wallet" ("id","userId","balance","frozenBalance","balances","createdAt","updatedAt") SELECT ?,?,'0','0','{}',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE changes() = 1`,
+        params: [randomUUID(), command.userId],
       },
     ]);
     if (!(result.results[0] as BatchResult | undefined)?.success)
       throw new BadRequestException("D1 wallet user could not be created");
-    const user = await this.getUserByWallet(command.address);
-    if (!user)
+    const user = await this.getUserByWallet(address);
+    if (!user) {
+      // A successful SQL statement may insert zero rows on a userCode collision.
+      // Preserve the allocation retry contract, not a false materialization error.
+      if (result.results[0]?.meta?.changes === 0)
+        throw new BadRequestException("D1 wallet user could not be created");
       throw new BadRequestException("D1 wallet identity was not materialized");
+    }
     return user;
   }
 
@@ -8763,40 +8770,7 @@ export class SqliteFinancialCommandGateway {
     const withdrawal: any = await this.getWithdrawalById(requestId);
     if (!withdrawal) throw new NotFoundException("Withdrawal not found");
     if (String(withdrawal.state) === terminalState) {
-      const originalKey =
-        requestedIdempotencyKey?.trim() ||
-        `gate2:withdrawal:${terminalState.toLowerCase()}:${requestId}`;
-      const originalPosting = await this.bridge.select<{ metadata: string }>(
-        `SELECT "metadata" FROM "LedgerPosting" WHERE "referenceType"='GATE2_WITHDRAWAL_RELEASE' AND "referenceId"=? AND "idempotencyKey"=? AND "kind"='RELEASE' LIMIT 1`,
-        [requestId, originalKey],
-      );
-      if (!originalPosting.results[0])
-        throw new BadRequestException("Withdrawal release original intent does not match");
-      let original: Record<string, unknown>;
-      try {
-        original = JSON.parse(String(originalPosting.results[0].metadata ?? "{}")) as Record<string, unknown>;
-      } catch {
-        throw new BadRequestException("Withdrawal release original posting metadata is invalid");
-      }
-      if (
-        original.actorId !== actorId ||
-        original.reason !== reason ||
-        original.state !== terminalState
-      )
-        throw new BadRequestException("Withdrawal release original intent does not match");
-      const auditReceipts = await this.bridge.select<{ id: string; adminId: string; details: string }>(
-        `SELECT "id","adminId","details" FROM "AdminAuditLog" WHERE "action"=? AND "target"=? AND json_extract("details",'$.idempotencyKey')=? LIMIT 2`,
-        [`WITHDRAWAL_${terminalState}`, requestId, originalKey],
-      );
-      if (auditReceipts.results.length !== 1)
-        throw new ConflictException("Original withdrawal release audit receipt is missing or ambiguous");
-      const audit = auditReceipts.results[0];
-      let details: Record<string, unknown>;
-      try { details = JSON.parse(audit.details) as Record<string, unknown>; }
-      catch { throw new ConflictException("Original withdrawal release audit receipt is unreadable"); }
-      if (audit.adminId !== actorId || details.reason !== reason || details.idempotencyKey !== originalKey)
-        throw new ConflictException("Original withdrawal release audit receipt does not match");
-      return { ...withdrawal, auditId: audit.id, replayed: true };
+      return this.replayReleasedWithdrawal(withdrawal, requestId, reason, actorId, terminalState, requestedIdempotencyKey);
     }
     const expectedStates = ["PENDING_REVIEW", "ADDITIONAL_REVIEW"];
     if (!expectedStates.includes(String(withdrawal.state)))
@@ -8935,6 +8909,46 @@ export class SqliteFinancialCommandGateway {
     return { ...row, auditId, replayed: false };
   }
 
+  private async replayReleasedWithdrawal(
+    withdrawal: Record<string, unknown>, requestId: string, reason: string, actorId: string,
+    terminalState: "REJECTED", requestedIdempotencyKey?: string,
+  ): Promise<Record<string, unknown>> {
+    const originalKey =
+      requestedIdempotencyKey?.trim() ||
+      `gate2:withdrawal:${terminalState.toLowerCase()}:${requestId}`;
+    const originalPosting = await this.bridge.select<{ metadata: string }>(
+      `SELECT "metadata" FROM "LedgerPosting" WHERE "referenceType"='GATE2_WITHDRAWAL_RELEASE' AND "referenceId"=? AND "idempotencyKey"=? AND "kind"='RELEASE' LIMIT 1`,
+      [requestId, originalKey],
+    );
+    if (!originalPosting.results[0])
+      throw new BadRequestException("Withdrawal release original intent does not match");
+    let original: Record<string, unknown>;
+    try {
+      original = JSON.parse(String(originalPosting.results[0].metadata ?? "{}")) as Record<string, unknown>;
+    } catch {
+      throw new BadRequestException("Withdrawal release original posting metadata is invalid");
+    }
+    if (
+      original.actorId !== actorId ||
+      original.reason !== reason ||
+      original.state !== terminalState
+    )
+      throw new BadRequestException("Withdrawal release original intent does not match");
+    const auditReceipts = await this.bridge.select<{ id: string; adminId: string; details: string }>(
+      `SELECT "id","adminId","details" FROM "AdminAuditLog" WHERE "action"=? AND "target"=? AND json_extract("details",'$.idempotencyKey')=? LIMIT 2`,
+      [`WITHDRAWAL_${terminalState}`, requestId, originalKey],
+    );
+    if (auditReceipts.results.length !== 1)
+      throw new ConflictException("Original withdrawal release audit receipt is missing or ambiguous");
+    const audit = auditReceipts.results[0];
+    let details: Record<string, unknown>;
+    try { details = JSON.parse(audit.details) as Record<string, unknown>; }
+    catch { throw new ConflictException("Original withdrawal release audit receipt is unreadable"); }
+    if (audit.adminId !== actorId || details.reason !== reason || details.idempotencyKey !== originalKey)
+      throw new ConflictException("Original withdrawal release audit receipt does not match");
+    return { ...withdrawal, auditId: audit.id, replayed: true };
+  }
+
   /** Resolve the exact original withdrawal reservation, never just its aggregate locked balance. */
   private async originalWithdrawalReservation(
     withdrawal: Record<string, unknown>,
@@ -8959,7 +8973,7 @@ export class SqliteFinancialCommandGateway {
     const row = result.results[0];
     if (result.results.length !== 1 || !row ||
         !this.decimal(row.amount).eq(reserved) ||
-        !this.decimal(row.availableDelta).eq(reserved.negated()) ||
+        !this.nonNegativeOrSignedDecimal(row.availableDelta).eq(reserved.negated()) ||
         !this.decimal(row.lockedDelta).eq(reserved))
       throw new ConflictException("Original withdrawal reservation is missing or does not match");
     return { id: row.id, accountId: row.accountId };
@@ -8980,34 +8994,7 @@ export class SqliteFinancialCommandGateway {
       [requestId, idempotencyKey],
     );
     if (prior.results.length > 1) throw new ConflictException("Ambiguous original withdrawal approval audit receipts");
-    if (prior.results[0]) {
-      let details: Record<string, unknown>;
-      try { details = JSON.parse(String(prior.results[0].details ?? "{}")) as Record<string, unknown>; }
-      catch { throw new BadRequestException("Withdrawal approval idempotency record is invalid"); }
-      if (prior.results[0].adminId !== adminId || details.reason !== reason)
-        throw new BadRequestException("Withdrawal approval idempotency key was already used");
-      const withdrawal = await this.getWithdrawalById(requestId);
-      if (!withdrawal) throw new NotFoundException("Withdrawal not found");
-      if (withdrawal.state !== "APPROVED") {
-        throw new ConflictException("Withdrawal approval audit does not match the persisted decision state");
-      }
-      const approvalPostings = await this.bridge.select<{ id: string }>(
-        `SELECT "id" FROM "LedgerPosting"
-         WHERE "referenceId"=? AND "referenceType"='GATE2_WITHDRAWAL_APPROVAL'
-           AND "kind"='SETTLEMENT' LIMIT 2`,
-        [requestId],
-      );
-      if (approvalPostings.results.length !== 1) {
-        throw new ConflictException(
-          approvalPostings.results.length === 0
-            ? "Withdrawal approval audit has no matching internal Ledger posting; debit is not established"
-            : "Withdrawal approval has multiple matching internal Ledger postings",
-        );
-      }
-      // A historical audit is replayable only when its single internal debit is persisted.
-      // This read-only check never creates or repairs financial history.
-      return { ...withdrawal, auditId: prior.results[0].id, replayed: true };
-    }
+    if (prior.results[0]) return this.replayApprovedWithdrawal(prior.results[0], requestId, reason, adminId);
     const withdrawal = await this.getWithdrawalById(requestId);
     if (!withdrawal) throw new NotFoundException("Withdrawal not found");
     if (!["PENDING_REVIEW", "ADDITIONAL_REVIEW"].includes(String(withdrawal.state)))
@@ -9112,9 +9099,16 @@ export class SqliteFinancialCommandGateway {
         correlationId: idempotencyKey,
         payload: { userId: String(withdrawal.userId), asset: String(withdrawal.asset),
           amount: String(withdrawal.amount), fee: String(withdrawal.fee), adminId, reason },
-        guard: { sql: "changes()=1", params: [] },
+        // Required projection checks insert statements between the audit and outbox.
+        // Bind the event to this exact decision receipt rather than changes().
+        guard: {
+          sql: `EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=? AND "target"=? AND "adminId"=? AND "action"='WITHDRAWAL_APPROVED')
+            AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId"=?)`,
+          params: [auditId, requestId, adminId, key, postingId],
+        },
       }),
-    ], key, [3, 4, 5, 6, 8, 9, 10], { guardFirstRow: true });
+    // The state update at index 6 already has its own immediate rollback guard.
+    ], key, [3, 4, 5, 8, 9, 10], { guardFirstRow: true });
     if ((result.results[0]?.results?.length ?? 0) !== 1) {
       const latest = await this.getWithdrawalById(requestId);
       if (latest?.state === "APPROVED")
@@ -9131,6 +9125,37 @@ export class SqliteFinancialCommandGateway {
     if (!row || row.state !== "APPROVED")
       throw new ServiceUnavailableException("Withdrawal approval readback requires reconciliation using the original command");
     return { ...row, auditId, replayed: false };
+  }
+
+  private async replayApprovedWithdrawal(
+    prior: { id: string; adminId: string; details: string }, requestId: string, reason: string, adminId: string,
+  ): Promise<Record<string, unknown>> {
+    let details: Record<string, unknown>;
+    try { details = JSON.parse(String(prior.details ?? "{}")) as Record<string, unknown>; }
+    catch { throw new BadRequestException("Withdrawal approval idempotency record is invalid"); }
+    if (prior.adminId !== adminId || details.reason !== reason)
+      throw new BadRequestException("Withdrawal approval idempotency key was already used");
+    const withdrawal = await this.getWithdrawalById(requestId);
+    if (!withdrawal) throw new NotFoundException("Withdrawal not found");
+    if (withdrawal.state !== "APPROVED") {
+      throw new ConflictException("Withdrawal approval audit does not match the persisted decision state");
+    }
+    const approvalPostings = await this.bridge.select<{ id: string }>(
+      `SELECT "id" FROM "LedgerPosting"
+       WHERE "referenceId"=? AND "referenceType"='GATE2_WITHDRAWAL_APPROVAL'
+         AND "kind"='SETTLEMENT' LIMIT 2`,
+      [requestId],
+    );
+    if (approvalPostings.results.length !== 1) {
+      throw new ConflictException(
+        approvalPostings.results.length === 0
+          ? "Withdrawal approval audit has no matching internal Ledger posting; debit is not established"
+          : "Withdrawal approval has multiple matching internal Ledger postings",
+      );
+    }
+    // A historical audit is replayable only when its single internal debit is persisted.
+    // This read-only check never creates or repairs financial history.
+    return { ...withdrawal, auditId: prior.id, replayed: true };
   }
 
   async settleBinaryPosition(
@@ -9589,7 +9614,7 @@ export class SqliteFinancialCommandGateway {
         !sameDecimal(row.feeRate, command.feeRate) ||
         String(row.correlationId) !== command.correlationId
       )
-        throw new BadRequestException(
+        throw new ConflictException(
           "Spot order idempotency key was reused with different parameters",
         );
       return row;
@@ -9794,24 +9819,33 @@ export class SqliteFinancialCommandGateway {
     const result = await this.batchWithRequiredProjections(
       allStatements, command.idempotencyKey, required,
     );
-    if (borrow) {
-      this.requireChanges(result, 1, "D1 margin borrow account transition");
-      this.requireChanges(result, 3, "D1 margin borrow posting");
+    // The transaction has returned: receipt/readback failure is not
+    // definitive proof of an unaccepted reservation.
+    try {
+      if (borrow) {
+        this.requireChanges(result, 1, "D1 margin borrow account transition");
+        this.requireChanges(result, 3, "D1 margin borrow posting");
+      }
+      this.requireChanges(
+        result,
+        offset + 1,
+        "D1 spot order account reservation",
+      );
+      this.requireChanges(result, offset + 3, "D1 spot order ledger posting");
+      this.requireChanges(result, offset + 7, "D1 spot order record");
+      const created = await this.bridge.select<Record<string, unknown>>(
+        `SELECT * FROM "Gate2SpotOrder" WHERE "userId" = ? AND "idempotencyKey" = ? LIMIT 1`,
+        [command.userId, command.idempotencyKey],
+      );
+      if (!created.results[0])
+        throw new Error("D1 spot order was not materialized");
+      return created.results[0];
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw new ConflictException({ code: "SPOT_RESERVATION_READBACK_REQUIRED", message: error.message });
+      }
+      throw error;
     }
-    this.requireChanges(
-      result,
-      offset + 1,
-      "D1 spot order account reservation",
-    );
-    this.requireChanges(result, offset + 3, "D1 spot order ledger posting");
-    this.requireChanges(result, offset + 7, "D1 spot order record");
-    const created = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Gate2SpotOrder" WHERE "userId" = ? AND "idempotencyKey" = ? LIMIT 1`,
-      [command.userId, command.idempotencyKey],
-    );
-    if (!created.results[0])
-      throw new Error("D1 spot order was not materialized");
-    return created.results[0];
   }
 
   async cancelSpotOrder(

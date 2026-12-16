@@ -80,6 +80,42 @@ describe('BinanceSpotAdapter', () => {
     }));
   });
 
+  it('does not publish a REST watchdog response that completes after stop', async () => {
+    const adapter = new BinanceSpotAdapter();
+    const internal = adapter as unknown as {
+      symbols: string[];
+      referenceRefreshAt: number;
+      request: jest.Mock;
+      refreshStaleTickers: (handler: (event: unknown) => void) => Promise<void>;
+    };
+    internal.symbols = ['adausdt'];
+    internal.referenceRefreshAt = Number.MAX_SAFE_INTEGER;
+    let complete!: (rows: Array<Record<string, unknown>>) => void;
+    internal.request = jest.fn().mockReturnValue(new Promise<Array<Record<string, unknown>>>(resolve => { complete = resolve; }));
+    const handler = jest.fn();
+    const pending = internal.refreshStaleTickers(handler);
+    await adapter.stop();
+    complete([{ symbol: 'ADAUSDT', lastPrice: '0.21' }]);
+    await pending;
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('does not resume socket startup when discovery completes after stop', async () => {
+    process.env.MARKET_PROVIDER_SYMBOLS_BINANCE_SPOT = 'canonical_crypto';
+    const adapter = new BinanceSpotAdapter();
+    let complete!: (symbols: string[]) => void;
+    const discovery = jest.spyOn(adapter, 'discoverCanonicalCryptoSymbols').mockReturnValue(
+      new Promise<string[]>(resolve => { complete = resolve; }),
+    );
+    const pending = adapter.start(jest.fn());
+    await adapter.stop();
+    complete(['BTCUSDT']);
+    await pending;
+    expect(discovery).toHaveBeenCalledTimes(1);
+    expect(adapter.configuredSymbols()).toEqual(['CANONICAL_CRYPTO']);
+    expect((adapter as unknown as { socket?: unknown }).socket).toBeUndefined();
+  });
+
   it('schedules the watchdog with phase headroom before the public stale boundary', async () => {
     jest.useFakeTimers();
     const adapter = new BinanceSpotAdapter() as unknown as {

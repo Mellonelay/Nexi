@@ -424,45 +424,49 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
         return;
       }
 
-      if (typeof Worker !== "undefined") {
-        try {
-          const candidate = new Worker("/market-stream-worker.js");
-          worker = candidate;
-          candidate.onmessage = (
-            event: MessageEvent<{ generation: number; snapshot: MarketStreamSnapshot }>,
-          ) => {
-            if (!disposed && worker === candidate && event.data?.generation === workerGeneration)
-              publishSnapshot(event.data.snapshot);
-          };
-          const fallback = () => {
-            if (disposed || worker !== candidate) return;
-            candidate.onmessage = null;
-            candidate.onerror = null;
-            candidate.onmessageerror = null;
-            candidate.terminate();
+      const startWorker = (initial: MarketStreamSnapshot, startupEvents: MarketRecoveryEvent[]): boolean => {
+        if (typeof Worker !== "undefined") {
+          try {
+            const candidate = new Worker("/market-stream-worker.js");
+            worker = candidate;
+            candidate.onmessage = (
+              event: MessageEvent<{ generation: number; snapshot: MarketStreamSnapshot }>,
+            ) => {
+              if (!disposed && worker === candidate && event.data?.generation === workerGeneration)
+                publishSnapshot(event.data.snapshot);
+            };
+            const fallback = () => {
+              if (disposed || worker !== candidate) return;
+              candidate.onmessage = null;
+              candidate.onerror = null;
+              candidate.onmessageerror = null;
+              candidate.terminate();
+              worker = null;
+              workerGeneration++;
+              if (!published) {
+                const historical = reduceEvents(initial, startupEvents);
+                publishSnapshot({ ...historical, status: reconnectRecoveryStatus(historical) });
+              } else {
+                setSnapshot((current) => ({ ...current, status: reconnectRecoveryStatus(current) }));
+              }
+              if (socket?.connected) scheduleRecovery();
+            };
+            candidate.onerror = fallback;
+            candidate.onmessageerror = fallback;
+            const generation = ++workerGeneration;
+            candidate.postMessage({ type: "INIT", intervalSeconds, snapshot: reduceEvents(initial, startupEvents), generation });
+            return true;
+          } catch {
+            worker?.terminate();
             worker = null;
             workerGeneration++;
-            if (!published) {
-              const historical = reduceEvents(initial, startupEvents);
-              publishSnapshot({ ...historical, status: reconnectRecoveryStatus(historical) });
-            } else {
-              setSnapshot((current) => ({ ...current, status: reconnectRecoveryStatus(current) }));
-            }
-            if (socket?.connected) scheduleRecovery();
-          };
-          candidate.onerror = fallback;
-          candidate.onmessageerror = fallback;
-          const generation = ++workerGeneration;
-          candidate.postMessage({ type: "INIT", intervalSeconds, snapshot: reduceEvents(initial, startupEvents), generation });
-          return;
-        } catch {
-          worker?.terminate();
-          worker = null;
-          workerGeneration++;
-          // Some wallet hosts deny Workers. The existing reducer is the
-          // equivalent supported fallback, not a separate data authority.
+            // Some wallet hosts deny Workers. The existing reducer is the
+            // equivalent supported fallback, not a separate data authority.
+          }
         }
-      }
+        return false;
+      };
+      if (startWorker(initial, startupEvents)) return;
       publishSnapshot(reduceEvents(initial, startupEvents));
     };
 

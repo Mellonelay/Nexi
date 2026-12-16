@@ -1,0 +1,1081 @@
+{
+  "date_utc": "2026-12-15T10:19:43.181719+00:00",
+  "phase": 3,
+  "status": "qualified_composite_regression_type_contract",
+  "base_commit": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "candidate_worktree_sha256": {
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts": "055c667891fb7ec5d2ca50ae1097c0b06f7670c458ed8e28e650ffac95a38442",
+    "tests/backend/auth/financial-auth-surface.spec.ts": "39012af4c9cecd660ea7b61d9a3d437523f14ccaaaa4dae9c8116de6d9c23525",
+    "tests/backend/sqlite/financial-sql-shape.spec.ts": "cc24157be5c30a9220280fe1c584725e2beef7a7d2ae006f2b91ffd729b061ab",
+    "tests/integration/backend/jobs/workflow-commands.integration.ts": "f17f4d544414bbe6588f7ea895dce5bb660e3c3f4f7047a5f2085459655b936d",
+    "tests/integration/backend/sqlite/wallet-account-transfer.local-sqlite.spec.ts": "24927e91cb89c00377320e7283ae8160b40427665e7ca65e33b8c595015bc5eb",
+    "tests/public/communications-ui-contract.test.mjs": "a0837ade1e0c43fc28ba1ab7f2fc88c53bbc019fe0fe7159c9fb2bfb838d454b",
+    "tests/public/public-product-reality.test.mjs": "8b9a84fc7e709b2fe1996e630e7dfab5dcece95300aa75bfe9100bfcfd5a2b1c"
+  },
+  "proof_boundary": "Reconciled per-case coverage, not a single clean run on final worktree. Only affected assertions replaced; unchanged cases retain earlier evidence. No release or live acceptance.",
+  "backend": {
+    "baseline": {
+      "passed": 1014,
+      "failed": 5
+    },
+    "canonical_suites": 143,
+    "canonical_passed": 1004,
+    "async_suites": 3,
+    "async_passed": 16,
+    "total_suites": 146,
+    "total_passed": 1020,
+    "failed": 0,
+    "missing": [],
+    "suite_receipts": {
+      "tests/integration/backend/jobs/workflow-commands.integration.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-repair-21cd1282-til4nw6v/isolated-async.jest.json",
+          "nexi-phase3-resource-retry-Q9d2xX/queue.jest.json"
+        ]
+      },
+      "tests/integration/backend/jobs/durable-queue.integration.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-repair-21cd1282-til4nw6v/isolated-async.jest.json"
+        ]
+      },
+      "tests/integration/backend/jobs/local-async-runtime.integration.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-repair-21cd1282-til4nw6v/isolated-async.jest.json"
+        ]
+      },
+      "tests/backend/architecture/module-wiring.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-architecture-module-wiring.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/jobs/local-durable-job.store.spec.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-jobs-local-durable-job.store.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/jobs/local-workflow.store.spec.ts": {
+        "assertions": 8,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-jobs-local-workflow.store.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/local-sqlite-bridge.service.spec.ts": {
+        "assertions": 8,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-sqlite-local-sqlite-bridge.service.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/local-sqlite-nest-provider.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-sqlite-local-sqlite-nest-provider.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/sqlite-prisma-local-sqlite.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-sqlite-sqlite-prisma-local-sqlite.spec.ts.jest.json"
+        ]
+      },
+      "tests/integration/backend/integration/public-settings.integration.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-integration-public-settings.integration.spec.ts.jest.json"
+        ]
+      },
+      "tests/integration/backend/sqlite/governance.local-sqlite.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-governance.local-sqlite.spec.ts.jest.json"
+        ]
+      },
+      "tests/integration/backend/sqlite/margin-close-recovery.local-sqlite.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-margin-close-recovery.local-sqlite.spec.ts.jest.json"
+        ]
+      },
+      "tests/integration/backend/sqlite/margin-closing-guard.local-sqlite.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-margin-closing-guard.local-sqlite.spec.ts.jest.json"
+        ]
+      },
+      "tests/integration/backend/sqlite/wallet-account-transfer.local-sqlite.spec.ts": {
+        "assertions": 43,
+        "receipts": [
+          "nexi-phase3-repair-21cd1282-til4nw6v/wallet-sqlite-repair.jest.json",
+          "nexi-phase3-resource-retry-Q9d2xX/approval.jest.json"
+        ]
+      },
+      "tests/backend/communications/admin-operator-alerts.service.spec.ts": {
+        "assertions": 10,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-communications-admin-operator-alerts.service.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/gate2/binary-global-initialization.spec.ts": {
+        "assertions": 9,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-gate2-binary-global-initialization.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/jobs/local-outbox-publication.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-local-outbox-publication.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/jobs/local-queue.consumer.spec.ts": {
+        "assertions": 17,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-local-queue.consumer.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/jobs/local-workflow.coordinator.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-local-workflow.coordinator.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/jobs/mining-workflow-replay.spec.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-mining-workflow-replay.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/market/market-authority.service.spec.ts": {
+        "assertions": 15,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-market-market-authority.service.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/admin-role-governance.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-sqlite-admin-role-governance.spec.ts.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/sqlite-financial-command.gateway.spec.ts": {
+        "assertions": 74,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-sqlite-sqlite-financial-command.gateway.spec.ts-priority.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-withdrawal-contract.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1-priority.jest.json"
+        ]
+      },
+      "tests/backend/auth/auth-security.spec.ts": {
+        "assertions": 16,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin.service.sandbox.spec.ts": {
+        "assertions": 11,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-wallet-configuration-contract.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-wallet-currency-creation.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-mining-configuration.spec.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-governance-fallback.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-response-metadata.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-binary-pair-availability.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-financial-correction-options.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-binary-configuration.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-market-feed-contract.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-support-realtime.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-rbac.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/public-ui-config.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/architecture/state-machines.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-kyc-evidence-contract.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/admin/admin-role-provisioning.spec.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json"
+        ]
+      },
+      "tests/backend/communications/communications.service.spec.ts": {
+        "assertions": 25,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/learn-lifecycle.spec.ts": {
+        "assertions": 13,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/communications.gateway.spec.ts": {
+        "assertions": 8,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/auth/wallet-auth.service.spec.ts": {
+        "assertions": 7,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/notification-realtime.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/message-conversation.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/announcement-lifecycle.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/message-read.spec.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/learn-idempotency.source.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/announcement-atomic-source.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/communications-auth-surface.spec.ts": {
+        "assertions": 36,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/auth/financial-auth-surface.spec.ts": {
+        "assertions": 19,
+        "receipts": [
+          "nexi-phase3-repair-21cd1282-til4nw6v/guard-and-sql-repair.jest.json"
+        ]
+      },
+      "tests/backend/auth/cross-domain-auth-surface.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/auth/financial-domain-surface.spec.ts": {
+        "assertions": 7,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/learn-content.service.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/admin-message-permissions.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/communications/communications.controller.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/binary/binary-position-accepted-terms.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json"
+        ]
+      },
+      "tests/backend/gate2/gate2-correction.routes.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3-priority.jest.json"
+        ]
+      },
+      "tests/backend/gate2/financial-operations.service.spec.ts": {
+        "assertions": 33,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/gate2/margin.service.spec.ts": {
+        "assertions": 18,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/jobs/local-async-runtime.spec.ts": {
+        "assertions": 41,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/communications/support-attachment-storage.service.spec.ts": {
+        "assertions": 8,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/communications/sqlite-creation-batch.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/gate2/binary-configuration.gateway.spec.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/gate2/binary.gateway.spec.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/jobs/local-deposit-proof.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/gate2/gate2-correction.semantics.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/gate2/margin-recovery.scheduler.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/gate2/binary-settlement.scheduler.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/events/events.controller.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/jobs/local-kyc-storage.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/ledger/ledger-authority.service.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/gate2/gate2-rules.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/gate2/binary.service.spec.ts": {
+        "assertions": 29,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/gate2/spot.service.spec.ts": {
+        "assertions": 13,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json"
+        ]
+      },
+      "tests/backend/market/market-kline.service.spec.ts": {
+        "assertions": 16,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-ingest.kline.spec.ts": {
+        "assertions": 17,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/non-crypto-market.adapters.spec.ts": {
+        "assertions": 18,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-kline.controller.spec.ts": {
+        "assertions": 10,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-gateway.ordering.spec.ts": {
+        "assertions": 9,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/binance-spot.adapter.spec.ts": {
+        "assertions": 10,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/mining/mining.service.spec.ts": {
+        "assertions": 11,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/loans/loans.service.spec.ts": {
+        "assertions": 13,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-quote-retention.scheduler.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-provider-http.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-public.controller.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/biquote-market.adapter.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-source-registry.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-seeder.service.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-kline.contract.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-catalog.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-prices.controller.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/market/market-asset-metadata.service.spec.ts": {
+        "assertions": 9,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json"
+        ]
+      },
+      "tests/backend/runtime/identity-authorization.spec.ts": {
+        "assertions": 17,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/referral/referral-vip-qualification.spec.ts": {
+        "assertions": 8,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/app.controller.spec.ts": {
+        "assertions": 11,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/referral/referral-history.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/auth-session.service.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/events-gateway.spec.ts": {
+        "assertions": 7,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/market-shutdown.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/kyc-evidence.service.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/event-outbox.service.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/kyc-evidence-storage.service.spec.ts": {
+        "assertions": 7,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/event-outbox.scheduler.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/health.controller.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/market-ingest-shutdown.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/prisma/redis-io.adapter.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/kyc-status-privacy.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/admin-auth.controller.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/privacy-scrubber.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/runtime/production-prisma-dependency.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/deposit-claim-sql.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/runtime/public-auth.controller.spec.ts": {
+        "assertions": 7,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/conversion-acceptance-batch.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/financial-posting-bindings.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/sandbox/sandbox-execution.service.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/runtime/workflow-commands.service.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/event-inbox-identity.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/runtime/runtime.config.spec.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/runtime/session-policy.spec.ts": {
+        "assertions": 6,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/source-adjacent/auth/wallet-auth.service.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/source-adjacent/auth/jwt.strategy.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/spot/spot.gateway.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/runtime/sentry-policy.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/sandbox/sandbox-scenario.service.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/runtime/redis-lock-renewal.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/source-adjacent/auth/jwt-auth.guard.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/runtime/scheduler-overlap.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/backend/runtime/runtime-lifecycle.service.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json"
+        ]
+      },
+      "tests/integration/backend/integration/c3-financial-causality.http.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7-priority.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/margin-orphan-transaction.spec.ts": {
+        "assertions": 13,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/contracts/backend/public-read-response-metadata.spec.ts": {
+        "assertions": 14,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/contracts/backend/openapi-security-metadata.spec.ts": {
+        "assertions": 8,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/contracts/backend/financial-response-metadata.spec.ts": {
+        "assertions": 5,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/integration/backend/integration/public-market-kline.http.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/financial-sql-shape.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-repair-21cd1282-til4nw6v/guard-and-sql-repair.jest.json"
+        ]
+      },
+      "tests/contracts/backend/margin.contract.spec.ts": {
+        "assertions": 9,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/wallet-network-migration.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/contracts/backend/financial-module-boundary.spec.ts": {
+        "assertions": 1,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/backend/sqlite/sqlite-outbox-sql.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/contracts/backend/margin.calculations.spec.ts": {
+        "assertions": 3,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/contracts/backend/runtime-dto.spec.ts": {
+        "assertions": 2,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/integration/backend/integration/public-financial.http.spec.ts": {
+        "assertions": 4,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      },
+      "tests/backend/wallet/wallet.service.spec.ts": {
+        "assertions": 12,
+        "receipts": [
+          "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json"
+        ]
+      }
+    }
+  },
+  "public": {
+    "reconciled_passed": 300,
+    "initial_passed": 298,
+    "initial_failed": 2,
+    "corrected_files_passed": 20
+  },
+  "admin": {
+    "passed": 60
+  },
+  "types": {
+    "backend": "pass_final_candidate",
+    "public": "pass_unchanged_application",
+    "admin": "pass_unchanged_application"
+  },
+  "contracts": {
+    "regressions_passed": 5,
+    "openapi_operations": 275,
+    "openapi_sha256": "f12b4448c8ac26b20eb9d1392460a5fba1c08e359cd167f4ea06e54a82cbe8bc",
+    "generated_client_parity": "pass"
+  },
+  "isolated_migration_fixtures_passed": 12,
+  "impeccable_findings": 0,
+  "fallow": {
+    "status": "failed_separate_quality_gate",
+    "receipt": "nexi-phase3-fallow-reconciled-VP0XTX/audit.json",
+    "scope": "pre-final guard correction, not a clean final candidate audit",
+    "introduced_dead_code": 8,
+    "complexity": 42,
+    "styling": 24
+  },
+  "tool_limits": [
+    "Initial runner timeout and focused Node heap aborts retained; bounded retry succeeded.",
+    "API Documentation Checker did not accept submitted fragment; local contract generation and parity used.",
+    "Engineering MCP structural validation succeeded; required method-card dispatch read records were not fully confirmed."
+  ],
+  "excluded": [
+    "build",
+    "deployment",
+    "live database migration",
+    "live financial actions",
+    "device acceptance",
+    "manual graph rebuild",
+    "push"
+  ],
+  "native_receipt_root": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-phase3-20261215",
+  "native_receipts_sha256": {
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.log": "8863e2a51e87e59b64ef7b8f66e8ba744980cd42df1056e797ef631077e14bad",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-local-workflow.coordinator.spec.ts.jest.json": "ae64ce65c94251bc6a41962006be1802fb2690ea81b9492b1ee8cc5cf0c8b347",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-architecture-module-wiring.spec.ts.log": "3492db0b9d72ac1b620498fca505ee3dde1bec5bccdc255a15762b75398efb7e",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-sqlite-sqlite-prisma-local-sqlite.spec.ts.jest.json": "7d5d62ff9266c75eab6339c06e02ca5bc6ccf49e04c4cc094ad2b9c4ff599aa6",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-local-workflow.coordinator.spec.ts.log": "5bae176ee53841951f15a01e321f3c32947084b4df8891a980cc1a19d7d7b69d",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/progress.json": "5054eff85fb893ce59a684c0f8d328c0a7803c642a3ea8e7ac082481820a69df",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.log": "7ccd2be8da0165f916fd2cc3b369de86ea05187837fcd928b03e48b92f38e7b6",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-jobs-local-durable-job.store.spec.ts.jest.json": "3c4ba2778157ed59bc6147b4d42bfcd3180801fe5c882e164aac439d20a1ff58",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-sqlite-local-sqlite-nest-provider.spec.ts.log": "276794c48e13f9b37c1ca325f1548c765566b61f49c2a7ed590e699fdeed4ae7",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.jest.json": "945be789fac38d8ef0cd7f34157b027359e8c3cd0307761d99b81dcf6b130061",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/decomposition.json": "99c294bd4dd4d5bc3f16a7a9b036a4aa09a2df060b162a20b79382f798eaf877",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/manifest.json": "a5ea9032b47cccc50e2744e716333b5001e0db498fe78e4c2661b6b26f8db9d4",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.jest.json": "4757f79a67228e3cfea48021b1e991cc92a485646e57d47331d7ee94d01f6c65",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.jest.json": "94c2b19eb4735b07bac131cacce908add166fd7cc9782ed4faa89f0f575d073b",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-integration-public-settings.integration.spec.ts.log": "b33f6903219baa7b5a8ca9a495b4efd0004d55aef7686b86d98417ad74428cbd",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-sqlite-admin-role-governance.spec.ts.log": "dcc7276580b4daf4a2765c6bbc3ae8a8d26f3cfd2e13fd429de3d51da362a01e",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-local-queue.consumer.spec.ts.jest.json": "8c21ad055b1a496b3178c2ab3d23816cba30264a6ae8e1337157de2560a753bc",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-mining-workflow-replay.spec.ts.log": "5f0f84ca32bc5f1127012c026334ca90473623e446d9f142c9c6b220029ffc67",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7-priority.jest.json": "e87e9ef87b97242fa6101375751dc4f986b4262980970b243d2c6550e03aeb0f",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-integration-public-settings.integration.spec.ts.jest.json": "eb570431aa4b10512a7be18ebae9e694ba4cf8e97baf13fa18cf7bc8432849c9",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-sqlite-local-sqlite-bridge.service.spec.ts.log": "565ca1755c4946325683ba13a7af5dbfe8886efa6f555001c4ecad83cdfb95e0",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-sqlite-local-sqlite-nest-provider.spec.ts.jest.json": "98dff10f40a3416210e890a6ef53c25de71551ffeb8de5681ee2ffefb228e3f9",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-margin-closing-guard.local-sqlite.spec.ts.jest.json": "28b36a52f9dc3f3c23f527c7108cf3dcf9c2f4ca9284d497689fbd016a038415",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3.log": "4e53c4984dec23624959cee11d3613c5d71a2504fd8086946b0e738355b6be17",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-jobs-local-workflow.store.spec.ts.log": "53ebbde32e735eadc469503034eeb26a83ec7bf3dcb8e6f4e456bd009096a66c",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-wallet-account-transfer.local-sqlite.spec.ts-priority.log": "50f6cbb091eebd893a0216f5630ed4ba4db817c4a668505430efa079c5445998",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-jobs-local-durable-job.store.spec.ts.log": "6c54a59d834a6e99fffe4599ee703b3da51833a3f08e3226e0e25907be2361c8",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-gate2-binary-global-initialization.spec.ts.log": "2683768feb5bb79448f2defeee153e539233fb27831b301435d3f94fd2966ddf",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-governance.local-sqlite.spec.ts.jest.json": "18894b1eab1c1adc2e546d9482fe9695b03b419d9390f941d792ebf3bc605cae",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/backend-type.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-communications-admin-operator-alerts.service.spec.ts.jest.json": "79d092617c448146ecb8b9850a1fde846a8b39eb47931c1674c906f827ce4289",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/isolated-async.jest.json": "13ecdcb7cd4f1e3c3724d6d4c4176429aa56bcedf2caa6e3dca250760a5e7b57",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.log": "70100253b6a83932e171d181b49fa377c25206fecb856447ea238d53f22e64df",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-wallet-account-transfer.local-sqlite.spec.ts-priority.jest.json": "90559018de3f0a58cef3e2e383500aada931d3312eb8a1647df8c85ca16a936e",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/valkey.log": "5728c52a679402bb11409119f8a5e45b81636ec34e64e2fce18a6d55ddf074e5",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-2.log": "163637a55ef8bbdf54a9960430bd581d1b1279f8f4c64b85f990860cdf37d850",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.log": "1f485e1648919d857d9fae6d31922376f61b35dc84dd2cc78ed6070236df37aa",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1-priority.log": "10b89496a90e73c0249fd16d720d2f844f5fc0352151cc2196c9c9185a78e44e",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-5.jest.json": "e68671210f56924b94b440318cf24151c5dfab7b689e9fa31196d58b786b5fee",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-communications-admin-operator-alerts.service.spec.ts.log": "d28d59f023729cf16b6edd4963a1d9fda610a505e6709b085a1bcae4364ceede",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-local-outbox-publication.spec.ts.log": "df75fa2ea04fcb7adfb5ebfcdde1e83639ee2c497848d1098ec7e8b1a904d378",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7-priority.log": "b4011da873a5afc024a5ed5a287b3b721b2500001a250a23bad4cc45fe320e07",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-jobs-local-workflow.store.spec.ts.jest.json": "cd8db073f3704f2c561491d4d7609f597d2db1532257df2fe1e24b7ac8c8cd93",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/isolated-async.log": "7b61903aa88d7b45920389b4856a07ba455806d711b3c9139c1c57cd5ca598ea",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1-priority.jest.json": "4c029301bf8ddd1ae1e24b7147c7b2c88a4d43f0424d6329dcd96a65fd8c92a6",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-gate2-binary-global-initialization.spec.ts.jest.json": "14b43c78d24688da5324e1539f0ddaa6fec145283597243641be4330f1bc7050",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-sqlite-sqlite-financial-command.gateway.spec.ts-priority.log": "cc5f83f7dccfd0af1149d4498b0c7d116cded8215a8615ecb141118d7f41c403",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-margin-close-recovery.local-sqlite.spec.ts.log": "b9250ca1f5b3d230f64fc592fecf25f40b8114e680f36bd1f6711388b55fb818",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-mining-workflow-replay.spec.ts.jest.json": "ae510067e588bfe0ef1db79ebf32bbc12d6ae34ed937a27b559390cade7c6f70",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-local-queue.consumer.spec.ts.log": "0ef8fad3cb6fbba5f58ca72bc06ad230bb0b906e6546d14d42c61d57db946403",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-1.log": "3372fd40b6d9330633e8b5940e3e024367035a08b0ad05535a9a6288b93c9265",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-architecture-module-wiring.spec.ts.jest.json": "407f1e660b0531ac6a57e04d1e390bdcec9428229a0fce04fea74bf2446496b4",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-sqlite-sqlite-financial-command.gateway.spec.ts-priority.jest.json": "3a4e5f56ed507f6c37190d93d8d51f750b1c8a78e8e1cbbba1b47aad748572e3",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-6.jest.json": "b750c97c49ecc7b460f59c3a103647e4a58b1fa792cca0544fa0c98fd09dc183",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-sqlite-admin-role-governance.spec.ts.jest.json": "207e75a2f5292eda78c94131de2f03969af98f99803d65a5a58e581ea67cf0c4",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-governance.local-sqlite.spec.ts.log": "a591375003aae1731da949467a90ead8b5ccd8efe6c0a2b4e08089d97f3ba617",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/async_lane.py": "17817d3eca684566e9dc960a5d913e688f7236ddb84c5965f00cd195b630635d",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-jobs-local-outbox-publication.spec.ts.jest.json": "964788340614712c6c5b15268ebd3cb21653a177fe3703c2580e907d45aae02d",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3-priority.jest.json": "96df4fcac1b0ba7b1c98e674298c1c259a83e41ef308d699f341dcb12af61af6",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-market-market-authority.service.spec.ts.jest.json": "2ea185a7c225c955561b81dcfd3e73b1485a495dcdba6e510a262cd9ba670302",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-4.jest.json": "9ce741185448905cbf6dcba7b522c16c80e6e8780dc637e03b03e335f1648c76",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-3-priority.log": "f5f4b62272e69e7534145bac0634c20cf662a7e6cf8eb5564fadbf7e18d2385c",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-margin-closing-guard.local-sqlite.spec.ts.log": "20f6feeedfa608923948ecfe8941cb137534571fc47c44416f8844812edc7a09",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/native-tests-backend-market-market-authority.service.spec.ts.log": "47cc1b913e5cdb034201d1c68f7e7c243679bbb0470dc83a0d8fede1ff8c3aac",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/standard-group-7.jest.json": "bc0c17c546e989d2203306fe7cb838f73126f5d01f1e6fc1f232984a9a2a5b3b",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-integration-backend-sqlite-margin-close-recovery.local-sqlite.spec.ts.jest.json": "b41ff4301fe54dbf81c2bb5f7adacdb7813f92154049ff7a67a3c1afdb81571a",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-sqlite-sqlite-prisma-local-sqlite.spec.ts.log": "29e5e40a9abce8ecf542af186361d3052c6549970512573e012af8288b3b6c04",
+    "nexi-phase3-adaptive-21cd1282-tg6bwo59/local-tests-backend-sqlite-local-sqlite-bridge.service.spec.ts.jest.json": "c73f30894d157109408d341b226a45134b3429510e71be4d83c102cb1b5eeb05",
+    "nexi-phase3-approval-guard-3rpD3V/identity.json": "2762e5458fe814bc90f08f67f6e6a9643a2e9be8b29a2fab3c2feaa4a91c6820",
+    "nexi-phase3-approval-guard-3rpD3V/focused.log": "f1ea64e3eb48cbe8bc51879025fdf23bc97a566465f11cbdb8b7b315c471c9b1",
+    "nexi-phase3-approval-guard-3rpD3V/result.json": "e925c4d52c5f95c844edd77541da9fb39a83f75c0a1d5cc4fc247d95d837829f",
+    "nexi-phase3-backend-21cd1282-exddzrle/canonical-jest.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nexi-phase3-backend-21cd1282-exddzrle/20261215T092317Z-all/standard-group-3.log": "3d37aa9c35233c490af50cde0164a3706779738e4a3ac52ff1f93a49be6fb816",
+    "nexi-phase3-backend-21cd1282-exddzrle/20261215T092317Z-all/standard-group-2.log": "fb75153d1d8301d4caeaa22b80b510cfd52d068f2372bc64e01037f4f76187f4",
+    "nexi-phase3-backend-21cd1282-exddzrle/20261215T092317Z-all/standard-group-1.log": "cc76ee2feb7d21b7a4ce96d6db4ef43bc71682a74b94ddcf5f371f177001440c",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/client-contract.log": "2407e39290ff9ec990f61fa40bfc95fb3e71dc4acc3a0df127e50cbe1a923b36",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/openapi-preview.log": "afb2c163e9399215701c079c9ca6c9cbf9bfa5c272ab8cc7f8498da1a54fc349",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/admin-type.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/admin-regression.log": "3074e221a200bd48546f37def2f7ab5c519e4518bc44e2327843e228ff5bb2df",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/public-regression.log": "b07d88f2b86cca4324ee3fea4ee17a027967cfacce03d36d9d96c4bd415e86a5",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/public-type.log": "c1e160a4b583063408c907fc65f0ce34a95cace8ecb11080d7c39d88a69b31dc",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/phase3-results.json": "980462df9d9e53827681e52aa31ff4cf930993a335b2e269d5bb5b7d6dd33811",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/tokens.log": "2d7d7dfad64647fd9e3fcf2b6198ac95eecce656147a57a315a2ae38d141c11c",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/postman-contract.log": "54a825e0fe80393a4c1acf160c2c9b4ac77671d88d8f7af71e658a69e46164b2",
+    "nexi-phase3-consumers-21cd1282-ytfw173b/contract/docs/contracts/openapi.json": "f12b4448c8ac26b20eb9d1392460a5fba1c08e359cd167f4ea06e54a82cbe8bc",
+    "nexi-phase3-extra-contracts-LRhLsQ/contracts.log": "2212fb1b69540ccb893e01688a6d75057f08c6d2055bea5b40e3e87f45cf1b1e",
+    "nexi-phase3-extra-contracts-LRhLsQ/migration-fixtures.log": "e4f7385aebeb123f3bb4e6b4b19de456467112f3d9147bffc9b8fc9705812886",
+    "nexi-phase3-extra-contracts-LRhLsQ/results.txt": "e69588bc0d3520b654345c5573a7e5f244cc08c68a20ae7bc2f3ea0d68cb67f5",
+    "nexi-phase3-fallow-reconciled-VP0XTX/exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "nexi-phase3-fallow-reconciled-VP0XTX/audit.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nexi-phase3-fallow-reconciled-VP0XTX/audit.json": "d0a055fc91dbda3500870c69f346dd9fb26ced38a9633caed6d15d5e704eadaa",
+    "nexi-phase3-final-withdrawal-3ljpevbf/identity.json": "883acd3a83053981691831871da7d1c602ad19dbcea5400be55f5bd1bc8c93b0",
+    "nexi-phase3-final-withdrawal-3ljpevbf/focused.log": "a2e070b6d33489180697e86b57c078d20ee385e5668500c6572042659cd3a9f6",
+    "nexi-phase3-final-withdrawal-3ljpevbf/result.json": "4ae8f09241050788999c4e47cd3756c16e1c2f85044e0a21f05a772f2a20e4f9",
+    "nexi-phase3-final-withdrawal-3ljpevbf/focused.jest.json": "f64d93f745131c92ab50b2549e101343778a0a94e9aa4150966762a1ffd65439",
+    "nexi-phase3-graph-21cd1282-6h7zjuj0/analysis.json": "398ded6ae3d98f3f01bc2ed4cd2290a061865e57505578dd2eeeec6dd1f7c1a3",
+    "nexi-phase3-impeccable-21cd1282-eQ18eb/detect.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nexi-phase3-impeccable-21cd1282-eQ18eb/detect.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "nexi-phase3-quality-21cd1282-6skhfkzb/fallow-audit.json": "8bfbf56fc2e838ce83e0f9d7157ea3b85d54aa081bdd6fbe8af51f4616536e28",
+    "nexi-phase3-quality-21cd1282-6skhfkzb/results.json": "be5601c9729c234e38281aedb70613cbecd18cb310d7ad1f026bd622281589cc",
+    "nexi-phase3-quality-21cd1282-6skhfkzb/fallow-audit.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nexi-phase3-queue-parity-n6tUiR/focused.log": "eb5baf3fb2e68365e8179b38e5fb38b92d0fcf2b96632ad80708ae8b1c8325ef",
+    "nexi-phase3-queue-parity-n6tUiR/valkey.log": "8ef9821b1dede384655d279989e06bcbe3d2790aa20161f734187bb8037cc9aa",
+    "nexi-phase3-queue-parity-n6tUiR/result.json": "2b7d79cc0adb15041083b83c93e408014a9a7d36b6c99bf73797631feeea16fb",
+    "nexi-phase3-repair-21cd1282-til4nw6v/identity.json": "c62a1dc0df5614b7805664ff6667103b666909df9e703578005bd5a2123fa2a2",
+    "nexi-phase3-repair-21cd1282-til4nw6v/wallet-sqlite-repair.jest.json": "ba212e4bc67da170e1c7aa44c5913a5a261fcf12db9691bd2e4fc785f31a3fed",
+    "nexi-phase3-repair-21cd1282-til4nw6v/guard-and-sql-repair.log": "1262041e184059f49e5a15905bb886cdde0a14e0ce5804211114e565dc1f9bda",
+    "nexi-phase3-repair-21cd1282-til4nw6v/backend-type.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nexi-phase3-repair-21cd1282-til4nw6v/isolated-async.jest.json": "1607d5e256c5ed01c0f6930fa8371201564cb14be5b3f6e7abb19d639e025135",
+    "nexi-phase3-repair-21cd1282-til4nw6v/results.json": "a3ff909710300643223ae413e27a878bc69e77183631f06da06dfc5676eddddd",
+    "nexi-phase3-repair-21cd1282-til4nw6v/valkey.log": "3bb3503dcf4f0d9743764c6bb1eb70b70637dc8b5493907b6c88123e09c50dcc",
+    "nexi-phase3-repair-21cd1282-til4nw6v/wallet-sqlite-repair.log": "bbe8f62af0774cc7e93c4a9dab2a94e70a7fba43731802edf2d95dc52e49af0a",
+    "nexi-phase3-repair-21cd1282-til4nw6v/isolated-async.log": "8a761d95ac724672e8933ece8355938bda370dc5c3e8f0c102d25bee6ca10040",
+    "nexi-phase3-repair-21cd1282-til4nw6v/public-corrected.log": "f171518b5ce6cf923572a22199b9b8f6a3630b8936220994728c11f8cc189b6d",
+    "nexi-phase3-repair-21cd1282-til4nw6v/guard-and-sql-repair.jest.json": "84d45d911aad20e6c5051f1b16f2a9cfb05f8dd7db9f28d0530b9efefd833fd9",
+    "nexi-phase3-resource-retry-Q9d2xX/identity.json": "15980ec97de563a495d27596ba216d1214cc16ec25751abb8e2f502b0aeb91ea",
+    "nexi-phase3-resource-retry-Q9d2xX/backend-type.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nexi-phase3-resource-retry-Q9d2xX/results.json": "230d3e2670b434f751632119787a4ec2f824fcc653b6d02b4af59ab8feb92efd",
+    "nexi-phase3-resource-retry-Q9d2xX/valkey.log": "1bf794f0cfe36da402d34deb518ba173c687e5452ce19b686ec41c736675ed00",
+    "nexi-phase3-resource-retry-Q9d2xX/queue.log": "7f01cec980005428f9a909586f497d3901b1f4761ab5d9ed27a8a344ca01ad10",
+    "nexi-phase3-resource-retry-Q9d2xX/complete.json": "ebde36950e65f9d6cd82559a030cc73d8d0f6f1af4d8d59c6ca8b5c2fb7298dc",
+    "nexi-phase3-resource-retry-Q9d2xX/queue.jest.json": "29307a32185f07057f8804b8d9a29b67c6c91dbf62a4455bc4d7c8c402d77d56",
+    "nexi-phase3-resource-retry-Q9d2xX/approval.jest.json": "58a39a150be4d19ef613dcf36f09e7db084482ba60d9aaa62db36b02e31df68d",
+    "nexi-phase3-resource-retry-Q9d2xX/approval.log": "15b692925db7a4f89f640831cd1e8a31a68b66fc058411cde381844d0412ee0b"
+  }
+}

@@ -601,6 +601,16 @@ Pass this snippet as `code` using the same shell wrapper. If one member fails, t
 
 Use `fallow.all` when independent calls should overlap; subprocess-backed analyses can overlap while in-process calls are serialized. The sandbox shares one overall deadline, host-call budget, and input/output-byte accounting across the batch. It may refuse an invalid or over-budget batch before dispatching. The host-call memoization only lasts within that invocation; repeated identical requests do not spend another host-call slot. Trace logging is itself bounded. A timeout kills subprocess-backed work; in-process cancellation is cooperative and may still be winding down. Do not immediately issue an identical request on the assumption that nothing happened. Read the returned trace/diagnostics and use CLI or separate meaningful native calls when the sandbox limit is unsuitable. `max_output_bytes` caps host JSON read **and** serialized result separately, so projecting the result alone cannot rescue an oversized host response. [F-native-contract]
 
+### Choosing the correct analysis boundary
+
+Use the canonical owner wrapper `/usr/local/bin/nexi-mcpc`, not an unqualified direct executable. Its normal Fallow analysis request budget is 420 seconds; the server's `FALLOW_TIMEOUT_SECS=1800` preserves the native 30-minute task ceiling, `FALLOW_TYPE_AWARE_TIMEOUT_SECS=300` bounds individual checker requests, and `FALLOW_MCP_MAX_OUTPUT_BYTES=8388608` allows larger structured standalone responses. Explicit client budgets take precedence. The native Code Mode deadline remains at most 30,000 ms, with its separate shared host-read and result-byte cap of 4,000,000. Increasing MCPC or server deadlines does not extend the inner JavaScript sandbox. In-process fan-out serializes; native subprocess-backed elements can overlap. Use Code Mode for compatible bounded compositions, use a direct `trace_file`, `trace_symbol`, `symbol_impact`, or CLI for expensive individual queries, and compose independent operations in task Python. A standalone trace may populate the warm server parse store; only reuse when root, configuration, source and relevant cache identity match. Do not restart as warmup or retry a timed-out inner batch unchanged. Retain complete raw output and inspect outer exit, MCP isError, Code Mode ok and every nested result.
+
+The active Fallow server advertises Skills and Tasks on MCP 2026-07-28. Load version-matched native knowledge using `nexi-mcpc @nexi-fallow skills-list` and `nexi-mcpc @nexi-fallow skills-get fallow --raw` plus relevant declared supporting files. Use native schema snapshots and `--schema-mode strict` (the owner wrapper supplies strict by default for Fallow when `--schema` is specified). MCPC 0.8.0 compatible comparison falsely rejects some identical nullable type arrays; strict comparison preserves validation without suppressing errors. An explicit schema mode is never overwritten. Use the actual installed schema and requalify when identity changes.
+
+Native Tasks are useful for `audit`, `mutation_plan`, `find_similar_code`, and `analyze` with type-aware activation. Do not assume `code_execute` or `trace_file` will become a server task. Example: after qualifying `analyze` and its input, `nexi-mcpc --json @nexi-fallow tools-call analyze "$ARGS" --schema "$SCHEMA" --detach`; inspect for taskId rather than assuming a handle, retain taskId and TTL, use `tasks-get` at the returned poll interval, then `tasks-result` after completion. Check inner semantic metadata (executed, selected projects, candidates, completeness, warnings) rather than claiming a checker ran merely because type_aware was requested. No candidates may legitimately defer semantic execution. Exact symbol-impact/trace is useful where a real symbol is already known. A task handle is server-process-local; do not restart with pending work. Use CLI and retained structured reports when the standalone output cap or task scope is unsuitable. Static planning does not authorize running mutants.
+
+Upstream: [MCPC 0.8.0](https://github.com/apify/mcpc/blob/v0.8.0/README.md), [Fallow 3.53.0 internals](https://github.com/fallow-rs/fallow/blob/v3.53.0/docs/reference/mcp-internals.md), [versioned type-aware analysis](https://github.com/fallow-rs/fallow/blob/v3.53.0/docs/type-aware-analysis.md).
+
 ### Schema and resource interfaces
 
 ```bash
@@ -745,6 +755,10 @@ For convention-loaded entry points or dynamic consumers, inspect the plugin dete
 ### Baseline and scope choices
 
 Count regression baselines and finding-identity baselines have different semantics. A baseline-filtered audit may pass while inherited debt remains. For total health or cleanup inventory, inspect an appropriate unfiltered scope. For branch risk, compare the actual base and newly introduced/worsened findings. Keep baseline identities, rules, source coverage and scope aligned. Do not use a baseline or suppression to conceal an unresolved issue. [F-baseline]; [F-audit].
+
+### NEXI independent dependency-store readiness
+
+The checkout intentionally has no root package.json or node_modules. Public, Admin and Backend each own a separate lock-aligned development node_modules symlink; never create a combined root store or point a development workspace at the release dependency store to silence Fallow's root doctor warning. Root discovery identifies all three packages; its missing-root warning is a real diagnostic and remains visible. Qualify readiness with per-workspace doctor, actual symlink target, package-manifest resolution from the owning working directory, built-in framework plugin discovery and relevant unresolved import/source trace evidence. Per-workspace checks validate local resolution, not an independently complete cross-workspace analysis; retain the full checkout graph for cross-surface analysis and resolve legitimate aliases and generated contracts. A package manifest can exist without a require-resolvable entry point (ESM-only, config, types or executable package); investigate the actual applicable import/export conditions before inferring absence. Do not install root dependencies, suppress broad finding categories, or treat a generic npm install remediation as authorized. Use explicit type-aware activation for semantic tasks with actual owning tsconfigs; keep cheap syntactic queries cheap and use task execution where appropriate. Preserve cache ownership under the engineering user.
 
 ### Optional companion and Cloud activation
 
@@ -1078,14 +1092,14 @@ The read-only VM census on 12 December 2026 established the following baseline. 
 | CLI | `/usr/local/bin/fallow`, version 3.53.0 |
 | Native manifest | 47 command records, 141 issue types, 160 framework plugins, 66 opt-in/default-off issue types, 5 architecture presets |
 | Local MCP | `@nexi-fallow`, 45 registered tools |
-| MCPC wrapper | `/usr/local/bin/nexi-mcpc`; underlying `/home/mellonelay1999/.local/npm/bin/mcpc` |
+| MCPC wrapper | `/usr/local/bin/nexi-mcpc`, MCPC 0.8.0 on Node 24.22.0; underlying `/home/mellonelay1999/.local/npm/bin/mcpc` |
 | Backend | `backend/`, NestJS and Prisma/SQLite contracts |
 | Public | `frontend/`, Next.js/React mobile-first Web3 UI |
 | Admin | `Admin/`, TanStack/React and Vite/Nitro |
 | Source topology | `@nexi-graphify-dev` for current development source; `@nexi-graphify-live` is preserved deployment-reference only |
 | Reference knowledge | `@nexi-knowledge`; use actual applicable generation/contracts |
 
-Effective project configuration, actual per-workspace plugin activation, current optional companion/model readiness, runtime capture, and Cloud entitlement are not established by this census. Do not claim that every default-enabled/optional rule has been run. Check actual source, configuration and version as the investigation requires.
+The owner wrapper and Fallow server launcher define the active timeout/schema/output configuration in section 06. Verify current per-workspace readiness and optional analysis activation according to section 07. Native task and type-aware routes are qualified independently; an available companion or a successful task is not proof every checker candidate was evaluated. Runtime capture, optional models and Cloud entitlement remain separate. Do not claim every rule has been run.
 
 The established session supports native Code Mode for read-only Fallow analysis. Use it where native composition improves the investigation; do not treat it as a general-purpose VM execution interface. MCP Tasks availability does not prove a particular tool creates a task; check actual handles, status and output. Preserve the current named sessions and existing authentication. `fix_apply`, config/CI/hook/telemetry/Cloud setup and actual test execution have independent effects. Use appropriate authorization and phase rules rather than treating a capability inventory as permission.
 

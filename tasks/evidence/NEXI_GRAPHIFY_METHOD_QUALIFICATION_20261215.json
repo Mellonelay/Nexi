@@ -1,0 +1,99 @@
+{
+  "source_revision": "1f4f0fb8192bf7aebc47e0949f69b0a821265c83",
+  "graph_sha256": "9809c5396058ba68538d248958caab60d42f05632deb3e54f73dad300753975e",
+  "live_sha256": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb",
+  "reader_version": "0.9.130",
+  "scope": "read-only method qualification and documentation reconciliation; not graph repair or product acceptance",
+  "prior_refresh_receipt": "tasks/evidence/NEXI_NATIVE_GRAPHIFY_0130_REFRESH_20261215.json",
+  "semantic_edge_confidence": {
+    "EXTRACTED": 1693,
+    "AMBIGUOUS": 2,
+    "INFERRED": 127
+  },
+  "hyperedge_confidence": {
+    "EXTRACTED": 113,
+    "INFERRED": 11
+  },
+  "legacy_semantic_extracted_downgrade_condition_edges": 1693,
+  "legacy_semantic_extracted_downgrade_condition_hyperedges": 113,
+  "semantic_source_hashes": {
+    "total": 42,
+    "matching": 41,
+    "mismatches": [
+      "NEXI_CURRENT_STATE.md"
+    ],
+    "needs_update": true
+  },
+  "node_provenance_defect": {
+    "id": "socket_io",
+    "node_source": "docs/architecture/platform-atlas/rendered/public-frontend.svg",
+    "location": "L61",
+    "svg_line_count": 1,
+    "original_structural_source": "backend/package.json:61",
+    "incident_edges_preserved": 9
+  },
+  "prior_session_verified_observations": {
+    "reverse_call_sites": [
+      {
+        "source": "backend_src_communications_communications_gateway_communicationsgateway_schedulesubscriberretry",
+        "target": "backend_src_communications_communications_gateway_communicationsgateway_connectsubscriber",
+        "stamp": {
+          "source_file": "backend/src/communications/communications.gateway.ts",
+          "source_location": "L113"
+        }
+      },
+      {
+        "source": "backend_src_market_binance_spot_adapter_binancespotadapter_start",
+        "target": "backend_src_market_binance_spot_adapter_binancespotadapter_schedulereconnect",
+        "stamp": {
+          "source_file": "backend/src/market/binance-spot.adapter.ts",
+          "source_location": "L115"
+        }
+      },
+      {
+        "source": "backend_src_market_biquote_market_adapter_biquotemarketadapter_startsignalr",
+        "target": "backend_src_market_biquote_market_adapter_biquotemarketadapter_schedulesignalrrestart",
+        "stamp": {
+          "source_file": "backend/src/market/biquote-market.adapter.ts",
+          "source_location": "L151"
+        }
+      },
+      {
+        "source": "backend_src_market_market_ingest_service_marketingestservice_scheduleklinerecoveryretry",
+        "target": "backend_src_market_market_ingest_service_marketingestservice_scheduleclosedklinerecovery",
+        "stamp": {
+          "source_file": "backend/src/market/market-ingest.service.ts",
+          "source_location": "L445"
+        }
+      },
+      {
+        "source": "backend_src_market_market_subscriber_service_marketsubscriberservice_schedulesubscriberretry",
+        "target": "backend_src_market_market_subscriber_service_marketsubscriberservice_connectsubscriber",
+        "stamp": {
+          "source_file": "backend/src/market/market-subscriber.service.ts",
+          "source_location": "L87"
+        }
+      },
+      {
+        "source": "backend_src_market_market_gateway_marketgateway_schedulesubscriberretry",
+        "target": "backend_src_market_market_gateway_marketgateway_connectsubscriber",
+        "stamp": {
+          "source_file": "backend/src/market/market.gateway.ts",
+          "source_location": "L105"
+        }
+      }
+    ],
+    "strict_forward_arcs": 4029,
+    "forward_nontrivial_sccs": 0,
+    "qualified_reciprocal_arcs": 4035,
+    "reciprocal_nontrivial_sccs": 6,
+    "cli_chain": "BinanceSpotAdapter.start -> BinanceSpotAdapter.scheduleReconnect, backend/src/market/binance-spot.adapter.ts:115",
+    "mcp_shortest_path": "No directed path found, exact IDs, max_hops=1",
+    "affected_reverse_call_expansion": "not explicit in inspected 0.9.130 implementation",
+    "section": "docs/operations/NEXI_PYTHON_ENGINEERING_REFERENCE.md#Native domain composition; source heading L339, exit 4",
+    "native_memory_records": 0
+  },
+  "recipe_stdout": "native global [{'id': 'backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway', 'label': 'SqliteFinancialCommandGateway', 'degree': 328}, {'id': 'backend_src_auth_auth_types_authenticatedrequest', 'label': 'AuthenticatedRequest', 'degree': 193}, {'id': 'ref_nestjs_common', 'label': '@nestjs/common', 'degree': 192}, {'id': 'admin_src_admin_data_nexi_api_provider_nexiadminapiprovider', 'label': 'NexiAdminApiProvider', 'degree': 174}, {'id': 'admin_src_admin_data_provider_admindataprovider', 'label': 'AdminDataProvider', 'degree': 168}]\nnative surface [{'id': 'backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway', 'label': 'SqliteFinancialCommandGateway', 'degree': 304}, {'id': 'backend_src_auth_auth_types_authenticatedrequest', 'label': 'AuthenticatedRequest', 'degree': 193}, {'id': 'ref_nestjs_common', 'label': '@nestjs/common', 'degree': 153}, {'id': 'backend_src_auth_auth_surface_decorator_requireauthsurface', 'label': 'RequireAuthSurface()', 'degree': 146}, {'id': 'backend_src_admin_admin_permission_decorator_requireadminpermission', 'label': 'RequireAdminPermission()', 'degree': 127}]\nboundary degree [('ref_nestjs_common', 39), ('backend_src_sqlite_sqlite_financial_command_gateway', 24), ('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway', 24), ('ref_nestjs_config', 24), ('backend_src_admin_admin_service', 22)]\nreverse candidates 6\nscope 3127 call view 1114 1655\ncommunities 119 cohesion scores 119\nincoming [('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_isenabled', 191), ('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_requirechanges', 50), ('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_eventoutboxstatement', 49), ('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_batchwithrequiredprojections', 31), ('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_nonnegativedecimal', 30)]\noutgoing [('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_settlebinarypositionatomic', 14), ('backend_src_market_market_authority_service_marketauthorityservice_ingestquotesqlite', 13), ('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_applyadminfinancialcorrection', 13), ('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_openbinaryposition', 13), ('backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_releasewithdrawal', 13)]\nsurprises [{'source': 'resolveRuntimeConfig()', 'target': 'bootstrap()', 'source_files': ['backend/src/runtime/runtime.config.ts', 'backend/src/main.ts'], 'confidence': 'EXTRACTED', 'relation': 'calls', 'why': 'peripheral node `bootstrap()` unexpectedly reaches hub `resolveRuntimeConfig()`'}, {'source': 'getMarketSourcePolicy()', 'target': 'policyPrimaryProvider()', 'source_files': ['backend/src/market/market-source-registry.ts', 'backend/src/market/market-authority.service.ts'], 'confidence': 'EXTRACTED', 'relation': 'calls', 'why': 'peripheral node `policyPrimaryProvider()` unexpectedly reaches hub `getMarketSourcePolicy()`'}, {'source': 'RedisIoAdapter', 'target': 'bootstrap()', 'source_files': ['backend/src/prisma/redis-io.adapter.ts', 'backend/src/main.ts'], 'confidence': 'EXTRACTED', 'relation': 'calls', 'why': 'cross-file semantic connection'}]\nquestions [{'type': 'bridge_node', 'question': 'Why does `decimalProduct()` connect `Community 4` to `Community 0`, `Community 11`?', 'why': 'High betweenness centrality (0.086) - this node is a cross-community bridge.'}, {'type': 'isolated_nodes', 'question': 'What connects `RedisIoAdapter`, `AuthRateLimitExceededException`, `DurableQueueTransport` to the rest of the system?', 'why': '10 weakly-connected nodes found - possible missing edges.'}, {'type': 'low_cohesion', 'question': 'Should `Community 0` be split into smaller, more focused modules?', 'why': 'Cohesion score 0.07236842105263158 - nodes in this community are weakly interconnected.'}, {'type': 'bridge_node', 'question': 'Why does `assertPositiveDecimal()` connect `Community 4` to `Community 11`?', 'why': 'High betweenness centrality (0.048) - this node is a cross-community bridge.'}, {'type': 'low_cohesion', 'question': 'Should `Community 1` be split into smaller, more focused modules?', 'why': 'Cohesion score 0.02247191011235955 - nodes in this community are weakly interconnected.'}]\nhyperedge membership []\n",
+  "recipe_stderr": "",
+  "graph_repairs_performed": false
+}

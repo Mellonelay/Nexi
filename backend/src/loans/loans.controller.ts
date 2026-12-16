@@ -17,6 +17,8 @@ import { RequireAuthSurface } from "../auth/auth-surface.decorator";
 import { OwnershipGuard } from "../auth/ownership.guard";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
+import { AdminPermissionGuard } from "../admin/admin-permission.guard";
+import { RequireAdminPermission } from "../admin/admin-permission.decorator";
 import { LoanService } from "./loans.service";
 import {
   ApplyLoanDto,
@@ -78,18 +80,20 @@ export class LoansController {
   // Admin Endpoints
   @ApiBearerAuth()
   @Get("admin/all")
-  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
+  @RequireAdminPermission("loans.view")
   async getAllLoans() {
     return this.loanService.getAllLoans();
   }
 
   @ApiBearerAuth()
   @Post("admin/approve")
-  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
+  @RequireAdminPermission("loans.edit")
   async approve(
     @Body() body: LoanLegacyAdminDecisionDto,
     @Req() request: AuthenticatedRequest,
@@ -102,9 +106,10 @@ export class LoansController {
 
   @ApiBearerAuth()
   @Post("admin/reject")
-  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
+  @RequireAdminPermission("loans.edit")
   async reject(
     @Body() body: LoanLegacyAdminDecisionDto,
     @Req() request: AuthenticatedRequest,

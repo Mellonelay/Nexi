@@ -1,0 +1,95 @@
+{
+  "version": "0.9.130",
+  "previous_version": "0.9.129",
+  "revision": "1f4f0fb8192bf7aebc47e0949f69b0a821265c83",
+  "graph_sha": "9809c5396058ba68538d248958caab60d42f05632deb3e54f73dad300753975e",
+  "previous_sha": "4fa4fb06a645a3106425ac7fe692ad841530075fbce62d472b0026d20435a4dd",
+  "live_sha": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb",
+  "nodes": 9714,
+  "edges": 24664,
+  "communities": 514,
+  "hyperedges": 124,
+  "wiki_files": 525,
+  "semantic_nodes": 1649,
+  "semantic_edges": 1822,
+  "reverse_call": 6,
+  "dedup_ref_socket_io_rewired_edges": 9,
+  "skill_versions": {
+    ".agents/skills/graphify": "0.9.130",
+    ".config/kilo/skills/graphify": "0.9.130"
+  },
+  "graph_config_preserved": true,
+  "manifest_sha": "66dd1521290005b28bab6bd45d22eccd5db7331eb377e9ef019777a925987493",
+  "derived_hashes": {
+    "GRAPH_REPORT.md": "1f72f4a99e4ab0f6eb0e576b1862e3b1a3277f6b42ca1767458aa3f564f06ea8",
+    "wiki/index.md": "d8e61cfcd93bf8e12b3f2744364b65eb845a9743a0f6a3c7a04d0cfbb5cf36ec",
+    "graph.html": "ad7be34a52b96fed03398974abea2c15b6cc6b37aa9baf5bd0849354d03ac70a",
+    "GRAPH_TREE.html": "5831ec6ba3c0d1781411a9cde7f6dd1c8f14d2d768f2e8e86591be9cf2917883",
+    "GRAPH_CALLFLOW.html": "3371298917cce43454eb7f1aef419c60fcc8ddbf510ccd1d0b1f4929c82ea936"
+  },
+  "semantic_refresh": "retained prior 0.9.129 semantic extraction; no LLM dispatch",
+  "ast_files": 736,
+  "source_node_warning_files": 137,
+  "sensitive_filter": "nexi-reference.tokens.json",
+  "dedup_guard": "initial isolated refusal; isolated --allow-dedup-shrink retry; all incident edges reconciled",
+  "@nexi-graphify-dev": {
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "graphify",
+        "version": "0.9.130"
+      }
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Nodes: 9714\nEdges: 24664\nCommunities: 514\nEXTRACTED: 95%\nINFERRED: 5%\nAMBIGUOUS: 0%\nBuilt at commit: 1f4f0fb8192bf7aebc47e0949f69b0a821265c83 (matches HEAD)\n"
+      }
+    ],
+    "isError": false
+  },
+  "@nexi-graphify-dev_tool_names": [
+    "query_graph",
+    "affected",
+    "get_node",
+    "get_section",
+    "get_neighbors",
+    "get_community",
+    "god_nodes",
+    "graph_stats",
+    "shortest_path",
+    "import_cycles",
+    "list_prs",
+    "get_pr_impact",
+    "triage_prs"
+  ],
+  "@nexi-graphify-live": {
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "graphify",
+        "version": "0.9.130"
+      }
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Nodes: 7544\nEdges: 21151\nCommunities: 219\nEXTRACTED: 95%\nINFERRED: 5%\nAMBIGUOUS: 0%\n"
+      }
+    ],
+    "isError": false
+  },
+  "@nexi-graphify-live_tool_names": [
+    "query_graph",
+    "affected",
+    "get_node",
+    "get_section",
+    "get_neighbors",
+    "get_community",
+    "god_nodes",
+    "graph_stats",
+    "shortest_path",
+    "import_cycles",
+    "list_prs",
+    "get_pr_impact",
+    "triage_prs"
+  ]
+}

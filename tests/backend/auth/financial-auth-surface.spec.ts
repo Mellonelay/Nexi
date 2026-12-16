@@ -1,3 +1,7 @@
+import { AdminPermissionGuard } from "../../../backend/src/admin/admin-permission.guard";
+import { ADMIN_PERMISSION_KEY } from "../../../backend/src/admin/admin-permission.decorator";
+import { MiningController } from "../../../backend/src/mining/mining.controller";
+import { LoansController } from "../../../backend/src/loans/loans.controller";
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import type { ExecutionContext } from '@nestjs/common';
@@ -14,7 +18,11 @@ describe('Financial HTTP authentication surfaces', () => {
     'authorizeDepositProofUpload', 'submitDepositClaim', 'getDepositClaims',
     'withdrawals', 'transfers',
   ] as const;
-  const adminMethods = ['approve', 'reject', 'settle'] as const;
+  const adminMethods = ['approve', 'reject'] as const;
+
+  it('does not expose the retired automated settlement handler', () => {
+    expect(Reflect.has(FinancialOperationsController.prototype, 'settle')).toBe(false);
+  });
 
   it.each(publicMethods)('%s requires public JWT and surface guards', (method) => {
     const handler = FinancialOperationsController.prototype[method];
@@ -51,5 +59,37 @@ describe('Financial HTTP authentication surfaces', () => {
   it('retains public deposit-destination discovery with no route guard', () => {
     const handler = FinancialOperationsController.prototype.getDepositDestinations;
     expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toBeUndefined();
+  });
+});
+
+describe('Legacy operational Admin routes enforce persisted permissions', () => {
+  const routes = [
+    [FinancialOperationsController, 'approve', 'withdrawals.approve'],
+    [FinancialOperationsController, 'reject', 'withdrawals.approve'],
+    [MiningController, 'createPlan', 'mining.edit'],
+    [MiningController, 'forceDistribute', 'mining.edit'],
+    [LoansController, 'getAllLoans', 'loans.view'],
+    [LoansController, 'approve', 'loans.edit'],
+    [LoansController, 'reject', 'loans.edit'],
+  ] as const;
+
+  it.each(routes)('%s %s requires %s from the persisted assignment', async (controller, method, permission) => {
+    const handler = (controller.prototype as unknown as Record<string, Function>)[method];
+    const guards = Reflect.getMetadata(GUARDS_METADATA, handler) as unknown[];
+    expect(guards).toContain(AdminPermissionGuard);
+    expect(guards.indexOf(RolesGuard)).toBeLessThan(guards.indexOf(AdminPermissionGuard));
+    expect(Reflect.getMetadata(ADMIN_PERMISSION_KEY, handler)).toBe(permission);
+    const context = {
+      getHandler: () => handler,
+      getClass: () => controller,
+      switchToHttp: () => ({ getRequest: () => ({ user: { userId: 'fixture-admin', role: 'ADMIN', surface: 'ADMIN' } }) }),
+    } as unknown as ExecutionContext;
+    expect(new RolesGuard(new Reflector()).canActivate(context)).toBe(true);
+    expect(new AuthSurfaceGuard(new Reflector()).canActivate(context)).toBe(true);
+    for (const roleId of [null, 'FINANCE', 'ADMIN', 'SUPER_ADMIN']) {
+      const gateway = { isEnabled: () => true, getAdminIdentity: async () => ({ id: 'fixture-admin', roleId }) };
+      const guard = new AdminPermissionGuard(new Reflector(), {} as never, gateway as never);
+      await expect(guard.canActivate(context)).resolves.toBe(roleId === 'ADMIN' || roleId === 'SUPER_ADMIN');
+    }
   });
 });

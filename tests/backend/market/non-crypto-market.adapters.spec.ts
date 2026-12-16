@@ -44,6 +44,36 @@ describe('non-crypto market adapters', () => {
     });
   });
 
+  it('suppresses an in-flight MOEX response and timer after stop', async () => {
+    const adapter = new MoexUsdRubAdapter();
+    adapter.configure([{ symbol: 'USDRUB', providerInstrument: 'USD000UTSTOM' }]);
+    let complete!: (payload: unknown) => void;
+    const pendingResponse = new Promise<unknown>(resolve => { complete = resolve; });
+    jest.spyOn(adapter as any, 'request').mockReturnValueOnce(pendingResponse);
+    const handler = jest.fn();
+    const pending = adapter.start(handler);
+    adapter.stop();
+    complete({ marketdata: { columns: ['LAST', 'TRADINGSTATUS'], data: [[83.73, 'T']] } });
+    await pending;
+    expect(handler).not.toHaveBeenCalled();
+    expect((adapter as unknown as { timer?: unknown }).timer).toBeUndefined();
+  });
+
+  it('suppresses an in-flight shared polling response and timer after stop', async () => {
+    const adapter = new YahooMarketAdapter();
+    adapter.configure([{ symbol: 'XZNUSD', providerInstrument: 'ZNC=F' }]);
+    let complete!: (event: unknown) => void;
+    const pendingResponse = new Promise<unknown>(resolve => { complete = resolve; });
+    jest.spyOn(adapter as any, 'fetchQuote').mockReturnValueOnce(pendingResponse);
+    const handler = jest.fn();
+    const pending = adapter.start(handler);
+    adapter.stop();
+    complete({ kind: 'ticker', symbol: 'XZNUSD', provider: 'yahoo', price: '52.36' });
+    await pending;
+    expect(handler).not.toHaveBeenCalled();
+    expect((adapter as unknown as { timer?: unknown }).timer).toBeUndefined();
+  });
+
   it('emits a closed-session marker when MOEX says USD/RUB is not trading', async () => {
     (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: async () => ({
       marketdata: {

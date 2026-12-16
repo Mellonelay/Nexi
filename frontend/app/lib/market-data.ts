@@ -79,19 +79,30 @@ export type ReferencePriceFormat = {
   precision: number; minMove: number;
 };
 
-export function readReferencePriceFormat(raw: unknown, symbol: string, provider: string | null | undefined, now = Date.now()): ReferencePriceFormat | undefined {
-  if (!raw || typeof raw !== 'object' || !provider) return undefined;
+type ReferencePriceFormatWire = Pick<ReferencePriceFormat, 'symbol' | 'provider' | 'source' | 'tickSize' | 'observedAt' | 'expiresAt'>;
+
+function isReferencePriceFormatWire(raw: unknown): raw is ReferencePriceFormatWire {
+  if (!raw || typeof raw !== 'object') return false;
   const row = raw as Record<string, unknown>;
-  if (row.symbol !== symbol.replaceAll('/', '').toUpperCase() || row.provider !== provider ||
-      row.source !== 'exchangeInfo:PRICE_FILTER' || typeof row.tickSize !== 'string' ||
-      !/^\d{1,20}(?:\.\d{1,20})?$/.test(row.tickSize) ||
-      typeof row.observedAt !== 'string' || typeof row.expiresAt !== 'string') return undefined;
-  const observed = Date.parse(row.observedAt), expires = Date.parse(row.expiresAt);
-  const minMove = Number(row.tickSize);
-  const precision = (row.tickSize.split('.')[1] ?? '').replace(/0+$/, '').length;
-  if (!Number.isFinite(minMove) || minMove <= 0 || precision > 12 || !Number.isFinite(observed) ||
-      !Number.isFinite(expires) || observed <= 0 || observed > now + 5_000 || expires <= now ||
-      expires <= observed || expires - observed > 86_400_000) return undefined;
-  return { symbol: row.symbol as string, provider, source: row.source, tickSize: row.tickSize,
-    observedAt: row.observedAt, expiresAt: row.expiresAt, precision, minMove };
+  return typeof row.symbol === 'string' && typeof row.provider === 'string' &&
+    row.source === 'exchangeInfo:PRICE_FILTER' && typeof row.tickSize === 'string' &&
+    /^\d{1,20}(?:\.\d{1,20})?$/.test(row.tickSize) &&
+    typeof row.observedAt === 'string' && typeof row.expiresAt === 'string';
+}
+
+function isReferencePriceFormatCurrent(observed: number, expires: number, now: number): boolean {
+  return !( !Number.isFinite(observed) || !Number.isFinite(expires) ||
+    observed <= 0 || observed > now + 5_000 || expires <= now ||
+    expires <= observed || expires - observed > 86_400_000 );
+}
+
+export function readReferencePriceFormat(raw: unknown, symbol: string, provider: string | null | undefined, now = Date.now()): ReferencePriceFormat | undefined {
+  if (!provider || !isReferencePriceFormatWire(raw)) return undefined;
+  if (raw.symbol !== symbol.replaceAll('/', '').toUpperCase() || raw.provider !== provider) return undefined;
+  const minMove = Number(raw.tickSize);
+  const precision = (raw.tickSize.split('.')[1] ?? '').replace(/0+$/, '').length;
+  if (!Number.isFinite(minMove) || minMove <= 0 || precision > 12) return undefined;
+  if (!isReferencePriceFormatCurrent(Date.parse(raw.observedAt), Date.parse(raw.expiresAt), now)) return undefined;
+  return { symbol: raw.symbol, provider, source: raw.source, tickSize: raw.tickSize,
+    observedAt: raw.observedAt, expiresAt: raw.expiresAt, precision, minMove };
 }

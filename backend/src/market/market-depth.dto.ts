@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { MarketReferencePriceFormatDto } from './market-kline.dto';
 
-export class MarketDepthLevelDto {
+class MarketDepthLevelDto {
   @ApiProperty() orderId!: string;
   @ApiProperty({ description: 'Provider reference price; not a NEXI executable order price.' }) price!: string;
   @ApiProperty() amount!: string;

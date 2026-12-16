@@ -48,6 +48,44 @@ const CATEGORIES: NotificationCategory[] = [
   "System",
 ];
 
+function appendNotificationPage(rows: Record<string, unknown>[], seen: Set<string>, items: Record<string, unknown>[]) {
+  const previousLength = rows.length;
+  for (const item of items) {
+    const id = String(item?.id ?? "");
+    if (!id) throw new Error("Invalid notification identity");
+    if (seen.has(id)) continue;
+    seen.add(id);
+    rows.push(item);
+  }
+  return rows.length - previousLength;
+}
+
+async function readNotificationWindow(requestedPages: number, controller: AbortController, currentRequest: () => boolean) {
+  const pageSize = 25;
+  const rows: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  let lastPageFull = false;
+  let loadedPages = 0;
+  // Re-anchor the loaded window from page one; deduplicate shifted offsets.
+  for (let page = 1; page <= requestedPages; page++) {
+    if (!currentRequest()) return;
+    const { data } = await api.get("/communications/notifications", {
+      params: { page, limit: pageSize },
+      signal: controller.signal,
+    });
+    if (!currentRequest()) return;
+    const items = Array.isArray(data) ? data : data?.notifications;
+    if (!Array.isArray(items)) throw new Error("Invalid notifications response");
+    const added = appendNotificationPage(rows, seen, items);
+    loadedPages = page;
+    lastPageFull = items.length === pageSize;
+    if (!lastPageFull) break;
+    if (!added) throw new Error("Notification history changed; retry");
+  }
+  if (!currentRequest()) return;
+  return { rows, loadedPages, lastPageFull };
+}
+
 function notificationErrorMessage(error: unknown) {
   return authorizationFailureMessage(error, "notifications") ?? "Notifications are unavailable. Try again.";
 }
@@ -150,6 +188,49 @@ const EVENT_TONES: Partial<Record<string, Notification["type"]>> = {
   WITHDRAWAL_SETTLED: "info",
   MARGIN_INTEREST_ACCRUED: "info",
 };
+
+function rememberNotificationEvent(seenEvents: Set<string>, type: string, referenceId: unknown): boolean {
+  if (typeof referenceId !== "string" || !referenceId) return true;
+  const key = JSON.stringify([type, referenceId]);
+  if (seenEvents.has(key)) return false;
+  seenEvents.add(key);
+  if (seenEvents.size > 512) {
+    const oldest = seenEvents.values().next().value;
+    if (oldest !== undefined) seenEvents.delete(oldest);
+  }
+  return true;
+}
+
+function notificationActivityReference(value: unknown): Pick<Notification, "activityReferenceId" | "sourceRecordType"> {
+  let metadata = value;
+  if (typeof metadata === "string") { try { metadata = JSON.parse(metadata); } catch { metadata = null; } }
+  const reference = metadata && typeof metadata === "object" ? metadata as Record<string, unknown> : {};
+  return typeof reference.activityReferenceId === "string" && /^[A-Za-z0-9._:-]{1,160}$/.test(reference.activityReferenceId)
+    && typeof reference.sourceRecordType === "string"
+    ? { activityReferenceId: reference.activityReferenceId, sourceRecordType: reference.sourceRecordType } : {};
+}
+
+function notificationFromRow(item: Record<string, unknown>): Notification {
+  const sourceType = String(item.type ?? "SYSTEM");
+  return {
+    id: String(item.id ?? ""),
+    type:
+      item.type === "success" ||
+      item.type === "warning" ||
+      item.type === "trade"
+        ? item.type
+        : (EVENT_TONES[sourceType.toUpperCase()] ?? (categoryForType(sourceType) === "Trading" ? "trade" : "info")),
+    sourceType,
+    category: categoryForType(sourceType),
+    title: String(item.title ?? "Notification"),
+    message: String(item.body ?? ""),
+    ...notificationActivityReference(item.metadata),
+    createdAt: typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt))
+      ? item.createdAt : null,
+    read:
+      item.readAt != null || item.read === true || item.isRead === true,
+  };
+}
 
 const TYPE_CONFIG = {
   success: { icon: CheckCircle, color: "#22D3A6", bg: "rgba(34,211,166,0.1)" },
@@ -257,68 +338,13 @@ export function NotificationsPanel({
     setLoading(true);
     setFailed(false);
     try {
-      const requestedPages = requestedPagesRef.current;
-      const pageSize = 25;
-      const rows: Record<string, unknown>[] = [];
-      const seen = new Set<string>();
-      let lastPageFull = false;
-      let loadedPages = 0;
-      // Re-anchor the loaded window from page one; deduplicate shifted offsets.
-      for (let page = 1; page <= requestedPages; page++) {
-        if (!currentRequest()) return;
-        const { data } = await api.get("/communications/notifications", {
-          params: { page, limit: pageSize },
-          signal: controller.signal,
-        });
-        if (!currentRequest()) return;
-        const items = Array.isArray(data) ? data : data?.notifications;
-        if (!Array.isArray(items)) throw new Error("Invalid notifications response");
-        let added = 0;
-        for (const item of items) {
-          const id = String(item?.id ?? "");
-          if (!id) throw new Error("Invalid notification identity");
-          if (seen.has(id)) continue;
-          seen.add(id);
-          rows.push(item);
-          added++;
-        }
-        loadedPages = page;
-        lastPageFull = items.length === pageSize;
-        if (!lastPageFull) break;
-        if (!added) throw new Error("Notification history changed; retry");
-      }
-      if (!currentRequest()) return;
+      const window = await readNotificationWindow(requestedPagesRef.current, controller, currentRequest);
+      if (!window || !currentRequest()) return;
+      const { rows, loadedPages, lastPageFull } = window;
       requestedPagesRef.current = loadedPages;
       setHasMore(lastPageFull);
       setNotifications(
-        rows.map((item: Record<string, unknown>) => {
-          const sourceType = String(item.type ?? "SYSTEM");
-          return {
-            id: String(item.id ?? ""),
-            type:
-              item.type === "success" ||
-              item.type === "warning" ||
-              item.type === "trade"
-                ? item.type
-                : (EVENT_TONES[sourceType.toUpperCase()] ?? (categoryForType(sourceType) === "Trading" ? "trade" : "info")),
-            sourceType,
-            category: categoryForType(sourceType),
-            title: String(item.title ?? "Notification"),
-            message: String(item.body ?? ""),
-            ...(() => {
-              let metadata: unknown = item.metadata;
-              if (typeof metadata === "string") { try { metadata = JSON.parse(metadata); } catch { metadata = null; } }
-              const reference = metadata && typeof metadata === "object" ? metadata as Record<string, unknown> : {};
-              return typeof reference.activityReferenceId === "string" && /^[A-Za-z0-9._:-]{1,160}$/.test(reference.activityReferenceId)
-                && typeof reference.sourceRecordType === "string"
-                ? { activityReferenceId: reference.activityReferenceId, sourceRecordType: reference.sourceRecordType } : {};
-            })(),
-            createdAt: typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt))
-              ? item.createdAt : null,
-            read:
-              item.readAt != null || item.read === true || item.isRead === true,
-          };
-        }),
+        rows.map(notificationFromRow),
       );
     } catch (error) {
       if (!currentRequest()) return;
@@ -449,23 +475,13 @@ export function NotificationsPanel({
       };
       if (type !== "NOTIFICATION_SENT" && type !== "NOTIFICATION_READ") return;
       if (payload?.userId !== principalId) return;
-      if (typeof referenceId === "string" && referenceId) {
-        const key = JSON.stringify([type, referenceId]);
-        if (seenEvents.has(key)) return;
-        seenEvents.add(key);
-        if (seenEvents.size > 512) {
-          const oldest = seenEvents.values().next().value;
-          if (oldest !== undefined) seenEvents.delete(oldest);
-        }
-      }
+      if (!rememberNotificationEvent(seenEvents, type, referenceId)) return;
       if (type === "NOTIFICATION_SENT" &&
           /^(TRANSFER|DEPOSIT|WITHDRAWAL|CONVERSION|BINARY|SPOT|MARGIN|MINING|LOAN|LEDGER|ADMIN_BALANCE)/.test(String(payload?.type ?? ""))) {
         window.dispatchEvent(new Event("nexi:wallet-authority-changed"));
       }
-      if (type === "NOTIFICATION_SENT" || type === "NOTIFICATION_READ") {
-        void loadUnreadCount();
-        if (openRef.current) void loadNotifications();
-      }
+      void loadUnreadCount();
+      if (openRef.current) void loadNotifications();
     };
     socket.on("connect", handleConnect);
     socket.on("communications.event", handleEvent);

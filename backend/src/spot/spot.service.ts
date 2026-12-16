@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from '../prisma/sqlite-client';
 import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import { assertNonNegativeDecimal, assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
@@ -48,7 +48,7 @@ export class SpotService {
         (input.type === Gate2SpotOrderType.MARKET || sameOptionalDecimal(replay.price, input.price)) &&
         sameOptionalDecimal(replay.stopPrice, input.stopPrice);
       if (!sameTerms) {
-        throw new BadRequestException('Spot order idempotency key was reused with different parameters');
+        throw new ConflictException('Spot order idempotency key was reused with different parameters');
       }
       return replay;
     }
@@ -65,9 +65,7 @@ export class SpotService {
 
   async matchOrders(pairInput: string): Promise<void> {
     const pair = pairInput.trim().toUpperCase().replaceAll('/', '');
-    for (let attempt = 0; attempt < 128; attempt += 1) {
-      if (!await this.d1.matchSpotOrder({ pair })) break;
-    }
+    await this.matchAvailableOrders(pair);
     await this.broadcastOrderBook(pair);
   }
 
@@ -241,13 +239,7 @@ export class SpotService {
     const quote = await this.d1.getLiveMarketQuote(pair.id);
     if (!quote) throw new ServiceUnavailableException(`Live market quote unavailable for ${pair.symbol}`);
     if (input.type === Gate2SpotOrderType.MARKET) {
-      const protectionValue = await this.d1.getSystemConfigValue('gate2.spot.marketProtectionRate');
-      const protection = protectionValue === null ? new Prisma.Decimal('0.02') : assertNonNegativeDecimal(protectionValue);
-      if (protection.gte(1)) throw new BadRequestException('Market protection configuration is invalid');
-      const livePrice = new Prisma.Decimal(quote.price);
-      price = input.side === OrderSide.BUY
-        ? livePrice.mul(new Prisma.Decimal(1).add(protection))
-        : livePrice.mul(new Prisma.Decimal(1).sub(protection));
+      price = await this.protectedMarketPrice(input.side, quote.price);
     }
     const reserveAsset = input.side === OrderSide.BUY ? pair.quoteAsset : pair.baseAsset;
     const reserveNotional = input.side === OrderSide.BUY ? decimalProduct(amount, price!) : amount;
@@ -271,14 +263,37 @@ export class SpotService {
       idempotencyKey: input.idempotencyKey,
       correlationId: input.idempotencyKey,
     });
+    // Reservation has already committed. A later client-status exception
+    // must not be interpreted as a rejected economic intent.
+    try {
+      await this.matchAvailableOrders(pair.symbol);
+      const current = await this.d1.getSpotOrder(userId, String(order.id));
+      if (input.type === Gate2SpotOrderType.MARKET && current && ['OPEN', 'PARTIALLY_FILLED'].includes(String(current.status))) {
+        await this.d1.cancelSpotOrder(userId, String(order.id));
+      }
+      return (await this.d1.getSpotOrder(userId, String(order.id))) ?? order;
+    } catch (error) {
+      if (error instanceof HttpException && [400, 401, 403, 404, 422].includes(error.getStatus())) {
+        throw new ConflictException({ code: 'SPOT_ORDER_READBACK_REQUIRED', message: error.message });
+      }
+      throw error;
+    }
+  }
+
+  private async protectedMarketPrice(side: OrderSide, quotePrice: string): Promise<Prisma.Decimal> {
+    const protectionValue = await this.d1.getSystemConfigValue('gate2.spot.marketProtectionRate');
+    const protection = protectionValue === null ? new Prisma.Decimal('0.02') : assertNonNegativeDecimal(protectionValue);
+    if (protection.gte(1)) throw new BadRequestException('Market protection configuration is invalid');
+    const livePrice = new Prisma.Decimal(quotePrice);
+    return side === OrderSide.BUY
+      ? livePrice.mul(new Prisma.Decimal(1).add(protection))
+      : livePrice.mul(new Prisma.Decimal(1).sub(protection));
+  }
+
+  private async matchAvailableOrders(pair: string): Promise<void> {
     for (let attempt = 0; attempt < 128; attempt += 1) {
-      if (!await this.d1.matchSpotOrder({ pair: pair.symbol })) break;
+      if (!await this.d1.matchSpotOrder({ pair })) break;
     }
-    const current = await this.d1.getSpotOrder(userId, String(order.id));
-    if (input.type === Gate2SpotOrderType.MARKET && current && ['OPEN', 'PARTIALLY_FILLED'].includes(String(current.status))) {
-      await this.d1.cancelSpotOrder(userId, String(order.id));
-    }
-    return (await this.d1.getSpotOrder(userId, String(order.id))) ?? order;
   }
 
   private async broadcastOrderBook(pair: string): Promise<void> {

@@ -49,7 +49,9 @@ export class BiquoteMarketAdapter implements MarketProviderAdapter {
   private statusTimer?: NodeJS.Timeout;
   private reconnectTimer?: NodeJS.Timeout;
   private connection?: signalR.HubConnection;
-  private stopping = false;
+  private stopping = true;
+  private lifecycleGeneration = 0;
+  private pollingGeneration?: number;
 
   configure(symbols: readonly MarketProviderRuntimeSymbol[]): void {
     this.runtimeSymbols = [...symbols]
@@ -65,21 +67,29 @@ export class BiquoteMarketAdapter implements MarketProviderAdapter {
   }
 
   async start(onEvent: (event: MarketProviderEvent) => void): Promise<void> {
-    if (!this.isEnabled() || this.runtimeSymbols.length === 0) return;
+    if (!this.isEnabled() || this.runtimeSymbols.length === 0 || !this.stopping) return;
     this.stopping = false;
-    await this.poll(onEvent);
+    const generation = ++this.lifecycleGeneration;
+    await this.poll(onEvent, generation);
+    if (!this.isCurrentLifecycle(generation)) return;
     try {
-      await this.startSignalR(onEvent);
-      this.startStatusPolling(onEvent);
+      await this.startSignalR(onEvent, generation);
+      if (this.isCurrentLifecycle(generation)) this.startStatusPolling(onEvent, generation);
     } catch (error) {
+      if (!this.isCurrentLifecycle(generation)) return;
       this.logger.warn(`BiQuote SignalR unavailable; using bounded REST fallback: ${error instanceof Error ? error.message : 'unknown error'}`);
-      this.startFallbackPolling(onEvent);
-      this.scheduleSignalRRestart(onEvent);
+      this.startFallbackPolling(onEvent, generation);
+      this.scheduleSignalRRestart(onEvent, generation);
     }
+  }
+
+  private isCurrentLifecycle(generation: number): boolean {
+    return !this.stopping && generation === this.lifecycleGeneration;
   }
 
   async stop(): Promise<void> {
     this.stopping = true;
+    this.lifecycleGeneration += 1;
     if (this.fallbackTimer) clearInterval(this.fallbackTimer);
     if (this.statusTimer) clearInterval(this.statusTimer);
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
@@ -126,14 +136,18 @@ export class BiquoteMarketAdapter implements MarketProviderAdapter {
     });
   }
 
-  private async startSignalR(onEvent: (event: MarketProviderEvent) => void): Promise<void> {
+  private async startSignalR(onEvent: (event: MarketProviderEvent) => void, generation: number): Promise<void> {
+    if (!this.isCurrentLifecycle(generation) || this.connection) return;
     const byInstrument = new Map(this.runtimeSymbols.map((entry) => [entry.providerInstrument.toUpperCase(), entry]));
     const instruments = [...byInstrument.keys()];
     const connection = new signalR.HubConnectionBuilder()
       .withUrl(`${this.baseUrl().replace(/\/$/, '')}/hubs/tick`)
       .withAutomaticReconnect([0, 1_000, 5_000, 15_000, 30_000])
       .build();
+    this.connection = connection;
+    const ownsConnection = () => this.isCurrentLifecycle(generation) && this.connection === connection;
     connection.on('ReceiveTick', (tick: BiquoteTick) => {
+      if (!ownsConnection()) return;
       const instrument = String(tick.symbol ?? '').toUpperCase();
       const mapping = byInstrument.get(instrument);
       if (!mapping) return;
@@ -141,27 +155,42 @@ export class BiquoteMarketAdapter implements MarketProviderAdapter {
       if (event) onEvent(event);
     });
     connection.onreconnected(() => {
+      if (!ownsConnection()) return;
       void connection.invoke('Subscribe', instruments).catch((error) => this.logger.warn(`BiQuote resubscribe failed: ${String(error)}`));
     });
     connection.onclose((error) => {
-      if (this.connection === connection) this.connection = undefined;
-      if (this.stopping) return;
+      if (!ownsConnection()) return;
+      this.connection = undefined;
+      if (this.statusTimer) clearInterval(this.statusTimer);
+      this.statusTimer = undefined;
       this.logger.warn(`BiQuote SignalR closed; continuing with REST fallback: ${error instanceof Error ? error.message : 'connection closed'}`);
-      this.startFallbackPolling(onEvent);
-      this.scheduleSignalRRestart(onEvent);
+      this.startFallbackPolling(onEvent, generation);
+      this.scheduleSignalRRestart(onEvent, generation);
     });
-    await connection.start();
-    await connection.invoke('Subscribe', instruments);
-    this.connection = connection;
+    try {
+      await connection.start();
+      if (!ownsConnection()) return;
+      await connection.invoke('Subscribe', instruments);
+      if (!ownsConnection()) return;
+    } catch (error) {
+      if (this.connection === connection) {
+        this.connection = undefined;
+        await Promise.race([
+          connection.stop().catch(() => undefined),
+          new Promise<void>((resolve) => setTimeout(resolve, 2_000)),
+        ]);
+      }
+      throw error;
+    }
     this.stopFallbackPolling();
-    this.startStatusPolling(onEvent);
+    this.startStatusPolling(onEvent, generation);
     this.logger.log(`BiQuote SignalR subscribed to ${instruments.length} canonical symbol(s).`);
   }
 
-  private startFallbackPolling(onEvent: (event: MarketProviderEvent) => void): void {
-    if (this.fallbackTimer) return;
+  private startFallbackPolling(onEvent: (event: MarketProviderEvent) => void, generation: number): void {
+    if (!this.isCurrentLifecycle(generation) || this.fallbackTimer) return;
     const interval = this.pollIntervalMs();
-    this.fallbackTimer = setInterval(() => { void this.poll(onEvent); }, interval);
+    this.fallbackTimer = setInterval(() => { void this.poll(onEvent, generation); }, interval);
     this.fallbackTimer.unref?.();
   }
 
@@ -170,21 +199,22 @@ export class BiquoteMarketAdapter implements MarketProviderAdapter {
     this.fallbackTimer = undefined;
   }
 
-  private startStatusPolling(onEvent: (event: MarketProviderEvent) => void): void {
-    if (this.statusTimer) return;
+  private startStatusPolling(onEvent: (event: MarketProviderEvent) => void, generation: number): void {
+    if (!this.isCurrentLifecycle(generation) || this.statusTimer || !this.connection) return;
     const interval = this.pollIntervalMs();
-    this.statusTimer = setInterval(() => { void this.poll(onEvent); }, interval);
+    this.statusTimer = setInterval(() => { void this.poll(onEvent, generation); }, interval);
     this.statusTimer.unref?.();
   }
 
-  private scheduleSignalRRestart(onEvent: (event: MarketProviderEvent) => void): void {
-    if (this.stopping || this.reconnectTimer) return;
+  private scheduleSignalRRestart(onEvent: (event: MarketProviderEvent) => void, generation: number): void {
+    if (!this.isCurrentLifecycle(generation) || this.reconnectTimer) return;
     this.reconnectTimer = setTimeout(() => {
+      if (!this.isCurrentLifecycle(generation)) return;
       this.reconnectTimer = undefined;
-      void this.startSignalR(onEvent).catch((error) => {
-        if (this.stopping) return;
+      void this.startSignalR(onEvent, generation).catch((error) => {
+        if (!this.isCurrentLifecycle(generation)) return;
         this.logger.warn(`BiQuote SignalR restart failed; REST fallback remains active: ${error instanceof Error ? error.message : 'unknown error'}`);
-        this.scheduleSignalRRestart(onEvent);
+        this.scheduleSignalRRestart(onEvent, generation);
       });
     }, 30_000);
     this.reconnectTimer.unref?.();
@@ -199,35 +229,50 @@ export class BiquoteMarketAdapter implements MarketProviderAdapter {
     return process.env.BIQUOTE_API_BASE_URL?.trim() || 'https://biquote.io';
   }
 
-  private async poll(onEvent: (event: MarketProviderEvent) => void): Promise<void> {
-    const byInstrument = new Map(this.runtimeSymbols.map((entry) => [entry.providerInstrument.toUpperCase(), entry]));
-    const instruments = [...byInstrument.keys()];
-    for (let offset = 0; offset < instruments.length; offset += 100) {
-      const batch = instruments.slice(offset, offset + 100);
-      try {
-        const url = new URL('/api/latest', this.baseUrl());
-        for (const instrument of batch) url.searchParams.append('symbols', instrument);
-        url.searchParams.set('allowStale', 'true');
-        const ticks = await requestMarketProvider(url, {}, 10_000, async (response) => {
-          if (!response.ok) throw new Error(`BiQuote REST ${response.status}`);
-          return await response.json() as Record<string, BiquoteTick>;
-        });
-        for (const [instrument, tick] of Object.entries(ticks)) {
-          const mapping = byInstrument.get(instrument.toUpperCase());
-          if (!mapping) continue;
-          const state = tick.marketState?.trim().toLowerCase();
-          const source = state === 'closed'
-            ? 'biquote:rest:closed-market'
-            : state === 'open'
-              ? 'biquote:rest:open-market'
-              : 'biquote:rest:batch';
-          const event = this.toEvent(mapping, tick, source);
-          if (event) onEvent(event);
-        }
-      } catch (error) {
-        this.logger.warn(`BiQuote batch quote request failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+  private async poll(onEvent: (event: MarketProviderEvent) => void, generation: number): Promise<void> {
+    if (!this.isCurrentLifecycle(generation) || this.pollingGeneration === generation) return;
+    this.pollingGeneration = generation;
+    try {
+      const byInstrument = new Map(this.runtimeSymbols.map((entry) => [entry.providerInstrument.toUpperCase(), entry]));
+      const instruments = [...byInstrument.keys()];
+      for (let offset = 0; offset < instruments.length; offset += 100) {
+        if (!this.isCurrentLifecycle(generation)) return;
+        const batch = instruments.slice(offset, offset + 100);
+        await this.pollBatch(batch, byInstrument, onEvent, generation);
       }
+    } finally {
+      if (this.pollingGeneration === generation) this.pollingGeneration = undefined;
     }
+  }
+
+  private async pollBatch(batch: string[], byInstrument: Map<string, MarketProviderRuntimeSymbol>, onEvent: (event: MarketProviderEvent) => void, generation: number): Promise<void> {
+    try {
+      const url = new URL('/api/latest', this.baseUrl());
+      for (const instrument of batch) url.searchParams.append('symbols', instrument);
+      url.searchParams.set('allowStale', 'true');
+      const ticks = await requestMarketProvider(url, {}, 10_000, async (response) => {
+        if (!response.ok) throw new Error(`BiQuote REST ${response.status}`);
+        return await response.json() as Record<string, BiquoteTick>;
+      });
+      if (!this.isCurrentLifecycle(generation)) return;
+      for (const [instrument, tick] of Object.entries(ticks)) {
+        if (!this.isCurrentLifecycle(generation)) return;
+        const mapping = byInstrument.get(instrument.toUpperCase());
+        if (!mapping) continue;
+        const event = this.restQuoteEvent(mapping, tick);
+        if (event) onEvent(event);
+      }
+    } catch (error) {
+      if (!this.isCurrentLifecycle(generation)) return;
+      this.logger.warn(`BiQuote batch quote request failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
+  }
+
+  private restQuoteEvent(mapping: MarketProviderRuntimeSymbol, tick: BiquoteTick): ProviderQuoteEvent | null {
+    const state = tick.marketState?.trim().toLowerCase();
+    const source = state === 'closed' ? 'biquote:rest:closed-market'
+      : state === 'open' ? 'biquote:rest:open-market' : 'biquote:rest:batch';
+    return this.toEvent(mapping, tick, source);
   }
 
   private toEvent(mapping: MarketProviderRuntimeSymbol, tick: BiquoteTick, source: string): ProviderQuoteEvent | null {

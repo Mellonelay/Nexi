@@ -258,6 +258,30 @@ function conversionAmount(value: unknown): value is string {
   return typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value);
 }
 
+function readWithdrawalSettlement(item: Record<string, unknown>, details: Record<string, unknown>): WithdrawalSettlement | undefined {
+  if (item.type !== 'WITHDRAWAL' || item.referenceType !== 'GATE2_WITHDRAWAL_SETTLEMENT') return undefined;
+  const asOptionalString = (value: unknown) => typeof value === 'string' ? value : undefined;
+  const txHash = asOptionalString(details.txHash);
+  if (details.settlementProvenance === 'MANUAL_PAYMENT_VERIFIED' && txHash) {
+    return {
+      provenance: 'MANUAL_PAYMENT_VERIFIED', txHash,
+      paidAmount: asOptionalString(details.withdrawalAmount),
+      fee: asOptionalString(details.withdrawalFee),
+      reservedAmount: asOptionalString(details.reservedAmount),
+      network: asOptionalString(details.network),
+    };
+  }
+  if (details.settlementProvenance === 'DETERMINISTIC_TEST_NON_LIVE' ||
+    asOptionalString(details.providerReceipt)?.startsWith('deterministic:')) {
+    return { provenance: 'DETERMINISTIC_TEST_NON_LIVE' };
+  }
+  return { provenance: 'UNKNOWN' };
+}
+
+function readActivityPostings(item: Record<string, unknown>) {
+  return Array.isArray(item.relatedLedgerPostings) ? item.relatedLedgerPostings.flatMap((rawPosting) => { const posting = record(rawPosting); if (!isActivityIdentifier(posting.id)) return []; return [{ id: posting.id, asset: String(posting.asset ?? ''), kind: String(posting.kind ?? ''), amount: String(posting.amount ?? ''), availableDelta: String(posting.availableDelta ?? ''), lockedDelta: String(posting.lockedDelta ?? ''), scope: String(posting.scope ?? ''), referenceType: String(posting.referenceType ?? ''), referenceId: String(posting.referenceId ?? ''), idempotencyKey: String(posting.idempotencyKey ?? ''), correlationId: String(posting.correlationId ?? ''), createdAt: posting.createdAt }]; }) : [];
+}
+
 function readActivities(payload: unknown): Activity[] {
   const root = record(payload);
   const source = Array.isArray(payload) ? payload : root.activities;
@@ -278,25 +302,9 @@ function readActivities(payload: unknown): Activity[] {
     const conversion = readConversionActivity(item, details);
     const scopeValue = (value: unknown) => ['MAIN', 'SPOT', 'MARGIN', 'BINARY', 'FINANCE'].includes(String(value)) ? String(value) : undefined;
     const transferScopes: ActivityTransferScopes = { sourceScope: scopeValue(details.sourceScope), destinationScope: scopeValue(details.destinationScope), sourceAccountId: isActivityIdentifier(details.sourceAccountId) ? details.sourceAccountId : undefined, destinationAccountId: isActivityIdentifier(details.destinationAccountId) ? details.destinationAccountId : undefined };
-    const relatedLedgerPostings = Array.isArray(item.relatedLedgerPostings) ? item.relatedLedgerPostings.flatMap((rawPosting) => { const posting = record(rawPosting); if (!isActivityIdentifier(posting.id)) return []; return [{ id: posting.id, asset: String(posting.asset ?? ''), kind: String(posting.kind ?? ''), amount: String(posting.amount ?? ''), availableDelta: String(posting.availableDelta ?? ''), lockedDelta: String(posting.lockedDelta ?? ''), scope: String(posting.scope ?? ''), referenceType: String(posting.referenceType ?? ''), referenceId: String(posting.referenceId ?? ''), idempotencyKey: String(posting.idempotencyKey ?? ''), correlationId: String(posting.correlationId ?? ''), createdAt: posting.createdAt }]; }) : [];
-    let withdrawalSettlement: WithdrawalSettlement | undefined;
+    const relatedLedgerPostings = readActivityPostings(item);
     const withdrawalApproval = readWithdrawalApproval(item, details, relatedLedgerPostings);
-    if (item.type === 'WITHDRAWAL' && item.referenceType === 'GATE2_WITHDRAWAL_SETTLEMENT') {
-      if (details.settlementProvenance === 'MANUAL_PAYMENT_VERIFIED' && typeof details.txHash === 'string' && details.txHash) {
-        withdrawalSettlement = {
-          provenance: 'MANUAL_PAYMENT_VERIFIED', txHash: details.txHash,
-          paidAmount: typeof details.withdrawalAmount === 'string' ? details.withdrawalAmount : undefined,
-          fee: typeof details.withdrawalFee === 'string' ? details.withdrawalFee : undefined,
-          reservedAmount: typeof details.reservedAmount === 'string' ? details.reservedAmount : undefined,
-          network: typeof details.network === 'string' ? details.network : undefined,
-        };
-      } else if (details.settlementProvenance === 'DETERMINISTIC_TEST_NON_LIVE' ||
-        (typeof details.providerReceipt === 'string' && details.providerReceipt.startsWith('deterministic:'))) {
-        withdrawalSettlement = { provenance: 'DETERMINISTIC_TEST_NON_LIVE' };
-      } else {
-        withdrawalSettlement = { provenance: 'UNKNOWN' };
-      }
-    }
+    const withdrawalSettlement = readWithdrawalSettlement(item, details);
     const isBinarySettlement = item.type === 'BINARY_SETTLEMENT' || item.type === 'BINARY_PAYOUT';
     const simulatedOutcome = isBinarySettlement && details.simulatedOutcome === true;
     const simulationMode = simulatedOutcome && typeof details.simulationMode === 'string'
@@ -486,7 +494,22 @@ function WithdrawalApprovalReceipt({ item, concealed }: { item: Activity; concea
       ))}
     </>
   );
-}function WalletActivityReceipt({ item, concealed }: { item: Activity; concealed: boolean }) {
+}
+
+function WalletLegacySettlementReceipt({ item, concealed }: { item: Activity; concealed: boolean }) {
+  return (
+    <>
+        {item.withdrawalSettlement && <div><dt className="inline font-semibold">Legacy payment record: </dt><dd className="inline">{withdrawalSettlementLabel(item.withdrawalSettlement)}</dd></div>}
+        {item.withdrawalSettlement?.txHash && <div><dt className="inline font-semibold">Legacy transaction reference: </dt><dd className="inline break-all font-mono">{item.withdrawalSettlement.txHash}</dd></div>}
+        {item.withdrawalSettlement?.network && <div><dt className="inline font-semibold">Network: </dt><dd className="inline">{item.withdrawalSettlement.network}</dd></div>}
+        {item.withdrawalSettlement?.paidAmount !== undefined && <div><dt className="inline font-semibold">Recipient amount: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.paidAmount} {text(item.asset)}</dd></div>}
+        {item.withdrawalSettlement?.fee !== undefined && <div><dt className="inline font-semibold">Fee: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.fee} {text(item.asset)}</dd></div>}
+        {item.withdrawalSettlement?.reservedAmount !== undefined && <div><dt className="inline font-semibold">Total debited: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.reservedAmount} {text(item.asset)}</dd></div>}
+    </>
+  );
+}
+
+function WalletActivityReceipt({ item, concealed }: { item: Activity; concealed: boolean }) {
   const timestamp = activityTimestamp(item.createdAt);
   return (
     <details className="mt-1 text-xs text-[#B9A6FF]">
@@ -496,12 +519,7 @@ function WithdrawalApprovalReceipt({ item, concealed }: { item: Activity; concea
         {item.referenceId && <div><dt className="inline font-semibold">Record: </dt><dd className="inline break-all">{item.referenceType ?? 'Activity'} · {item.referenceId}</dd></div>}
         <div><dt className="inline font-semibold">Status: </dt><dd className="inline">{text(item.status)}</dd></div>
         <WithdrawalApprovalReceipt item={item} concealed={concealed} />
-        {item.withdrawalSettlement && <div><dt className="inline font-semibold">Legacy payment record: </dt><dd className="inline">{withdrawalSettlementLabel(item.withdrawalSettlement)}</dd></div>}
-        {item.withdrawalSettlement?.txHash && <div><dt className="inline font-semibold">Legacy transaction reference: </dt><dd className="inline break-all font-mono">{item.withdrawalSettlement.txHash}</dd></div>}
-        {item.withdrawalSettlement?.network && <div><dt className="inline font-semibold">Network: </dt><dd className="inline">{item.withdrawalSettlement.network}</dd></div>}
-        {item.withdrawalSettlement?.paidAmount !== undefined && <div><dt className="inline font-semibold">Recipient amount: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.paidAmount} {text(item.asset)}</dd></div>}
-        {item.withdrawalSettlement?.fee !== undefined && <div><dt className="inline font-semibold">Fee: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.fee} {text(item.asset)}</dd></div>}
-        {item.withdrawalSettlement?.reservedAmount !== undefined && <div><dt className="inline font-semibold">Total debited: </dt><dd className="inline font-mono tabular-nums">{concealed ? '••••••' : item.withdrawalSettlement.reservedAmount} {text(item.asset)}</dd></div>}
+        <WalletLegacySettlementReceipt item={item} concealed={concealed} />
         {timestamp && <div><dt className="inline font-semibold">Recorded: </dt><dd className="inline"><time dateTime={timestamp}><LocalDateTime value={timestamp} format="activity" /></time></dd></div>}
         {item.transferScopes?.sourceScope && item.transferScopes.destinationScope && <div><dt className="inline font-semibold">Account scopes: </dt><dd className="inline">{walletScopeName(item.transferScopes.sourceScope)} → {walletScopeName(item.transferScopes.destinationScope)}</dd></div>}
         {item.relatedLedgerPostings?.map((posting) => <div key={posting.id} className="break-words"><dt className="inline font-semibold">{posting.kind} · {walletScopeName(posting.scope)}: </dt><dd className="inline font-mono tabular-nums"><bdi>{concealed ? '••••••' : posting.amount}</bdi> {posting.asset}</dd></div>)}
@@ -932,6 +950,26 @@ function WalletAccountPanel({ tab }: { tab: Tab }) {
   return <Panel className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4"><div><p className="text-sm font-semibold">Finance commitments and loans</p><p className="mt-1 text-xs text-[#8C8299]">Committed or locked funds are not available to transfer. Loan balances and repayment terms remain tied to loan records.</p></div><Link href="/dashboard/loans" className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF] hover:bg-[#2A1742]">Review loan obligations</Link></Panel>;
 }
 
+const holdingsReadCopy = {
+  LOADING: { title: 'Loading wallet holdings', message: undefined },
+  STALE: { title: 'Refreshing wallet holdings', message: 'Balances are withheld until refreshed.' },
+  UNAVAILABLE: { title: 'Wallet holdings unavailable', message: 'Verify your wallet to load account balances.' },
+  ERROR: { title: 'Wallet holdings unavailable', message: 'The latest balances could not be loaded.' },
+} satisfies Record<Exclude<ReadState, 'LIVE'>, { title: string; message: string | undefined }>;
+
+function WalletHoldingsReadState({ state, denied, onRetry }: { state: Exclude<ReadState, 'LIVE'>; denied: boolean; onRetry: () => void }) {
+  const copy = denied
+    ? { title: 'Wallet holdings access unavailable', message: 'Verify your wallet session or access permission.' }
+    : holdingsReadCopy[state];
+  const canRetry = state === 'STALE' || (state === 'ERROR' && !denied);
+  return (
+    <div className="mt-3">
+      <DataStatePanel state={state} title={copy.title} message={copy.message} />
+      {canRetry && <button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Retry holdings</button>}
+    </div>
+  );
+}
+
 function WalletAssets({ tab, category, onCategoryChange, state, denied, onRetry, visibleAssets, search, onSearchChange, hideZero, onHideZeroChange, concealed }: { denied: boolean; onRetry: () => void; tab: Tab; category: Category; onCategoryChange: (category: Category) => void; state: ReadState; visibleAssets: WalletAsset[]; search: string; onSearchChange: (value: string) => void; hideZero: boolean; onHideZeroChange: (value: boolean) => void; concealed: boolean }) {
   const includesMarketOnly = tab === 'Overview' && visibleAssets.some((asset) => !asset.accountExists);
   return (
@@ -955,7 +993,7 @@ function WalletAssets({ tab, category, onCategoryChange, state, denied, onRetry,
       </div>
       {includesMarketOnly && <p className="mt-2 text-xs leading-5 text-[#8C8299]">A dash means no balance is available.</p>}
       {state !== 'LIVE' ? (
-        <div className="mt-3"><DataStatePanel state={state} title={denied ? 'Wallet holdings access unavailable' : state === 'LOADING' ? 'Loading wallet holdings' : state === 'STALE' ? 'Refreshing wallet holdings' : 'Wallet holdings unavailable'} message={denied ? 'Verify your wallet session or access permission.' : state === 'UNAVAILABLE' ? 'Verify your wallet to load account balances.' : state === 'STALE' ? 'Balances are withheld until refreshed.' : state === 'ERROR' ? 'The latest balances could not be loaded.' : undefined} />{(state === 'ERROR' && !denied || state === 'STALE') && <button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Retry holdings</button>}</div>
+        <WalletHoldingsReadState state={state} denied={denied} onRetry={onRetry} />
       ) : visibleAssets.length === 0 ? (
         <DataStatePanel state="EMPTY" title="No matching wallet assets" message="Change the search or category, or show zero balances." />
       ) : (

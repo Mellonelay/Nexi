@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from "../../../backend/src/prisma/sqlite-client";
 import { SqliteFinancialCommandGateway } from "../../../backend/src/sqlite/sqlite-financial-command.gateway";
 import { SpotService } from "../../../backend/src/spot/spot.service";
@@ -33,6 +34,16 @@ describe('Gate 2 Spot authority', () => {
       pair: 'BTC/USDT', side: OrderSide.BUY, type: Gate2SpotOrderType.LIMIT,
       amount: '2', price: '100', idempotencyKey: 'order-notify-read-failure',
     })).resolves.toBe(order);
+    expect(d1.reserveSpotOrder).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a post-reservation client exception as unresolved, not rejected', async () => {
+    const { service, d1 } = createService();
+    d1.matchSpotOrder.mockRejectedValueOnce(new BadRequestException('matching readback failed'));
+    await expect(service.placeOrder('user-1', {
+      pair: 'BTC/USDT', side: OrderSide.BUY, type: Gate2SpotOrderType.LIMIT,
+      amount: '2', price: '100', idempotencyKey: 'order-reserved-recovery',
+    })).rejects.toMatchObject({ status: 409, response: { code: 'SPOT_ORDER_READBACK_REQUIRED' } });
     expect(d1.reserveSpotOrder).toHaveBeenCalledTimes(1);
   });
 

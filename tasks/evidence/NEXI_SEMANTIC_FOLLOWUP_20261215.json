@@ -1,0 +1,94 @@
+{
+  "head": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "scope": "qualified static contract and document delta, not application or release completion",
+  "graph": {
+    "base_sha256": "5ac85b36d2a2d0730ac43e2d30e2fd56ed9c3bf85c7c9fa4a3cf1b4de54ffdb6",
+    "candidate_sha256": "6e51d388cbe933f1ef01ba137b1e5ac899a8cbac3ddc36e5897f7c054083d8dc",
+    "nodes": 10816,
+    "edges": 28819,
+    "communities": 647,
+    "hyperedges": 123,
+    "added_nodes": 30,
+    "added_edges": 305,
+    "preserved_links": 28514,
+    "prior_264_preserved": true,
+    "documents": [
+      {
+        "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+        "sha256": "6dd93353f479e46b18b1cf17f538382edee026d6d73e73797f61b9dfd8695306",
+        "operation_rows": 275,
+        "qualification": "source-reviewed exact operation crosswalk; prior model semantics retained, not globally requalified"
+      }
+    ],
+    "reanchors": [],
+    "provider_complete": false,
+    "needs_update_retained": true,
+    "status": "published_local_document_delta",
+    "wiki_files": 658,
+    "published_artifacts": {
+      "graph.json": "6e51d388cbe933f1ef01ba137b1e5ac899a8cbac3ddc36e5897f7c054083d8dc",
+      "GRAPH_REPORT.md": "912a49259680c88a1ffb133fe04556bb33f255988d27c7d19e4f90cb12e44451",
+      "graph.html": "47e914549d3e454d44b85d7c9407fd7cec108deafef954d85cae5cdf0a2dd37c",
+      "GRAPH_TREE.html": "9ff6847124367cb6355c789fdfbcabd91befe255365a402af71c202ac607c616",
+      "GRAPH_CALLFLOW.html": "0ce6ba508b6598080bce719560084e9d69aa82041039f2b26651e156ba229f1a"
+    }
+  },
+  "contract": {
+    "operation_rows": 275,
+    "exact_openapi_join": 275,
+    "source_qualified_operations": 207,
+    "source_qualified_references": 226,
+    "guard_rows_corrected": 7,
+    "controller_handler_anchors_refreshed": 33,
+    "unknown": 14,
+    "operational": 2,
+    "other_dispositions": 39,
+    "test_receipt": {
+      "suites": 3,
+      "passed": 37,
+      "sha256": "249ce5b12f5db1ea0215a20bdf91d36e233c0eb453ca471dc2a9817fff59fc31"
+    },
+    "files": {
+      "docs/contracts/NEXI_API_OPERATION_MAP.md": "6dd93353f479e46b18b1cf17f538382edee026d6d73e73797f61b9dfd8695306",
+      "tests/inventory.json": "e5fe3a351cf58795515a2866435954cdb6df6491e368a80b329b5cebdebb1b3a"
+    }
+  },
+  "native_receipts": {
+    "approval-chain.receipt.json": "5c41e48801ed3e6f0e49ef6375d5cd50d15044c40b39fc3afee53656c178aaa3",
+    "codescene-guard-review.receipt.json": "d644992de2e77d0a0c7009747e01558c5edb73ce5beeb7a4cdfd9314a93c7a6d",
+    "explain.receipt.json": "a921372727e58e0255d3b060bb6fb0790cccf166f654f3414b1480e7a6f16bb6",
+    "fallow-guard-trace.receipt.json": "dbe2a2dc692f3fd753e9ff2e84791c877d70d9a5bdde4b6ad4164677a2ae2016",
+    "god.receipt.json": "82744d7eba5b2ab5a072c9ab679c8afb6cd368ff7ef26468b1fa80bd7ba3556e",
+    "guard-callers.receipt.json": "c242d511633edefe8fcb739b42c177ee357645d82707c61026d747daba8faaa3",
+    "guard-importers.receipt.json": "a810bdf3340d89816cd4ea8b9bb984ed10e936b53fe033942b009df49e2afcec",
+    "guard-tests.receipt.json": "12c3e2e5c7fc7c36e21afee214c25b80b77f16311a3ac0ef32374cee57113dd2",
+    "mcp-community.receipt.json": "d184ac13b8763f02e2ff983d1dc6fa85f8bc80eb6435638e9491bd0ff26c6748",
+    "mcp-impact.receipt.json": "858990557cc1e55a56ed10af9b671527e5c2ee451f7e5affe23d4b195ee76176",
+    "mcp-neighbors.receipt.json": "cdbbfa448541939f95ee6adeff76362303a59c97d4f6afacdf34541165f0db23",
+    "mcp-section.receipt.json": "4059c2fdbc96ce7f52b9bd8a02fe92db060e67386e4934883d27b78680469dd6",
+    "mcp-stats.receipt.json": "9cb0782b959ad8f48435efc2f133d852b457c00db9dc170f77ebe955aac313da",
+    "path.receipt.json": "9bfd933a6adf7eef3c3fa6a731f80b89c96265894a6d9a7492702adc944b72d5",
+    "query.receipt.json": "e89a04177c027fa6df9ddf6d167b2f91a37c6fcdf656d67b2d6f5f0b4e9f47bc",
+    "section.receipt.json": "ec89e9e150241ca71c6051e5eb1006b5ed4fbb6d2af62768c158257e20831eb0"
+  },
+  "mcp_inner_verified": [
+    "mcp-community.receipt.json",
+    "mcp-impact.receipt.json",
+    "mcp-neighbors.receipt.json",
+    "mcp-section.receipt.json",
+    "mcp-stats.receipt.json"
+  ],
+  "findings": [
+    "Graphify guard test lookup misses actual Jest evidence",
+    "Broad query output budget truncation; focused traces retained",
+    "CodeScene four scoped files 10.0; Fallow guard trace 15 references"
+  ],
+  "prior_quality_gate": "Fallow broad audit failed; 18 introduced complexity errors; no broad pass claimed",
+  "remaining": [
+    "Full model-based semantic coverage incomplete; needs_update retained",
+    "14 API callers unestablished, not proven defects",
+    "Comprehensive source requirement and quality gate closure outstanding",
+    "Formal engineering MCP gate unconfirmed"
+  ],
+  "live_sha256": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb"
+}

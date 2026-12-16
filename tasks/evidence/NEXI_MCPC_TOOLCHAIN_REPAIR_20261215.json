@@ -1,0 +1,305 @@
+{
+  "date": "2026-12-15T14:08:47.800065+00:00",
+  "scope": "engineering toolchain settings and actual named-session proof; not application source closure or release",
+  "git_head": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "final_configuration": {
+    "bridges": {
+      "@nexi-codescene": {
+        "status": "live",
+        "pid": 2149867,
+        "exe": "/opt/nexi/runtime/node-v24.22.0/bin/node",
+        "protocol": "2025-11-25",
+        "server_info": {
+          "name": "codehealth-mcp-server",
+          "version": "MCP-1.5.24"
+        }
+      },
+      "@nexi-fallow": {
+        "status": "live",
+        "pid": 2151387,
+        "exe": "/opt/nexi/runtime/node-v24.22.0/bin/node",
+        "protocol": "2026-07-28",
+        "server_info": {
+          "name": "fallow-mcp",
+          "version": "3.53.0",
+          "description": "Codebase analysis for TypeScript/JavaScript projects"
+        },
+        "env": {
+          "FALLOW_TIMEOUT_SECS": "1800",
+          "FALLOW_TYPE_AWARE_TIMEOUT_SECS": "300",
+          "FALLOW_MCP_MAX_OUTPUT_BYTES": "8388608"
+        }
+      },
+      "@nexi-knowledge": {
+        "status": "live",
+        "pid": 2149913,
+        "exe": "/opt/nexi/runtime/node-v24.22.0/bin/node",
+        "protocol": "2025-11-25",
+        "server_info": {
+          "name": "nexi-knowledge",
+          "title": "NEXI Engineering Knowledge",
+          "version": "0.9.130",
+          "description": "Discover canonical engineering references across general engineering, MCP, framework docs, Graphify, exchange trading, financial ledger, Web3 wallet, mobile UI, security, API, settlement and operations. Hybrid passage search, source evidence, semantic concept relationships, 113 acceptance criteria, and all legacy Graphify tools."
+        }
+      },
+      "@nexi-graphify-live": {
+        "status": "live",
+        "pid": 2150030,
+        "exe": "/opt/nexi/runtime/node-v24.22.0/bin/node",
+        "protocol": "2025-11-25",
+        "server_info": {
+          "name": "graphify",
+          "version": "0.9.130"
+        }
+      },
+      "@nexi-graphify-dev": {
+        "status": "live",
+        "pid": 2149980,
+        "exe": "/opt/nexi/runtime/node-v24.22.0/bin/node",
+        "protocol": "2026-07-28",
+        "server_info": {
+          "name": "graphify",
+          "version": "0.9.130"
+        }
+      }
+    },
+    "wrapper_sha256": "9a5e3a4492c656aae28405dd8a16feadeffb818934f8784e660b4ee823115c3c",
+    "fallow_wrapper_sha256": "a5afba19960df6c228620c4239c86ee31ee25a5c343494d191ecc7d9a354e8c6",
+    "client_defaults": {
+      "fallow": 420,
+      "knowledge": 240,
+      "codescene": 240
+    },
+    "schema": "strict default for Fallow only when --schema specified; explicit caller override preserved",
+    "graph_hashes": {
+      "/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json": "f0b80536b2260826e400fef9b0da717ca34da361ecb86256c03efc6166784853",
+      "/srv/nexi/graph-enrichment/graphify-out/graph.json": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb"
+    }
+  },
+  "workspace_dependency_checks": {
+    "frontend": {
+      "declared": 33,
+      "resolved": 28,
+      "manifest_present": 5,
+      "missing": 0,
+      "doctor": "pass"
+    },
+    "Admin": {
+      "declared": 76,
+      "resolved": 70,
+      "manifest_present": 6,
+      "missing": 0,
+      "doctor": "pass"
+    },
+    "backend": {
+      "declared": 55,
+      "resolved": 46,
+      "manifest_present": 9,
+      "missing": 0,
+      "doctor": "pass"
+    }
+  },
+  "root_doctor": "warn: no root node_modules by intentional separated-store topology; no root install or suppression",
+  "fallow": {
+    "standalone_trace": "pass",
+    "final_code_mode_calls": [
+      {
+        "tool": "trace_file",
+        "duration_ms": 482,
+        "output_bytes": 792,
+        "ok": true
+      },
+      {
+        "tool": "trace_file",
+        "duration_ms": 334,
+        "output_bytes": 5067,
+        "ok": true
+      },
+      {
+        "tool": "trace_file",
+        "duration_ms": 339,
+        "output_bytes": 2033,
+        "ok": true
+      },
+      {
+        "tool": "trace_file",
+        "duration_ms": 375,
+        "output_bytes": 8273,
+        "ok": true
+      }
+    ],
+    "type_aware_symbol": {
+      "mode": "type-aware",
+      "semantic_schema_version": 3,
+      "capabilities": [
+        "symbol-impact"
+      ],
+      "project_config_hash": "sha256:1895b0b71f7993c48e2c07453cfd1b933ba31e12cdbb4bd47f200ce9e40cb0f7",
+      "backend_family": "typescript-go",
+      "completeness": "complete"
+    },
+    "native_task": "completed; final isError false; semantic analysis may defer when no candidates; exact symbol impact separately executed",
+    "compatible_schema_comparator_defect": "strict workaround verified"
+  },
+  "knowledge": {
+    "original_query_hits": 6,
+    "domain_query_hits": 3,
+    "generation": "20261129-intelligence-v3"
+  },
+  "codescene": {
+    "local_review": "pass",
+    "configured_project": 84341,
+    "returned_job": 8212987,
+    "hotspots": 3,
+    "goals": 0,
+    "ownership": "returned",
+    "historical_snapshot": "retired D1 path; no claim current worktree/project entitlement beyond qualified calls"
+  },
+  "limits": [
+    "Broad Fallow quality gate remains open; no application tests, builds, deploys, source repairs or data writes.",
+    "DEV Watch freshness remains open; current graph hash preserved.",
+    "No new CodeScene project or remote analysis, no packages upgraded, no account switch.",
+    "No browser MCP session changes."
+  ],
+  "raw_evidence_root": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-mcpc-toolchain-repair-20261215",
+  "raw_evidence_sha256": {
+    "analyze-schema.receipt.json": "31dfe66d59e5e9e3601418946c63f01bfb243a80c7d5b7b6ac21fc9789a0d44f",
+    "analyze-schema.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "analyze-schema.stdout": "c5edfe175c925be25ee77f106033a44d4fdf8c32b5469420c0c533e29b4c0ec4",
+    "code-mode-four-traces.receipt.json": "4292f316123cdd0cad3bb9936c95598dfa223045232ddce96699f4e97fcdc9d7",
+    "code-mode-four-traces.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code-mode-four-traces.stdout": "f54293ff8ddf5d995b2c2e0f9c5b85f729de9539a89981622977ef6c8b75be36",
+    "code-mode-light.receipt.json": "e856b925d518b5144c9fe13ec35ef84ab7b66c1b67b7021422e3478aa02ed7cc",
+    "code-mode-light.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code-mode-light.stdout": "c3311b86b287304b32573389d9a906a857dcd4a6c12e6280107abef5326a18a8",
+    "code-mode-trace.receipt.json": "0cd0c2dfbcb522869fd8adcf2cc449f7e0a0e02594c0e231300e82dc28e410d2",
+    "code-mode-trace.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "code-mode-trace.stdout": "1e2997e2e436b3365ae9be5ce22dc54217b61f3215acec77d4f152b5e93bcbd6",
+    "cs-config.receipt.json": "4d358655553afce529d36cec10fe27b73e55ed87e81fa7a99bf8aedb98da7114",
+    "cs-config.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cs-config.stdout": "02d6b8c086a2dbb9950609e22d2150a0d795ccd1a688c6908911ac33087e025a",
+    "cs-goals.receipt.json": "91d853297f0540b4542efdaf939410049b413cd867b7dd3f54393b51d1b4e869",
+    "cs-goals.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cs-goals.stdout": "467e69d28f7ce355999a905d52486d7548dce63f0ae04e3c546497eb2f5361fc",
+    "cs-hotspots.receipt.json": "90927be24202b5ff52cc0b9f71f27180e289d645df0c84f282ff96b097fa07fe",
+    "cs-hotspots.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cs-hotspots.stdout": "e55baf92c27f246f0e76c7327b6989da34b93e8c8a80e29af0c460ca66ddcbb6",
+    "cs-ownership.receipt.json": "2211c1f96cdc009374eff42634f64e56dd476cc4342f691efad16458f2634a0f",
+    "cs-ownership.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cs-ownership.stdout": "5b5528ff48aa465369d36dc61047267cf322a45d4f3abf2503e47ac9b07fe09e",
+    "cs-review.receipt.json": "21fcca99a5b6594e0f00eea547e3fea3175bd00851eda6e0c3fd9a8a98ada6af",
+    "cs-review.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cs-review.stdout": "a8f1e498acea9c32b2c3bed8257e0a98b247320e05996734b697c6902649babe",
+    "cs-rule.receipt.json": "187e53655e99b5b19e6d3c1322dac090978d9159011692343810a437accb009d",
+    "cs-rule.stderr": "51170db42ad6b2ac90570ea8c780c91eaf4008d7a05d8bcff18301965e42bf25",
+    "cs-rule.stdout": "741d6ee161c727dd5a6a002c29204960db68e1649ddd2e747803b38504672ddf",
+    "deps-Admin.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "deps-Admin.stdout": "6e27033d3bf0586611e45c25e7f25799c047261f96e82452ce84090a2f9ef15f",
+    "deps-backend.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "deps-backend.stdout": "24ff444077a46d5073602f1b09ff4b6e0113d2416968d29763abcdf9b6ed6f12",
+    "deps-frontend.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "deps-frontend.stdout": "78273c1183998d500abee1d5138e2201e681c68f615e518ca05faefbfaf06899",
+    "doctor-Admin.receipt.json": "35d89409359f2c8ae17af4d1f9189af7ed70d759551b542d3a652875b3972d56",
+    "doctor-Admin.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "doctor-Admin.stdout": "fae5c0b2a1e8307fe3df1fbdcf63497dd662032f7b51c8e80426e5b9255507ab",
+    "doctor-backend.receipt.json": "1b36d618de0c7b7e7f47ab50c6f5abe355c05ea7e0f5b86a3470f8398e2616f7",
+    "doctor-backend.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "doctor-backend.stdout": "45cb960ad48bf027c50e233f51ec76e5881f7f989fc0ef88acbe365efcfb6a1a",
+    "doctor-frontend.receipt.json": "d57b3c952687094f189d922982e695e85c1ffc67b455b8a52d358ac8bee25195",
+    "doctor-frontend.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "doctor-frontend.stdout": "9837c280fb707287964d4229dee6e9d183fa62711c9cf209b345877232b5bed3",
+    "doctor.receipt.json": "9f7cc0b206882ce23fac542ab7137bcb7d2c4eb911d7bf6f0b3699924b17707e",
+    "doctor.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "doctor.stdout": "233ac60aa786f35f04fbc83ddbd13e75ba38afea6af5803107e048100e4dec42",
+    "fallow-trace.receipt.json": "195788edf589da05453438da7d783082661705535a8f370b84717dfa8477dd2b",
+    "fallow-trace.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "fallow-trace.stdout": "30ff726f24a55d079955da45f85e569e948f65502c3a422403628caaf0d1c4ba",
+    "final-code-mode.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-code-mode.stdout": "0e389e5069f33a313008f7ac18bb484c89a07ec6366ceeae826524a760c4906b",
+    "final-config.json": "73de733dbe71b55591f211a6e3c777708bd5f66e72e2150a2469e05f522bf6e9",
+    "final-knowledge-evidence.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-knowledge-evidence.stdout": "4c4f14244a4542bf9ce324ec705c8ea9381640a940550bed2787898fabcd5702",
+    "final-task-result.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-task-result.stdout": "430712967cc147e95a7a3dbefd5b25408a8bf699750500300a6d98554b910a5f",
+    "final-task-start.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-task-start.stdout": "787da3bfc4c54eb38b32026aafecaf8727cea3ca5aee7536c2958000cb5cd3be",
+    "final-task-status-0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-task-status-0.stdout": "787da3bfc4c54eb38b32026aafecaf8727cea3ca5aee7536c2958000cb5cd3be",
+    "final-task-status-1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-task-status-1.stdout": "a2e8dd8a7d4ea163c22a0cb9ab858e46a94aa97730c6983e3591147e07c12297",
+    "final-trace.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-trace.stdout": "30ff726f24a55d079955da45f85e569e948f65502c3a422403628caaf0d1c4ba",
+    "knowledge-session.receipt.json": "6c4b40560ba9b859d0dc33ae1bbf18d44f8113cbf87646dbb3915317c2dacf0e",
+    "knowledge-session.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "knowledge-session.stdout": "b2b5486a2ac3a21d8325a7f9a7b612bc184620143cc3a2402e0aa9900782cbe7",
+    "knowledge.receipt.json": "86e51e4a21ff682727c7ddce9e6b9641df57feed2f96aa3127c7173fccdeff5e",
+    "knowledge.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "knowledge.stdout": "7b2c6ae357c42b535fe8a5260e7117998ac6fa1042cc7496b2f6bff6f0e6a45f",
+    "nexi-graphify-dev-stats.json": "5e11e5a870a3fc375c1cf9fe3548f7529719f4287e75465ffff4ba6aff79bbd6",
+    "nexi-graphify-live-stats.json": "c9bb9f22b6f4163b8e258edc6365392232cf8e63a83afd955fdc91cef9591433",
+    "schema-strict.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema-strict.stdout": "c5edfe175c925be25ee77f106033a44d4fdf8c32b5469420c0c533e29b4c0ec4",
+    "schema-wrapper-default.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "schema-wrapper-default.stdout": "c5edfe175c925be25ee77f106033a44d4fdf8c32b5469420c0c533e29b4c0ec4",
+    "task-result-qualified.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task-result-qualified.stdout": "f83361a55042d7909b5c761cd29494f34d7a956829aec534c55658aa36e45e73",
+    "task-start-qualified.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task-start-qualified.stdout": "97176623184425a5358af387d77a9fd2a547e80f87613b19cfc4d24110aace5b",
+    "task-start.receipt.json": "a5003c78c9f7bb0014eef6362d9838d43178b1c900ba369428d10d33752f1d5b",
+    "task-start.stderr": "78d4228a22a692a8cc083f7d036edac7378fa3d0c2289871dd0477dd336c5c10",
+    "task-start.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task-status-qualified-0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task-status-qualified-0.stdout": "97176623184425a5358af387d77a9fd2a547e80f87613b19cfc4d24110aace5b",
+    "task-status-qualified-1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task-status-qualified-1.stdout": "91b067fbc55d307be4d5cb88535cd67f65cb2abe350f60a982913a21e2c0b745",
+    "type-aware-symbol.receipt.json": "47e6e78c0926aaa01d9d4a5044a68da527f9842e6c5f9ee0dad1b6133c49b95b",
+    "type-aware-symbol.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "type-aware-symbol.stdout": "46330beaa5a0e902d39019d65925306a38684546ef75c3763ebf31eb4028b31c"
+  },
+  "documents": {
+    "/home/mellonelay1999/workspaces/Nexi/docs/operations/NEXI_FALLOW_COMPLETE_CLI_ANALYSIS_MCP_RUNBOOK_20261119.md": {
+      "before": "dede650f06eab9dc6ec62d58bb3db8e6495400ac1f64534d60229503edd75b3b",
+      "after": "b91cb64f748d3215e98ff1633d9d1f44b9b695efc6b14c5813ba0dffdebf3515"
+    },
+    "/home/mellonelay1999/workspaces/Nexi/docs/operations/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119.md": {
+      "before": "1e396d16ff7e755d056254649bac0593c33344832575a0183c57083994f85904",
+      "after": "4c397ead1650b03a17f17b845126431d4a5f7e3094628ef5d0c92183101f8991"
+    },
+    "/home/mellonelay1999/workspaces/Nexi/docs/operations/NEXI_GRAPHIFY_CLOUD_CLI_MCPC_RUNBOOK_20261116.md": {
+      "before": "bbe595cc39d9feba49ce49b9e6d282ba7ca9fa4a4bcfc8a7083c710192f32b99",
+      "after": "45d977ed79c573df12fada40044699840dfc135bc598c2ba29f35d0736c1e667"
+    },
+    "/home/mellonelay1999/workspaces/Nexi/docs/operations/NEXI_PYTHON_ENGINEERING_REFERENCE.md": {
+      "before": "d039a950318097e13cbbedde0ee33e72954b9af9099b79add323b6338cb9cf7a",
+      "after": "606f139529a913546b66fba64606752e8b458f05c315ae0d1fda0b3b61442ee8"
+    },
+    "/home/mellonelay1999/workspaces/Nexi/docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md": {
+      "before": "0a7fbed6a2af55dba286dd15d1645dab4d428d6c9ef95d94bb4cab9cc772c221",
+      "after": "d1416c446c92ef523f4f2a3da01ed1bafe916a34ad3e69eef2ed94b116dc6b25"
+    },
+    "/home/mellonelay1999/workspaces/Nexi/docs/operations/NEXI_CAPABILITY_ROUTING.md": {
+      "before": "51333d8657fe3dc0a3a53946f1b3dad4b70aaf7bb4ba28bd69cb9c4c5b5db8c7",
+      "after": "c62a4ecf9f7e9f9cffa0ff2b17b9dc5a1b3f814754482d00226f6afde24e7919"
+    },
+    "/home/mellonelay1999/workspaces/Nexi/AGENTS.md": {
+      "before": "f26f4082475d51a883dcb0d883d834f06f6e6b411dc98d56b4e8c1079e0d4f30",
+      "after": "0eb25ced38e8ce8d4fb354392e71243bfd4d1c9615918c31e45095a151a2a71d"
+    },
+    "/home/mellonelay1999/workspaces/Nexi/NEXI_CURRENT_STATE.md": {
+      "before": "8133380a878490c9d97b05fe1986c922f8dfe3a6ce440ed95d39f81deb50abaa",
+      "after": "7d3e9d01f272f32d590652cc028e786a36a48dad51426141a8b203e9516e26db"
+    },
+    "/home/mellonelay1999/workspaces/Nexi/tasks/todo.md": {
+      "before": "720fb35d7fafdabdc3be4532f043019cebe50c9a607e08a05468944b429837b8",
+      "after": "af2eb7d49516b9625bd50c8e960c11b3cd660e03f84afdc5d1db9498ce84fe27"
+    },
+    "/srv/nexi/engineering-knowledge/20261110/KNOWLEDGE_MCPC_OPERATING_GUIDE.md": {
+      "before": "5ed06fedc29ef737570f618f1ea71196404db4fec20f52e847111db8d7e0ef61",
+      "after": "8bd05918e63acd49b1eeec390c8cbde7c1fe71fd82d725eb3f47f19da91c3128"
+    }
+  },
+  "graph_hashes_after_documents": {
+    "/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json": "f0b80536b2260826e400fef9b0da717ca34da361ecb86256c03efc6166784853",
+    "/srv/nexi/graph-enrichment/graphify-out/graph.json": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb"
+  }
+}

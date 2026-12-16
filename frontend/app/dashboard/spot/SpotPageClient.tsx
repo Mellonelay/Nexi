@@ -347,6 +347,13 @@ function useSpotMarketFeed({
       }, delay);
     };
 
+    const isRestDepthSnapshot = (payload: Record<string, unknown>) =>
+      normalizePair(String(payload.pair ?? payload.symbol ?? '')) === normalizedSymbol &&
+      payload.provider === 'binance-spot' && payload.source === 'rest';
+    const isCurrentDepthSnapshot = (payload: Record<string, unknown>, observedAt: number, snapshotUpdateId: string) =>
+      payload.state === 'LIVE' && Number.isFinite(observedAt) &&
+      /^[0-9]+$/.test(snapshotUpdateId) && !(Date.now() - observedAt > 30_000 || observedAt > Date.now() + 5_000);
+
     const refreshBook = () => {
       const revision = depthRevision;
       const request = ++depthRequestSequence;
@@ -358,14 +365,14 @@ function useSpotMarketFeed({
             if (revision === depthRevision) setBookStatus('UNAVAILABLE');
             return;
           }
-          if (normalizePair(String(payload.pair ?? payload.symbol ?? '')) === normalizedSymbol && payload.provider === 'binance-spot' && payload.source === 'rest') {
+          const referenceMatches = isRestDepthSnapshot(payload);
+          if (referenceMatches) {
             setReferenceFormat(readReferencePriceFormat(payload.referencePriceFormat, normalizedSymbol, 'binance-spot'));
           }
           if (revision !== depthRevision) return;
           const observedAt = Date.parse(String(payload.observedAt ?? ''));
           const snapshotUpdateId = String(payload.lastUpdateId ?? '');
-          if (normalizePair(String(payload.pair ?? payload.symbol ?? '')) !== normalizedSymbol || payload.provider !== 'binance-spot' || payload.source !== 'rest' || payload.state !== 'LIVE' || !Number.isFinite(observedAt)
-            || !/^[0-9]+$/.test(snapshotUpdateId) || Date.now() - observedAt > 30_000 || observedAt > Date.now() + 5_000) {
+          if (!referenceMatches || !isCurrentDepthSnapshot(payload, observedAt, snapshotUpdateId)) {
             setBookStatus('UNAVAILABLE'); return;
           }
           if (BigInt(snapshotUpdateId) < lastUpdateId) { setBookStatus('CONNECTION_LOST'); return; }
@@ -448,6 +455,37 @@ function useSpotMarketFeed({
 
 type MarketConnectionStatus = 'LOADING' | 'LIVE' | 'STALE' | 'EMPTY' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST';
 
+function MarginPositionsPanel({ marginPositions, marginPositionsState, refreshMarginPositions, userId, marginSubmitting, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin }: {
+  marginPositions: MarginPositionReadback[];
+  marginPositionsState: 'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE' | 'DENIED';
+  refreshMarginPositions: (userId: string) => void | Promise<void>;
+  userId: string | null; marginSubmitting: boolean;
+  handleMarkMargin: (positionId: string) => void | Promise<void>;
+  handleCloseMargin: (positionId: string) => void | Promise<void>;
+  handleCancelPendingMargin: (positionId: string) => void | Promise<void>;
+}) {
+  return (
+          <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3">
+            <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Positions</h3><span className="text-xs text-[#8C8299]">{marginPositionsState === 'READY' || marginPositionsState === 'STALE' ? `${marginPositions.length} loaded` : '—'}</span></div>
+            {!userId && <p className="mt-5 text-center text-sm text-[#8C8299]">Verify the wallet to load margin positions.</p>}
+            {userId && marginPositionsState === 'LOADING' && <p role="status" className="mt-5 text-center text-sm text-[#8C8299]">Loading margin positions…</p>}
+            {userId && marginPositionsState === 'UNAVAILABLE' && <p role="status" className="mt-5 text-center text-sm text-[#8C8299]">Margin positions could not be loaded. Retry to check the account again.</p>}
+            {userId && marginPositionsState === 'STALE' && <p role="status" className="mt-3 text-xs text-amber-100">Showing the last confirmed positions. The latest refresh failed.</p>}
+            {userId && marginPositionsState === 'DENIED' && <p role="status" className="mt-5 text-center text-sm text-amber-100">Margin position access is unavailable for this session. Verify access and retry.</p>}
+            {userId && marginPositionsState === 'READY' && marginPositions.length === 0 && <p className="mt-5 text-center text-sm text-[#8C8299]">No margin positions are currently recorded.</p>}
+            {userId && marginPositionsState !== 'LOADING' && <button type="button" onClick={() => void refreshMarginPositions(userId)} className="mt-3 min-h-11 w-full rounded-lg border border-violet-300/15 px-3 text-sm font-semibold text-[#C3BBD0]">Refresh positions</button>}
+            {marginPositions.length > 0 && <div className="mt-3 space-y-2">{marginPositions.map((position) => <article key={position.id} className="rounded-lg border border-violet-300/10 p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><span className={position.direction === 'LONG' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}>{position.accountPair ?? position.pair ?? 'Pair unavailable'} · {position.direction} {position.leverage}x</span><span className={`rounded-full border px-2 py-1 uppercase ${position.status === 'OPEN' ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-100' : position.status === 'PENDING' ? 'border-amber-300/30 bg-amber-300/10 text-amber-100' : 'border-violet-300/20 bg-violet-300/5 text-[#C3BBD0]'}`}>{position.status}</span></div><dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 min-[430px]:grid-cols-2">
+              <div className="min-w-0"><dt className="text-[#8C8299]">Isolated collateral</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.collateral} {position.accountQuoteAsset ?? 'unit unavailable'}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Position quantity</dt><dd className="mt-1 [overflow-wrap:anywhere] font-mono font-semibold tabular-nums">{position.quantity ?? '—'} {findAsset(position.accountPair ?? position.pair ?? '')?.baseAsset ?? ''}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Borrowed liability</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.debtPrincipal ?? '—'} {position.debtAsset || ''}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Accrued interest</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.interestAccrued ?? '—'} {position.debtAsset || ''}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">Entry / mark price</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.entryPrice} / {position.markPrice ?? '—'}</dd></div>
+            </dl><p className="mt-2 text-xs leading-5 text-[#AFA4BC]">Borrowed principal and interest are liabilities, not transferable available balance.</p><div className="mt-2 flex flex-wrap gap-2">{position.status === 'OPEN' && <button type="button" disabled={marginSubmitting} onClick={() => void handleMarkMargin(position.id)} className="min-h-11 min-w-11 rounded border border-cyan-300/20 px-3 py-2 text-[#48C0CC] disabled:opacity-50">Mark</button>} {position.status === 'OPEN' && <button type="button" disabled={marginSubmitting} onClick={() => void handleCloseMargin(position.id)} className="min-h-11 rounded border border-rose-300/20 px-3 py-2 text-[#FF9CB0] disabled:opacity-50">Close</button>}
+{position.status === 'PENDING' && /^0+(?:\.0+)?$/.test(position.quantity) && <button type="button" disabled={marginSubmitting} onClick={() => void handleCancelPendingMargin(position.id)} className="min-h-11 rounded border border-amber-300/25 px-3 py-2 text-amber-100 disabled:opacity-50">Cancel pending entry</button>}</div></article>)}</div>}
+          </div>
+  );
+}
+
 function MarginWorkspace({
   displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed, chartExpanded, setChartExpanded,
   marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
@@ -509,24 +547,7 @@ function MarginWorkspace({
             </dl>
             <button type="button" onClick={handleOpenMargin} disabled={!marginReady} className="min-h-11 w-full rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:from-[#21152F] disabled:to-[#21152F] disabled:text-[#766D82]">Open {marginDirection} {effectiveMarginLeverage}x</button>
           </div>
-          <div className="min-w-0 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3">
-            <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Positions</h3><span className="text-xs text-[#8C8299]">{marginPositionsState === 'READY' || marginPositionsState === 'STALE' ? `${marginPositions.length} loaded` : '—'}</span></div>
-            {!userId && <p className="mt-5 text-center text-sm text-[#8C8299]">Verify the wallet to load margin positions.</p>}
-            {userId && marginPositionsState === 'LOADING' && <p role="status" className="mt-5 text-center text-sm text-[#8C8299]">Loading margin positions…</p>}
-            {userId && marginPositionsState === 'UNAVAILABLE' && <p role="status" className="mt-5 text-center text-sm text-[#8C8299]">Margin positions could not be loaded. Retry to check the account again.</p>}
-            {userId && marginPositionsState === 'STALE' && <p role="status" className="mt-3 text-xs text-amber-100">Showing the last confirmed positions. The latest refresh failed.</p>}
-            {userId && marginPositionsState === 'DENIED' && <p role="status" className="mt-5 text-center text-sm text-amber-100">Margin position access is unavailable for this session. Verify access and retry.</p>}
-            {userId && marginPositionsState === 'READY' && marginPositions.length === 0 && <p className="mt-5 text-center text-sm text-[#8C8299]">No margin positions are currently recorded.</p>}
-            {userId && marginPositionsState !== 'LOADING' && <button type="button" onClick={() => void refreshMarginPositions(userId)} className="mt-3 min-h-11 w-full rounded-lg border border-violet-300/15 px-3 text-sm font-semibold text-[#C3BBD0]">Refresh positions</button>}
-            {marginPositions.length > 0 && <div className="mt-3 space-y-2">{marginPositions.map((position) => <article key={position.id} className="rounded-lg border border-violet-300/10 p-3 text-xs"><div className="flex flex-wrap items-center justify-between gap-2"><span className={position.direction === 'LONG' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}>{position.accountPair ?? position.pair ?? 'Pair unavailable'} · {position.direction} {position.leverage}x</span><span className={`rounded-full border px-2 py-1 uppercase ${position.status === 'OPEN' ? 'border-cyan-300/30 bg-cyan-300/10 text-cyan-100' : position.status === 'PENDING' ? 'border-amber-300/30 bg-amber-300/10 text-amber-100' : 'border-violet-300/20 bg-violet-300/5 text-[#C3BBD0]'}`}>{position.status}</span></div><dl className="mt-3 grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 min-[430px]:grid-cols-2">
-              <div className="min-w-0"><dt className="text-[#8C8299]">Isolated collateral</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.collateral} {position.accountQuoteAsset ?? 'unit unavailable'}</dd></div>
-              <div className="min-w-0"><dt className="text-[#8C8299]">Position quantity</dt><dd className="mt-1 [overflow-wrap:anywhere] font-mono font-semibold tabular-nums">{position.quantity ?? '—'} {findAsset(position.accountPair ?? position.pair ?? '')?.baseAsset ?? ''}</dd></div>
-              <div className="min-w-0"><dt className="text-[#8C8299]">Borrowed liability</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.debtPrincipal ?? '—'} {position.debtAsset || ''}</dd></div>
-              <div className="min-w-0"><dt className="text-[#8C8299]">Accrued interest</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.interestAccrued ?? '—'} {position.debtAsset || ''}</dd></div>
-              <div className="min-w-0"><dt className="text-[#8C8299]">Entry / mark price</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.entryPrice} / {position.markPrice ?? '—'}</dd></div>
-            </dl><p className="mt-2 text-xs leading-5 text-[#AFA4BC]">Borrowed principal and interest are liabilities, not transferable available balance.</p><div className="mt-2 flex flex-wrap gap-2">{position.status === 'OPEN' && <button type="button" disabled={marginSubmitting} onClick={() => void handleMarkMargin(position.id)} className="min-h-11 min-w-11 rounded border border-cyan-300/20 px-3 py-2 text-[#48C0CC] disabled:opacity-50">Mark</button>} {position.status === 'OPEN' && <button type="button" disabled={marginSubmitting} onClick={() => void handleCloseMargin(position.id)} className="min-h-11 rounded border border-rose-300/20 px-3 py-2 text-[#FF9CB0] disabled:opacity-50">Close</button>}
-{position.status === 'PENDING' && /^0+(?:\.0+)?$/.test(position.quantity) && <button type="button" disabled={marginSubmitting} onClick={() => void handleCancelPendingMargin(position.id)} className="min-h-11 rounded border border-amber-300/25 px-3 py-2 text-amber-100 disabled:opacity-50">Cancel pending entry</button>}</div></article>)}</div>}
-          </div>
+          <MarginPositionsPanel marginPositions={marginPositions} marginPositionsState={marginPositionsState} refreshMarginPositions={refreshMarginPositions} userId={userId} marginSubmitting={marginSubmitting} handleMarkMargin={handleMarkMargin} handleCloseMargin={handleCloseMargin} handleCancelPendingMargin={handleCancelPendingMargin} />
         </div>
         {marginFeedback && <p role="status" className="mt-3 text-xs text-[#C3BBD0]">{marginFeedback}</p>}
         {marginUnknownIntentKey && <button type="button" onClick={() => void recheckUnknownMarginOpening(marginUnknownIntentKey)} className="mt-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck margin submission</button>}
@@ -864,6 +885,7 @@ function useSpotOrderState({
   normalizedSymbol,
   currentPrice,
   userId,
+  sessionGeneration,
   backendConfigured,
   displayPair,
   onOrderChanged,
@@ -871,6 +893,7 @@ function useSpotOrderState({
   normalizedSymbol: string;
   currentPrice: number | null;
   userId: string | null;
+  sessionGeneration: number;
   backendConfigured: boolean;
   displayPair: string;
   onOrderChanged: () => void;
@@ -886,28 +909,31 @@ function useSpotOrderState({
   const [feedback, setFeedback] = useState<string | null>(null);
   const orderSubmissionLock = useRef(false);
   const pendingSpotIntent = useRef<PendingIntentKey | null>(null);
-  const previousUserId = useRef(userId);
+  const [intentOwner, setIntentOwner] = useState<{ userId: string | null; generation: number } | null>(null);
+  const ownerReady = intentOwner?.userId === userId && intentOwner.generation === sessionGeneration;
+  const isCurrentSpotSession = () => ownerReady && !!userId
+    && sessionPrincipalId() === userId && getSessionGeneration() === sessionGeneration;
 
   useEffect(() => {
-    if (previousUserId.current === userId) return;
-    previousUserId.current = userId;
+    orderSubmissionLock.current = false;
+    setIntentOwner({ userId, generation: sessionGeneration });
     setPrice('');
     setStopPrice('');
     setAmount('');
-    setOrderState('DRAFT');
     setConfirmationOpen(false);
     const stored = userId ? readPendingEconomicIntent('spot-order', userId) : null;
     pendingSpotIntent.current = stored?.intent ?? null;
     setUnknownSpotIntentKey(stored?.intent.key ?? null);
+    setOrderState(stored ? 'UNKNOWN' : 'DRAFT');
     setFeedback(stored ? 'A previous Spot order outcome is unresolved. Recheck the original order before submitting another.' : null);
-  }, [userId]);
+  }, [userId, sessionGeneration]);
 
   useEffect(() => {
     if (currentPrice !== null) setPrice((current) => current || String(currentPrice));
-  }, [currentPrice]);
+  }, [currentPrice, userId, sessionGeneration]);
 
   // The backend requires an approved live quote even for LIMIT/STOP reserves.
-  const ready = !unknownSpotIntentKey && currentPrice !== null && spotOrderReady({
+  const ready = ownerReady && !unknownSpotIntentKey && currentPrice !== null && spotOrderReady({
     authenticated: Boolean(userId),
     backendConfigured,
     amount,
@@ -934,10 +960,10 @@ function useSpotOrderState({
   };
 
   const recheckUnknownSpotOrder = async (key: string) => {
-    if (!userId || sessionPrincipalId() !== userId || pendingSpotIntent.current?.key !== key) return;
+    if (!userId || !isCurrentSpotSession() || pendingSpotIntent.current?.key !== key) return;
     try {
       const response = await api.get<{ id?: string; idempotencyKey?: string; status?: unknown } | null>('/spot/orders/by-intent', { params: { idempotencyKey: key } });
-      if (sessionPrincipalId() !== userId || pendingSpotIntent.current?.key !== key) return;
+      if (!isCurrentSpotSession() || pendingSpotIntent.current?.key !== key) return;
       if (!response.data || response.data.idempotencyKey !== key || typeof response.data.id !== 'string') {
         setFeedback('Spot order outcome remains unknown. Do not submit another order until account history confirms the result.');
         return;
@@ -953,101 +979,109 @@ function useSpotOrderState({
       setFeedback('The original Spot order was recovered from account records.');
       onOrderChanged();
     } catch {
-      if (sessionPrincipalId() === userId) setFeedback('We couldn’t confirm your Spot order. Check Order History before submitting another order.');
+      if (isCurrentSpotSession() && pendingSpotIntent.current?.key === key) setFeedback('We couldn’t confirm your Spot order. Check Order History before submitting another order.');
     }
   };
 
-  const submitOrder = async () => {
-    if (orderSubmissionLock.current || unknownSpotIntentKey || !ready || !userId || sessionPrincipalId() !== userId) return;
-    orderSubmissionLock.current = true;
-    setOrderState('SUBMITTING');
-    setFeedback(null);
-    try {
-      const intent = { pair: displayPair, side, type: orderType, amount: amount.trim(), price: price.trim(), ...(orderType === 'STOP' ? { stopPrice: stopPrice.trim() } : {}) };
-      pendingSpotIntent.current = getIntentKey(pendingSpotIntent.current, JSON.stringify([userId, intent]), 'spot');
-      if (!persistPendingEconomicIntent('spot-order', { principal: userId, intent: { key: pendingSpotIntent.current.key, fingerprint: 'redacted' }, context: {} })) {
-        const existing = readPendingEconomicIntent('spot-order', userId);
-        pendingSpotIntent.current = existing?.intent ?? null;
-        setUnknownSpotIntentKey(existing?.intent.key ?? 'unresolved');
-        setOrderState('UNKNOWN');
-        setFeedback('A previous Spot order may still be processing. No new order was submitted; recheck before trying again.');
-        return;
-      }
-      const submittedKey = pendingSpotIntent.current.key;
-      const response = await api.post('/spot/order', {
-        pair: displayPair,
-        side,
-        type: orderType,
-        amount: amount.trim(),
-        price: price.trim(),
-        ...(orderType === 'STOP' ? { stopPrice: stopPrice.trim() } : {}),
-        idempotencyKey: pendingSpotIntent.current.key,
-      });
-      if (sessionPrincipalId() !== userId) return;
-      const confirmed = response.data as { id?: unknown; idempotencyKey?: unknown } | null;
-      if (typeof confirmed?.id !== 'string' || confirmed.idempotencyKey !== submittedKey) {
-        setOrderState('UNKNOWN');
-        setUnknownSpotIntentKey(submittedKey);
-        setConfirmationOpen(false);
-        setFeedback('Spot order response could not be matched to its original intent. Recheck before another order.');
-        void recheckUnknownSpotOrder(submittedKey);
-        return;
-      }
-      if (!clearPendingEconomicIntent('spot-order', userId, submittedKey)) {
-        setOrderState('UNKNOWN');
-        setUnknownSpotIntentKey(submittedKey);
-        setFeedback('Your Spot order was accepted. Check its status before submitting another order.');
+  const prepareSpotSubmission = (userId: string) => {
+    const intent = { pair: displayPair, side, type: orderType, amount: amount.trim(), price: price.trim(), ...(orderType === 'STOP' ? { stopPrice: stopPrice.trim() } : {}) };
+    pendingSpotIntent.current = getIntentKey(pendingSpotIntent.current, JSON.stringify([userId, intent]), 'spot');
+    if (!persistPendingEconomicIntent('spot-order', { principal: userId, intent: { key: pendingSpotIntent.current.key, fingerprint: 'redacted' }, context: {} })) {
+      const existing = readPendingEconomicIntent('spot-order', userId);
+      pendingSpotIntent.current = existing?.intent ?? null;
+      setUnknownSpotIntentKey(existing?.intent.key ?? 'unresolved');
+      setOrderState('UNKNOWN');
+      setFeedback('A previous Spot order may still be processing. No new order was submitted; recheck before trying again.');
+      return;
+    }
+    return { intent, submittedKey: pendingSpotIntent.current.key };
+  };
+
+  const acceptSpotSubmission = (data: unknown, userId: string, submittedKey: string) => {
+    if (!isCurrentSpotSession()) return;
+    const confirmed = data as { id?: unknown; idempotencyKey?: unknown } | null;
+    if (typeof confirmed?.id !== 'string' || confirmed.idempotencyKey !== submittedKey) {
+      setOrderState('UNKNOWN');
+      setUnknownSpotIntentKey(submittedKey);
+      setConfirmationOpen(false);
+      setFeedback('Spot order response could not be matched to its original intent. Recheck before another order.');
+      void recheckUnknownSpotOrder(submittedKey);
+      return;
+    }
+    if (!clearPendingEconomicIntent('spot-order', userId, submittedKey)) {
+      setOrderState('UNKNOWN');
+      setUnknownSpotIntentKey(submittedKey);
+      setFeedback('Your Spot order was accepted. Check its status before submitting another order.');
+      return;
+    }
+    pendingSpotIntent.current = null;
+    setUnknownSpotIntentKey(null);
+    onOrderChanged();
+    const finalOrderState = normalizeSpotOrderState((data as { status?: unknown })?.status);
+    setOrderState(finalOrderState);
+    setConfirmationOpen(false);
+    setAmount('');
+    setFeedback(finalOrderState === 'FILLED'
+      ? 'Order filled. Review trade history for execution details.'
+      : finalOrderState === 'PARTIALLY_FILLED'
+        ? 'Order partially filled. Remaining quantity is shown in Open orders.'
+        : finalOrderState === 'OPEN'
+          ? 'Order accepted and open; execution is not yet confirmed.'
+          : finalOrderState === 'CANCELLED'
+            ? 'Unfilled order quantity was cancelled. Review trade and order history.'
+            : 'Order response received, but the final order state is not confirmed. Refresh history before retrying.');
+  };
+
+  const handleSpotSubmissionFailure = (error: unknown, userId: string) => {
+    if (!isCurrentSpotSession()) return;
+    const status = (error as { response?: { status?: number } } | null)?.response?.status;
+    // Conflicts, timeouts and throttling do not prove the financial request was rolled back.
+    const rejected = [400, 401, 403, 404, 422].includes(status ?? -1);
+    setOrderState(rejected ? 'REJECTED' : 'UNKNOWN');
+    if (rejected && pendingSpotIntent.current) {
+      if (!clearPendingEconomicIntent('spot-order', userId, pendingSpotIntent.current.key)) {
+        setUnknownSpotIntentKey(pendingSpotIntent.current.key);
+        setFeedback('Your Spot order was rejected, but its status needs confirmation. Recheck before trying again.');
         return;
       }
       pendingSpotIntent.current = null;
       setUnknownSpotIntentKey(null);
-      onOrderChanged();
-      const finalOrderState = normalizeSpotOrderState((response.data as { status?: unknown })?.status);
-      setOrderState(finalOrderState);
-      setConfirmationOpen(false);
-      setAmount('');
-      setFeedback(finalOrderState === 'FILLED'
-        ? 'Order filled. Review trade history for execution details.'
-        : finalOrderState === 'PARTIALLY_FILLED'
-          ? 'Order partially filled. Remaining quantity is shown in Open orders.'
-          : finalOrderState === 'OPEN'
-            ? 'Order accepted and open; execution is not yet confirmed.'
-            : finalOrderState === 'CANCELLED'
-              ? 'Unfilled order quantity was cancelled. Review trade and order history.'
-              : 'Order response received, but the final order state is not confirmed. Refresh history before retrying.');
+    } else if (!rejected && pendingSpotIntent.current) {
+      setUnknownSpotIntentKey(pendingSpotIntent.current.key);
+      void recheckUnknownSpotOrder(pendingSpotIntent.current.key);
+    }
+    if (!rejected) onOrderChanged();
+    setConfirmationOpen(false);
+    setFeedback(rejected
+      ? financialRejectionMessage('spot', error)
+      : 'Order outcome is unknown. Check Open orders and Trade history before submitting again.');
+  };
+
+  const submitOrder = async () => {
+    if (orderSubmissionLock.current || unknownSpotIntentKey || !ready || !userId || !isCurrentSpotSession()) return;
+    orderSubmissionLock.current = true;
+    setOrderState('SUBMITTING');
+    setFeedback(null);
+    try {
+      const prepared = prepareSpotSubmission(userId);
+      if (!prepared) return;
+      const response = await api.post('/spot/order', { ...prepared.intent, idempotencyKey: prepared.submittedKey });
+      acceptSpotSubmission(response.data, userId, prepared.submittedKey);
     } catch (error) {
-      if (sessionPrincipalId() !== userId) return;
-      const status = (error as { response?: { status?: number } } | null)?.response?.status;
-      // Conflicts, timeouts and throttling do not prove the financial request was rolled back.
-      const rejected = [400, 401, 403, 404, 422].includes(status ?? -1);
-      setOrderState(rejected ? 'REJECTED' : 'UNKNOWN');
-      if (rejected && pendingSpotIntent.current) {
-        if (!clearPendingEconomicIntent('spot-order', userId, pendingSpotIntent.current.key)) {
-          setUnknownSpotIntentKey(pendingSpotIntent.current.key);
-          setFeedback('Your Spot order was rejected, but its status needs confirmation. Recheck before trying again.');
-          return;
-        }
-        pendingSpotIntent.current = null;
-        setUnknownSpotIntentKey(null);
-      } else if (!rejected && pendingSpotIntent.current) {
-        setUnknownSpotIntentKey(pendingSpotIntent.current.key);
-        void recheckUnknownSpotOrder(pendingSpotIntent.current.key);
-      }
-      if (!rejected) onOrderChanged();
-      setConfirmationOpen(false);
-      setFeedback(rejected
-        ? financialRejectionMessage('spot', error)
-        : 'Order outcome is unknown. Check Open orders and Trade history before submitting again.');
+      handleSpotSubmissionFailure(error, userId);
     } finally {
-      orderSubmissionLock.current = false;
+      if (isCurrentSpotSession()) orderSubmissionLock.current = false;
     }
   };
 
+  const privateView = ownerReady
+    ? { price, stopPrice, amount, orderState, feedback, total, unknownSpotIntentKey }
+    : { price: '', stopPrice: '', amount: '', orderState: 'DRAFT' as const, feedback: null, total: null, unknownSpotIntentKey: null };
+
   return {
-    side, setSide, orderType, setOrderType, price, setPrice,
-    stopPrice, setStopPrice, amount, setAmount, orderState,
-    confirmationOpen, setConfirmationOpen, feedback, total, reviewReady: ready, ready, openReview,
-    unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder,
+    side, setSide, orderType, setOrderType, ...privateView, setPrice, setStopPrice, setAmount,
+    confirmationOpen: ownerReady && confirmationOpen, setConfirmationOpen,
+    reviewReady: ready, ready, openReview, recheckUnknownSpotOrder, submitOrder,
   };
 }
 
@@ -1588,7 +1622,7 @@ function SpotPageBody({
     stopPrice, setStopPrice, amount, setAmount, orderState,
     confirmationOpen, setConfirmationOpen, feedback, total, reviewReady, ready, openReview,
     unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder,
-  } = useSpotOrderState({ normalizedSymbol, currentPrice, userId, backendConfigured, displayPair, onOrderChanged: () => setHistoryRevision((value) => value + 1) });
+  } = useSpotOrderState({ normalizedSymbol, currentPrice, userId, sessionGeneration: orderSessionGeneration, backendConfigured, displayPair, onOrderChanged: () => setHistoryRevision((value) => value + 1) });
   const {
     marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
     marginCollateral, setMarginCollateral, marginQuote, marginReady, marginPositions, marginPositionsState, refreshMarginPositions, marginSubmitting,

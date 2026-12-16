@@ -1,0 +1,852 @@
+{
+  "status": "PARTIAL_SOURCE_CONTINUATION_NOT_SOURCE_CLOSURE",
+  "utc": "2026-12-15T19:55:03.321187+00:00",
+  "base_head": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "prior_receipt": "tasks/evidence/NEXI_SOURCE_CONTINUATION_20261216_WALLET_ALLOCATION.json",
+  "raw_evidence": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-3",
+  "decomposition": {
+    "structural_validation": "STRUCTURALLY_VALID",
+    "scope": "eight independently recovered owner responsibility anchors; execution completion not established"
+  },
+  "changed_sources_sha256": {
+    "frontend/app/lib/market-data.ts": "9e55c3fe1d6c492b8ead94c5b793339c5fa601480335c938fc8ec27603f7ce62",
+    "frontend/app/api/market/klines/route.ts": "50363262501cfa3a509902460a11110ff5af21073a443e3dc0d240ae19f1a77d",
+    "frontend/app/dashboard/spot/SpotPageClient.tsx": "e5236213147900dc99e192a6380e18d7907bf8a47081cbb5c89d5a04460fcc6f",
+    "frontend/app/components/NotificationsPanel.tsx": "ddb96543d06ce5f50fb3535a84174c3a003a5162004a42d7c9aad8da52c502e7",
+    "backend/src/auth/wallet-auth.service.ts": "4e8aac6d254de313f084e7afc2589b615e0def51fc5a5e272a7d386cc110271f",
+    "frontend/app/dashboard/wallet/page.tsx": "80c73b708ec743e362a51768af425b63de228ad390863f9570b9643a1bf1c592",
+    "backend/src/market/market-authority.service.ts": "2857f6e486ecbcae9117ecb3e583d401b71e87eb1ed3caf3aad7718470663d2e"
+  },
+  "verification": {
+    "source_parse": "passed all seven distinct files",
+    "scoped_typescript_semantic_diagnostics": "passed all seven files, frontend 5.9.3 and backend 6.0.2, no emit; not full project qualification",
+    "git_diff_check": 0,
+    "application_tests": "not executed",
+    "build": "not executed",
+    "deployment": "not executed",
+    "migrations_or_financial_runtime_mutation": "none"
+  },
+  "quality_dispositions": [
+    {
+      "path": "frontend/app/lib/market-data.ts",
+      "name": "readReferencePriceFormat",
+      "historical_complexity": [
+        22,
+        7
+      ],
+      "current_complexity": null,
+      "assessment": "scoped Fallow health exit 0; no above-threshold finding"
+    },
+    {
+      "path": "frontend/app/api/market/klines/route.ts",
+      "name": "GET",
+      "historical_complexity": [
+        22,
+        20
+      ],
+      "current_complexity": [
+        18,
+        18
+      ],
+      "assessment": "improved; cognitive/CRAP gate still fails"
+    },
+    {
+      "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+      "name": "depth callback",
+      "historical_complexity": [
+        28,
+        19
+      ],
+      "current_complexity": [
+        16,
+        16
+      ],
+      "assessment": "improved; cognitive/CRAP gate still fails"
+    },
+    {
+      "path": "frontend/app/components/NotificationsPanel.tsx",
+      "name": "handleEvent",
+      "historical_complexity": [
+        22,
+        24
+      ],
+      "current_complexity": [
+        16,
+        13
+      ],
+      "assessment": "improved; CRAP finding persists"
+    },
+    {
+      "path": "frontend/app/components/NotificationsPanel.tsx",
+      "name": "loadNotifications",
+      "historical_complexity": [
+        22,
+        32
+      ],
+      "current_complexity": [
+        10,
+        11
+      ],
+      "assessment": "improved; extracted readNotificationWindow remains 15/23, CRAP/cognitive gate open"
+    },
+    {
+      "path": "backend/src/auth/wallet-auth.service.ts",
+      "name": "getOrCreateUserOnSqlite",
+      "historical_complexity": [
+        13,
+        18
+      ],
+      "current_complexity": [
+        7,
+        9
+      ],
+      "assessment": "improved; CRAP finding persists"
+    },
+    {
+      "path": "frontend/app/dashboard/wallet/page.tsx",
+      "name": "activities",
+      "historical_complexity": [
+        40,
+        51
+      ],
+      "current_complexity": [
+        27,
+        29
+      ],
+      "assessment": "improved; threshold still exceeded; extracted withdrawal classification also reported"
+    },
+    {
+      "path": "backend/src/market/market-authority.service.ts",
+      "name": "ensureCatalogSqlite",
+      "historical_complexity": [
+        36,
+        46
+      ],
+      "current_complexity": [
+        19,
+        29
+      ],
+      "assessment": "improved; cognitive/CRAP gate still fails"
+    },
+    {
+      "path": "backend/src/market/market-authority.service.ts",
+      "name": "ingestQuoteSqlite",
+      "historical_complexity": [
+        60,
+        54
+      ],
+      "current_complexity": null,
+      "assessment": "not remediated; preserve production atomic quote/latest/snapshot sequence and deterministic fixture branch"
+    },
+    {
+      "path": "backend/src/spot/margin.service.ts",
+      "name": "closePositionOnSqlite",
+      "historical_complexity": [
+        35,
+        39
+      ],
+      "current_complexity": null,
+      "assessment": "not remediated; preserve original exit intent, reservation, fill and settlement order"
+    },
+    {
+      "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+      "name": "MarginWorkspace",
+      "historical_complexity": [
+        27,
+        45
+      ],
+      "current_complexity": [
+        27,
+        45
+      ],
+      "assessment": "unchanged in scoped measurement; UI decomposition not performed"
+    },
+    {
+      "path": "backend/src/spot/spot.service.ts",
+      "name": "placeOrderOnSqlite",
+      "historical_complexity": [
+        26,
+        28
+      ],
+      "current_complexity": null,
+      "assessment": "not remediated; preserve fee, protected price, reserve and bounded matching"
+    },
+    {
+      "path": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+      "name": "releaseWithdrawal",
+      "historical_complexity": [
+        25,
+        27
+      ],
+      "current_complexity": null,
+      "assessment": "reviewed atomic batch and replay/audit guards; no new transaction rewrite"
+    },
+    {
+      "path": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+      "name": "approveWithdrawal",
+      "historical_complexity": [
+        23,
+        28
+      ],
+      "current_complexity": null,
+      "assessment": "reviewed atomic posting/activity/audit/outbox guards; no new transaction rewrite"
+    },
+    {
+      "path": "backend/src/market/binance-spot.adapter.ts",
+      "name": "refreshStaleTickers",
+      "historical_complexity": [
+        21,
+        21
+      ],
+      "current_complexity": null,
+      "assessment": "not remediated; bounded watchdog, observation timestamp and recovery inspected"
+    },
+    {
+      "path": "frontend/app/dashboard/wallet/page.tsx",
+      "name": "WalletActivityReceipt",
+      "historical_complexity": [
+        21,
+        13
+      ],
+      "current_complexity": null,
+      "assessment": "not remediated; preserve receipt provenance and privacy masking"
+    },
+    {
+      "path": "frontend/app/dashboard/wallet/page.tsx",
+      "name": "WalletAssets",
+      "historical_complexity": [
+        20,
+        47
+      ],
+      "current_complexity": null,
+      "assessment": "not remediated; preserve adaptive row layout, scope state and privacy"
+    },
+    {
+      "path": "frontend/app/hooks/useRealtimeMarket.ts",
+      "name": "initialize",
+      "historical_complexity": [
+        14,
+        16
+      ],
+      "current_complexity": null,
+      "assessment": "not remediated; preserve recovery generation, worker fallback, socket cleanup and ordered replay"
+    }
+  ],
+  "codescene": "Previously recorded Admin receipt conditions re-read; checks protect actual persisted receipt and original identity; no suppression or transaction rewrite. CodeScene full gate remains unresolved.",
+  "type_aware": "Fallow native companion executed; completeness unavailable due optional-contract and dynamic-member-access. Scoped TypeScript semantic diagnostics complement but do not establish dead-member completeness.",
+  "graph_snapshot": {
+    "graph_sha256": "111fdc6e4fa1ddab1726fbdec7adb9929201ad06294c3089fff88ff50232393f",
+    "graph_stable_during_read": true,
+    "nodes": 10829,
+    "links": 28846,
+    "hyperedges": 123,
+    "strict_call_arcs": 4046,
+    "cross_surface_strict_arcs": [
+      {
+        "from": "backend",
+        "to": "other",
+        "count": 20
+      },
+      {
+        "from": "tests",
+        "to": "backend",
+        "count": 23
+      },
+      {
+        "from": "tests",
+        "to": "frontend",
+        "count": 11
+      },
+      {
+        "from": "tests",
+        "to": "other",
+        "count": 5
+      }
+    ],
+    "marker_exists": true,
+    "boundary": "Strict AST forward call projection only; no assertion of HTTP/runtime continuity, no inferred arcs."
+  },
+  "new_graph_helpers": {
+    "represented": 11,
+    "total": 13,
+    "unrepresented": [
+      "isRestDepthSnapshot",
+      "isCurrentDepthSnapshot"
+    ]
+  },
+  "live_graph_sha256": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb",
+  "semantic": {
+    "prior_source_hashes_unchanged": true,
+    "prior_uncovered_ranges": [
+      {
+        "file": "docs/operations/NEXI_CAPABILITY_ROUTING.md",
+        "plan_sha256": "c62a4ecf9f7e9f9cffa0ff2b17b9dc5a1b3f814754482d00226f6afde24e7919",
+        "current_sha256": "c62a4ecf9f7e9f9cffa0ff2b17b9dc5a1b3f814754482d00226f6afde24e7919",
+        "unchanged": true,
+        "previous_success_ranges": [
+          [
+            0,
+            5113
+          ],
+          [
+            5113,
+            7486
+          ],
+          [
+            7486,
+            9809
+          ],
+          [
+            9809,
+            13023
+          ],
+          [
+            13023,
+            16424
+          ],
+          [
+            19181,
+            21597
+          ],
+          [
+            21597,
+            24943
+          ],
+          [
+            24943,
+            27627
+          ]
+        ],
+        "previous_uncovered_ranges": [
+          [
+            16424,
+            19181
+          ]
+        ],
+        "planned_length": 27627
+      },
+      {
+        "file": "docs/operations/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119.md",
+        "plan_sha256": "4c397ead1650b03a17f17b845126431d4a5f7e3094628ef5d0c92183101f8991",
+        "current_sha256": "4c397ead1650b03a17f17b845126431d4a5f7e3094628ef5d0c92183101f8991",
+        "unchanged": true,
+        "previous_success_ranges": [
+          [
+            0,
+            3319
+          ],
+          [
+            3319,
+            5613
+          ],
+          [
+            5613,
+            11187
+          ],
+          [
+            11187,
+            16755
+          ],
+          [
+            16755,
+            22109
+          ],
+          [
+            22109,
+            25092
+          ],
+          [
+            25092,
+            28054
+          ],
+          [
+            28054,
+            34207
+          ],
+          [
+            34207,
+            37446
+          ],
+          [
+            37446,
+            41230
+          ],
+          [
+            41230,
+            45110
+          ],
+          [
+            45110,
+            48183
+          ],
+          [
+            48183,
+            51239
+          ],
+          [
+            51239,
+            54808
+          ],
+          [
+            54808,
+            57103
+          ],
+          [
+            57103,
+            59835
+          ],
+          [
+            59835,
+            62212
+          ],
+          [
+            62212,
+            68099
+          ],
+          [
+            70366,
+            72302
+          ],
+          [
+            72302,
+            78416
+          ],
+          [
+            78416,
+            82835
+          ],
+          [
+            84186,
+            85452
+          ]
+        ],
+        "previous_uncovered_ranges": [
+          [
+            68099,
+            70366
+          ],
+          [
+            82835,
+            84186
+          ]
+        ],
+        "planned_length": 85452
+      },
+      {
+        "file": "docs/operations/NEXI_FALLOW_COMPLETE_CLI_ANALYSIS_MCP_RUNBOOK_20261119.md",
+        "plan_sha256": "b91cb64f748d3215e98ff1633d9d1f44b9b695efc6b14c5813ba0dffdebf3515",
+        "current_sha256": "b91cb64f748d3215e98ff1633d9d1f44b9b695efc6b14c5813ba0dffdebf3515",
+        "unchanged": true,
+        "previous_success_ranges": [
+          [
+            0,
+            5472
+          ],
+          [
+            5472,
+            11625
+          ],
+          [
+            11661,
+            17824
+          ],
+          [
+            17824,
+            22933
+          ],
+          [
+            22933,
+            28791
+          ],
+          [
+            28791,
+            34200
+          ],
+          [
+            34200,
+            36748
+          ],
+          [
+            36748,
+            39654
+          ],
+          [
+            39654,
+            42468
+          ],
+          [
+            42468,
+            47752
+          ],
+          [
+            47752,
+            53293
+          ],
+          [
+            53293,
+            59224
+          ],
+          [
+            59224,
+            64660
+          ],
+          [
+            64660,
+            70519
+          ],
+          [
+            92467,
+            96209
+          ],
+          [
+            113773,
+            117038
+          ],
+          [
+            120073,
+            124737
+          ],
+          [
+            124737,
+            127842
+          ]
+        ],
+        "previous_uncovered_ranges": [
+          [
+            11625,
+            11661
+          ],
+          [
+            70519,
+            92467
+          ],
+          [
+            96209,
+            113773
+          ],
+          [
+            117038,
+            120073
+          ]
+        ],
+        "planned_length": 127842
+      },
+      {
+        "file": "docs/operations/NEXI_PYTHON_ENGINEERING_REFERENCE.md",
+        "plan_sha256": "606f139529a913546b66fba64606752e8b458f05c315ae0d1fda0b3b61442ee8",
+        "current_sha256": "606f139529a913546b66fba64606752e8b458f05c315ae0d1fda0b3b61442ee8",
+        "unchanged": true,
+        "previous_success_ranges": [
+          [
+            0,
+            3476
+          ],
+          [
+            3476,
+            9221
+          ],
+          [
+            9221,
+            12961
+          ],
+          [
+            12961,
+            18226
+          ],
+          [
+            18226,
+            24219
+          ],
+          [
+            29811,
+            33706
+          ],
+          [
+            33706,
+            38449
+          ],
+          [
+            44254,
+            49298
+          ],
+          [
+            49298,
+            55029
+          ],
+          [
+            64360,
+            67718
+          ]
+        ],
+        "previous_uncovered_ranges": [
+          [
+            24219,
+            29811
+          ],
+          [
+            38449,
+            44254
+          ],
+          [
+            55029,
+            64360
+          ]
+        ],
+        "planned_length": 67718
+      },
+      {
+        "file": "docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md",
+        "plan_sha256": "d1416c446c92ef523f4f2a3da01ed1bafe916a34ad3e69eef2ed94b116dc6b25",
+        "current_sha256": "d1416c446c92ef523f4f2a3da01ed1bafe916a34ad3e69eef2ed94b116dc6b25",
+        "unchanged": true,
+        "previous_success_ranges": [
+          [
+            0,
+            4252
+          ],
+          [
+            4252,
+            9791
+          ],
+          [
+            9791,
+            14880
+          ],
+          [
+            25259,
+            30001
+          ],
+          [
+            30001,
+            31905
+          ]
+        ],
+        "previous_uncovered_ranges": [
+          [
+            14880,
+            25259
+          ]
+        ],
+        "planned_length": 31905
+      }
+    ],
+    "targeted_retry": [
+      {
+        "file": "docs/operations/NEXI_FALLOW_COMPLETE_CLI_ANALYSIS_MCP_RUNBOOK_20261119.md",
+        "range": [
+          11625,
+          11661
+        ],
+        "source_sha256": "b91cb64f748d3215e98ff1633d9d1f44b9b695efc6b14c5813ba0dffdebf3515",
+        "provider": "kilo",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "unqualified",
+        "errors": [],
+        "partial": true
+      },
+      {
+        "file": "docs/operations/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119.md",
+        "range": [
+          82835,
+          84186
+        ],
+        "source_sha256": "4c397ead1650b03a17f17b845126431d4a5f7e3094628ef5d0c92183101f8991",
+        "provider": "kilo",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "unqualified",
+        "errors": [],
+        "partial": true
+      },
+      {
+        "file": "docs/operations/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119.md",
+        "range": [
+          68099,
+          70366
+        ],
+        "source_sha256": "4c397ead1650b03a17f17b845126431d4a5f7e3094628ef5d0c92183101f8991",
+        "provider": "kilo",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "status": "fragment_validated",
+        "errors": [],
+        "partial": false
+      }
+    ],
+    "published": false,
+    "needs_update_retained": true
+  },
+  "route_assessments": [
+    {
+      "operation_id": "AppController_getHealth",
+      "method": "GET",
+      "path": "/health",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "compatibility_or_operational",
+      "reason": "Admin provider uses /healthz; no requirement for duplicate UI consumer."
+    },
+    {
+      "operation_id": "CommunicationsController_reportConversation",
+      "method": "POST",
+      "path": "/communications/conversations/{id}/report",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Backend report producer and Admin moderation consumer exist; no direct Public report action found. Confirm intended reporting UX against owner authority, not infer a new control."
+    },
+    {
+      "operation_id": "ReferralVipController_levels",
+      "method": "GET",
+      "path": "/vip/levels",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "alternative_feature_owner",
+      "reason": "Settings renders authenticated profile.vip via account profile; Admin uses /admin/vip/levels. Public catalog endpoint has no exact caller."
+    },
+    {
+      "operation_id": "WalletController_getCurrencies",
+      "method": "GET",
+      "path": "/wallet/currencies/list",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "alternative_feature_owner",
+      "reason": "/wallet/overview returns currencies and assets from same SQLite authority. Public wallet queries use overview."
+    },
+    {
+      "operation_id": "MarginController_transfer",
+      "method": "POST",
+      "path": "/spot/margin/transfer",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "alternative_feature_owner",
+      "reason": "TransferModal uses /financial/account-transfers; transferBetweenAccounts supports MARGIN and validates both scopes, same-user posting and replay. Not an exact alias."
+    },
+    {
+      "operation_id": "MarginController_repayUnmatchedBorrow",
+      "method": "POST",
+      "path": "/spot/margin/borrows/orphan/repay",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "recovery_contract",
+      "reason": "Explicit repayment service delegates to SQLite gateway. Original acceptance references unmatched-borrow recovery; exact intended UI vs controlled recovery remains unestablished."
+    },
+    {
+      "operation_id": "MarketPublicController_listAssets",
+      "method": "GET",
+      "path": "/market/assets",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "alternative_feature_owner",
+      "reason": "Public price read includes active catalog symbols even without latest quotes; per-asset details use /market/assets/:symbol. No exact collection caller established."
+    },
+    {
+      "operation_id": "MarketPublicController_providerState",
+      "method": "GET",
+      "path": "/market/provider-state",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Direct public provider-state caller unestablished; price data carries per-symbol provider/session/dataState. Provider-wide control/readback not proven equivalent.",
+      "additional_source_evidence": "Pinned original acceptance NEXI-11-04/07 requires stale/unavailable and reconnect behavior, not proof that every chart must issue this exact HTTP call. Existing per-symbol snapshots/klines/reducer have explicit non-LIVE state and recovery fences. Exact provider-wide consumer remains unestablished."
+    },
+    {
+      "operation_id": "MiningController_forceDistribute",
+      "method": "POST",
+      "path": "/mining/admin/distribute",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "development_only",
+      "reason": "DevelopmentOnlyGuard plus mining.edit guard. Do not add production control."
+    },
+    {
+      "operation_id": "AdminController_getStats",
+      "method": "GET",
+      "path": "/admin/stats",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Overview permission and service exist. Exact caller absent; verify existing Overview aggregate requirements before claiming equivalence.",
+      "additional_source_evidence": "Admin/src/routes/overview.tsx independently gates seven underlying collections by their domain permissions and displays per-asset bounded monthly receipts; admin.service.ts getAdminStats returns totalVolume, activeUsers and globalPayoutRate. Different semantics, no exact equivalent claimed."
+    },
+    {
+      "operation_id": "AdminController_createGovernanceCommand",
+      "method": "POST",
+      "path": "/admin/governance/commands",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "compatibility_or_operational",
+      "reason": "Existing provider reads and decides governance commands; internal sandbox creation calls service. Standalone approval route retired; exact general creation UX not established."
+    },
+    {
+      "operation_id": "AdminAuthController_logout",
+      "method": "POST",
+      "path": "/admin/auth/logout",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Server revoke exists, exact Admin UI caller absent. Separate login boundary defect repaired; no logout product control invented."
+    },
+    {
+      "operation_id": "AdminAuthController_logoutAll",
+      "method": "POST",
+      "path": "/admin/auth/logout-all",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Server surface-scoped revoke exists; Public logout-all is separate. No Admin UI requirement established."
+    },
+    {
+      "operation_id": "ReferralVipAdminController_invalidateExternalDeposit",
+      "method": "POST",
+      "path": "/admin/deposits/invalidate",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "recovery_contract",
+      "reason": "Reasoned ledger.adjust administrative recovery; direct UI caller unestablished. No new credit reversal control introduced."
+    }
+  ],
+  "remaining": [
+    "Complete remaining ten historical complexity findings and current outstanding Fallow/CodeScene thresholds without suppression or arbitrary refactoring",
+    "Complete independently required consumer decisions, notably report, orphan repay, provider-wide state and Admin session termination; do not invent exact call sites",
+    "Requalify remaining semantic ranges and changed document fragments; one targeted fragment validation is not full coverage",
+    "Complete original requirement and cross-surface evidence reconciliation with later authorized qualification",
+    "No release action authorized"
+  ],
+  "raw_sha256": {
+    "auth-graph.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "auth-graph.stdout": "3e172bffd5a90cd27aacb5d412cad3035da8423eff7b8fa8d9671b8c4de6032b",
+    "changed-file-semantic-diagnostics.json": "996f56ce2d7b92428c99664f69a77e8d75bd0891cbbacab55b61b33c02e2feaf",
+    "changed-owner-graph-readback.json": "e21a334ef3b077b18ef69106b95321177d236d5cc0f648b80ef5fc671a1e9fc3",
+    "decomposition.json": "569b071d7701c63ad6328e762fb1876c91dce8a10b62257573b980ff0d385951",
+    "health-NotificationsPanel.tsx.stderr": "0506850e22f5bcfcbbbcc34b536a1cc81ff9cb2687feacf446b88ae1b7c987d6",
+    "health-NotificationsPanel.tsx.stdout": "464c560eacf39de9379e76c6c741dcc5c23e9a14ee60a824697a09aa4787fef4",
+    "health-SpotPageClient.tsx.stderr": "7b9900cffc6363575d7c65c3acc816d092b539d30c02feff8bd02aac56f9268d",
+    "health-SpotPageClient.tsx.stdout": "5d5f187aea673dbdf941b3dac44926aa1ccc2129f1ac4c0a1e06be5496f999da",
+    "health-batch2-NotificationsPanel.tsx.stderr": "e3017c421e8f8e4b793c69bc5b57b3846e9f62fe9f6778cb9263451699fd2bfc",
+    "health-batch2-NotificationsPanel.tsx.stdout": "51a6470240f72d8f508dc607a13ddbf8d6b2a7fb14b1ce9d84d69072e83528f0",
+    "health-batch2-market-authority.service.ts.stderr": "e74a8f21849ba08272b810a2d80f93b56f327cdd1c7a792dbaeeeb584d270740",
+    "health-batch2-market-authority.service.ts.stdout": "faeaa9aa4fe29b160954652aa7ceb1d7491a3a73d8b02bb524af3120d650f1be",
+    "health-batch2-page.tsx.stderr": "2db6cc2f483c3e292945df03a24117c5df6bb11d00feb13afa43d2954b6aced7",
+    "health-batch2-page.tsx.stdout": "8e89e3b9c9dd62b737a6b0455a04d37fc34f6e5db1aace8e100afd8dd92dd204",
+    "health-market-data.ts.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "health-market-data.ts.stdout": "d0baf7a66abfdce5fb597888956b310999f0a5f253eb51df5e3846a00b4c1008",
+    "health-route.ts.stderr": "91aa6183e97f55cc48d6ebd0127dcaab2ff1241d7283e8ab19739049ea66cf1e",
+    "health-route.ts.stdout": "d8b679bf372b8c5130ad1dda5046561ab3afa0314abe3367222d3b0362b27bc6",
+    "health-wallet-auth.service.ts.stderr": "91aa6183e97f55cc48d6ebd0127dcaab2ff1241d7283e8ab19739049ea66cf1e",
+    "health-wallet-auth.service.ts.stdout": "29e7c4ebba2e128706fe74aa96465052db3c339247de0408b28005b02edfcfa6",
+    "investigation-receipts.json": "7e4fac58804c3ed899e8f1aaae1dd8e84796d92934a99e77f35dd62d73300b0b",
+    "knowledge.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "knowledge.stdout": "55874a83d2fb3a2ba6f78b96a26b424c9456fb59258414967fdb218d80b49d05",
+    "market-graph.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "market-graph.stdout": "119cf3c009d0a0bcd0b4d144c94c47f50b5d57d2a0f02d658f1ce43b5035915f",
+    "notification-graph.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "notification-graph.stdout": "41a37a6f716f673fe7d6148ee034784fd1b253703ad65ef80a0125af8f46649e",
+    "original-tracker.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "original-tracker.stdout": "91ffa0af054ccf9a69d63292ad37838355e476253dbf301ac88cf7ae651d2ff5",
+    "semantic-diagnostics-backend.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "semantic-diagnostics-backend.stdout": "d3cfd794a0ee3319404298bb92ab28546647ecc04b294aa39898843873b5ef52",
+    "semantic-diagnostics-frontend.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "semantic-diagnostics-frontend.stdout": "f62e184d6b0674fb33379efd7b148a3e152de352f670e0052bd7a1d07cfc54c1",
+    "semantic-resume-coverage.json": "fedd037f6508e0479bdd48e8292bf0ceb698ab70258d98b84717dd727ccb7015",
+    "semantic-targeted-retry/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119-68099-70366.json": "0e9438fc46d52f62819074ff2a7f1266f929ad2e358a9e282974e5c6fa182844",
+    "semantic-targeted-retry/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119-82835-84186.json": "81cd1f0d7629d6c42b2455444815ed7d046ca6d7843dbcfe69a6d58fe4b3aa3e",
+    "semantic-targeted-retry/NEXI_FALLOW_COMPLETE_CLI_ANALYSIS_MCP_RUNBOOK_20261119-11625-11661.json": "2b5aaf825a74db18041f1b83b0e677e238e70d714f0534c04a214e69458bb1c1",
+    "semantic-targeted-retry/receipt.json": "7c1e5a41bfcb8a2db09a310435a610ea71148e5be9213ccfc80f3c786a1a0b18",
+    "semantic-targeted-retry.exit.json": "6fd52946c8a615c1cf1417022d068c1ca4db7922e6d1edcfd4087f099f2a920a",
+    "semantic-targeted-retry.py": "f894dd63108e6cda7e91a1c0788538b1b8addb3f79ad96d26bb6953e02f63d31",
+    "source-batch-parse.json": "3eba79a2307feb04d430454e96fc43d823ea35bbc2deb8b35e97c567515fd6c3",
+    "source-quality-batch-2-receipt.json": "a4c4b4e08ca9c609158331b525801f54ca805a40fd653d4e7ab884941d8cddfe",
+    "source-quality-batch-2.diff": "d3e62f9dc125a0ce92586d432d38cb6f999bc99506ac3fffd27da86c3af7a330",
+    "source-quality-batch-receipt.json": "5262dd76eb0270cc11de1dbfe0d8d9e9280580707b8a922cbb384a1aac765f83",
+    "source-quality-batch.diff": "de9e3d7b03fe5cb2e6963c1a22134370158ea336a8baf172ca5ad7ad47c65a73",
+    "source-quality-metrics-2.json": "3e1b936d7136df7b7d2166f5d241909fe3fc4d63cf2f0e8905c13bc66def5aa2",
+    "source-quality-metrics.json": "e360dd057cd1b68fec39d7bc0a7a57d870980b37792009a2425e97140bfa3660",
+    "type-aware.stderr": "032ba18db21fac34531c6b0fab3382895bfb7a8230827ab1c946ae8aeb82ab1f",
+    "type-aware.stdout": "fdb3b3b52032ca828112db60f4b9589e8e8d35cbb8899a7519ba002e22ac5b45"
+  }
+}

@@ -350,7 +350,7 @@ test('trading route shells and failure boundaries preserve native App Router str
     assert.match(read('dashboard/(trading)/' + route + '/page.tsx'), /<Suspense/);
     assert.match(read('dashboard/(trading)/' + route + '/loading.tsx'), /TradingWorkspaceLoading/);
     assert.match(read('dashboard/(trading)/' + route + '/error.tsx'), /TradingWorkspaceError/);
-    assert.equal(existsSync(new URL('../app/dashboard/' + route + '/page.tsx', new URL("../../frontend/tests/frontend-convergence.test.mjs", import.meta.url).href)), false);
+    assert.equal(existsSync(new URL('../../frontend/app/dashboard/' + route + '/page.tsx', import.meta.url)), false);
     assert.match(read('dashboard/' + route + '/' + client + '.tsx'), /use client/);
   }
   assert.match(read('components/TradingWorkspaceError.tsx'), /verify its status before submitting another/);

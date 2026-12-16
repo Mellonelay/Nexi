@@ -476,44 +476,38 @@ export class MarketAuthorityService implements OnModuleInit {
   }
 
 
-  private async ensureCatalogSqlite(symbols: readonly string[]): Promise<void> {
+  private async provisionCatalogPairSqlite(rawSymbol: string) {
     const db = this.d1 as any;
-    const pairs = new Map<string, any>();
-    for (const rawSymbol of symbols) {
-      const symbol = this.normalizeSymbol(rawSymbol);
-      const { base, quote } = this.splitSymbol(symbol);
-      const entry = canonicalMarketPair.get(symbol);
-      const baseAsset = await db.marketAsset.upsert({
-        where: { symbol: base },
-        update: { status: 'ACTIVE', displayName: entry?.displayName ?? base, providerSymbol: base },
-        create: { symbol: base, displayName: entry?.displayName ?? base, category: entry?.category ?? 'crypto', providerSymbol: base },
+    const symbol = this.normalizeSymbol(rawSymbol);
+    const { base, quote } = this.splitSymbol(symbol);
+    const entry = canonicalMarketPair.get(symbol);
+    const baseAsset = await db.marketAsset.upsert({
+      where: { symbol: base },
+      update: { status: 'ACTIVE', displayName: entry?.displayName ?? base, providerSymbol: base },
+      create: { symbol: base, displayName: entry?.displayName ?? base, category: entry?.category ?? 'crypto', providerSymbol: base },
+    });
+    const quoteAsset = await db.marketAsset.upsert({
+      where: { symbol: quote },
+      update: { status: 'ACTIVE', providerSymbol: quote },
+      create: { symbol: quote, displayName: quote, category: 'crypto', providerSymbol: quote },
+    });
+    for (const asset of [baseAsset, quoteAsset]) {
+      const capabilityKey = String(asset.id) + ':market';
+      await db.marketAssetCapability.upsert({
+        where: { capabilityKey },
+        update: { status: 'ACTIVE', tradingEnabled: true },
+        create: { assetId: asset.id, capabilityKey, tradingEnabled: true, status: 'ACTIVE' },
       });
-      const quoteAsset = await db.marketAsset.upsert({
-        where: { symbol: quote },
-        update: { status: 'ACTIVE', providerSymbol: quote },
-        create: { symbol: quote, displayName: quote, category: 'crypto', providerSymbol: quote },
-      });
-      for (const asset of [baseAsset, quoteAsset]) {
-        const capabilityKey = String(asset.id) + ':market';
-        await db.marketAssetCapability.upsert({
-          where: { capabilityKey },
-          update: { status: 'ACTIVE', tradingEnabled: true },
-          create: { assetId: asset.id, capabilityKey, tradingEnabled: true, status: 'ACTIVE' },
-        });
-      }
-      const pair = await db.marketPair.upsert({
-        where: { symbol },
-        update: { baseAssetId: baseAsset.id, quoteAssetId: quoteAsset.id, category: entry?.category ?? 'crypto', status: 'ACTIVE' },
-        create: { symbol, baseAssetId: baseAsset.id, quoteAssetId: quoteAsset.id, category: entry?.category ?? 'crypto', status: 'ACTIVE' },
-      });
-      pairs.set(symbol, pair);
     }
+    const pair = await db.marketPair.upsert({
+      where: { symbol },
+      update: { baseAssetId: baseAsset.id, quoteAssetId: quoteAsset.id, category: entry?.category ?? 'crypto', status: 'ACTIVE' },
+      create: { symbol, baseAssetId: baseAsset.id, quoteAssetId: quoteAsset.id, category: entry?.category ?? 'crypto', status: 'ACTIVE' },
+    });
+    return { symbol, pair };
+  }
 
-    // Older unit fixtures model catalog reconciliation without provider tables;
-    // keep those isolated tests focused while the D1 client performs the full
-    // provider sync in production.
-    if (!db.marketProviderConfig?.upsert || !db.marketProviderSymbol?.upsert) return;
-
+  private requiredCatalogProviderMappings(pairs: ReadonlyMap<string, unknown>) {
     const required = new Map<string, Array<{ symbol: string; providerSymbol: string; kline: boolean; websocket: boolean }>>();
     for (const [symbol] of pairs) {
       const policy = getMarketSourcePolicy(symbol);
@@ -534,6 +528,23 @@ export class MarketAuthorityService implements OnModuleInit {
         required.set(provider, rows);
       }
     }
+    return required;
+  }
+
+  private async ensureCatalogSqlite(symbols: readonly string[]): Promise<void> {
+    const db = this.d1 as any;
+    const pairs = new Map<string, any>();
+    for (const rawSymbol of symbols) {
+      const { symbol, pair } = await this.provisionCatalogPairSqlite(rawSymbol);
+      pairs.set(symbol, pair);
+    }
+
+    // Older unit fixtures model catalog reconciliation without provider tables;
+    // keep those isolated tests focused while the D1 client performs the full
+    // provider sync in production.
+    if (!db.marketProviderConfig?.upsert || !db.marketProviderSymbol?.upsert) return;
+
+    const required = this.requiredCatalogProviderMappings(pairs);
 
     const configs = new Map<string, any>();
     for (const provider of required.keys()) {
@@ -636,6 +647,48 @@ export class MarketAuthorityService implements OnModuleInit {
     return pair;
   }
 
+  private async ingestDeterministicQuoteSqlite(
+    input: NormalizedMarketQuoteInput,
+    pairId: string,
+    context: {
+      symbol: string; provider: string; source: string; receivedAt: Date;
+      providerInstrument: string; priceType: MarketPriceType; lineage: Record<string, unknown>;
+      price: Prisma.Decimal; change24h: Prisma.Decimal | null; volume24h: Prisma.Decimal | null;
+      high24h: Prisma.Decimal | null; low24h: Prisma.Decimal | null;
+      bid: Prisma.Decimal | null; ask: Prisma.Decimal | null; spread: Prisma.Decimal | null;
+    },
+  ): Promise<{ accepted: boolean; event?: MarketQuoteEvent; reason?: string }> {
+    const db = this.d1 as any;
+    const { symbol, provider, source, receivedAt, providerInstrument, priceType, lineage,
+      price, change24h, volume24h, high24h, low24h, bid, ask, spread } = context;
+    const latest = await db.marketQuoteLatest.findUnique({ where: { pairId: pairId } });
+    if (latest?.observedAt && input.observedAt.getTime() < new Date(latest.observedAt).getTime()) {
+      return { accepted: false, reason: 'OBSERVATION_OLDER_THAN_LATEST' };
+    }
+    const providerSequence = input.sequence === undefined ? undefined : BigInt(input.sequence);
+    if (providerSequence !== undefined && providerSequence <= BigInt(latest?.sequence ?? -1)) {
+      return { accepted: false, reason: 'DUPLICATE_OR_STALE' };
+    }
+    const sequence = providerSequence ?? BigInt(latest?.sequence ?? 0) + 1n;
+    const data = {
+      symbol, provider, source, sequence: sequence.toString(), price: price.toString(),
+      change24h: change24h?.toString() ?? null,
+      volume24h: volume24h?.toString() ?? null,
+      high24h: high24h?.toString() ?? null,
+      low24h: low24h?.toString() ?? null,
+      bid: bid?.toString() ?? null,
+      ask: ask?.toString() ?? null,
+      spread: spread?.toString() ?? null,
+      observedAt: input.observedAt, receivedAt, rawData: JSON.stringify(this.withLineage(input.rawData, lineage)),
+    };
+    await db.marketQuoteSnapshot.create({ data: { pairId: pairId, ...data } });
+    const latestData: any = { ...data };
+    delete latestData.rawData;
+    await db.marketQuoteLatest.upsert({ where: { pairId: pairId }, update: { ...latestData, state: 'LIVE' }, create: { pairId: pairId, ...latestData, state: 'LIVE' } });
+    const event = this.toEvent({ ...latestData, sequence, state: MarketQuoteState.LIVE, price, change24h, volume24h, high24h, low24h, bid, ask, spread } as any, { providerInstrument, priceType });
+    return this.publishSqliteQuoteEvent(event);
+  }
+
   private async ingestQuoteSqlite(input: NormalizedMarketQuoteInput): Promise<{ accepted: boolean; event?: MarketQuoteEvent; reason?: string }> {
     const symbol = this.normalizeSymbol(input.symbol);
     const provider = this.requiredText(input.provider, 'provider');
@@ -673,32 +726,10 @@ export class MarketAuthorityService implements OnModuleInit {
     // duplicate/out-of-order contract can be exercised without a live D1
     // transaction. Production providers never allocate sequence in NestJS.
     if (isDeterministicTestProvider(provider)) {
-      const latest = await db.marketQuoteLatest.findUnique({ where: { pairId: pair.id } });
-      if (latest?.observedAt && input.observedAt.getTime() < new Date(latest.observedAt).getTime()) {
-        return { accepted: false, reason: 'OBSERVATION_OLDER_THAN_LATEST' };
-      }
-      const providerSequence = input.sequence === undefined ? undefined : BigInt(input.sequence);
-      if (providerSequence !== undefined && providerSequence <= BigInt(latest?.sequence ?? -1)) {
-        return { accepted: false, reason: 'DUPLICATE_OR_STALE' };
-      }
-      const sequence = providerSequence ?? BigInt(latest?.sequence ?? 0) + 1n;
-      const data = {
-        symbol, provider, source, sequence: sequence.toString(), price: price.toString(),
-        change24h: change24h?.toString() ?? null,
-        volume24h: volume24h?.toString() ?? null,
-        high24h: high24h?.toString() ?? null,
-        low24h: low24h?.toString() ?? null,
-        bid: bid?.toString() ?? null,
-        ask: ask?.toString() ?? null,
-        spread: spread?.toString() ?? null,
-        observedAt: input.observedAt, receivedAt, rawData: JSON.stringify(this.withLineage(input.rawData, lineage)),
-      };
-      await db.marketQuoteSnapshot.create({ data: { pairId: pair.id, ...data } });
-      const latestData: any = { ...data };
-      delete latestData.rawData;
-      await db.marketQuoteLatest.upsert({ where: { pairId: pair.id }, update: { ...latestData, state: 'LIVE' }, create: { pairId: pair.id, ...latestData, state: 'LIVE' } });
-      const event = this.toEvent({ ...latestData, sequence, state: MarketQuoteState.LIVE, price, change24h, volume24h, high24h, low24h, bid, ask, spread } as any, { providerInstrument, priceType });
-      return this.publishSqliteQuoteEvent(event);
+      return this.ingestDeterministicQuoteSqlite(input, pair.id, {
+        symbol, provider, source, receivedAt, providerInstrument, priceType, lineage,
+        price, change24h, volume24h, high24h, low24h, bid, ask, spread,
+      });
     }
 
     // Allocate the canonical sequence and persist latest + snapshot through

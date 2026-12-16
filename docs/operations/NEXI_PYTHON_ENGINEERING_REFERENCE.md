@@ -39,6 +39,24 @@ Existing named sessions: `@nexi-graphify-dev`, `@nexi-graphify-live`, `@nexi-fal
 
 Fallow Code Mode is provider-local synchronous JavaScript, not unrestricted Python or Codemod; `fallow.all` composes allowed provider methods, not arbitrary remote tools. Codemod/Butterflow changes source through transformation workflows. Model-host programmatic tool calling (where actually exposed) is a third distinct boundary. Do not invent a generic shell/SQL execution MCP endpoint.
 
+### MCPC client-side Code Mode, runtime and reliable composition
+
+The canonical owner entrypoint is `/usr/local/bin/nexi-mcpc` (MCPC 0.8.0, Node `/opt/nexi/runtime/node-v24.22.0/bin/node`). This is a client-side code-composition interface across existing sessions, not a new analyzer, transport or unrestricted server sandbox. It retains owner credentials, session identities, server instructions and protocol negotiation; prefer the wrapper to direct raw executable calls. Read installed-version guidance via `nexi-mcpc help --skill`. Use `grep`/compact `tools-list` for progressive discovery, `tools-get` and `--schema` for exact reusable contracts, JSON arguments/stdin, `--json` for machine-readable output, and actual negotiated capabilities for resources, prompts, completion, skills and tasks. Native pagination, list-change notifications and bridge cache refresh help avoid repeated whole-interface loads. `server-discover` is a live operation on 2026-07-28; on older servers use the named-session overview. Stdio and Streamable HTTP have different auth and lifecycle contracts. Do not change auth, proxy exposure, payment options, sandbox policy or sessions as routine initialization.
+
+| Existing engineering session | Negotiated protocol | Analysis request default |
+|---|---|---|
+| @nexi-fallow | 2026-07-28; Skills and Tasks extensions | 420 s |
+| @nexi-knowledge | 2025-11-25; synchronous search | 240 s |
+| @nexi-codescene | 2025-11-25; tool-served specialist skills | 240 s |
+| @nexi-graphify-dev | 2026-07-28 | Native default |
+| @nexi-graphify-live | 2025-11-25 | Native default |
+
+These are current activated route identities, not promises about future negotiation. Explicit `--timeout` overrides defaults; the wrapper leaves ordinary discovery on native defaults. Python/subprocess timeouts must allow client startup, request, actual polling and cleanup, not silently terminate earlier. Use operation-specific budgets and deadline ownership, not one global sleep or timeout. Fallow server deadlines, checker deadlines and its native bounded JS sandbox differ; see the Fallow runbook. MCPC 0.8.0 compatible comparison incorrectly rejects identical nullable array types in selected Fallow schemas; the wrapper selects strict when a Fallow schema file is supplied unless the caller explicitly chooses a mode. Never use ignore simply to get past validation. Pin exact schemas and validate input, inspect MCP isError, structuredContent and content JSON, per-member Code Mode success, tool-domain status, scope and completeness. Preserve raw results, not only previews.
+
+For task-capable operations, `tools-call --detach` may return either a task handle or an ordinary synchronous result on 2026-07-28. Retain task ID, TTL, poll interval, operation/attempt identity and actual terminal result. Poll via `tasks-get` at the server interval and fetch `tasks-result`; cancellation is cooperative. Tasks are not a universal async flag for unsupported servers/tools. No restart with active handles. Distinguish task completion from whether a semantic analysis ran, found candidates or proved the expected claim. Existing MCPC bridge logs diagnose transport, late responses, authentication and cancellation; native output reveals inner errors. The Knowledge late-response class is addressed by the 240-second client budget and domain-scoped queries, not server regeneration. If the session fails, preserve actual error and use upstream/source fallback rather than repeatedly reconnecting. Do not introduce a new MCP manager.
+
+Native authority: [MCPC 0.8.0 upstream](https://github.com/apify/mcpc/blob/v0.8.0/README.md), [Fallow 3.53.0 MCP internals](https://github.com/fallow-rs/fallow/blob/v3.53.0/docs/reference/mcp-internals.md).
+
 ## 3. Python capabilities and advanced selection
 
 | Mechanism | Use intelligently | Failure to avoid |

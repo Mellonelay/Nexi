@@ -24,14 +24,14 @@ function client(adapter, { locks } = {}) {
     context.exports = {};
     context.module = { exports: context.exports };
     context.require = require;
-    const source = readFileSync(new URL(path, new URL("../../frontend/tests/public-session-refresh.test.mjs", import.meta.url).href), 'utf8');
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
     vm.runInContext(ts.transpileModule(source, {
       compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
     }).outputText, context);
     return context.exports;
   }
-  const session = load('../app/lib/auth-session.ts');
-  const apiModule = load('../app/lib/api.ts', (name) => name === './auth-session' ? session : {
+  const session = load('../../frontend/app/lib/auth-session.ts');
+  const apiModule = load('../../frontend/app/lib/api.ts', (name) => name === './auth-session' ? session : {
     ...axios,
     create: (config) => axios.create({ ...config, adapter }),
   });

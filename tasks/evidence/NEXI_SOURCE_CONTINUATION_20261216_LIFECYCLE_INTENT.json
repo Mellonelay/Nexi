@@ -1,0 +1,246 @@
+{
+  "schema": "nexi-source-continuation/v1",
+  "base_revision": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "phase": "SOURCE_ONLY",
+  "raw_evidence": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6",
+  "prior_receipts": [
+    "NEXI_SOURCE_CONTINUATION_20261216_QUALITY_GRAPH.json",
+    "NEXI_CONFORMANCE_CLOSURE_20261215.json"
+  ],
+  "source_sha256": {
+    "Admin/src/admin/data/nexi-api-provider.ts": "e3eb57dcae21fa272ff4b0b9e2c81fb874e6b60bd3ad672e262a4c593633850d",
+    "Admin/src/admin/session/AdminAuthGate.tsx": "00f37d4c8cfb27364be98abf2876c386714596f85ba9f3a4714c4d690023d515",
+    "backend/src/auth/wallet-auth.service.ts": "4e8aac6d254de313f084e7afc2589b615e0def51fc5a5e272a7d386cc110271f",
+    "backend/src/financial/financial-operations.controller.ts": "fc46105efbd1a27b2b6c7f0a07beb22887b45c23f77e635e4fedba224de0f855",
+    "backend/src/loans/loans.controller.ts": "dfafe702963d6430bc8daf41d8bed23225917eaaf91d5ecc1841844f992636c1",
+    "backend/src/market/binance-spot.adapter.ts": "062458f61468a9441fab9efbd32a6de93d4d450e11c05b70b5929f059746e806",
+    "backend/src/market/biquote-market.adapter.ts": "0baa5466a88e718fed51cec7a319759da57315dfa294a874b3a34b63acd93035",
+    "backend/src/market/market-authority.service.ts": "4492b28e3910ca0d1eb008d9c8b07b6618f5485b8983b31a192ebdcf29bf6472",
+    "backend/src/market/market-depth.dto.ts": "7dfcef8195319066873b3da023d6ab62b4f27299343996760f7b67c58a1c1db5",
+    "backend/src/market/market-provider-router.service.ts": "75aa5ce34dfdce369aebe8d3a98fed12328dd945fcac446542c9a23973d7986d",
+    "backend/src/market/moex-usdrub.adapter.ts": "6cd7fdf445d0e109ea2f8636969c16cae7bbb9e6de6e999e73b338e3f8450fe9",
+    "backend/src/market/polling-market-provider.adapter.ts": "c69c86e141bb2ba27eb8b09a8bab7784d41c03b9b81be25e835565dc131fe964",
+    "backend/src/mining/mining.controller.ts": "457605618ff426dc1e507e8be05e86eb13c6148fe5075e11c58c407185d1204c",
+    "backend/src/spot/margin.service.ts": "9aedd28bd939cc618f5d0145d0b85d768fc01f7db075b43c7d841d7438be8a9d",
+    "backend/src/spot/spot.service.ts": "8bb4b14b53b548ec049b3662850a09f88357e75a2575d62c7ead0972305de6f5",
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts": "50875d7f0bd551b10af04cc4a779d93cc622a1e26ca094494c599cff10721dd8",
+    "frontend/app/api/market/klines/route.ts": "50363262501cfa3a509902460a11110ff5af21073a443e3dc0d240ae19f1a77d",
+    "frontend/app/components/NotificationsPanel.tsx": "85e417fc7686cfd41dbff699a781d0aed5f24a3acf354e5705b69311a44b3c8a",
+    "frontend/app/dashboard/spot/SpotPageClient.tsx": "b8e8e12b1d513c332453352176106a9159f96fda1d10a41d039636ab9bd8eb4b",
+    "frontend/app/dashboard/wallet/page.tsx": "00389cb9ced92bba46d0d6cbd7b6d7689e2497bf92ccf9fc9965b3c1fa957adc",
+    "frontend/app/hooks/useRealtimeMarket.ts": "9ea8c222a4c2fdd2c0b2a9c72cabc1890d3406347e1415410c99c25db88f5b9d",
+    "frontend/app/lib/market-data.ts": "9e55c3fe1d6c492b8ead94c5b793339c5fa601480335c938fc8ec27603f7ce62",
+    "tests/admin/nexi-api-provider-reorder.test.mjs": "84f3ea1bad54c382d3b6e0e27b2bfb8477d095cf8b3f464a53cdfcc371ab65c9",
+    "tests/backend/auth/financial-auth-surface.spec.ts": "520ce5082448a0533a423c9337d3e9e656c2d914c3e743d4f673bfea22c3b1b7",
+    "tests/backend/gate2/margin.service.spec.ts": "646223e6c421f5026cd74ce46a2e2d916475772007e9136ac56bd1f6babf7f78",
+    "tests/backend/gate2/spot.service.spec.ts": "2aa2f6578dce304c0cf5a5762c7bba8ca1326f297656a4a3fe95192072f80ec2",
+    "tests/backend/market/binance-spot.adapter.spec.ts": "d911e8c73e3cd1e35293092553c49630f37a732a75b54e5f2565747955c92a77",
+    "tests/backend/market/non-crypto-market.adapters.spec.ts": "65c18eca543c141b9a2df888914f4feeba3f22351d32cfc555692baf346be919",
+    "tests/backend/sqlite/financial-sql-shape.spec.ts": "cc24157be5c30a9220280fe1c584725e2beef7a7d2ae006f2b91ffd729b061ab",
+    "tests/integration/backend/jobs/workflow-commands.integration.ts": "f17f4d544414bbe6588f7ea895dce5bb660e3c3f4f7047a5f2085459655b936d",
+    "tests/integration/backend/sqlite/wallet-account-transfer.local-sqlite.spec.ts": "8777bd9975a5f2292f53f2e0a316aefbe7abb8018e215d9b68302036666cb414",
+    "tests/public/communications-ui-contract.test.mjs": "a0837ade1e0c43fc28ba1ab7f2fc88c53bbc019fe0fe7159c9fb2bfb838d454b",
+    "tests/public/frontend-convergence.test.mjs": "f31885c5b24ab4447ffb1d0fe7a438af5ca0a6b36be1f69260cf1c726888aa30",
+    "tests/public/principal-response-race.test.mjs": "a95448b9ddc823fb8df3de8f4f9d3ca70612990d3dfe2e8cac60380e23ae74b7",
+    "tests/public/public-product-reality.test.mjs": "4128023f591d85d4d616430e5ea1099000d347f6eb12721bb1e5053489d87532",
+    "tests/public/public-session-refresh.test.mjs": "92a25fc8a769f537032edece07035021c3d9fff653f4517ab7416f0f86fd04d6",
+    "tests/public/realtime-auth-contract.test.mjs": "401d35d419421685affab541e3055ffaa994e342cb8225047fb6b695a399f4df",
+    "tests/public/session-principal-contract.test.mjs": "5eb10dab5ba361421846398f9166032a0819d68c145f017411b14d83971ba0c2"
+  },
+  "qualification": [
+    {
+      "name": "closure-fallow",
+      "exit": 0,
+      "stdout_bytes": 525918,
+      "stderr": ""
+    },
+    {
+      "name": "closure-backend",
+      "exit": 0,
+      "stdout_bytes": 0,
+      "stderr": ""
+    },
+    {
+      "name": "closure-codescene",
+      "error": "Command '['cs', 'delta', '--output-format', 'json', '--include-metadata']' timed out after 180 seconds"
+    }
+  ],
+  "prior_full_public_backend_noemit": [
+    {
+      "name": "post-refinement-fallow",
+      "exit": 1,
+      "stdout_bytes": 526891,
+      "stderr": ""
+    },
+    {
+      "name": "post-refinement-frontend",
+      "exit": 0,
+      "stdout_bytes": 0,
+      "stderr": ""
+    },
+    {
+      "name": "post-refinement-backend",
+      "exit": 0,
+      "stdout_bytes": 0,
+      "stderr": ""
+    }
+  ],
+  "admin_scoped_compiler": "2 changed Admin files passed; whole Admin diagnostic run from Admin cwd empty",
+  "fallow": {
+    "verdict": "warn",
+    "attribution": {
+      "gate": "new-only",
+      "worsened": "warn",
+      "dead_code_introduced": 0,
+      "dead_code_inherited": 31,
+      "complexity_introduced": 31,
+      "complexity_inherited": 221,
+      "complexity_worsened": 8,
+      "duplication_introduced": 5,
+      "duplication_inherited": 27,
+      "styling_introduced": 0,
+      "styling_inherited": 0,
+      "duplication_demoted": 0,
+      "diff_risk_introduced": 5
+    },
+    "introduced_complexity_errors": 0,
+    "base_ref": "HEAD"
+  },
+  "codescene": {
+    "status": "final delta not received"
+  },
+  "graph": {
+    "graph_sha256": "9a82facfb6f081b59bf3f8ba3eb2765779a941ebecf347c6e9d4a5e437d04751",
+    "nodes": 10858,
+    "edges": 28934,
+    "hyperedges": 123,
+    "communities": 660,
+    "non_ast_edges_preserved": 5280,
+    "missing_non_ast_edges": 0,
+    "wiki_files": 671,
+    "exports": [
+      {
+        "command": [
+          "graphify",
+          "export",
+          "wiki",
+          "--graph",
+          "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/graph.json",
+          "--labels",
+          "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/labels.json"
+        ],
+        "exit": 0,
+        "stdout": "Wiki: 670 articles written to /home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/wiki/\n  /home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/wiki/index.md  ->  agent entry point\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "graphify",
+          "tree",
+          "--graph",
+          "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/graph.json",
+          "--output",
+          "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/GRAPH_TREE.html"
+        ],
+        "exit": 0,
+        "stdout": "wrote /home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/GRAPH_TREE.html (555.4 KB)\nopen with: xdg-open /home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/GRAPH_TREE.html  (or file:///home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/GRAPH_TREE.html)\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "graphify",
+          "export",
+          "callflow-html",
+          "--graph",
+          "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/graph.json",
+          "--output",
+          "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/GRAPH_CALLFLOW.html",
+          "--lang",
+          "en",
+          "--max-sections",
+          "25"
+        ],
+        "exit": 0,
+        "stdout": "Loaded: 10858 nodes, 28934 edges, 26 sections\nGraph: /home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/graph.json\nCall-flow HTML written: /home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/GRAPH_CALLFLOW.html\n  Sections: 28  |  Mermaid diagrams: 26  |  Call tables: 25\n  Diagrams use Mermaid init directives plus interactive zoom/pan controls.\ncallflow HTML written - open in any browser: /home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-6/final-navigation-vypy1e2u/GRAPH_CALLFLOW.html\n",
+        "stderr": "WARNING: Large graph -- Mermaid rendering may be slow. Consider --max-sections 5.\n"
+      }
+    ],
+    "published_sha256": {
+      "wiki/index.md": "55e5cb9e2ce1daed459b6913c357ec6a323abfebca1e9a56cdbaee60786c2be2",
+      "GRAPH_TREE.html": "3e978bf8c821a4053614feb71727ec5184b3d3b3a4fff9858ab42cc077e6baff",
+      "GRAPH_CALLFLOW.html": "98a333a735511052cd86f41ad7a5630f3a81bfcb5d0873cd2205be81e78e1705"
+    },
+    "live_sha256": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb"
+  },
+  "semantic_retry": {
+    "planned": 25,
+    "completed": 12,
+    "structurally_valid": 4,
+    "unqualified": 8,
+    "not_attempted_after_failed_wave": 13,
+    "published": false,
+    "needs_update_retained": true
+  },
+  "r2_review": {
+    "independent_ids": 195,
+    "missing_owner_paths": 0,
+    "qualification": "source crosswalk and changed owner review; not rendered acceptance"
+  },
+  "scope_limitations": [
+    "No application regression campaign, build, commit, push, deployment, live financial actions or database writes.",
+    "Source gate is WARN, not clean; inherited and introduced warnings and CodeScene findings remain.",
+    "Semantic provider incomplete; no unsupported full semantic closure claim.",
+    "Exact route consumer coverage remains distinct from feature ownership; do not fabricate recovery/UI consumers. Guarded orphan-borrow repayment remains a product recovery integration obligation."
+  ],
+  "declarations": {
+    "schema": "nexi-source-candidate-test-declaration-delta/v1",
+    "base_revision": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+    "scope": "Post-reservation unresolved response contract; principal-generation restore and provider stop fences. No application regression execution.",
+    "test_files": [
+      {
+        "path": "tests/backend/gate2/margin.service.spec.ts",
+        "sha256": "646223e6c421f5026cd74ce46a2e2d916475772007e9136ac56bd1f6babf7f78",
+        "affected_case_names": [
+          "does not open a margin position from a FILLED order without executed quantity",
+          "rejects a non-finite reported fill before creating the financial position"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/gate2/spot.service.spec.ts",
+        "sha256": "2aa2f6578dce304c0cf5a5762c7bba8ca1326f297656a4a3fe95192072f80ec2",
+        "affected_case_names": [
+          "reports a post-reservation client exception as unresolved, not rejected"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/market/binance-spot.adapter.spec.ts",
+        "sha256": "d911e8c73e3cd1e35293092553c49630f37a732a75b54e5f2565747955c92a77",
+        "affected_case_names": [
+          "does not publish a REST watchdog response that completes after stop",
+          "does not resume socket startup when discovery completes after stop"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/backend/market/non-crypto-market.adapters.spec.ts",
+        "sha256": "65c18eca543c141b9a2df888914f4feeba3f22351d32cfc555692baf346be919",
+        "affected_case_names": [
+          "suppresses an in-flight MOEX response and timer after stop",
+          "suppresses an in-flight shared polling response and timer after stop"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      },
+      {
+        "path": "tests/public/principal-response-race.test.mjs",
+        "sha256": "a95448b9ddc823fb8df3de8f4f9d3ca70612990d3dfe2e8cac60380e23ae74b7",
+        "affected_case_names": [
+          "Spot order owner restores the pending intent on mount and fences same-principal re-login"
+        ],
+        "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
+      }
+    ]
+  },
+  "diff_check": "PASS"
+}

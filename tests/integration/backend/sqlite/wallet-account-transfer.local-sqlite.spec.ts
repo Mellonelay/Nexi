@@ -58,6 +58,28 @@ describe('financial operations on local SQLite', () => {
     else process.env.D1_RUNTIME_ENABLED = previousRuntimeFlag;
   });
 
+  it('reports a userCode collision as retryable without creating orphan wallet rows', async () => {
+    const address = '0x1111111111111111111111111111111111111111';
+    const command = { userId: 'wallet-allocation-collision', userCode: 791000001, address, chainId: 1 };
+    await expect(gateway.createWalletUser(command)).rejects.toThrow('D1 wallet user could not be created');
+    expect((await bridge.select('SELECT "id" FROM "User" WHERE "id"=?', [command.userId])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "WalletIdentity" WHERE "userId"=?', [command.userId])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "Wallet" WHERE "userId"=?', [command.userId])).results).toHaveLength(0);
+    await expect(gateway.createWalletUser({ ...command, userCode: 100002 })).resolves.toMatchObject({ id: command.userId, userCode: 100002, walletAddress: address });
+  });
+
+  it('reuses an already allocated wallet without creating another user or wallet', async () => {
+    const address = '0x2222222222222222222222222222222222222222';
+    const first = { userId: 'wallet-allocation-first', userCode: 100003, address, chainId: 1 };
+    const second = { ...first, userId: 'wallet-allocation-second', userCode: 100004 };
+    await expect(gateway.createWalletUser(first)).resolves.toMatchObject({ id: first.userId, walletAddress: address });
+    await expect(gateway.createWalletUser(second)).resolves.toMatchObject({ id: first.userId, walletAddress: address });
+    expect((await bridge.select('SELECT "id" FROM "User" WHERE "id"=?', [second.userId])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "WalletIdentity" WHERE "userId"=?', [second.userId])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "Wallet" WHERE "userId"=?', [second.userId])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT "id" FROM "Wallet" WHERE "userId"=?', [first.userId])).results).toHaveLength(1);
+  });
+
   it('rolls back a withdrawal reserve if the required Withdrawal row is suppressed by SQLite', async () => {
     // A row-count check only after COMMIT would leave available/locked changed.
     const db = new Database(join(directory, 'fixture.sqlite'));
@@ -857,6 +879,27 @@ describe('financial operations on local SQLite', () => {
     expect(postings.results[0].lockedDelta).toBe('-' + created.withdrawal.reservedAmount);
     expect((await gateway.getWithdrawal(request.idempotencyKey))?.state).toBe('APPROVED');
     expect((await bridge.select('SELECT id FROM EventOutbox WHERE aggregateId=? AND eventType=?', [id, 'WITHDRAWAL_APPROVED'])).results).toHaveLength(1);
+  });
+
+  it('rolls back withdrawal approval when its required Outbox receipt is occupied', async () => {
+    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', idempotencyKey: 'withdrawal-approval-outbox-collision' };
+    const created = await operations.requestWithdrawal('user-1', request);
+    const id = String(created.withdrawal.id);
+    const key = 'withdrawal-approval-outbox-admin';
+    const before = await gateway.getBalance('main-1');
+    const eventKey = `event:withdrawal:approve:${id}:${key}`;
+    await bridge.batch([{
+      sql: `INSERT INTO "EventOutbox" ("id","idempotencyKey","aggregateType","aggregateId","eventType","eventVersion","correlationId","payload","state","availableAt","attempts","createdAt","updatedAt") VALUES (?,?,?,?,?,1,?,?,'PENDING',CURRENT_TIMESTAMP,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+      params: ['withdrawal-collision-event', eventKey, 'WITHDRAWAL', id, 'WITHDRAWAL_APPROVED', key, '{}'],
+    }]);
+    await expect(operations.approveWithdrawal(id, 'reviewed', 'admin-1', key)).rejects.toThrow();
+    expect(await gateway.getBalance('main-1')).toEqual(before);
+    expect((await gateway.getWithdrawal(request.idempotencyKey))?.state).toBe('PENDING_REVIEW');
+    expect((await bridge.select('SELECT id FROM "LedgerPosting" WHERE "referenceType"=? AND "referenceId"=?', ['GATE2_WITHDRAWAL_APPROVAL', id])).results).toHaveLength(0);
+    expect((await bridge.select('SELECT id FROM "AdminAuditLog" WHERE "action"=? AND "target"=?', ['WITHDRAWAL_APPROVED', id])).results).toHaveLength(0);
+    await bridge.batch([{ sql: 'DELETE FROM "EventOutbox" WHERE "id"=?', params: ['withdrawal-collision-event'] }]);
+    await expect(operations.approveWithdrawal(id, 'reviewed', 'admin-1', key)).resolves.toMatchObject({ replayed: false, withdrawal: { state: 'APPROVED' } });
+    expect((await bridge.select('SELECT id FROM "EventOutbox" WHERE "idempotencyKey"=?', [eventKey])).results).toHaveLength(1);
   });
 
   it('rejects a pending withdrawal and releases its reservation without an approval debit', async () => {

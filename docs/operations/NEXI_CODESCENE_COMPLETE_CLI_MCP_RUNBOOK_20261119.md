@@ -345,6 +345,12 @@ Use API documentation for exact methods, paths, request/response fields, scope, 
 
 Platform features documented in focus areas include hotspots/debt, code health, complexity trends, coupling/X-Ray, architecture, PR and coverage gates, social/knowledge metrics, delivery, simulation and reporting. These are independently useful methods; access depends on actual licensed project capabilities. [S-guides]
 
+### NEXI project-connected intelligence
+
+The existing configured CodeScene project is 84341; the authenticated MCP session can read project hotspots, technical-debt goals and historical path ownership without changing account or project. Use exact current project/analysis identity and inspect returned job links, timestamps/revisions and paths. The currently returned job 8212987 includes the retired `backend/src/d1/d1-financial-command.gateway.ts` path. Treat it as historical behavioral evidence, not fresh assessment of the renamed SQLite implementation or dirty checkout. Zero goals is an empty project response, not a quality pass. Historical owner attribution is not source authority. Local CLI/MCP review and explicit delta remain the route to the current worktree; complement stale or inaccessible project analysis with qualified Git history, path/rename-aware co-change, actual diffs and Graphify/Fallow current relationships. Do not create a new project, push private source, request remote reanalysis, modify rules or switch authentication simply to make the snapshot current. Requalify any later authorized project analysis generation before using it as current evidence.
+
+Use the NEXI owner MCPC wrapper (Node 24.22.0; 240-second analysis request budget, explicitly overridable). Distinguish local review from the project's historical snapshot. The existing session negotiates MCP 2025-11-25; discover native `list_skills` and `get_skill_manifest` tools instead of assuming 2026-07-28 Skills or Tasks support. CodeScene CLI, embedded CLI and MCP have distinct versions. An available upgrade notification alone is not a defect or reason to change versions.
+
 ### Access boundaries
 
 | Surface | Strength | Qualification |
@@ -697,12 +703,12 @@ Installed baseline (12 December 2026). Recheck the relevant interface when its i
 | MCP embedded CLI | 1.0.59; distinct from user-local CLI |
 | Existing server wrapper | `/home/mellonelay1999/.local/bin/codescene-mcp-shared` |
 | Existing session | `@nexi-codescene`, 28 registered tools |
-| MCPC wrapper | `/usr/local/bin/nexi-mcpc`; underlying `/home/mellonelay1999/.local/npm/bin/mcpc` |
+| MCPC wrapper | `/usr/local/bin/nexi-mcpc`, MCPC 0.8.0 on Node 24.22.0; underlying `/home/mellonelay1999/.local/npm/bin/mcpc` |
 | Public specialist knowledge | Nine upstream public skills; discover current installed content through native manifest/list tools |
 | Working source topology | `@nexi-graphify-dev`; LIVE graph is a preserved deployment-reference only |
 | Reference knowledge | `@nexi-knowledge` |
 
-The current licensed CodeScene project/Cloud entitlement and actual historical analysis availability were not qualified by the installed-interface census. Know the broader capabilities, but do not claim a project-specific result or create/switch a project without actual access and authority. CLI file review, local MCP analysis and full platform analysis remain distinct.
+The existing configured project 84341 has qualified read access to hotspots, goals and path ownership; the currently returned job 8212987 is historical and includes retired source paths. Use section 06 for identity and freshness qualification. Entitlement to other platform analytics, APIs or X-Ray views is not implied. CLI file review, local MCP analysis and full platform analysis remain distinct.
 
 ```bash
 cd /home/mellonelay1999/workspaces/Nexi

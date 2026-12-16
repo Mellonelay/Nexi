@@ -13,6 +13,9 @@ export abstract class PollingMarketProviderAdapter implements MarketProviderAdap
   abstract readonly provider: string;
   protected readonly logger = new Logger(this.constructor.name);
   private timer?: NodeJS.Timeout;
+  private lifecycleGeneration = 0;
+  private running = false;
+  private pollingGeneration?: number;
   private runtimeSymbols?: string[];
 
   configure(symbols: readonly MarketProviderRuntimeSymbol[]): void {
@@ -29,20 +32,29 @@ export abstract class PollingMarketProviderAdapter implements MarketProviderAdap
   }
 
   async start(onEvent: (event: ProviderQuoteEvent) => void): Promise<void> {
-    if (!this.isEnabled()) return;
+    if (!this.isEnabled() || this.running) return;
     const symbols = this.configuredSymbols();
     if (symbols.length === 0) {
       this.logger.warn(`${this.provider} is selected but no compatible canonical symbols are configured.`);
       return;
     }
-    await this.poll(symbols, onEvent);
+    this.running = true;
+    const generation = ++this.lifecycleGeneration;
+    await this.poll(symbols, onEvent, generation);
+    if (!this.isCurrentLifecycle(generation)) return;
     const interval = this.pollIntervalMs();
-    this.timer = setInterval(() => { void this.poll(symbols, onEvent); }, interval);
+    this.timer = setInterval(() => { void this.poll(symbols, onEvent, generation); }, interval);
     this.timer.unref?.();
     this.logger.log(`${this.provider} REST polling started for ${symbols.length} canonical symbol(s) every ${interval}ms.`);
   }
 
+  private isCurrentLifecycle(generation: number): boolean {
+    return this.running && generation === this.lifecycleGeneration;
+  }
+
   stop(): void {
+    this.running = false;
+    this.lifecycleGeneration += 1;
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
   }
@@ -103,16 +115,30 @@ export abstract class PollingMarketProviderAdapter implements MarketProviderAdap
     return Number.isFinite(parsed) ? Math.max(5_000, Math.min(parsed, 300_000)) : 15_000;
   }
 
-  private async poll(symbols: readonly string[], onEvent: (event: ProviderQuoteEvent) => void): Promise<void> {
-    for (const [index, symbol] of symbols.entries()) {
-      try {
-        const event = await this.fetchQuote(symbol);
-        if (event) onEvent(event);
-      } catch (error) {
-        this.logger.warn(`${this.provider} quote rejected for ${symbol}: ${error instanceof Error ? error.message : 'unknown error'}`);
+  private async pollSymbol(symbol: string, onEvent: (event: ProviderQuoteEvent) => void, generation: number): Promise<void> {
+    try {
+      const event = await this.fetchQuote(symbol);
+      if (!this.isCurrentLifecycle(generation)) return;
+      if (event) onEvent(event);
+    } catch (error) {
+      if (!this.isCurrentLifecycle(generation)) return;
+      this.logger.warn(`${this.provider} quote rejected for ${symbol}: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
+  }
+
+  private async poll(symbols: readonly string[], onEvent: (event: ProviderQuoteEvent) => void, generation: number): Promise<void> {
+    if (!this.isCurrentLifecycle(generation) || this.pollingGeneration === generation) return;
+    this.pollingGeneration = generation;
+    try {
+      for (const [index, symbol] of symbols.entries()) {
+        if (!this.isCurrentLifecycle(generation)) return;
+        await this.pollSymbol(symbol, onEvent, generation);
+        if (!this.isCurrentLifecycle(generation)) return;
+        const spacing = this.pollSpacingMs();
+        if (spacing > 0 && index < symbols.length - 1) await new Promise((resolve) => setTimeout(resolve, spacing));
       }
-      const spacing = this.pollSpacingMs();
-      if (spacing > 0 && index < symbols.length - 1) await new Promise((resolve) => setTimeout(resolve, spacing));
+    } finally {
+      if (this.pollingGeneration === generation) this.pollingGeneration = undefined;
     }
   }
 }

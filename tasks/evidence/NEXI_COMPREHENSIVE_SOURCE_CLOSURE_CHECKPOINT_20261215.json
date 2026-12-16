@@ -1,0 +1,386 @@
+{
+  "status": "PARTIAL_SOURCE_CLOSURE",
+  "authority": "owner-20261215-comprehensive-source-closure",
+  "timestamp_utc": "2026-12-15T13:28:06.684334+00:00",
+  "base_head": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "raw_evidence_root": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-comprehensive-source-closure-20261215",
+  "source_file_sha256": {
+    "Admin/src/admin/data/nexi-api-provider.ts": "4903bf4b80eae32ada7e724643a5ed7b470d9783f0cccb2b604901dc713d5e04",
+    "tests/admin/nexi-api-provider-reorder.test.mjs": "afb9461dbe06e4261e3baa38b0511f99b2e2c236c06a1a2f4a154904056d8bc7",
+    "tests/public/frontend-convergence.test.mjs": "f31885c5b24ab4447ffb1d0fe7a438af5ca0a6b36be1f69260cf1c726888aa30",
+    "tests/public/public-product-reality.test.mjs": "4128023f591d85d4d616430e5ea1099000d347f6eb12721bb1e5053489d87532",
+    "tests/public/public-session-refresh.test.mjs": "92a25fc8a769f537032edece07035021c3d9fff653f4517ab7416f0f86fd04d6",
+    "tests/public/realtime-auth-contract.test.mjs": "401d35d419421685affab541e3055ffaa994e342cb8225047fb6b695a399f4df",
+    "tests/public/session-principal-contract.test.mjs": "5eb10dab5ba361421846398f9166032a0819d68c145f017411b14d83971ba0c2",
+    "docs/operations/NEXI_GRAPHIFY_CLOUD_CLI_MCPC_RUNBOOK_20261116.md": "bbe595cc39d9feba49ce49b9e6d282ba7ca9fa4a4bcfc8a7083c710192f32b99",
+    "tasks/evidence/NEXI_GRAPHIFY_FULL_INTELLIGENCE_EEC_20261215.md": "a2f1ba486a08ab358de0e62fc144cf59e428f9a73747a50189f146d30f1485d9"
+  },
+  "graph_sha256": "f0b80536b2260826e400fef9b0da717ca34da361ecb86256c03efc6166784853",
+  "graph_freshness": "STALE after current source/test changes; native watch refuses overwrite because saved semantic IDs nexi_current_state_semantic_heading_1 and tasks_todo_semantic_heading_1 disappear. Preserve prior graph; do not force overwrite.",
+  "native_graph": {
+    "source_unchanged": true,
+    "graph_sha256": "f0b80536b2260826e400fef9b0da717ca34da361ecb86256c03efc6166784853",
+    "operations": [
+      {
+        "key": "chart-importers",
+        "pid": 2145895,
+        "exit": 0,
+        "bytes": 154,
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "importers",
+          "RealtimeTradingChart.tsx",
+          "--graph",
+          "/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json"
+        ]
+      },
+      {
+        "key": "cycles",
+        "pid": 2145898,
+        "exit": 0,
+        "bytes": 3,
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "cycles",
+          "--max-length",
+          "8",
+          "--top",
+          "50",
+          "--json",
+          "--graph",
+          "/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json"
+        ]
+      },
+      {
+        "key": "frame-callers",
+        "pid": 2145896,
+        "exit": 0,
+        "bytes": 288,
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "callers",
+          "TimeframeSelector",
+          "--graph",
+          "/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json"
+        ]
+      },
+      {
+        "key": "wallet-approval",
+        "pid": 2145897,
+        "exit": 0,
+        "bytes": 2511,
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "explain",
+          "backend_src_sqlite_sqlite_financial_command_gateway_sqlitefinancialcommandgateway_approvewithdrawal",
+          "--all",
+          "--graph",
+          "/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json"
+        ]
+      },
+      {
+        "key": "outline-560b9554fe5d",
+        "pid": 2145926,
+        "exit": 0,
+        "bytes": 12585,
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "outline",
+          "frontend/app/dashboard/asset/[symbol]/page.tsx",
+          "--graph",
+          "/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json"
+        ]
+      },
+      {
+        "key": "mcp-stats",
+        "pid": 2145903,
+        "exit": 0,
+        "bytes": 381,
+        "argv": [
+          "/usr/local/bin/nexi-mcpc",
+          "@nexi-graphify-dev",
+          "tools-call",
+          "graph_stats",
+          "{}",
+          "--json"
+        ]
+      },
+      {
+        "key": "outline-f1c8d38833c0",
+        "pid": 2145952,
+        "exit": 0,
+        "bytes": 5376,
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "outline",
+          "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "--graph",
+          "/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json"
+        ]
+      },
+      {
+        "key": "outline-10e7fe03276c",
+        "pid": 2145945,
+        "exit": 0,
+        "bytes": 2933,
+        "argv": [
+          "/home/mellonelay1999/.local/bin/graphify",
+          "outline",
+          "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+          "--graph",
+          "/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json"
+        ]
+      },
+      {
+        "key": "fallow-code-mode",
+        "pid": 2145918,
+        "exit": 0,
+        "bytes": 1327,
+        "argv": [
+          "/usr/local/bin/nexi-mcpc",
+          "@nexi-fallow",
+          "tools-call",
+          "code_execute",
+          "{\"code\": \"({fallow,root})=>{const files=[\\\"frontend/app/components/RealtimeTradingChart.tsx\\\", \\\"frontend/app/components/NotificationsPanel.tsx\\\", \\\"Admin/src/admin/data/nexi-api-provider.ts\\\", \\\"backend/src/sqlite/sqlite-financial-command.gateway.ts\\\"];const results=fallow.all(files.map(file=>({tool:\\\"trace_file\\\",params:{file,root}})));return {members:files.map((file,i)=>({file,result:results[i]}))};}\", \"root\": \"/home/mellonelay1999/workspaces/Nexi\", \"timeout_ms\": 30000, \"max_output_bytes\": 4000000}",
+          "--json"
+        ]
+      },
+      {
+        "key": "knowledge",
+        "pid": 2145911,
+        "exit": 2,
+        "bytes": 0,
+        "argv": [
+          "/usr/local/bin/nexi-mcpc",
+          "@nexi-knowledge",
+          "tools-call",
+          "search_knowledge",
+          "{\"question\": \"React cleanup stale async responses principal scoped query cache and SQLite atomic financial idempotency\", \"limit\": 5}",
+          "--json"
+        ]
+      }
+    ]
+  },
+  "quality": {
+    "nestjs": {
+      "score": {
+        "value": 87,
+        "label": "Good"
+      },
+      "summary": {
+        "total": 371,
+        "errors": 0,
+        "warnings": 255,
+        "info": 116,
+        "byCategory": {
+          "security": 89,
+          "performance": 42,
+          "correctness": 160,
+          "architecture": 0,
+          "schema": 80
+        }
+      }
+    },
+    "prisma": "schema valid, exit 0",
+    "impeccable": "Public scan [] exit 0",
+    "codescene": {
+      "requested": 405,
+      "result_records": 405,
+      "file_list_exit": 2,
+      "dynamic_route_stdin_recovery": [
+        "page",
+        "loading",
+        "error"
+      ],
+      "low_scores_are_not_automatic_defects": true
+    },
+    "fallow": {
+      "architecture_boundary_findings": 10,
+      "all_are_cross_surface_contract_test_source_reads": true,
+      "root_discovery_warning": "no root node_modules; three workspaces detected",
+      "type_aware": "available, not enabled in doctor",
+      "code_mode": "initial trace batch and scoped retry timed out internally",
+      "broad_gate": "prior FAIL remains open"
+    },
+    "knowledge_mcpc": "request timed out exit 2"
+  },
+  "source_corrections": [
+    {
+      "id": "ADMIN-RECEIPT-VALIDATION",
+      "owner": "Admin/src/admin/data/nexi-api-provider.ts",
+      "finding": "Financial correction and ledger freeze mapped any successful HTTP response to ok:true; consumers close dialog and discard original idempotency key. Correction producer returns posting.postingId, auditId, replayed; freeze producer returns userId,frozen,replayed, not auditId.",
+      "repair": "Require actual correction posting/audit identifiers, matching freeze user and boolean state; reject unconfirmed/explicitly rejected response with 502 and original-request recovery guidance. Preserve replay flag. No changes to financial authority, command, API producer or persistence.",
+      "red": "focused new test failed Missing expected rejection on current preimage",
+      "green": "focused new test passed; entire provider file 35/35 passed",
+      "limitation": "Legacy freeze producer does not return auditId; no invented ID; API response schema remains broad."
+    },
+    {
+      "id": "RELOCATED-TEST-URLS",
+      "finding": "Five Public tests used nonexistent old frontend/tests file URLs as relative bases.",
+      "repair": "Resolve directly from actual relocated test URL; no changed test intent.",
+      "proof": "49/49 affected Public tests passed"
+    },
+    {
+      "id": "GRAPHIFY-METHOD-CORRECTION",
+      "repair": "Admin/ case corrected in EEC; merge-chunks and merge-semantic documented after four scratch invocations; no canonical graph overwrite."
+    }
+  ],
+  "focused_verification": [
+    {
+      "name": "admin-provider",
+      "exit": 0,
+      "summary": [
+        "# tests 35",
+        "# pass 35",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# duration_ms 30174.603116"
+      ]
+    },
+    {
+      "name": "public-paths",
+      "exit": 0,
+      "summary": [
+        "# tests 49",
+        "# pass 49",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# duration_ms 23117.451314"
+      ]
+    },
+    {
+      "name": "admin-type",
+      "exit": 0,
+      "summary": []
+    }
+  ],
+  "fragment_receipts": [
+    {
+      "args": [
+        "merge-chunks",
+        "a.json",
+        "bad.json",
+        "b.json",
+        "--out",
+        "chunks.json"
+      ],
+      "exit": 0,
+      "stdout": "Merged 2 of 3 chunks: 2 nodes, 0 edges, 30 in / 12 out tokens\n",
+      "stderr": "[graphify merge-chunks] warning: skipping invalid chunk bad.json: invalid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n"
+    },
+    {
+      "args": [
+        "merge-chunks",
+        "bad.json",
+        "--out",
+        "bad-out.json"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "[graphify merge-chunks] warning: skipping invalid chunk bad.json: invalid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n[graphify merge-chunks] error: no valid chunks to merge; refusing to write bad-out.json\n"
+    },
+    {
+      "args": [
+        "merge-semantic",
+        "--cached",
+        "a.json",
+        "--new",
+        "b.json",
+        "--out",
+        "semantic.json"
+      ],
+      "exit": 0,
+      "stdout": "Merged: 2 nodes, 0 edges\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "merge-semantic",
+        "--cached",
+        "absent.json",
+        "--new",
+        "b.json",
+        "--out",
+        "missing-cache.json"
+      ],
+      "exit": 0,
+      "stdout": "Merged: 2 nodes, 0 edges\n",
+      "stderr": ""
+    }
+  ],
+  "remaining": [
+    "Full independent original-obligation-to-current-source reconciliation across all surfaces; historical 195 R2 original IDs preserved, 482 derived rows not new backlog.",
+    "Full quality finding disposition and causal repair of any other demonstrated issues; no zero-finding claim.",
+    "Native watch semantic-node preservation/reconciliation and current source locations, SQLite/API bridges, derived artifacts; do not bypass refusal.",
+    "Engineering MCP formal decomposition/active-method read and completion gates remain unconfirmed; actual native independent inspections executed.",
+    "Integrated qualification, builds/deployment/live or physical acceptance separately authorized."
+  ],
+  "prior_phase3_receipt": "tasks/evidence/NEXI_PHASE3_CONSOLIDATED_QUALIFICATION_20261215.json",
+  "effect_boundary": "No build, deployment, live mutation, migration, service restart, commit or push; preserve prior source and graph evidence.",
+  "raw_evidence_sha256": {
+    "focused/admin-provider.log": "0bd1b209b428e36d5a7b0a72a1e14c1655f3520a3588ebe87a1b1ee1866bcea6",
+    "focused/admin-type.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "focused/fallow-admin-trace.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "focused/fallow-admin-trace.json": "1648a609acafabb5a0469c093279f5bd35d99f9f0b8ad978311a56cc8c739794",
+    "focused/public-paths.log": "d74dc930d6fd345d2c4cbd5c6ac2ba22b1985f91bb556b192bd2a0e4d8166975",
+    "focused/results.json": "d9782af3d1251b450509844d12074aeff609399b5a2de0c0f2c97fadf2891e69",
+    "fragment/a.json": "24e5ea6ad6f206ca44ee4d49e4962b9a2db02020ada1edc7f66f97b09dad3c40",
+    "fragment/b.json": "17475f01b00f1c171bcb1ae95f994c877ff714a3771f6cb5b196b2a3004c2806",
+    "fragment/bad.json": "40b5cafe045b9c9e31a1c3fdcfbc89f934906ff06a6276b55c2a0e517be21655",
+    "fragment/chunks.json": "74a830980c0c24b718929691c795f900d48e3e28caebd49be7408d37fc3ae8d4",
+    "fragment/missing-cache.json": "93a3aaec318d9bd739a76dbeb775aa1002a530b91109140e83f6db34f47c5e48",
+    "fragment/receipt.json": "6cccdcac6b7a9a6aa034e2ef3ea5e6d46993cfdcb6dc4510c60592b8b460831b",
+    "fragment/semantic.json": "593eafa3ba3a45463d00e01ece07fda8b6f1f93203f1f06f6e53afe9b4df0036",
+    "graph/chart-importers.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/chart-importers.stdout": "6592a880acaca04fbb557573dc07733d90a71545a1cb490fb46983c2f728b895",
+    "graph/complete.json": "ba1f39eb4759c7909ed10becde6db00d2f0a236f12a96658c1d5853b0df3b3d9",
+    "graph/cycles.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/cycles.stdout": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "graph/fallow-code-mode.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/fallow-code-mode.stdout": "a41932f9a0d7f8b861ad54f8eb7298b7003e767b62652db35d31f7939803844e",
+    "graph/frame-callers.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/frame-callers.stdout": "5c07544b3eb1058996330221d34f241d934f376c01a93a1fa58bdc431a997912",
+    "graph/graph-views.json": "7d41de2a374cda1cbcfd57aa21aad04004ab27db5a1ac58d5af15cef483e752f",
+    "graph/knowledge.stderr": "c14007960fb1a8d65a9f363b18019b56ec1a9f4a7b69b7feea13b01fb85b4f59",
+    "graph/knowledge.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/mcp-stats.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/mcp-stats.stdout": "5e11e5a870a3fc375c1cf9fe3548f7529719f4287e75465ffff4ba6aff79bbd6",
+    "graph/native-progress.json": "c434b7472415c446ce447455fdfa4358b60520bdccfa911b5189da6acaebad9a",
+    "graph/outline-10e7fe03276c.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/outline-10e7fe03276c.stdout": "cf8c1b7d42b87998441d482de5281c139857294fa38ceec1fa1d4d2bc3c2f8c1",
+    "graph/outline-560b9554fe5d.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/outline-560b9554fe5d.stdout": "6dfdc32ad2437d0734a15ea4b5b2699895a43b2cf3add9b29d75a5532aa0d4fa",
+    "graph/outline-f1c8d38833c0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/outline-f1c8d38833c0.stdout": "dc3f8383d323daa939e8cee3be731500f504aab7f96a820986aef8cbb42b2573",
+    "graph/wallet-approval.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/wallet-approval.stdout": "acefb01f4bd08cb79e0adca4984c58a51491bd5d1f30b521a92713f73e13f274",
+    "quality/architecture.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality/architecture.json": "54ac46d0ab83229c4afa628993d953d965a3c979b9b3194be0dfc6ed16a69ba3",
+    "quality/codescene-delta.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality/codescene-delta.json": "f1d62067f8028df4de5fedbe990472554708f91f9ca643412772a3068dbb7a69",
+    "quality/codescene-dynamic-error.err": "51170db42ad6b2ac90570ea8c780c91eaf4008d7a05d8bcff18301965e42bf25",
+    "quality/codescene-dynamic-error.json": "8b5be33e94797f0f65a2e87141f396d0d84d71beb9976908c305aaf659c03199",
+    "quality/codescene-dynamic-loading.err": "51170db42ad6b2ac90570ea8c780c91eaf4008d7a05d8bcff18301965e42bf25",
+    "quality/codescene-dynamic-loading.json": "b7bed95e8566c5d636c03cf6e1414b96399a8fcf3d6cfbe8fc8b5b20c121b1c0",
+    "quality/codescene-dynamic-page.err": "51170db42ad6b2ac90570ea8c780c91eaf4008d7a05d8bcff18301965e42bf25",
+    "quality/codescene-dynamic-page.json": "65c6ca7d4d4d9831af58c9d99e7cc1b1c165fd39ba8f79c29e17c662d4446e71",
+    "quality/codescene-review.err": "796e0d4f69f9daa539a638ae147cc1f2b9d73f3bc24ccfa86bbc9f1fcc9c6c5f",
+    "quality/codescene-review.json": "0d09a5d38dabc00f8a2621018597cec1d92461fa18acf8655544a18b3628afd5",
+    "quality/complete.json": "95647068a691197937e07a316c34ce8f00e6c67a275e8088f22684293d9dbe79",
+    "quality/fallow-doctor.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality/fallow-doctor.json": "8bc2210edd851ac0ddb8fec9ba0e8eee2cf9f3046eb898d4c144bf96e15ce598",
+    "quality/identity.json": "46a45d6892e64b10bc2e7693a7b37e562a5b21710be19343731ab143816c5feb",
+    "quality/impeccable.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality/impeccable.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "quality/nestjs.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality/nestjs.json": "a25140bede57174047adb3bba12796b7ea972ad9d3bf1561788dc7c1ae062724",
+    "quality/prisma.err": "7c5e1aa40d46af688dd3951727b384b372100f6057dd562685c2c70866622416",
+    "quality/prisma.json": "1e7ebbfc82bea64c8a0be34c899be79ae93a554a21c95041218a7e9cf083a641",
+    "quality/progress.json": "7f259ff3bee7df6f1b9a20473ec7e162ab48c6c2e53dd4b3fa0f8ce2260c5c3c",
+    "quality/review-files.txt": "d029e76c41d6d416ea45f88b2a168b98c043fc41aaa662e6d7e84cd76bf1a32b",
+    "quality/type-aware.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "quality/type-aware.json": "d2a9e7e0bf49dbbb687ddf395d407123bca067c9a58fa034ff4a9c6255194658"
+  }
+}

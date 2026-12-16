@@ -1,0 +1,672 @@
+{
+  "scope": "source conformance, graph and focused quality; no release/runtime acceptance",
+  "head": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "prior_independent_evidence": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-independent-conformance-20261215",
+  "prior_artifacts_verified": 207,
+  "original_source_files_verified": 425,
+  "qualified_call_edges": 38,
+  "qualified_http_references": 226,
+  "distinct_http_operations": 207,
+  "consumer_disposition_counts": {
+    "retained_root_legacy_or_dev_contract": 3,
+    "unestablished": 14,
+    "operational_caller": 2,
+    "different_current_support_route": 2,
+    "current_list_and_update_route": 1,
+    "current_security_summary": 1,
+    "current_profile_read": 2,
+    "wallet_onboarding_service": 1,
+    "scheduled_settlement_owner": 1,
+    "current_scoped_wallet_read": 2,
+    "current_activity_read": 2,
+    "distinct_provider_market_depth": 1,
+    "distinct_provider_market_trades": 1,
+    "internal_recovery_service": 1,
+    "current_wallet_activity_read": 2,
+    "current_admin_plan_route": 1,
+    "current_admin_loan_route": 3,
+    "current_kyc_read": 1,
+    "current_admin_deposit_route": 4,
+    "different_current_disable_route": 1,
+    "current_binary_config_read": 1,
+    "different_current_pair_maintenance_route": 1,
+    "internal_storage_authorization": 1,
+    "current_admin_decision_route": 2,
+    "current_auth_profile_read": 1,
+    "current_auth_profile_write": 1,
+    "current_auth_preferences_read": 1,
+    "current_auth_preferences_write": 1
+  },
+  "consumer_dispositions": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-conformance-closure-20261215/evidence/consumer-dispositions-final.json",
+  "auth_regression": {
+    "red_failed": 7,
+    "green_passed": 37,
+    "suites": 3,
+    "source_delta": {
+      "backend/src/financial/financial-operations.controller.ts": {
+        "before": "a00a7a7e5c8bbe9a648608fccd05e9fbd38d6819b120ccc248218aea69030941",
+        "after": "fc46105efbd1a27b2b6c7f0a07beb22887b45c23f77e635e4fedba224de0f855",
+        "routes": [
+          [
+            "approve",
+            "withdrawals.approve"
+          ],
+          [
+            "reject",
+            "withdrawals.approve"
+          ]
+        ]
+      },
+      "backend/src/mining/mining.controller.ts": {
+        "before": "3c1e46661ca0c3c836aec343efd48620e786fa8093dc91a49fb4475cc85ec95b",
+        "after": "457605618ff426dc1e507e8be05e86eb13c6148fe5075e11c58c407185d1204c",
+        "routes": [
+          [
+            "createPlan",
+            "mining.edit"
+          ],
+          [
+            "forceDistribute",
+            "mining.edit"
+          ]
+        ]
+      },
+      "backend/src/loans/loans.controller.ts": {
+        "before": "21d701afb2fb12d5455a636bdce1054a7169207a9d4cbae07e6e791c73f0babc",
+        "after": "dfafe702963d6430bc8daf41d8bed23225917eaaf91d5ecc1841844f992636c1",
+        "routes": [
+          [
+            "getAllLoans",
+            "loans.view"
+          ],
+          [
+            "approve",
+            "loans.edit"
+          ],
+          [
+            "reject",
+            "loans.edit"
+          ]
+        ]
+      }
+    }
+  },
+  "graph": {
+    "status": "published_local_document_delta",
+    "graph_sha256": "8926e2141b88588b27c9f6213d7a1989df43261db6f07f144d227970707f4072",
+    "prior_graph_sha256": "c2266d732566fd2d13f937848139e2c177234fac94888a672af14c182e79c609",
+    "nodes": 10786,
+    "edges": 28508,
+    "communities": 684,
+    "hyperedges": 123,
+    "prior_nodes_preserved": 10590,
+    "prior_links_preserved": 28278,
+    "qualified_264_preserved": true,
+    "documents": [
+      {
+        "file": "NEXI_CURRENT_STATE.md",
+        "source_sha256": "27c026b922b98cff9fed548473d6c0ae37dffb9797595d3657380716050d8c6c",
+        "qualified_heading_count": 6
+      },
+      {
+        "file": "docs/operations/NEXI_CAPABILITY_ROUTING.md",
+        "source_sha256": "c62a4ecf9f7e9f9cffa0ff2b17b9dc5a1b3f814754482d00226f6afde24e7919",
+        "qualified_heading_count": 16
+      },
+      {
+        "file": "tasks/todo.md",
+        "source_sha256": "60a8afced1d8b503ff5aa45d39e7f84dcfabb34c7efe0a43e381a8ed76d7ae77",
+        "qualified_heading_count": 10
+      },
+      {
+        "file": "docs/operations/NEXI_CODESCENE_COMPLETE_CLI_MCP_RUNBOOK_20261119.md",
+        "source_sha256": "4c397ead1650b03a17f17b845126431d4a5f7e3094628ef5d0c92183101f8991",
+        "qualified_heading_count": 57
+      },
+      {
+        "file": "docs/operations/NEXI_FALLOW_COMPLETE_CLI_ANALYSIS_MCP_RUNBOOK_20261119.md",
+        "source_sha256": "b91cb64f748d3215e98ff1633d9d1f44b9b695efc6b14c5813ba0dffdebf3515",
+        "qualified_heading_count": 63
+      },
+      {
+        "file": "docs/operations/NEXI_PYTHON_ENGINEERING_REFERENCE.md",
+        "source_sha256": "606f139529a913546b66fba64606752e8b458f05c315ae0d1fda0b3b61442ee8",
+        "qualified_heading_count": 32
+      },
+      {
+        "file": "docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md",
+        "source_sha256": "d1416c446c92ef523f4f2a3da01ed1bafe916a34ad3e69eef2ed94b116dc6b25",
+        "qualified_heading_count": 16
+      }
+    ],
+    "section_exact_pass": true,
+    "section_path_shorthand_unresolved": true,
+    "provider_complete": false,
+    "needs_update_retained": true,
+    "live_sha256": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb",
+    "wiki_files": 695,
+    "artifact_hashes": {
+      "graph.json": "8926e2141b88588b27c9f6213d7a1989df43261db6f07f144d227970707f4072",
+      "GRAPH_REPORT.md": "afff9c11c9d5a9e8f1c6d61e2ca19c672a19aec2e5f9f50dbec6c87796a2fb6d",
+      "graph.html": "1354c24da3f623a87bebd224eb7aede72f6db4c440140a327743a7f4458a2f38",
+      "GRAPH_TREE.html": "a1be78db201ee5b1f613a9546bf51865049c1ccb458509681eddd9cd3f44d64e",
+      "GRAPH_CALLFLOW.html": "029f56f15a4ebedda55469c6f28f5f23115b010af2d9aba99501cd24fa5ca65a"
+    }
+  },
+  "advanced_operations": {
+    "pinned_graph": "c2266d732566fd2d13f937848139e2c177234fac94888a672af14c182e79c609",
+    "canonical_after": "c2266d732566fd2d13f937848139e2c177234fac94888a672af14c182e79c609",
+    "native": {
+      "cli-explain": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 4.85006829095073
+      },
+      "cli-god-nodes": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 4.992055059876293
+      },
+      "cli-query-bfs": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 5.410029546823353
+      },
+      "cli-query-dfs": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 5.993964076973498
+      },
+      "cli-path-identity": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 4.241174089955166
+      },
+      "cli-path-http": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 4.799259447026998
+      },
+      "cli-affected": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 3.6944655769038945
+      },
+      "cli-def": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 1.6900691320188344
+      },
+      "cli-tests": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 1.8891993339639157
+      },
+      "cli-callees": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 2.2052568811923265
+      },
+      "cli-callers": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 2.1124855221714824
+      },
+      "cli-chain": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 2.0103957110550255
+      },
+      "cli-importers": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 1.9694848209619522
+      },
+      "cli-section": {
+        "exit": 4,
+        "truncated": false,
+        "timeout": false,
+        "duration": 9.198354042135179
+      },
+      "cli-outline": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 2.300310845952481
+      },
+      "cli-outline-loans": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 2.8319663289003074
+      },
+      "cli-outline-mining": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 3.225165487965569
+      },
+      "cli-cycles": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 4.103457160992548
+      },
+      "mcp-stats": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 2.2227803920395672
+      },
+      "mcp-query": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 2.770610156003386
+      },
+      "mcp-node": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 1.0336470410693437
+      },
+      "mcp-query-dfs": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 3.5990038691088557
+      },
+      "mcp-neighbors": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 1.246373405912891
+      },
+      "mcp-community": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 1.5051219530869275
+      },
+      "mcp-affected": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 1.844488529022783
+      },
+      "mcp-path": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 1.6222156931180507
+      },
+      "mcp-cycles": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 0.9074353959877044
+      },
+      "mcp-god-nodes": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 10.104509216966107
+      },
+      "mcp-section": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 1.5823169501964003
+      },
+      "cli-diagnose": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 13.548281094059348
+      },
+      "cli-section-exact": {
+        "exit": 1,
+        "truncated": false,
+        "timeout": false,
+        "duration": 3.0663578829262406
+      },
+      "mcp-pr-overlap": {
+        "exit": 0,
+        "truncated": false,
+        "timeout": false,
+        "duration": 4.988362098112702
+      }
+    }
+  },
+  "quality": {
+    "results": {
+      "fallow-entry-points": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 2.143216968048364
+      },
+      "framework-versions": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 0.10099181393161416
+      },
+      "codescene-review": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 91.99041104293428
+      },
+      "codescene-delta": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 145.3863452738151
+      },
+      "fallow-audit": {
+        "exit": 1,
+        "timeout": false,
+        "truncated": false,
+        "duration": 309.7842318851035
+      },
+      "nestjs-doctor": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": true,
+        "duration": 46.07330646389164
+      },
+      "backend-type": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 18.521756601985544
+      },
+      "admin-type": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 20.05424771993421
+      },
+      "next-typegen": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 14.480059759924188
+      },
+      "openapi-preview": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 37.07104047597386
+      },
+      "postman-contract": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 0.4039635651279241
+      },
+      "public-type": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 30.44120020396076
+      },
+      "generated-parity": {
+        "exit": 0,
+        "timeout": false,
+        "truncated": false,
+        "duration": 4.490993256913498
+      },
+      "tracked_contract_changes": []
+    },
+    "fallow": {
+      "verdict": "fail",
+      "summary": {
+        "dead_code_issues": 78,
+        "dead_code_has_errors": true,
+        "complexity_findings": 595,
+        "max_cyclomatic": 192,
+        "duplication_clone_groups": 81
+      },
+      "attribution": {
+        "gate": "new-only",
+        "worsened": "warn",
+        "dead_code_introduced": 7,
+        "dead_code_inherited": 71,
+        "complexity_introduced": 42,
+        "complexity_inherited": 553,
+        "complexity_worsened": 29,
+        "duplication_introduced": 3,
+        "duplication_inherited": 63,
+        "styling_introduced": 24,
+        "styling_inherited": 27,
+        "duplication_demoted": 1,
+        "diff_risk_introduced": 7
+      },
+      "introduced_error_complexity": [
+        {
+          "file": "backend/src/market/market-authority.service.ts",
+          "name": "ingestQuoteSqlite",
+          "line": 639,
+          "cyclomatic": 60,
+          "cognitive": 54
+        },
+        {
+          "file": "frontend/app/dashboard/wallet/page.tsx",
+          "name": "activities",
+          "line": 265,
+          "cyclomatic": 40,
+          "cognitive": 51
+        },
+        {
+          "file": "backend/src/market/market-authority.service.ts",
+          "name": "ensureCatalogSqlite",
+          "line": 479,
+          "cyclomatic": 36,
+          "cognitive": 46
+        },
+        {
+          "file": "backend/src/spot/margin.service.ts",
+          "name": "closePositionOnSqlite",
+          "line": 273,
+          "cyclomatic": 35,
+          "cognitive": 39
+        },
+        {
+          "file": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "<arrow>",
+          "line": 354,
+          "cyclomatic": 28,
+          "cognitive": 19
+        },
+        {
+          "file": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "name": "MarginWorkspace",
+          "line": 451,
+          "cyclomatic": 27,
+          "cognitive": 45
+        },
+        {
+          "file": "backend/src/spot/spot.service.ts",
+          "name": "placeOrderOnSqlite",
+          "line": 223,
+          "cyclomatic": 26,
+          "cognitive": 28
+        },
+        {
+          "file": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+          "name": "releaseWithdrawal",
+          "line": 8755,
+          "cyclomatic": 25,
+          "cognitive": 27
+        },
+        {
+          "file": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+          "name": "approveWithdrawal",
+          "line": 8968,
+          "cyclomatic": 23,
+          "cognitive": 28
+        },
+        {
+          "file": "frontend/app/api/market/klines/route.ts",
+          "name": "GET",
+          "line": 81,
+          "cyclomatic": 22,
+          "cognitive": 20
+        },
+        {
+          "file": "frontend/app/components/NotificationsPanel.tsx",
+          "name": "loadNotifications",
+          "line": 239,
+          "cyclomatic": 22,
+          "cognitive": 32
+        },
+        {
+          "file": "frontend/app/components/NotificationsPanel.tsx",
+          "name": "handleEvent",
+          "line": 442,
+          "cyclomatic": 22,
+          "cognitive": 24
+        },
+        {
+          "file": "frontend/app/lib/market-data.ts",
+          "name": "readReferencePriceFormat",
+          "line": 82,
+          "cyclomatic": 22,
+          "cognitive": 7
+        },
+        {
+          "file": "backend/src/market/binance-spot.adapter.ts",
+          "name": "refreshStaleTickers",
+          "line": 175,
+          "cyclomatic": 21,
+          "cognitive": 21
+        },
+        {
+          "file": "frontend/app/dashboard/wallet/page.tsx",
+          "name": "WalletActivityReceipt",
+          "line": 489,
+          "cyclomatic": 21,
+          "cognitive": 13
+        },
+        {
+          "file": "frontend/app/dashboard/wallet/page.tsx",
+          "name": "WalletAssets",
+          "line": 935,
+          "cyclomatic": 20,
+          "cognitive": 47
+        },
+        {
+          "file": "frontend/app/hooks/useRealtimeMarket.ts",
+          "name": "initialize",
+          "line": 186,
+          "cyclomatic": 14,
+          "cognitive": 16
+        },
+        {
+          "file": "backend/src/auth/wallet-auth.service.ts",
+          "name": "getOrCreateUserOnSqlite",
+          "line": 127,
+          "cyclomatic": 13,
+          "cognitive": 18
+        }
+      ],
+      "type_aware_completeness": "unavailable"
+    },
+    "codescene": {
+      "status": "issues-found",
+      "changed_scores": [
+        {
+          "name": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+          "old-score": 1.0138037772991642,
+          "new-score": 1.0138037772991642
+        },
+        {
+          "name": "Admin/src/admin/data/nexi-api-provider.ts",
+          "old-score": 3.4,
+          "new-score": 3.16
+        },
+        {
+          "name": "tests/integration/backend/sqlite/wallet-account-transfer.local-sqlite.spec.ts",
+          "old-score": 8.56,
+          "new-score": 8.56
+        }
+      ]
+    },
+    "nestjs_doctor": {
+      "score": {
+        "value": 87,
+        "label": "Good"
+      },
+      "summary": {
+        "total": 371,
+        "errors": 0,
+        "warnings": 255,
+        "info": 116,
+        "byCategory": {
+          "security": 89,
+          "performance": 42,
+          "correctness": 160,
+          "architecture": 0,
+          "schema": 80
+        }
+      }
+    },
+    "openapi_preview": "{\"byte_identical\":true,\"operations\":275,\"bytes\":475023}"
+  },
+  "provider": {
+    "status": "stopped_after_incomplete_unqualified_responses",
+    "completed_records": 63,
+    "failed_records": 29,
+    "raw_progress_sha256": "a0aaa2ad96f56ee5b94e9fead99dbe29dc01da3644aeb73674f7739c4b116b87",
+    "reason": "Provider hollow responses and missing endpoint definitions/locations prevent treating output as complete native semantic graph. Retain raw results; use source-anchored local document delta and native Markdown extraction."
+  },
+  "limitations": [
+    "14 operations remain consumer-unestablished without located alternative owner; other alternatives not exact alias proof",
+    "full model semantic coverage incomplete; retained needs_update; exact heading ID works, path shorthand remains unresolved",
+    "broad Fallow gate failed; no automatic financial refactor or generated contract deletion",
+    "type-aware analyzer incomplete despite independent compiler passes",
+    "no full final-candidate regression rerun, build, deployment or device acceptance"
+  ],
+  "evidence_directory": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-conformance-closure-20261215",
+  "current_source_hashes": {
+    "backend/src/financial/financial-operations.controller.ts": "fc46105efbd1a27b2b6c7f0a07beb22887b45c23f77e635e4fedba224de0f855",
+    "backend/src/mining/mining.controller.ts": "457605618ff426dc1e507e8be05e86eb13c6148fe5075e11c58c407185d1204c",
+    "backend/src/loans/loans.controller.ts": "dfafe702963d6430bc8daf41d8bed23225917eaaf91d5ecc1841844f992636c1",
+    "tests/backend/auth/financial-auth-surface.spec.ts": "520ce5082448a0533a423c9337d3e9e656c2d914c3e743d4f673bfea22c3b1b7",
+    "backend/src/market/market-depth.dto.ts": "7dfcef8195319066873b3da023d6ab62b4f27299343996760f7b67c58a1c1db5",
+    ".fallowrc.jsonc": "ee3c635a81323fce599132e4fd8c8c665f1da3853c7f83e83b27b6c70c72f958",
+    "docs/contracts/openapi.json": "f12b4448c8ac26b20eb9d1392460a5fba1c08e359cd167f4ea06e54a82cbe8bc",
+    "shared/contracts/generated/index.ts": "6f09fde2cd879a382b427ed9159ad4a20834ec262488fd64f3db2a129bb1524a",
+    "NEXI_CURRENT_STATE.md": "27c026b922b98cff9fed548473d6c0ae37dffb9797595d3657380716050d8c6c",
+    "tasks/todo.md": "60a8afced1d8b503ff5aa45d39e7f84dcfabb34c7efe0a43e381a8ed76d7ae77"
+  },
+  "raw_receipt_hashes": {
+    "auth-guard-green.json": "249ce5b12f5db1ea0215a20bdf91d36e233c0eb453ca471dc2a9817fff59fc31",
+    "auth-guard-red.log": "40324c8a52a07ba58f9be58fa77e52fcd3d64ec619dbc3eeb1712d756574a130",
+    "quality/summary.json": "2fd2832df37a75526454f5163bd3acbd7a38f8436d2feeb3c4634ef5bb37dbdb",
+    "quality/fallow-audit.stdout": "dfd195819bb27d65db5921bbfe93ec6258ef5ad20c9ab70d31b2225ed8c8f26b",
+    "quality/codescene-delta.stdout": "1b53253912a8a11bc520836e892923660d48aeba1e6305d3582107bfa34af7b8",
+    "quality/codescene-review.stdout": "1459cc3ccd74114bf128dae423c5e1e03d889f6eae343e08f18ff4852f449d1b",
+    "quality/nestjs-doctor-full.json": "05aca9d7bf5510709d6b0795f1173fca7c14eb7a6d48c8b442867b7564759236",
+    "qualified-fragment.json": "d5af1be184246542f5d99eda01183c7f10216249ef71a457e9e04b9e6f13afe2",
+    "evidence/consumer-dispositions-final.json": "3555a06d6c6b90d44f2647ac2e3f950d663d9c807673799a315a6a5db168fb8d",
+    "final-publication-receipt.json": "e70bc5eab8d2797b8c50f56862317ef61954d97975ff987e6fd663baeeffe689",
+    "final-section-mcp.json": "62da809e994da69d6cb711908fc60c04f18d5bb30b9860328a9f7e6b917808c1",
+    "advanced-graph/summary.json": "cee506d05389faf91ed2ee32f9d09b2b5806816d051a5fbf9b0530f0cc900a45"
+  }
+}

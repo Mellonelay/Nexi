@@ -35,6 +35,8 @@ export function AdminAuthGate({ children, provider }: { children: ReactNode; pro
     setError(null);
     try {
       const result = await provider.login(email.trim(), password);
+      // A new login must never inherit a refresh credential from another session.
+      sessionStorage.removeItem("nexi.admin.refresh_token");
       sessionStorage.setItem("nexi.admin.access_token", result.access_token);
       if (result.refresh_token) sessionStorage.setItem("nexi.admin.refresh_token", result.refresh_token);
       window.location.reload();

@@ -17,6 +17,8 @@ import { RequireAuthSurface } from "../auth/auth-surface.decorator";
 import { OwnershipGuard } from "../auth/ownership.guard";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
+import { AdminPermissionGuard } from "../admin/admin-permission.guard";
+import { RequireAdminPermission } from "../admin/admin-permission.decorator";
 import { MiningService } from "./mining.service";
 import {
   CreateMiningPlanRequestDto,
@@ -112,9 +114,10 @@ export class MiningController {
   // Admin: Create Plan
   @ApiBearerAuth()
   @Post("admin/plan")
-  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
+  @RequireAdminPermission("mining.edit")
   async createPlan(
     @Body() body: CreateMiningPlanRequestDto,
     @Req() request: AuthenticatedRequest,
@@ -137,9 +140,10 @@ export class MiningController {
   // Dev: Force Yield Distribution
   @ApiBearerAuth()
   @Post("admin/distribute")
-  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, DevelopmentOnlyGuard)
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard, DevelopmentOnlyGuard)
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
+  @RequireAdminPermission("mining.edit")
   async forceDistribute() {
     return this.miningService.distributeRewards();
   }

@@ -20,7 +20,7 @@ Use the NEXI integration section for the actual local environment. All generic c
 - 10. [Practical engineering scenarios and commands](#10-practical-engineering-scenarios-and-commands)
 - 11. [Performance efficiency graph lifecycle and memory](#11-performance-efficiency-graph-lifecycle-and-memory)
 - 12. [Evidence interpretation and troubleshooting](#12-evidence-interpretation-and-troubleshooting)
-- 13. [NEXI environment integration and operational procedures](#13-nexi-environment-integration-and-operational-procedures)
+- 13. [NEXI native environment integration](#13-nexi-native-environment-integration--owner-decision-2026-12-15)
 - 14. [Authoritative references and maintenance](#14-authoritative-references-and-maintenance)
 
 ## 01. Fundamentals and evidence semantics
@@ -80,11 +80,13 @@ Graphify's open-source library uses structured intermediate dictionaries and Net
 
 ### Structural and semantic extraction quality
 
-Use structural extraction for deterministic repository relationships. Use semantic extraction where the corpus includes architectural rationale, documents or knowledge that cannot be captured by source parsers. They are complementary; the appropriate depth and content set depend on the objective and authorized model/data route. Code-only NEXI DEV is a selected dataset design, not the maximum capability of Graphify.
+Use structural extraction for deterministic repository relationships. Use semantic extraction where the corpus includes architectural rationale, documents or knowledge that cannot be captured by source parsers. They are complementary; the appropriate depth and content set depend on the objective and authorized model/data route. NEXI DEV combines native structural extraction with an approved deep semantic layer; a structural-only refresh may preserve that existing layer without re-extracting it. Extraction scope, origin, provider and generation remain distinct.
 
 The upstream semantic extraction contract distinguishes explicit evidence, reasoned inference and uncertainty. It uses reproducible IDs derived from full repo-relative paths and entity names, not chunk sequence numbers. The source path must remain consistent with the build root and native structural identities. Origin metadata distinguishes structural from semantic items even when both have line-number locations. Preserve citations and rationale with their originating entity. A grouped hyperedge may describe a common protocol or conceptual flow without inventing direct call edges. Do not represent HTTP or cross-language integration as a literal same-language call just because two entities participate in a feature. [G-extract].
 
 For a substantial semantic corpus, independent structural and semantic extraction can run concurrently. Split semantic work by both content length and file count, retain related documents together, and use an appropriately capable executor for the current host. The upstream agent skill's particular subagent type and chunk sizes are implementation recipes, not universal NEXI ceilings. Track actual file coverage, including pages for PDF-like inputs; an unread file contributes no justified nodes. A partial extraction must remain eligible for retry. Do not mark a file complete solely because a valid JSON chunk was produced. A completed extraction should reconcile the detected corpus, successful fragments, missing inputs, cache entries, coverage and graph output. [G-skill]; [G-extract]; [G-update-skill].
+
+The v0.9.130 semantic merge tightens confidence: an edge or hyperedge whose endpoints are not all AST-derived is not stamped EXTRACTED by the LLM merge. Older retained semantic records retain their original generation and labels until independently requalified. Deep mode increases inferred coverage, not truth. A semantic hyperedge is a grouped relationship, not a set of verified pairwise calls. [G-release130]; [G-extract].
 
 ### Native library surface (interface knowledge)
 
@@ -99,7 +101,10 @@ For a substantial semantic corpus, independent structural and semantic extractio
 | `graphify.report` | Derived reports |
 | `graphify.export` | JSON and interoperable visualization/export surfaces |
 | `graphify.cache` | Semantic cache checks, persistence and incomplete-coverage handling |
-| `graphify.serve` | MCP transport and graph loading |
+| `graphify.serve` | MCP transport, query scoring/seed selection, context filtering, traversal and path rendering |
+| `graphify.paths` | `read_graph_json`, `restore_arc_direction`, `load_node_link_graph` (normalizes links/edges, preserves arc order) |
+| `graphify.affected` | `load_graph`, `resolve_seed`, `affected_nodes` (member-aware reverse impact) |
+| `graphify.reflect` | `aggregate_lessons`, `build_learning_overlay`, `load_learning_overlay` (source-aware work memory) |
 | `graphify.watch` | Change detection and incremental graph maintenance |
 | `graphify.wiki`, `graphify.validate` | Knowledge export and schema validation |
 
@@ -107,23 +112,20 @@ These are native capabilities, not a new orchestration framework. Inspect instal
 
 ## 03. Complete capability atlas
 
-| Capability family | What Graphify can accomplish | Useful evidence or output |
+| Intelligence dimension | Native capabilities and complementary investigation | Useful evidence or output |
 |---|---|---|
-| Corpus construction | Index supported source, knowledge documents, media, multiple repositories | Detection manifest, extracted entities, source identities |
-| Precise discovery | Resolve definitions, file outlines, callers, callees, importers and associated tests | `file:line` facts and ambiguity notices |
-| Exploratory retrieval | BFS/DFS, explicit seeds, vocabulary expansion, context filtering, adjustable depth/output | Scoped subgraphs and returned/discovered counts |
-| Directed relationship tracing | Paths and chains between resolved entities | Ordered hop relations, direction and confidence |
-| Impact and dependencies | Direct and transitive reverse reachability, importers, call chains | Affected consumers and dependency candidates |
-| Graph-wide architecture | Communities, cohesion, god nodes, surprising connections, cycles | Areas of concentration, bridges and cross-community connections |
-| Graph comparison | Compare revisions, graph structure and changed neighborhoods | Added/removed nodes or edges and candidate architectural changes |
-| Knowledge navigation | Semantic entities, Markdown sections, source-backed documentation | Evidence passages, rationale and concept relations |
-| Quality and completeness | Diagnose endpoint errors, possible collapse, incomplete or stale extraction | Explicit limitations, repair/re-extraction decisions |
-| Graph lifecycle | Initial construction, update, watch, clustering and graph identity | Current navigation graph or pinned artifact |
-| Repository review | PR status, affected areas and graph-based review/triage | Change impact and review orientation, not CI proof |
-| Multi-repository and global | Merge/tag graphs, repository identity, hosted workspace discovery | Cross-repository relationships without name collisions |
-| Persistence and learning | Save useful, failed and corrected investigations; reflect | Reusable knowledge tied to sources and outcomes |
-| Output and interoperability | JSON, HTML, call-flow diagrams, wiki, Obsidian, SVG, GraphML, Neo4j/FalkorDB | Source-backed machine and human artifacts |
-| Native integration | Local CLI, MCP, agent skill, native library, hosted graph services | Different access routes to overlapping or complementary capabilities |
+| Corpus | Detect, manifests, exclusions, supported language/construct coverage and scoped or multiple repositories | Inventory of represented, omitted and intentionally excluded inputs |
+| Structural | AST symbols, declarations, imports, calls, type references, inheritance and resolver output | Exact identities, relationship types, source locations and static evidence |
+| Semantic | Document/media extraction, rationale, concepts, inferred links, sections and hyperedges | Grouped architectural knowledge, source-backed concepts and uncertainty |
+| Architectural | God Nodes, communities, cohesion, cross-community bridges, surprising connections and suggested questions | Concentrations, alternative groupings and new investigation leads |
+| Investigation | Exact definitions/outlines, BFS/DFS, explicit seeds, context filters, depth/budget, paths and explain | Scoped or broad neighborhoods, precise hop evidence, coverage and ambiguity |
+| Dependency | Callers/callees, importers, related tests, member-aware affected analysis and transitive closure | Direct/transitive consumers, orchestration and candidate impact |
+| Integrity | Diagnostics, missing endpoints, duplicate identities, multiplicity, source provenance and freshness | Qualified coverage, uncertainty and actual inconsistencies |
+| Evolution | Graph diff, comparable revision/graph views, hub/community changes, PR impact/triage | Changes in dependencies, authority candidates and review scope (not CI proof) |
+| Knowledge | Report, Wiki, community/God Node articles, HTML, callflow/tree, saved outcomes and reflection | Navigation, architecture understanding and reusable corrected findings |
+| Programmatic | Native Python APIs, NetworkX projections, local CLI/MCP/agent skill and interoperable exports (GraphML, Obsidian, SVG, Neo4j/FalkorDB) | Composable analyses and machine/human evidence; explicit interface boundaries |
+
+Lifecycle (extract/update/watch/cluster/export, caches and manifests), tagged multi-repository/global graphs and hosted workspace services support these dimensions, but are distinct from analytical coverage and current local source identity.
 
 Do not reduce this atlas to one default query pattern. A precise lookup can be efficient for a single symbol; architecture, feature closure, cross-module coupling or an uncertain implementation require multiple complementary graph analyses. Expand the investigation until the material dependencies are addressed, not merely until one plausible answer appears. [G-overview]; [G-cli]; [G-mcp]; [G-hosted]; [G-skill].
 
@@ -159,7 +161,7 @@ The important capability is the *construct* extracted, not extension recognition
 
 ### Additional language-specific extraction intelligence
 
-The following construct examples are supported by the supplied upstream changelog through the installed 0.9.129 release. They establish documented extractor behavior, not a runtime qualification of every parser, optional dependency or repository construct. Read the referenced release entry when the distinction affects an investigation. [G-changelog]
+The following construct examples are supported by the supplied upstream changelog through the 0.9.129 release, supplemented by the 0.9.130 release delta. They establish documented extractor behavior, not a runtime qualification of every parser, optional dependency or repository construct. Read the referenced release entry when the distinction affects an investigation. [G-changelog]
 
 | Language | Specific extraction and resolution knowledge | Release |
 |---|---|---|
@@ -213,13 +215,14 @@ This is an inventory of documented command families, combining the official 0.9.
 | `affected` | Reverse dependencies, depth and repeated relation filters. Defaults to depth 2; increase when investigation calls for it |
 | `cycles` / `import-cycles` / `import_cycles` | File import cycles, `--max-length`, `--top`, `--json` |
 | `god-nodes` | Connectivity ranking; `--top`, `--json` |
-| `def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline` | Terse exact source discovery available on the installed 0.9.129 baseline. `callers` includes an rg cross-check; `--depth` expands callers. `tests` refuses ambiguity on the applicable baseline |
+| `def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline` | Terse exact source discovery available on the qualified 0.9.129 baseline and current 0.9.130 release. `callers` includes an rg cross-check; `--depth` expands callers. `tests` refuses ambiguity on the applicable baseline |
 | `section`, `diagnose` | Source-backed Markdown section retrieval; graph diagnostics including unverified semantic code nodes (C: lines 400, 1790, 2048) |
 | `cluster-only`, `label` | Recompute communities and name them; `--missing-only` for label gaps |
 | `prs` | GitHub PR status and graph impact |
 | `save-result`, `reflect` | Record useful/dead-end/corrected knowledge and produce lessons |
 | `export`, `tree`, `benchmark` | Visualization, interoperable data, filesystem tree, token comparison |
 | `global add/list/remove/path`, `merge-graphs`, `clone` | Multi-repository knowledge, separately tagged identity |
+| `merge-chunks`, `merge-semantic` | Native semantic fragment assembly; explicit validated inputs and separate candidate output |
 | `add`, `provider add/list/show/remove` | Ingest source material; configure compatible semantic providers |
 | `hook install/status/uninstall`, `install`, platform-specific install, `uninstall` | Agent and Git integration; actual file/config changes require applicable authority |
 
@@ -273,9 +276,9 @@ graphify-mcp --help
 
 The reference above enumerates documented command families; detailed nested argument types, optional flags and aliases are version-dependent. Use the relevant installed help, the official CLI reference and the upstream implementation for exact contracts rather than guessing omitted flags. Learn these contracts once per relevant version and reuse them. [G-cli]; [G-query]; [G-query-skill].
 
-### Installed 0.9.129 argument and option reference
+### Installed native argument and option reference (0.9.130)
 
-The following reference is based on the installed `graphify --help` and the native query help, rather than an older web command list. `PATH`, `NODE`, `N`, and other capitals denote values to substitute. Where top-level help does not describe a nested option, inspect the command implementation/help; do not guess. Subcommands do not all implement `--help` identically. In particular, `graphify affected --help` is not a reliable comprehensive flag listing on this baseline. [G-native-help]; [G-cli]
+The following reference carries forward the qualified 0.9.129 command catalogue, with 0.9.130 release changes and installed top-level/query help checked on 15 December. The official web CLI page describes 0.9.123 and Context7 returned 0.9.103 for a 0.9.130 request; neither supersedes the installed package or pinned release source. `PATH`, `NODE`, `N`, and other capitals denote values to substitute. Where top-level help does not describe a nested option, inspect the command implementation/help; do not guess. Subcommands do not all implement `--help` identically. In particular, `graphify affected --help` is not a reliable comprehensive flag listing on this baseline. [G-native-help]; [G-cli]
 
 | Command | Positional arguments and flags | Defaults, outputs and effects |
 |---|---|---|
@@ -306,6 +309,8 @@ The following reference is based on the installed `graphify --help` and the nati
 | `export wiki`, `export svg` | `--graph PATH`, `--labels PATH` | Markdown wiki or SVG. |
 | `export graphml` | `--graph PATH` | GraphML for analysis/interoperability. Inspect exported edge and provenance fidelity. |
 | `export neo4j`, `export falkordb` | `--graph PATH`, `--push URI`, `--user USER`, `--password PASSWORD` | Without push, emits Cypher. A push writes externally; prefer protected `NEO4J_PASSWORD` / `FALKORDB_PASSWORD` rather than argv. |
+| `merge-chunks` | `CHUNK_FILE_OR_GLOB ... --out PATH` | Validates fragments; skips invalid inputs with stderr warning; all-invalid fails without output. First node ID wins, concatenates edges/hyperedges, sums token counts. Reconcile expected versus accepted fragment identities even on exit 0. |
+| `merge-semantic` | `--cached PATH --new PATH --out PATH` | Cached node ID wins; concatenates edges/hyperedges. Missing input silently acts as empty; no fragment validation or token accounting here. Validate both files, expected coverage, identity collisions and endpoints before publishing. |
 | `merge-graphs` | `GRAPH1 GRAPH2 ...`; `--out PATH`, `--previous PATH` | Default `graphify-out/merged-graph.json`; previous merged graph can preserve community IDs. Produces a distinct graph; not a DEV/LIVE sync. |
 | `global add` | `GRAPH`; `--as TAG` | Registers/updates a repository-tagged graph in `~/.graphify/global-graph.json`; default tag from parent directory. |
 | `global remove`, `global list`, `global path` | tag for remove | Removes tagged nodes / lists known repos / prints storage path. |
@@ -319,6 +324,8 @@ The following reference is based on the installed `graphify --help` and the nati
 | `install`, `uninstall` | `install --platform PLATFORM`; `uninstall --purge` | Agent integration; purge additionally removes graph output. |
 
 The installed platform adapters include Claude, Codex, Gemini, Cursor, OpenCode, Kilo, Aider, Amp, Copilot, VS Code, Claw, Droid, Trae, Trae CN, Antigravity, Hermes, Kiro, Pi, CodeBuddy and Devin. `install` also advertises additional platform names (including agents, Windows, Kimi and Minimax); the top-level list is authoritative for the installed build. Individual `PLATFORM install/uninstall` commands can edit agent rules, skill files, extensions or hooks. Pi also exposes `pi guard install/uninstall/path`. Learn the integration mechanism before changing host rules. A project-owned installed integration is not a reason to reinstall it.
+
+Installed fragment command qualification (2026-12-15, 0.9.130): neither command is exposed by ordinary help. Installed `graphify/cli.py:6581–6700` and four isolated synthetic invocations establish first-ID precedence, partial-invalid warning, all-invalid refusal, and missing-cache behavior. Do not use these fragment operations as a substitute for qualified full graph reconciliation or the canonical single writer.
 
 Native output contract: `query`, `path`, `explain` exit 0 on a result, 3 on ambiguous match, 4 on no match. The terse definition command may list multiple definitions instead of failing on ambiguity. Preserve command, selected graph, exit code, stdout/stderr and actual returned source locations. Do not infer JSON availability for every command. `--json` on cycles, hub ranking and multigraph diagnostics is explicitly advertised. Graph generation creates artifacts; distinguish an extracted graph, a report, a visualization and an activated dataset.
 
@@ -405,6 +412,8 @@ jq '(if type=="array" then . else .tools end)[] | {name,inputSchema,outputSchema
 
 Keep the captured contract with relevant version and session identity. A manifest is knowledge of an available interface; a successful invocation and correctly scoped result are separate evidence.
 
+Use the canonical `/usr/local/bin/nexi-mcpc` owner wrapper on Node 24.22.0. Read the actual negotiated protocol and capability set, not a blanket Graphify version assumption: the current DEV session negotiates 2026-07-28, LIVE 2025-11-25. Neither currently advertises Tasks or Skills. Use native synchronous calls and client-side Python composition; reuse exact schemas and explicit request budgets for long queries. Consult the Python Engineering Reference section 2 for MCPC runtime, discovery, schema and evidence semantics. Reconnecting a reader does not regenerate, update or establish graph freshness.
+
 ## 07. Configuration and extensibility
 
 For graph generation use the command appropriate to the corpus, rather than automatically restricting all extraction to code-only. Code-only is useful for deterministic structural analysis; semantic extraction is useful when architecture decisions, instructions, papers or domain knowledge matter. Preserve origin and confidence. Scan the appropriate repository root and ensure exclusions reflect intentional scope. A smaller graph may reflect omissions rather than simpler architecture. [G-overview]; [G-cli]; [G-update]
@@ -476,6 +485,102 @@ Missing endpoint edges, unresolved symbols, incorrect same-name resolution, stal
 ### 8. Separate native analysis from additional graph algorithms
 
 Graphify's documented built-in analyses include community detection, cohesion, hub ranking, surprising connections, cycles and graph differences. Other graph-theoretic methods — strongly connected components, articulation points, centrality, typed projections or multi-source closure — can be relevant when using the native graph representation, but are not asserted to be equivalent native CLI commands. The method must preserve graph identity, direction, relations and provenance. These are graph-analysis methods, distinct from native CLI command names. Consult the canonical NEXI native engineering execution reference for cross-tool execution. [G-architecture]; [G-changelog].
+
+### 9. Architectural discovery before narrow retrieval
+
+For a broad repository or subsystem question, use the matching GRAPH_REPORT.md and Wiki to orient, then examine native God Nodes, surprising connections, communities/cohesion, knowledge gaps and suggested questions. These provide investigation leads rather than automatic defects or refactor orders. Reports may omit thin communities; inspect the graph itself for complete membership. Use a scope selected by actual ownership and source paths, including cross-surface edges; do not equate a community label with a domain boundary. For narrow exact questions this broader pass is optional. For broad investigations the aim is to discover questions the agent did not know to ask, not merely answer a predefined query or produce a graph. Use reported surprises, weakly connected critical candidates, unexpected bridges and inferred relationships to formulate specific questions; select an appropriate relation/ownership scope, inspect the graph and independently confirm source/contract evidence. Resolve each consequential lead as corroborated, contradicted or unknown; use the result to refine the architecture model and derive further material questions. Reuse established findings and preserve useful corrections with provenance. This is an adaptive investigation loop, not a required pass through every metric. The upstream worked report demonstrates question generation from bridges and inferred edges [G-worked]. A practitioner case reports unexpected hubs and isolated candidates [P-fleet]; its interpretations of cohesion as external coupling and betweenness as guaranteed disconnection are not valid definitions. Another monorepo case reports method-level successes, missing constants/HTTP joins and namesake errors [P-monorepo]. These are bounded case reports, not general benchmarks or proof of NEXI defects.
+
+Distinguish native `analyze.god_nodes(G, top_n=..., exclude_hubs_percentile=...)` (filters file/concept/JSON-key nodes and built-in noise) from raw NetworkX degree rankings. Compare global degree, internal induced-subgraph degree, boundary degree (global minus internal under the same counting convention), and relation-specific degree. For verified directional relations compare incoming and outgoing degree; neither is automatically a count of distinct business consumers. Expose scope, exclusions, edge counting and confidence in results. Apply native hub suppression or alternative `cluster.cluster(G, resolution=..., exclude_hubs_percentile=..., ambiguous_scale=...)` and `cluster.score_all(G, communities)` only where a useful hypothesis warrants it. Use a task-local copy and avoid persistent output/cache mutation. Investigate sparse or isolated important entities against expected ownership and extraction coverage; sparse connectivity is not evidence of a defect. [G-architecture]; native Python contract; see the pinned 0.9.130 source references.
+
+**Architectural discovery methods.** Native `god_nodes` ranks eligible connected abstractions; `surprising_connections` and `suggest_questions` surface cross-file/cross-community relationships, bridges, ambiguity, inference-heavy hubs, weakly connected entities and low-cohesion communities. Their default presentation limits (top 10, 5 and 7 respectively) are starting points. Analyze global, surface, domain and relationship-specific views as needed. Native community cohesion measures distinct internal node pairs divided by possible internal pairs: 2m/[n(n-1)] for n>1, with singleton score 1. It is density, not external coupling, functional quality or a refactor threshold. Compare boundary links and actual architecture separately. Native clustering uses Leiden where available, Louvain fallback, adjustable resolution, hub exclusion and ambiguous-edge weighting; topology-keyed partition caches can reuse equivalent computations. Do not interpret a numerical community ID as stable business identity. Compare higher/lower resolution on the same relation view, native hub exclusion where ubiquitous utilities obscure structure, and clustering of task-local call/import/type/contract-related projections. Include relevant isolated entities in the investigation separately if an active-edge view excludes them. A contract-specific view requires actual represented relation types and corroborated producer/consumer contracts; HTTP methods/paths, DTOs, queue names and event names may require independent source inventory rather than fabricated graph edges. Community IDs and metrics across different node/edge sets are not directly comparable; compare member overlap, boundary relationships and the engineering responsibility instead.
+
+The following ten perspectives express complementary forms of engineering importance, not ten mandatory commands or upstream classifications. Use them as an adaptive investigation vocabulary:
+
+| Perspective | Relevant analysis and interpretation |
+|---|---|
+| God / connectivity | Native hub ranking plus raw global, internal and boundary degree; separate code, files, concepts, tests and external packages. |
+| Directional | Incoming consumers vs outgoing orchestration; select meaningful relation family, direction and counting unit. |
+| Bridge | Cross-community links, boundary counts, betweenness and actual integration; articulation points only on an explicitly undirected projection. |
+| Authority | Reverse impact, dependency concentration and canonical state/contract ownership confirmed in source; PageRank alone cannot establish authority. |
+| Influence | Forward reachability and downstream orchestration; reverse PageRank can identify upstream influence in an appropriate directed projection. |
+| Hidden | Low-connectivity critical entries, guards, recovery paths or conditional owners; inspect expected requirements and reachability rather than dismissing low degree. |
+| Shadow | Competing implementations and bypass candidates; independently inventory the responsibility outside represented neighbors. |
+| Negative | Expected but missing relationships or consumers; reconcile parser coverage, source contracts and missing evidence before classifying a defect. |
+| Temporal | Compare compatible revisions, source ownership, edge/provenance changes and community membership, not merely numerical community IDs. |
+| Corroborated / omnipotent | Converge independent structural, semantic, ownership, boundary and requirement evidence; do not create a composite score or assert causation by topology alone. |
+
+### 10. Directional, relationship-specific analytical projections
+
+Load the existing native artifact read-only; pin path, source revision, graph SHA, raw schema and multiplicity. Preserve the complete Base graph. Build temporary Focus views for the actual question, not new persistent datasets. A broad graph includes containment, references, imports and semantic relationships; these must not be traversed as execution calls. For undirected native JSON, stored source/target is the original arc direction; legacy _src/_tgt markers take precedence where present. Use the native graphify.paths.load_node_link_graph loader or restore_arc_direction before NetworkX iteration, not naked node_link_graph on undirected records. In the qualified DEV baseline 12,901 of 24,664 edge iteration orders differed from the stored direction. For a particular relation, establish its semantics and representative source before using direction as execution evidence. Do not convert an undirected NetworkX graph to directed and treat both orientations as execution. For a strict static call projection, select raw links with relation=calls, _origin=ast, confidence=EXTRACTED, add explicit caller->callee arcs and retain all link metadata. Do not silently include indirect_call or inferred links; analyze them separately as candidates. Preserve also_seen, source_file, source_location, confidence, origin, relation and native hyperedges where relevant. MultiDiGraph can retain represented parallel records but cannot recover discarded native relationships or prove that also_seen records have independent direction. Use build.edge_datas and build.edge_evidence/edge_lines for represented relationship and provenance records; consult raw JSON before interpreting a simple-graph projection. In 0.9.130 native undirected construction retains a dropped reciprocal calls/indirect_call leg as reverse_call, with its own source_file/source_location and optional also_seen locations. Native terse callers/callees/chain and CLI path/explain recognize it. A custom directed projection must inspect the stamp explicitly; the retained leg's confidence/origin must not be copied onto the reverse leg, whose stamp carries locations rather than independent confidence. Keep reverse_import distinct (type-only/deferred imports have separate semantics). A simple graph can still lose other same-endpoint relationships. [G-release130]; [G-paths]; [G-build]; [G-terse].
+
+**Choose the appropriate native operation before generic traversal.** Query BFS/DFS is neighborhood exploration in both directions and can apply context filters; the displayed arrows retain stored direction. Directed path searches represented relationships and also permits reverse contains traversal for navigation: it is not a pure call chain. Native affected_nodes walks reverse dependency relations, seeds class/member containment, and follows supported overridden-member dependencies without reporting those stepping stones as changed. Use graphify.affected.load_graph for its directed input; inspect exact relation/depth and evidence. A class-level native affected depth-3 investigation of SqliteFinancialCommandGateway on the previous DEV checkpoint returned 633 represented hits while unbounded strict AST call ancestors of the class node returned two. These are different analytical scopes, not conflicting results. Use native affected/terse call navigation plus task-specific strict projections when both answer useful questions. [G-serve]; [G-affected].
+
+For a selected directed view, use ancestors/descendants for reverse/forward represented reachability, multi-source closure for coverage, SCCs for mutually reachable dependencies, dominators only relative to a chosen reachable entry and represented paths, and PageRank/reverse PageRank or betweenness when the chosen relation network makes the metric meaningful. Articulation points concern an undirected connectivity projection. Label every algorithm and projection separately from native CLI/MCP contracts; a structural path is not an actual runtime route or proof that guards execute. Compare compatible graph identities with native analyze.graph_diff and exact relation-aware comparisons when metadata matters; a controlled fixture confirmed that reversing an arc is reported, but a confidence-only change is not. Compare source/target, relation, origin, confidence, location, reverse_call, also_seen and hyperedge membership independently when those fields matter. Distinguish corpus/extractor changes from application evolution. [G-architecture]; native Python contract; see the pinned 0.9.130 source references.
+
+**Read-only native Python example — architecture across multiple views.** Run from the selected source root with the installed Graphify Python interpreter (the NEXI full-package interpreter is under ~/.local/share/uv/tools/graphifyy/bin/python). The following is an adaptable example, not a universal script or ranking policy. Scope by actual path/owner; use explicit relation filters and adjust them to the real question. Native global and scoped rankings complement the strict forward call view. Re-clustering this temporary active-node projection does not change the canonical partition. Preserve the complete input for isolated, boundary and semantic investigation.
+
+```python
+from pathlib import Path
+from collections import Counter
+import json
+import networkx as nx
+from graphify.paths import load_node_link_graph
+from graphify.analyze import god_nodes, surprising_connections, suggest_questions
+from graphify.cluster import cluster, score_all
+
+raw = json.loads(Path("graphify-out/graph.json").read_text())
+G = load_node_link_graph(raw)
+nodes = dict(G.nodes(data=True))
+scope = {n for n, a in nodes.items()
+         if str(a.get("source_file", "")).startswith("backend/")}
+F = G.subgraph(scope).copy()
+print("native global", god_nodes(G, top_n=5))
+print("native surface", god_nodes(F, top_n=5))
+print("boundary degree", sorted(
+    ((n, G.degree(n) - F.degree(n)) for n in scope),
+    key=lambda x: (-x[1], x[0]))[:5])
+C = nx.DiGraph()
+C.add_nodes_from((n, dict(a)) for n, a in nodes.items())
+reverse_candidates = []
+for e in raw.get("links", raw.get("edges", [])):
+    if (e.get("relation") == "calls" and e.get("_origin") == "ast"
+            and e.get("confidence") == "EXTRACTED"):
+        u, v = e.get("_src", e["source"]), e.get("_tgt", e["target"])
+        C.add_edge(u, v, **e)
+        if e.get("reverse_call"):
+            reverse_candidates.append((v, u, e["reverse_call"]))
+print("reverse candidates", len(reverse_candidates))
+active = {n for n in scope if C.degree(n)}
+D = C.subgraph(active).copy()
+active = {n for n in D if D.degree(n)}
+H = D.subgraph(active).to_undirected()
+communities = cluster(H, resolution=1.0, cache_dir=None)
+labels = {k: f"Community {k}" for k in communities}
+scores = score_all(H, communities)
+print("scope", len(scope), "call view", len(H), H.number_of_edges())
+print("communities", len(communities), "cohesion scores", len(scores))
+print("incoming", sorted(D.in_degree(), key=lambda x: (-x[1], x[0]))[:5])
+print("outgoing", sorted(D.out_degree(), key=lambda x: (-x[1], x[0]))[:5])
+print("surprises", surprising_connections(H, communities, top_n=3))
+print("questions", suggest_questions(H, communities, labels, top_n=5))
+print("hyperedge membership", Counter(
+    m for h in raw.get("hyperedges", []) for m in h.get("nodes", [])
+    if m in scope).most_common(5))
+```
+
+The example deliberately leaves reciprocal stamps separate and uses a simple call-only projection for degree and clustering, not for lossless provenance storage. Use raw metadata for call-site multiplicity, check reciprocal source sites before adding reverse arcs, and inspect all hyperedge groups by their actual semantic identities (a source-path scope can exclude relevant document concepts). For an evolution question, pin both artifact revisions and extraction policies, match identities by corroborated path/symbol, compare relation/provenance additions and removals, changes in incoming/outgoing/boundary counts, and community member overlap; distinguish rename/dedup/extractor changes from changes in source responsibility. Never compare naked community numbers or infer regression from a score alone. [G-paths]; [G-analysis]; [G-cluster]; local qualification in tasks/evidence/NEXI_GRAPHIFY_METHOD_QUALIFICATION_20261215.json.
+
+### 11. Expected versus represented relationships: bidirectional closure and bypasses
+
+Derive required relationships top-down from current product requirements, approved architecture, API/DTO/event/schema/financial contracts and applicable source instructions. Independently discover actual owners, entry points, producer/consumer inventories and candidate paths bottom-up from native graph views and source. For each material seam, compare expected authority, consumer, relationship type, direction, conditions and required proof against represented links and actual code. An absent path is UNKNOWN until coverage and direct source are checked; an existing path is represented evidence, not behavioral closure. Use exact framework-native resolution (e.g. NestJS route/guard/provider registration, TypeScript symbol references, OpenAPI method/path, Prisma/schema, Socket.IO event names, BullMQ job names, CSS/token consumption) to bridge non-call seams where needed. Do not manufacture or persist synthetic edges to make a workflow appear complete.
+
+For canonical ownership or bypass investigation, start with the responsibility, not just the hub's neighbors: inventory all candidate implementations and entry points independently (tracked route inventory, source search, compiler/framework contracts, Fallow as appropriate), compare against represented consumers, then inspect the set difference and alternate paths. Distinguish a legitimate separate owner, graph omission, confirmed disconnected integration, duplicate authority and unresolved evidence. A single hub-neighbor query can never establish absence of bypasses. Reconcile direct and transitive consumers, shared/alternate entry paths, failure/recovery conditions and tests appropriate to the requirement. For cross-surface features, trace actual Public/Admin API or realtime boundaries, backend policy and durable authority, event delivery and authoritative readback where applicable; separate each verified seam from runtime behavior. Existing requirements/acceptance owners retain status; no parallel ledger or permanent graph required. [G-query-skill]; NEXI current engineering and acceptance contracts.
+
+### 12. Semantic group intelligence, Wiki and investigation leads
+
+Inspect native hyperedges directly from the JSON alongside pairwise relations. The prior deep DEV checkpoint contained 124 hyperedges (82 participate_in, 42 form) with 647 distinct participating entities. Grouped architecture such as NestJS feature modules, SQLite/Prisma, outbox, BullMQ, Valkey, Socket.IO and external providers is represented as a shared concept. Standard native query, cluster, ranking and Wiki functions do not traverse hyperedge membership directly; the native report lists groups. For a relevant question, construct a task-local membership index or incidence view preserving the group ID, member IDs, relation, confidence and originating source. Do not expand a group into invented pairwise execution calls, flatten it into unqualified authority, or persist an additional graph. [G-extract]; [G-report]; [G-wiki].
+
+Use the native Wiki and report as orientation and discovery, not as exhaustive evidence. Current Wiki rendering lists at most 25 key concepts, 12 cross-community groups and 20 source files per community article; a God Node article lists 20 neighbors per relation type. The report omits thin communities and truncates member displays. Read the underlying graph for complete relevant membership and provenance. Generated wiki/ is owned by the exporter, which removes obsolete generated Markdown; store maintained NEXI reasoning in its canonical runbook and Space, not manually inside that generated directory. [G-wiki]; [G-report].
 
 ## 09. Advanced native capability composition
 
@@ -564,7 +669,7 @@ Use current exact input schemas for explicit seeds, contexts, node selectors and
 
 ### Architecture and knowledge investigations
 
-Inspect graph report and communities, cycles, hubs and cross-community relationships; use section retrieval when a documentation question needs original text. For a large architecture study, use independent subsystem seeds and integrate the results rather than expecting a short general query to recover an entire design. For code-only DEV, use the separate Knowledge session to recover applicable documentation; do not silently substitute its graph for source topology. [G-cli]; [G-query]; [G-mcp]; [G-query-skill].
+Inspect graph report and communities, cycles, hubs and cross-community relationships; use section retrieval when a documentation question needs original text. For a large architecture study, use independent subsystem seeds and integrate the results rather than expecting a short general query to recover an entire design. Use the mixed-corpus DEV graph for represented semantic context and the separate Knowledge session for applicable original documentation/reference contracts. If section retrieval is unqualified, read the exact Markdown heading directly rather than claiming it is absent; do not substitute a Knowledge graph for source topology. [G-cli]; [G-query]; [G-mcp]; [G-query-skill].
 
 ### Graph production, diagnostics and visualization recipes
 
@@ -608,11 +713,11 @@ Chunk size and concurrency affect throughput, coverage and provider limits. Chec
 EXPORT_DIR=/absolute/path/to/export-scratch
 mkdir -p "$EXPORT_DIR"
 (cd "$EXPORT_DIR"; unset GRAPHIFY_OUT; graphify export graphml --graph "$CGRAPH")
-graphify tree --graph "$CGRAPH" --root "$SOURCE" --output "$EXPORT_DIR/tree.html" --max-children 400 --top-k-edges 30 --label 'Candidate source'
+graphify tree --graph "$CGRAPH" --output "$EXPORT_DIR/tree.html" --max-children 400 --top-k-edges 30 --label 'Candidate source'
 graphify export callflow-html --graph "$CGRAPH" --output "$EXPORT_DIR/callflow.html" --lang en --max-sections 25
 ```
 
-Check actual output paths for each format. Compare labels, node/edge counts, direction, relation types and metadata across exports; a format may omit information carried by the native graph. `--no-label` skips the model-labeling step, whereas `--no-cluster` skips community generation. If missing labels are useful and model use is authorized, `graphify label "$CANDIDATE" --missing-only --backend "$APPROVED_BACKEND" --model "$APPROVED_MODEL" --max-concurrency 4 --batch-size 40` fills missing labels in the intended artifact; it is not new extraction.
+The tree --root filter matches stored source_file prefixes; for a repo-relative graph omit it for full coverage or supply a repo-relative prefix (an absolute source root matches no files). Check actual output paths for each format. Compare labels, node/edge counts, direction, relation types and metadata across exports; a format may omit information carried by the native graph. `--no-label` skips the model-labeling step, whereas `--no-cluster` skips community generation. If missing labels are useful and model use is authorized, `graphify label "$CANDIDATE" --missing-only --backend "$APPROVED_BACKEND" --model "$APPROVED_MODEL" --max-concurrency 4 --batch-size 40` fills missing labels in the intended artifact; it is not new extraction.
 
 ### Multi-repository graph composition and memory
 
@@ -643,7 +748,7 @@ Use `--outcome dead_end` to preserve an unsuccessful search without making it a 
 
 ## 11. Performance efficiency graph lifecycle and memory
 
-`extract` can reuse manifests and caches; `update` is structural code refresh; semantic document changes can require separate refresh; `watch`/hooks can update after changes but not necessarily synchronously with a query. Stale/missing nodes and failed extraction require reconciliation; a saved graph is not proof of current source. The applicable 0.9.129 release reports AST schema 66 and specific extractors re-extracting after upgrade. [G-update, C: 0.9.129]
+`extract` can reuse manifests and caches; `update` is structural code refresh; semantic document changes can require separate refresh; `watch`/hooks can update after changes but not necessarily synchronously with a query. Stale/missing nodes and failed extraction require reconciliation; a saved graph is not proof of current source. The applicable 0.9.130 release advances the AST cache schema from 66 to 67 and alters repeated Python call-site, Go embedded method, Java, C/C++, SQL and Markdown extraction. Package update alone does not apply these fixes to saved graph bytes. A native full structural refresh on an isolated copy with an existing semantic graph uses extract --force --code-only; native merge preserves the prior semantic layer. Retain the mixed-corpus build configuration, validate actual identity/provenance and reconcile source before publication. This is not fresh semantic extraction. [G-release130]; [G-update].
 
 Artifacts: graph.json, graph.html, GRAPH_REPORT.md, manifest and caches. Export HTML, call-flow HTML, Obsidian, wiki, SVG, GraphML, Neo4j/FalkorDB/Cypher, tree; benchmark is a token comparison, not a correctness benchmark. GraphML may encode complex attributes as JSON strings (C: line 1880); preserve relation provenance and parallel relationships when importing or exporting. Global graph and merge preserve repository tags; identical relative paths in different repositories must remain distinct. [G-cli, C]
 
@@ -669,7 +774,7 @@ The package may update parser/cache schema without rebuilding an existing graph.
 
 ### Work memory and reflection
 
-`save-result` can preserve question, answer, cited nodes and outcome (`useful`, `dead_end`, `corrected`, with correction when applicable). `reflect --if-stale` can regenerate lessons only when needed, exposing preferred sources, failed routes and corrections. These are useful capabilities for repeated engineering investigations. Record reusable technical findings and provenance; do not treat previous answers as current source proof or store secrets, unnecessary narratives or stale assumptions. Native memory/export writes target actual graph-related artifacts and must respect the chosen dataset's write policy. [G-query-skill]; [G-cli].
+`save-result` can preserve question, answer, cited nodes and outcome (`useful`, `dead_end`, `corrected`, with correction when applicable). `reflect --if-stale` can regenerate lessons only when needed, exposing preferred sources, failed routes and corrections. These are useful capabilities for repeated engineering investigations. Native reflection aggregates positive/negative outcomes, time-decays evidence (default 30 days), uses corroboration to classify preferred/tentative/contested nodes, keeps dead ends query-scoped, and creates a learning sidecar whose source fingerprints flag changed or missing source files. Use verified, independent observations rather than duplicate saved answers as corroboration; source and owner authority override lessons. For recurring investigations, use the matching Wiki/report to recover the architecture and earlier findings, follow exact graph/source evidence, and retain useful verified findings or specific corrected/dead-end searches only where they will help future work. Use source-fingerprint/recency checks to distinguish reusable from stale results; prefer an existing canonical Space or repository knowledge owner for maintained architecture and product decisions. Reflection is an aid to navigation and learning, not a second source of authority. Record reusable technical findings and provenance; do not treat previous answers as current source proof or store secrets, unnecessary narratives or stale assumptions. [G-memory]; [G-reflect]. Native memory/export writes target actual graph-related artifacts and must respect the chosen dataset's write policy. [G-query-skill]; [G-cli].
 
 ## 12. Evidence interpretation and troubleshooting
 
@@ -692,28 +797,40 @@ The package may update parser/cache schema without rebuilding an existing graph.
 
 ### Graph integrity and evidence classification
 
-Inspect `graphify diagnose` and relevant graph metadata when a question depends on graph completeness. The original NEXI graph investigation used `graphify diagnose multigraph --json` to distinguish possible same-endpoint collapse from actual persisted edge loss. Native diagnostics also identify dangling/missing endpoints, self-loops and malformed extraction. Confirm exact installed syntax and target artifact before a diagnostic. A warning can indicate a usable but incomplete graph; a clean diagnostic does not establish full source coverage. [G-skill]; [G-changelog].
+Inspect `graphify diagnose` and relevant graph metadata when a question depends on graph completeness. The original NEXI graph investigation used `graphify diagnose multigraph --json` to distinguish possible same-endpoint collapse from actual persisted edge loss. Native diagnostics also identify dangling/missing endpoints, self-loops and malformed extraction. Confirm exact installed syntax and target artifact before a diagnostic. A warning can indicate a usable but incomplete graph; a clean diagnostic does not establish full source coverage. Validate node and edge provenance together: the source path must exist, a line must lie within that file and refer to the represented entity/site, and an image-region or semantic location must match its own source type. After deduplication check identity and retained incident relationships, but also ensure that a location was not copied from a different source. Separate extraction generation from reader version and verify semantic manifest hashes against current bytes. A pending needs_update marker is not proof that the structural graph is stale; it is a reason to qualify the changed semantic inputs. [G-skill]; [G-changelog].
 
 The minimum evidence for a consequential source claim is the graph's dataset/source identity, exact node and relation, confidence/provenance, relevant location and actual source confirmation. For broad architecture or impact work, document which relationship families and consumer sets were investigated and what remains unresolved. Graph-derived candidate topology, current source, tests, builds, deployment, runtime behavior and browser acceptance are different proof classes. Preserve those distinctions instead of converting a clean graph result into product success.
 
 ## 13. NEXI native environment integration — owner decision 2026-12-15
 
-Graphify uses the full native package (graphifyy[all], 0.9.129), native CLI/MCP/Python, reports and Wikis. Custom enrichment drivers, adapters, stale graph copies and staging artifacts are retired from active use. Use native structural and semantic capabilities; use direct source/framework evidence for unsupported relationships rather than introducing another enrichment pipeline.
+Graphify uses the full native package (graphifyy[all], 0.9.130), native CLI/MCP/Python, reports and Wikis. Custom enrichment drivers, adapters, stale graph copies and staging artifacts are retired from active use. Use native structural and semantic capabilities; use direct source/framework evidence for unsupported relationships rather than introducing another enrichment pipeline.
 
 | Dataset | Canonical graph | Corpus | Session |
 |---|---|---|---|
 | DEV | `/home/mellonelay1999/workspaces/Nexi/graphify-out/graph.json` | Checkout source, relevant native-supported files, current ignore rules | `@nexi-graphify-dev` |
 | LIVE | `/srv/nexi/graph-enrichment/graphify-out/graph.json` | Actual deployed source in backend, public/current, admin/current and shared, constrained by /srv/nexi/.graphifyignore and release inventory | `@nexi-graphify-live` |
 
-Each dataset owns its native manifest/cache/GRAPH_REPORT.md/wiki/index.md. DEV is the default checkout graph. LIVE is release-source reference, not runtime proof. Never mix datasets. The existing nexi-graphify-dev-watch.service is the sole automatic DEV writer; GRAPHIFY_OUT points to the checkout graphify-out. Pause it for authorized graph replacement. Native watch maintains structural changes; regenerate the matching report/Wiki after graph changes, and use a separately authorized semantic refresh for documentation. LIVE refresh is a release-side graph operation: reconcile actual RELEASE_SHA values, deployed source inventory and ignore scope first. Exclude generated code, dependencies, historical evidence, secrets and old graphs.
+Each dataset owns its native manifest/cache/GRAPH_REPORT.md/wiki/index.md. The existing LIVE graph remains its prior extraction generation even though its MCP reader is now 0.9.130. DEV is the default checkout graph. LIVE is release-source reference, not runtime proof. Never mix datasets. The existing nexi-graphify-dev-watch.service is the sole automatic DEV writer; GRAPHIFY_OUT points to the checkout graphify-out. Pause it for authorized graph replacement. Native watch maintains structural changes; regenerate the matching report/Wiki after graph changes, and use a separately authorized semantic refresh for documentation. LIVE refresh is a release-side graph operation: reconcile actual RELEASE_SHA values, deployed source inventory and ignore scope first. Exclude generated code, dependencies, historical evidence, secrets and old graphs.
 
-Native structural extraction: `graphify extract . --code-only` from the selected root; LIVE uses `graphify extract /srv/nexi --code-only --out /srv/nexi/graph-enrichment`. For replacement, stage in a fresh output directory, check all source roots, graph integrity, manifest and revision, then publish and verify the existing session. Use `graphify cluster-only <output-parent> --no-label --no-viz` to regenerate the report and `graphify export wiki --graph <graph.json>` for the matching Wiki. Native semantic extraction can use the existing registered Kilo route (credential file ~/.config/graphify/kilo.env, free model configured; synthetic native extraction on 15 Dec returned HTTP 401 invalid authentication token); reauthenticate and verify provider availability, corpus confidentiality and actual extraction success, never send secrets or use an unapproved paid fallback. Structural baseline is not semantic completion. Keep private credentials outside graph outputs.
+Native structural extraction: `graphify extract . --code-only` from the selected root; LIVE uses `graphify extract /srv/nexi --code-only --out /srv/nexi/graph-enrichment`. For replacement, stage in a fresh output directory, check all source roots, graph integrity, manifest and revision, then publish and verify the existing session. Use `graphify cluster-only <output-parent> --no-label --no-viz` to regenerate the report and `graphify export wiki --graph <graph.json>` for the matching Wiki. Native semantic extraction can use the existing registered Kilo route (credential file ~/.config/graphify/kilo.env, approved free models). The earlier HTTP 401 was superseded by the successful 15 Dec deep DEV extraction using the authenticated free route and native cache; see tasks/evidence/NEXI_NATIVE_GRAPHIFY_DEEP_DEV_20261215.json. Verify current provider availability, corpus confidentiality and actual extraction success for future authorized semantic refreshes; never send secrets or use an unapproved paid fallback. The 0.9.130 structural refresh at the same pinned source revision preserved all prior 1,649 semantic node IDs, all 1,822 semantic edge identity/location records and all 124 hyperedge records. It refreshed 736 code files and recorded six reverse_call stamps; one native socket.io concept dedup rewired all nine prior incident edges. No fresh LLM work occurred, so old semantic confidence remains versioned and must not be treated as new 0.9.130 semantic qualification. The active mixed-corpus config was preserved, and the new DEV report, Wiki (525 files), HTML, tree and callflow outputs match the new graph. See tasks/evidence/NEXI_NATIVE_GRAPHIFY_0130_REFRESH_20261215.json. Structural baseline is not semantic completion. The post-refresh method qualification records the following concrete boundaries for this artifact, not assumed behavior of every Graphify release:
+
+| Verified limitation or observation | Correct use |
+|---|---|
+| CLI chain resolves BinanceSpotAdapter.start -> scheduleReconnect at backend/src/market/binance-spot.adapter.ts:115, but MCP shortest_path returns no directed path for the exact IDs; installed affected traversal does not explicitly expand reverse_call stamps | Qualify reciprocal calls using CLI/source or a task-local verified directed projection; do not infer independence from an MCP negative |
+| All six reverse_call sites corroborated; 4,029 strict forward arcs had zero nontrivial SCCs, and including those six qualified arcs yielded 4,035 arcs and six nontrivial SCCs | Static mutual reachability may be retry/callback scheduling, not synchronous recursion |
+| Native dedup merged ref_socket_io into socket_io and preserved nine incident edges, but semantic SVG node location L61 is outside that SVG and corresponds to backend/package.json:61 | Use per-edge and original source provenance; the node-level location is defective, not repaired by count checks |
+| Retained 1,693 semantic EXTRACTED edges and 113 EXTRACTED hyperedges meet the new endpoint-origin downgrade condition; 127 INFERRED and two AMBIGUOUS semantic edges remain | Preserve old extraction-generation provenance; independently qualify consequential relationships, do not report old labels as newly verified 0.9.130 confidence |
+| 41/42 represented semantic sources match manifest hashes; NEXI_CURRENT_STATE.md changed and needs_update exists | Structural refresh did not regenerate semantic content; selectively refresh changed inputs under existing provider/data authorization when needed |
+| Existing document heading Native domain composition in docs/operations/NEXI_PYTHON_ENGINEERING_REFERENCE.md:339 returns section exit 4 | Read source directly; section interface not qualified for that document |
+| Native DEV memory has no saved records at this checkpoint | Memory/reflection capability is available, not yet established as accumulated operational experience; retain real corroborated outcomes only |
+
+Evidence: tasks/evidence/NEXI_GRAPHIFY_METHOD_QUALIFICATION_20261215.json. These limitations are recorded, not repaired; no custom persistent graph or patched extractor is introduced. Semantic coverage is distinct from collision-free identity, model-generated community labels and section navigation: the 15 Dec receipt records 13 native semantic node-ID collision warnings, numeric community labels and unqualified document-section navigation. Keep private credentials outside graph outputs.
 
 Start broad architecture investigation with the revision-matched GRAPH_REPORT.md and Wiki. Exploit God Nodes (global and domain), communities/cohesion, surprising connections, knowledge gaps, suggested questions, direction-aware traversal, reverse impact, comparison, diagnostics and native Python/NetworkX temporary projections according to task scope. Query defaults are not analytical ceilings. Verify consequential source claims against actual source. Maintain graph identity and Wiki correspondence; graph connectivity does not prove product behavior. Knowledge MCP and other tool routes remain separate.
 
 ## 14. Authoritative references and maintenance
 
-**Local contract provenance:** Installed `graphify --help` (0.9.129), query help and `@nexi-graphify-dev tools-list --json` (13 registered tools), observed on 13 December 2026. The upstream links identify implementation/documentation; the installed observations establish the actual local contract.
+**Local contract provenance:** Installed CLI 0.9.130 top-level/query help, packaged generic Agents and Kilo skill versions, and the 0.9.130 release verified on 15 December 2026. Both existing native named MCPC sessions were restarted and returned 13 tools and graph_stats with server version 0.9.130, MCP protocol 2026-07-28, and correct graph identities. The earlier 0.9.129 detailed argument qualification remains a baseline; recheck changed contracts against the installed tool and named session. Context7 returned older 0.9.103; the pinned source and actual interface govern. The upstream links identify implementation/documentation; the installed observations establish the actual local contract.
 
 
 - [G-overview](https://docs.graphify.com/open-source/overview)
@@ -735,7 +852,7 @@ Start broad architecture investigation with the revision-matched GRAPH_REPORT.md
 - [G-codegraph](https://graphify.com/glossary/code-graph) — Code graph concepts.
 - [G-docs](https://docs.graphify.com/) — Documentation and deeper feature references.
 
-The upstream references establish documented capabilities, not proof of execution in NEXI. Source labels refer to the named primary documentation; version-sensitive behavior is governed by the installed executable and current session schema. NEXI-specific examples are engineering applications of those capabilities, not claims made by the vendor. Maintain this reference by correcting the relevant section in place when capabilities or environment change. Preserve historical source and execution evidence in Git and the existing evidence locations; do not append session narratives to active instructional content.
+The upstream references establish documented capabilities, not proof of execution in NEXI. The exact release references supplement the moving v8 documentation; keep the versioned local contract and extraction-generation identity separate. Source labels refer to the named primary documentation; version-sensitive behavior is governed by the installed executable and current session schema. NEXI-specific examples are engineering applications of those capabilities, not claims made by the vendor. Maintain this reference by correcting the relevant section in place when capabilities or environment change. Preserve historical source and execution evidence in Git and the existing evidence locations; do not append session narratives to active instructional content.
 
 
 [G-overview]: https://docs.graphify.com/open-source/overview
@@ -760,3 +877,22 @@ The upstream references establish documented capabilities, not proof of executio
 [G-native-help]: https://github.com/Graphify-Labs/graphify/tree/v8
 
 [G-native-schema]: https://docs.graphify.com/open-source/features/mcp-tools
+
+[G-release130]: https://github.com/Graphify-Labs/graphify/releases/tag/v0.9.130
+[G-paths]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/paths.py
+[G-build]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/build.py
+[G-terse]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/terse.py
+[G-serve]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/serve.py
+[G-affected]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/affected.py
+[G-report]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/report.py
+[G-wiki]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/wiki.py
+[G-memory]: https://docs.graphify.com/open-source/features/work-memory
+[G-exports]: https://docs.graphify.com/open-source/features/exports
+[G-reflect]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/reflect.py
+[G-diagnostics]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/diagnostics.py
+[G-cluster]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/cluster.py
+[G-analysis]: https://github.com/Graphify-Labs/graphify/blob/v0.9.130/graphify/analyze.py
+
+[G-worked]: https://github.com/Graphify-Labs/graphify/blob/v8/worked/mixed-corpus/GRAPH_REPORT.md
+[P-fleet]: https://hellodk.io/kri-knowledge-graph-graphify/
+[P-monorepo]: https://www.kuaray.tech/en/articles/code-knowledge-graph-vs-grep-graphify

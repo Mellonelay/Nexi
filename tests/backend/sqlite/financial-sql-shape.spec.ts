@@ -33,7 +33,7 @@ it("prepares the financial posting and Margin SQL against SQLite column definiti
     );
     for (const referenceType of [
       "LOAN_DISBURSEMENT", "LOAN_REPAYMENT", "GATE2_WITHDRAWAL_RESERVE",
-      "GATE2_WITHDRAWAL_RELEASE", "GATE2_WITHDRAWAL_SETTLEMENT",
+      "GATE2_WITHDRAWAL_RELEASE", "GATE2_WITHDRAWAL_APPROVAL",
       "GATE2_BINARY_STAKE_SETTLEMENT", "GATE2_BINARY_PAYOUT",
     ]) {
       const matches = postingStatements.filter((sql) => sql.includes(`'${referenceType}'`));

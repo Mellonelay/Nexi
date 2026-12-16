@@ -575,7 +575,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           payload = undefined;
         }
         const result = record(payload);
-        if (typeof result.access_token !== "string" || typeof result.refresh_token !== "string") {
+        if (typeof result.access_token !== "string" || !result.access_token.trim() ||
+            typeof result.refresh_token !== "string" || !result.refresh_token.trim()) {
           throw new NexiAdminApiError(502, "Admin session refresh returned invalid tokens");
         }
         // A stale cookie/cross-tab response may not install credentials for
@@ -815,7 +816,18 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         typeof detail === "string" ? detail : `Admin login failed (${response.status})`,
       );
     }
-    return payload as { access_token: string; refresh_token?: string; user: JsonRecord };
+    const result = record(payload);
+    if (typeof result.access_token !== "string" || !result.access_token.trim()
+      || !result.user || typeof result.user !== "object" || Array.isArray(result.user)
+      || (result.refresh_token !== undefined
+        && (typeof result.refresh_token !== "string" || !result.refresh_token.trim()))) {
+      throw new NexiAdminApiError(502, "Invalid Admin login response");
+    }
+    return {
+      access_token: result.access_token,
+      refresh_token: result.refresh_token,
+      user: record(result.user),
+    };
   }
   async getAdminIdentity(): Promise<AdminIdentity> {
     const row = await this.request<JsonRecord>("/admin/me");
@@ -3064,7 +3076,10 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         }),
       },
     );
-    return { ok: true, auditId: stringValue(result.auditId) };
+    if (!result || result.ok === false || result.userId !== input.userId || result.frozen !== input.frozen) {
+      throw new NexiAdminApiError(502, "Ledger status response is unconfirmed. Check the original request before retrying.");
+    }
+    return { ok: true, auditId: stringValue(result.auditId), ...(result.replayed === true ? { replayed: true } : {}) };
   }
   async getFinancialCorrectionOptions(userId: string): Promise<Array<{ asset: string; name: string; scopes: Array<"MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE"> }>> {
     const rows = await this.request<unknown[]>(`/admin/financial-corrections/options/${encodeURIComponent(userId)}`);
@@ -3091,7 +3106,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       method: "POST",
       body: JSON.stringify(input),
     });
-    return { ok: true, auditId: stringValue(result.auditId) };
+    const auditId = stringValue(result?.auditId);
+    const postingId = stringValue(record(result?.posting).postingId);
+    if (!result || result.ok === false || !auditId.trim() || !postingId.trim()) {
+      throw new NexiAdminApiError(502, "Financial correction receipt is unconfirmed. Check the original request before retrying.");
+    }
+    return { ok: true, auditId, ...(result.replayed === true ? { replayed: true } : {}) };
   }
   async decideApproval(
     id: string,

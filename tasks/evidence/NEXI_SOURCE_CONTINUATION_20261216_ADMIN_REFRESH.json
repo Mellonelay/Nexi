@@ -1,0 +1,102 @@
+{
+  "status": "PARTIAL_SOURCE_CONTINUATION",
+  "utc": "2026-12-15T19:18:40.552503+00:00",
+  "base_head": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "previous_receipt": "tasks/evidence/NEXI_SOURCE_CONTINUATION_20261216.json",
+  "raw_evidence": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-2",
+  "source_fix": {
+    "scope": "source-only narrow validation correction",
+    "before": {
+      "Admin/src/admin/data/nexi-api-provider.ts": "b84d40c5778a8bee7d95ac28dc0e3cab5217a86c1ad6233e3388c593ab5f47f3",
+      "tests/admin/nexi-api-provider-reorder.test.mjs": "7c8ee384e3ba16b915ac0ee83f618c7f9f09c8ae6eddf500ec6bae846eadff83",
+      "tests/inventory.json": "e5fe3a351cf58795515a2866435954cdb6df6491e368a80b329b5cebdebb1b3a"
+    },
+    "after": {
+      "Admin/src/admin/data/nexi-api-provider.ts": "e3eb57dcae21fa272ff4b0b9e2c81fb874e6b60bd3ad672e262a4c593633850d",
+      "tests/admin/nexi-api-provider-reorder.test.mjs": "84f3ea1bad54c382d3b6e0e27b2bfb8477d095cf8b3f464a53cdfcc371ab65c9",
+      "tests/inventory.json": "be0ecf02ef46bb4002bc68f43071cdd51c1ec3f36b573f130a831f9baf2e02ac"
+    },
+    "case_count": 37,
+    "test_execution": "not executed",
+    "source_predicates": {
+      "refresh_blank_rejected_before_setTokens": true,
+      "new_regression_present": true,
+      "inventory_delta_sha_matches": true
+    }
+  },
+  "verification": {
+    "diff_check": 0,
+    "node_syntax_check": 0,
+    "application_tests": "not executed"
+  },
+  "quality": {
+    "historical_fallow_introduced_errors": 18,
+    "uniquely_mapped_graph_owners": 14,
+    "unresolved_graph_owner_matches": [
+      {
+        "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+        "name": "<arrow>",
+        "line": 354
+      },
+      {
+        "path": "frontend/app/components/NotificationsPanel.tsx",
+        "name": "loadNotifications",
+        "line": 239
+      },
+      {
+        "path": "frontend/app/components/NotificationsPanel.tsx",
+        "name": "handleEvent",
+        "line": 442
+      },
+      {
+        "path": "frontend/app/hooks/useRealtimeMarket.ts",
+        "name": "initialize",
+        "line": 186
+      }
+    ],
+    "status": "owner connectivity investigation only; no broad audit pass"
+  },
+  "native_tools": {
+    "graphify_mcp": "refresh neighbors and impact completed",
+    "knowledge_mcp": "search returned source passages; exact evidence retrieval pending",
+    "fallow_trace": "initial invalid flag corrected; private method not exported so trace returned no symbol, not proof of no consumers"
+  },
+  "graph": {
+    "sha256": "c505a8e202c8d0caa69dee78bb46e8d783185b8710ba036bc4ce555b6528bbca",
+    "nodes": 10816,
+    "edges": 28819,
+    "hyperedges": 123,
+    "needs_update": true,
+    "watch_active": "active",
+    "live_sha256": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb"
+  },
+  "remaining": [
+    "independently establish required consumers among 14 unlocated direct routes, retain compatibility and operational distinctions",
+    "source-grounded disposition of all 18 introduced complexity findings and CodeScene findings",
+    "resolve 4 graph owner matches and formal broad decomposition gate",
+    "complete changed document semantic coverage; preserve needs_update",
+    "separate later consolidated qualification and release"
+  ],
+  "raw_sha256": {
+    "admin-refresh-correction.json": "f78338677d459c457daa4b7bc8130f8bd38afb2f90cf5b1264084d71398aeba4",
+    "auth-knowledge.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "auth-knowledge.stdout": "c7feef5e9a4f7de2b0aa30ae29e413eeef1db693d1215c9c8aa29917fe758579",
+    "fallow-provider-corrected.stdout": "b0df9caf3cf0eac7084b4767b112157b57bb21c094d99b110e0454bd0231703d",
+    "fallow-provider.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "fallow-provider.stdout": "87edcdd40a9b102be76abf50e05aa4d104b263e5bd611705b0f0ab2ce6b0288c",
+    "native-receipts.json": "f2db92adf3ed189c4949807a2a1bd05de17a71571e4e0cbf9e2de00e2dcdfd35",
+    "quality-owner-connectivity.json": "a8e3433c20313a163129a6dabf1f688b1287c1a0e5fe44c48a5a2c1b9ea4e9ef",
+    "refresh-impact.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "refresh-impact.stdout": "12314422df6032dc727d62bc6d2d892ea31fc711a104091d459a5e9ca8797652",
+    "refresh-neighbors.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "refresh-neighbors.stdout": "2a0a6bba5d5969cf96ccb04a30a09441ff8a7584188298a85396def99cef181b"
+  },
+  "scope_exclusions": [
+    "application regression execution",
+    "build",
+    "deployment",
+    "financial mutations",
+    "migration",
+    "Space publication per owner"
+  ]
+}

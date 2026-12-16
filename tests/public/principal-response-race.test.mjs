@@ -161,3 +161,16 @@ test('binary clears private snapshots when the wallet principal changes', () => 
   ]);
   assert.deepEqual(writes.at(-1), { name: 'setUserId', value: 'user-b' });
 });
+
+test('Spot order owner restores the pending intent on mount and fences same-principal re-login', () => {
+  const source = readFileSync(new URL("../../frontend/app/dashboard/spot/SpotPageClient.tsx", import.meta.url), 'utf8');
+  const hook = source.slice(source.indexOf('function useSpotOrderState('), source.indexOf('// Joined fields supplied'));
+  assert.match(hook, /setIntentOwner\(\{ userId, generation: sessionGeneration \}\)/);
+  assert.match(hook, /readPendingEconomicIntent\('spot-order', userId\)/);
+  assert.match(hook, /\[userId, sessionGeneration\]/);
+  assert.match(hook, /getSessionGeneration\(\) === sessionGeneration/);
+  assert.match(hook, /if \(!isCurrentSpotSession\(\)\) return;/);
+  assert.match(hook, /if \(isCurrentSpotSession\(\)\) orderSubmissionLock.current = false/);
+  assert.match(hook, /const ready = ownerReady &&/);
+  assert.match(hook, /confirmationOpen: ownerReady && confirmationOpen/);
+});

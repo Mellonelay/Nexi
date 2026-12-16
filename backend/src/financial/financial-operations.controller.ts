@@ -6,6 +6,8 @@ import { AuthService } from "../auth/auth.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
+import { AdminPermissionGuard } from "../admin/admin-permission.guard";
+import { RequireAdminPermission } from "../admin/admin-permission.decorator";
 import { AuthSurfaceGuard } from "../auth/auth-surface.guard";
 import { RequireAuthSurface } from "../auth/auth-surface.decorator";
 import { FinancialOperationsService } from "./financial-operations.service";
@@ -481,9 +483,10 @@ export class FinancialOperationsController {
   @ApiForbiddenResponse({ description: "The Admin principal lacks the required role." })
   @ApiNotFoundResponse({ description: "Withdrawal request not found." })
   @ApiConflictResponse({ description: "The request is not actionable or its internal approval posting cannot be established." })
-  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
+  @RequireAdminPermission("withdrawals.approve")
   approve(
     @Body() body: Gate2WithdrawalReviewDto,
     @Req() request: AuthenticatedRequest,
@@ -505,9 +508,10 @@ export class FinancialOperationsController {
   @ApiForbiddenResponse({ description: "The Admin principal lacks the required role." })
   @ApiNotFoundResponse({ description: "Withdrawal request not found." })
   @ApiConflictResponse({ description: "The request is not actionable or its original reservation release cannot be established." })
-  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
+  @RequireAdminPermission("withdrawals.approve")
   reject(
     @Body() body: Gate2WithdrawalReviewDto,
     @Req() request: AuthenticatedRequest,

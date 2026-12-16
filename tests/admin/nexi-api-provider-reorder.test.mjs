@@ -40,6 +40,60 @@ async function loadLiveProvider({ socketModuleUrl } = {}) {
 }
 
 
+test("Admin login rejects malformed success and accepts an optional refresh token", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => "",
+  });
+  const user = { id: "operator", email: "operator@example.test", role: "ADMIN", kycStatus: "APPROVED" };
+  let response;
+  t.mock.method(globalThis, "fetch", async () => Response.json(response));
+  for (const invalid of [
+    null,
+    { user },
+    { access_token: "", user },
+    { access_token: "access", user: [] },
+    { access_token: "access", user, refresh_token: 123 },
+  ]) {
+    response = invalid;
+    await assert.rejects(provider.login("operator@example.test", "test-password"), /Invalid Admin login response/);
+  }
+  response = { access_token: "access", user };
+  assert.deepEqual(await provider.login("operator@example.test", "test-password"), {
+    access_token: "access", refresh_token: undefined, user,
+  });
+});
+
+test("Admin rejects empty refreshed credentials without writing or retrying", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  let tokenWrites = 0;
+  let protectedRequests = 0;
+  let refreshResponse;
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => "expired-access",
+    getRefreshToken: async () => "original-refresh",
+    setTokens: () => { tokenWrites++; },
+  });
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (String(url).endsWith("/admin/auth/refresh")) return Response.json(refreshResponse);
+    protectedRequests++;
+    return Response.json({ message: "Expired" }, { status: 401 });
+  });
+  for (const malformed of [
+    { access_token: "", refresh_token: "next-refresh" },
+    { access_token: "next-access", refresh_token: "" },
+    { access_token: "   ", refresh_token: "next-refresh" },
+    { access_token: "next-access", refresh_token: "   " },
+  ]) {
+    refreshResponse = malformed;
+    await assert.rejects(provider.listUsers(), /Admin session refresh returned invalid tokens/);
+  }
+  assert.equal(tokenWrites, 0);
+  assert.equal(protectedRequests, 4);
+});
+
 test("Admin session refresh refuses to restore tokens after operator logout", async (t) => {
   const { NexiAdminApiProvider } = await loadLiveProvider();
   let accessToken = "expired-operator-a";
@@ -1026,4 +1080,38 @@ test("Admin rejects response consumed after principal replacement", async (t) =>
   token = "operator-b";
   body.resolve("[]");
   await assert.rejects(result, /principal changed during response consumption/i);
+});
+
+test("Admin consequential response must establish its original durable receipt", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => "test-token",
+  });
+  const correction = {
+    userId: "customer-1", asset: "USDT", scope: "MAIN", amount: "2",
+    direction: "CREDIT", reason: "reconciliation", idempotencyKey: "original-intent",
+  };
+  let reply = {};
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    requests.push(JSON.parse(init.body));
+    return Response.json(reply);
+  });
+  for (const invalid of [{}, { ok: false }, { auditId: "audit-1" }, { posting: { postingId: "posting-1" }, auditId: "" }]) {
+    reply = invalid;
+    await assert.rejects(provider.applyFinancialCorrection(correction), { status: 502 });
+  }
+  reply = { posting: { postingId: "posting-1" }, auditId: "audit-1", replayed: true };
+  assert.deepEqual(await provider.applyFinancialCorrection(correction), { ok: true, auditId: "audit-1", replayed: true });
+  assert.equal(requests.length, 5);
+  assert.ok(requests.every((request) => request.idempotencyKey === "original-intent"));
+
+  const freeze = { userId: "customer-1", frozen: false, reason: "reconciliation", idempotencyKey: "original-freeze-intent" };
+  for (const invalid of [{}, { ok: false }, { userId: "customer-2", frozen: false }, { userId: "customer-1", frozen: true }]) {
+    reply = invalid;
+    await assert.rejects(provider.setUserLedgerFreeze(freeze), { status: 502 });
+  }
+  reply = { userId: "customer-1", frozen: false, replayed: true };
+  assert.deepEqual(await provider.setUserLedgerFreeze(freeze), { ok: true, auditId: "", replayed: true });
 });

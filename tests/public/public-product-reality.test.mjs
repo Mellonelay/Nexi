@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-const read = (path) => readFileSync(new URL(`../${path}`, new URL("../../frontend/tests/public-product-reality.test.mjs", import.meta.url).href), 'utf8');
+const read = (path) => readFileSync(new URL(`../../frontend/${path}`, import.meta.url), 'utf8');
 
 test('realtime subscriptions own their cleanup handlers', () => {
   const notifications = read('app/components/NotificationsPanel.tsx');
@@ -94,7 +94,9 @@ test('public geometry keeps touch targets stable and critical labels reflow unde
   assert.match(wallet, /View activity[\s\S]*min-h-\[44px\]/);
   assert.match(wallet, /Search assets[\s\S]*min-h-\[44px\]/);
   assert.match(selector, /span className="min-w-0 whitespace-normal break-words text-left leading-tight"/);
-  assert.match(asset, /h1 className="break-words text-xl[^\n]*sm:text-2xl/);
+  assert.match(asset, /h1 className="break-words text-\[length:var\(--nexi-page-heading-size\)\][^\n]*leading-\[1\.25\]/);
+  assert.match(globalCss, /--nexi-page-heading-size:\s*1\.5rem;/);
+  assert.match(globalCss, /--nexi-page-heading-size:\s*clamp\(1\.5rem,\s*5\.6vw,\s*1\.875rem\)/);
   assert.match(binary, /id="binary-heading"[\s\S]{0,160}text-\[length:min\(var\(--nexi-page-heading-size\),1\.5rem\)\]/);
   assert.match(asset, /grid-cols-\[repeat\(auto-fit,minmax\(min\(100%,7rem\),1fr\)\)\]/);
 });

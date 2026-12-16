@@ -1,0 +1,1130 @@
+{
+  "date": "2026-12-16",
+  "authority": "owner-authorized source continuation; VM evidence instead of Space",
+  "head": "21cd1282ceee7d7d8f5b0c998557e66de90ac205",
+  "prior_receipt": "tasks/evidence/NEXI_SEMANTIC_FOLLOWUP_20261215.json",
+  "evidence_directory": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216",
+  "scan_files": 683,
+  "graph_snapshot": {
+    "sha256": "6e51d388cbe933f1ef01ba137b1e5ac899a8cbac3ddc36e5897f7c054083d8dc",
+    "nodes": 10816,
+    "edges": 28819,
+    "hyperedges": 123,
+    "missing_edge_endpoints": 0
+  },
+  "route_assessments": [
+    {
+      "operation_id": "AppController_getHealth",
+      "method": "GET",
+      "path": "/health",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "compatibility_or_operational",
+      "reason": "Admin provider uses /healthz; no requirement for duplicate UI consumer.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "GET",
+        "path": "/health",
+        "id": "AppController_getHealth",
+        "class": "AppController",
+        "key": "backend/src/app.controller.ts#AppController.getHealth",
+        "file": "backend/src/app.controller.ts",
+        "line": 46,
+        "prefix_expr": "",
+        "route_expr": "\"health\"",
+        "class_decorators": [
+          "@ApiTags(\"Application\")",
+          "@Controller()"
+        ],
+        "method_decorators": [
+          "@Get(\"health\")",
+          "@ApiOkResponse({ schema: { type: \"object\", required: [\"status\", \"timestamp\", \"service\"], properties: { status: { type: \"string\", enum: [\"ok\"] }, timestamp: { type: \"string\", format: \"date-time\" }, service: { type: \"string\", enum: [\"Dexi Trading Platform\"] } } } })"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_appcontroller_gethealth",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": ".getHealth()",
+              "file": "backend/src/app.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AppControllerGetHealthData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AppControllerGetHealthResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AppControllerGetHealthResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "CommunicationsController_reportConversation",
+      "method": "POST",
+      "path": "/communications/conversations/{id}/report",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Backend report producer and Admin moderation consumer exist; no direct Public report action found. Confirm intended reporting UX against owner authority, not infer a new control.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "POST",
+        "path": "/communications/conversations/{id}/report",
+        "id": "CommunicationsController_reportConversation",
+        "class": "CommunicationsController",
+        "key": "backend/src/communications/communications.controller.ts#CommunicationsController.reportConversation",
+        "file": "backend/src/communications/communications.controller.ts",
+        "line": 192,
+        "prefix_expr": "\"communications\"",
+        "route_expr": "\"conversations/:id/report\"",
+        "class_decorators": [
+          "@ApiTags(\"Communications\")",
+          "@Controller(\"communications\")"
+        ],
+        "method_decorators": [
+          "@ApiBearerAuth()",
+          "@Post(\"conversations/:id/report\")",
+          "@UseGuards(JwtAuthGuard, AuthSurfaceGuard)",
+          "@RequireAuthSurface(\"PUBLIC\")"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_communicationscontroller_reportconversation",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": "ReportConversationDto",
+              "file": "docs/contracts/openapi.json",
+              "relation": "references",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": ".reportConversation()",
+              "file": "backend/src/communications/communications.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "CommunicationsControllerReportConversationData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "CommunicationsControllerReportConversationResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "CommunicationsControllerReportConversationResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "ReferralVipController_levels",
+      "method": "GET",
+      "path": "/vip/levels",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "alternative_feature_owner",
+      "reason": "Settings renders authenticated profile.vip via account profile; Admin uses /admin/vip/levels. Public catalog endpoint has no exact caller.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "GET",
+        "path": "/vip/levels",
+        "id": "ReferralVipController_levels",
+        "class": "ReferralVipController",
+        "key": "backend/src/referral-vip/referral-vip.controller.ts#ReferralVipController.levels",
+        "file": "backend/src/referral-vip/referral-vip.controller.ts",
+        "line": 65,
+        "prefix_expr": "",
+        "route_expr": "'vip/levels'",
+        "class_decorators": [
+          "@ApiTags('Referral and VIP')",
+          "@ApiBearerAuth()",
+          "@Controller()"
+        ],
+        "method_decorators": [
+          "@Get('vip/levels')",
+          "@ApiOkResponse({ schema: { type: 'array', items: vipLevelSchema } })",
+          "@ApiOperation({ summary: 'List enabled VIP levels and public benefit metadata.' })"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_referralvipcontroller_levels",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": ".levels()",
+              "file": "backend/src/referral-vip/referral-vip.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "ReferralVipControllerLevelsData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "ReferralVipControllerLevelsResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "ReferralVipControllerLevelsResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "WalletController_getCurrencies",
+      "method": "GET",
+      "path": "/wallet/currencies/list",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "alternative_feature_owner",
+      "reason": "/wallet/overview returns currencies and assets from same SQLite authority. Public wallet queries use overview.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "GET",
+        "path": "/wallet/currencies/list",
+        "id": "WalletController_getCurrencies",
+        "class": "WalletController",
+        "key": "backend/src/wallet/wallet.controller.ts#WalletController.getCurrencies",
+        "file": "backend/src/wallet/wallet.controller.ts",
+        "line": 41,
+        "prefix_expr": "\"wallet\"",
+        "route_expr": "\"currencies/list\"",
+        "class_decorators": [
+          "@ApiTags(\"Wallet\")",
+          "@Controller(\"wallet\")"
+        ],
+        "method_decorators": [
+          "@Get(\"currencies/list\")"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_walletcontroller_getcurrencies",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": ".getCurrencies()",
+              "file": "backend/src/wallet/wallet.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "WalletControllerGetCurrenciesData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "WalletControllerGetCurrenciesResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "WalletControllerGetCurrenciesResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "MarginController_transfer",
+      "method": "POST",
+      "path": "/spot/margin/transfer",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "alternative_feature_owner",
+      "reason": "TransferModal uses /financial/account-transfers; transferBetweenAccounts supports MARGIN and validates both scopes, same-user posting and replay. Not an exact alias.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "POST",
+        "path": "/spot/margin/transfer",
+        "id": "MarginController_transfer",
+        "class": "MarginController",
+        "key": "backend/src/spot/margin.controller.ts#MarginController.transfer",
+        "file": "backend/src/spot/margin.controller.ts",
+        "line": 147,
+        "prefix_expr": "\"spot/margin\"",
+        "route_expr": "\"transfer\"",
+        "class_decorators": [
+          "@ApiTags(\"Margin Trading\")",
+          "@Controller(\"spot/margin\")"
+        ],
+        "method_decorators": [
+          "@ApiBearerAuth()",
+          "@Post(\"transfer\")",
+          "@UseGuards(JwtAuthGuard, AuthSurfaceGuard)",
+          "@RequireAuthSurface(\"PUBLIC\")",
+          "@ApiCreatedResponse({ description: \"Same-user transfer between MAIN and MARGIN ledger accounts; replayed requests retain the original posting identifiers.\", schema: { type: \"object\", required: [\"accountId\", \"debitPostingId\", \"creditPostingId\", \"replayed\"], properties: { accountId: { type: \"string\" }, debitPostingId: { type: \"string\" }, creditPostingId: { type: \"string\" }, replayed: { type: \"boolean\" } } } })"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_margincontroller_transfer",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": "MarginTransferDto",
+              "file": "docs/contracts/openapi.json",
+              "relation": "references",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": ".transfer()",
+              "file": "backend/src/spot/margin.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarginControllerTransferData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarginControllerTransferResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarginControllerTransferResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "MarginController_repayUnmatchedBorrow",
+      "method": "POST",
+      "path": "/spot/margin/borrows/orphan/repay",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "recovery_contract",
+      "reason": "Explicit repayment service delegates to SQLite gateway. Original acceptance references unmatched-borrow recovery; exact intended UI vs controlled recovery remains unestablished.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "POST",
+        "path": "/spot/margin/borrows/orphan/repay",
+        "id": "MarginController_repayUnmatchedBorrow",
+        "class": "MarginController",
+        "key": "backend/src/spot/margin.controller.ts#MarginController.repayUnmatchedBorrow",
+        "file": "backend/src/spot/margin.controller.ts",
+        "line": 159,
+        "prefix_expr": "\"spot/margin\"",
+        "route_expr": "\"borrows/orphan/repay\"",
+        "class_decorators": [
+          "@ApiTags(\"Margin Trading\")",
+          "@Controller(\"spot/margin\")"
+        ],
+        "method_decorators": [
+          "@ApiBearerAuth()",
+          "@Post(\"borrows/orphan/repay\")",
+          "@UseGuards(JwtAuthGuard, AuthSurfaceGuard)",
+          "@RequireAuthSurface(\"PUBLIC\")"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_margincontroller_repayunmatchedborrow",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": "RepayUnmatchedMarginBorrowDto",
+              "file": "docs/contracts/openapi.json",
+              "relation": "references",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": ".repayUnmatchedBorrow()",
+              "file": "backend/src/spot/margin.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarginControllerRepayUnmatchedBorrowData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarginControllerRepayUnmatchedBorrowResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarginControllerRepayUnmatchedBorrowResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "MarketPublicController_listAssets",
+      "method": "GET",
+      "path": "/market/assets",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "alternative_feature_owner",
+      "reason": "Public price read includes active catalog symbols even without latest quotes; per-asset details use /market/assets/:symbol. No exact collection caller established.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "GET",
+        "path": "/market/assets",
+        "id": "MarketPublicController_listAssets",
+        "class": "MarketPublicController",
+        "key": "backend/src/market/market-public.controller.ts#MarketPublicController.listAssets",
+        "file": "backend/src/market/market-public.controller.ts",
+        "line": 17,
+        "prefix_expr": "'market'",
+        "route_expr": "'assets'",
+        "class_decorators": [
+          "@ApiTags('Market Data')",
+          "@Controller('market')"
+        ],
+        "method_decorators": [
+          "@Get('assets')"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_marketpubliccontroller_listassets",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": ".listAssets()",
+              "file": "backend/src/market/market-public.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarketPublicControllerListAssetsData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarketPublicControllerListAssetsResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarketPublicControllerListAssetsResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "MarketPublicController_providerState",
+      "method": "GET",
+      "path": "/market/provider-state",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Direct public provider-state caller unestablished; price data carries per-symbol provider/session/dataState. Provider-wide control/readback not proven equivalent.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "GET",
+        "path": "/market/provider-state",
+        "id": "MarketPublicController_providerState",
+        "class": "MarketPublicController",
+        "key": "backend/src/market/market-public.controller.ts#MarketPublicController.providerState",
+        "file": "backend/src/market/market-public.controller.ts",
+        "line": 75,
+        "prefix_expr": "'market'",
+        "route_expr": "'provider-state'",
+        "class_decorators": [
+          "@ApiTags('Market Data')",
+          "@Controller('market')"
+        ],
+        "method_decorators": [
+          "@Get('provider-state')"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_marketpubliccontroller_providerstate",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": ".providerState()",
+              "file": "backend/src/market/market-public.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarketPublicControllerProviderStateData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarketPublicControllerProviderStateResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MarketPublicControllerProviderStateResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "MiningController_forceDistribute",
+      "method": "POST",
+      "path": "/mining/admin/distribute",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "development_only",
+      "reason": "DevelopmentOnlyGuard plus mining.edit guard. Do not add production control.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "POST",
+        "path": "/mining/admin/distribute",
+        "id": "MiningController_forceDistribute",
+        "class": "MiningController",
+        "key": "backend/src/mining/mining.controller.ts#MiningController.forceDistribute",
+        "file": "backend/src/mining/mining.controller.ts",
+        "line": 138,
+        "prefix_expr": "\"mining\"",
+        "route_expr": "\"admin/distribute\"",
+        "class_decorators": [
+          "@ApiTags(\"Mining\")",
+          "@Controller(\"mining\")"
+        ],
+        "method_decorators": [
+          "@ApiBearerAuth()",
+          "@Post(\"admin/distribute\")",
+          "@UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, DevelopmentOnlyGuard)",
+          "@RequireAuthSurface(\"ADMIN\")",
+          "@Roles(Role.ADMIN)"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_miningcontroller_forcedistribute",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": ".forceDistribute()",
+              "file": "backend/src/mining/mining.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MiningControllerForceDistributeData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MiningControllerForceDistributeResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "MiningControllerForceDistributeResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "AdminController_getStats",
+      "method": "GET",
+      "path": "/admin/stats",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Overview permission and service exist. Exact caller absent; verify existing Overview aggregate requirements before claiming equivalence.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "GET",
+        "path": "/admin/stats",
+        "id": "AdminController_getStats",
+        "class": "AdminController",
+        "key": "backend/src/admin/admin.controller.ts#AdminController.getStats",
+        "file": "backend/src/admin/admin.controller.ts",
+        "line": 394,
+        "prefix_expr": "\"admin\"",
+        "route_expr": "\"stats\"",
+        "class_decorators": [
+          "@ApiExtraModels(BinaryPositionResponseDto)",
+          "@ApiTags(\"Admin Control Plane\")",
+          "@ApiBearerAuth()",
+          "@Controller(\"admin\")",
+          "@UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)",
+          "@RequireAuthSurface(\"ADMIN\")",
+          "@Roles(Role.ADMIN)"
+        ],
+        "method_decorators": [
+          "@Get(\"stats\")",
+          "@RequireAdminPermission(\"overview.view\")"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_admincontroller_getstats",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": ".getStats()",
+              "file": "backend/src/admin/admin.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminControllerGetStatsData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminControllerGetStatsResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminControllerGetStatsResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "AdminController_createGovernanceCommand",
+      "method": "POST",
+      "path": "/admin/governance/commands",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "compatibility_or_operational",
+      "reason": "Existing provider reads and decides governance commands; internal sandbox creation calls service. Standalone approval route retired; exact general creation UX not established.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "POST",
+        "path": "/admin/governance/commands",
+        "id": "AdminController_createGovernanceCommand",
+        "class": "AdminController",
+        "key": "backend/src/admin/admin.controller.ts#AdminController.createGovernanceCommand",
+        "file": "backend/src/admin/admin.controller.ts",
+        "line": 480,
+        "prefix_expr": "\"admin\"",
+        "route_expr": "\"governance/commands\"",
+        "class_decorators": [
+          "@ApiExtraModels(BinaryPositionResponseDto)",
+          "@ApiTags(\"Admin Control Plane\")",
+          "@ApiBearerAuth()",
+          "@Controller(\"admin\")",
+          "@UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)",
+          "@RequireAuthSurface(\"ADMIN\")",
+          "@Roles(Role.ADMIN)"
+        ],
+        "method_decorators": [
+          "@Post(\"governance/commands\")",
+          "@RequireAdminPermission(\"approvals.view\")"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_admincontroller_creategovernancecommand",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": "CreateGovernanceCommandDto",
+              "file": "docs/contracts/openapi.json",
+              "relation": "references",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": ".createGovernanceCommand()",
+              "file": "backend/src/admin/admin.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminControllerCreateGovernanceCommandData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminControllerCreateGovernanceCommandResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminControllerCreateGovernanceCommandResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "AdminAuthController_logout",
+      "method": "POST",
+      "path": "/admin/auth/logout",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Server revoke exists, exact Admin UI caller absent. Separate login boundary defect repaired; no logout product control invented.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "POST",
+        "path": "/admin/auth/logout",
+        "id": "AdminAuthController_logout",
+        "class": "AdminAuthController",
+        "key": "backend/src/admin/admin-auth.controller.ts#AdminAuthController.logout",
+        "file": "backend/src/admin/admin-auth.controller.ts",
+        "line": 47,
+        "prefix_expr": "\"admin/auth\"",
+        "route_expr": "\"logout\"",
+        "class_decorators": [
+          "@ApiTags(\"Admin Authentication\")",
+          "@Controller(\"admin/auth\")"
+        ],
+        "method_decorators": [
+          "@ApiBearerAuth()",
+          "@Post(\"logout\")",
+          "@ApiCreatedResponse({ schema: { type: \"object\", required: [\"revoked\"], properties: { revoked: { type: \"boolean\" } } } })",
+          "@UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)",
+          "@RequireAuthSurface(\"ADMIN\")",
+          "@Roles(Role.ADMIN)"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_adminauthcontroller_logout",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": ".logout()",
+              "file": "backend/src/admin/admin-auth.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminAuthControllerLogoutData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminAuthControllerLogoutResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminAuthControllerLogoutResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "AdminAuthController_logoutAll",
+      "method": "POST",
+      "path": "/admin/auth/logout-all",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "requirement_unresolved",
+      "reason": "Server surface-scoped revoke exists; Public logout-all is separate. No Admin UI requirement established.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "POST",
+        "path": "/admin/auth/logout-all",
+        "id": "AdminAuthController_logoutAll",
+        "class": "AdminAuthController",
+        "key": "backend/src/admin/admin-auth.controller.ts#AdminAuthController.logoutAll",
+        "file": "backend/src/admin/admin-auth.controller.ts",
+        "line": 57,
+        "prefix_expr": "\"admin/auth\"",
+        "route_expr": "\"logout-all\"",
+        "class_decorators": [
+          "@ApiTags(\"Admin Authentication\")",
+          "@Controller(\"admin/auth\")"
+        ],
+        "method_decorators": [
+          "@ApiBearerAuth()",
+          "@Post(\"logout-all\")",
+          "@ApiCreatedResponse({ schema: { type: \"object\", required: [\"revokedCount\"], properties: { revokedCount: { type: \"integer\", minimum: 0 } } } })",
+          "@UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)",
+          "@RequireAuthSurface(\"ADMIN\")",
+          "@Roles(Role.ADMIN)"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_adminauthcontroller_logoutall",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": ".logoutAll()",
+              "file": "backend/src/admin/admin-auth.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminAuthControllerLogoutAllData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminAuthControllerLogoutAllResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "AdminAuthControllerLogoutAllResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operation_id": "ReferralVipAdminController_invalidateExternalDeposit",
+      "method": "POST",
+      "path": "/admin/deposits/invalidate",
+      "direct_ui_consumer": "unestablished",
+      "assessment": "recovery_contract",
+      "reason": "Reasoned ledger.adjust administrative recovery; direct UI caller unestablished. No new credit reversal control introduced.",
+      "original_route_hash_matches": true,
+      "source_route": {
+        "method": "POST",
+        "path": "/admin/deposits/invalidate",
+        "id": "ReferralVipAdminController_invalidateExternalDeposit",
+        "class": "ReferralVipAdminController",
+        "key": "backend/src/referral-vip/referral-vip-admin.controller.ts#ReferralVipAdminController.invalidateExternalDeposit",
+        "file": "backend/src/referral-vip/referral-vip-admin.controller.ts",
+        "line": 78,
+        "prefix_expr": "'admin'",
+        "route_expr": "'deposits/invalidate'",
+        "class_decorators": [
+          "@ApiTags('Admin Referral and VIP')",
+          "@ApiBearerAuth()",
+          "@Controller('admin')",
+          "@UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)",
+          "@RequireAuthSurface('ADMIN')",
+          "@Roles(Role.ADMIN)"
+        ],
+        "method_decorators": [
+          "@Post('deposits/invalidate')",
+          "@RequireAdminPermission('ledger.adjust')",
+          "@ApiOperation({ summary: 'Invalidate an external deposit and recover its credit and any referral reward through audited Ledger corrections.' })"
+        ]
+      },
+      "graph_nodes": [
+        {
+          "id": "docs_contracts_openapi_semantic_operation_referralvipadmincontroller_invalidateexternaldeposit",
+          "incoming": [
+            {
+              "from": "NEXI API Operation Map",
+              "file": "docs/contracts/NEXI_API_OPERATION_MAP.md",
+              "relation": "references",
+              "confidence": "EXTRACTED"
+            },
+            {
+              "from": "openapi.json",
+              "file": "docs/contracts/openapi.json",
+              "relation": "contains",
+              "confidence": "INFERRED"
+            }
+          ],
+          "outgoing": [
+            {
+              "to": "InvalidateExternalDepositDto",
+              "file": "docs/contracts/openapi.json",
+              "relation": "references",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": ".invalidateExternalDeposit()",
+              "file": "backend/src/referral-vip/referral-vip-admin.controller.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "ReferralVipAdminControllerInvalidateExternalDepositData",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "ReferralVipAdminControllerInvalidateExternalDepositResponse",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            },
+            {
+              "to": "ReferralVipAdminControllerInvalidateExternalDepositResponses",
+              "file": "shared/contracts/generated/types.gen.ts",
+              "relation": "shares_data_with",
+              "confidence": "INFERRED"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "source_correction": {
+    "before": {
+      "Admin/src/admin/data/nexi-api-provider.ts": "4903bf4b80eae32ada7e724643a5ed7b470d9783f0cccb2b604901dc713d5e04",
+      "Admin/src/admin/session/AdminAuthGate.tsx": "a98a526d3a2abcf27e75a9fb15f4fdeb562421e18cf7738a1b303facd234614f",
+      "tests/admin/nexi-api-provider-reorder.test.mjs": "afb9461dbe06e4261e3baa38b0511f99b2e2c236c06a1a2f4a154904056d8bc7"
+    },
+    "after": {
+      "Admin/src/admin/data/nexi-api-provider.ts": "b84d40c5778a8bee7d95ac28dc0e3cab5217a86c1ad6233e3388c593ab5f47f3",
+      "Admin/src/admin/session/AdminAuthGate.tsx": "00f37d4c8cfb27364be98abf2876c386714596f85ba9f3a4714c4d690023d515",
+      "tests/admin/nexi-api-provider-reorder.test.mjs": "7c8ee384e3ba16b915ac0ee83f618c7f9f09c8ae6eddf500ec6bae846eadff83"
+    },
+    "scope": "source correction only; application regression deferred",
+    "reason": "validate successful login payload; clear inherited refresh token on new login; add provider regression declaration"
+  },
+  "artifacts": {
+    "source-hashes.json": "ebe7a089b42aa2c55d292ce0dc61d50a1aa3079f76be162425704221c14d9e80",
+    "14-consumer-assessment.json": "71ea7d6560fd350f0ad0c2144358582909e023dd0d3fb6c63a9d21593661c6d8",
+    "pending-graph-traces.json": "60ab969920f12453679151642c88aac37792816b088e3ef04a038f4fdb1a1402",
+    "admin-login-source-correction.json": "ddb652c7c27b9ee319fafe2727e4752c5c7be4ee571982fe14c59f0d66767386",
+    "pending-original.json": "2e3d4ee34e45aaec24dff92f0dcec641f1d1ec08dc559d67ff9c24490f38d29e",
+    "consumer-source-matches.json": "d7d25c807705003c85ebd2bfaa5d77a527b3a24abd67987ec37b4bfffdeed228"
+  },
+  "remaining": [
+    "Owner-grounded required-consumer decisions and cross-surface obligation closure",
+    "Historical quality findings: revision-fit assessment and authorized consolidated qualification",
+    "Graph semantic coverage and source refresh; preserve needs_update until qualified",
+    "Formal Engineering MCP full decomposition/completion gate not established",
+    "No application tests, build, deploy, migrations or financial actions in this continuation"
+  ]
+}

@@ -10,7 +10,7 @@ const ownershipConsumers = await Promise.all([
   'loans',
   'settings',
   'messages',
-].map((name) => readFile(new URL(`../app/dashboard/${name}/page.tsx`, new URL("../../frontend/tests/session-principal-contract.test.mjs", import.meta.url).href), 'utf8')));
+].map((name) => readFile(new URL(`../../frontend/app/dashboard/${name}/page.tsx`, import.meta.url), 'utf8')));
 
 test('ownership-guarded consumers derive transport identity from the JWT subject', () => {
   assert.match(adapter, /export function sessionPrincipalId\(\): string \| null/);

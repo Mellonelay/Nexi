@@ -94,7 +94,7 @@ describe('Spot isolated margin authority', () => {
     await expect(new MarginService(d1).openPosition('user-1', {
       pair: 'BTC/USDT', direction: MarginPositionDirection.LONG,
       leverage: 2, collateral: '50', idempotencyKey: 'margin-entry-empty',
-    })).rejects.toThrow('Margin entry has an invalid executed quantity');
+    })).rejects.toMatchObject({ status: 409, response: { code: 'MARGIN_OPENING_READBACK_REQUIRED', message: 'Margin entry has an invalid executed quantity' } });
     expect(d1.createMarginPosition).not.toHaveBeenCalled();
     expect(d1.getSpotOrderExecutionPrice).not.toHaveBeenCalled();
   });
@@ -116,7 +116,7 @@ describe('Spot isolated margin authority', () => {
     await expect(new MarginService(d1).openPosition('user-1', {
       pair: 'BTC/USDT', direction: MarginPositionDirection.LONG,
       leverage: 2, collateral: '50', idempotencyKey: 'margin-entry-invalid',
-    })).rejects.toThrow('Margin entry has an invalid executed quantity');
+    })).rejects.toMatchObject({ status: 409, response: { code: 'MARGIN_OPENING_READBACK_REQUIRED', message: 'Margin entry has an invalid executed quantity' } });
     expect(d1.createMarginPosition).not.toHaveBeenCalled();
   });
 

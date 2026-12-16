@@ -22,6 +22,9 @@ export class MarketProviderRouterService {
   private readonly logger = new Logger(MarketProviderRouterService.name);
   private readonly adapters: readonly MarketProviderAdapter[];
   private readonly activeProviders = new Set<string>();
+  private lifecycleGeneration = 0;
+  private startingGeneration?: number;
+  private stopping = false;
 
   constructor(
     binance: BinanceSpotAdapter,
@@ -52,7 +55,21 @@ export class MarketProviderRouterService {
   }
 
   async start(onEvent: (event: MarketProviderEvent) => void): Promise<boolean> {
-    const runtimePolicy = await this.loadRuntimePolicy();
+    if (this.stopping) return false;
+    if (this.activeProviders.size > 0) return true;
+    if (this.startingGeneration === this.lifecycleGeneration) return false;
+    const generation = ++this.lifecycleGeneration;
+    this.startingGeneration = generation;
+    try {
+      return await this.startProviders(onEvent, generation);
+    } finally {
+      if (this.startingGeneration === generation) this.startingGeneration = undefined;
+    }
+  }
+
+  private async startProviders(onEvent: (event: MarketProviderEvent) => void, generation: number): Promise<boolean> {
+    const runtimePolicy = await this.loadRuntimePolicy(generation);
+    if (generation !== this.lifecycleGeneration) return false;
     const configured = runtimePolicy.size > 0 ? [...runtimePolicy.keys()] : this.configuredProviders();
     const selected = this.adapters.filter((adapter) => configured.includes(adapter.provider));
     if (selected.length === 0) {
@@ -64,7 +81,10 @@ export class MarketProviderRouterService {
       const symbols = runtimePolicy.get(adapter.provider);
       if (symbols) adapter.configure?.(symbols);
       if (!adapter.isEnabled()) continue;
-      await adapter.start(onEvent);
+      await adapter.start((event) => {
+        if (generation === this.lifecycleGeneration) onEvent(event);
+      });
+      if (generation !== this.lifecycleGeneration) return false;
       this.activeProviders.add(adapter.provider);
       started = true;
     }
@@ -122,8 +142,11 @@ export class MarketProviderRouterService {
   }
 
   async stop(): Promise<void> {
-    const results = await Promise.allSettled(this.adapters.map((adapter) => adapter.stop()));
+    const generation = ++this.lifecycleGeneration;
+    this.stopping = true;
     this.activeProviders.clear();
+    const results = await Promise.allSettled(this.adapters.map(async (adapter) => adapter.stop()));
+    if (generation === this.lifecycleGeneration) this.stopping = false;
     const rejected = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
     if (rejected.length > 0) {
       this.logger.warn(`Market provider shutdown completed with ${rejected.length} provider error(s).`);
@@ -209,7 +232,7 @@ export class MarketProviderRouterService {
     return [...new Set(multi.length ? multi : legacy ? [legacy] : [])];
   }
 
-  private async loadRuntimePolicy(): Promise<Map<string, MarketProviderRuntimeSymbol[]>> {
+  private async loadRuntimePolicy(generation: number): Promise<Map<string, MarketProviderRuntimeSymbol[]>> {
     if (!this.d1.isEnabled()) return new Map();
     try {
       const providers = await this.d1.marketProviderConfig.findMany({
@@ -223,6 +246,7 @@ export class MarketProviderRouterService {
           },
         },
       });
+      if (generation !== this.lifecycleGeneration) return new Map();
       const allMappings: Array<{ symbol: string; provider: string; providerInstrument: string }> = [];
       const bySymbol = new Map<string, Array<{ provider: string; symbol: string; providerInstrument: string; mappingPriority: number; providerPriority: number }>>();
       for (const provider of providers) {

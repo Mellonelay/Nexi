@@ -37,7 +37,14 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 
 ## Phase 3 — consolidated qualification (separate authorization)
 
-- [ ] After integrated source commit, run consolidated relevant regression/type/contract qualification only when separately authorized. Preserve historical results and state exact candidate revision. No build, deployment, migration, signing or economic operation is implied.
+- [x] Phase 3 consolidated regression/type/contract qualification (2026-12-15): composite proof on base `21cd1282` plus exact seven-file worktree delta; 143 canonical Backend suites / 1,004 tests, 3 async suites / 16 tests, Public 300/300, Admin 60/60, all three type checks, 5 contract regressions and 12 disposable migration fixtures passed. See [qualification receipt](evidence/NEXI_PHASE3_CONSOLIDATED_QUALIFICATION_20261215.json). Original failures and retries retained; not a single final-revision full rerun. Broad Fallow quality gate remains failed/open; build, deployment, live migration and physical acceptance not authorized or established.
+
+## 15 Dec — owner-authorized comprehensive source closure continuation (open)
+
+- [x] Correct Admin graph scope path case and qualify native fragment operations; original Library reference retained.
+- [x] Admin correction/freeze response truth: confirmed malformed-success defect, scoped client repair, original-key recovery preserved, red/green regression; Admin provider 35/35, affected Public 49/49, Admin type check pass. Five relocated Public test paths reconciled without weakening assertions.
+- [ ] Complete independently grounded remaining cross-surface source obligation reconciliation and material quality finding disposition. [Current scoped receipt](evidence/NEXI_COMPREHENSIVE_SOURCE_CLOSURE_CHECKPOINT_20261215.json). Prior Phase 3 composite remains revision-bound; do not repeat unaffected tests or assume full closure.
+- [ ] Reconcile DEV Watch refusing publication because two saved semantic heading IDs disappear. Existing integrated graph preserved but stale relative to edits; preserve SQLite/API relationships, raw evidence, native writer contract and correct derived artifacts. Fallow Code Mode and Knowledge MCPC timeout recovery is qualified via [toolchain repair receipt](evidence/NEXI_MCPC_TOOLCHAIN_REPAIR_20261215.json); retain valid prior CLI/static receipts. Use maintained MCPC, Fallow and CodeScene runbooks. Full source/quality disposition and graph freshness remain open. No forced overwrite, full source closure claim, build or release.
 
 ## Phases 4–6 — qualification, candidate and release (separately authorized after entire source closure)
 
@@ -49,3 +56,42 @@ Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptan
 - [ ] Separately authorized release: verify intended Admin/API ingress, persisted role/provisioning readiness, Public dependency-store identity/capacity, complete three-surface rollback decision, queue worker/job recovery, data preservation and approved maintenance/traffic policy. Sync canonical source and build/activate Backend → Admin → Public; apply already-qualified migration 0023 only if applicable and authorized, verify physical schema and data. Fresh runtime and owner acceptance distinct. Historical dependency advisories are separate triage, not authorization for upgrades.
 
 Prior detailed queues, original requirements and completed history remain in Git at 4f5638d:tasks/todo.md and immutable evidence. This phase-entry reconciliation did not run application tests, build, deploy or financial actions. The R2 scoped quality receipts remain revision-bound.
+
+### Integrated continuation — 15 December
+
+- [x] Native Fallow Task completed; 18 false unused-test findings reconciled against executed Jest receipts; verified discovery configuration applied without suppression. Full gate remains open.
+- [x] DEV Watch heading/document identity collision reproduced, qualified structural candidate published with all prior node IDs, 4,484 semantic edge identities/locations, 441 SQLite read/write relationships and 123 hyperedges preserved. Watch active; reader confirms 10,574 nodes / 27,987 edges / 639 communities.
+- [ ] Reconcile remaining typed diagnostics, generated public-contract findings and current cross-surface owner deltas; selectively refresh changed document semantics. Keep needs_update. No release authority.
+
+Evidence: [integrated continuation](evidence/NEXI_INTEGRATED_ENGINEERING_CONTINUATION_20261215.json).
+
+### Independent conformance continuation — 15 December
+
+- [x] Reconcile independent 425-file source inventory and graph evidence; integrate 38 confirmed call gaps and 226 consumer-reference links (207 distinct API operations). Preserve existing graph and LIVE generation.
+- [x] Repair seven administrative permission bypasses on legacy withdrawal, mining and loan routes; 37 focused tests pass; all three type checks, OpenAPI byte parity and generated-client/Postman checks pass.
+- [x] Run the thirteen Graphify CLI method families, native MCP navigation, directional/reciprocal checks, hub/bridge/low-degree analysis and Fallow/CodeScene. Native section heading metadata correction and source-anchored document refresh are recorded in the continuation receipt.
+- [ ] Complete full model semantic coverage of changed documents; retain incomplete provider results and needs_update. Source-qualified local heading and relationship refresh does not establish model completeness.
+- [ ] Resolve remaining independently verified required-consumer gaps and broad quality gate. All 55 previously unlocated operations have separate dispositions; do not equate alternative feature owners with exact route consumers. Preserve legitimate operational and compatibility contracts.
+- [ ] Retain all later release, deployment and device-acceptance boundaries. No new release authorization.
+
+Evidence: [continuation receipt](evidence/NEXI_CONFORMANCE_CLOSURE_20261215.json).
+
+### Source continuation — 16 December
+
+- [x] Reinspect 14 residual operation owners using current 683-file source/reference inventory and DEV graph. All original handler hashes match; exact direct callers remain unestablished. Keep compatibility, development-only and recovery contracts distinct from confirmed requirements.
+- [x] Correct Admin login malformed-success handling and stale refresh credential inheritance; add regression declaration. No role-policy or navigation change. Source-only; application test execution deferred.
+- [ ] Resolve remaining required-consumer obligations, quality findings and semantic coverage; source closure and later qualification remain open.
+
+Evidence: [source continuation](evidence/NEXI_SOURCE_CONTINUATION_20261216.json). Raw evidence directory recorded in receipt.
+
+- [x] Admin refresh rejects empty/whitespace-only access or refresh tokens before credential storage or request retry; regression declaration and inventory aligned. Source syntax and diff checks passed; application regression not executed. [Receipt](evidence/NEXI_SOURCE_CONTINUATION_20261216_ADMIN_REFRESH.json).
+- [ ] Complete remaining original consumer obligations, 18 historical introduced complexity dispositions, CodeScene reconciliation and semantic coverage; 14/18 quality owners provisionally mapped. Preserve revision-bound evidence.
+
+- [x] Source-correct SQLite wallet allocation collision/reuse path; two local integration regression declarations added, not executed. Four remaining complexity owner matches resolved by TypeScript AST containment, not invented graph nodes. [Receipt](evidence/NEXI_SOURCE_CONTINUATION_20261216_WALLET_ALLOCATION.json).
+- [ ] Source closure remains open: disposition the 18 historical complexity findings and CodeScene, confirm intended API consumers, finish semantic refresh.
+
+- [x] Improve eight historical quality owners across seven distinct source files; source parsing and scoped compiler semantic diagnostics pass, no application test/build. Native Fallow measurements retained, only one touched file has a passing scoped health result. DEV graph readback includes 11/13 new named helpers. [Receipt](evidence/NEXI_SOURCE_CONTINUATION_20261216_QUALITY_GRAPH.json).
+- [ ] Close remaining ten historical quality findings and unresolved thresholds; independently qualify required consumers and semantic coverage. Targeted native semantic retry: 1 validated fragment, 2 unqualified; retain needs_update. No source closure claim.
+
+- [x] Reconcile continuation batches 4–6; repair provider lifecycle/Spot session restoration and durable reservation readback classification, refine owners, record regression declarations, refresh DEV navigation. Comparable Fallow new-only gate WARN with zero introduced complexity errors/dead-code findings; no regression campaign. [Receipt](evidence/NEXI_SOURCE_CONTINUATION_20261216_LIFECYCLE_INTENT.json).
+- [ ] Remaining: semantic provider completion, exact recovery/consumer obligations, CodeScene and quality warnings disposition, consolidated authorized test/build and later acceptance.
