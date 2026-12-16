@@ -1,4 +1,5 @@
-import { Fragment, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { AdminSignOutControls, ADMIN_SIGNOUT_NOTICE } from "./AdminSignOutControls";
 import type { AdminDataProvider } from "../data/provider";
 import { useAdminSession } from "./session";
 
@@ -8,6 +9,11 @@ export function AdminAuthGate({ children, provider }: { children: ReactNode; pro
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signOutNotice, setSignOutNotice] = useState<string | null>(null);
+  useEffect(() => {
+    setSignOutNotice(sessionStorage.getItem(ADMIN_SIGNOUT_NOTICE));
+    sessionStorage.removeItem(ADMIN_SIGNOUT_NOTICE);
+  }, []);
 
   if (session.identityStatus === "local" || session.identityStatus === "ready") return <Fragment key={session.actorId + ":" + session.roleId}>{children}</Fragment>;
   if (session.identityStatus === "loading") {
@@ -23,6 +29,7 @@ export function AdminAuthGate({ children, provider }: { children: ReactNode; pro
             You are signed in, but this account has no active Admin role mapping. Protected Admin access remains disabled.
             Ask an authorized NEXI operator to assign the approved role, then reload this page to check the assignment.
           </p>
+          <div className="mt-4 flex justify-end"><AdminSignOutControls provider={provider} /></div>
         </section>
       </main>
     );
@@ -52,6 +59,7 @@ export function AdminAuthGate({ children, provider }: { children: ReactNode; pro
         <div className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">NEXI Admin</div>
         <h1 className="mt-2 text-2xl font-semibold">Sign in</h1>
         <p className="mt-2 text-sm text-muted-foreground">Use an Admin account with an assigned NEXI role.</p>
+        {signOutNotice && <p role="status" className="mt-3 text-sm text-muted-foreground">{signOutNotice}</p>}
         <label className="mt-6 block text-xs text-muted-foreground">Email</label>
         <input autoComplete="username" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required />
         <label className="mt-4 block text-xs text-muted-foreground">Password</label>

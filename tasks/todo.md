@@ -71,7 +71,9 @@ Evidence: [integrated continuation](evidence/NEXI_INTEGRATED_ENGINEERING_CONTINU
 - [x] Repair seven administrative permission bypasses on legacy withdrawal, mining and loan routes; 37 focused tests pass; all three type checks, OpenAPI byte parity and generated-client/Postman checks pass.
 - [x] Run the thirteen Graphify CLI method families, native MCP navigation, directional/reciprocal checks, hub/bridge/low-degree analysis and Fallow/CodeScene. Native section heading metadata correction and source-anchored document refresh are recorded in the continuation receipt.
 - [ ] Complete full model semantic coverage of changed documents; retain incomplete provider results and needs_update. Source-qualified local heading and relationship refresh does not establish model completeness.
-- [ ] Resolve remaining independently verified required-consumer gaps and broad quality gate. All 55 previously unlocated operations have separate dispositions; do not equate alternative feature owners with exact route consumers. Preserve legitimate operational and compatibility contracts.
+- [x] Reconcile the 14 residual API operation dispositions; integrate the three established consumer gaps and regenerate canonical contracts. [Source receipt](evidence/NEXI_API_RESIDUAL_SOURCE_CLOSURE_20261216.json). Retained operational/compatibility/controlled and alternative-owner contracts do not imply exact UI callers.
+- [x] Complete top-level success-response schema classification: 276 operations; 260 explicit JSON success, 4 non-JSON success, 12 no success response; 120 residual schemas corrected and 96 consolidated with unchanged generated contracts. [Receipt](evidence/NEXI_API_RESPONSE_CONFORMANCE_20261216.json).
+- [ ] Qualify actual response variants and remaining product obligations; disposition Fallow/CodeScene findings and refresh DEV structural and semantic coverage after coherent source closure. No runtime acceptance claim.
 - [ ] Retain all later release, deployment and device-acceptance boundaries. No new release authorization.
 
 Evidence: [continuation receipt](evidence/NEXI_CONFORMANCE_CLOSURE_20261215.json).

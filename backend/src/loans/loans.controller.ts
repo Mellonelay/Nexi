@@ -8,7 +8,7 @@ import {
   UseGuards,
   Req,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiTags, ApiOkResponse, ApiCreatedResponse} from "@nestjs/swagger";
 import { Role } from "../prisma/sqlite-client";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
@@ -23,8 +23,7 @@ import { LoanService } from "./loans.service";
 import {
   ApplyLoanDto,
   LoanLegacyAdminDecisionDto,
-  LoanRepaymentDto,
-} from "./loans.dto";
+  LoanRepaymentDto, loanPlanResponseSchema, loanApplicationResponseSchema} from "./loans.dto";
 
 @ApiTags("Loans")
 @Controller("loans")
@@ -32,6 +31,7 @@ export class LoansController {
   constructor(private readonly loanService: LoanService) {}
 
   @Get("plans")
+  @ApiOkResponse({ schema: { type: "array", items: loanPlanResponseSchema } })
   async getPlans() {
     return this.loanService.getActiveLoanPlans();
   }
@@ -40,6 +40,7 @@ export class LoansController {
   @Post("apply")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ schema: { ...loanApplicationResponseSchema, properties: { ...loanApplicationResponseSchema.properties, auditId: { type: "string", nullable: true }, replayed: { type: "boolean" } } } })
   async apply(
     @Body() body: ApplyLoanDto,
     @Req() request: AuthenticatedRequest,
@@ -59,6 +60,7 @@ export class LoansController {
   @Get("applications/by-intent")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ description: "Original owned loan application; HTTP 200 has an empty body when the original application is not yet persisted.", schema: loanApplicationResponseSchema })
   async getApplicationByIntent(
     @Query("idempotencyKey") idempotencyKey: string,
     @Req() request: AuthenticatedRequest,
@@ -70,6 +72,7 @@ export class LoansController {
   @Get("my/:userId")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard, OwnershipGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: { type: "array", items: loanApplicationResponseSchema } })
   async getMyLoans(
     @Param("userId") _userId: string,
     @Req() request: AuthenticatedRequest,
@@ -84,6 +87,7 @@ export class LoansController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("loans.view")
+  @ApiOkResponse({ schema: { type: "array", items: loanApplicationResponseSchema } })
   async getAllLoans() {
     return this.loanService.getAllLoans();
   }
@@ -94,6 +98,7 @@ export class LoansController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("loans.edit")
+  @ApiCreatedResponse({ schema: { ...loanApplicationResponseSchema, properties: { ...loanApplicationResponseSchema.properties, auditId: { type: "string", nullable: true }, replayed: { type: "boolean" } } } })
   async approve(
     @Body() body: LoanLegacyAdminDecisionDto,
     @Req() request: AuthenticatedRequest,
@@ -110,6 +115,7 @@ export class LoansController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("loans.edit")
+  @ApiCreatedResponse({ schema: { ...loanApplicationResponseSchema, properties: { ...loanApplicationResponseSchema.properties, auditId: { type: "string", nullable: true }, replayed: { type: "boolean" } } } })
   async reject(
     @Body() body: LoanLegacyAdminDecisionDto,
     @Req() request: AuthenticatedRequest,
@@ -124,6 +130,7 @@ export class LoansController {
   @Post("repay")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ schema: { ...loanApplicationResponseSchema, properties: { ...loanApplicationResponseSchema.properties, auditId: { type: "string", nullable: true }, replayed: { type: "boolean" } } } })
   async repay(
     @Body() body: LoanRepaymentDto,
     @Req() request: AuthenticatedRequest,

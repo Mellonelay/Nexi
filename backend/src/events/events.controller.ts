@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
   BadRequestException,
 } from "@nestjs/common";
-import { ApiHeader, ApiTags } from "@nestjs/swagger";
+import { ApiHeader, ApiTags, ApiCreatedResponse } from "@nestjs/swagger";
 import { ConfigService } from "@nestjs/config";
 import { createHmac, timingSafeEqual } from "crypto";
 import { EventOutboxService } from "./event-outbox.service";
@@ -33,6 +33,7 @@ export class EventsController {
       "Unix epoch timestamp in milliseconds as a decimal string; accepted within five minutes of server time.",
   })
   @Post("queue")
+  @ApiCreatedResponse({ schema: {"type": "object","required": ["messageId","replayed","state"],"properties": {"messageId": {"type": "string"},"replayed": {"type": "boolean"},"state": {"type": "string"}}} })
   async ingestQueue(
     @Body() body: unknown,
     @Headers("x-nexi-event-signature") signature: string | undefined,

@@ -1,4 +1,5 @@
 import api from './api';
+import type { MarginControllerGetUnmatchedBorrowRecoveryResponse, MarginControllerRepayUnmatchedBorrowResponse } from '../../../shared/contracts/generated';
 
 export type MarginDirection = 'LONG' | 'SHORT';
 export type MarginLeverage = number;
@@ -95,6 +96,29 @@ export async function cancelPendingMarginPosition(positionId: string, idempotenc
 export async function listMarginPositions() {
   const response = await api.get<MarginPositionResponse[]>('/spot/margin/positions');
   return response.data;
+}
+
+export type MarginBorrowRecovery = MarginControllerGetUnmatchedBorrowRecoveryResponse;
+
+export async function getUnmatchedMarginBorrowRecovery(openIdempotencyKey: string): Promise<MarginBorrowRecovery> {
+  const { data } = await api.get<MarginBorrowRecovery>('/spot/margin/borrows/orphan/recovery', { params: { openIdempotencyKey } });
+  if (data?.openIdempotencyKey !== openIdempotencyKey || !['UNCONFIRMED', 'REPAYABLE', 'REPAID'].includes(data.status)) {
+    throw new Error('Margin recovery response was not confirmed.');
+  }
+  if (data.status === 'UNCONFIRMED') {
+    if (data.asset !== null || data.amount !== null) throw new Error('Invalid Margin recovery response.');
+  } else if (typeof data.asset !== 'string' || !/^[A-Z0-9][A-Z0-9._-]{1,19}$/.test(data.asset)
+    || typeof data.amount !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(data.amount)
+    || !/[1-9]/.test(data.amount)) {
+    throw new Error('Margin recovery amount was not confirmed.');
+  }
+  return data;
+}
+
+export async function repayUnmatchedMarginBorrow(openIdempotencyKey: string) {
+  return (await api.post<MarginControllerRepayUnmatchedBorrowResponse>(
+    '/spot/margin/borrows/orphan/repay', { openIdempotencyKey },
+  )).data;
 }
 
 export async function markMarginPosition(positionId: string) {

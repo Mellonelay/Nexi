@@ -1,3 +1,4 @@
+import { miningResponseSchemas } from "./mining-response.schemas";
 import {
   Controller,
   Post,
@@ -7,7 +8,7 @@ import {
   UseGuards,
   Req,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiOkResponse, ApiTags, ApiCreatedResponse } from "@nestjs/swagger";
 import { Role } from "../prisma/sqlite-client";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import { DevelopmentOnlyGuard } from "../auth/development-only.guard";
@@ -23,8 +24,7 @@ import { MiningService } from "./mining.service";
 import {
   CreateMiningPlanRequestDto,
   MiningSubscribeDto,
-  MiningSubscriptionActionDto,
-} from "./mining.dto";
+  MiningSubscriptionActionDto, miningPlanResponseSchema, miningSubscriptionResponseSchema} from "./mining.dto";
 
 @ApiTags("Mining")
 @Controller("mining")
@@ -32,6 +32,7 @@ export class MiningController {
   constructor(private readonly miningService: MiningService) {}
 
   @Get("plans")
+  @ApiOkResponse({ schema: { type: "array", items: miningPlanResponseSchema } })
   async getPlans() {
     return this.miningService.getPlans();
   }
@@ -62,6 +63,7 @@ export class MiningController {
   @Get("rewards/:userId")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard, OwnershipGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: miningResponseSchemas.getRewards })
   async getRewards(
     @Param("userId") _userId: string,
     @Req() request: AuthenticatedRequest,
@@ -73,6 +75,7 @@ export class MiningController {
   @Post("subscribe")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ schema: { ...miningSubscriptionResponseSchema, properties: { ...miningSubscriptionResponseSchema.properties, replayed: { type: "boolean" } } } })
   async subscribe(
     @Body() body: MiningSubscribeDto,
     @Req() request: AuthenticatedRequest,
@@ -89,6 +92,7 @@ export class MiningController {
   @Get("my/:userId")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard, OwnershipGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: { type: "array", items: miningSubscriptionResponseSchema } })
   async getMySubs(
     @Param("userId") _userId: string,
     @Req() request: AuthenticatedRequest,
@@ -100,6 +104,7 @@ export class MiningController {
   @Post("redeem")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ schema: { ...miningSubscriptionResponseSchema, properties: { ...miningSubscriptionResponseSchema.properties, replayed: { type: "boolean" } } } })
   async redeem(
     @Body() body: MiningSubscriptionActionDto,
     @Req() request: AuthenticatedRequest,
@@ -118,6 +123,7 @@ export class MiningController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("mining.edit")
+  @ApiCreatedResponse({ schema: { ...miningPlanResponseSchema, properties: { ...miningPlanResponseSchema.properties, auditId: { type: "string", nullable: true }, replayed: { type: "boolean" } } } })
   async createPlan(
     @Body() body: CreateMiningPlanRequestDto,
     @Req() request: AuthenticatedRequest,
@@ -144,6 +150,7 @@ export class MiningController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("mining.edit")
+  @ApiCreatedResponse({ schema: {"oneOf": [{"type": "object","required": ["skipped"],"properties": {"skipped": {"type": "boolean","enum": [true]},"reason": {"type": "string"}}},{"type": "object","required": ["processed"],"properties": {"processed": {"type": "integer"},"failed": {"type": "integer"}}}]} })
   async forceDistribute() {
     return this.miningService.distributeRewards();
   }

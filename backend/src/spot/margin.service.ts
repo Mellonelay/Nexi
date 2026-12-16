@@ -213,6 +213,10 @@ export class MarginService {
     return { order: order as Record<string, unknown>, debtPrincipal };
   }
 
+  getUnmatchedBorrowRecovery(userId: string, openIdempotencyKey: string) {
+    return this.d1.getUnmatchedMarginBorrowRecovery(userId, openIdempotencyKey);
+  }
+
   repayUnmatchedBorrow(userId: string, openIdempotencyKey: string) {
     return this.d1.repayUnmatchedMarginBorrow(userId, openIdempotencyKey);
   }

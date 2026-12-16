@@ -905,18 +905,18 @@ export class CommunicationsService {
   }
 
   private contentLocalizations(value: unknown): Record<string, Record<string, unknown>> {
-    if (!value) return {};
+    let parsed = value;
     if (typeof value === "string") {
       try {
-        const parsed = JSON.parse(value);
-        return parsed && typeof parsed === "object" ? parsed : {};
+        parsed = JSON.parse(value);
       } catch {
         return {};
       }
     }
-    return typeof value === "object"
-      ? (value as Record<string, Record<string, unknown>>)
-      : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([, content]) => content !== null && typeof content === "object" && !Array.isArray(content)),
+    ) as Record<string, Record<string, unknown>>;
   }
 
   private localizedContent<T extends Record<string, any>>(
@@ -926,11 +926,13 @@ export class CommunicationsService {
     const localizations = this.contentLocalizations(record.localizations);
     const normalized = locale?.toLowerCase().split("-")[0];
     const localized = normalized ? localizations[normalized] : undefined;
-    return {
-      ...record,
-      ...(localized ?? {}),
-      localizations,
-    };
+    // Localizations are presentation text, not an alternative source of identity or lifecycle state.
+    const text = Object.fromEntries(
+      ["title", "body", "summary"]
+        .filter((field) => Object.hasOwn(record, field) && typeof localized?.[field] === "string")
+        .map((field) => [field, localized![field]]),
+    );
+    return { ...record, ...text, localizations };
   }
 
   async announcements(locale?: string) {

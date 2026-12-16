@@ -359,6 +359,7 @@ export class AuthController {
   @Get("security/mfa/status")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: {"type": "object","required": ["enabled"],"properties": {"enabled": {"type": "boolean"},"hasSecret": {"type": "boolean"},"hasBackupCodes": {"type": "boolean"}}} })
   async mfaStatus(@Request() request: AuthenticatedRequest) {
     return this.authService.getMfaState(request.user.userId);
   }

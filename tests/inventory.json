@@ -338,8 +338,10 @@
       "proposed_path": "tests/admin/nexi-api-provider-reorder.test.mjs",
       "owner": "admin",
       "lane": "node-test",
-      "sha256": "5be4184133a386b644e917278fca67f655bec5d9796d9c9c36028bdd7d7e907d",
+      "sha256": "04f201eb2db303b457595f0af0164227942a54d39ab141cafe8eb66f2f95a8c8",
       "literal_case_names": [
+        "Admin login rejects malformed success and accepts an optional refresh token",
+        "Admin rejects empty refreshed credentials without writing or retrying",
         "Admin session refresh refuses to restore tokens after operator logout",
         "Admin late 401 from an old operator is never refreshed under a different login",
         "Admin rejects a late successful response from an earlier operator",
@@ -372,8 +374,14 @@
         "deposit network settings read wallet-network records, not market networks",
         "deposit configuration writes use canonical wallet API and auditable payloads",
         "market network controls map backend records and send audited visibility intent",
-        "Admin never aggregates another operator",
-        "Admin rejects response consumed after principal replacement"
+        "Admin never aggregates another operator's page into a notification result",
+        "Admin rejects response consumed after principal replacement",
+        "Admin consequential response must establish its original durable receipt",
+        "Admin self sign-out calls the correct auth endpoint and clears only its own credentials",
+        "Admin all-session sign-out distinguishes confirmed server revocation from lost response",
+        "Admin sign-out cannot clear a superseding login",
+        "Admin sign-out does not revoke a login replacing its original credential before dispatch",
+        "Admin optional VIP policy reads preserve null for empty HTTP 200"
       ],
       "direct_literal_dependencies": [
         "Admin/src/admin/config/navigation.ts",
@@ -490,7 +498,7 @@
         "deposit configuration writes use canonical wallet API and auditable payloads",
         "market network controls map backend records and send audited visibility intent"
       ],
-      "proof_disposition": "RELOCATION_REQUIRES_DISCOVERY_AND_CAUSAL_REVIEW",
+      "proof_disposition": "SOURCE_CHANGED_UNVERIFIED",
       "unconditional_skip": false,
       "migration_state": "PHYSICALLY_RELOCATED_SOURCE_ONLY",
       "relocation_disposition": "PROPOSED_MOVE_AFTER_SINGLE_WRITER_COORDINATION",
@@ -1217,12 +1225,14 @@
       "proposed_path": "tests/backend/admin/admin-governance-fallback.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "a0616fc960456b0dab159b2f7735ff53205d18c997d88d570d00becbb70a30c0",
+      "sha256": "cd197835efbff02b7bccecabb7a0fb667ba686a5c7db09785bf6f5e110829636",
       "literal_case_names": [
         "rejects an altered payload under an existing idempotency key",
         "keeps the losing concurrent decision free of approval and audit rows",
         "commits the winning decision, approval, and audit in one transaction",
-        "resolves the assigned role from Prisma when D1 is disabled"
+        "resolves the assigned role from Prisma when D1 is disabled",
+        "excludes credential and unknown internal fields from SQLite user readback",
+        "excludes credential fields from the Prisma fallback user projection"
       ],
       "direct_literal_dependencies": [
         "backend/src/admin/admin-permission.guard.ts",
@@ -1306,7 +1316,7 @@
       "path_hazards": [],
       "backend_pass_log": "/srv/nexi/engineering-evidence/nexi-cumulative-20261202-aa9af89/receipts/backend-20261201-865/standard-group-1.log",
       "frontend_unique_title_matches": [],
-      "proof_disposition": "RELOCATION_REQUIRES_DISCOVERY_AND_CAUSAL_REVIEW",
+      "proof_disposition": "SOURCE_CHANGED_UNVERIFIED",
       "unconditional_skip": false,
       "migration_state": "PHYSICALLY_RELOCATED_SOURCE_ONLY",
       "relocation_disposition": "PROPOSED_MOVE_AFTER_SINGLE_WRITER_COORDINATION",
@@ -3024,7 +3034,7 @@
       "proposed_path": "tests/backend/auth/financial-domain-surface.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "45884d61e28091aca642b87b02575a1bb1112a69ed7a5b1696e49a4e8cedcc19",
+      "sha256": "700ff1f9066e40a6468f36f390fb74c116bdedef453ea729defa072797187bf0",
       "literal_case_names": [],
       "direct_literal_dependencies": [
         "backend/src/auth/auth-surface.decorator.ts",
@@ -3132,7 +3142,7 @@
       "path_hazards": [],
       "backend_pass_log": "/srv/nexi/engineering-evidence/nexi-cumulative-20261202-aa9af89/receipts/backend-20261201-865/standard-group-2.log",
       "frontend_unique_title_matches": [],
-      "proof_disposition": "RELOCATION_REQUIRES_DISCOVERY_AND_CAUSAL_REVIEW",
+      "proof_disposition": "SOURCE_CHANGED_UNVERIFIED",
       "unconditional_skip": false,
       "migration_state": "PHYSICALLY_RELOCATED_SOURCE_ONLY",
       "relocation_disposition": "PROPOSED_MOVE_AFTER_SINGLE_WRITER_COORDINATION",
@@ -4122,11 +4132,12 @@
       "proposed_path": "tests/backend/communications/learn-content.service.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "a1ca9a46757cfdd911661fe3e6f91813ce9cbb6a6440c24e7a095d8e44393996",
+      "sha256": "8704945dcde11865a92eab9eec9a354f697ee9af58ea60f5454b7ef7ea3ee3e9",
       "literal_case_names": [
         "only lists published, scheduled-ready, non-archived articles",
         "resolves localized public browse and detail from canonical article content",
-        "rejects a scheduled article without a schedule"
+        "rejects a scheduled article without a schedule",
+        "keeps localization text separate from authoritative article fields"
       ],
       "direct_literal_dependencies": [
         "backend/src/communications/communications.service.ts"
@@ -4174,7 +4185,7 @@
       "path_hazards": [],
       "backend_pass_log": "/srv/nexi/engineering-evidence/nexi-cumulative-20261202-aa9af89/receipts/backend-20261201-865/standard-group-2.log",
       "frontend_unique_title_matches": [],
-      "proof_disposition": "RELOCATION_REQUIRES_DISCOVERY_AND_CAUSAL_REVIEW",
+      "proof_disposition": "SOURCE_CHANGED_UNVERIFIED",
       "unconditional_skip": false,
       "migration_state": "PHYSICALLY_RELOCATED_SOURCE_ONLY",
       "relocation_disposition": "PROPOSED_MOVE_AFTER_SINGLE_WRITER_COORDINATION",
@@ -5457,8 +5468,14 @@
       "proposed_path": "tests/contracts/backend/public-read-response-metadata.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "471e1c9c1d0e2653930dac9f0479840dbf186e99e0213a06885e06bd6117bbc8",
+      "sha256": "cdfd4dbcb1d77ddb65b25505bd2f83b801f1bfa3fc538e348122669b6cf9fca5",
       "literal_case_names": [
+        "documents variant-aware administrative command and runtime responses",
+        "documents communications market and administrative response families",
+        "documents canonical recovery and product-history response families",
+        "documents typed success envelopes without changing runtime behavior",
+        "documents the existing operational and moderation API response shapes",
+        "documents unmatched Margin borrow review and repayment receipt",
         "documents persisted read receipts consumed by Public and Admin",
         "documents the wallet challenge and verification payloads consumed by Public",
         "documents Public preference and session read-back shapes",
@@ -5475,15 +5492,20 @@
         "describes matched spot trades and the margin quote consumed by Public"
       ],
       "direct_literal_dependencies": [
+        "backend/src/admin/admin.controller.ts",
         "backend/src/app.controller.ts",
         "backend/src/auth/auth.controller.ts",
         "backend/src/binary/binary.controller.ts",
         "backend/src/communications/communications.controller.ts",
         "backend/src/communications/communications.dto.ts",
+        "backend/src/events/events.controller.ts",
+        "backend/src/financial/financial-operations.controller.ts",
         "backend/src/kyc/kyc.controller.ts",
+        "backend/src/loans/loans.controller.ts",
         "backend/src/market/market-public.controller.ts",
         "backend/src/mining/mining.controller.ts",
         "backend/src/observability/health.controller.ts",
+        "backend/src/referral-vip/referral-vip-admin.controller.ts",
         "backend/src/spot/margin.controller.ts",
         "backend/src/spot/spot.controller.ts",
         "backend/src/wallet/wallet.controller.ts"
@@ -5594,7 +5616,9 @@
         "backend/src/users/users.service.ts",
         "backend/src/wallet/wallet.controller.ts",
         "backend/src/wallet/wallet.dto.ts",
-        "backend/src/wallet/wallet.service.ts"
+        "backend/src/wallet/wallet.service.ts",
+        "backend/src/admin/admin.controller.ts",
+        "backend/src/referral-vip/referral-vip-admin.controller.ts"
       ],
       "changed_literal_closure": [
         "backend/src/admin/admin-rbac.ts",
@@ -5647,7 +5671,7 @@
       "path_hazards": [],
       "backend_pass_log": "/srv/nexi/engineering-evidence/nexi-cumulative-20261202-aa9af89/receipts/backend-20261201-865/standard-group-3.log",
       "frontend_unique_title_matches": [],
-      "proof_disposition": "RELOCATION_REQUIRES_DISCOVERY_AND_CAUSAL_REVIEW",
+      "proof_disposition": "SOURCE_CHANGED_UNVERIFIED",
       "unconditional_skip": false,
       "migration_state": "PHYSICALLY_RELOCATED_SOURCE_ONLY",
       "relocation_disposition": "PROPOSED_MOVE_AFTER_SINGLE_WRITER_COORDINATION",
@@ -6617,9 +6641,11 @@
       "proposed_path": "tests/backend/sqlite/margin-orphan-transaction.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "03cd4d226e0ee8aa8b88f8ea10e9ae4750afb8cb206ac378245d061c39e7ffde",
+      "sha256": "096e91750a2929c3ea470a49df4d86439de2a9d32328d0c4166bb94d45607618",
       "literal_case_names": [
         "looks up the original order and borrow using the authenticated user, without a write",
+        "projects only an owned, canceled, unfilled borrow and its exact persisted repayment",
+        "withholds recovery eligibility when the entry is live, traded, reserved or lacks available funds",
         "debits exactly once, audits, publishes via Outbox and safely replays",
         "rolls back completely if a position appeared before the debit",
         "refuses to repay an order involved in a trade",
@@ -6631,7 +6657,7 @@
         "rolls back release and repayment if a pending entry fills before its guarded cancellation",
         "cancels a zero-fill pending position after reserve release and repays the borrow exactly once",
         "rejects pending cancellation if the entry has executed trades or belongs to another user",
-        "refuses to repay another user"
+        "refuses to repay another user's borrow"
       ],
       "direct_literal_dependencies": [
         "backend/src/sqlite/sqlite-financial-command.gateway.ts",
@@ -6667,7 +6693,7 @@
       ],
       "backend_pass_log": "/srv/nexi/engineering-evidence/nexi-cumulative-20261202-aa9af89/receipts/backend-20261201-865/standard-group-3.log",
       "frontend_unique_title_matches": [],
-      "proof_disposition": "RELOCATION_REQUIRES_DISCOVERY_AND_CAUSAL_REVIEW",
+      "proof_disposition": "SOURCE_CHANGED_UNVERIFIED",
       "unconditional_skip": false,
       "migration_state": "PHYSICALLY_RELOCATED_SOURCE_ONLY",
       "relocation_disposition": "PROPOSED_MOVE_AFTER_SINGLE_WRITER_COORDINATION",
@@ -14372,7 +14398,7 @@
       "proposed_path": "tests/public/code-to-code-closure-source.test.mjs",
       "owner": "public",
       "lane": "node-test",
-      "sha256": "2be1f911ff0e9f07f25a9dc36588da51649108f4d85df399f4e0ada3a254508b",
+      "sha256": "04980e15fab4b94df2410763381f6484971f0e32fb58f28e8b04829e8e43177e",
       "literal_case_names": [
         "A02 Dashboard/market data: canonical 53 assets × required seven Public Kline intervals are wired",
         "A03 Asset Detail: canonical market state → chart → Spot/Binary navigation is wired",
@@ -14391,7 +14417,8 @@
         "A21 Admin RBAC: route permissions are explicit and backed by canonical role authority",
         "A22 Admin governance/approval: independent decision → D1 audit → governed execution path is wired",
         "A23 Admin market controls: Admin mutations reach canonical backend/D1 market truth consumed by Public",
-        "A24 Admin financial controls: governed correction reaches D1 ledger/audit/outbox and canonical readback"
+        "A24 Admin financial controls: governed correction reaches D1 ledger/audit/outbox and canonical readback",
+        "Margin unmatched borrow recovery uses the authenticated original intent and explicit repayment confirmation"
       ],
       "direct_literal_dependencies": [
         "Admin/src/admin/data/nexi-api-provider.ts",
@@ -14717,7 +14744,7 @@
         "A23 Admin market controls: Admin mutations reach canonical backend/D1 market truth consumed by Public",
         "A24 Admin financial controls: governed correction reaches D1 ledger/audit/outbox and canonical readback"
       ],
-      "proof_disposition": "RELOCATION_REQUIRES_DISCOVERY_AND_CAUSAL_REVIEW",
+      "proof_disposition": "SOURCE_CHANGED_UNVERIFIED",
       "unconditional_skip": false,
       "migration_state": "PHYSICALLY_RELOCATED_SOURCE_ONLY",
       "relocation_disposition": "PROPOSED_MOVE_AFTER_SINGLE_WRITER_COORDINATION",
@@ -23534,5 +23561,196 @@
         "execution": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
       }
     ]
+  },
+  "source_continuation_margin_recovery_20261216": {
+    "base": "4e26dd0b56c26507d8193d3e4db424876ab8ca46",
+    "candidate_patch_sha256": "552984e79266946b20fa301148a173b4a0a81527afa9f51accfb36519b2933c3",
+    "changed_tests": [
+      {
+        "path": "tests/backend/auth/financial-domain-surface.spec.ts",
+        "case_count": 0,
+        "sha256": "700ff1f9066e40a6468f36f390fb74c116bdedef453ea729defa072797187bf0"
+      },
+      {
+        "path": "tests/contracts/backend/public-read-response-metadata.spec.ts",
+        "case_count": 15,
+        "sha256": "eac836d12f2368ccd676f1ece604d6b1b4427c75a25f99f409fcafb44d674946"
+      },
+      {
+        "path": "tests/backend/sqlite/margin-orphan-transaction.spec.ts",
+        "case_count": 15,
+        "sha256": "096e91750a2929c3ea470a49df4d86439de2a9d32328d0c4166bb94d45607618"
+      },
+      {
+        "path": "tests/public/code-to-code-closure-source.test.mjs",
+        "case_count": 19,
+        "sha256": "04980e15fab4b94df2410763381f6484971f0e32fb58f28e8b04829e8e43177e"
+      }
+    ],
+    "qualification": "not executed; source-only phase"
+  },
+  "source_continuation_api_residuals_20261216": {
+    "base": "4e26dd0b56c26507d8193d3e4db424876ab8ca46",
+    "changed_tests": [
+      {
+        "path": "tests/admin/nexi-api-provider-reorder.test.mjs",
+        "case_count": 41,
+        "sha256": "a6887870def01b1b6b27749aa453b69c853ba936f3a767a8f85610f596808a54"
+      },
+      {
+        "path": "tests/contracts/backend/public-read-response-metadata.spec.ts",
+        "case_count": 16,
+        "sha256": "c5329a9b209a3dee1ec8c6a623323b1d6f759be32c5b690303b74c26814a9408"
+      }
+    ],
+    "qualification": "not executed; source-only phase"
+  },
+  "source_continuation_response_families_20261216": {
+    "case": "documents canonical recovery and product-history response families",
+    "status": "declared_not_executed",
+    "operations": [
+      "CommunicationsController_supportMessageByIntent",
+      "SpotController_getOrderByIntent",
+      "SpotController_getOwnedOrder",
+      "SpotController_placeOrder",
+      "SpotController_cancelOrder",
+      "SpotController_getOrderBook",
+      "KycController_getMyStatus",
+      "KycController_getStatus",
+      "MiningController_getPlans",
+      "MiningController_getRewards",
+      "MiningController_getMySubs",
+      "MiningController_subscribe",
+      "MiningController_redeem",
+      "MiningController_createPlan",
+      "LoansController_getPlans",
+      "LoansController_getApplicationByIntent",
+      "LoansController_getMyLoans",
+      "LoansController_getAllLoans",
+      "LoansController_apply",
+      "LoansController_approve",
+      "LoansController_reject",
+      "LoansController_repay",
+      "AdminController_getMiningPlans",
+      "AdminController_getMiningSubscriptions",
+      "AdminController_getLoanPlans",
+      "AdminController_getLoanApplications",
+      "AdminController_approveLoanApplication",
+      "AdminController_rejectLoanApplication",
+      "ReferralVipAdminController_vipPolicy",
+      "ReferralVipAdminController_referralRewardPolicy",
+      "ReferralVipAdminController_users",
+      "ReferralVipAdminController_clearVipOverride",
+      "FinancialOperationsController_withdrawals",
+      "FinancialOperationsController_transfers",
+      "FinancialOperationsController_deposits",
+      "FinancialOperationsController_getDepositClaims",
+      "WalletController_getCurrencies",
+      "MarginController_listPositions",
+      "MarginController_history",
+      "MarginController_cancelPendingPosition"
+    ],
+    "sha256": "87a9fe3b0fdcde4397c181f144666fd030a3aeb603d74ce3838c03e3270e7db5"
+  },
+  "source_continuation_admin_response_families_20261216": {
+    "case": "documents communications market and administrative response families",
+    "status": "declared_not_executed",
+    "operations": [
+      "CommunicationsController_messages",
+      "CommunicationsController_conversations",
+      "CommunicationsController_notifications",
+      "CommunicationsController_adminNotifications",
+      "CommunicationsController_read",
+      "CommunicationsController_announcements",
+      "CommunicationsController_learn",
+      "CommunicationsController_learnCategories",
+      "CommunicationsController_adminLearnCategories",
+      "CommunicationsController_learnDetail",
+      "CommunicationsController_createAnnouncement",
+      "CommunicationsController_updateAnnouncement",
+      "CommunicationsController_publishAnnouncement",
+      "CommunicationsController_sendAdminNotification",
+      "CommunicationsController_adminLearnArticles",
+      "CommunicationsController_createLearnCategory",
+      "CommunicationsController_updateLearnCategoryStatus",
+      "CommunicationsController_createLearn",
+      "CommunicationsController_updateLearn",
+      "CommunicationsController_publishLearn",
+      "AppController_getAllPrices",
+      "MarketPublicController_listAssets",
+      "MarketPublicController_trades",
+      "MarginController_openPosition",
+      "MarginController_markPosition",
+      "MarginController_closePosition",
+      "MarginController_liquidatePosition",
+      "AdminController_listAdminAccounts",
+      "AdminController_getAdminAccount",
+      "AdminController_listAdminAudit",
+      "AdminController_listIncidents",
+      "AdminController_listMaintenanceWindows",
+      "AdminController_updateSystemConfig",
+      "AdminController_listGovernanceCommands",
+      "AdminController_createGovernanceCommand",
+      "AdminController_requestSandboxControl",
+      "AdminController_listFeatureFlags",
+      "AdminController_updateFeatureFlag",
+      "AdminController_applyFinancialCorrection",
+      "AdminController_setUserLedgerFreeze",
+      "AdminController_setBinaryResearchDefault",
+      "AdminController_setBinaryResearchPositionOverride",
+      "AdminController_getKycReviews",
+      "AdminController_decideKyc",
+      "AdminController_getAuthSessions",
+      "AdminController_getCurrencies",
+      "AdminController_createCurrency",
+      "AdminController_updateCurrency",
+      "AdminController_addDepositAddress",
+      "AdminController_deleteDepositAddress",
+      "AdminController_updateDepositAddressState",
+      "AdminController_getWalletNetworks",
+      "AdminController_createWalletNetwork",
+      "AdminController_updateWalletNetwork",
+      "AdminController_getMarketAssets",
+      "AdminController_getMarketNetworks",
+      "AdminController_getMarketFeeds",
+      "AdminController_setMarketFeedStatus",
+      "AdminController_getSpotPairs",
+      "AdminController_getSpotOrders",
+      "AdminController_getBinarySettlements",
+      "AdminController_getAdminWallets",
+      "AdminController_getAdminLedger",
+      "AdminController_getAdminDeposits",
+      "AdminController_getAdminDepositClaims",
+      "AdminController_getAdminAnnouncements",
+      "AdminController_createMiningPlan",
+      "AdminController_updateMiningPlan",
+      "AdminController_createLoanPlan",
+      "AdminController_updateLoanPlan",
+      "AdminController_getLoanAssets",
+      "AdminController_getBinaryPairs",
+      "ReferralVipAdminController_referrals",
+      "AdminController_getUsers"
+    ],
+    "sha256": "19d43e0bf79b6003ba7a114610306c0c1cc32ef520c8b4c428931e046434ad2e"
+  },
+  "source_continuation_admin_variant_responses_20261216": {
+    "case": "documents variant-aware administrative command and runtime responses",
+    "status": "declared_not_executed",
+    "operations": [
+      "AdminController_getMarketRuntime",
+      "AdminController_executeSandboxControl",
+      "AdminController_settleBinaryPosition",
+      "AdminController_confirmAdminDeposit",
+      "AdminController_creditAdminDeposit",
+      "AdminController_failAdminDeposit"
+    ],
+    "sha256": "cdfd4dbcb1d77ddb65b25505bd2f83b801f1bfa3fc538e348122669b6cf9fca5"
+  },
+  "source_continuation_response_boundary_20261216": {
+    "cases": [
+      "keeps localization text separate from authoritative article fields",
+      "Admin optional VIP policy reads preserve null for empty HTTP 200"
+    ],
+    "status": "declared_not_executed"
   }
 }

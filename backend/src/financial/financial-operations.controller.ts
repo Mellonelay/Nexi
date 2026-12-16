@@ -1,3 +1,4 @@
+import { financial_operationsResponseSchemas } from "./financial-operations-response.schemas";
 import { Body, Controller, Get, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiBearerAuth, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiExtraModels, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiQuery, ApiTags, getSchemaPath } from "@nestjs/swagger";
 import { Role } from "../prisma/sqlite-client";
@@ -329,6 +330,7 @@ export class FinancialOperationsController {
   @Get("deposits")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: financial_operationsResponseSchemas.deposits })
   deposits(@Req() request: AuthenticatedRequest) {
     return this.financial.getDeposits(request.user.userId);
   }
@@ -451,6 +453,7 @@ export class FinancialOperationsController {
   @ApiQuery({ name: "idempotencyKey", required: false, type: String, description: "Exact owned claim key; filter before result limit." })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: financial_operationsResponseSchemas.getDepositClaims })
   getDepositClaims(@Req() request: AuthenticatedRequest, @Query("idempotencyKey") idempotencyKey?: string) {
     return this.financial.getDepositClaims(request.user.userId, idempotencyKey);
   }
@@ -460,6 +463,7 @@ export class FinancialOperationsController {
   @ApiQuery({ name: "requestKey", required: false, type: String, description: "Exact owned withdrawal request key; filter before result limit." })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: financial_operationsResponseSchemas.withdrawals })
   withdrawals(@Req() request: AuthenticatedRequest, @Query("requestKey") requestKey?: string) {
     return this.financial.getWithdrawals(request.user.userId, requestKey);
   }
@@ -469,6 +473,7 @@ export class FinancialOperationsController {
   @ApiQuery({ name: "idempotencyKey", required: false, type: String, description: "Exact owned transfer key; filter before result limit." })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: financial_operationsResponseSchemas.transfers })
   transfers(@Req() request: AuthenticatedRequest, @Query("idempotencyKey") idempotencyKey?: string) {
     return this.financial.getTransfers(request.user.userId, idempotencyKey);
   }

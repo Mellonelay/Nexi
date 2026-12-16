@@ -1,3 +1,4 @@
+import type { CommunicationsControllerUpdateOperatorAlertPreferencesResponse } from "../../../../shared/contracts/generated";
 import type {
   User,
   KycReview,
@@ -143,6 +144,8 @@ export interface AdminDataProvider {
     email: string,
     password: string,
   ): Promise<{ access_token: string; refresh_token?: string; user: Record<string, unknown> }>;
+  /** Revoke the selected Admin session scope and clear this tab’s credentials. False means server revocation was not confirmed. */
+  signOut?(allSessions: boolean): Promise<boolean>;
   /** Live Admin identity boundary. Mock providers may omit this. */
   getAdminIdentity?(): Promise<AdminIdentity>;
   /** Users */
@@ -531,7 +534,7 @@ export interface AdminDataProvider {
   listOperatorAlerts?(): Promise<AdminOperatorAlertsResponse>;
   updateOperatorAlertPreferences?(
     disabledCategories: AdminOperatorAlertCategory[],
-  ): Promise<AdminOperatorAlertsResponse>;
+  ): Promise<CommunicationsControllerUpdateOperatorAlertPreferencesResponse>;
   markOperatorAlertRead?(id: string): Promise<void>;
   subscribeToOperatorAlerts?(fn: () => void): () => void;
   sendNotification(

@@ -1,3 +1,4 @@
+import { marginResponseSchemas } from "./margin-response.schemas";
 import {
   Body,
   Controller,
@@ -22,6 +23,8 @@ import {
   OpenMarginPositionDto,
   RepayUnmatchedMarginBorrowDto,
 } from "./margin.dto";
+
+
 
 @ApiTags("Margin Trading")
 @Controller("spot/margin")
@@ -57,6 +60,7 @@ export class MarginController {
   @Get("positions")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: marginResponseSchemas.listPositions })
   listPositions(@Req() request: AuthenticatedRequest) {
     return this.marginService.listPositions(request.user.userId);
   }
@@ -65,6 +69,7 @@ export class MarginController {
   @Post("positions")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ schema: marginResponseSchemas.openPosition })
   openPosition(
     @Body() body: OpenMarginPositionDto,
     @Req() request: AuthenticatedRequest,
@@ -78,6 +83,7 @@ export class MarginController {
   @ApiQuery({ name: "operation", required: true, enum: ["close", "cancel-pending"] })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: {"type": "object","required": ["positionId","state","confirmed"],"properties": {"positionId": {"type": "string"},"state": {"type": "string"},"confirmed": {"type": "boolean"}}} })
   getExitIntent(
     @Param("positionId") positionId: string,
     @Query("idempotencyKey") idempotencyKey: string,
@@ -91,6 +97,7 @@ export class MarginController {
   @Post("positions/:positionId/cancel-pending")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ schema: marginResponseSchemas.cancelPendingPosition })
   cancelPendingPosition(
     @Param("positionId") positionId: string,
     @Body() body: CancelPendingMarginPositionDto,
@@ -105,6 +112,7 @@ export class MarginController {
   @Post("positions/:positionId/close")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ schema: marginResponseSchemas.closePosition })
   closePosition(
     @Param("positionId") positionId: string,
     @Body() body: CloseMarginPositionDto,
@@ -121,6 +129,7 @@ export class MarginController {
   @Post("positions/mark")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ schema: marginResponseSchemas.markPosition })
   markPosition(
     @Body("positionId") positionId: string,
     @Req() request: AuthenticatedRequest,
@@ -132,6 +141,7 @@ export class MarginController {
   @Post("positions/:positionId/liquidate")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ schema: marginResponseSchemas.liquidatePosition })
   liquidatePosition(
     @Param("positionId") positionId: string,
     @Body() body: LiquidateMarginPositionDto,
@@ -157,9 +167,48 @@ export class MarginController {
   }
 
   @ApiBearerAuth()
+  @Get("borrows/orphan/recovery")
+  @ApiQuery({ name: "openIdempotencyKey", required: true, type: String })
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
+  @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({
+    description: "Owned original Margin borrow recovery snapshot; repayment eligibility is revalidated by the financial command.",
+    schema: {
+      type: "object",
+      required: ["openIdempotencyKey", "status", "asset", "amount"],
+      properties: {
+        openIdempotencyKey: { type: "string" },
+        status: { type: "string", enum: ["UNCONFIRMED", "REPAYABLE", "REPAID"] },
+        asset: { type: "string", nullable: true },
+        amount: { type: "string", nullable: true },
+      },
+    },
+  })
+  getUnmatchedBorrowRecovery(
+    @Query("openIdempotencyKey") openIdempotencyKey: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.marginService.getUnmatchedBorrowRecovery(request.user.userId, openIdempotencyKey);
+  }
+
+  @ApiBearerAuth()
   @Post("borrows/orphan/repay")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({
+    description: "Confirmed unmatched Margin borrow repayment receipt; exact replay returns the original posting.",
+    schema: {
+      type: "object",
+      required: ["postingId", "accountId", "available", "locked", "replayed"],
+      properties: {
+        postingId: { type: "string" },
+        accountId: { type: "string" },
+        available: { type: "string" },
+        locked: { type: "string" },
+        replayed: { type: "boolean" },
+      },
+    },
+  })
   repayUnmatchedBorrow(
     @Body() body: RepayUnmatchedMarginBorrowDto,
     @Req() request: AuthenticatedRequest,
@@ -174,6 +223,7 @@ export class MarginController {
   @Get("activity")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: marginResponseSchemas.history })
   history(@Req() request: AuthenticatedRequest, @Query("take") take?: string) {
     const parsedTake = take === undefined ? undefined : Number(take);
     return this.marginService.history(request.user.userId, parsedTake ?? 50);

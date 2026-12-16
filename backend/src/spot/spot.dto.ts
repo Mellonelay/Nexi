@@ -38,3 +38,129 @@ export class CancelOrderDto {
   @Length(1, 128)
   orderId!: string;
 }
+
+/** Existing wire response projection; does not alter runtime data or validation. */
+export const spotOrderResponseSchema = {
+  "type": "object",
+  "required": [
+    "id",
+    "userId",
+    "pair",
+    "baseAsset",
+    "quoteAsset",
+    "side",
+    "type",
+    "status",
+    "amount",
+    "filled",
+    "remaining",
+    "price",
+    "stopPrice",
+    "triggeredAt",
+    "triggerQuoteId",
+    "triggerProvider",
+    "triggerSource",
+    "triggerObservedAt",
+    "triggerSequence",
+    "reserveAsset",
+    "reserveScope",
+    "reservedAmount",
+    "feeRate",
+    "idempotencyKey",
+    "correlationId",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "userId": {
+      "type": "string"
+    },
+    "pair": {
+      "type": "string"
+    },
+    "baseAsset": {
+      "type": "string"
+    },
+    "quoteAsset": {
+      "type": "string"
+    },
+    "side": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "string"
+    },
+    "filled": {
+      "type": "string"
+    },
+    "remaining": {
+      "type": "string"
+    },
+    "price": {
+      "type": "string",
+      "nullable": true
+    },
+    "stopPrice": {
+      "type": "string",
+      "nullable": true
+    },
+    "triggeredAt": {
+      "type": "string",
+      "nullable": true
+    },
+    "triggerQuoteId": {
+      "type": "string",
+      "nullable": true
+    },
+    "triggerProvider": {
+      "type": "string",
+      "nullable": true
+    },
+    "triggerSource": {
+      "type": "string",
+      "nullable": true
+    },
+    "triggerObservedAt": {
+      "type": "string",
+      "nullable": true
+    },
+    "triggerSequence": {
+      "type": "string",
+      "nullable": true
+    },
+    "reserveAsset": {
+      "type": "string"
+    },
+    "reserveScope": {
+      "type": "string"
+    },
+    "reservedAmount": {
+      "type": "string"
+    },
+    "feeRate": {
+      "type": "string"
+    },
+    "idempotencyKey": {
+      "type": "string"
+    },
+    "correlationId": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": true
+};

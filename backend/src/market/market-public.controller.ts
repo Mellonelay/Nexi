@@ -1,3 +1,4 @@
+import { market_publicResponseSchemas } from "./market-public-response.schemas";
 import { BadRequestException, Controller, Get, NotFoundException, Query, Param, ServiceUnavailableException } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { MarketAuthorityService } from './market-authority.service';
@@ -15,6 +16,7 @@ export class MarketPublicController {
   ) {}
 
   @Get('assets')
+  @ApiOkResponse({ schema: market_publicResponseSchemas.listAssets })
   listAssets() { return this.authority.getAssets(); }
 
   @Get('assets/:symbol')
@@ -73,6 +75,37 @@ export class MarketPublicController {
   }
 
   @Get('provider-state')
+  @ApiOkResponse({
+    description: 'Provider configuration and runtime activation, not per-instrument quote freshness.',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['key', 'displayName', 'status', 'priority', 'runtimeActive', 'capabilities', 'symbols'],
+        properties: {
+          key: { type: 'string' },
+          displayName: { type: 'string' },
+          status: { type: 'string' },
+          priority: { type: 'integer' },
+          runtimeActive: { type: 'boolean' },
+          capabilities: {
+            type: 'object',
+            required: ['quotes', 'klines', 'trades', 'depth'],
+            properties: {
+              quotes: { type: 'boolean' }, klines: { type: 'boolean' },
+              trades: { type: 'boolean' }, depth: { type: 'boolean' },
+            },
+          },
+          symbols: {
+            type: 'array', items: {
+              type: 'object', required: ['symbol', 'providerSymbol'],
+              properties: { symbol: { type: 'string' }, providerSymbol: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+  })
   providerState() { return this.providers.currentStatus(); }
 
   @Get('depth')
@@ -92,6 +125,7 @@ export class MarketPublicController {
   @ApiQuery({ name: 'symbol', required: false, description: 'Instrument symbol; provide either symbol or pair.' })
   @ApiQuery({ name: 'pair', required: false, description: 'Alternative to symbol.' })
   @ApiQuery({ name: 'limit', required: false, description: 'Recent trades, 1–100; defaults to 50.' })
+  @ApiOkResponse({ schema: market_publicResponseSchemas.trades })
   async trades(@Query('symbol') symbol?: string, @Query('pair') pair?: string, @Query('limit') limitInput?: string) {
     const instrument = this.requiredInstrument(symbol ?? pair);
     const limit = this.boundedLimit(limitInput, 50, 100);

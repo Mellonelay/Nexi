@@ -15,7 +15,7 @@ describe('Seven financial controller HTTP JWT surfaces', () => {
   const controllers = [
     [BinaryController, 4],
     [SpotController, 7],
-    [MarginController, 10],
+    [MarginController, 11],
     [MiningController, 7],
     [LoansController, 7],
     [WalletController, 13],

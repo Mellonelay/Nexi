@@ -4860,7 +4860,7 @@ export class SqliteFinancialCommandGateway {
   async listUsers(): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT u.*,w."id" AS "walletId",w."balance" AS "walletBalance",w."frozenBalance" AS "walletFrozenBalance",w."balances" AS "walletBalances",wi."address" AS "walletAddress",k."status" AS "kycStatus" FROM "User" u LEFT JOIN "Wallet" w ON w."userId"=u."id" LEFT JOIN "WalletIdentity" wi ON wi."userId"=u."id" LEFT JOIN "KYC" k ON k."userId"=u."id" ORDER BY u."createdAt" DESC`,
+      `SELECT u."id",u."userCode",u."email",u."displayName",u."role",u."createdAt",u."updatedAt",u."lastActive",u."forceOutcome",u."binaryResearchDefault",w."id" AS "walletId",w."balance" AS "walletBalance",w."frozenBalance" AS "walletFrozenBalance",w."balances" AS "walletBalances",wi."address" AS "walletAddress",k."status" AS "kycStatus" FROM "User" u LEFT JOIN "Wallet" w ON w."userId"=u."id" LEFT JOIN "WalletIdentity" wi ON wi."userId"=u."id" LEFT JOIN "KYC" k ON k."userId"=u."id" ORDER BY u."createdAt" DESC`,
       [],
     );
     return result.results.map((row) => ({
@@ -11320,6 +11320,67 @@ export class SqliteFinancialCommandGateway {
     this.requireChanges(update, 0, "D1 pending Margin cancellation");
     this.requireChanges(update, 5, "D1 pending Margin cancellation outbox");
     return { positionId, state: "CLOSED", replayed: false, repayment };
+  }
+
+  async getUnmatchedMarginBorrowRecovery(
+    userId: string,
+    openIdempotencyKey: string,
+  ): Promise<{
+    openIdempotencyKey: string;
+    status: "UNCONFIRMED" | "REPAYABLE" | "REPAID";
+    asset: string | null;
+    amount: string | null;
+  }> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const key = typeof openIdempotencyKey === "string" ? openIdempotencyKey.trim() : "";
+    if (key.length < 8 || key.length > 160) {
+      throw new BadRequestException("Invalid Margin opening idempotency key");
+    }
+    const unresolved = { openIdempotencyKey: key, status: "UNCONFIRMED" as const, asset: null, amount: null };
+    const result = await this.bridge.select<{
+      asset: string; amount: string; available: string; accountStatus: string;
+      orderStatus: string | null; filled: string | null; reservedAmount: string | null;
+      hasTrade: number; hasPosition: number;
+      repaymentIntent: string | null; repaymentAmount: string | null;
+    }>(
+      `SELECT b."asset", b."amount", a."available", a."status" AS "accountStatus",
+        o."status" AS "orderStatus", o."filled", o."reservedAmount",
+        EXISTS (SELECT 1 FROM "Gate2SpotTrade" t
+          WHERE t."buyerOrderId"=o."id" OR t."sellerOrderId"=o."id") AS "hasTrade",
+        EXISTS (SELECT 1 FROM "SpotMarginPosition" p
+          JOIN "SpotMarginAccount" m ON m."id"=p."accountId"
+          WHERE p."openIdempotencyKey"=? AND m."userId"=a."userId") AS "hasPosition",
+        i."id" AS "repaymentIntent", r."amount" AS "repaymentAmount"
+        FROM "LedgerPosting" b JOIN "LedgerAccount" a ON a."id"=b."accountId"
+        LEFT JOIN "Gate2SpotOrder" o ON o."userId"=a."userId"
+          AND o."idempotencyKey"=? AND o."reserveScope"='MARGIN'
+        LEFT JOIN "LedgerIdempotency" i ON i."idempotencyKey"=?
+        LEFT JOIN "LedgerPosting" r ON r."id"=i."debitPostingId"
+          AND i."operation"='DEBIT' AND i."accountId"=b."accountId"
+          AND r."accountId"=b."accountId" AND r."idempotencyKey"=i."idempotencyKey"
+          AND r."kind"='DEBIT' AND r."referenceType"='SPOT_MARGIN_ORPHAN_REPAYMENT'
+          AND r."referenceId"=b."referenceId" AND r."asset"=b."asset"
+        WHERE b."idempotencyKey"=? AND b."referenceType"='SPOT_MARGIN_BORROW'
+          AND b."referenceId"=? AND b."kind"='CREDIT'
+          AND a."userId"=? AND a."scope"='MARGIN' AND a."asset"=b."asset" LIMIT 1`,
+      [key, `margin:entry:` + key, `margin:orphan:repay:` + key, `margin:borrow:` + key, key, userId],
+    );
+    const row = result.results[0];
+    if (!row || row.hasPosition || row.hasTrade) return unresolved;
+    const amount = this.decimal(row.amount);
+    const details = { openIdempotencyKey: key, asset: row.asset, amount: amount.toFixed() };
+    if (row.repaymentIntent !== null) {
+      return row.repaymentAmount !== null && this.decimal(row.repaymentAmount).eq(amount)
+        ? { ...details, status: "REPAID" }
+        : unresolved;
+    }
+    // This snapshot is only a review hint. The existing repayment command
+    // repeats its ownership/race/balance guards atomically with the debit.
+    if (row.orderStatus !== "CANCELED" || row.filled !== "0" || row.reservedAmount !== "0"
+      || row.accountStatus !== "ACTIVE" || !this.nonNegativeDecimal(row.available).gte(amount)) {
+      return unresolved;
+    }
+    return { ...details, status: "REPAYABLE" };
   }
 
   async repayUnmatchedMarginBorrow(

@@ -1,0 +1,323 @@
+{
+  "status": "previous_14_residual_api_source_dispositions_integrated",
+  "head": "4e26dd0b56c26507d8193d3e4db424876ab8ca46",
+  "paths": 250,
+  "operations": 276,
+  "new_explicit_response_contracts": [
+    [
+      "/market/provider-state",
+      "get",
+      "200"
+    ],
+    [
+      "/communications/conversations/{id}/report",
+      "post",
+      "201"
+    ],
+    [
+      "/admin/stats",
+      "get",
+      "200"
+    ],
+    [
+      "/admin/deposits/invalidate",
+      "post",
+      "201"
+    ]
+  ],
+  "residual_dispositions": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "disposition": "OPERATIONAL/COMPATIBILITY: Admin uses /healthz; no duplicate UI health call required."
+    },
+    {
+      "method": "POST",
+      "path": "/communications/conversations/{id}/report",
+      "disposition": "CONTROLLED MODERATION CONTRACT: ownership-guarded producer, Admin moderation read/resolve exists; current Public Messages uses the dedicated support channel, not general peer-conversation reporting. No new report UI inferred."
+    },
+    {
+      "method": "GET",
+      "path": "/vip/levels",
+      "disposition": "ALTERNATIVE FEATURE OWNER: Public account profile VIP projection; Admin /admin/vip/levels; no exact Public catalog caller."
+    },
+    {
+      "method": "GET",
+      "path": "/wallet/currencies/list",
+      "disposition": "ALTERNATIVE FEATURE OWNER: Public /wallet/overview supplies currency and asset snapshot."
+    },
+    {
+      "method": "POST",
+      "path": "/spot/margin/transfer",
+      "disposition": "ALTERNATIVE FEATURE OWNER: Public TransferModal uses /financial/account-transfers; same-owner ledger scope checks."
+    },
+    {
+      "method": "GET",
+      "path": "/market/assets",
+      "disposition": "ALTERNATIVE FEATURE OWNER: /market/prices current catalog and /market/assets/:symbol for details."
+    },
+    {
+      "method": "GET",
+      "path": "/market/provider-state",
+      "disposition": "OPERATIONAL PROVIDER CATALOG: provider configuration and runtime activation; Public per-symbol freshness is sourced from prices and realtime snapshots. Not a price/settlement freshness contract."
+    },
+    {
+      "method": "POST",
+      "path": "/mining/admin/distribute",
+      "disposition": "DEVELOPMENT ONLY: DevelopmentOnlyGuard and mining.edit; no production UI."
+    },
+    {
+      "method": "GET",
+      "path": "/admin/stats",
+      "disposition": "LEGACY DIAGNOSTIC: Overview uses permission-scoped users, sessions, deposits, withdrawals, Binary and KYC reads; activeUsers counts all users, not active sessions. No false metric substitution."
+    },
+    {
+      "method": "POST",
+      "path": "/admin/governance/commands",
+      "disposition": "CONTROLLED GOVERNANCE CREATION: existing command service and sandbox creation; Admin reads/decides commands, no unapproved generic create UI."
+    },
+    {
+      "method": "POST",
+      "path": "/admin/auth/logout",
+      "disposition": "STATIC SOURCE CANDIDATE: [Admin explicit sign-out](../../Admin/src/admin/data/nexi-api-provider.ts) via AdminSignOutControls and canonical local credential cleanup."
+    },
+    {
+      "method": "POST",
+      "path": "/admin/auth/logout-all",
+      "disposition": "STATIC SOURCE CANDIDATE: [Admin explicit all-session sign-out](../../Admin/src/admin/data/nexi-api-provider.ts) via explicit confirmation, ADMIN surface only."
+    },
+    {
+      "method": "POST",
+      "path": "/admin/deposits/invalidate",
+      "disposition": "CONTROLLED FINANCIAL RECOVERY: ledger.adjust, original credited deposit and audited keyed corrections; no new reversal UI or financial action authorized."
+    }
+  ],
+  "margin": "integrated original candidate",
+  "source_parse": "{\"files\":12,\"syntaxDiagnostics\":0}",
+  "changed_tests": [
+    {
+      "path": "tests/admin/nexi-api-provider-reorder.test.mjs",
+      "sha256": "a6887870def01b1b6b27749aa453b69c853ba936f3a767a8f85610f596808a54",
+      "declared_cases": 41
+    },
+    {
+      "path": "tests/backend/auth/financial-domain-surface.spec.ts",
+      "sha256": "700ff1f9066e40a6468f36f390fb74c116bdedef453ea729defa072797187bf0",
+      "declared_cases": 0
+    },
+    {
+      "path": "tests/backend/sqlite/margin-orphan-transaction.spec.ts",
+      "sha256": "096e91750a2929c3ea470a49df4d86439de2a9d32328d0c4166bb94d45607618",
+      "declared_cases": 15
+    },
+    {
+      "path": "tests/contracts/backend/public-read-response-metadata.spec.ts",
+      "sha256": "c5329a9b209a3dee1ec8c6a623323b1d6f759be32c5b690303b74c26814a9408",
+      "declared_cases": 16
+    },
+    {
+      "path": "tests/public/code-to-code-closure-source.test.mjs",
+      "sha256": "04980e15fab4b94df2410763381f6484971f0e32fb58f28e8b04829e8e43177e",
+      "declared_cases": 19
+    }
+  ],
+  "changed_paths": [
+    " M Admin/src/admin/components/shell/AdminShell.tsx",
+    " M Admin/src/admin/data/context.tsx",
+    " M Admin/src/admin/data/nexi-api-provider.ts",
+    " M Admin/src/admin/data/provider.ts",
+    " M Admin/src/admin/session/AdminAuthGate.tsx",
+    " M backend/src/admin/admin.controller.ts",
+    " M backend/src/communications/communications.controller.ts",
+    " M backend/src/market/market-public.controller.ts",
+    " M backend/src/referral-vip/referral-vip-admin.controller.ts",
+    " M backend/src/spot/margin.controller.ts",
+    " M backend/src/spot/margin.service.ts",
+    " M backend/src/sqlite/sqlite-financial-command.gateway.ts",
+    " M docs/contracts/NEXI_API_OPERATION_MAP.md",
+    " M docs/contracts/openapi.json",
+    " M frontend/app/dashboard/spot/SpotPageClient.tsx",
+    " M frontend/app/lib/margin-api.ts",
+    " M shared/contracts/generated/index.ts",
+    " M shared/contracts/generated/types.gen.ts",
+    " M tests/admin/nexi-api-provider-reorder.test.mjs",
+    " M tests/backend/auth/financial-domain-surface.spec.ts",
+    " M tests/backend/sqlite/margin-orphan-transaction.spec.ts",
+    " M tests/contracts/backend/public-read-response-metadata.spec.ts",
+    " M tests/inventory.json",
+    " M tests/public/code-to-code-closure-source.test.mjs",
+    "?? Admin/src/admin/session/AdminSignOutControls.tsx"
+  ],
+  "phase": "source only; no tests/build/deploy/live API requests",
+  "observed_utc": "2026-12-16T08:30:55.948280+00:00",
+  "scope": "14 residual operations; 1 added recovery read contract; 3 prior direct consumer gaps addressed; 11 retained by evidenced disposition; not full platform source closure",
+  "source_hashes": {
+    "Admin/src/admin/components/shell/AdminShell.tsx": "2bab64cd0c824ab5e3380ce48083ddd51eff4100dee6af51118c4f1faae60c22",
+    "Admin/src/admin/data/context.tsx": "10aa0a95d472efb95dd21943085900980cf3fc4ad2627e43c04bc442b30ded3a",
+    "Admin/src/admin/data/nexi-api-provider.ts": "0582be0c1f6409ec0c357648788bcf8fecb12c0714998b3c0f06aff5b13cc4b9",
+    "Admin/src/admin/data/provider.ts": "3a51dac5e5b5d8f866a731634e5b5eac7e35edf9fd1d29a39d758bcd7be5f42d",
+    "Admin/src/admin/session/AdminAuthGate.tsx": "5371aa747a5e7f530f2f17e899ae0ff053c95e08391b19086888478e9534ef89",
+    "backend/src/admin/admin.controller.ts": "8b5b7bd109ddfecafc1f5a4f0ee174678ac5193af45f9bcfb42b94f1cb4beca7",
+    "backend/src/communications/communications.controller.ts": "9f9eecfa4d750f9ee7a9e816f559da8c5a8a79869e7b5b7adb5aed80399f52f4",
+    "backend/src/market/market-public.controller.ts": "9a7845227c638ce71899e5606298417fb07ebf13234f99c58939280e8998ec24",
+    "backend/src/referral-vip/referral-vip-admin.controller.ts": "7302525ac7da57ae07ee504341f92643878a99ebe0bf2016e3fb1ce9d5fa32f9",
+    "backend/src/spot/margin.controller.ts": "f90684e921d865e990e9390a931c35c9d1b050222f38aaf889937e91de7fe45a",
+    "backend/src/spot/margin.service.ts": "56002a7274d2b4ed9c4b91df2a8bebc3cb62c8a2d1885aeda80ffe13386457e2",
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts": "e949f086e870b9d96c1094356e01aa6035db8af65148db23f0d1b0b354aa2997",
+    "docs/contracts/NEXI_API_OPERATION_MAP.md": "515174b35f2c3090f2de2feed91462f75904488d3183b95a41cd37d2c3221892",
+    "docs/contracts/openapi.json": "39802bbd09ab05bdf983b5c45164249dfc8630786c756ee64ccd3eec08f81ce3",
+    "frontend/app/dashboard/spot/SpotPageClient.tsx": "c096b63ebcfa8eea73dabc00c7796f17de16a4186601400c2653434ba170ece4",
+    "frontend/app/lib/margin-api.ts": "38e285dac59a6673295e1dc17d7b7f4d8853c88a0cf23256f39bf6a81e6d29af",
+    "shared/contracts/generated/index.ts": "8673eacdd1aa019af6f21521527c5115beba8956406d13b001b20401f16dcc45",
+    "shared/contracts/generated/types.gen.ts": "77cf911360c758b2aaa3e28291d43c780ab3ccf1fdbd64fcda844038bff756a5",
+    "tests/admin/nexi-api-provider-reorder.test.mjs": "a6887870def01b1b6b27749aa453b69c853ba936f3a767a8f85610f596808a54",
+    "tests/backend/auth/financial-domain-surface.spec.ts": "700ff1f9066e40a6468f36f390fb74c116bdedef453ea729defa072797187bf0",
+    "tests/backend/sqlite/margin-orphan-transaction.spec.ts": "096e91750a2929c3ea470a49df4d86439de2a9d32328d0c4166bb94d45607618",
+    "tests/contracts/backend/public-read-response-metadata.spec.ts": "c5329a9b209a3dee1ec8c6a623323b1d6f759be32c5b690303b74c26814a9408",
+    "tests/inventory.json": "f9ae75cb188078d4379ededc727306f1c6f9f01d25bda5489ffba4c51f172b48",
+    "tests/public/code-to-code-closure-source.test.mjs": "04980e15fab4b94df2410763381f6484971f0e32fb58f28e8b04829e8e43177e",
+    "Admin/src/admin/session/AdminSignOutControls.tsx": "8928b4460f909cc01851cdb58cff9eb03217f95590ccf3a6c884065ac4e8df81"
+  },
+  "compiler_receipts": {
+    "scoped-compiler-Admin": {
+      "project": "Admin",
+      "exit": 0,
+      "stdout": "{\"files\":[\"src/admin/components/shell/AdminShell.tsx\",\"src/admin/data/context.tsx\",\"src/admin/data/nexi-api-provider.ts\",\"src/admin/data/provider.ts\",\"src/admin/session/AdminAuthGate.tsx\",\"src/admin/session/AdminSignOutControls.tsx\"],\"errors\":[]}\n",
+      "stderr": ""
+    },
+    "scoped-compiler-backend": {
+      "project": "backend",
+      "exit": 0,
+      "stdout": "{\"files\":[\"src/admin/admin.controller.ts\",\"src/communications/communications.controller.ts\",\"src/market/market-public.controller.ts\",\"src/referral-vip/referral-vip-admin.controller.ts\",\"src/spot/margin.controller.ts\",\"src/spot/margin.service.ts\",\"src/sqlite/sqlite-financial-command.gateway.ts\"],\"errors\":[]}\n",
+      "stderr": ""
+    },
+    "final-compiler-frontend": {
+      "project": "frontend",
+      "exit": 0,
+      "stdout": "{\"file\":\"/home/mellonelay1999/workspaces/Nexi/frontend/app/dashboard/spot/SpotPageClient.tsx\",\"sha256\":\"c096b63ebcfa8eea73dabc00c7796f17de16a4186601400c2653434ba170ece4\",\"errors\":[]}\n",
+      "stderr": ""
+    },
+    "final-compiler-Admin": {
+      "project": "Admin",
+      "exit": 0,
+      "stdout": "{\"file\":\"/home/mellonelay1999/workspaces/Nexi/Admin/src/admin/data/nexi-api-provider.ts\",\"sha256\":\"0582be0c1f6409ec0c357648788bcf8fecb12c0714998b3c0f06aff5b13cc4b9\",\"errors\":[]}\n",
+      "stderr": ""
+    },
+    "scoped-compiler-frontend": {
+      "project": "frontend",
+      "exit": 0,
+      "stdout": "{\"files\":[\"app/dashboard/spot/SpotPageClient.tsx\",\"app/lib/margin-api.ts\"],\"errors\":[]}\n",
+      "stderr": ""
+    }
+  },
+  "final_fallow": {
+    "task_id": "81f35019-72c5-4560-9957-5901b1e50e3a",
+    "verdict": "warn",
+    "attribution": {
+      "gate": "new-only",
+      "worsened": "warn",
+      "dead_code_introduced": 0,
+      "dead_code_inherited": 30,
+      "complexity_introduced": 2,
+      "complexity_inherited": 122,
+      "complexity_worsened": 5,
+      "duplication_introduced": 1,
+      "duplication_inherited": 25,
+      "styling_introduced": 0,
+      "styling_inherited": 0,
+      "duplication_demoted": 0,
+      "diff_risk_introduced": 0
+    },
+    "introduced": [
+      {
+        "path": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+        "name": "getUnmatchedMarginBorrowRecovery",
+        "line": 11325,
+        "col": 40,
+        "cyclomatic": 16,
+        "cognitive": 12,
+        "line_count": 60,
+        "param_count": 2,
+        "exceeded": "crap",
+        "severity": "high",
+        "effective_severity": "warn",
+        "crap": 71.3,
+        "coverage_tier": "partial",
+        "coverage_source": "estimated",
+        "actions": [
+          {
+            "type": "increase-coverage",
+            "auto_fixable": false,
+            "description": "Increase test coverage for `getUnmatchedMarginBorrowRecovery` (file is reachable from existing tests; add targeted assertions for uncovered branches)",
+            "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; targeted branch coverage is more efficient than scaffolding new test files when the file already has coverage. `fallow mutation` shows the code changes that no test detects"
+          },
+          {
+            "type": "refactor-function",
+            "auto_fixable": false,
+            "description": "Refactor `getUnmatchedMarginBorrowRecovery` to make it easier to read (use guard clauses, a named predicate, a lookup table, or one branch for cases that repeat)",
+            "note": "The goal is a function that a new reader can follow; a lower score is welcome, but it is not the goal. Add or confirm tests that pin the current behavior before the refactor. Do not extract a helper only to pass the threshold: a helper with one call site that takes many locals of the caller, or that writes to the state of the caller, is worse than the original. When a part is complex because the problem is complex, that part can stay"
+          },
+          {
+            "type": "suppress-line",
+            "auto_fixable": false,
+            "description": "Suppress with an inline comment above the function declaration",
+            "comment": "// fallow-ignore-next-line complexity",
+            "placement": "above-function-declaration"
+          }
+        ],
+        "introduced": true,
+        "attribution": "introduced"
+      },
+      {
+        "path": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+        "name": "handleRepayUnmatchedBorrow",
+        "line": 1344,
+        "col": 37,
+        "cyclomatic": 12,
+        "cognitive": 5,
+        "line_count": 23,
+        "param_count": 0,
+        "exceeded": "crap",
+        "severity": "moderate",
+        "effective_severity": "warn",
+        "crap": 43.1,
+        "coverage_tier": "partial",
+        "coverage_source": "estimated",
+        "actions": [
+          {
+            "type": "increase-coverage",
+            "auto_fixable": false,
+            "description": "Increase test coverage for `handleRepayUnmatchedBorrow` (file is reachable from existing tests; add targeted assertions for uncovered branches)",
+            "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; targeted branch coverage is more efficient than scaffolding new test files when the file already has coverage. `fallow mutation` shows the code changes that no test detects"
+          },
+          {
+            "type": "suppress-line",
+            "auto_fixable": false,
+            "description": "Suppress with an inline comment above the function declaration",
+            "comment": "// fallow-ignore-next-line complexity",
+            "placement": "above-function-declaration"
+          }
+        ],
+        "introduced": true,
+        "attribution": "introduced"
+      }
+    ]
+  },
+  "ownership_repairs": [
+    "shared/contracts/generated (directory and 2 files)",
+    "backend/src/admin/admin.controller.ts"
+  ],
+  "graph": {
+    "observed_nodes": 11925,
+    "observed_links": 31852,
+    "sha256": "a0a8945d3cce1c196e44ed57b6a0dbf19afe81329de29c44bb09d842c20ab277",
+    "dirty_source_graph_stale": true,
+    "needs_update": true,
+    "live_modified": false
+  },
+  "remaining": "114 generic or absent successful JSON response schemas require route-specific classification before any whole-API schema-completeness claim; broad quality, CodeScene, DEV semantic refresh and application qualification remain open",
+  "tests_executed": false,
+  "build_deploy_push": false,
+  "financial_mutations": false,
+  "evidence_directory": "/home/mellonelay1999/.local/share/native-python-evidence/nexi-source-closure-20261216/continuation-7"
+}

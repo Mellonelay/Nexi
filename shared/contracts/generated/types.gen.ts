@@ -1103,6 +1103,27 @@ export type AppControllerGetAllPricesData = {
 
 export type AppControllerGetAllPricesResponses = {
     200: Array<{
+        lastPrice: string | null;
+        priceChangePercent: string | null;
+        volume: string | null;
+        high: string | null;
+        low: string | null;
+        provider: string | null;
+        source: string | null;
+        canonicalAssetId: string | null;
+        assetClass: string | null;
+        providerInstrument: string | null;
+        priceType: string | null;
+        observedAt: string | null;
+        receivedAt: string | null;
+        sequence: string | null;
+        symbol: string;
+        displaySymbol: string;
+        state: string;
+        sessionState: string;
+        dataState: string;
+        sparkline: Array<number> | null;
+        reason?: string;
         [key: string]: unknown;
     }>;
 };
@@ -1158,7 +1179,11 @@ export type AppControllerGetPublicRouteSettingsData = {
 
 export type AppControllerGetPublicRouteSettingsResponses = {
     200: Array<{
-        [key: string]: unknown;
+        id: string;
+        path: string;
+        state: 'public' | 'authenticated' | 'hidden' | 'maintenance';
+        order: number;
+        unavailableMessage?: string;
     }>;
 };
 
@@ -1341,10 +1366,12 @@ export type CommunicationsControllerSupportMessageByIntentData = {
 
 export type CommunicationsControllerSupportMessageByIntentResponses = {
     /**
-     * Original owned support message or null when it is not yet persisted.
+     * Original owned support message when persisted; HTTP 200 has an empty body when the original message is not yet persisted.
      */
-    200: unknown;
+    200: SupportMessageResponseDto;
 };
+
+export type CommunicationsControllerSupportMessageByIntentResponse = CommunicationsControllerSupportMessageByIntentResponses[keyof CommunicationsControllerSupportMessageByIntentResponses];
 
 export type CommunicationsControllerSupportMessageData = {
     body: SendSupportMessageDto;
@@ -1454,9 +1481,19 @@ export type CommunicationsControllerMessagesData = {
 };
 
 export type CommunicationsControllerMessagesResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        conversationId: string | null;
+        senderId: string;
+        recipientId: string;
+        body: string;
+        deliveryState: string;
+        sequence: number;
+        readAt: string | null;
+        attachments: string | null;
+        createdAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type CommunicationsControllerMessagesResponse = CommunicationsControllerMessagesResponses[keyof CommunicationsControllerMessagesResponses];
@@ -1511,9 +1548,28 @@ export type CommunicationsControllerConversationsData = {
 };
 
 export type CommunicationsControllerConversationsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        counterpartId: string;
+        state: string;
+        readState: string;
+        deliveryState: string;
+        updatedAt: string;
+        messages: Array<{
+            id: string;
+            conversationId: string | null;
+            senderId: string;
+            recipientId: string;
+            body: string;
+            deliveryState: string;
+            sequence: number;
+            readAt: string | null;
+            attachments: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type CommunicationsControllerConversationsResponse = CommunicationsControllerConversationsResponses[keyof CommunicationsControllerConversationsResponses];
@@ -1528,8 +1584,21 @@ export type CommunicationsControllerReportConversationData = {
 };
 
 export type CommunicationsControllerReportConversationResponses = {
+    /**
+     * Persisted moderation case for an owned conversation; not a conversation restriction or resolution.
+     */
     201: {
-        [key: string]: unknown;
+        id: string;
+        conversationId: string;
+        messageId: string | null;
+        reporterId: string;
+        reportedUserId: string | null;
+        reason: string;
+        status: string;
+        resolution: string | null;
+        reviewedById: string | null;
+        createdAt: string;
+        updatedAt: string;
     };
 };
 
@@ -1546,9 +1615,17 @@ export type CommunicationsControllerNotificationsData = {
 };
 
 export type CommunicationsControllerNotificationsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        userId: string;
+        type: string;
+        title: string;
+        body: string;
+        readAt: string | null;
+        metadata: string | null;
+        createdAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type CommunicationsControllerNotificationsResponse = CommunicationsControllerNotificationsResponses[keyof CommunicationsControllerNotificationsResponses];
@@ -1578,7 +1655,18 @@ export type CommunicationsControllerReadData = {
 };
 
 export type CommunicationsControllerReadResponses = {
+    /**
+     * Persisted notification when present; an absent readback returns an empty HTTP 200 body.
+     */
     201: {
+        id: string;
+        userId: string;
+        type: string;
+        title: string;
+        body: string;
+        readAt: string | null;
+        metadata: string | null;
+        createdAt: string;
         [key: string]: unknown;
     };
 };
@@ -1595,9 +1683,23 @@ export type CommunicationsControllerAnnouncementsData = {
 };
 
 export type CommunicationsControllerAnnouncementsResponses = {
-    200: {
+    200: Array<{
+        id?: string;
+        title?: string;
+        body?: string;
+        targeting?: string | null;
+        localizations: {
+            [key: string]: unknown;
+        };
+        startsAt?: string | null;
+        endsAt?: string | null;
+        published?: boolean;
+        pinned?: boolean;
+        pinOrder?: number;
+        createdAt?: string;
+        updatedAt?: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type CommunicationsControllerAnnouncementsResponse = CommunicationsControllerAnnouncementsResponses[keyof CommunicationsControllerAnnouncementsResponses];
@@ -1612,9 +1714,77 @@ export type CommunicationsControllerLearnData = {
 };
 
 export type CommunicationsControllerLearnResponses = {
-    200: {
+    200: Array<{
+        id?: string;
+        slug?: string;
+        title?: string;
+        body?: string;
+        summary?: string | null;
+        localizations: {
+            [key: string]: unknown;
+        };
+        status?: string;
+        attachments?: string | null;
+        categoryId?: string | null;
+        scheduledAt?: string | null;
+        publishedAt?: string | null;
+        archivedAt?: string | null;
+        createdAt?: string;
+        updatedAt?: string;
+        category?: {
+            id: string;
+            slug: string;
+            name: string;
+            description: string | null;
+            sortOrder: number;
+            status: string;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        } | null;
+        tags?: Array<{
+            articleId: string;
+            tagId: string;
+            tag: {
+                id: string;
+                slug: string;
+                name: string;
+                createdAt: string;
+                updatedAt: string;
+                [key: string]: unknown;
+            };
+            [key: string]: unknown;
+        }>;
+        media?: Array<{
+            id: string;
+            articleId: string | null;
+            revisionId: string | null;
+            url: string;
+            altText: string | null;
+            provider: string | null;
+            metadata: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
+        revisions?: Array<{
+            id: string;
+            articleId: string;
+            revision: number;
+            title: string;
+            body: string;
+            summary: string | null;
+            localizations: string | null;
+            status: string;
+            attachments: string | null;
+            scheduledAt: string | null;
+            publishedAt: string | null;
+            archivedAt: string | null;
+            createdBy: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type CommunicationsControllerLearnResponse = CommunicationsControllerLearnResponses[keyof CommunicationsControllerLearnResponses];
@@ -1627,9 +1797,17 @@ export type CommunicationsControllerLearnCategoriesData = {
 };
 
 export type CommunicationsControllerLearnCategoriesResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        slug: string;
+        name: string;
+        description: string | null;
+        sortOrder: number;
+        status: string;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type CommunicationsControllerLearnCategoriesResponse = CommunicationsControllerLearnCategoriesResponses[keyof CommunicationsControllerLearnCategoriesResponses];
@@ -1647,6 +1825,74 @@ export type CommunicationsControllerLearnDetailData = {
 
 export type CommunicationsControllerLearnDetailResponses = {
     200: {
+        id?: string;
+        slug?: string;
+        title?: string;
+        body?: string;
+        summary?: string | null;
+        localizations: {
+            [key: string]: unknown;
+        };
+        status?: string;
+        attachments?: string | null;
+        categoryId?: string | null;
+        scheduledAt?: string | null;
+        publishedAt?: string | null;
+        archivedAt?: string | null;
+        createdAt?: string;
+        updatedAt?: string;
+        category?: {
+            id: string;
+            slug: string;
+            name: string;
+            description: string | null;
+            sortOrder: number;
+            status: string;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        } | null;
+        tags?: Array<{
+            articleId: string;
+            tagId: string;
+            tag: {
+                id: string;
+                slug: string;
+                name: string;
+                createdAt: string;
+                updatedAt: string;
+                [key: string]: unknown;
+            };
+            [key: string]: unknown;
+        }>;
+        media?: Array<{
+            id: string;
+            articleId: string | null;
+            revisionId: string | null;
+            url: string;
+            altText: string | null;
+            provider: string | null;
+            metadata: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
+        revisions?: Array<{
+            id: string;
+            articleId: string;
+            revision: number;
+            title: string;
+            body: string;
+            summary: string | null;
+            localizations: string | null;
+            status: string;
+            attachments: string | null;
+            scheduledAt: string | null;
+            publishedAt: string | null;
+            archivedAt: string | null;
+            createdBy: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
     };
 };
@@ -1662,6 +1908,21 @@ export type CommunicationsControllerCreateAnnouncementData = {
 
 export type CommunicationsControllerCreateAnnouncementResponses = {
     201: {
+        id: string;
+        title: string;
+        body: string;
+        targeting: string | null;
+        localizations: string | null;
+        startsAt: string | null;
+        endsAt: string | null;
+        published: boolean;
+        pinned: boolean;
+        pinOrder: number;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -1679,6 +1940,21 @@ export type CommunicationsControllerUpdateAnnouncementData = {
 
 export type CommunicationsControllerUpdateAnnouncementResponses = {
     200: {
+        id: string;
+        title: string;
+        body: string;
+        targeting: string | null;
+        localizations: string | null;
+        startsAt: string | null;
+        endsAt: string | null;
+        published: boolean;
+        pinned: boolean;
+        pinOrder: number;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -1696,6 +1972,21 @@ export type CommunicationsControllerPublishAnnouncementData = {
 
 export type CommunicationsControllerPublishAnnouncementResponses = {
     201: {
+        id: string;
+        title: string;
+        body: string;
+        targeting: string | null;
+        localizations: string | null;
+        startsAt: string | null;
+        endsAt: string | null;
+        published: boolean;
+        pinned: boolean;
+        pinOrder: number;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -1802,9 +2093,17 @@ export type CommunicationsControllerAdminNotificationsData = {
 };
 
 export type CommunicationsControllerAdminNotificationsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        userId: string;
+        type: string;
+        title: string;
+        body: string;
+        readAt: string | null;
+        metadata: string | null;
+        createdAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type CommunicationsControllerAdminNotificationsResponse = CommunicationsControllerAdminNotificationsResponses[keyof CommunicationsControllerAdminNotificationsResponses];
@@ -1818,6 +2117,17 @@ export type CommunicationsControllerSendAdminNotificationData = {
 
 export type CommunicationsControllerSendAdminNotificationResponses = {
     201: {
+        id: string;
+        userId: string;
+        type: string;
+        title: string;
+        body: string;
+        readAt: string | null;
+        metadata: string | null;
+        createdAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -1832,8 +2142,27 @@ export type CommunicationsControllerOperatorAlertsListData = {
 };
 
 export type CommunicationsControllerOperatorAlertsListResponses = {
-    200: unknown;
+    200: {
+        categories: Array<'ACCOUNT' | 'IDENTITY' | 'WALLET' | 'TRADING' | 'PRODUCT' | 'SYSTEM'>;
+        disabledCategories: Array<'ACCOUNT' | 'IDENTITY' | 'WALLET' | 'TRADING' | 'PRODUCT' | 'SYSTEM'>;
+        items: Array<{
+            id: string;
+            sourceEventId: string;
+            category: 'ACCOUNT' | 'IDENTITY' | 'WALLET' | 'TRADING' | 'PRODUCT' | 'SYSTEM';
+            severity: string;
+            title: string;
+            summary: string;
+            referenceType: string;
+            referenceId: string;
+            createdAt: string;
+            readAt: string | null;
+            href: string;
+        }>;
+        unreadCount: number;
+    };
 };
+
+export type CommunicationsControllerOperatorAlertsListResponse = CommunicationsControllerOperatorAlertsListResponses[keyof CommunicationsControllerOperatorAlertsListResponses];
 
 export type CommunicationsControllerOperatorAlertPreferencesData = {
     body?: never;
@@ -1843,8 +2172,13 @@ export type CommunicationsControllerOperatorAlertPreferencesData = {
 };
 
 export type CommunicationsControllerOperatorAlertPreferencesResponses = {
-    200: unknown;
+    200: {
+        categories: Array<'ACCOUNT' | 'IDENTITY' | 'WALLET' | 'TRADING' | 'PRODUCT' | 'SYSTEM'>;
+        disabledCategories: Array<'ACCOUNT' | 'IDENTITY' | 'WALLET' | 'TRADING' | 'PRODUCT' | 'SYSTEM'>;
+    };
 };
+
+export type CommunicationsControllerOperatorAlertPreferencesResponse = CommunicationsControllerOperatorAlertPreferencesResponses[keyof CommunicationsControllerOperatorAlertPreferencesResponses];
 
 export type CommunicationsControllerUpdateOperatorAlertPreferencesData = {
     body?: never;
@@ -1854,8 +2188,13 @@ export type CommunicationsControllerUpdateOperatorAlertPreferencesData = {
 };
 
 export type CommunicationsControllerUpdateOperatorAlertPreferencesResponses = {
-    200: unknown;
+    200: {
+        categories: Array<'ACCOUNT' | 'IDENTITY' | 'WALLET' | 'TRADING' | 'PRODUCT' | 'SYSTEM'>;
+        disabledCategories: Array<'ACCOUNT' | 'IDENTITY' | 'WALLET' | 'TRADING' | 'PRODUCT' | 'SYSTEM'>;
+    };
 };
+
+export type CommunicationsControllerUpdateOperatorAlertPreferencesResponse = CommunicationsControllerUpdateOperatorAlertPreferencesResponses[keyof CommunicationsControllerUpdateOperatorAlertPreferencesResponses];
 
 export type CommunicationsControllerMarkOperatorAlertReadData = {
     body?: never;
@@ -1867,8 +2206,12 @@ export type CommunicationsControllerMarkOperatorAlertReadData = {
 };
 
 export type CommunicationsControllerMarkOperatorAlertReadResponses = {
-    200: unknown;
+    200: {
+        ok: boolean;
+    };
 };
+
+export type CommunicationsControllerMarkOperatorAlertReadResponse = CommunicationsControllerMarkOperatorAlertReadResponses[keyof CommunicationsControllerMarkOperatorAlertReadResponses];
 
 export type CommunicationsControllerAdminLearnArticlesData = {
     body?: never;
@@ -1878,9 +2221,77 @@ export type CommunicationsControllerAdminLearnArticlesData = {
 };
 
 export type CommunicationsControllerAdminLearnArticlesResponses = {
-    200: {
+    200: Array<{
+        id?: string;
+        slug?: string;
+        title?: string;
+        body?: string;
+        summary?: string | null;
+        localizations: {
+            [key: string]: unknown;
+        };
+        status?: string;
+        attachments?: string | null;
+        categoryId?: string | null;
+        scheduledAt?: string | null;
+        publishedAt?: string | null;
+        archivedAt?: string | null;
+        createdAt?: string;
+        updatedAt?: string;
+        category?: {
+            id: string;
+            slug: string;
+            name: string;
+            description: string | null;
+            sortOrder: number;
+            status: string;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        } | null;
+        tags?: Array<{
+            articleId: string;
+            tagId: string;
+            tag: {
+                id: string;
+                slug: string;
+                name: string;
+                createdAt: string;
+                updatedAt: string;
+                [key: string]: unknown;
+            };
+            [key: string]: unknown;
+        }>;
+        media?: Array<{
+            id: string;
+            articleId: string | null;
+            revisionId: string | null;
+            url: string;
+            altText: string | null;
+            provider: string | null;
+            metadata: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
+        revisions?: Array<{
+            id: string;
+            articleId: string;
+            revision: number;
+            title: string;
+            body: string;
+            summary: string | null;
+            localizations: string | null;
+            status: string;
+            attachments: string | null;
+            scheduledAt: string | null;
+            publishedAt: string | null;
+            archivedAt: string | null;
+            createdBy: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type CommunicationsControllerAdminLearnArticlesResponse = CommunicationsControllerAdminLearnArticlesResponses[keyof CommunicationsControllerAdminLearnArticlesResponses];
@@ -1893,9 +2304,17 @@ export type CommunicationsControllerAdminLearnCategoriesData = {
 };
 
 export type CommunicationsControllerAdminLearnCategoriesResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        slug: string;
+        name: string;
+        description: string | null;
+        sortOrder: number;
+        status: string;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type CommunicationsControllerAdminLearnCategoriesResponse = CommunicationsControllerAdminLearnCategoriesResponses[keyof CommunicationsControllerAdminLearnCategoriesResponses];
@@ -1909,6 +2328,17 @@ export type CommunicationsControllerCreateLearnCategoryData = {
 
 export type CommunicationsControllerCreateLearnCategoryResponses = {
     201: {
+        id: string;
+        slug: string;
+        name: string;
+        description: string | null;
+        sortOrder: number;
+        status: string;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -1926,6 +2356,17 @@ export type CommunicationsControllerUpdateLearnCategoryStatusData = {
 
 export type CommunicationsControllerUpdateLearnCategoryStatusResponses = {
     200: {
+        id: string;
+        slug: string;
+        name: string;
+        description: string | null;
+        sortOrder: number;
+        status: string;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -1941,6 +2382,75 @@ export type CommunicationsControllerCreateLearnData = {
 
 export type CommunicationsControllerCreateLearnResponses = {
     201: {
+        id: string;
+        slug: string;
+        title: string;
+        body: string;
+        summary: string | null;
+        localizations: string | null;
+        status: string;
+        attachments: string | null;
+        categoryId: string | null;
+        scheduledAt: string | null;
+        publishedAt: string | null;
+        archivedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
+        category: {
+            id: string;
+            slug: string;
+            name: string;
+            description: string | null;
+            sortOrder: number;
+            status: string;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        } | null;
+        tags: Array<{
+            articleId: string;
+            tagId: string;
+            tag: {
+                id: string;
+                slug: string;
+                name: string;
+                createdAt: string;
+                updatedAt: string;
+                [key: string]: unknown;
+            };
+            [key: string]: unknown;
+        }>;
+        media: Array<{
+            id: string;
+            articleId: string | null;
+            revisionId: string | null;
+            url: string;
+            altText: string | null;
+            provider: string | null;
+            metadata: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
+        revisions?: Array<{
+            id: string;
+            articleId: string;
+            revision: number;
+            title: string;
+            body: string;
+            summary: string | null;
+            localizations: string | null;
+            status: string;
+            attachments: string | null;
+            scheduledAt: string | null;
+            publishedAt: string | null;
+            archivedAt: string | null;
+            createdBy: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -1958,6 +2468,75 @@ export type CommunicationsControllerUpdateLearnData = {
 
 export type CommunicationsControllerUpdateLearnResponses = {
     200: {
+        id: string;
+        slug: string;
+        title: string;
+        body: string;
+        summary: string | null;
+        localizations: string | null;
+        status: string;
+        attachments: string | null;
+        categoryId: string | null;
+        scheduledAt: string | null;
+        publishedAt: string | null;
+        archivedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
+        category: {
+            id: string;
+            slug: string;
+            name: string;
+            description: string | null;
+            sortOrder: number;
+            status: string;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        } | null;
+        tags: Array<{
+            articleId: string;
+            tagId: string;
+            tag: {
+                id: string;
+                slug: string;
+                name: string;
+                createdAt: string;
+                updatedAt: string;
+                [key: string]: unknown;
+            };
+            [key: string]: unknown;
+        }>;
+        media: Array<{
+            id: string;
+            articleId: string | null;
+            revisionId: string | null;
+            url: string;
+            altText: string | null;
+            provider: string | null;
+            metadata: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
+        revisions?: Array<{
+            id: string;
+            articleId: string;
+            revision: number;
+            title: string;
+            body: string;
+            summary: string | null;
+            localizations: string | null;
+            status: string;
+            attachments: string | null;
+            scheduledAt: string | null;
+            publishedAt: string | null;
+            archivedAt: string | null;
+            createdBy: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -1975,6 +2554,75 @@ export type CommunicationsControllerPublishLearnData = {
 
 export type CommunicationsControllerPublishLearnResponses = {
     201: {
+        id: string;
+        slug: string;
+        title: string;
+        body: string;
+        summary: string | null;
+        localizations: string | null;
+        status: string;
+        attachments: string | null;
+        categoryId: string | null;
+        scheduledAt: string | null;
+        publishedAt: string | null;
+        archivedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
+        category: {
+            id: string;
+            slug: string;
+            name: string;
+            description: string | null;
+            sortOrder: number;
+            status: string;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        } | null;
+        tags: Array<{
+            articleId: string;
+            tagId: string;
+            tag: {
+                id: string;
+                slug: string;
+                name: string;
+                createdAt: string;
+                updatedAt: string;
+                [key: string]: unknown;
+            };
+            [key: string]: unknown;
+        }>;
+        media: Array<{
+            id: string;
+            articleId: string | null;
+            revisionId: string | null;
+            url: string;
+            altText: string | null;
+            provider: string | null;
+            metadata: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
+        revisions?: Array<{
+            id: string;
+            articleId: string;
+            revision: number;
+            title: string;
+            body: string;
+            summary: string | null;
+            localizations: string | null;
+            status: string;
+            attachments: string | null;
+            scheduledAt: string | null;
+            publishedAt: string | null;
+            archivedAt: string | null;
+            createdBy: string | null;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -2368,7 +3016,9 @@ export type AuthControllerMfaStatusData = {
 
 export type AuthControllerMfaStatusResponses = {
     200: {
-        [key: string]: unknown;
+        enabled: boolean;
+        hasSecret?: boolean;
+        hasBackupCodes?: boolean;
     };
 };
 
@@ -2539,7 +3189,9 @@ export type EventsControllerIngestQueueData = {
 
 export type EventsControllerIngestQueueResponses = {
     201: {
-        [key: string]: unknown;
+        messageId: string;
+        replayed: boolean;
+        state: string;
     };
 };
 
@@ -2664,6 +3316,10 @@ export type WalletControllerGetCurrenciesData = {
 
 export type WalletControllerGetCurrenciesResponses = {
     200: Array<{
+        symbol: string;
+        name: string;
+        logo: string | null;
+        minDeposit: string;
         [key: string]: unknown;
     }>;
 };
@@ -2957,7 +3613,37 @@ export type SpotControllerPlaceOrderData = {
 };
 
 export type SpotControllerPlaceOrderResponses = {
+    /**
+     * Persisted original Spot order after reservation and matching; replay preserves the original order identity.
+     */
     201: {
+        id: string;
+        userId: string;
+        pair: string;
+        baseAsset: string;
+        quoteAsset: string;
+        side: string;
+        type: string;
+        status: string;
+        amount: string;
+        filled: string;
+        remaining: string;
+        price: string | null;
+        stopPrice: string | null;
+        triggeredAt: string | null;
+        triggerQuoteId: string | null;
+        triggerProvider: string | null;
+        triggerSource: string | null;
+        triggerObservedAt: string | null;
+        triggerSequence: string | null;
+        reserveAsset: string;
+        reserveScope: string;
+        reservedAmount: string;
+        feeRate: string;
+        idempotencyKey: string;
+        correlationId: string;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
     };
 };
@@ -2972,7 +3658,38 @@ export type SpotControllerCancelOrderData = {
 };
 
 export type SpotControllerCancelOrderResponses = {
+    /**
+     * Persisted cancelled Spot order, including replay information when present.
+     */
     201: {
+        id: string;
+        userId: string;
+        pair: string;
+        baseAsset: string;
+        quoteAsset: string;
+        side: string;
+        type: string;
+        status: string;
+        amount: string;
+        filled: string;
+        remaining: string;
+        price: string | null;
+        stopPrice: string | null;
+        triggeredAt: string | null;
+        triggerQuoteId: string | null;
+        triggerProvider: string | null;
+        triggerSource: string | null;
+        triggerObservedAt: string | null;
+        triggerSequence: string | null;
+        reserveAsset: string;
+        reserveScope: string;
+        reservedAmount: string;
+        feeRate: string;
+        idempotencyKey: string;
+        correlationId: string;
+        createdAt: string;
+        updatedAt: string;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -2990,6 +3707,21 @@ export type SpotControllerGetOrderBookData = {
 
 export type SpotControllerGetOrderBookResponses = {
     200: {
+        pair: string;
+        bids: Array<{
+            orderId: string;
+            price: string | null;
+            amount: string;
+            [key: string]: unknown;
+        }>;
+        asks: Array<{
+            orderId: string;
+            price: string | null;
+            amount: string;
+            [key: string]: unknown;
+        }>;
+        state: 'LIVE' | 'UNAVAILABLE';
+        source: 'nexi-internal-spot';
         [key: string]: unknown;
     };
 };
@@ -3033,10 +3765,41 @@ export type SpotControllerGetOrderByIntentData = {
 
 export type SpotControllerGetOrderByIntentResponses = {
     /**
-     * Owned Spot order matched by exact idempotency key, or null if not yet materialized.
+     * Owned Spot order for the exact original request key; HTTP 200 has an empty body when no matching order has materialized.
      */
-    200: unknown;
+    200: {
+        id: string;
+        userId: string;
+        pair: string;
+        baseAsset: string;
+        quoteAsset: string;
+        side: string;
+        type: string;
+        status: string;
+        amount: string;
+        filled: string;
+        remaining: string;
+        price: string | null;
+        stopPrice: string | null;
+        triggeredAt: string | null;
+        triggerQuoteId: string | null;
+        triggerProvider: string | null;
+        triggerSource: string | null;
+        triggerObservedAt: string | null;
+        triggerSequence: string | null;
+        reserveAsset: string;
+        reserveScope: string;
+        reservedAmount: string;
+        feeRate: string;
+        idempotencyKey: string;
+        correlationId: string;
+        createdAt: string;
+        updatedAt: string;
+        [key: string]: unknown;
+    };
 };
+
+export type SpotControllerGetOrderByIntentResponse = SpotControllerGetOrderByIntentResponses[keyof SpotControllerGetOrderByIntentResponses];
 
 export type SpotControllerGetOpenOrdersData = {
     body?: never;
@@ -3126,10 +3889,41 @@ export type SpotControllerGetOwnedOrderData = {
 
 export type SpotControllerGetOwnedOrderResponses = {
     /**
-     * Exact owned Spot order state, or null when no such owned order exists.
+     * Owned Spot order for the requested identifier; HTTP 200 has an empty body when no matching owned order exists.
      */
-    200: unknown;
+    200: {
+        id: string;
+        userId: string;
+        pair: string;
+        baseAsset: string;
+        quoteAsset: string;
+        side: string;
+        type: string;
+        status: string;
+        amount: string;
+        filled: string;
+        remaining: string;
+        price: string | null;
+        stopPrice: string | null;
+        triggeredAt: string | null;
+        triggerQuoteId: string | null;
+        triggerProvider: string | null;
+        triggerSource: string | null;
+        triggerObservedAt: string | null;
+        triggerSequence: string | null;
+        reserveAsset: string;
+        reserveScope: string;
+        reservedAmount: string;
+        feeRate: string;
+        idempotencyKey: string;
+        correlationId: string;
+        createdAt: string;
+        updatedAt: string;
+        [key: string]: unknown;
+    };
 };
+
+export type SpotControllerGetOwnedOrderResponse = SpotControllerGetOwnedOrderResponses[keyof SpotControllerGetOwnedOrderResponses];
 
 export type SpotControllerGetTradeHistoryData = {
     body?: never;
@@ -3199,6 +3993,29 @@ export type MarginControllerListPositionsData = {
 
 export type MarginControllerListPositionsResponses = {
     200: Array<{
+        id: string;
+        accountId: string;
+        direction: string;
+        leverage: number;
+        collateral: string;
+        quantity: string;
+        entryPrice: string;
+        markPrice: string | null;
+        debtAsset: string;
+        debtPrincipal: string;
+        interestAccrued: string;
+        realizedPnl: string;
+        unrealizedPnl: string;
+        status: string;
+        openIdempotencyKey: string;
+        entryOrderId: string | null;
+        closeOrderId: string | null;
+        openedAt: string;
+        closedAt: string | null;
+        updatedAt: string;
+        accountPair: string;
+        accountBaseAsset: string;
+        accountQuoteAsset: string;
         [key: string]: unknown;
     }>;
 };
@@ -3214,6 +4031,29 @@ export type MarginControllerOpenPositionData = {
 
 export type MarginControllerOpenPositionResponses = {
     201: {
+        id: string;
+        accountId: string;
+        direction: string;
+        leverage: number;
+        collateral: string;
+        quantity: string;
+        entryPrice: string;
+        markPrice: string | null;
+        debtAsset: string;
+        debtPrincipal: string;
+        interestAccrued: string;
+        realizedPnl: string;
+        unrealizedPnl: string;
+        status: string;
+        openIdempotencyKey: string;
+        entryOrderId: string | null;
+        closeOrderId: string | null;
+        openedAt: string;
+        closedAt: string | null;
+        updatedAt: string;
+        accountPair?: string;
+        accountUserId?: string;
+        accountQuoteAsset?: string;
         [key: string]: unknown;
     };
 };
@@ -3233,8 +4073,14 @@ export type MarginControllerGetExitIntentData = {
 };
 
 export type MarginControllerGetExitIntentResponses = {
-    200: unknown;
+    200: {
+        positionId: string;
+        state: string;
+        confirmed: boolean;
+    };
 };
+
+export type MarginControllerGetExitIntentResponse = MarginControllerGetExitIntentResponses[keyof MarginControllerGetExitIntentResponses];
 
 export type MarginControllerCancelPendingPositionData = {
     body: CancelPendingMarginPositionDto;
@@ -3247,6 +4093,17 @@ export type MarginControllerCancelPendingPositionData = {
 
 export type MarginControllerCancelPendingPositionResponses = {
     201: {
+        positionId: string;
+        state: string;
+        replayed: boolean;
+        repayment?: {
+            postingId: string;
+            accountId: string;
+            available: string;
+            locked: string;
+            replayed: boolean;
+            [key: string]: unknown;
+        };
         [key: string]: unknown;
     };
 };
@@ -3264,6 +4121,10 @@ export type MarginControllerClosePositionData = {
 
 export type MarginControllerClosePositionResponses = {
     201: {
+        positionId: string;
+        state: string;
+        replayed: boolean;
+        closeOrderId?: string;
         [key: string]: unknown;
     };
 };
@@ -3279,6 +4140,29 @@ export type MarginControllerMarkPositionData = {
 
 export type MarginControllerMarkPositionResponses = {
     201: {
+        id: string;
+        accountId: string;
+        direction: string;
+        leverage: number;
+        collateral: string;
+        quantity: string;
+        entryPrice: string;
+        markPrice: string | null;
+        debtAsset: string;
+        debtPrincipal: string;
+        interestAccrued: string;
+        realizedPnl: string;
+        unrealizedPnl: string;
+        status: string;
+        openIdempotencyKey: string;
+        entryOrderId: string | null;
+        closeOrderId: string | null;
+        openedAt: string;
+        closedAt: string | null;
+        updatedAt: string;
+        accountPair?: string;
+        accountUserId?: string;
+        accountQuoteAsset?: string;
         [key: string]: unknown;
     };
 };
@@ -3296,6 +4180,10 @@ export type MarginControllerLiquidatePositionData = {
 
 export type MarginControllerLiquidatePositionResponses = {
     201: {
+        positionId: string;
+        state: string;
+        replayed: boolean;
+        closeOrderId?: string;
         [key: string]: unknown;
     };
 };
@@ -3323,6 +4211,29 @@ export type MarginControllerTransferResponses = {
 
 export type MarginControllerTransferResponse = MarginControllerTransferResponses[keyof MarginControllerTransferResponses];
 
+export type MarginControllerGetUnmatchedBorrowRecoveryData = {
+    body?: never;
+    path?: never;
+    query: {
+        openIdempotencyKey: string;
+    };
+    url: '/spot/margin/borrows/orphan/recovery';
+};
+
+export type MarginControllerGetUnmatchedBorrowRecoveryResponses = {
+    /**
+     * Owned original Margin borrow recovery snapshot; repayment eligibility is revalidated by the financial command.
+     */
+    200: {
+        openIdempotencyKey: string;
+        status: 'UNCONFIRMED' | 'REPAYABLE' | 'REPAID';
+        asset: string | null;
+        amount: string | null;
+    };
+};
+
+export type MarginControllerGetUnmatchedBorrowRecoveryResponse = MarginControllerGetUnmatchedBorrowRecoveryResponses[keyof MarginControllerGetUnmatchedBorrowRecoveryResponses];
+
 export type MarginControllerRepayUnmatchedBorrowData = {
     body: RepayUnmatchedMarginBorrowDto;
     path?: never;
@@ -3331,8 +4242,15 @@ export type MarginControllerRepayUnmatchedBorrowData = {
 };
 
 export type MarginControllerRepayUnmatchedBorrowResponses = {
+    /**
+     * Confirmed unmatched Margin borrow repayment receipt; exact replay returns the original posting.
+     */
     201: {
-        [key: string]: unknown;
+        postingId: string;
+        accountId: string;
+        available: string;
+        locked: string;
+        replayed: boolean;
     };
 };
 
@@ -3349,6 +4267,15 @@ export type MarginControllerHistoryData = {
 
 export type MarginControllerHistoryResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        accountId: string | null;
+        positionId: string | null;
+        type: string;
+        status: string;
+        idempotencyKey: string;
+        details: string | null;
+        createdAt: string;
         [key: string]: unknown;
     }>;
 };
@@ -3386,6 +4313,16 @@ export type MarketPublicControllerListAssetsData = {
 
 export type MarketPublicControllerListAssetsResponses = {
     200: Array<{
+        id: string;
+        symbol: string;
+        displaySymbol: string;
+        displayName: string;
+        category: string;
+        status: string;
+        baseAsset: string;
+        quoteAsset: string;
+        assetClass: string;
+        canonicalAssetId: string | null;
         [key: string]: unknown;
     }>;
 };
@@ -3454,8 +4391,25 @@ export type MarketPublicControllerProviderStateData = {
 };
 
 export type MarketPublicControllerProviderStateResponses = {
+    /**
+     * Provider configuration and runtime activation, not per-instrument quote freshness.
+     */
     200: Array<{
-        [key: string]: unknown;
+        key: string;
+        displayName: string;
+        status: string;
+        priority: number;
+        runtimeActive: boolean;
+        capabilities: {
+            quotes: boolean;
+            klines: boolean;
+            trades: boolean;
+            depth: boolean;
+        };
+        symbols: Array<{
+            symbol: string;
+            providerSymbol: string;
+        }>;
     }>;
 };
 
@@ -3511,9 +4465,17 @@ export type MarketPublicControllerTradesData = {
 };
 
 export type MarketPublicControllerTradesResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        pair: string;
+        price: string;
+        amount: string;
+        executedAt: string;
+        side: string;
+        provider: string;
+        source: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type MarketPublicControllerTradesResponse = MarketPublicControllerTradesResponses[keyof MarketPublicControllerTradesResponses];
@@ -3527,6 +4489,19 @@ export type MiningControllerGetPlansData = {
 
 export type MiningControllerGetPlansResponses = {
     200: Array<{
+        id: string;
+        name: string;
+        currency: string;
+        lockupPeriod: number;
+        dailyYield: string;
+        dailyYieldDecimal: string;
+        minDeposit: string;
+        minDepositDecimal: string;
+        maxDeposit: string;
+        maxDepositDecimal: string;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
     }>;
 };
@@ -3566,6 +4541,11 @@ export type MiningControllerGetRewardsData = {
 
 export type MiningControllerGetRewardsResponses = {
     200: Array<{
+        id: string;
+        subscriptionId: string;
+        amount: string;
+        currency: string;
+        rewardedAt: string;
         [key: string]: unknown;
     }>;
 };
@@ -3581,6 +4561,25 @@ export type MiningControllerSubscribeData = {
 
 export type MiningControllerSubscribeResponses = {
     201: {
+        id: string;
+        userId: string;
+        planId: string;
+        amount: string;
+        amountDecimal: string;
+        status: string;
+        startDate: string;
+        endDate: string | null;
+        totalRewards: string;
+        totalRewardsDecimal: string;
+        lastRewardPaid: string | null;
+        planSnapshot: string | null;
+        createdAt: string;
+        updatedAt: string;
+        planName: string;
+        planCurrency: string;
+        planDailyYieldDecimal: string;
+        planLockupPeriod: number;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -3598,6 +4597,24 @@ export type MiningControllerGetMySubsData = {
 
 export type MiningControllerGetMySubsResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        planId: string;
+        amount: string;
+        amountDecimal: string;
+        status: string;
+        startDate: string;
+        endDate: string | null;
+        totalRewards: string;
+        totalRewardsDecimal: string;
+        lastRewardPaid: string | null;
+        planSnapshot: string | null;
+        createdAt: string;
+        updatedAt: string;
+        planName: string;
+        planCurrency: string;
+        planDailyYieldDecimal: string;
+        planLockupPeriod: number;
         [key: string]: unknown;
     }>;
 };
@@ -3613,6 +4630,25 @@ export type MiningControllerRedeemData = {
 
 export type MiningControllerRedeemResponses = {
     201: {
+        id: string;
+        userId: string;
+        planId: string;
+        amount: string;
+        amountDecimal: string;
+        status: string;
+        startDate: string;
+        endDate: string | null;
+        totalRewards: string;
+        totalRewardsDecimal: string;
+        lastRewardPaid: string | null;
+        planSnapshot: string | null;
+        createdAt: string;
+        updatedAt: string;
+        planName: string;
+        planCurrency: string;
+        planDailyYieldDecimal: string;
+        planLockupPeriod: number;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -3628,6 +4664,21 @@ export type MiningControllerCreatePlanData = {
 
 export type MiningControllerCreatePlanResponses = {
     201: {
+        id: string;
+        name: string;
+        currency: string;
+        lockupPeriod: number;
+        dailyYield: string;
+        dailyYieldDecimal: string;
+        minDeposit: string;
+        minDepositDecimal: string;
+        maxDeposit: string;
+        maxDepositDecimal: string;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string | null;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -3643,7 +4694,11 @@ export type MiningControllerForceDistributeData = {
 
 export type MiningControllerForceDistributeResponses = {
     201: {
-        [key: string]: unknown;
+        skipped: true;
+        reason?: string;
+    } | {
+        processed: number;
+        failed?: number;
     };
 };
 
@@ -3658,6 +4713,16 @@ export type LoansControllerGetPlansData = {
 
 export type LoansControllerGetPlansResponses = {
     200: Array<{
+        id: string;
+        name: string;
+        currency: string;
+        durationDays: number;
+        interestRate: string;
+        minAmount: string;
+        maxAmount: string;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
     }>;
 };
@@ -3673,6 +4738,28 @@ export type LoansControllerApplyData = {
 
 export type LoansControllerApplyResponses = {
     201: {
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
+        auditId?: string | null;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -3689,7 +4776,30 @@ export type LoansControllerGetApplicationByIntentData = {
 };
 
 export type LoansControllerGetApplicationByIntentResponses = {
+    /**
+     * Original owned loan application; HTTP 200 has an empty body when the original application is not yet persisted.
+     */
     200: {
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
         [key: string]: unknown;
     };
 };
@@ -3707,6 +4817,26 @@ export type LoansControllerGetMyLoansData = {
 
 export type LoansControllerGetMyLoansResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
         [key: string]: unknown;
     }>;
 };
@@ -3722,6 +4852,26 @@ export type LoansControllerGetAllLoansData = {
 
 export type LoansControllerGetAllLoansResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
         [key: string]: unknown;
     }>;
 };
@@ -3737,6 +4887,28 @@ export type LoansControllerApproveData = {
 
 export type LoansControllerApproveResponses = {
     201: {
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
+        auditId?: string | null;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -3752,6 +4924,28 @@ export type LoansControllerRejectData = {
 
 export type LoansControllerRejectResponses = {
     201: {
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
+        auditId?: string | null;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -3767,6 +4961,28 @@ export type LoansControllerRepayData = {
 
 export type LoansControllerRepayResponses = {
     201: {
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
+        auditId?: string | null;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -3823,7 +5039,13 @@ export type KycControllerGetMyStatusData = {
 };
 
 export type KycControllerGetMyStatusResponses = {
+    /**
+     * KYC lifecycle status only; timestamps are present for a persisted submission.
+     */
     200: {
+        status: string;
+        submittedAt?: string | null;
+        updatedAt?: string | null;
         [key: string]: unknown;
     };
 };
@@ -3840,7 +5062,13 @@ export type KycControllerGetStatusData = {
 };
 
 export type KycControllerGetStatusResponses = {
+    /**
+     * KYC lifecycle status only; timestamps are present for a persisted submission.
+     */
     200: {
+        status: string;
+        submittedAt?: string | null;
+        updatedAt?: string | null;
         [key: string]: unknown;
     };
 };
@@ -4000,9 +5228,23 @@ export type AdminControllerListAdminAccountsData = {
 };
 
 export type AdminControllerListAdminAccountsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        email: string | null;
+        displayName: string | null;
+        roleAssignments: Array<{
+            roleId: string;
+            [key: string]: unknown;
+        }>;
+        accountStatus: string;
+        mfaState: string;
+        lastActiveAt: string;
+        sessions: Array<{
+            id: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerListAdminAccountsResponse = AdminControllerListAdminAccountsResponses[keyof AdminControllerListAdminAccountsResponses];
@@ -4018,6 +5260,20 @@ export type AdminControllerGetAdminAccountData = {
 
 export type AdminControllerGetAdminAccountResponses = {
     200: {
+        id: string;
+        email: string | null;
+        displayName: string | null;
+        roleAssignments: Array<{
+            roleId: string;
+            [key: string]: unknown;
+        }>;
+        accountStatus: string;
+        mfaState: string;
+        lastActiveAt: string;
+        sessions: Array<{
+            id: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
     };
 };
@@ -4042,9 +5298,17 @@ export type AdminControllerListAdminAuditData = {
 };
 
 export type AdminControllerListAdminAuditResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        actor: string;
+        action: string;
+        target: string | null;
+        createdAt: string;
+        details: string | null;
+        correlationId: string | null;
+        verifiedPostingResult?: string | null;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerListAdminAuditResponse = AdminControllerListAdminAuditResponses[keyof AdminControllerListAdminAuditResponses];
@@ -4061,9 +5325,19 @@ export type AdminControllerListIncidentsData = {
 };
 
 export type AdminControllerListIncidentsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        title: string;
+        body: string;
+        severity: string;
+        active: 0 | 1 | boolean;
+        environment: string;
+        postedAt: string;
+        acknowledgedAt: string | null;
+        acknowledgedBy: string | null;
+        correlationId: string | null;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerListIncidentsResponse = AdminControllerListIncidentsResponses[keyof AdminControllerListIncidentsResponses];
@@ -4123,9 +5397,23 @@ export type AdminControllerListMaintenanceWindowsData = {
 };
 
 export type AdminControllerListMaintenanceWindowsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        scope: string;
+        target: string;
+        status: string;
+        scheduledAt: string;
+        endsAt: string;
+        reason: string;
+        environment: string;
+        createdBy: string;
+        createdAt: string;
+        cancelledAt: string | null;
+        cancelledBy: string | null;
+        cancelReason: string | null;
+        correlationId: string | null;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerListMaintenanceWindowsResponse = AdminControllerListMaintenanceWindowsResponses[keyof AdminControllerListMaintenanceWindowsResponses];
@@ -4218,8 +5506,13 @@ export type AdminControllerGetStatsData = {
 };
 
 export type AdminControllerGetStatsResponses = {
+    /**
+     * Legacy aggregate summary. activeUsers counts user rows, not active sessions; totalVolume is the historical binary aggregate, not an authoritative Ledger balance.
+     */
     200: {
-        [key: string]: unknown;
+        totalVolume: number | string;
+        activeUsers: number;
+        globalPayoutRate: number;
     };
 };
 
@@ -4271,6 +5564,14 @@ export type AdminControllerUpdateSystemConfigData = {
 
 export type AdminControllerUpdateSystemConfigResponses = {
     201: {
+        id: string;
+        key: string;
+        value: string;
+        description: string | null;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -4285,9 +5586,31 @@ export type AdminControllerListGovernanceCommandsData = {
 };
 
 export type AdminControllerListGovernanceCommandsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        idempotencyKey: string;
+        commandType: string;
+        target: string | null;
+        reason: string;
+        payload: string | null;
+        requestedBy: string;
+        status: string;
+        approvedBy: string | null;
+        approvedAt: string | null;
+        executedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
+        approvals?: Array<{
+            id: string;
+            commandId: string;
+            approverId: string;
+            decision: string;
+            reason: string;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerListGovernanceCommandsResponse = AdminControllerListGovernanceCommandsResponses[keyof AdminControllerListGovernanceCommandsResponses];
@@ -4301,6 +5624,28 @@ export type AdminControllerCreateGovernanceCommandData = {
 
 export type AdminControllerCreateGovernanceCommandResponses = {
     201: {
+        id: string;
+        idempotencyKey: string;
+        commandType: string;
+        target: string | null;
+        reason: string;
+        payload: string | null;
+        requestedBy: string;
+        status: string;
+        approvedBy: string | null;
+        approvedAt: string | null;
+        executedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
+        approvals?: Array<{
+            id: string;
+            commandId: string;
+            approverId: string;
+            decision: string;
+            reason: string;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
     };
 };
@@ -4401,9 +5746,17 @@ export type AdminControllerListFeatureFlagsData = {
 };
 
 export type AdminControllerListFeatureFlagsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        key: string;
+        enabled: 0 | 1 | boolean;
+        environment: string;
+        reason: string;
+        updatedBy: string;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerListFeatureFlagsResponse = AdminControllerListFeatureFlagsResponses[keyof AdminControllerListFeatureFlagsResponses];
@@ -4417,6 +5770,17 @@ export type AdminControllerUpdateFeatureFlagData = {
 
 export type AdminControllerUpdateFeatureFlagResponses = {
     201: {
+        id: string;
+        key: string;
+        enabled: 0 | 1 | boolean;
+        environment: string;
+        reason: string;
+        updatedBy: string;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -4433,8 +5797,14 @@ export type AdminControllerGetFinancialCorrectionOptionsData = {
 };
 
 export type AdminControllerGetFinancialCorrectionOptionsResponses = {
-    200: unknown;
+    200: Array<{
+        asset: string;
+        name: string;
+        scopes: Array<string>;
+    }>;
 };
+
+export type AdminControllerGetFinancialCorrectionOptionsResponse = AdminControllerGetFinancialCorrectionOptionsResponses[keyof AdminControllerGetFinancialCorrectionOptionsResponses];
 
 export type AdminControllerApplyFinancialCorrectionData = {
     body: FinancialCorrectionDto;
@@ -4445,6 +5815,16 @@ export type AdminControllerApplyFinancialCorrectionData = {
 
 export type AdminControllerApplyFinancialCorrectionResponses = {
     201: {
+        posting: {
+            postingId: string;
+            accountId: string;
+            available: string;
+            locked: string;
+            replayed: boolean;
+            [key: string]: unknown;
+        };
+        replayed: boolean;
+        auditId: string;
         [key: string]: unknown;
     };
 };
@@ -4460,6 +5840,28 @@ export type AdminControllerRequestSandboxControlData = {
 
 export type AdminControllerRequestSandboxControlResponses = {
     201: {
+        id: string;
+        idempotencyKey: string;
+        commandType: string;
+        target: string | null;
+        reason: string;
+        payload: string | null;
+        requestedBy: string;
+        status: string;
+        approvedBy: string | null;
+        approvedAt: string | null;
+        executedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
+        approvals?: Array<{
+            id: string;
+            commandId: string;
+            approverId: string;
+            decision: string;
+            reason: string;
+            createdAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
     };
 };
@@ -4476,7 +5878,38 @@ export type AdminControllerExecuteSandboxControlData = {
 };
 
 export type AdminControllerExecuteSandboxControlResponses = {
+    /**
+     * Non-production sandbox command execution receipt; production rejects the operation.
+     */
     201: {
+        command: {
+            id: string;
+            idempotencyKey: string;
+            commandType: string;
+            target: string | null;
+            reason: string;
+            payload: string | null;
+            requestedBy: string;
+            status: string;
+            approvedBy: string | null;
+            approvedAt: string | null;
+            executedAt: string | null;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        };
+        replayed: boolean;
+        receipt: {
+            commandId: string;
+            status?: string;
+            executorId?: string;
+            target?: string;
+            mode?: string;
+            expiresAt?: string;
+            authority?: string;
+            outcomeMutation?: string;
+            [key: string]: unknown;
+        };
         [key: string]: unknown;
     };
 };
@@ -4491,9 +5924,29 @@ export type AdminControllerGetUsersData = {
 };
 
 export type AdminControllerGetUsersResponses = {
-    200: {
-        [key: string]: unknown;
-    };
+    200: Array<{
+        id: string;
+        userCode: number;
+        email: string | null;
+        displayName: string | null;
+        role: string;
+        createdAt: string;
+        updatedAt: string;
+        lastActive: string;
+        forceOutcome: string;
+        binaryResearchDefault: string;
+        wallet?: {
+            id: string;
+            [key: string]: unknown;
+        } | null;
+        walletId?: string | null;
+        walletBalance?: string | null;
+        walletFrozenBalance?: string | null;
+        walletBalances?: string | null;
+        walletAddress?: string | null;
+        kycStatus?: string | null;
+        status?: string;
+    }>;
 };
 
 export type AdminControllerGetUsersResponse = AdminControllerGetUsersResponses[keyof AdminControllerGetUsersResponses];
@@ -4509,6 +5962,9 @@ export type AdminControllerSetUserLedgerFreezeData = {
 
 export type AdminControllerSetUserLedgerFreezeResponses = {
     201: {
+        userId: string;
+        frozen: boolean;
+        replayed: boolean;
         [key: string]: unknown;
     };
 };
@@ -4526,6 +5982,9 @@ export type AdminControllerSetBinaryResearchDefaultData = {
 
 export type AdminControllerSetBinaryResearchDefaultResponses = {
     200: {
+        ok: boolean;
+        auditId: string;
+        replayed: boolean;
         [key: string]: unknown;
     };
 };
@@ -4543,6 +6002,9 @@ export type AdminControllerSetBinaryResearchPositionOverrideData = {
 
 export type AdminControllerSetBinaryResearchPositionOverrideResponses = {
     200: {
+        ok: boolean;
+        auditId: string;
+        replayed: boolean;
         [key: string]: unknown;
     };
 };
@@ -4557,9 +6019,15 @@ export type AdminControllerGetKycReviewsData = {
 };
 
 export type AdminControllerGetKycReviewsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        userId: string;
+        createdAt: string;
+        documentType: string;
+        country: string;
+        status: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetKycReviewsResponse = AdminControllerGetKycReviewsResponses[keyof AdminControllerGetKycReviewsResponses];
@@ -4592,6 +6060,9 @@ export type AdminControllerDecideKycData = {
 
 export type AdminControllerDecideKycResponses = {
     201: {
+        ok: boolean;
+        auditId: string;
+        status: string;
         [key: string]: unknown;
     };
 };
@@ -4606,9 +6077,19 @@ export type AdminControllerGetAuthSessionsData = {
 };
 
 export type AdminControllerGetAuthSessionsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        userId: string;
+        createdAt: string;
+        lastUsedAt: string;
+        revokedAt: string | null;
+        userAgentHash: string | null;
+        ipHash: string | null;
+        surface?: string;
+        absoluteExpiresAt?: string;
+        idleExpiresAt?: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetAuthSessionsResponse = AdminControllerGetAuthSessionsResponses[keyof AdminControllerGetAuthSessionsResponses];
@@ -4664,9 +6145,38 @@ export type AdminControllerGetCurrenciesData = {
 };
 
 export type AdminControllerGetCurrenciesResponses = {
-    200: {
+    200: Array<{
+        id: number;
+        symbol: string;
+        name: string;
+        logo: string | null;
+        rate: string;
+        minDeposit: string;
+        maxDeposit: string;
+        minWithdrawal: string;
+        maxWithdrawal: string;
+        withdrawalFee: string;
+        depositEnabled: 0 | 1 | boolean;
+        withdrawEnabled: 0 | 1 | boolean;
+        confirmationCount: number;
+        decimals: number;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        depositAddresses: Array<{
+            id: string;
+            currencyId: number;
+            walletNetworkId?: string | null;
+            network: string;
+            address: string;
+            label: string | null;
+            isActive: 0 | 1 | boolean;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetCurrenciesResponse = AdminControllerGetCurrenciesResponses[keyof AdminControllerGetCurrenciesResponses];
@@ -4680,6 +6190,26 @@ export type AdminControllerCreateCurrencyData = {
 
 export type AdminControllerCreateCurrencyResponses = {
     201: {
+        id: number;
+        symbol: string;
+        name: string;
+        logo: string | null;
+        rate: string;
+        minDeposit: string;
+        maxDeposit: string;
+        minWithdrawal: string;
+        maxWithdrawal: string;
+        withdrawalFee: string;
+        depositEnabled: 0 | 1 | boolean;
+        withdrawEnabled: 0 | 1 | boolean;
+        confirmationCount: number;
+        decimals: number;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -4694,9 +6224,43 @@ export type AdminControllerGetMarketAssetsData = {
 };
 
 export type AdminControllerGetMarketAssetsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        symbol: string;
+        displayName: string;
+        category: string;
+        providerSymbol: string | null;
+        status: string;
+        maintenanceNote: string | null;
+        createdAt: string;
+        updatedAt: string;
+        networks?: Array<{
+            id: string;
+            assetId: string;
+            code: string;
+            name: string;
+            status: string;
+            maintenanceNote: string | null;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        }>;
+        capabilities?: Array<{
+            id: string;
+            assetId: string;
+            networkId: string | null;
+            capabilityKey: string;
+            depositEnabled: boolean;
+            withdrawEnabled: boolean;
+            tradingEnabled: boolean;
+            status: string;
+            maintenanceNote: string | null;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetMarketAssetsResponse = AdminControllerGetMarketAssetsResponses[keyof AdminControllerGetMarketAssetsResponses];
@@ -4726,9 +6290,43 @@ export type AdminControllerGetMarketNetworksData = {
 };
 
 export type AdminControllerGetMarketNetworksResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        assetId: string;
+        code: string;
+        name: string;
+        status: string;
+        maintenanceNote: string | null;
+        createdAt: string;
+        updatedAt: string;
+        asset?: {
+            id: string;
+            symbol: string;
+            displayName: string;
+            category: string;
+            providerSymbol: string | null;
+            status: string;
+            maintenanceNote: string | null;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        };
+        capabilities?: Array<{
+            id: string;
+            assetId: string;
+            networkId: string | null;
+            capabilityKey: string;
+            depositEnabled: boolean;
+            withdrawEnabled: boolean;
+            tradingEnabled: boolean;
+            status: string;
+            maintenanceNote: string | null;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetMarketNetworksResponse = AdminControllerGetMarketNetworksResponses[keyof AdminControllerGetMarketNetworksResponses];
@@ -4758,9 +6356,66 @@ export type AdminControllerGetMarketFeedsData = {
 };
 
 export type AdminControllerGetMarketFeedsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        key: string;
+        displayName: string;
+        status: string;
+        priority: number;
+        restBaseUrl: string | null;
+        websocketBaseUrl: string | null;
+        supportsQuotes: boolean;
+        supportsKlines: boolean;
+        supportsTrades: boolean;
+        supportsDepth: boolean;
+        createdAt: string;
+        updatedAt: string;
+        symbols?: Array<{
+            id: string;
+            providerId: string;
+            pairId: string;
+            providerSymbol: string;
+            enabled: boolean;
+            priority: number;
+            capabilityPolicy: string | null;
+            createdAt: string;
+            updatedAt: string;
+            pair?: {
+                id: string;
+                symbol: string;
+                baseAssetId: string;
+                quoteAssetId: string;
+                category: string;
+                status: string;
+                maintenanceNote: string | null;
+                createdAt: string;
+                updatedAt: string;
+                latest?: {
+                    id: string;
+                    pairId: string;
+                    symbol: string;
+                    provider: string;
+                    source: string;
+                    sequence: string;
+                    price: string | null;
+                    bid: string | null;
+                    ask: string | null;
+                    spread: string | null;
+                    change24h: string | null;
+                    volume24h: string | null;
+                    high24h: string | null;
+                    low24h: string | null;
+                    state: string;
+                    observedAt: string | null;
+                    receivedAt: string;
+                    [key: string]: unknown;
+                } | null;
+                [key: string]: unknown;
+            };
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetMarketFeedsResponse = AdminControllerGetMarketFeedsResponses[keyof AdminControllerGetMarketFeedsResponses];
@@ -4774,7 +6429,21 @@ export type AdminControllerGetMarketRuntimeData = {
 
 export type AdminControllerGetMarketRuntimeResponses = {
     200: Array<{
-        [key: string]: unknown;
+        key: string;
+        displayName: string;
+        status: string;
+        priority: number;
+        runtimeActive: boolean;
+        capabilities: {
+            quotes: boolean;
+            klines: boolean;
+            trades: boolean;
+            depth: boolean;
+        };
+        symbols: Array<{
+            symbol: string;
+            providerSymbol: string;
+        }>;
     }>;
 };
 
@@ -4789,6 +6458,9 @@ export type AdminControllerSetMarketFeedStatusData = {
 
 export type AdminControllerSetMarketFeedStatusResponses = {
     201: {
+        ok: boolean;
+        auditId: string;
+        status: string;
         [key: string]: unknown;
     };
 };
@@ -4803,9 +6475,70 @@ export type AdminControllerGetSpotPairsData = {
 };
 
 export type AdminControllerGetSpotPairsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        symbol: string;
+        baseAssetId: string;
+        quoteAssetId: string;
+        category: string;
+        status: string;
+        maintenanceNote: string | null;
+        createdAt: string;
+        updatedAt: string;
+        baseAsset?: {
+            id: string;
+            symbol: string;
+            displayName: string;
+            category: string;
+            providerSymbol: string | null;
+            status: string;
+            maintenanceNote: string | null;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        };
+        quoteAsset?: {
+            id: string;
+            symbol: string;
+            displayName: string;
+            category: string;
+            providerSymbol: string | null;
+            status: string;
+            maintenanceNote: string | null;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        };
+        providerSymbols?: Array<{
+            id: string;
+            providerId: string;
+            pairId: string;
+            providerSymbol: string;
+            enabled: boolean;
+            priority: number;
+            capabilityPolicy: string | null;
+            createdAt: string;
+            updatedAt: string;
+            provider?: {
+                id: string;
+                key: string;
+                displayName: string;
+                status: string;
+                priority: number;
+                restBaseUrl: string | null;
+                websocketBaseUrl: string | null;
+                supportsQuotes: boolean;
+                supportsKlines: boolean;
+                supportsTrades: boolean;
+                supportsDepth: boolean;
+                createdAt: string;
+                updatedAt: string;
+                [key: string]: unknown;
+            };
+            [key: string]: unknown;
+        }>;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetSpotPairsResponse = AdminControllerGetSpotPairsResponses[keyof AdminControllerGetSpotPairsResponses];
@@ -4818,9 +6551,36 @@ export type AdminControllerGetSpotOrdersData = {
 };
 
 export type AdminControllerGetSpotOrdersResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        userId: string;
+        pair: string;
+        baseAsset: string;
+        quoteAsset: string;
+        side: string;
+        type: string;
+        status: string;
+        amount: string;
+        filled: string;
+        remaining: string;
+        price: string | null;
+        stopPrice: string | null;
+        triggeredAt: string | null;
+        triggerQuoteId: string | null;
+        triggerProvider: string | null;
+        triggerSource: string | null;
+        triggerObservedAt: string | null;
+        triggerSequence: string | null;
+        reserveAsset: string;
+        reserveScope: string;
+        reservedAmount: string;
+        feeRate: string;
+        idempotencyKey: string;
+        correlationId: string;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetSpotOrdersResponse = AdminControllerGetSpotOrdersResponses[keyof AdminControllerGetSpotOrdersResponses];
@@ -4947,9 +6707,44 @@ export type AdminControllerGetBinarySettlementsData = {
 };
 
 export type AdminControllerGetBinarySettlementsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        userId: string;
+        pair: string;
+        side: string;
+        stake: string;
+        entryPrice: string;
+        expiryPrice: string | null;
+        payoutAmount: string;
+        realizedProfit: string;
+        durationSeconds: number;
+        expiresAt: string;
+        state: string;
+        researchDefault: string;
+        researchOverride: string | null;
+        researchControlVersion: number;
+        entryQuoteId: string;
+        entryProvider: string;
+        entrySource: string;
+        entryObservedAt: string;
+        entryReceivedAt: string;
+        entrySequence: string;
+        expiryQuoteId: string | null;
+        expiryProvider: string | null;
+        expirySource: string | null;
+        expiryObservedAt: string | null;
+        expiryReceivedAt: string | null;
+        expirySequence: string | null;
+        quoteFreshnessMs: number;
+        configurationVersion: number;
+        settlementReceiptId: string | null;
+        idempotencyKey: string;
+        correlationId: string;
+        createdAt: string;
+        updatedAt: string;
+        settlementRecordedAt?: string | null;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetBinarySettlementsResponse = AdminControllerGetBinarySettlementsResponses[keyof AdminControllerGetBinarySettlementsResponses];
@@ -4964,7 +6759,17 @@ export type AdminControllerSettleBinaryPositionData = {
 };
 
 export type AdminControllerSettleBinaryPositionResponses = {
+    /**
+     * Settlement or deferred readback with audit receipt. ok is false until a WIN or LOSS is finalized.
+     */
     201: {
+        position: BinaryPositionResponse;
+        ok: boolean;
+        auditId: string;
+        replayed?: boolean;
+        adminAuditId?: string;
+        delayed?: boolean;
+        reason?: string;
         [key: string]: unknown;
     };
 };
@@ -5007,9 +6812,17 @@ export type AdminControllerGetAdminWalletsData = {
 };
 
 export type AdminControllerGetAdminWalletsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        userId: string;
+        asset: string;
+        scope: string;
+        status: string;
+        available: string;
+        locked: string;
+        updatedAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetAdminWalletsResponse = AdminControllerGetAdminWalletsResponses[keyof AdminControllerGetAdminWalletsResponses];
@@ -5022,9 +6835,37 @@ export type AdminControllerGetAdminLedgerData = {
 };
 
 export type AdminControllerGetAdminLedgerResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        accountId: string;
+        asset: string;
+        kind: string;
+        amount: string;
+        availableDelta: string;
+        lockedDelta: string;
+        referenceType: string;
+        referenceId: string;
+        idempotencyKey: string;
+        correlationId: string;
+        economicGroup: string | null;
+        createdAt: string;
+        metadata: string | null;
+        userId?: string;
+        scope?: string;
+        account?: {
+            id: string;
+            userId: string;
+            asset: string;
+            scope: string;
+            status: string;
+            available: string;
+            locked: string;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        };
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetAdminLedgerResponse = AdminControllerGetAdminLedgerResponses[keyof AdminControllerGetAdminLedgerResponses];
@@ -5056,6 +6897,20 @@ export type AdminControllerGetAdminDepositsData = {
 
 export type AdminControllerGetAdminDepositsResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        asset: string;
+        network: string;
+        address: string;
+        txHash: string | null;
+        amount: string;
+        confirmations: number;
+        requiredConfirmations: number;
+        state: string;
+        observedAt: string;
+        creditedAt: string | null;
+        hasProof?: boolean;
+        manualClaim?: boolean;
         [key: string]: unknown;
     }>;
 };
@@ -5071,6 +6926,17 @@ export type AdminControllerGetAdminDepositClaimsData = {
 
 export type AdminControllerGetAdminDepositClaimsResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        asset: string;
+        network: string;
+        claimedAmount: string;
+        state: string;
+        idempotencyKey: string;
+        submittedAt: string;
+        reviewedAt: string | null;
+        reviewReason: string | null;
+        creditedLedgerPostingId: string | null;
         [key: string]: unknown;
     }>;
 };
@@ -5156,7 +7022,53 @@ export type AdminControllerConfirmAdminDepositData = {
 };
 
 export type AdminControllerConfirmAdminDepositResponses = {
+    /**
+     * Returns the manual claim or observed deposit result according to the existing persisted record type.
+     */
     201: {
+        claim: {
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            claimedAmount: string;
+            state: string;
+            idempotencyKey: string;
+            submittedAt: string;
+            reviewedAt: string | null;
+            reviewReason: string | null;
+            creditedLedgerPostingId: string | null;
+            replayed?: boolean;
+            [key: string]: unknown;
+        };
+        replayed: boolean;
+        [key: string]: unknown;
+    } | {
+        deposit: {
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            address: string;
+            txHash: string;
+            amount: string;
+            confirmations: number;
+            requiredConfirmations: number;
+            state: string;
+            observationKey: string;
+            creditPostingId: string | null;
+            observedAt: string;
+            creditedAt: string | null;
+            createdAt: string;
+            updatedAt: string;
+            auditId?: string | null;
+            replayed?: boolean;
+            operationAuditId?: string | null;
+            [key: string]: unknown;
+        };
+        replayed: boolean;
+        auditId: string | null;
+        providerLive: boolean;
         [key: string]: unknown;
     };
 };
@@ -5173,7 +7085,53 @@ export type AdminControllerCreditAdminDepositData = {
 };
 
 export type AdminControllerCreditAdminDepositResponses = {
+    /**
+     * Returns the manual claim or observed deposit result according to the existing persisted record type.
+     */
     201: {
+        claim: {
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            claimedAmount: string;
+            state: string;
+            idempotencyKey: string;
+            submittedAt: string;
+            reviewedAt: string | null;
+            reviewReason: string | null;
+            creditedLedgerPostingId: string | null;
+            replayed?: boolean;
+            [key: string]: unknown;
+        };
+        replayed: boolean;
+        [key: string]: unknown;
+    } | {
+        deposit: {
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            address: string;
+            txHash: string;
+            amount: string;
+            confirmations: number;
+            requiredConfirmations: number;
+            state: string;
+            observationKey: string;
+            creditPostingId: string | null;
+            observedAt: string;
+            creditedAt: string | null;
+            createdAt: string;
+            updatedAt: string;
+            auditId?: string | null;
+            replayed?: boolean;
+            operationAuditId?: string | null;
+            [key: string]: unknown;
+        };
+        replayed: boolean;
+        auditId: string | null;
+        providerLive: boolean;
         [key: string]: unknown;
     };
 };
@@ -5190,7 +7148,52 @@ export type AdminControllerFailAdminDepositData = {
 };
 
 export type AdminControllerFailAdminDepositResponses = {
+    /**
+     * Returns the manual claim or observed deposit result according to the existing persisted record type.
+     */
     201: {
+        claim: {
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            claimedAmount: string;
+            state: string;
+            idempotencyKey: string;
+            submittedAt: string;
+            reviewedAt: string | null;
+            reviewReason: string | null;
+            creditedLedgerPostingId: string | null;
+            replayed?: boolean;
+            [key: string]: unknown;
+        };
+        replayed: boolean;
+        [key: string]: unknown;
+    } | {
+        deposit: {
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            address: string;
+            txHash: string;
+            amount: string;
+            confirmations: number;
+            requiredConfirmations: number;
+            state: string;
+            observationKey: string;
+            creditPostingId: string | null;
+            observedAt: string;
+            creditedAt: string | null;
+            createdAt: string;
+            updatedAt: string;
+            auditId?: string | null;
+            replayed?: boolean;
+            operationAuditId?: string | null;
+            [key: string]: unknown;
+        };
+        replayed: boolean;
+        auditId: string;
         [key: string]: unknown;
     };
 };
@@ -5331,9 +7334,21 @@ export type AdminControllerGetAdminAnnouncementsData = {
 };
 
 export type AdminControllerGetAdminAnnouncementsResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        title: string;
+        body: string;
+        targeting: string | null;
+        localizations: string | null;
+        startsAt: string | null;
+        endsAt: string | null;
+        published: 0 | 1 | boolean;
+        pinned: 0 | 1 | boolean;
+        pinOrder: number;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetAdminAnnouncementsResponse = AdminControllerGetAdminAnnouncementsResponses[keyof AdminControllerGetAdminAnnouncementsResponses];
@@ -5349,6 +7364,26 @@ export type AdminControllerUpdateCurrencyData = {
 
 export type AdminControllerUpdateCurrencyResponses = {
     200: {
+        id: number;
+        symbol: string;
+        name: string;
+        logo: string | null;
+        rate: string;
+        minDeposit: string;
+        maxDeposit: string;
+        minWithdrawal: string;
+        maxWithdrawal: string;
+        withdrawalFee: string;
+        depositEnabled: 0 | 1 | boolean;
+        withdrawEnabled: 0 | 1 | boolean;
+        confirmationCount: number;
+        decimals: number;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5366,6 +7401,18 @@ export type AdminControllerAddDepositAddressData = {
 
 export type AdminControllerAddDepositAddressResponses = {
     201: {
+        id: string;
+        currencyId: number;
+        walletNetworkId?: string | null;
+        network: string;
+        address: string;
+        label: string | null;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5383,6 +7430,18 @@ export type AdminControllerDeleteDepositAddressData = {
 
 export type AdminControllerDeleteDepositAddressResponses = {
     201: {
+        id: string;
+        currencyId: number;
+        walletNetworkId?: string | null;
+        network: string;
+        address: string;
+        label: string | null;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5397,9 +7456,41 @@ export type AdminControllerGetWalletNetworksData = {
 };
 
 export type AdminControllerGetWalletNetworksResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        currencyId: number;
+        code: string;
+        name: string;
+        isActive: 0 | 1 | boolean;
+        depositEnabled: 0 | 1 | boolean;
+        withdrawEnabled: 0 | 1 | boolean;
+        notice: string | null;
+        instructions: string | null;
+        createdAt: string;
+        updatedAt: string;
+        asset?: string;
+        currency?: {
+            id: number;
+            symbol: string;
+            name: string;
+            logo: string | null;
+            rate: string;
+            minDeposit: string;
+            maxDeposit: string;
+            minWithdrawal: string;
+            maxWithdrawal: string;
+            withdrawalFee: string;
+            depositEnabled: 0 | 1 | boolean;
+            withdrawEnabled: 0 | 1 | boolean;
+            confirmationCount: number;
+            decimals: number;
+            isActive: 0 | 1 | boolean;
+            createdAt: string;
+            updatedAt: string;
+            [key: string]: unknown;
+        };
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetWalletNetworksResponse = AdminControllerGetWalletNetworksResponses[keyof AdminControllerGetWalletNetworksResponses];
@@ -5413,6 +7504,20 @@ export type AdminControllerCreateWalletNetworkData = {
 
 export type AdminControllerCreateWalletNetworkResponses = {
     201: {
+        id: string;
+        currencyId: number;
+        code: string;
+        name: string;
+        isActive: 0 | 1 | boolean;
+        depositEnabled: 0 | 1 | boolean;
+        withdrawEnabled: 0 | 1 | boolean;
+        notice: string | null;
+        instructions: string | null;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5430,6 +7535,20 @@ export type AdminControllerUpdateWalletNetworkData = {
 
 export type AdminControllerUpdateWalletNetworkResponses = {
     200: {
+        id: string;
+        currencyId: number;
+        code: string;
+        name: string;
+        isActive: 0 | 1 | boolean;
+        depositEnabled: 0 | 1 | boolean;
+        withdrawEnabled: 0 | 1 | boolean;
+        notice: string | null;
+        instructions: string | null;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5447,6 +7566,18 @@ export type AdminControllerUpdateDepositAddressStateData = {
 
 export type AdminControllerUpdateDepositAddressStateResponses = {
     200: {
+        id: string;
+        currencyId: number;
+        walletNetworkId?: string | null;
+        network: string;
+        address: string;
+        label: string | null;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5461,9 +7592,22 @@ export type AdminControllerGetMiningPlansData = {
 };
 
 export type AdminControllerGetMiningPlansResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        name: string;
+        currency: string;
+        lockupPeriod: number;
+        dailyYield: string;
+        dailyYieldDecimal: string;
+        minDeposit: string;
+        minDepositDecimal: string;
+        maxDeposit: string;
+        maxDepositDecimal: string;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetMiningPlansResponse = AdminControllerGetMiningPlansResponses[keyof AdminControllerGetMiningPlansResponses];
@@ -5477,6 +7621,22 @@ export type AdminControllerCreateMiningPlanData = {
 
 export type AdminControllerCreateMiningPlanResponses = {
     201: {
+        id: string;
+        name: string;
+        currency: string;
+        lockupPeriod: number;
+        dailyYield: string;
+        dailyYieldDecimal: string;
+        minDeposit: string;
+        minDepositDecimal: string;
+        maxDeposit: string;
+        maxDepositDecimal: string;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5494,6 +7654,22 @@ export type AdminControllerUpdateMiningPlanData = {
 
 export type AdminControllerUpdateMiningPlanResponses = {
     200: {
+        id: string;
+        name: string;
+        currency: string;
+        lockupPeriod: number;
+        dailyYield: string;
+        dailyYieldDecimal: string;
+        minDeposit: string;
+        minDepositDecimal: string;
+        maxDeposit: string;
+        maxDepositDecimal: string;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5508,9 +7684,19 @@ export type AdminControllerGetLoanPlansData = {
 };
 
 export type AdminControllerGetLoanPlansResponses = {
-    200: {
+    200: Array<{
+        id: string;
+        name: string;
+        currency: string;
+        durationDays: number;
+        interestRate: string;
+        minAmount: string;
+        maxAmount: string;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetLoanPlansResponse = AdminControllerGetLoanPlansResponses[keyof AdminControllerGetLoanPlansResponses];
@@ -5524,6 +7710,19 @@ export type AdminControllerCreateLoanPlanData = {
 
 export type AdminControllerCreateLoanPlanResponses = {
     201: {
+        id: string;
+        name: string;
+        currency: string;
+        durationDays: number;
+        interestRate: string;
+        minAmount: string;
+        maxAmount: string;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5538,9 +7737,11 @@ export type AdminControllerGetLoanAssetsData = {
 };
 
 export type AdminControllerGetLoanAssetsResponses = {
-    200: {
+    200: Array<{
+        symbol: string;
+        displayName: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetLoanAssetsResponse = AdminControllerGetLoanAssetsResponses[keyof AdminControllerGetLoanAssetsResponses];
@@ -5556,6 +7757,19 @@ export type AdminControllerUpdateLoanPlanData = {
 
 export type AdminControllerUpdateLoanPlanResponses = {
     200: {
+        id: string;
+        name: string;
+        currency: string;
+        durationDays: number;
+        interestRate: string;
+        minAmount: string;
+        maxAmount: string;
+        isActive: 0 | 1 | boolean;
+        createdAt: string;
+        updatedAt: string;
+        auditId?: string;
+        replayed?: boolean;
+        ok?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5576,6 +7790,24 @@ export type AdminControllerGetMiningSubscriptionsData = {
 
 export type AdminControllerGetMiningSubscriptionsResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        planId: string;
+        amount: string;
+        amountDecimal: string;
+        status: string;
+        startDate: string;
+        endDate: string | null;
+        totalRewards: string;
+        totalRewardsDecimal: string;
+        lastRewardPaid: string | null;
+        planSnapshot: string | null;
+        createdAt: string;
+        updatedAt: string;
+        planName: string;
+        planCurrency: string;
+        planDailyYieldDecimal: string;
+        planLockupPeriod: number;
         [key: string]: unknown;
     }>;
 };
@@ -5591,6 +7823,26 @@ export type AdminControllerGetLoanApplicationsData = {
 
 export type AdminControllerGetLoanApplicationsResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
         [key: string]: unknown;
     }>;
 };
@@ -5608,6 +7860,28 @@ export type AdminControllerApproveLoanApplicationData = {
 
 export type AdminControllerApproveLoanApplicationResponses = {
     201: {
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
+        auditId?: string | null;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5625,6 +7899,28 @@ export type AdminControllerRejectLoanApplicationData = {
 
 export type AdminControllerRejectLoanApplicationResponses = {
     201: {
+        id: string;
+        userId: string;
+        amount: string;
+        amountDecimal: string;
+        currency: string;
+        term: number;
+        durationDays: number;
+        interestRate: string;
+        interestRateDecimal: string;
+        totalRepayment: string;
+        totalRepaymentDecimal: string;
+        totalRepaidDecimal: string;
+        collateral: string | null;
+        collateralImg: string | null;
+        status: string;
+        approvedAt: string | null;
+        dueDate: string | null;
+        createdAt: string;
+        updatedAt: string;
+        productSnapshot: string | null;
+        auditId?: string | null;
+        replayed?: boolean;
         [key: string]: unknown;
     };
 };
@@ -5639,9 +7935,24 @@ export type AdminControllerGetBinaryPairsData = {
 };
 
 export type AdminControllerGetBinaryPairsResponses = {
-    200: {
+    200: Array<{
+        id: number;
+        symbol: string;
+        baseAsset: string;
+        quoteAsset: string;
+        rate: string;
+        category: string;
+        logo: string | null;
+        isActive: boolean;
+        houseWinRatio: number;
+        realId: number | null;
+        matchId: number | null;
+        currencyId: number | null;
+        coinType: number | null;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
-    };
+    }>;
 };
 
 export type AdminControllerGetBinaryPairsResponse = AdminControllerGetBinaryPairsResponses[keyof AdminControllerGetBinaryPairsResponses];
@@ -5872,6 +8183,15 @@ export type ReferralVipAdminControllerReferralsData = {
 
 export type ReferralVipAdminControllerReferralsResponses = {
     200: Array<{
+        userId: string;
+        userCode: number;
+        walletAddress: string | null;
+        referralCode: string;
+        referredBy: string | null;
+        referredByUserCode: number | null;
+        totalEarnings: string;
+        referralCount: number;
+        createdAt: string;
         [key: string]: unknown;
     }>;
 };
@@ -5892,8 +8212,37 @@ export type ReferralVipAdminControllerUsersResponses = {
     /**
      * VIP customer state with qualification progress, next tier, and first-deposit referral decision.
      */
-    200: unknown;
+    200: Array<{
+        userId: string;
+        userCode: number;
+        walletAddress: string | null;
+        level: number;
+        name: string;
+        progress: string;
+        threshold: string;
+        manualOverride: boolean;
+        baseAsset: string | null;
+        nextTier: {
+            level: number;
+            name: string;
+            threshold: string;
+            remaining: string;
+            [key: string]: unknown;
+        } | null;
+        firstDepositReferral: {
+            status: string;
+            reason: string | null;
+            depositRef: string | null;
+            rewardAmount: string | null;
+            rewardAsset: string | null;
+            referrerUserCode: number | null;
+            [key: string]: unknown;
+        } | null;
+        [key: string]: unknown;
+    }>;
 };
+
+export type ReferralVipAdminControllerUsersResponse = ReferralVipAdminControllerUsersResponses[keyof ReferralVipAdminControllerUsersResponses];
 
 export type ReferralVipAdminControllerLevelsData = {
     body?: never;
@@ -5956,8 +8305,16 @@ export type ReferralVipAdminControllerVipPolicyData = {
 };
 
 export type ReferralVipAdminControllerVipPolicyResponses = {
-    200: unknown;
+    /**
+     * Configured VIP qualification policy; HTTP 200 has an empty body if the policy is absent or unreadable.
+     */
+    200: {
+        baseAsset: string;
+        [key: string]: unknown;
+    };
 };
+
+export type ReferralVipAdminControllerVipPolicyResponse = ReferralVipAdminControllerVipPolicyResponses[keyof ReferralVipAdminControllerVipPolicyResponses];
 
 export type ReferralVipAdminControllerUpsertVipPolicyData = {
     body: UpdateVipPolicyDto;
@@ -5967,8 +8324,15 @@ export type ReferralVipAdminControllerUpsertVipPolicyData = {
 };
 
 export type ReferralVipAdminControllerUpsertVipPolicyResponses = {
-    201: unknown;
+    201: {
+        auditId: string;
+        policy: {
+            baseAsset: string;
+        };
+    };
 };
+
+export type ReferralVipAdminControllerUpsertVipPolicyResponse = ReferralVipAdminControllerUpsertVipPolicyResponses[keyof ReferralVipAdminControllerUpsertVipPolicyResponses];
 
 export type ReferralVipAdminControllerReferralRewardPolicyData = {
     body?: never;
@@ -5978,8 +8342,21 @@ export type ReferralVipAdminControllerReferralRewardPolicyData = {
 };
 
 export type ReferralVipAdminControllerReferralRewardPolicyResponses = {
-    200: unknown;
+    /**
+     * Configured referral reward policy; HTTP 200 has an empty body if the policy is absent or unreadable.
+     */
+    200: {
+        enabled: boolean;
+        mode: 'FIXED' | 'PERCENT';
+        value: string | null;
+        asset: string | null;
+        minimumFirstDeposit: string | null;
+        baseAsset: string | null;
+        [key: string]: unknown;
+    };
 };
+
+export type ReferralVipAdminControllerReferralRewardPolicyResponse = ReferralVipAdminControllerReferralRewardPolicyResponses[keyof ReferralVipAdminControllerReferralRewardPolicyResponses];
 
 export type ReferralVipAdminControllerUpsertReferralRewardPolicyData = {
     body: UpdateReferralRewardPolicyDto;
@@ -5989,8 +8366,20 @@ export type ReferralVipAdminControllerUpsertReferralRewardPolicyData = {
 };
 
 export type ReferralVipAdminControllerUpsertReferralRewardPolicyResponses = {
-    201: unknown;
+    201: {
+        auditId: string;
+        policy: {
+            enabled: boolean;
+            mode: 'FIXED' | 'PERCENT';
+            value: string | null;
+            asset: string | null;
+            minimumFirstDeposit: string | null;
+            baseAsset: string | null;
+        };
+    };
 };
+
+export type ReferralVipAdminControllerUpsertReferralRewardPolicyResponse = ReferralVipAdminControllerUpsertReferralRewardPolicyResponses[keyof ReferralVipAdminControllerUpsertReferralRewardPolicyResponses];
 
 export type ReferralVipAdminControllerInvalidateExternalDepositData = {
     body: InvalidateExternalDepositDto;
@@ -6000,8 +8389,25 @@ export type ReferralVipAdminControllerInvalidateExternalDepositData = {
 };
 
 export type ReferralVipAdminControllerInvalidateExternalDepositResponses = {
+    /**
+     * Completed audited invalidation. An exact replay returns the existing recovery status without repeating corrections.
+     */
     201: {
-        [key: string]: unknown;
+        depositRef: string;
+        status: 'RECOVERED';
+        replayed: boolean;
+        /**
+         * Present on initial completion.
+         */
+        auditId?: string;
+        /**
+         * Present on initial completion.
+         */
+        principalPostingId?: string;
+        /**
+         * Present on initial completion; null when no reward was recovered.
+         */
+        rewardPostingId?: string | null;
     };
 };
 
@@ -6015,8 +8421,31 @@ export type ReferralVipAdminControllerClearVipOverrideData = {
 };
 
 export type ReferralVipAdminControllerClearVipOverrideResponses = {
-    201: unknown;
+    201: {
+        auditId: string;
+        userCode: number;
+        vip: {
+            level: number;
+            name: string;
+            progress: string;
+            threshold: string;
+            baseAsset: string | null;
+            manualOverride: boolean;
+            overrideAdminId: string | null;
+            overrideReason: string | null;
+            overrideAt: string | null;
+            evaluatedAt: string | null;
+            qualifiedAt: string | null;
+            firstDepositReferral: {
+                [key: string]: unknown;
+            } | null;
+            [key: string]: unknown;
+        };
+        [key: string]: unknown;
+    };
 };
+
+export type ReferralVipAdminControllerClearVipOverrideResponse = ReferralVipAdminControllerClearVipOverrideResponses[keyof ReferralVipAdminControllerClearVipOverrideResponses];
 
 export type ReferralVipAdminControllerAssignData = {
     body: AssignVipDto;
@@ -6082,6 +8511,22 @@ export type FinancialOperationsControllerWithdrawalsData = {
 
 export type FinancialOperationsControllerWithdrawalsResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        asset: string;
+        network: string;
+        address: string;
+        amount: string;
+        fee: string;
+        reservedAmount: string;
+        state: string;
+        requestKey: string;
+        reserveKey: string;
+        reviewReason: string | null;
+        txHash: string | null;
+        providerState: string | null;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
     }>;
 };
@@ -6194,6 +8639,15 @@ export type FinancialOperationsControllerTransfersData = {
 
 export type FinancialOperationsControllerTransfersResponses = {
     200: Array<{
+        id: string;
+        fromUserId: string;
+        toUserId: string;
+        asset: string;
+        amount: string;
+        idempotencyKey: string;
+        debitPostingId: string;
+        creditPostingId: string;
+        createdAt: string;
         [key: string]: unknown;
     }>;
 };
@@ -6354,6 +8808,22 @@ export type FinancialOperationsControllerDepositsData = {
 
 export type FinancialOperationsControllerDepositsResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        asset: string;
+        network: string;
+        address: string;
+        txHash: string;
+        amount: string;
+        confirmations: number;
+        requiredConfirmations: number;
+        state: string;
+        observationKey: string;
+        creditPostingId: string | null;
+        observedAt: string;
+        creditedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
         [key: string]: unknown;
     }>;
 };
@@ -6442,6 +8912,21 @@ export type FinancialOperationsControllerGetDepositClaimsData = {
 
 export type FinancialOperationsControllerGetDepositClaimsResponses = {
     200: Array<{
+        id: string;
+        userId: string;
+        asset: string;
+        network: string;
+        depositAddressId: string | null;
+        destinationAddressSnapshot: string;
+        claimedAmount: string;
+        txHash: string | null;
+        state: string;
+        idempotencyKey: string;
+        submittedAt: string;
+        reviewedAt: string | null;
+        reviewReason: string | null;
+        creditedLedgerPostingId: string | null;
+        linkedObservedDepositId: string | null;
         [key: string]: unknown;
     }>;
 };

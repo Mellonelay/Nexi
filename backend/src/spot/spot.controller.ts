@@ -1,3 +1,4 @@
+import { spotResponseSchemas } from "./spot-response.schemas";
 import {
   Controller,
   Post,
@@ -8,13 +9,13 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiOkResponse, ApiQuery, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiOkResponse, ApiQuery, ApiTags, ApiCreatedResponse} from "@nestjs/swagger";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { AuthSurfaceGuard } from "../auth/auth-surface.guard";
 import { RequireAuthSurface } from "../auth/auth-surface.decorator";
 import { SpotService } from "./spot.service";
-import { CancelOrderDto, PlaceOrderDto } from "./spot.dto";
+import { CancelOrderDto, PlaceOrderDto, spotOrderResponseSchema} from "./spot.dto";
 
 @ApiTags("Spot Trading")
 @Controller("spot")
@@ -25,6 +26,7 @@ export class SpotController {
   @Post("order")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ description: "Persisted original Spot order after reservation and matching; replay preserves the original order identity.", schema: spotOrderResponseSchema })
   async placeOrder(
     @Body() body: PlaceOrderDto,
     @Req() request: AuthenticatedRequest,
@@ -44,6 +46,7 @@ export class SpotController {
   @Post("cancel")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ description: "Persisted cancelled Spot order, including replay information when present.", schema: { ...spotOrderResponseSchema, properties: { ...spotOrderResponseSchema.properties, replayed: { type: "boolean" } } } })
   async cancelOrder(
     @Body() body: CancelOrderDto,
     @Req() request: AuthenticatedRequest,
@@ -52,6 +55,7 @@ export class SpotController {
   }
 
   @Get("orderbook")
+  @ApiOkResponse({ schema: spotResponseSchemas.getOrderBook })
   async getOrderBook(@Query("pair") pair: string) {
     return this.spotService.getOrderBook(pair);
   }
@@ -84,7 +88,7 @@ export class SpotController {
   @ApiBearerAuth()
   @Get("orders/by-intent")
   @ApiQuery({ name: "idempotencyKey", required: true, type: String })
-  @ApiOkResponse({ description: "Owned Spot order matched by exact idempotency key, or null if not yet materialized." })
+  @ApiOkResponse({ description: "Owned Spot order for the exact original request key; HTTP 200 has an empty body when no matching order has materialized.", schema: spotOrderResponseSchema })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   getOrderByIntent(@Req() request: AuthenticatedRequest, @Query("idempotencyKey") idempotencyKey: string) {
@@ -146,7 +150,7 @@ export class SpotController {
 
   @ApiBearerAuth()
   @Get("orders/:orderId")
-  @ApiOkResponse({ description: "Exact owned Spot order state, or null when no such owned order exists." })
+  @ApiOkResponse({ description: "Owned Spot order for the requested identifier; HTTP 200 has an empty body when no matching owned order exists.", schema: spotOrderResponseSchema })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   getOwnedOrder(@Req() request: AuthenticatedRequest, @Param("orderId") orderId: string) {

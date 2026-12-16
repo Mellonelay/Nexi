@@ -1,3 +1,4 @@
+import { appResponseSchemas } from "./app-response.schemas";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiOkResponse, ApiProperty, ApiServiceUnavailableResponse, ApiTags } from "@nestjs/swagger";
 import { AppService } from "./app.service";
@@ -39,6 +40,7 @@ export class AppController {
 
   // Bulk prices endpoint for frontend hook
   @Get("market/prices")
+  @ApiOkResponse({ schema: appResponseSchemas.getAllPrices })
   async getAllPrices() {
     return this.marketAuthority ? await this.marketAuthority.getPrices() : [];
   }
@@ -97,6 +99,7 @@ export class AppController {
   }
 
   @Get("public/config/routes")
+  @ApiOkResponse({ schema: {"type": "array","items": {"type": "object","required": ["id","path","state","order"],"properties": {"id": {"type": "string"},"path": {"type": "string"},"state": {"type": "string","enum": ["public","authenticated","hidden","maintenance"]},"order": {"type": "integer"},"unavailableMessage": {"type": "string"}}}} })
   async getPublicRouteSettings() {
     const row = await this.prisma?.systemConfig.findUnique({
       where: { key: "admin.frontend.routes" },

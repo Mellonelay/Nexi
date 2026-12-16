@@ -1,4 +1,4 @@
-import type { AdminControllerGetBinaryGlobalConfigurationResponse, AdminControllerGetBinaryConfigurationResponse } from "../../../../shared/contracts/generated";
+import type { AdminControllerGetBinaryGlobalConfigurationResponse, AdminControllerGetBinaryConfigurationResponse, AdminAuthControllerLogoutResponse, AdminAuthControllerLogoutAllResponse, CommunicationsControllerUpdateOperatorAlertPreferencesResponse } from "../../../../shared/contracts/generated";
 import type {
   AdminDataProvider,
   AdminIdentity,
@@ -73,6 +73,7 @@ type ApiConfig = {
   getToken: () => Promise<string>;
   getRefreshToken?: () => Promise<string>;
   setTokens?: (accessToken: string, refreshToken: string) => void;
+  clearTokens?: (expectedAccessToken: string) => boolean;
 };
 type JsonRecord = Record<string, unknown>;
 
@@ -379,11 +380,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   private readonly authSessionListeners = new Set<() => void>();
   private communicationsSocket: ReturnType<typeof io> | null = null;
   private refreshPromise: Promise<string> | null = null;
+  private signingOut = false;
 
   constructor(private readonly config: ApiConfig) {}
 
   private ensureCommunicationsSocket(): void {
-    if (this.communicationsSocket) return;
+    if (this.signingOut || this.communicationsSocket) return;
     let socketAuthRefreshAttempted = false;
     let connectedAccessToken: string | null = null;
     const socket = io(`${this.config.baseUrl.replace(/\/$/, "")}/communications`, {
@@ -424,7 +426,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       (this.communicationsListeners.size > 0 || this.binaryPositionListeners.size > 0 ||
         this.authSessionListeners.size > 0);
     const restoreAuthenticatedSocket = () => {
-      if (socketAuthRefreshAttempted || !hasSubscribers()) return;
+      if (this.signingOut || socketAuthRefreshAttempted || !hasSubscribers()) return;
       socketAuthRefreshAttempted = true;
       void (async () => {
         const latestToken = await this.config.getToken();
@@ -534,7 +536,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return all;
   }
 
-  private async refreshAccessToken(): Promise<string> {
+  private async refreshAccessToken(forSignOut = false, expectedAccessToken?: string): Promise<string> {
+    if (this.signingOut && !forSignOut) throw new NexiAdminApiError(401, "Admin sign-out is in progress");
     if (!this.config.getRefreshToken || !this.config.setTokens) {
       throw new NexiAdminApiError(401, "Admin session refresh is unavailable");
     }
@@ -542,6 +545,9 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       this.refreshPromise = (async () => {
         const refreshToken = await this.config.getRefreshToken!();
         const accessToken = await this.config.getToken();
+        if (expectedAccessToken !== undefined && accessToken !== expectedAccessToken) {
+          throw new NexiAdminApiError(401, "Admin session changed during sign-out");
+        }
         if (!refreshToken.trim()) throw new NexiAdminApiError(401, "Admin session has expired");
         const response = await fetch(
           `${this.config.baseUrl.replace(/\/$/, "")}/admin/auth/refresh`,
@@ -549,6 +555,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
             method: "POST",
             headers: { Accept: "application/json", "Content-Type": "application/json" },
             body: JSON.stringify({ refreshToken }),
+            signal: AbortSignal.timeout(15_000),
           },
         );
         if (!response.ok) {
@@ -600,7 +607,25 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return this.refreshPromise;
   }
 
+  private assertNotSigningOut(): void {
+    if (this.signingOut) throw new NexiAdminApiError(401, "Admin sign-out is in progress");
+  }
+
+  private async retryWithCurrentPrincipal(
+    send: (token: string) => Promise<Response>, token: string,
+  ): Promise<{ response: Response; token: string }> {
+    const response = await send(token);
+    const current = await this.config.getToken();
+    this.assertNotSigningOut();
+    const principal = jwtPrincipal(token);
+    if (current !== token && (!principal || jwtPrincipal(current) !== principal)) {
+      throw new NexiAdminApiError(401, "Admin principal changed during request retry");
+    }
+    return { response, token };
+  }
+
   private async fetchWithAuth(path: string, init: RequestInit = {}): Promise<{ response: Response; token: string }> {
+    this.assertNotSigningOut();
     const url = `${this.config.baseUrl.replace(/\/$/, "")}${path}`;
     const multipart = typeof FormData !== "undefined" && init.body instanceof FormData;
     const fetchWithToken = (token: string) =>
@@ -615,7 +640,9 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       });
     const token = await this.config.getToken();
     if (!token.trim()) throw new NexiAdminApiError(401, "Admin session token is unavailable");
+    this.assertNotSigningOut();
     const response = await fetchWithToken(token);
+    this.assertNotSigningOut();
     // Every response is fenced to its original operator, including successful
     // reads and acknowledged writes that complete after account switching.
     const currentToken = await this.config.getToken();
@@ -627,13 +654,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       // Another request already renewed the same operator's credential.
       // A previous 401 may retry using it without rotating the cookie again.
       if (response.status !== 401) return { response, token };
-      const retry = await fetchWithToken(currentToken);
-      const afterRetryToken = await this.config.getToken();
-      if (afterRetryToken !== currentToken &&
-          jwtPrincipal(afterRetryToken) !== requestedPrincipal) {
-        throw new NexiAdminApiError(401, "Admin principal changed during request retry");
-      }
-      return { response: retry, token: currentToken };
+      this.assertNotSigningOut();
+      return this.retryWithCurrentPrincipal(fetchWithToken, currentToken);
     }
     if (response.status !== 401 || !this.config.getRefreshToken || !this.config.setTokens)
       return { response, token };
@@ -644,19 +666,13 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     if (jwtPrincipal(token) !== jwtPrincipal(renewedToken)) {
       throw new NexiAdminApiError(401, "Admin principal changed during request refresh");
     }
-    const retry = await fetchWithToken(renewedToken);
-    const afterRetryToken = await this.config.getToken();
-    if (afterRetryToken !== renewedToken) {
-      const retryPrincipal = jwtPrincipal(renewedToken);
-      if (!retryPrincipal || jwtPrincipal(afterRetryToken) !== retryPrincipal) {
-        throw new NexiAdminApiError(401, "Admin principal changed during request retry");
-      }
-    }
-    return { response: retry, token: renewedToken };
+    this.assertNotSigningOut();
+    return this.retryWithCurrentPrincipal(fetchWithToken, renewedToken);
   }
 
   private async assertCurrentResponsePrincipal(token: string): Promise<void> {
     const currentToken = await this.config.getToken();
+    if (this.signingOut) throw new NexiAdminApiError(401, "Admin sign-out is in progress");
     if (!currentToken.trim() || (currentToken !== token &&
         (!jwtPrincipal(token) || jwtPrincipal(token) !== jwtPrincipal(currentToken)))) {
       throw new NexiAdminApiError(401, "Admin principal changed during response consumption");
@@ -829,6 +845,72 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       user: record(result.user),
     };
   }
+  private async selectSignOutToken(): Promise<string> {
+    const pendingRefresh = this.refreshPromise;
+    const originalToken = await this.config.getToken();
+    const refreshedToken = await pendingRefresh?.catch(() => undefined);
+    const token = await this.config.getToken();
+    if (token !== originalToken && token !== refreshedToken) {
+      throw new Error("Admin session changed during sign-out");
+    }
+    return token;
+  }
+
+  private async sendSignOut(token: string, allSessions: boolean): Promise<Response> {
+    if (await this.config.getToken() !== token) throw new Error("Admin session changed during sign-out");
+    const path = allSessions ? "/admin/auth/logout-all" : "/admin/auth/logout";
+    return fetch(this.config.baseUrl.replace(/\/$/, "") + path, {
+      method: "POST",
+      headers: { Accept: "application/json", Authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(15_000),
+    });
+  }
+
+  private async confirmSignOutReceipt(response: Response, allSessions: boolean): Promise<boolean> {
+    if (!response.ok) return false;
+    const body: unknown = await response.json();
+    if (!allSessions) return (body as Partial<AdminAuthControllerLogoutResponse> | null)?.revoked === true;
+    const count = (body as Partial<AdminAuthControllerLogoutAllResponse> | null)?.revokedCount;
+    return typeof count === "number" && Number.isSafeInteger(count) && count >= 0;
+  }
+
+  private async revokeForSignOut(token: string, allSessions: boolean): Promise<{ token: string; confirmed: boolean }> {
+    if (!token.trim()) return { token, confirmed: false };
+    try {
+      let response = await this.sendSignOut(token, allSessions);
+      // Only the sign-out owner can refresh once, and only after a 401.
+      if (response.status === 401 && await this.config.getToken() === token
+          && this.config.getRefreshToken && this.config.setTokens) {
+        token = await this.refreshAccessToken(true, token);
+        response = await this.sendSignOut(token, allSessions);
+      }
+      return { token, confirmed: await this.confirmSignOutReceipt(response, allSessions) };
+    } catch {
+      // Unconfirmed revocation still permits local cleanup of this credential.
+      return { token, confirmed: false };
+    }
+  }
+
+  async signOut(allSessions: boolean): Promise<boolean> {
+    if (!this.config.clearTokens) throw new Error("Admin local session cleanup is unavailable");
+    if (this.signingOut) throw new Error("Admin sign-out is already in progress");
+    this.signingOut = true;
+    let cleared = false;
+    try {
+      const original = await this.selectSignOutToken();
+      const { token, confirmed } = await this.revokeForSignOut(original, allSessions);
+      cleared = this.config.clearTokens(token);
+      if (!cleared) throw new Error("Admin session changed during sign-out");
+      this.communicationsSocket?.disconnect();
+      this.communicationsSocket = null;
+      return confirmed;
+    } finally {
+      // The normal sign-out caller reloads the tab after local cleanup.
+      // A superseding login must remain usable.
+      if (!cleared) this.signingOut = false;
+    }
+  }
+
   async getAdminIdentity(): Promise<AdminIdentity> {
     const row = await this.request<JsonRecord>("/admin/me");
     const identityRole = row.roleId === null ? null : role(row.roleId);
@@ -1029,7 +1111,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           enabled: row.enabled === true || Number(row.enabled) === 1,
         };
       }),
-      vipPolicy,
+      vipPolicy: vipPolicy ?? null,
       referralRewardPolicy: referralRewardPolicy
         ? {
             ...referralRewardPolicy,
@@ -2808,8 +2890,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   }
   updateOperatorAlertPreferences(
     disabledCategories: AdminOperatorAlertCategory[],
-  ): Promise<AdminOperatorAlertsResponse> {
-    return this.request("/communications/admin/operator-alerts/preferences", {
+  ): Promise<CommunicationsControllerUpdateOperatorAlertPreferencesResponse> {
+    return this.request<CommunicationsControllerUpdateOperatorAlertPreferencesResponse>("/communications/admin/operator-alerts/preferences", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ disabledCategories }),

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Wallet } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import TradingChartLoading from '../../components/TradingChartLoading';
@@ -24,7 +24,7 @@ import { readPendingEconomicIntent, persistPendingEconomicIntent, clearPendingEc
 import { getSessionGeneration, hasAuthSession } from '../../lib/auth-session';
 import { productStateLabel } from '../../lib/product-states';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
-import { walletOverviewQueryOptions } from '../../lib/wallet-queries';
+import { invalidateWalletAuthority, walletOverviewQueryOptions } from '../../lib/wallet-queries';
 import { authorizationFailure } from '../../lib/query-error-state';
 import LocalDateTime from '../../components/LocalDateTime';
 import {
@@ -32,6 +32,9 @@ import {
   cancelPendingMarginPosition,
   getMarginExitIntent,
   getMarginQuote,
+  getUnmatchedMarginBorrowRecovery,
+  repayUnmatchedMarginBorrow,
+  type MarginBorrowRecovery,
   listMarginPositions,
   markMarginPosition,
   openMarginPosition,
@@ -491,7 +494,7 @@ function MarginWorkspace({
   marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
   marginCollateral, setMarginCollateral, marginQuote, handleOpenMargin, marginReady, marginPositions, marginPositionsState, refreshMarginPositions,
   userId, marginSubmitting, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin, marginFeedback,
-  marginUnknownIntentKey, recheckUnknownMarginOpening, unknownMarginExit, recheckUnknownMarginExit, walletState, marginUsdtBalance,
+  marginUnknownIntentKey, recheckUnknownMarginOpening, marginBorrowRecovery, handleRepayUnmatchedBorrow, unknownMarginExit, recheckUnknownMarginExit, walletState, marginUsdtBalance,
 }: {
   displayPair: string; normalizedSymbol: string; chartInterval: ChartInterval;
   chartExpanded: boolean; setChartExpanded: (value: boolean) => void;
@@ -506,6 +509,7 @@ function MarginWorkspace({
   handleCloseMargin: (positionId: string) => void | Promise<void>;
   handleCancelPendingMargin: (positionId: string) => void | Promise<void>; marginFeedback: string | null;
   marginUnknownIntentKey: string | null; recheckUnknownMarginOpening: (key: string) => void | Promise<void>;
+  marginBorrowRecovery: MarginBorrowRecovery | null; handleRepayUnmatchedBorrow: () => void | Promise<void>;
   unknownMarginExit: { positionId: string; operation: 'close' | 'cancel-pending'; key: string } | null;
   recheckUnknownMarginExit: () => void | Promise<void>;
   walletState: WalletReadState; marginUsdtBalance: ScopedBalance | undefined;
@@ -550,7 +554,15 @@ function MarginWorkspace({
           <MarginPositionsPanel marginPositions={marginPositions} marginPositionsState={marginPositionsState} refreshMarginPositions={refreshMarginPositions} userId={userId} marginSubmitting={marginSubmitting} handleMarkMargin={handleMarkMargin} handleCloseMargin={handleCloseMargin} handleCancelPendingMargin={handleCancelPendingMargin} />
         </div>
         {marginFeedback && <p role="status" className="mt-3 text-xs text-[#C3BBD0]">{marginFeedback}</p>}
-        {marginUnknownIntentKey && <button type="button" onClick={() => void recheckUnknownMarginOpening(marginUnknownIntentKey)} className="mt-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck margin submission</button>}
+        {marginUnknownIntentKey && <div className="mt-3 min-w-0 space-y-2">
+          <button type="button" disabled={marginSubmitting} onClick={() => void recheckUnknownMarginOpening(marginUnknownIntentKey)} className="min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100 disabled:opacity-50">Recheck margin submission</button>
+          {marginBorrowRecovery?.openIdempotencyKey === marginUnknownIntentKey && marginBorrowRecovery.status === 'REPAYABLE' && (
+            <div className="min-w-0 rounded-lg border border-amber-300/25 p-3 text-sm">
+              <p className="break-words leading-5 text-[#C3BBD0]">The original entry was canceled without a fill. Repay <span className="font-mono font-semibold tabular-nums [overflow-wrap:anywhere]">{marginBorrowRecovery.amount} {marginBorrowRecovery.asset}</span> from your Margin balance. This will not open another position.</p>
+              <button type="button" disabled={marginSubmitting} onClick={() => void handleRepayUnmatchedBorrow()} className="mt-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100 disabled:opacity-50">Confirm repayment</button>
+            </div>
+          )}
+        </div>}
         {unknownMarginExit && <button type="button" onClick={() => void recheckUnknownMarginExit()} className="mt-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck original Margin {unknownMarginExit.operation === 'close' ? 'close' : 'cancellation'}</button>}
         <p className="mt-3 text-xs leading-5 text-[#8C8299]">Isolated margin uses only the collateral assigned to each position. Leverage increases both potential gains and losses.</p>
       </section>
@@ -1230,6 +1242,9 @@ function useMarginTradingState({
   const [marginCollateral, setMarginCollateral] = useState('');
   const [marginFeedback, setMarginFeedback] = useState<string | null>(null);
   const [marginUnknownIntentKey, setMarginUnknownIntentKey] = useState<string | null>(null);
+  const [marginBorrowRecovery, setMarginBorrowRecovery] = useState<MarginBorrowRecovery | null>(null);
+  const marginRecoveryReadRevision = useRef(0);
+  const queryClient = useQueryClient();
   const [marginSubmitting, setMarginSubmitting] = useState(false);
   const marginSubmissionLock = useRef(false);
   const {
@@ -1244,6 +1259,8 @@ function useMarginTradingState({
 
   useEffect(() => {
     marginSubmissionLock.current = false;
+    ++marginRecoveryReadRevision.current;
+    setMarginBorrowRecovery(null);
     setMarginSubmitting(false);
     setMarginCollateral('');
     setMarginFeedback(null);
@@ -1272,33 +1289,78 @@ function useMarginTradingState({
     && !marginUnknownIntentKey,
   );
 
+  const confirmResolvedMarginOpening = (key: string, message: string) => {
+    if (!userId || !isCurrentMarginSnapshot() || pendingMarginIntent.current?.key !== key) return;
+    setMarginBorrowRecovery(null);
+    if (!clearPendingEconomicIntent('margin-open', userId, key)) {
+      setMarginUnknownIntentKey(key);
+      setMarginFeedback('The original Margin outcome is confirmed. Recheck it before another opening.');
+      return;
+    }
+    pendingMarginIntent.current = null;
+    setMarginUnknownIntentKey(null);
+    setMarginCollateral('');
+    setMarginFeedback(message);
+    void invalidateWalletAuthority(queryClient, userId).catch(() => {
+      if (isCurrentMarginSnapshot()) setMarginFeedback(message + ' Refresh your wallet to check the latest balance.');
+    });
+  };
+
+  const applyMarginRecoveryOutcome = (key: string, positionFound: boolean, recovery: Awaited<ReturnType<typeof getUnmatchedMarginBorrowRecovery>> | null) => {
+    if (positionFound && recovery && recovery.status !== 'UNCONFIRMED') {
+      setMarginFeedback('The original Margin records are inconsistent. Do not submit another opening; contact Support.');
+    } else if (positionFound) {
+      confirmResolvedMarginOpening(key, 'The submitted Margin position was found in your account records.');
+    } else if (recovery?.status === 'REPAID') {
+      confirmResolvedMarginOpening(key, 'Repayment of the original Margin borrow is confirmed.');
+    } else if (recovery?.status === 'REPAYABLE') {
+      setMarginBorrowRecovery(recovery);
+      setMarginFeedback('Review the confirmed repayment amount before continuing.');
+    } else {
+      setMarginFeedback('The original Margin outcome remains unconfirmed. Recheck before another opening, or contact Support.');
+    }
+  };
+
   const recheckUnknownMarginOpening = async (key: string) => {
-    if (!userId || !isCurrentMarginSnapshot()) return;
-    const revision = ++marginPositionReadRevision.current;
+    if (!userId || !isCurrentMarginSnapshot() || pendingMarginIntent.current?.key !== key) return;
+    const recoveryRevision = ++marginRecoveryReadRevision.current;
+    const positionRevision = ++marginPositionReadRevision.current;
+    setMarginBorrowRecovery(null);
+    const [positionResult, recoveryResult] = await Promise.allSettled([
+      listMarginPositions(), getUnmatchedMarginBorrowRecovery(key),
+    ]);
+    if (!isCurrentMarginSnapshot() || pendingMarginIntent.current?.key !== key
+      || recoveryRevision !== marginRecoveryReadRevision.current) return;
+    const positions = positionResult.status === 'fulfilled' && Array.isArray(positionResult.value) ? positionResult.value : null;
+    if (positions && positionRevision === marginPositionReadRevision.current) {
+      ++marginPositionReadRevision.current;
+      setMarginPositions(positions);
+      setMarginPositionsState('READY');
+    }
+    applyMarginRecoveryOutcome(key, Boolean(positions?.some((position) => position?.openIdempotencyKey === key)),
+      recoveryResult.status === 'fulfilled' ? recoveryResult.value : null);
+  };
+
+  const handleRepayUnmatchedBorrow = async () => {
+    const recovery = marginBorrowRecovery;
+    if (!userId || !isCurrentMarginSnapshot() || marginSubmissionLock.current
+      || recovery?.status !== 'REPAYABLE' || recovery.openIdempotencyKey !== pendingMarginIntent.current?.key
+      || recovery.openIdempotencyKey !== marginUnknownIntentKey) return;
+    const key = recovery.openIdempotencyKey;
+    marginSubmissionLock.current = true;
+    ++marginRecoveryReadRevision.current;
+    setMarginSubmitting(true);
+    setMarginBorrowRecovery(null);
+    setMarginFeedback(null);
     try {
-      const positions = await listMarginPositions();
-      if (!isCurrentMarginSnapshot() || pendingMarginIntent.current?.key !== key) return;
-      if (revision === marginPositionReadRevision.current) {
-        ++marginPositionReadRevision.current;
-        setMarginPositions(positions);
-        setMarginPositionsState('READY');
-      }
-      if (positions.some((position) => position.openIdempotencyKey === key)) {
-        if (!clearPendingEconomicIntent('margin-open', userId, key)) {
-          setMarginUnknownIntentKey(key);
-          setMarginFeedback('Your Margin position is confirmed. Check its status before opening another position.');
-          return;
-        }
-        pendingMarginIntent.current = null;
-        setMarginUnknownIntentKey(null);
-        setMarginCollateral('');
-        setMarginFeedback('The submitted margin position was found in your account records.');
-      } else {
-        setMarginFeedback('The margin submission is still unconfirmed. Do not open another position; contact Support if it remains unresolved.');
-      }
-    } catch {
-      if (isCurrentMarginSnapshot() && pendingMarginIntent.current?.key === key) {
-        setMarginFeedback('Position records could not be checked. The submission outcome remains unknown.');
+      // Only an explicit confirmation may submit the existing guarded command.
+      // A lost response is not failure or success: recover the durable original intent.
+      try { await repayUnmatchedMarginBorrow(key); } catch { /* reconcile below */ }
+      if (isCurrentMarginSnapshot()) await recheckUnknownMarginOpening(key);
+    } finally {
+      if (isCurrentMarginSnapshot()) {
+        marginSubmissionLock.current = false;
+        setMarginSubmitting(false);
       }
     }
   };
@@ -1489,6 +1551,8 @@ function useMarginTradingState({
     marginFeedback: isMarginSnapshotOwnerCurrent ? marginFeedback : null,
     marginUnknownIntentKey: isMarginSnapshotOwnerCurrent ? marginUnknownIntentKey : null,
     recheckUnknownMarginOpening,
+    marginBorrowRecovery: isMarginSnapshotOwnerCurrent ? marginBorrowRecovery : null,
+    handleRepayUnmatchedBorrow,
     unknownMarginExit: isMarginSnapshotOwnerCurrent ? unknownMarginExit : null,
     recheckUnknownMarginExit,
   };
@@ -1627,7 +1691,7 @@ function SpotPageBody({
     marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
     marginCollateral, setMarginCollateral, marginQuote, marginReady, marginPositions, marginPositionsState, refreshMarginPositions, marginSubmitting,
     handleOpenMargin, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin, marginFeedback,
-    marginUnknownIntentKey, recheckUnknownMarginOpening, unknownMarginExit, recheckUnknownMarginExit,
+    marginUnknownIntentKey, recheckUnknownMarginOpening, marginBorrowRecovery, handleRepayUnmatchedBorrow, unknownMarginExit, recheckUnknownMarginExit,
   } = useMarginTradingState({ userId, sessionGeneration: orderSessionGeneration, displayPair, normalizedSymbol, marginVisible: activeSurface === 'MARGIN' });
 
   useEffect(() => {
@@ -1779,7 +1843,7 @@ function SpotPageBody({
         handleOpenMargin={handleOpenMargin} marginReady={marginReady} marginPositions={marginPositions} marginPositionsState={marginPositionsState} refreshMarginPositions={refreshMarginPositions} userId={userId}
         marginSubmitting={marginSubmitting} handleMarkMargin={handleMarkMargin} handleCloseMargin={handleCloseMargin} handleCancelPendingMargin={handleCancelPendingMargin}
         marginFeedback={marginFeedback} marginUnknownIntentKey={marginUnknownIntentKey}
-        recheckUnknownMarginOpening={recheckUnknownMarginOpening} unknownMarginExit={unknownMarginExit} recheckUnknownMarginExit={recheckUnknownMarginExit} walletState={walletOverview.state} marginUsdtBalance={marginUsdtBalance}
+        recheckUnknownMarginOpening={recheckUnknownMarginOpening} marginBorrowRecovery={marginBorrowRecovery} handleRepayUnmatchedBorrow={handleRepayUnmatchedBorrow} unknownMarginExit={unknownMarginExit} recheckUnknownMarginExit={recheckUnknownMarginExit} walletState={walletOverview.state} marginUsdtBalance={marginUsdtBalance}
       />}
 
       {activeSurface === 'SPOT' && <SpotWorkspace

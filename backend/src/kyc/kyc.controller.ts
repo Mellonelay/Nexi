@@ -1,3 +1,4 @@
+import { kycResponseSchemas } from "./kyc-response.schemas";
 import {
   Body,
   Controller,
@@ -8,7 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiTags, ApiOkResponse} from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/auth.types';
 import { AuthSurfaceGuard } from '../auth/auth-surface.guard';
 import { RequireAuthSurface } from '../auth/auth-surface.decorator';
@@ -16,6 +17,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OwnershipGuard } from '../auth/ownership.guard';
 import { KycSubmissionDto } from '../auth/auth.dto';
 import { KycService } from './kyc.service';
+
+
 
 
 @ApiTags('KYC')
@@ -67,6 +70,7 @@ export class KycController {
   @Get('status')
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface('PUBLIC')
+  @ApiOkResponse({ description: "KYC lifecycle status only; timestamps are present for a persisted submission.", schema: kycResponseSchemas.getMyStatus })
   async getMyStatus(@Req() request: AuthenticatedRequest) {
     return this.kycService.getKycStatus(request.user.userId);
   }
@@ -75,6 +79,7 @@ export class KycController {
   @Get('status/:userId')
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard, OwnershipGuard)
   @RequireAuthSurface('PUBLIC')
+  @ApiOkResponse({ description: "KYC lifecycle status only; timestamps are present for a persisted submission.", schema: kycResponseSchemas.getStatus })
   async getStatus(
     @Param('userId') _userId: string,
     @Req() request: AuthenticatedRequest,

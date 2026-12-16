@@ -80,6 +80,44 @@ describe("D1 orphan Margin borrow repayment — real SQLite transaction", () => 
     } finally { db.close(); }
   });
 
+  it("projects only an owned, canceled, unfilled borrow and its exact persisted repayment", async () => {
+    const { db, bridge, gateway } = fixture();
+    try {
+      expect(await gateway.getUnmatchedMarginBorrowRecovery("user-2", openingKey)).toEqual({
+        openIdempotencyKey: openingKey, status: "UNCONFIRMED", asset: null, amount: null,
+      });
+      expect(await gateway.getUnmatchedMarginBorrowRecovery("user-1", openingKey)).toEqual({
+        openIdempotencyKey: openingKey, status: "REPAYABLE", asset: "USDT", amount: "10",
+      });
+      expect(bridge.batch).not.toHaveBeenCalled();
+      await gateway.repayUnmatchedMarginBorrow("user-1", openingKey);
+      expect(await gateway.getUnmatchedMarginBorrowRecovery("user-1", openingKey)).toEqual({
+        openIdempotencyKey: openingKey, status: "REPAID", asset: "USDT", amount: "10",
+      });
+      expect(bridge.batch).toHaveBeenCalledTimes(1);
+      expect(db.prepare('SELECT count(*) AS n FROM "LedgerPosting"').get().n).toBe(2);
+    } finally { db.close(); }
+  });
+
+  it("withholds recovery eligibility when the entry is live, traded, reserved or lacks available funds", async () => {
+    const { db, bridge, gateway } = fixture();
+    try {
+      const check = async () => expect(await gateway.getUnmatchedMarginBorrowRecovery("user-1", openingKey))
+        .toMatchObject({ status: "UNCONFIRMED", asset: null, amount: null });
+      db.exec("UPDATE \"Gate2SpotOrder\" SET \"status\"='OPEN'");
+      await check();
+      db.exec("UPDATE \"Gate2SpotOrder\" SET \"status\"='CANCELED', \"reservedAmount\"='1'");
+      await check();
+      db.exec("UPDATE \"Gate2SpotOrder\" SET \"reservedAmount\"='0'");
+      db.exec("INSERT INTO \"Gate2SpotTrade\" VALUES ('entry-old','trade-peer')");
+      await check();
+      db.exec('DELETE FROM "Gate2SpotTrade"');
+      db.exec("UPDATE \"LedgerAccount\" SET \"available\"='9'");
+      await check();
+      expect(bridge.batch).not.toHaveBeenCalled();
+    } finally { db.close(); }
+  });
+
   it("debits exactly once, audits, publishes via Outbox and safely replays", async () => {
     const { db, bridge, gateway } = fixture();
     try {

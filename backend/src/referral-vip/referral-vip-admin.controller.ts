@@ -1,3 +1,4 @@
+import { referral_vip_adminResponseSchemas } from "./referral-vip-admin-response.schemas";
 import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '../prisma/sqlite-client';
@@ -27,12 +28,13 @@ export class ReferralVipAdminController {
   @Get('referrals')
   @RequireAdminPermission('users.view')
   @ApiOperation({ summary: 'List referral identities and referral totals.' })
+  @ApiOkResponse({ schema: referral_vip_adminResponseSchemas.referrals })
   referrals(@Query('limit') limit?: string, @Query('userCode') userCode?: string) {
     return this.service.adminReferralOverview(limit ? Number(limit) : 100, userCode === undefined ? undefined : Number(userCode));
   }
 
   @Get('vip/users')
-  @ApiOkResponse({ description: 'VIP customer state with qualification progress, next tier, and first-deposit referral decision.' })
+  @ApiOkResponse({ description: "VIP customer state with qualification progress, next tier, and first-deposit referral decision.", schema: referral_vip_adminResponseSchemas.users })
   @RequireAdminPermission('users.view')
   @ApiOperation({ summary: 'List user VIP state.' })
   users(@Query('limit') limit?: string, @Query('userCode') userCode?: string) {
@@ -57,25 +59,44 @@ export class ReferralVipAdminController {
 
   @Get('vip/policy')
   @RequireAdminPermission('users.view')
+  @ApiOkResponse({ description: "Configured VIP qualification policy; HTTP 200 has an empty body if the policy is absent or unreadable.", schema: referral_vip_adminResponseSchemas.vipPolicy })
   vipPolicy() { return this.service.getVipPolicy(); }
 
   @Post('vip/policy')
   @RequireAdminPermission('users.entitlements')
+  @ApiCreatedResponse({ schema: {"type": "object","required": ["auditId","policy"],"properties": {"auditId": {"type": "string","format": "uuid"},"policy": {"type": "object","required": ["baseAsset"],"properties": {"baseAsset": {"type": "string"}}}}} })
   upsertVipPolicy(@Req() request: AuthenticatedRequest, @Body() body: UpdateVipPolicyDto) {
     return this.service.adminUpsertVipPolicy(request.user.userId, body);
   }
 
   @Get('referrals/reward-policy')
   @RequireAdminPermission('users.view')
+  @ApiOkResponse({ description: "Configured referral reward policy; HTTP 200 has an empty body if the policy is absent or unreadable.", schema: referral_vip_adminResponseSchemas.referralRewardPolicy })
   referralRewardPolicy() { return this.service.getReferralRewardPolicy(); }
 
   @Post('referrals/reward-policy')
   @RequireAdminPermission('users.entitlements')
+  @ApiCreatedResponse({ schema: {"type": "object","required": ["auditId","policy"],"properties": {"auditId": {"type": "string","format": "uuid"},"policy": {"type": "object","required": ["enabled","mode","value","asset","minimumFirstDeposit","baseAsset"],"properties": {"enabled": {"type": "boolean"},"mode": {"type": "string","enum": ["FIXED","PERCENT"]},"value": {"type": "string","nullable": true},"asset": {"type": "string","nullable": true},"minimumFirstDeposit": {"type": "string","nullable": true},"baseAsset": {"type": "string","nullable": true}}}}} })
   upsertReferralRewardPolicy(@Req() request: AuthenticatedRequest, @Body() body: UpdateReferralRewardPolicyDto) {
     return this.service.adminUpsertReferralRewardPolicy(request.user.userId, body);
   }
 
   @Post('deposits/invalidate')
+  @ApiCreatedResponse({
+    description: 'Completed audited invalidation. An exact replay returns the existing recovery status without repeating corrections.',
+    schema: {
+      type: 'object',
+      required: ['depositRef', 'status', 'replayed'],
+      properties: {
+        depositRef: { type: 'string' },
+        status: { type: 'string', enum: ['RECOVERED'] },
+        replayed: { type: 'boolean' },
+        auditId: { type: 'string', description: 'Present on initial completion.' },
+        principalPostingId: { type: 'string', description: 'Present on initial completion.' },
+        rewardPostingId: { type: 'string', nullable: true, description: 'Present on initial completion; null when no reward was recovered.' },
+      },
+    },
+  })
   @RequireAdminPermission('ledger.adjust')
   @ApiOperation({ summary: 'Invalidate an external deposit and recover its credit and any referral reward through audited Ledger corrections.' })
   invalidateExternalDeposit(@Req() request: AuthenticatedRequest, @Body() body: InvalidateExternalDepositDto) {
@@ -84,6 +105,7 @@ export class ReferralVipAdminController {
 
   @Post('vip/override/clear')
   @RequireAdminPermission('users.entitlements')
+  @ApiCreatedResponse({ schema: referral_vip_adminResponseSchemas.clearVipOverride })
   clearVipOverride(@Req() request: AuthenticatedRequest, @Body() body: ClearVipOverrideDto) {
     return this.service.adminClearVipOverride(request.user.userId, body.userCode, body.reason);
   }

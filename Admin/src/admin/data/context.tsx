@@ -16,6 +16,12 @@ export function createConfiguredAdminProvider(): AdminDataProvider {
       sessionStorage.setItem("nexi.admin.access_token", accessToken);
       sessionStorage.setItem("nexi.admin.refresh_token", refreshToken);
     },
+    clearTokens: (expectedAccessToken) => {
+      if ((sessionStorage.getItem("nexi.admin.access_token") ?? "") !== expectedAccessToken) return false;
+      sessionStorage.removeItem("nexi.admin.access_token");
+      sessionStorage.removeItem("nexi.admin.refresh_token");
+      return true;
+    },
   });
 }
 

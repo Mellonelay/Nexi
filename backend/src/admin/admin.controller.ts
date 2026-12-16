@@ -1,3 +1,5 @@
+import { adminResponseSchemas } from "./admin-response.schemas";
+import { miningPlanResponseSchema, miningSubscriptionResponseSchema } from "../mining/mining.dto";
 import { binaryConfigurationListSchema, binaryGlobalConfigurationSchema, binaryGlobalConfigurationUpdateSchema, binaryConfigurationUpdateSchema } from "../binary/binary-configuration.schemas";
 import {
   BadRequestException,
@@ -106,7 +108,7 @@ const pairMaintenanceResponseSchema = {
 import { RequireAdminPermission } from "./admin-permission.decorator";
 import { MiningService } from "../mining/mining.service";
 import { LoanService } from "../loans/loans.service";
-import { LoanAdminDecisionDto } from "../loans/loans.dto";
+import { LoanAdminDecisionDto, loanPlanResponseSchema, loanApplicationResponseSchema} from "../loans/loans.dto";
 import { MarketProviderRouterService } from "../market/market-provider-router.service";
 import { KycService } from "../kyc/kyc.service";
 import { CommunicationsService } from "../communications/communications.service";
@@ -120,6 +122,13 @@ import {
 } from "../communications/communications.dto";
 import { AuthRateLimit } from "../auth/auth-rate-limit.decorator";
 import { AuthRateLimitGuard } from "../auth/auth-rate-limit.guard";
+
+
+
+
+
+
+
 
 @ApiExtraModels(BinaryPositionResponseDto)
 @ApiTags("Admin Control Plane")
@@ -277,24 +286,28 @@ export class AdminController {
 
   @Get("admins")
   @RequireAdminPermission("admins.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.listAdminAccounts })
   listAdminAccounts() {
     return this.adminService.listAdminAccounts();
   }
 
   @Get("admins/:id")
   @RequireAdminPermission("admins.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getAdminAccount })
   getAdminAccount(@Param("id", ParseUUIDPipe) id: string) {
     return this.adminService.getAdminAccount(id);
   }
 
   @Get("audit")
   @RequireAdminPermission("audit.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.listAdminAudit })
   listAdminAudit(@Query() query: AdminAuditQueryDto) {
     return this.adminService.listAdminAudit(query);
   }
 
   @Get("incidents")
   @RequireAdminPermission("health.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.listIncidents })
   listIncidents(@Query() query: AdminIncidentQueryDto) {
     return this.adminService.listIncidents(query);
   }
@@ -327,6 +340,7 @@ export class AdminController {
 
   @Get("maintenance-windows")
   @RequireAdminPermission("maintenance.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.listMaintenanceWindows })
   listMaintenanceWindows(@Query() query: MaintenanceWindowQueryDto) {
     return this.adminService.listMaintenanceWindows(query);
   }
@@ -392,6 +406,18 @@ export class AdminController {
 
   // --- Dashboard ---
   @Get("stats")
+  @ApiOkResponse({
+    description: "Legacy aggregate summary. activeUsers counts user rows, not active sessions; totalVolume is the historical binary aggregate, not an authoritative Ledger balance.",
+    schema: {
+      type: "object",
+      required: ["totalVolume", "activeUsers", "globalPayoutRate"],
+      properties: {
+        totalVolume: { oneOf: [{ type: "number" }, { type: "string" }] },
+        activeUsers: { type: "integer", minimum: 0 },
+        globalPayoutRate: { type: "number" },
+      },
+    },
+  })
   @RequireAdminPermission("overview.view")
   getStats() {
     return this.adminService.getAdminStats();
@@ -457,6 +483,7 @@ export class AdminController {
 
   @Post("system-config")
   @RequireAdminPermission("flags.edit")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.updateSystemConfig })
   updateSystemConfig(
     @Body() body: UpdateSystemConfigDto,
     @Req() request: AuthenticatedRequest,
@@ -473,12 +500,14 @@ export class AdminController {
 
   @Get("governance/commands")
   @RequireAdminPermission("approvals.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.listGovernanceCommands })
   listGovernanceCommands() {
     return this.adminService.listGovernanceCommands();
   }
 
   @Post("governance/commands")
   @RequireAdminPermission("approvals.view")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.createGovernanceCommand })
   createGovernanceCommand(
     @Body() body: CreateGovernanceCommandDto,
     @Req() request: AuthenticatedRequest,
@@ -547,12 +576,14 @@ export class AdminController {
 
   @Get("feature-flags")
   @RequireAdminPermission("flags.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.listFeatureFlags })
   listFeatureFlags() {
     return this.adminService.listFeatureFlags();
   }
 
   @Post("feature-flags")
   @RequireAdminPermission("flags.edit")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.updateFeatureFlag })
   updateFeatureFlag(
     @Body() body: UpdateFeatureFlagDto,
     @Req() request: AuthenticatedRequest,
@@ -565,6 +596,7 @@ export class AdminController {
 
   @Get("financial-corrections/options/:userId")
   @RequireAdminPermission("ledger.adjust")
+  @ApiOkResponse({ schema: {"type": "array","items": {"type": "object","required": ["asset","name","scopes"],"properties": {"asset": {"type": "string"},"name": {"type": "string"},"scopes": {"type": "array","items": {"type": "string"}}}}} })
   getFinancialCorrectionOptions(
     @Param("userId", ParseUUIDPipe) userId: string,
   ) {
@@ -573,6 +605,7 @@ export class AdminController {
 
   @Post("financial-corrections")
   @RequireAdminPermission("ledger.adjust")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.applyFinancialCorrection })
   applyFinancialCorrection(
     @Body() body: FinancialCorrectionDto,
     @Req() request: AuthenticatedRequest,
@@ -585,6 +618,7 @@ export class AdminController {
 
   @Post("sandbox/controls")
   @RequireAdminPermission("sandbox.force")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.requestSandboxControl })
   requestSandboxControl(
     @Body() body: SandboxControlDto,
     @Req() request: AuthenticatedRequest,
@@ -597,6 +631,7 @@ export class AdminController {
 
   @Post("sandbox/controls/:id/execute")
   @RequireAdminPermission("sandbox.force")
+  @ApiCreatedResponse({ description: "Non-production sandbox command execution receipt; production rejects the operation.", schema: adminResponseSchemas.executeSandboxControl })
   executeSandboxControl(
     @Param("id", ParseUUIDPipe) id: string,
     @Req() request: AuthenticatedRequest,
@@ -607,12 +642,14 @@ export class AdminController {
   // --- Users ---
   @Get("users")
   @RequireAdminPermission("users.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getUsers })
   getUsers() {
     return this.adminService.getUsers();
   }
 
   @Post("users/:id/ledger-freeze")
   @RequireAdminPermission("ledger.freeze")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.setUserLedgerFreeze })
   setUserLedgerFreeze(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: LedgerFreezeDto,
@@ -627,6 +664,7 @@ export class AdminController {
 
   @Patch("users/:id/binary-research-default")
   @RequireAdminPermission("binary.edit")
+  @ApiOkResponse({ schema: adminResponseSchemas.setBinaryResearchDefault })
   setBinaryResearchDefault(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: BinaryResearchDefaultDto,
@@ -643,6 +681,7 @@ export class AdminController {
 
   @Patch("binary/positions/:id/research-control")
   @RequireAdminPermission("binary.edit")
+  @ApiOkResponse({ schema: adminResponseSchemas.setBinaryResearchPositionOverride })
   setBinaryResearchPositionOverride(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: BinaryResearchPositionDto,
@@ -660,6 +699,7 @@ export class AdminController {
 
   @Get("kyc")
   @RequireAdminPermission("kyc.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getKycReviews })
   getKycReviews() {
     return this.adminService.getKycReviews();
   }
@@ -689,6 +729,7 @@ export class AdminController {
 
   @Post("kyc/decision")
   @RequireAdminPermission("kyc.decide")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.decideKyc })
   decideKyc(
     @Body() body: AdminKycDecisionDto,
     @Req() request: AuthenticatedRequest,
@@ -701,6 +742,7 @@ export class AdminController {
 
   @Get("sessions")
   @RequireAdminPermission("sessions.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getAuthSessions })
   getAuthSessions() {
     return this.adminService.getAuthSessions();
   }
@@ -740,12 +782,14 @@ export class AdminController {
   // --- Crypto / Currency ---
   @Get("currencies")
   @RequireAdminPermission("assets.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getCurrencies })
   getCurrencies() {
     return this.adminService.getCurrencies();
   }
 
   @Get("market/assets")
   @RequireAdminPermission("assets.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getMarketAssets })
   getMarketAssets() {
     return this.adminService.getMarketAssets();
   }
@@ -775,6 +819,7 @@ export class AdminController {
 
   @Get("market/networks")
   @RequireAdminPermission("networks.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getMarketNetworks })
   getMarketNetworks() {
     return this.adminService.getMarketNetworks();
   }
@@ -804,18 +849,21 @@ export class AdminController {
 
   @Get("market/feeds")
   @RequireAdminPermission("feeds.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getMarketFeeds })
   getMarketFeeds() {
     return this.adminService.getMarketFeeds();
   }
 
   @Get("market/runtime")
   @RequireAdminPermission("feeds.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getMarketRuntime })
   getMarketRuntime() {
     return this.marketProviders.currentStatus();
   }
 
   @Post("market/feeds/status")
   @RequireAdminPermission("feeds.edit")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.setMarketFeedStatus })
   setMarketFeedStatus(
     @Body() body: AdminFeedStatusDto,
     @Req() request: AuthenticatedRequest,
@@ -828,12 +876,14 @@ export class AdminController {
 
   @Get("spot/pairs")
   @RequireAdminPermission("spot.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getSpotPairs })
   getSpotPairs() {
     return this.adminService.getSpotPairs();
   }
 
   @Get("spot/orders")
   @RequireAdminPermission("spot.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getSpotOrders })
   getSpotOrders() {
     return this.adminService.getSpotOrders();
   }
@@ -917,12 +967,14 @@ export class AdminController {
 
   @Get("binary/settlements")
   @RequireAdminPermission("settlements.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getBinarySettlements })
   getBinarySettlements() {
     return this.adminService.getAdminSettlements();
   }
 
   @Post("binary/positions/:id/settle")
   @RequireAdminPermission("binary.settle")
+  @ApiCreatedResponse({ description: "Settlement or deferred readback with audit receipt. ok is false until a WIN or LOSS is finalized.", schema: adminResponseSchemas.settleBinaryPosition })
   settleBinaryPosition(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: AdminIncidentAcknowledgeDto,
@@ -956,12 +1008,14 @@ export class AdminController {
 
   @Get("wallets")
   @RequireAdminPermission("wallets.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getAdminWallets })
   getAdminWallets() {
     return this.adminService.getAdminWallets();
   }
 
   @Get("ledger")
   @RequireAdminPermission("ledger.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getAdminLedger })
   getAdminLedger() {
     return this.adminService.getAdminLedger();
   }
@@ -986,12 +1040,14 @@ export class AdminController {
 
   @Get("deposits")
   @RequireAdminPermission("deposits.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getAdminDeposits })
   getAdminDeposits() {
     return this.adminService.getAdminDeposits();
   }
 
   @Get("deposit-claims")
   @RequireAdminPermission("deposits.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getAdminDepositClaims })
   getAdminDepositClaims() {
     return this.adminService.getAdminDepositClaims();
   }
@@ -1076,6 +1132,7 @@ export class AdminController {
 
   @Post("deposits/:id/confirm")
   @RequireAdminPermission("deposits.confirm")
+  @ApiCreatedResponse({ description: "Returns the manual claim or observed deposit result according to the existing persisted record type.", schema: adminResponseSchemas.confirmAdminDeposit })
   confirmAdminDeposit(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: AdminIncidentAcknowledgeDto,
@@ -1091,6 +1148,7 @@ export class AdminController {
 
   @Post("deposits/:id/credit")
   @RequireAdminPermission("deposits.confirm")
+  @ApiCreatedResponse({ description: "Returns the manual claim or observed deposit result according to the existing persisted record type.", schema: adminResponseSchemas.creditAdminDeposit })
   creditAdminDeposit(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: AdminIncidentAcknowledgeDto,
@@ -1106,6 +1164,7 @@ export class AdminController {
 
   @Post("deposits/:id/fail")
   @RequireAdminPermission("deposits.confirm")
+  @ApiCreatedResponse({ description: "Returns the manual claim or observed deposit result according to the existing persisted record type.", schema: adminResponseSchemas.failAdminDeposit })
   failAdminDeposit(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: AdminIncidentAcknowledgeDto,
@@ -1249,12 +1308,14 @@ export class AdminController {
 
   @Get("announcements")
   @RequireAdminPermission("announcements.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getAdminAnnouncements })
   getAdminAnnouncements() {
     return this.adminService.getAdminAnnouncements();
   }
 
   @Post("currencies")
   @RequireAdminPermission("deposit_wallet.edit")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.createCurrency })
   createCurrency(
     @Body() body: CreateCurrencyDto,
     @Req() request: AuthenticatedRequest,
@@ -1264,6 +1325,7 @@ export class AdminController {
 
   @Patch("currencies/:id")
   @RequireAdminPermission("deposit_wallet.edit")
+  @ApiOkResponse({ schema: adminResponseSchemas.updateCurrency })
   updateCurrency(
     @Param("id", ParseIntPipe) id: number,
     @Body() body: UpdateCurrencyDto,
@@ -1274,6 +1336,7 @@ export class AdminController {
 
   @Post("currencies/:id/address")
   @RequireAdminPermission("deposit_wallet.edit")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.addDepositAddress })
   addDepositAddress(
     @Param("id", ParseIntPipe) id: number,
     @Body() body: CreateDepositAddressDto,
@@ -1292,6 +1355,7 @@ export class AdminController {
 
   @Post("address/:id/disable")
   @RequireAdminPermission("deposit_wallet.edit")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.deleteDepositAddress })
   deleteDepositAddress(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: AdminIncidentAcknowledgeDto,
@@ -1307,12 +1371,14 @@ export class AdminController {
 
   @Get("wallet-networks")
   @RequireAdminPermission("assets.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getWalletNetworks })
   getWalletNetworks() {
     return this.walletConfiguration.getWalletNetworks();
   }
 
   @Post("wallet-networks")
   @RequireAdminPermission("deposit_wallet.edit")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.createWalletNetwork })
   createWalletNetwork(
     @Body() body: CreateWalletNetworkDto,
     @Req() request: AuthenticatedRequest,
@@ -1325,6 +1391,7 @@ export class AdminController {
 
   @Patch("wallet-networks/:id")
   @RequireAdminPermission("deposit_wallet.edit")
+  @ApiOkResponse({ schema: adminResponseSchemas.updateWalletNetwork })
   updateWalletNetwork(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: UpdateWalletNetworkDto,
@@ -1339,6 +1406,7 @@ export class AdminController {
 
   @Patch("address/:id/state")
   @RequireAdminPermission("deposit_wallet.edit")
+  @ApiOkResponse({ schema: adminResponseSchemas.updateDepositAddressState })
   updateDepositAddressState(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: UpdateDepositAddressStateDto,
@@ -1354,12 +1422,14 @@ export class AdminController {
   // --- Mining Plans ---
   @Get("mining-plans")
   @RequireAdminPermission("mining.view")
+  @ApiOkResponse({ schema: { type: "array", items: miningPlanResponseSchema } })
   getMiningPlans() {
     return this.adminService.getMiningPlans();
   }
 
   @Post("mining-plans")
   @RequireAdminPermission("mining.edit")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.createMiningPlan })
   createMiningPlan(
     @Req() request: AuthenticatedRequest,
     @Body() body: CreateMiningPlanDto,
@@ -1374,6 +1444,7 @@ export class AdminController {
 
   @Patch("mining-plans/:id")
   @RequireAdminPermission("mining.edit")
+  @ApiOkResponse({ schema: adminResponseSchemas.updateMiningPlan })
   updateMiningPlan(
     @Req() request: AuthenticatedRequest,
     @Param("id", ParseUUIDPipe) id: string,
@@ -1390,18 +1461,21 @@ export class AdminController {
   // --- Loan Plans ---
   @Get("loan-plans")
   @RequireAdminPermission("loans.view")
+  @ApiOkResponse({ schema: { type: "array", items: loanPlanResponseSchema } })
   getLoanPlans() {
     return this.adminService.getLoanPlans();
   }
 
   @Get("loan-assets")
   @RequireAdminPermission("loans.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getLoanAssets })
   getLoanAssets() {
     return this.adminService.getLoanAssets();
   }
 
   @Post("loan-plans")
   @RequireAdminPermission("loans.edit")
+  @ApiCreatedResponse({ schema: adminResponseSchemas.createLoanPlan })
   createLoanPlan(
     @Req() request: AuthenticatedRequest,
     @Body() body: CreateLoanPlanDto,
@@ -1416,6 +1490,7 @@ export class AdminController {
 
   @Patch("loan-plans/:id")
   @RequireAdminPermission("loans.edit")
+  @ApiOkResponse({ schema: adminResponseSchemas.updateLoanPlan })
   updateLoanPlan(
     @Req() request: AuthenticatedRequest,
     @Param("id", ParseUUIDPipe) id: string,
@@ -1432,6 +1507,7 @@ export class AdminController {
   @Get("mining/subscriptions")
   @RequireAdminPermission("mining.view")
   @ApiQuery({ name: "userId", required: false, type: String, description: "Return only this customer's subscriptions when supplied." })
+  @ApiOkResponse({ schema: { type: "array", items: miningSubscriptionResponseSchema } })
   getMiningSubscriptions(@Query("userId", new ParseUUIDPipe({ optional: true })) userId?: string) {
     return userId
       ? this.miningService.getUserSubscriptions(userId)
@@ -1440,12 +1516,14 @@ export class AdminController {
 
   @Get("loans/applications")
   @RequireAdminPermission("loans.view")
+  @ApiOkResponse({ schema: { type: "array", items: loanApplicationResponseSchema } })
   getLoanApplications() {
     return this.loanService.getAllLoans();
   }
 
   @Post("loans/applications/:id/approve")
   @RequireAdminPermission("loans.edit")
+  @ApiCreatedResponse({ schema: { ...loanApplicationResponseSchema, properties: { ...loanApplicationResponseSchema.properties, auditId: { type: "string", nullable: true }, replayed: { type: "boolean" } } } })
   approveLoanApplication(
     @Req() request: AuthenticatedRequest,
     @Param("id", ParseUUIDPipe) id: string,
@@ -1459,6 +1537,7 @@ export class AdminController {
 
   @Post("loans/applications/:id/reject")
   @RequireAdminPermission("loans.edit")
+  @ApiCreatedResponse({ schema: { ...loanApplicationResponseSchema, properties: { ...loanApplicationResponseSchema.properties, auditId: { type: "string", nullable: true }, replayed: { type: "boolean" } } } })
   rejectLoanApplication(
     @Req() request: AuthenticatedRequest,
     @Param("id", ParseUUIDPipe) id: string,
@@ -1472,6 +1551,7 @@ export class AdminController {
 
   @Get("risk/pairs")
   @RequireAdminPermission("binary.view")
+  @ApiOkResponse({ schema: adminResponseSchemas.getBinaryPairs })
   getBinaryPairs() {
     return this.adminService.getBinaryPairs();
   }

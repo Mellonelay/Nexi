@@ -220,3 +220,10 @@ test('A24 Admin financial controls: governed correction reaches D1 ledger/audit/
   hasAll(d1, ['async applyAdminFinancialCorrection', 'ADMIN_BALANCE_ADJUSTMENT_', 'eventOutboxStatement']);
   hasAll(adminProvider, ['/admin/ledger', '/admin/wallets']);
 });
+
+test('Margin unmatched borrow recovery uses the authenticated original intent and explicit repayment confirmation', () => {
+  hasAll(marginController, ['@Get("borrows/orphan/recovery")', '@Post("borrows/orphan/repay")', 'getUnmatchedBorrowRecovery(request.user.userId, openIdempotencyKey)']);
+  hasAll(marginService, ['getUnmatchedMarginBorrowRecovery(userId, openIdempotencyKey)', 'repayUnmatchedMarginBorrow(userId, openIdempotencyKey)']);
+  hasAll(marginApi, ['/spot/margin/borrows/orphan/recovery', '/spot/margin/borrows/orphan/repay', 'MarginControllerGetUnmatchedBorrowRecoveryResponse', 'MarginControllerRepayUnmatchedBorrowResponse']);
+  hasAll(spotPublic, ["recovery?.status === 'REPAID'", "recovery?.status === 'REPAYABLE'", 'Confirm repayment', 'await repayUnmatchedMarginBorrow(key)', 'await recheckUnknownMarginOpening(key)', 'invalidateWalletAuthority(queryClient, userId)']);
+});

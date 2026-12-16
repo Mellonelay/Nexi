@@ -140,3 +140,25 @@ describe("Admin permission fallback", () => {
     expect(prisma.user.findFirst).toHaveBeenCalled();
   });
 });
+
+
+describe("Admin user response credential boundary", () => {
+  const row = { id: "user-1", userCode: 123456, email: "user@example.invalid", password: "fixture-password-hash", securityPasswordHash: "fixture-security-hash", walletAddress: "wallet-address", binaryResearchDefault: "NORMAL" };
+
+  it("excludes credential and unknown internal fields from SQLite user readback", async () => {
+    const d1 = { isEnabled: () => true, listUsers: jest.fn().mockResolvedValue([{ ...row, futureSecret: "fixture-internal" }]) };
+    const users = await service({}, d1).getUsers();
+    expect(users[0]).toMatchObject({ id: row.id, userCode: row.userCode, email: row.email, walletAddress: row.walletAddress });
+    expect(users[0]).not.toHaveProperty("password");
+    expect(users[0]).not.toHaveProperty("securityPasswordHash");
+    expect(users[0]).not.toHaveProperty("futureSecret");
+  });
+
+  it("excludes credential fields from the Prisma fallback user projection", async () => {
+    const prisma = { user: { findMany: jest.fn().mockResolvedValue([{ ...row, walletIdentity: { address: row.walletAddress }, kyc: { status: "APPROVED" }, wallet: null }]) } };
+    const users = await service(prisma).getUsers();
+    expect(users[0]).toMatchObject({ id: row.id, walletAddress: row.walletAddress, kycStatus: "APPROVED", status: "unknown" });
+    expect(users[0]).not.toHaveProperty("password");
+    expect(users[0]).not.toHaveProperty("securityPasswordHash");
+  });
+});

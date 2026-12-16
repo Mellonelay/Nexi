@@ -1577,16 +1577,20 @@ export class AdminService {
   }
 
   async getUsers() {
-    if (this.d1?.isEnabled()) return this.d1.listUsers();
+    const fields = ["id", "userCode", "email", "displayName", "role", "createdAt", "updatedAt", "lastActive", "forceOutcome", "binaryResearchDefault", "wallet", "walletId", "walletBalance", "walletFrozenBalance", "walletBalances", "walletAddress", "kycStatus", "status"] as const;
+    const project = (row: Record<string, unknown>) =>
+      Object.fromEntries(fields.filter((key) => Object.hasOwn(row, key)).map((key) => [key, row[key]]));
+    if (this.d1?.isEnabled()) return (await this.d1.listUsers()).map(project);
     const users = await this.prisma.user.findMany({
-      include: {
+      select: {
+        id: true, userCode: true, email: true, displayName: true, role: true, createdAt: true, updatedAt: true, lastActive: true, forceOutcome: true, binaryResearchDefault: true,
         wallet: true,
         walletIdentity: { select: { address: true } },
         kyc: { select: { status: true } },
       },
       orderBy: { createdAt: "desc" },
     });
-    return users.map(({ walletIdentity, kyc, ...user }) => ({
+    return users.map(({ walletIdentity, kyc, ...user }) => project({
       ...user,
       // User has no canonical lifecycle-status field; never infer "active".
       status: "unknown",

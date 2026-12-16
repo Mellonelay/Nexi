@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { getVisibleNavGroups, NAV_GROUPS } from "@/admin/config/navigation";
 import { useAdminSession } from "@/admin/session/session";
+import { AdminSignOutControls } from "@/admin/session/AdminSignOutControls";
 import { cn } from "@/lib/utils";
 import { EnvironmentBadge } from "@/admin/components/EnvironmentBadge";
 import { ProviderBadge } from "@/admin/components/ProviderBadge";
@@ -285,6 +286,7 @@ function DesktopSidebar() {
 
 function TopBar({ mobileNav }: { mobileNav: ReactNode }) {
   const s = useAdminSession();
+  const provider = useAdminData();
   const pathname = useRouterState({ select: (st) => st.location.pathname });
   const crumbs = pathname.split("/").filter(Boolean);
   return (
@@ -305,6 +307,7 @@ function TopBar({ mobileNav }: { mobileNav: ReactNode }) {
       </div>
       <EnvironmentBadge env={s.environment} />
       {s.can("operator_alerts.view") && <OperatorAlertIndicator />}
+      <AdminSignOutControls provider={provider} />
       <div className="hidden items-center gap-2 md:flex">
         <div className="text-right">
           <div className="text-xs font-medium text-foreground">{s.actorName}</div>

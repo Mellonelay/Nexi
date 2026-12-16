@@ -42,6 +42,16 @@ describe('CommunicationsService Learn authority', () => {
     expect(await service.learnDetail('intro', 'my-MM')).toEqual(expect.objectContaining({ title: 'မြန်မာခေါင်းစဉ်', body: 'မြန်မာစာ' }));
   });
 
+  it('keeps localization text separate from authoritative article fields', async () => {
+    const article = { id: 'learn-1', slug: 'intro', status: 'PUBLISHED', title: 'Original title', body: 'Original body', summary: 'Original summary',
+      localizations: JSON.stringify({ my: { id: 'wrong-id', status: 'DRAFT', title: 'Translated title', body: ['wrong-type'], summary: 'Translated summary' } }) };
+    const prisma: any = { learnArticle: { findMany: jest.fn(async () => [article]) } };
+    const service = new CommunicationsService(prisma, {} as any, {} as any, { isAvailable: () => false } as any);
+    expect((await service.learn('my'))[0]).toMatchObject({ id: 'learn-1', status: 'PUBLISHED', title: 'Translated title', body: 'Original body', summary: 'Translated summary' });
+    article.localizations = '[]';
+    expect((await service.learn('my'))[0].localizations).toEqual({});
+  });
+
   it('rejects a scheduled article without a schedule', async () => {
     const service = new CommunicationsService({} as any, {} as any, {} as any, { isAvailable: () => false } as any);
     await expect(service.createLearn({ slug: 'scheduled', title: 'Scheduled', body: 'Body', status: 'SCHEDULED' })).rejects.toThrow('scheduledAt');

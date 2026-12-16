@@ -1,3 +1,4 @@
+import { communicationsResponseSchemas } from "./communications-response.schemas";
 import {
   Body,
   Controller,
@@ -69,6 +70,15 @@ import {
   SendNotificationDto,
 } from "./communications.dto";
 
+const operatorAlertPreferencesSchema = {"type": "object","required": ["categories","disabledCategories"],"properties": {"categories": {"type": "array","items": {"type": "string","enum": ["ACCOUNT","IDENTITY","WALLET","TRADING","PRODUCT","SYSTEM"]}},"disabledCategories": {"type": "array","items": {"type": "string","enum": ["ACCOUNT","IDENTITY","WALLET","TRADING","PRODUCT","SYSTEM"]}}}};
+
+
+
+
+
+
+
+
 @ApiTags("Communications")
 @Controller("communications")
 export class CommunicationsController {
@@ -92,7 +102,7 @@ export class CommunicationsController {
   @Get("support/messages/by-intent")
   @ApiBearerAuth()
   @ApiQuery({ name: "idempotencyKey", required: true, type: String, description: "Exact original support message request key, scoped to the authenticated customer." })
-  @ApiOkResponse({ description: "Original owned support message or null when it is not yet persisted." })
+  @ApiOkResponse({ description: "Original owned support message when persisted; HTTP 200 has an empty body when the original message is not yet persisted.", type: SupportMessageResponseDto })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard)
   @RequireAuthSurface("PUBLIC")
   @Roles(Role.USER)
@@ -173,6 +183,7 @@ export class CommunicationsController {
   @Get("messages")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.messages })
   messages(
     @Req() req: AuthenticatedRequest,
     @Query() q: PageQueryDto,
@@ -183,6 +194,7 @@ export class CommunicationsController {
   @Get("conversations")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.conversations })
   conversations(
     @Req() req: AuthenticatedRequest,
     @Query() q: PageQueryDto,
@@ -191,6 +203,22 @@ export class CommunicationsController {
   }
   @ApiBearerAuth()
   @Post("conversations/:id/report")
+  @ApiCreatedResponse({
+    description: "Persisted moderation case for an owned conversation; not a conversation restriction or resolution.",
+    schema: {
+      type: "object",
+      required: ["id", "conversationId", "messageId", "reporterId", "reportedUserId", "reason", "status", "resolution", "reviewedById", "createdAt", "updatedAt"],
+      properties: {
+        id: { type: "string" }, conversationId: { type: "string" },
+        messageId: { type: "string", nullable: true }, reporterId: { type: "string" },
+        reportedUserId: { type: "string", nullable: true }, reason: { type: "string" },
+        status: { type: "string" }, resolution: { type: "string", nullable: true },
+        reviewedById: { type: "string", nullable: true },
+        createdAt: { type: "string", format: "date-time" },
+        updatedAt: { type: "string", format: "date-time" },
+      },
+    },
+  })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   reportConversation(
@@ -209,6 +237,7 @@ export class CommunicationsController {
   @Get("notifications")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.notifications })
   notifications(
     @Req() req: AuthenticatedRequest,
     @Query() q: PageQueryDto,
@@ -227,22 +256,31 @@ export class CommunicationsController {
   @Post("notifications/:id/read")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ description: "Persisted notification when present; an absent readback returns an empty HTTP 200 body.", schema: communicationsResponseSchemas.read })
   read(
     @Req() req: AuthenticatedRequest,
     @Param("id") id: string,
   ) {
     return this.service.markNotificationRead(req.user.userId, id);
   }
-  @Get("announcements") announcements(@Query() q: ContentLocaleQueryDto) {
+  @Get("announcements")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.announcements })
+  announcements(@Query() q: ContentLocaleQueryDto) {
     return this.service.announcements(q.locale);
   }
-  @Get("learn") learn(@Query() q: ContentLocaleQueryDto) {
+  @Get("learn")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.learn })
+  learn(@Query() q: ContentLocaleQueryDto) {
     return this.service.learn(q.locale);
   }
-  @Get("learn/categories") learnCategories() {
+  @Get("learn/categories")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.learnCategories })
+  learnCategories() {
     return this.service.listLearnCategories();
   }
-  @Get("learn/:slug") learnDetail(
+  @Get("learn/:slug")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.learnDetail })
+  learnDetail(
     @Param("slug") slug: string,
     @Query() q: ContentLocaleQueryDto,
   ) {
@@ -254,6 +292,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("announcements.publish")
+  @ApiCreatedResponse({ schema: communicationsResponseSchemas.createAnnouncement })
   createAnnouncement(@Body() dto: CreateAnnouncementDto, @Req() req: AuthenticatedRequest) {
     return this.service.createAnnouncement(dto, req.user.userId);
   }
@@ -263,6 +302,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("announcements.publish")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.updateAnnouncement })
   updateAnnouncement(@Param("id") id: string, @Body() dto: UpdateAnnouncementDto, @Req() req: AuthenticatedRequest) {
     return this.service.updateAnnouncement(id, dto, req.user.userId);
   }
@@ -272,6 +312,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("announcements.publish")
+  @ApiCreatedResponse({ schema: communicationsResponseSchemas.publishAnnouncement })
   publishAnnouncement(@Param("id") id: string, @Body() dto: AdminMutationDto, @Req() req: AuthenticatedRequest) {
     return this.service.publishAnnouncement(id, dto.idempotencyKey, dto.reason, req.user.userId);
   }
@@ -333,6 +374,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("notifications.view")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.adminNotifications })
   adminNotifications(@Query() q: PageQueryDto) { return this.service.adminNotifications(q.page, q.limit); }
   @ApiBearerAuth()
   @Post("admin/notifications")
@@ -340,6 +382,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("notifications.send")
+  @ApiCreatedResponse({ schema: communicationsResponseSchemas.sendAdminNotification })
   sendAdminNotification(@Body() dto: SendNotificationDto, @Req() req?: AuthenticatedRequest) {
     return req?.user?.userId
       ? this.service.sendAdminNotification(dto, req.user.userId)
@@ -351,6 +394,14 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("operator_alerts.view")
+  @ApiOkResponse({ schema: {
+    ...operatorAlertPreferencesSchema,
+    required: [...operatorAlertPreferencesSchema.required, "items", "unreadCount"],
+    properties: { ...operatorAlertPreferencesSchema.properties,
+      items: {"type": "array","items": {"type": "object","required": ["id","sourceEventId","category","severity","title","summary","referenceType","referenceId","createdAt","readAt","href"],"properties": {"id": {"type": "string"},"sourceEventId": {"type": "string"},"category": {"type": "string","enum": ["ACCOUNT","IDENTITY","WALLET","TRADING","PRODUCT","SYSTEM"]},"severity": {"type": "string"},"title": {"type": "string"},"summary": {"type": "string"},"referenceType": {"type": "string"},"referenceId": {"type": "string"},"createdAt": {"type": "string","format": "date-time"},"readAt": {"type": "string","format": "date-time","nullable": true},"href": {"type": "string"}}}},
+      unreadCount: { type: "integer" },
+    },
+  } })
   operatorAlertsList(@Req() req: AuthenticatedRequest) {
     return this.operatorAlerts.list(req.user.userId);
   }
@@ -361,6 +412,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("operator_alerts.view")
+  @ApiOkResponse({ schema: operatorAlertPreferencesSchema })
   operatorAlertPreferences(@Req() req: AuthenticatedRequest) {
     return this.operatorAlerts.preferences(req.user.userId);
   }
@@ -371,6 +423,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("operator_alerts.view")
+  @ApiOkResponse({ schema: operatorAlertPreferencesSchema })
   updateOperatorAlertPreferences(@Req() req: AuthenticatedRequest, @Body() body: { disabledCategories: unknown }) {
     return this.operatorAlerts.updatePreferences(req.user.userId, body.disabledCategories);
   }
@@ -381,6 +434,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("operator_alerts.view")
+  @ApiOkResponse({ schema: {"type": "object","required": ["ok"],"properties": {"ok": {"type": "boolean"}}} })
   markOperatorAlertRead(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
     return this.operatorAlerts.markRead(req.user.userId, id);
   }
@@ -391,6 +445,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("learn.view")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.adminLearnArticles })
   adminLearnArticles() {
     return this.service.adminLearnArticles();
   }
@@ -400,6 +455,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("learn.view")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.adminLearnCategories })
   adminLearnCategories() {
     return this.service.adminLearnCategories();
   }
@@ -409,6 +465,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("learn.publish")
+  @ApiCreatedResponse({ schema: communicationsResponseSchemas.createLearnCategory })
   createLearnCategory(@Req() req: AuthenticatedRequest, @Body() dto: CreateLearnCategoryDto) {
     return this.service.createLearnCategory(req.user.userId, dto);
   }
@@ -418,6 +475,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("learn.publish")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.updateLearnCategoryStatus })
   updateLearnCategoryStatus(
     @Req() req: AuthenticatedRequest,
     @Param("id") id: string,
@@ -431,6 +489,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("learn.publish")
+  @ApiCreatedResponse({ schema: communicationsResponseSchemas.createLearn })
   createLearn(@Body() dto: CreateLearnContentDto, @Req() req?: AuthenticatedRequest) {
     return req?.user?.userId ? this.service.createLearn(dto, req.user.userId) : this.service.createLearn(dto);
   }
@@ -440,6 +499,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("learn.publish")
+  @ApiOkResponse({ schema: communicationsResponseSchemas.updateLearn })
   updateLearn(@Param("id") id: string, @Body() dto: UpdateLearnContentDto, @Req() req?: AuthenticatedRequest) {
     return req?.user?.userId ? this.service.updateLearn(id, dto, req.user.userId) : this.service.updateLearn(id, dto);
   }
@@ -449,6 +509,7 @@ export class CommunicationsController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("learn.publish")
+  @ApiCreatedResponse({ schema: communicationsResponseSchemas.publishLearn })
   publishLearn(@Param("id") id: string, @Body() dto: AdminMutationDto, @Req() req?: AuthenticatedRequest) {
     return req?.user?.userId
       ? this.service.publishLearn(id, dto.idempotencyKey, req.user.userId, dto.reason)

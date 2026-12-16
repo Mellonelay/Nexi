@@ -1115,3 +1115,102 @@ test("Admin consequential response must establish its original durable receipt",
   reply = { userId: "customer-1", frozen: false, replayed: true };
   assert.deepEqual(await provider.setUserLedgerFreeze(freeze), { ok: true, auditId: "", replayed: true });
 });
+
+test("Admin self sign-out calls the correct auth endpoint and clears only its own credentials", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  let token = "operator-token";
+  let calls = 0;
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => token,
+    clearTokens: (expected) => {
+      if (token !== expected) return false;
+      token = "";
+      return true;
+    },
+  });
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls++;
+    assert.equal(String(url), "https://admin-api.test/admin/auth/logout");
+    assert.equal(init.method, "POST");
+    assert.equal(init.headers.Authorization, "Bearer operator-token");
+    return Response.json({ revoked: true });
+  });
+  assert.equal(await provider.signOut(false), true);
+  assert.equal(token, "");
+  await assert.rejects(provider.listUsers(), /Admin sign-out is in progress/);
+  assert.equal(calls, 1);
+});
+
+test("Admin all-session sign-out distinguishes confirmed server revocation from lost response", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  for (const success of [true, false]) {
+    let token = "operator-token";
+    const provider = new NexiAdminApiProvider({
+      baseUrl: "https://admin-api.test", getToken: async () => token,
+      clearTokens: (expected) => { if (token !== expected) return false; token = ""; return true; },
+    });
+    const mock = t.mock.method(globalThis, "fetch", async (url) => {
+      assert.equal(String(url), "https://admin-api.test/admin/auth/logout-all");
+      if (!success) throw Error("network unavailable");
+      return Response.json({ revokedCount: 3 });
+    });
+    assert.equal(await provider.signOut(true), success);
+    assert.equal(token, "");
+    mock.mock.restore();
+  }
+});
+
+test("Admin sign-out cannot clear a superseding login", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  let token = "first-operator-token";
+  const started = Promise.withResolvers();
+  let finish;
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test", getToken: async () => token,
+    clearTokens: (expected) => { if (token !== expected) return false; token = ""; return true; },
+  });
+  t.mock.method(globalThis, "fetch", async () => {
+    started.resolve();
+    return new Promise((resolve) => { finish = resolve; });
+  });
+  const pending = provider.signOut(false);
+  await started.promise;
+  token = "other-operator-token";
+  finish(Response.json({ revoked: true }));
+  await assert.rejects(pending, /session changed during sign-out/i);
+  assert.equal(token, "other-operator-token");
+});
+
+test("Admin sign-out does not revoke a login replacing its original credential before dispatch", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  let token = "original-operator";
+  let reads = 0;
+  let requests = 0;
+  const provider = new NexiAdminApiProvider({
+    baseUrl: "https://admin-api.test",
+    getToken: async () => {
+      if (++reads === 2) token = "replacement-operator";
+      return token;
+    },
+    clearTokens: (expected) => { if (token !== expected) return false; token = ""; return true; },
+  });
+  t.mock.method(globalThis, "fetch", async () => {
+    requests++;
+    return Response.json({ revoked: true });
+  });
+  await assert.rejects(provider.signOut(false), /session changed during sign-out/i);
+  assert.equal(requests, 0);
+  assert.equal(token, "replacement-operator");
+});
+
+test("Admin optional VIP policy reads preserve null for empty HTTP 200", async (t) => {
+  const { NexiAdminApiProvider } = await loadLiveProvider();
+  const provider = new NexiAdminApiProvider({ baseUrl: "https://admin-api.test", getToken: async () => "operator-token" });
+  t.mock.method(globalThis, "fetch", async (url) => String(url).endsWith("/admin/vip/levels")
+    ? Response.json([])
+    : new Response(null, { status: 200 }));
+  const settings = await provider.getVipReferralAdminSettings();
+  assert.equal(settings.vipPolicy, null);
+  assert.equal(settings.referralRewardPolicy, null);
+});

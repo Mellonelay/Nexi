@@ -1,3 +1,4 @@
+import { walletResponseSchemas } from "./wallet-response.schemas";
 import {
   Controller,
   Get,
@@ -39,6 +40,7 @@ export class WalletController {
   }
 
   @Get("currencies/list")
+  @ApiOkResponse({ schema: walletResponseSchemas.getCurrencies })
   async getCurrencies() {
     return this.walletService.getSupportedCurrencies();
   }
