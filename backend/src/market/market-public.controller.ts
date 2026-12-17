@@ -24,7 +24,7 @@ export class MarketPublicController {
     description: 'Canonical market asset with current provider-derived metadata.',
     schema: {
       type: 'object',
-      required: ['id', 'symbol', 'displaySymbol', 'displayName', 'category', 'status', 'baseAsset', 'quoteAsset', 'canonicalAssetId', 'assetClass', 'details'],
+      required: ['id', 'symbol', 'displaySymbol', 'displayName', 'category', 'status', 'baseAsset', 'quoteAsset', 'canonicalAssetId', 'assetClass', 'spotAvailable', 'marginAvailable', 'details'],
       properties: {
         id: { type: 'string' },
         symbol: { type: 'string' },
@@ -36,6 +36,8 @@ export class MarketPublicController {
         quoteAsset: { type: 'string' },
         canonicalAssetId: { type: 'string', nullable: true },
         assetClass: { type: 'string' },
+        spotAvailable: { type: 'boolean' },
+        marginAvailable: { type: 'boolean' },
         details: {
           type: 'object',
           required: ['symbol', 'category', 'status', 'refreshedAt', 'expiresAt', 'provenance'],

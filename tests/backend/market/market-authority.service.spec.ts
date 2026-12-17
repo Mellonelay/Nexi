@@ -206,6 +206,21 @@ describe("MarketAuthorityService", () => {
     expect(service.getAssets).toHaveBeenCalledTimes(1);
   });
 
+  it("projects Spot and Margin availability from executable asset capability rows", async () => {
+    const { service, d1 } = createService();
+    d1.marketPair.findMany.mockResolvedValue([
+      { id: "pair-BTCUSDT", symbol: "BTCUSDT", category: "crypto", status: "ACTIVE", baseAsset: { symbol: "BTC", displayName: "Bitcoin", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
+      { id: "pair-TSLAUSDT", symbol: "TSLAUSDT", category: "stock", status: "ACTIVE", baseAsset: { symbol: "TSLA", displayName: "Tesla", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
+      { id: "pair-OFFUSDT", symbol: "OFFUSDT", category: "crypto", status: "ACTIVE", baseAsset: { symbol: "OFF", displayName: "Off", status: "ACTIVE", capabilities: [{ status: "DISABLED", tradingEnabled: false }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
+    ]);
+    const rows = await service.getAssets();
+    expect(rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ symbol: "BTCUSDT", spotAvailable: true, marginAvailable: true }),
+      expect.objectContaining({ symbol: "TSLAUSDT", spotAvailable: true, marginAvailable: true }),
+      expect.objectContaining({ symbol: "OFFUSDT", spotAvailable: false, marginAvailable: false }),
+    ]));
+  });
+
   it("caches reconciled D1 pair identity across repeated live quotes", async () => {
     const { service, d1 } = createService();
     for (const [index, price] of ['10', '11'].entries()) {

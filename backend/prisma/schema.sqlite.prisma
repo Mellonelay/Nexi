@@ -20,6 +20,8 @@ model User {
   lastActive            DateTime                @default(now())
   binaryPositions       BinaryOptionPosition[]
   kyc                   KYC?
+  kycReviewAttempts     KycReviewAttempt[]
+  kycReviewEvents       KycReviewEvent[]
   loans                 LoanApplication[]
   wallet                Wallet?
   withdrawalRequests    WithdrawalRequest[]
@@ -128,6 +130,58 @@ model KYC {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now())
   user         User     @relation(fields: [userId], references: [id])
+}
+
+model KycReviewAttempt {
+  id                   String   @id
+  userId               String
+  parentAttemptId      String?
+  attemptNumber        Int
+  firstName            String
+  lastName             String
+  dob                  DateTime
+  country              String
+  documentType         String
+  documentUrl          String
+  idFront              String?
+  idBack               String?
+  status               String
+  requestedInformation String?
+  requestedBy          String?
+  decidedBy            String?
+  decisionReason       String?
+  idempotencyKey       String   @unique
+  version              Int      @default(0)
+  submittedAt          DateTime @default(now())
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @default(now())
+  user                 User     @relation(fields: [userId], references: [id])
+  events               KycReviewEvent[]
+  parentAttempt        KycReviewAttempt? @relation("KycAttemptChain", fields: [parentAttemptId], references: [id])
+  childAttempts        KycReviewAttempt[] @relation("KycAttemptChain")
+
+  @@unique([userId, attemptNumber])
+  @@index([userId, submittedAt])
+  @@index([parentAttemptId])
+  @@index([status, updatedAt])
+}
+
+model KycReviewEvent {
+  id             String   @id
+  attemptId      String
+  userId         String
+  actorId        String
+  actorRole      String
+  eventType      String
+  decision       String?
+  reason         String?
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+  attempt        KycReviewAttempt @relation(fields: [attemptId], references: [id])
+  user           User     @relation(fields: [userId], references: [id])
+
+  @@index([attemptId, createdAt])
+  @@index([userId, createdAt])
 }
 
 model Wallet {

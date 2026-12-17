@@ -185,6 +185,44 @@ exports.Prisma.KYCScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.KycReviewAttemptScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  parentAttemptId: 'parentAttemptId',
+  attemptNumber: 'attemptNumber',
+  firstName: 'firstName',
+  lastName: 'lastName',
+  dob: 'dob',
+  country: 'country',
+  documentType: 'documentType',
+  documentUrl: 'documentUrl',
+  idFront: 'idFront',
+  idBack: 'idBack',
+  status: 'status',
+  requestedInformation: 'requestedInformation',
+  requestedBy: 'requestedBy',
+  decidedBy: 'decidedBy',
+  decisionReason: 'decisionReason',
+  idempotencyKey: 'idempotencyKey',
+  version: 'version',
+  submittedAt: 'submittedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.KycReviewEventScalarFieldEnum = {
+  id: 'id',
+  attemptId: 'attemptId',
+  userId: 'userId',
+  actorId: 'actorId',
+  actorRole: 'actorRole',
+  eventType: 'eventType',
+  decision: 'decision',
+  reason: 'reason',
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.WalletScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -1793,6 +1831,8 @@ exports.Prisma.ModelName = {
   WalletIdentity: 'WalletIdentity',
   AuthSession: 'AuthSession',
   KYC: 'KYC',
+  KycReviewAttempt: 'KycReviewAttempt',
+  KycReviewEvent: 'KycReviewEvent',
   Wallet: 'Wallet',
   Ledger: 'Ledger',
   SpotOrder: 'SpotOrder',

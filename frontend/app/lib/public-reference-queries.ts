@@ -17,6 +17,7 @@ export const publicReferenceQueryKeys = {
   announcements: (endpoint: string, locale: string) => ['public', 'reference', 'announcements', endpoint, locale] as const,
   supportContacts: ['public', 'reference', 'support-contacts'] as const,
   assetDetails: (symbol: string) => ['public', 'reference', 'asset-details', normalizePair(symbol)] as const,
+  assetTradingCapabilities: (symbol: string) => ['public', 'market', 'asset-trading-capabilities', normalizePair(symbol)] as const,
 };
 
 export function announcementsQueryOptions(endpoint: string, locale: string) {
@@ -36,6 +37,24 @@ export function supportContactsQueryOptions() {
     queryKey: publicReferenceQueryKeys.supportContacts,
     queryFn: async ({ signal }) => (await api.get<unknown>('/public/config/support', { signal })).data,
     staleTime: 300_000,
+    retry: false,
+  });
+}
+
+export function assetTradingCapabilitiesQueryOptions(symbol: string) {
+  return queryOptions({
+    queryKey: publicReferenceQueryKeys.assetTradingCapabilities(symbol),
+    queryFn: async ({ signal }) => {
+      const response = await api.get<{ spotAvailable?: unknown; marginAvailable?: unknown }>(
+        `/market/assets/${encodeURIComponent(symbol)}`,
+        { signal },
+      );
+      return {
+        spotAvailable: response.data?.spotAvailable === true,
+        marginAvailable: response.data?.marginAvailable === true,
+      };
+    },
+    staleTime: 30_000,
     retry: false,
   });
 }

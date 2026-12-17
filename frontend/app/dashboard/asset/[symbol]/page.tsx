@@ -19,7 +19,7 @@ const RealtimeTradingChart = dynamic(() => import('../../../components/RealtimeT
   ssr: false,
   loading: TradingChartLoading,
 });
-import { assetDetailsQueryOptions, type AssetDetails } from '../../../lib/public-reference-queries';
+import { assetDetailsQueryOptions, assetTradingCapabilitiesQueryOptions, type AssetDetails } from '../../../lib/public-reference-queries';
 import { useActiveInstrument } from '../../../state/ActivePairProvider';
 import { useMarketData } from '../../../hooks/useMarketData';
 import { useFavoriteAssets } from '../../../hooks/useFavoriteAssets';
@@ -322,7 +322,10 @@ function AssetDetailView({
   onTimeframeChange: (value: string) => void;
 }) {
   const detailsQuery = useQuery(assetDetailsQueryOptions(item.symbol));
+  const tradingCapabilitiesQuery = useQuery(assetTradingCapabilitiesQueryOptions(item.symbol));
   const details = detailsQuery.data ?? null;
+  const spotAvailable = tradingCapabilitiesQuery.data?.spotAvailable === true;
+  const marginAvailable = tradingCapabilitiesQuery.data?.marginAvailable === true;
   const detailState: DetailState = detailsQuery.isPending
     ? 'LOADING'
     : detailsQuery.isError || details?.status === 'STALE'
@@ -412,7 +415,11 @@ function AssetDetailView({
         </section>
 
         <div className="mb-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-          <Link href={`/dashboard/spot?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg bg-[#8B5CF6] px-4 text-sm font-semibold text-white transition hover:bg-[#A375FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">Open Spot / Margin <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link>
+          {tradingCapabilitiesQuery.isSuccess && (spotAvailable || marginAvailable) && (
+            <Link href={`/dashboard/spot?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg bg-[#8B5CF6] px-4 text-sm font-semibold text-white transition hover:bg-[#A375FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">
+              {spotAvailable && marginAvailable ? 'Open Spot / Margin' : spotAvailable ? 'Open Spot' : 'Open Margin'} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
           <Link href={`/dashboard/binary?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg border border-violet-300/25 bg-[#21152F] px-4 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">Open Options <ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
         <div role="tablist" aria-label="Asset information" className={"mb-4 grid min-w-0 gap-2 " + (detailTabs.length === 3 ? "grid-cols-3" : "grid-cols-2")} >

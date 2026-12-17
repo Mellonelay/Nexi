@@ -6,6 +6,7 @@ import {
   Headers,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -49,11 +50,13 @@ export class KycController {
     description: 'Public KYC lifecycle status only; no identity evidence or document locators.',
     schema: {
       type: 'object',
-      required: ['status', 'submittedAt', 'updatedAt'],
+      required: ['status', 'submittedAt', 'updatedAt', 'requestedInformation', 'attemptNumber'],
       properties: {
-        status: { type: 'string' },
+        status: { type: 'string', enum: ['NOT_SUBMITTED', 'PENDING', 'MORE_INFO_REQUESTED', 'APPROVED', 'REJECTED'] },
         submittedAt: { type: 'string', format: 'date-time', nullable: true },
         updatedAt: { type: 'string', format: 'date-time', nullable: true },
+        requestedInformation: { type: 'string', nullable: true, description: 'Private request explanation for the authenticated account only.' },
+        attemptNumber: { type: 'integer' },
       },
     },
   })

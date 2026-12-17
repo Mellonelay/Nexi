@@ -254,13 +254,21 @@ export class MarketAuthorityService implements OnModuleInit {
       where: { status: AssetLifecycleStatus.ACTIVE, symbol: { in: DEFAULT_MARKET_SYMBOLS } },
       orderBy: { symbol: 'asc' },
       include: {
-        baseAsset: { select: { symbol: true, displayName: true, status: true } },
-        quoteAsset: { select: { symbol: true, displayName: true, status: true } },
+        baseAsset: { select: { symbol: true, displayName: true, status: true, capabilities: { select: { status: true, tradingEnabled: true } } } },
+        quoteAsset: { select: { symbol: true, displayName: true, status: true, capabilities: { select: { status: true, tradingEnabled: true } } } },
       },
     });
     return pairs.map((pair) => {
       const policy = getMarketSourcePolicy(pair.symbol);
       const catalog = canonicalMarketPair.get(pair.symbol);
+      const enabledTradingCapabilities = [
+        ...pair.baseAsset.capabilities,
+        ...pair.quoteAsset.capabilities,
+      ].filter((capability) => capability.status === AssetLifecycleStatus.ACTIVE && capability.tradingEnabled).length;
+      const pairExecutable = pair.status === AssetLifecycleStatus.ACTIVE
+        && pair.baseAsset.status === AssetLifecycleStatus.ACTIVE
+        && pair.quoteAsset.status === AssetLifecycleStatus.ACTIVE
+        && enabledTradingCapabilities === 2;
       return {
         id: pair.id,
         symbol: pair.symbol,
@@ -272,6 +280,8 @@ export class MarketAuthorityService implements OnModuleInit {
         quoteAsset: pair.quoteAsset.symbol,
         canonicalAssetId: policy?.canonicalAssetId ?? null,
         assetClass: policy?.assetClass ?? pair.category,
+        spotAvailable: pairExecutable,
+        marginAvailable: pairExecutable,
       };
     });
   }

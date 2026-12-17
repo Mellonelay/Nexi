@@ -20,6 +20,18 @@ test("public-route reorder buttons have descriptive accessible names", async () 
   assert.match(buttonSource("route-down-${r.id}"), /aria-label=\{`Move \$\{r\.label\} down`\}/);
 });
 
+test("Admin sign-in labels are programmatically associated with their controls", async () => {
+  const source = await readFile(
+    new URL("../../Admin/src/admin/session/AdminAuthGate.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(source, /<label htmlFor="admin-email"[^>]*>Email<\/label>/);
+  assert.match(source, /<input id="admin-email"[^>]*type="email"/);
+  assert.match(source, /<label htmlFor="admin-password"[^>]*>Password<\/label>/);
+  assert.match(source, /<input id="admin-password"[^>]*type="password"/);
+});
+
 test("Public App Settings combines existing guarded controls without standalone compatibility routes", async () => {
   const [settings, navigation, flags, shell] = await Promise.all([
     readFile(new URL("../../Admin/src/routes/frontend-control.tsx", import.meta.url), "utf8"),

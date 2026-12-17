@@ -184,6 +184,12 @@ export interface KycReview {
   documentType: "passport" | "id_card" | "drivers_license";
   country: string;
   status: KycStatus;
+  attemptNumber?: number;
+  parentAttemptId?: string | null;
+  requestedInformation?: string | null;
+  requestedBy?: string | null;
+  decidedBy?: string | null;
+  decisionReason?: string | null;
   reviewer?: string;
   notes?: string;
 }

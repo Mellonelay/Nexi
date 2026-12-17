@@ -67,6 +67,7 @@ export class KycService {
     documentType: string;
     frontEvidenceId: string;
     backEvidenceId?: string;
+    idempotencyKey: string;
   }) {
     if (!uuidPattern.test(data.frontEvidenceId) ||
         data.backEvidenceId !== undefined && !uuidPattern.test(data.backEvidenceId)) {
@@ -86,6 +87,7 @@ export class KycService {
       documentUrl: '',
       idFront: frontKey,
       idBack: backKey,
+      idempotencyKey: data.idempotencyKey,
     });
     return this.publicStatus(record);
   }
@@ -101,11 +103,14 @@ export class KycService {
       status: kyc.status,
       submittedAt: kyc.createdAt ?? null,
       updatedAt: kyc.updatedAt ?? null,
+      requestedInformation: typeof kyc.requestedInformation === 'string' ? kyc.requestedInformation : null,
+      attemptNumber: typeof kyc.attemptNumber === 'number' ? kyc.attemptNumber : 1,
     };
   }
 
-  async getAdminEvidence(userId: string, side: 'front' | 'back'): Promise<PrivateKycEvidence> {
-    const kyc = await this.d1.getKyc(userId);
+  async getAdminEvidence(userId: string, side: 'front' | 'back', attemptId?: string): Promise<PrivateKycEvidence> {
+    const kyc = attemptId ? await this.d1.getKycAttempt(attemptId) : await this.d1.getKyc(userId);
+    if (kyc && kyc.userId !== userId) throw new NotFoundException('KYC evidence is unavailable');
     const key = side === 'front' ? kyc?.idFront : kyc?.idBack;
     const ownerPrefix = `kyc-evidence/${encodeURIComponent(userId)}/`;
     if (typeof key !== 'string' || !key.startsWith(ownerPrefix)) {
@@ -116,13 +121,4 @@ export class KycService {
     return evidence;
   }
 
-  // Admin: Approve KYC
-  async approveKyc(userId: string) {
-    return this.d1.updateKycState(userId, 'APPROVED');
-  }
-
-  // Admin: Reject KYC
-  async rejectKyc(userId: string) {
-    return this.d1.updateKycState(userId, 'REJECTED');
-  }
 }

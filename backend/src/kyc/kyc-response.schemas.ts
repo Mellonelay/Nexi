@@ -1,6 +1,6 @@
-import { wireNullableString, wireObject, wireString } from "../common/response-schema";
+import { wireInteger, wireNullableString, wireObject, wireString } from "../common/response-schema";
 
-const getMyStatusSchema = wireObject({ status: wireString, submittedAt: wireNullableString, updatedAt: wireNullableString }, ["status"]);
+const getMyStatusSchema = wireObject({ status: wireString, submittedAt: wireNullableString, updatedAt: wireNullableString, requestedInformation: wireNullableString, attemptNumber: wireInteger }, ["status"]);
 
 export const kycResponseSchemas = {
   getMyStatus: getMyStatusSchema,

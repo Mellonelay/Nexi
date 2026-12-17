@@ -9424,7 +9424,9 @@
                       "baseAsset",
                       "quoteAsset",
                       "assetClass",
-                      "canonicalAssetId"
+                      "canonicalAssetId",
+                      "spotAvailable",
+                      "marginAvailable"
                     ],
                     "properties": {
                       "id": {
@@ -9457,6 +9459,12 @@
                       "canonicalAssetId": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "spotAvailable": {
+                        "type": "boolean"
+                      },
+                      "marginAvailable": {
+                        "type": "boolean"
                       }
                     },
                     "additionalProperties": true
@@ -9502,7 +9510,9 @@
                     "quoteAsset",
                     "canonicalAssetId",
                     "assetClass",
-                    "details"
+                    "details",
+                    "spotAvailable",
+                    "marginAvailable"
                   ],
                   "properties": {
                     "id": {
@@ -9613,6 +9623,12 @@
                         }
                       },
                       "additionalProperties": true
+                    },
+                    "spotAvailable": {
+                      "type": "boolean"
+                    },
+                    "marginAvailable": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -11649,11 +11665,20 @@
                   "required": [
                     "status",
                     "submittedAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "requestedInformation",
+                    "attemptNumber"
                   ],
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "NOT_SUBMITTED",
+                        "PENDING",
+                        "MORE_INFO_REQUESTED",
+                        "APPROVED",
+                        "REJECTED"
+                      ]
                     },
                     "submittedAt": {
                       "type": "string",
@@ -11664,8 +11689,18 @@
                       "type": "string",
                       "format": "date-time",
                       "nullable": true
+                    },
+                    "requestedInformation": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Private request explanation visible only to the authenticated account."
+                    },
+                    "attemptNumber": {
+                      "type": "integer",
+                      "minimum": 1
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -11697,18 +11732,36 @@
                   ],
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "NOT_SUBMITTED",
+                        "PENDING",
+                        "MORE_INFO_REQUESTED",
+                        "APPROVED",
+                        "REJECTED"
+                      ]
                     },
                     "submittedAt": {
                       "type": "string",
+                      "format": "date-time",
                       "nullable": true
                     },
                     "updatedAt": {
                       "type": "string",
+                      "format": "date-time",
                       "nullable": true
+                    },
+                    "requestedInformation": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Private request explanation visible only to the authenticated account."
+                    },
+                    "attemptNumber": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   },
-                  "additionalProperties": true
+                  "additionalProperties": false
                 }
               }
             }
@@ -11749,18 +11802,36 @@
                   ],
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "NOT_SUBMITTED",
+                        "PENDING",
+                        "MORE_INFO_REQUESTED",
+                        "APPROVED",
+                        "REJECTED"
+                      ]
                     },
                     "submittedAt": {
                       "type": "string",
+                      "format": "date-time",
                       "nullable": true
                     },
                     "updatedAt": {
                       "type": "string",
+                      "format": "date-time",
                       "nullable": true
+                    },
+                    "requestedInformation": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Private request explanation visible only to the authenticated account."
+                    },
+                    "attemptNumber": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   },
-                  "additionalProperties": true
+                  "additionalProperties": false
                 }
               }
             }
@@ -14601,20 +14672,39 @@
                     "required": [
                       "id",
                       "userId",
-                      "createdAt",
+                      "attemptNumber",
+                      "parentAttemptId",
+                      "submittedAt",
                       "documentType",
                       "country",
-                      "status"
+                      "status",
+                      "requestedInformation",
+                      "requestedBy",
+                      "decidedBy",
+                      "decisionReason",
+                      "version"
                     ],
                     "properties": {
                       "id": {
-                        "type": "string"
+                        "type": "string",
+                        "format": "uuid"
                       },
                       "userId": {
-                        "type": "string"
+                        "type": "string",
+                        "format": "uuid"
                       },
-                      "createdAt": {
-                        "type": "string"
+                      "attemptNumber": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "parentAttemptId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                      },
+                      "submittedAt": {
+                        "type": "string",
+                        "format": "date-time"
                       },
                       "documentType": {
                         "type": "string"
@@ -14623,10 +14713,38 @@
                         "type": "string"
                       },
                       "status": {
-                        "type": "string"
+                        "type": "string",
+                        "enum": [
+                          "PENDING",
+                          "MORE_INFO_REQUESTED",
+                          "APPROVED",
+                          "REJECTED"
+                        ]
+                      },
+                      "requestedInformation": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "requestedBy": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                      },
+                      "decidedBy": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                      },
+                      "decisionReason": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 0
                       }
                     },
-                    "additionalProperties": true
+                    "additionalProperties": false
                   }
                 }
               }
@@ -14662,6 +14780,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "attemptId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review attempt whose private evidence is requested."
           }
         ],
         "responses": {
@@ -27232,6 +27360,11 @@
           "backEvidenceId": {
             "type": "string",
             "format": "uuid"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
           }
         },
         "required": [
@@ -27240,7 +27373,8 @@
           "dob",
           "country",
           "documentType",
-          "frontEvidenceId"
+          "frontEvidenceId",
+          "idempotencyKey"
         ]
       },
       "ConvertDto": {
@@ -27744,13 +27878,14 @@
             "type": "string",
             "enum": [
               "approved",
-              "rejected"
+              "rejected",
+              "more_info"
             ]
           },
           "reason": {
             "type": "string",
             "minLength": 3,
-            "maxLength": 500
+            "maxLength": 1000
           },
           "idempotencyKey": {
             "type": "string",

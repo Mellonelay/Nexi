@@ -37,9 +37,9 @@ describe('KYC private evidence lifecycle', () => {
     d1.submitKyc.mockResolvedValue({ status: 'PENDING', idFront: 'internal-locator', dob: '1815-12-10' });
     const response = await service.submitKyc('user-1', {
       firstName: 'Ada', lastName: 'Lovelace', dob: '1815-12-10',
-      country: 'GB', documentType: 'PASSPORT', frontEvidenceId: evidenceId,
+      country: 'GB', documentType: 'PASSPORT', frontEvidenceId: evidenceId, idempotencyKey: 'kyc-submit-service-test-0001',
     });
-    expect(response).toEqual({ status: 'PENDING', submittedAt: null, updatedAt: null });
+    expect(response).toEqual({ status: 'PENDING', submittedAt: null, updatedAt: null, requestedInformation: null, attemptNumber: 1 });
     expect(storage.head).toHaveBeenCalledWith(`kyc-evidence/user-1/${evidenceId}`);
     expect(d1.submitKyc).toHaveBeenCalledWith(expect.objectContaining({
       userId: 'user-1',
@@ -55,13 +55,26 @@ describe('KYC private evidence lifecycle', () => {
     await expect(service.submitKyc('user-2', {
       firstName: 'Ada', lastName: 'Lovelace', dob: '1815-12-10',
       country: 'GB', documentType: 'PASSPORT',
-      frontEvidenceId: 'a8edbb2f-622f-4b20-9b0a-c3523c6432d2',
+      frontEvidenceId: 'a8edbb2f-622f-4b20-9b0a-c3523c6432d2', idempotencyKey: 'kyc-submit-service-test-0002',
     })).rejects.toThrow(BadRequestException);
     expect(d1.submitKyc).not.toHaveBeenCalled();
     await expect(service.submitKyc('user-2', {
       firstName: 'Ada', lastName: 'Lovelace', dob: '1815-12-10',
-      country: 'GB', documentType: 'PASSPORT', frontEvidenceId: 'not-a-uuid',
+      country: 'GB', documentType: 'PASSPORT', frontEvidenceId: 'not-a-uuid', idempotencyKey: 'kyc-submit-service-test-0003',
     })).rejects.toThrow(BadRequestException);
+  });
+
+  it('loads Admin evidence from the selected owned review attempt', async () => {
+    const attempt = { userId: 'user-1', idFront: 'kyc-evidence/user-1/attempt-front' };
+    const { service, d1, storage } = createService();
+    d1.getKycAttempt = jest.fn().mockResolvedValue(attempt);
+    storage.get.mockResolvedValue({ body: Buffer.from('private'), contentType: 'image/png' });
+
+    await expect(service.getAdminEvidence('user-1', 'front', 'attempt-1')).resolves.toEqual({
+      body: Buffer.from('private'), contentType: 'image/png',
+    });
+    expect(d1.getKycAttempt).toHaveBeenCalledWith('attempt-1');
+    expect(storage.get).toHaveBeenCalledWith('kyc-evidence/user-1/attempt-front');
   });
 
   it('serves evidence only for the target user record and side', async () => {

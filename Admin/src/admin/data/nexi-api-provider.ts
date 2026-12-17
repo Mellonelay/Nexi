@@ -1213,11 +1213,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     const rows = await this.request<unknown[]>("/admin/kyc", { signal });
     return rows.map((value) => {
       const row = record(value);
-      const documentType = stringValue(row.documentType);
+      const documentType = stringValue(row.documentType).toLowerCase();
       return {
         id: stringValue(row.id),
         userId: stringValue(row.userId),
-        submittedAt: stringValue(row.createdAt, new Date(0).toISOString()),
+        submittedAt: stringValue(row.submittedAt ?? row.createdAt, new Date(0).toISOString()),
         documentType:
           documentType === "passport" ||
           documentType === "id_card" ||
@@ -1225,17 +1225,23 @@ export class NexiAdminApiProvider implements AdminDataProvider {
             ? documentType
             : "id_card",
         country: stringValue(row.country, "UNKNOWN"),
-        status: ["unverified", "pending", "approved", "rejected", "more_info"].includes(
-          stringValue(row.status).toLowerCase(),
-        )
-          ? (stringValue(row.status).toLowerCase() as KycReview["status"])
-          : "pending",
+        status: row.status === "MORE_INFO_REQUESTED"
+          ? "more_info"
+          : ["unverified", "pending", "approved", "rejected", "more_info"].includes(stringValue(row.status).toLowerCase())
+            ? (stringValue(row.status).toLowerCase() as KycReview["status"])
+            : "pending",
+        attemptNumber: Number(row.attemptNumber ?? 1),
+        parentAttemptId: typeof row.parentAttemptId === "string" ? row.parentAttemptId : null,
+        requestedInformation: typeof row.requestedInformation === "string" ? row.requestedInformation : null,
+        requestedBy: typeof row.requestedBy === "string" ? row.requestedBy : null,
+        decidedBy: typeof row.decidedBy === "string" ? row.decidedBy : null,
+        decisionReason: typeof row.decisionReason === "string" ? row.decisionReason : null,
       };
     });
   }
-  async getKycEvidence(userId: string, side: "front" | "back"): Promise<Blob> {
+  async getKycEvidence(userId: string, side: "front" | "back", attemptId: string): Promise<Blob> {
     const { response, token } = await this.fetchWithAuth(
-      `/admin/kyc/${encodeURIComponent(userId)}/evidence/${side}`,
+      `/admin/kyc/${encodeURIComponent(userId)}/evidence/${side}?attemptId=${encodeURIComponent(attemptId)}`,
       { headers: { Accept: "application/octet-stream" } },
     );
     if (!response.ok) {

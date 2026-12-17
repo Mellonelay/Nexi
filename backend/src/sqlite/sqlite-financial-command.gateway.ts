@@ -6103,8 +6103,16 @@ export class SqliteFinancialCommandGateway {
   async getKyc(userId: string): Promise<Record<string, unknown> | null> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "KYC" WHERE "userId"=? LIMIT 1`,
+      `SELECT * FROM "KycReviewAttempt" WHERE "userId"=? ORDER BY "attemptNumber" DESC LIMIT 1`,
       [userId],
+    );
+    return result.results[0] ?? null;
+  }
+
+  async getKycAttempt(attemptId: string): Promise<Record<string, unknown> | null> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const result = await this.bridge.select<Record<string, unknown>>(
+      `SELECT * FROM "KycReviewAttempt" WHERE "id"=? LIMIT 1`, [attemptId],
     );
     return result.results[0] ?? null;
   }
@@ -6119,74 +6127,76 @@ export class SqliteFinancialCommandGateway {
     documentUrl: string;
     idFront: string;
     idBack: string | null;
+    idempotencyKey: string;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const findReplay = async () => {
+      const result = await this.bridge.select<Record<string, unknown>>(
+        `SELECT * FROM "KycReviewAttempt" WHERE "idempotencyKey"=? LIMIT 1`,
+        [command.idempotencyKey],
+      );
+      const prior = result.results[0];
+      if (!prior) return null;
+      const exact = prior.userId === command.userId
+        && prior.firstName === command.firstName && prior.lastName === command.lastName
+        && String(prior.dob).slice(0, 10) === command.dob.slice(0, 10)
+        && prior.country === command.country && prior.documentType === command.documentType
+        && prior.idFront === command.idFront && (prior.idBack ?? null) === command.idBack;
+      if (!exact) throw new ConflictException("KYC submission key belongs to a different original request");
+      return prior;
+    };
+    const replay = await findReplay();
+    if (replay) return replay;
     const existing = await this.getKyc(command.userId);
-    if (existing?.status === "APPROVED")
-      throw new BadRequestException("KYC already approved");
-    if (existing?.status === "PENDING")
-      throw new BadRequestException("KYC already pending");
-    const submissionEventKey = "event:kyc:submit:" + command.userId + ":" + randomUUID();
-    const result = await this.batchWithRequiredProjections([
-      {
-        sql: `INSERT INTO "KYC" ("id","userId","firstName","lastName","dob","country","documentType","documentUrl","idFront","idBack","status","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,'PENDING',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT("userId") DO UPDATE SET "firstName"=excluded."firstName","lastName"=excluded."lastName","dob"=excluded."dob","country"=excluded."country","documentType"=excluded."documentType","documentUrl"=excluded."documentUrl","idFront"=excluded."idFront","idBack"=excluded."idBack","status"='PENDING',"updatedAt"=CURRENT_TIMESTAMP WHERE "status" NOT IN ('APPROVED','PENDING')`,
-        params: [
-          randomUUID(),
-          command.userId,
-          command.firstName,
-          command.lastName,
-          command.dob,
-          command.country,
-          command.documentType,
-          command.documentUrl,
-          command.idFront,
-          command.idBack,
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: submissionEventKey,
-        aggregateType: "KYC",
-        aggregateId: command.userId,
-        eventType: "KYC_SUBMITTED",
-        payload: { userId: command.userId },
-        guard: { sql: "changes()=1", params: [] },
-      }),
-    ], submissionEventKey, [1]);
-    this.requireChanges(result, 0, "D1 KYC submission");
-    this.requireChanges(result, 1, "D1 KYC submission outbox");
-    const row = await this.getKyc(command.userId);
-    if (!row) throw new BadRequestException("D1 KYC was not materialized");
-    return row;
-  }
-
-  async updateKycState(
-    userId: string,
-    state: "APPROVED" | "REJECTED",
-  ): Promise<Record<string, unknown>> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    const result = await this.bridge.batch([
-      {
-        sql: `UPDATE "KYC" SET "status"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=?`,
-        params: [state, userId],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: `event:kyc:state:${userId}:${state}`,
-        aggregateType: "KYC",
-        aggregateId: userId,
-        eventType: `KYC_${state}`,
-        payload: { userId, state },
-      }),
-    ]);
-    this.requireChanges(result, 0, "D1 KYC state transition");
-    const row = await this.getKyc(userId);
-    if (!row) throw new NotFoundException("KYC record not found");
+    if (existing && !["MORE_INFO_REQUESTED", "REJECTED"].includes(String(existing.status))) {
+      throw new BadRequestException("KYC cannot be resubmitted from its current review state");
+    }
+    const projectionRead = await this.bridge.select<{ status: string; updatedAt: string }>(
+      `SELECT "status","updatedAt" FROM "KYC" WHERE "userId"=? LIMIT 1`, [command.userId],
+    );
+    const currentProjection = projectionRead.results[0] ?? null;
+    if (existing && (!currentProjection || currentProjection.status !== existing.status))
+      throw new ConflictException("KYC active status projection changed before resubmission");
+    if (!existing && currentProjection)
+      throw new ConflictException("KYC review history is unavailable for the existing submission");
+    const id = randomUUID();
+    const attemptNumber = Number(existing?.attemptNumber ?? 0) + 1;
+    const submitted = {
+      ...command, id, parentAttemptId: typeof existing?.id === "string" ? existing.id : null,
+      attemptNumber, status: "PENDING", requestedInformation: null, requestedBy: null,
+      decidedBy: null, decisionReason: null,
+    };
+    const existingStatus = String(existing?.status ?? "");
+    const projection: SqliteBridgeBatchStatement = existing
+      ? {
+          sql: `UPDATE "KYC" SET "firstName"=?,"lastName"=?,"dob"=?,"country"=?,"documentType"=?,"documentUrl"=?,"idFront"=?,"idBack"=?,"status"='PENDING',"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=? AND "status"=? AND "updatedAt" IS ? RETURNING "id"`,
+          params: [command.firstName, command.lastName, command.dob, command.country, command.documentType, command.documentUrl, command.idFront, command.idBack, command.userId, existingStatus, currentProjection?.updatedAt ?? null],
+        }
+      : {
+          sql: `INSERT INTO "KYC" ("id","userId","firstName","lastName","dob","country","documentType","documentUrl","idFront","idBack","status","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,'PENDING',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) RETURNING "id"`,
+          params: [randomUUID(), command.userId, command.firstName, command.lastName, command.dob, command.country, command.documentType, command.documentUrl, command.idFront, command.idBack],
+        };
+    try {
+      await this.guardedFinancialBatch([
+        projection,
+        { sql: `INSERT INTO "KycReviewAttempt" ("id","userId","parentAttemptId","attemptNumber","firstName","lastName","dob","country","documentType","documentUrl","idFront","idBack","status","idempotencyKey","submittedAt","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'PENDING',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`, params: [id, command.userId, submitted.parentAttemptId, attemptNumber, command.firstName, command.lastName, command.dob, command.country, command.documentType, command.documentUrl, command.idFront, command.idBack, command.idempotencyKey] },
+        { sql: `INSERT INTO "KycReviewEvent" ("id","attemptId","userId","actorId","actorRole","eventType","decision","reason","idempotencyKey","createdAt") SELECT ?,?,?,?,'CUSTOMER','SUBMITTED',NULL,NULL,?,CURRENT_TIMESTAMP WHERE changes()=1`, params: [randomUUID(), id, command.userId, command.userId, `kyc-submit:${command.idempotencyKey}`] },
+        this.eventOutboxStatement({ idempotencyKey: `event:kyc:submit:${command.idempotencyKey}`, aggregateType: "KYC", aggregateId: command.userId, eventType: "KYC_SUBMITTED", payload: { userId: command.userId, attemptId: id }, guard: { sql: "changes()=1", params: [] } }),
+      ]);
+    } catch (error) {
+      const recovered = await findReplay();
+      if (recovered) return recovered;
+      throw error;
+    }
+    const row = await this.getKycAttempt(id);
+    if (!row) throw new ServiceUnavailableException("KYC review attempt was not materialized");
     return row;
   }
 
   async listKycReviews(): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT k."id",k."userId",k."createdAt",k."documentType",k."country",k."status" FROM "KYC" k ORDER BY k."updatedAt" DESC`,
+      `SELECT "id","userId","attemptNumber","parentAttemptId","submittedAt","documentType","country","status","requestedInformation","requestedBy","decidedBy","decisionReason","version" FROM "KycReviewAttempt" ORDER BY "submittedAt" DESC,"attemptNumber" DESC`,
       [],
     );
     return result.results;
@@ -6203,86 +6213,74 @@ export class SqliteFinancialCommandGateway {
 
   async decideKyc(command: {
     id: string;
-    decision: "APPROVED" | "REJECTED";
+    decision: "APPROVED" | "REJECTED" | "MORE_INFO_REQUESTED";
     reason: string;
     adminId: string;
     idempotencyKey: string;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const action = "KYC_DECISION";
+    const expectedStatus = command.decision;
     const originalDecision = async () => {
       const prior = await findCommandByIdempotencyKey(this.bridge, "AdminGovernanceCommand", command.idempotencyKey);
       if (!prior) return null;
       let original: { decision?: string; userId?: string };
-      try {
-        original = JSON.parse(String(prior.payload));
-      } catch {
-        throw new ConflictException("Original KYC decision command is unavailable");
-      }
-      if (prior.commandType !== action || prior.target !== command.id ||
-          prior.requestedBy !== command.adminId || prior.reason !== command.reason ||
-          prior.status !== "EXECUTED" || original?.decision !== command.decision)
+      try { original = JSON.parse(String(prior.payload)); }
+      catch { throw new ConflictException("Original KYC decision command is unavailable"); }
+      if (prior.commandType !== action || prior.target !== command.id || prior.requestedBy !== command.adminId
+          || prior.reason !== command.reason || prior.status !== "EXECUTED" || original?.decision !== command.decision)
         throw new ConflictException("KYC decision key belongs to a different original request");
-      const audits = await this.bridge.select<{ id: string }>(
+      const audit = await this.bridge.select<{ id: string }>(
         `SELECT "id" FROM "AdminAuditLog" WHERE "action"=? AND "target"=? AND "adminId"=?
-          AND json_extract("details",'$.idempotencyKey')=?
-          AND json_extract("details",'$.decision')=?
-          AND json_extract("details",'$.reason')=?
-          AND json_extract("details",'$.userId')=?
-          ORDER BY "createdAt","id" LIMIT 1`,
+          AND json_extract("details",'$.idempotencyKey')=? AND json_extract("details",'$.decision')=?
+          AND json_extract("details",'$.reason')=? AND json_extract("details",'$.userId')=? ORDER BY "createdAt","id"`,
         [action, command.id, command.adminId, command.idempotencyKey, command.decision, command.reason, original.userId ?? ""],
       );
-      if (!audits.results[0]?.id)
-        throw new ConflictException("Original KYC decision audit receipt is unavailable");
-      return { ok: true, auditId: audits.results[0].id, replayed: true, status: command.decision };
+      const event = await this.bridge.select<{ id: string; decision: string | null; reason: string | null }>(
+        `SELECT "id","decision","reason" FROM "KycReviewEvent" WHERE "attemptId"=? AND "actorId"=? AND "idempotencyKey"=? LIMIT 1`,
+        [command.id, command.adminId, `kyc-decision:${command.idempotencyKey}`],
+      );
+      const receipt = await this.bridge.select<{ eventType: string; payload: string }>(
+        `SELECT "eventType","payload" FROM "EventOutbox" WHERE "idempotencyKey"=? LIMIT 1`,
+        [`event:kyc:decision:${command.idempotencyKey}`],
+      );
+      if (audit.results.length !== 1 || !audit.results[0]?.id || !event.results[0]?.id || event.results[0].decision !== command.decision
+          || event.results[0].reason !== command.reason || !receipt.results[0]
+          || receipt.results[0].eventType !== "KYC_DECISION")
+        throw new ConflictException("Original KYC decision audit or outbox receipt is unavailable");
+      let payload: Record<string, unknown>;
+      try { payload = JSON.parse(receipt.results[0].payload); }
+      catch { throw new ConflictException("Original KYC outbox receipt is invalid"); }
+      if (payload.userId !== original.userId || payload.attemptId !== command.id || payload.adminId !== command.adminId || payload.decision !== command.decision || payload.reason !== command.reason || payload.auditId !== audit.results[0].id)
+        throw new ConflictException("Original KYC outbox receipt does not match the decision");
+      const attempt = await this.getKycAttempt(command.id);
+      if (!attempt || attempt.status !== expectedStatus || attempt.decidedBy !== command.adminId || attempt.decisionReason !== command.reason)
+        throw new ConflictException("KYC review state no longer matches its original decision");
+      return { ok: true, auditId: audit.results[0].id, replayed: true, status: expectedStatus };
     };
     const prior = await originalDecision();
     if (prior) return prior;
-
-    const kyc = await this.bridge.select<{ id: string; userId: string; status: string; updatedAt: string }>(
-      `SELECT "id","userId","status","updatedAt" FROM "KYC" WHERE "id"=? LIMIT 1`,
-      [command.id],
-    );
-    const current = kyc.results[0];
-    if (!current) throw new NotFoundException("KYC review not found");
+    const current = await this.getKycAttempt(command.id);
+    if (!current || typeof current.userId !== "string") throw new NotFoundException("KYC review attempt not found");
+    const userId = current.userId;
+    if (current.status !== "PENDING") throw new ConflictException("KYC review attempt is no longer pending");
     const auditId = randomUUID();
     try {
-      await this.batchWithRequiredProjections([
-        {
-          sql: `INSERT OR IGNORE INTO "AdminGovernanceCommand" ("id","commandType","target","reason","idempotencyKey","payload","status","requestedBy","createdAt","updatedAt") VALUES (?,?,?,?,?,?, 'EXECUTED',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-          params: [
-            randomUUID(), action, command.id, command.reason, command.idempotencyKey,
-            JSON.stringify({ decision: command.decision, userId: current.userId }), command.adminId,
-          ],
-        },
-        {
-          sql: `UPDATE "KYC" SET "status"=?,"updatedAt"=CURRENT_TIMESTAMP
-            WHERE "id"=? AND "status"=? AND "updatedAt" IS ? AND changes()=1`,
-          params: [command.decision, command.id, current.status, current.updatedAt],
-        },
-        {
-          sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)`,
-          params: [auditId, command.adminId, action, command.id,
-            JSON.stringify({ decision: command.decision, before: current.status, after: command.decision,
-              reason: command.reason, idempotencyKey: command.idempotencyKey, userId: current.userId })],
-        },
-        this.eventOutboxStatement({
-          idempotencyKey: "event:kyc:decision:" + command.idempotencyKey,
-          aggregateType: "KYC",
-          aggregateId: command.id,
-          eventType: "KYC_DECISION",
-          correlationId: command.idempotencyKey,
-          payload: { userId: current.userId, decision: command.decision, adminId: command.adminId },
-        }),
-      ], command.idempotencyKey, [1, 2, 3]);
+      const result = await this.guardedFinancialBatch([
+        { sql: `UPDATE "KycReviewAttempt" SET "status"=?,"requestedInformation"=CASE WHEN ?='MORE_INFO_REQUESTED' THEN ? ELSE NULL END,"requestedBy"=CASE WHEN ?='MORE_INFO_REQUESTED' THEN ? ELSE NULL END,"decidedBy"=?,"decisionReason"=?,"version"="version"+1,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='PENDING' AND "version"=? RETURNING "id"`, params: [command.decision, command.decision, command.reason, command.decision, command.adminId, command.adminId, command.reason, command.id, Number(current.version ?? 0)] },
+        { sql: `UPDATE "KYC" SET "status"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=? AND "status"='PENDING' AND changes()=1 RETURNING "id"`, params: [command.decision, userId] },
+        { sql: `INSERT INTO "AdminGovernanceCommand" ("id","commandType","target","reason","idempotencyKey","payload","status","requestedBy","createdAt","updatedAt") SELECT ?,?,?,?,?,?,'EXECUTED',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE changes()=1`, params: [randomUUID(), action, command.id, command.reason, command.idempotencyKey, JSON.stringify({ decision: command.decision, userId }), command.adminId] },
+        { sql: `INSERT INTO "KycReviewEvent" ("id","attemptId","userId","actorId","actorRole","eventType","decision","reason","idempotencyKey","createdAt") SELECT ?,?,?,?,'ADMIN','DECISION',?,?,?,CURRENT_TIMESTAMP WHERE changes()=1`, params: [randomUUID(), command.id, userId, command.adminId, command.decision, command.reason, `kyc-decision:${command.idempotencyKey}`] },
+        { sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,?,?,?,CURRENT_TIMESTAMP WHERE changes()=1`, params: [auditId, command.adminId, action, command.id, JSON.stringify({ decision: command.decision, before: current.status, after: command.decision, reason: command.reason, idempotencyKey: command.idempotencyKey, userId: current.userId })] },
+        this.eventOutboxStatement({ idempotencyKey: `event:kyc:decision:${command.idempotencyKey}`, aggregateType: "KYC", aggregateId: userId, eventType: "KYC_DECISION", correlationId: command.idempotencyKey, payload: { userId, attemptId: command.id, decision: command.decision, adminId: command.adminId, reason: command.reason, auditId }, guard: { sql: "changes()=1", params: [] } }),
+      ]);
+      if ((result.results[0]?.results?.length ?? 0) === 0) throw new ConflictException("KYC review changed before the decision was applied");
     } catch (error) {
-      // If another original-key request committed first, return its actual receipt.
-      // A different decision or actor on that key is never allowed to alter the row.
       const recovered = await originalDecision();
       if (recovered) return recovered;
       throw error;
     }
-    return { ok: true, auditId, replayed: false, status: command.decision };
+    return { ok: true, auditId, replayed: false, status: expectedStatus };
   }
 
   async listSystemConfig(): Promise<Record<string, unknown>[]> {
@@ -6569,6 +6567,25 @@ export class SqliteFinancialCommandGateway {
           "Governance command already has a different decision",
         );
       }
+      const approvals = await this.bridge.select<{ approverId: string; decision: string; reason: string }>(
+        `SELECT "approverId","decision","reason" FROM "AdminGovernanceApproval" WHERE "commandId"=? ORDER BY "createdAt","id"`,
+        [commandId],
+      );
+      if (approvals.results.length !== 1 || approvals.results[0].approverId !== approverId
+          || approvals.results[0].decision !== decision || approvals.results[0].reason !== reason
+          || decision === "APPROVED" && command.approvedBy !== approverId)
+        throw new ConflictException("Governance replay does not match its original approval record");
+      const audits = await this.bridge.select<{ id: string; adminId: string; action: string; target: string; details: string }>(
+        `SELECT "id","adminId","action","target","details" FROM "AdminAuditLog" WHERE "action"=? AND "target"=? ORDER BY "createdAt","id"`,
+        [`GOVERNANCE_COMMAND_${decision}`, commandId],
+      );
+      if (audits.results.length !== 1) throw new ConflictException("Governance replay audit receipt is missing or ambiguous");
+      let auditDetails: Record<string, unknown>;
+      try { auditDetails = JSON.parse(audits.results[0].details); }
+      catch { throw new ConflictException("Governance replay audit receipt is invalid"); }
+      if (audits.results[0].adminId !== approverId || audits.results[0].target !== commandId
+          || auditDetails.reason !== reason || auditDetails.decision !== undefined && auditDetails.decision !== decision)
+        throw new ConflictException("Governance replay does not match its original audit receipt");
       return command;
     }
     const result = await this.guardedFinancialBatch([
@@ -6591,17 +6608,13 @@ export class SqliteFinancialCommandGateway {
         ],
       },
     ]);
-    const row = await read();
-    if (!row)
-      throw new BadRequestException("Governance decision was not materialized");
-    if (
-      (result.results[0]?.results?.length ?? 0) === 0 &&
-      String(row.status) !== decision
-    ) {
-      throw new BadRequestException(
-        "Governance command already has a different decision",
-      );
+    if ((result.results[0]?.results?.length ?? 0) === 0) {
+      // Re-read through the terminal-state branch so a concurrent same-status
+      // winner must also prove its original approver, reason and receipts.
+      return this.decideGovernanceCommand(commandId, approverId, decision, reason);
     }
+    const row = await read();
+    if (!row) throw new BadRequestException("Governance decision was not materialized");
     return row;
   }
 

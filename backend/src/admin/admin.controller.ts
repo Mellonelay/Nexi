@@ -237,6 +237,7 @@ export class AdminController {
 
   @Get("messages/:recipientId/attachments/:id")
   @ApiProduces("image/png", "image/jpeg", "image/webp", "application/pdf")
+  @ApiQuery({ name: "attemptId", required: false, type: String })
   @ApiOkResponse({
     schema: { type: "string", format: "binary" },
     description:
@@ -716,11 +717,12 @@ export class AdminController {
   async getKycEvidence(
     @Param("userId", ParseUUIDPipe) userId: string,
     @Param("side") side: string,
+    @Query("attemptId") attemptId?: string,
   ) {
     if (side !== "front" && side !== "back") {
       throw new BadRequestException("Evidence side must be front or back");
     }
-    const evidence = await this.kycService.getAdminEvidence(userId, side);
+    const evidence = await this.kycService.getAdminEvidence(userId, side, attemptId);
     return new StreamableFile(evidence.body, {
       type: evidence.contentType,
       disposition: 'attachment; filename="kyc-evidence"',

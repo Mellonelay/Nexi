@@ -614,6 +614,7 @@ export type KycSubmissionDto = {
     documentType: string;
     frontEvidenceId: string;
     backEvidenceId?: string;
+    idempotencyKey: string;
 };
 
 export type ConvertDto = {
@@ -737,7 +738,7 @@ export type BinaryResearchPositionDto = {
 
 export type AdminKycDecisionDto = {
     id: string;
-    decision: 'approved' | 'rejected';
+    decision: 'approved' | 'rejected' | 'more_info';
     reason: string;
     idempotencyKey: string;
 };
@@ -4323,6 +4324,8 @@ export type MarketPublicControllerListAssetsResponses = {
         quoteAsset: string;
         assetClass: string;
         canonicalAssetId: string | null;
+        spotAvailable: boolean;
+        marginAvailable: boolean;
         [key: string]: unknown;
     }>;
 };
@@ -4378,6 +4381,8 @@ export type MarketPublicControllerGetAssetResponses = {
             }>;
             [key: string]: unknown;
         };
+        spotAvailable: boolean;
+        marginAvailable: boolean;
     };
 };
 
@@ -5023,9 +5028,14 @@ export type KycControllerSubmitKycResponses = {
      * Public KYC lifecycle status only; no identity evidence or document locators.
      */
     201: {
-        status: string;
+        status: 'NOT_SUBMITTED' | 'PENDING' | 'MORE_INFO_REQUESTED' | 'APPROVED' | 'REJECTED';
         submittedAt: string | null;
         updatedAt: string | null;
+        /**
+         * Private request explanation visible only to the authenticated account.
+         */
+        requestedInformation: string | null;
+        attemptNumber: number;
     };
 };
 
@@ -5043,10 +5053,14 @@ export type KycControllerGetMyStatusResponses = {
      * KYC lifecycle status only; timestamps are present for a persisted submission.
      */
     200: {
-        status: string;
+        status: 'NOT_SUBMITTED' | 'PENDING' | 'MORE_INFO_REQUESTED' | 'APPROVED' | 'REJECTED';
         submittedAt?: string | null;
         updatedAt?: string | null;
-        [key: string]: unknown;
+        /**
+         * Private request explanation visible only to the authenticated account.
+         */
+        requestedInformation?: string | null;
+        attemptNumber?: number;
     };
 };
 
@@ -5066,10 +5080,14 @@ export type KycControllerGetStatusResponses = {
      * KYC lifecycle status only; timestamps are present for a persisted submission.
      */
     200: {
-        status: string;
+        status: 'NOT_SUBMITTED' | 'PENDING' | 'MORE_INFO_REQUESTED' | 'APPROVED' | 'REJECTED';
         submittedAt?: string | null;
         updatedAt?: string | null;
-        [key: string]: unknown;
+        /**
+         * Private request explanation visible only to the authenticated account.
+         */
+        requestedInformation?: string | null;
+        attemptNumber?: number;
     };
 };
 
@@ -6022,11 +6040,17 @@ export type AdminControllerGetKycReviewsResponses = {
     200: Array<{
         id: string;
         userId: string;
-        createdAt: string;
+        attemptNumber: number;
+        parentAttemptId: string | null;
+        submittedAt: string;
         documentType: string;
         country: string;
-        status: string;
-        [key: string]: unknown;
+        status: 'PENDING' | 'MORE_INFO_REQUESTED' | 'APPROVED' | 'REJECTED';
+        requestedInformation: string | null;
+        requestedBy: string | null;
+        decidedBy: string | null;
+        decisionReason: string | null;
+        version: number;
     }>;
 };
 
@@ -6038,7 +6062,12 @@ export type AdminControllerGetKycEvidenceData = {
         userId: string;
         side: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Review attempt whose private evidence is requested.
+         */
+        attemptId?: string;
+    };
     url: '/admin/kyc/{userId}/evidence/{side}';
 };
 

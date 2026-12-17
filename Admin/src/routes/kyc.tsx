@@ -86,7 +86,7 @@ function Inner() {
     }
     setEvidenceBusy(side);
     try {
-      const blob = await provider.getKycEvidence(review.userId, side);
+      const blob = await provider.getKycEvidence(review.userId, side, review.id);
       const extension = blob.type === "application/pdf" ? ".pdf"
         : blob.type === "image/png" ? ".png"
         : blob.type === "image/webp" ? ".webp"
@@ -269,7 +269,13 @@ function Inner() {
                   title: "Review",
                   fields: [
                     { label: "Review ID", value: selected.id, mono: true },
+                    { label: "Attempt", value: selected.attemptNumber ?? 1, mono: true },
+                    { label: "Previous attempt", value: selected.parentAttemptId ?? "—", mono: true },
                     { label: "Submitted", value: formatDate(selected.submittedAt), mono: true },
+                    ...(selected.requestedInformation ? [{ label: "Information requested", value: selected.requestedInformation }] : []),
+                    ...(selected.requestedBy ? [{ label: "Request reviewer", value: selected.requestedBy, mono: true }] : []),
+                    ...(selected.decidedBy ? [{ label: "Decision reviewer", value: selected.decidedBy, mono: true }] : []),
+                    ...(selected.decisionReason ? [{ label: "Decision explanation", value: selected.decisionReason }] : []),
                     { label: "Document", value: selected.documentType.replace("_", " ") },
                     { label: "Country", value: selected.country, mono: true },
                     { label: "Reviewer", value: selected.reviewer ?? "—" },

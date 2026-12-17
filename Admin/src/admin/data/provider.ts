@@ -180,7 +180,7 @@ export interface AdminDataProvider {
 
   /** KYC */
   listKyc(signal?: AbortSignal): Promise<KycReview[]>;
-  getKycEvidence?(userId: string, side: "front" | "back"): Promise<Blob>;
+  getKycEvidence?(userId: string, side: "front" | "back", attemptId: string): Promise<Blob>;
   decideKyc(
     id: string,
     decision: Exclude<KycStatus, "unverified" | "pending">,

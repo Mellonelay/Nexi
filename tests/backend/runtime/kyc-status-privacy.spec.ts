@@ -13,6 +13,8 @@ describe('KycService status privacy', () => {
         documentUrl: 'https://private.example/document.png',
         createdAt: '2026-10-11T00:00:00.000Z',
         updatedAt: '2026-10-11T00:01:00.000Z',
+        requestedInformation: 'Please provide the reverse side.',
+        attemptNumber: 2,
       }),
     };
     const service = new KycService(d1 as never);
@@ -21,6 +23,8 @@ describe('KycService status privacy', () => {
       status: 'PENDING',
       submittedAt: '2026-10-11T00:00:00.000Z',
       updatedAt: '2026-10-11T00:01:00.000Z',
+      requestedInformation: 'Please provide the reverse side.',
+      attemptNumber: 2,
     });
     expect(d1.getKyc).toHaveBeenCalledWith('user-1');
   });

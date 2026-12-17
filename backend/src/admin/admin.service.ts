@@ -1159,12 +1159,13 @@ export class AdminService {
         );
 
       const receiptForOriginalDecision = async (current: any) => {
-        const approval = await tx.adminGovernanceApproval.findFirst({
-          where: { commandId, decision },
-          orderBy: { createdAt: "asc" },
+        const approvals = await tx.adminGovernanceApproval.findMany({
+          where: { commandId }, orderBy: { createdAt: "asc" },
         });
-        if (!approval || approval.approverId !== approverId ||
-            approval.reason !== reason)
+        const approval = approvals[0];
+        if (approvals.length !== 1 || !approval || approval.decision !== decision
+            || approval.approverId !== approverId || approval.reason !== reason
+            || decision === "APPROVED" && current.approvedBy !== approverId)
           throw new ConflictException(
             "Governance decision is complete under a different original request",
           );
@@ -1173,12 +1174,9 @@ export class AdminService {
           approverId,
           `governance:${commandId}:${decision}`,
         );
-        const audit = await tx.adminAuditLog.findUnique({ where: { id: auditId } }) ??
-          await tx.adminAuditLog.findFirst({
-            where: { adminId: approverId, action, target: commandId },
-            orderBy: { createdAt: "asc" },
-          });
-        if (!audit)
+        const audits = await tx.adminAuditLog.findMany({ where: { adminId: approverId, action, target: commandId } });
+        const audit = audits.find((entry: any) => entry.id === auditId) ?? audits[0];
+        if (audits.length !== 1 || !audit)
           throw new ConflictException(
             "Original governance decision audit receipt is unavailable",
           );
@@ -1449,97 +1447,73 @@ export class AdminService {
 
   async decideKyc(input: {
     id: string;
-    decision: "approved" | "rejected";
+    decision: "approved" | "rejected" | "more_info";
     reason: string;
     idempotencyKey: string;
     adminId: string;
   }) {
     if (!input.reason?.trim() || !input.idempotencyKey?.trim())
-      throw new BadRequestException(
-        "A KYC decision requires a reason and original request key",
-      );
+      throw new BadRequestException("A KYC decision requires an explanation and original request key");
+    const decision = input.decision.toUpperCase() as "APPROVED" | "REJECTED" | "MORE_INFO";
+    const status = decision === "MORE_INFO" ? "MORE_INFO_REQUESTED" : decision;
     if (this.d1?.isEnabled()) {
-      return this.d1.decideKyc({
-        ...input,
-        decision: input.decision.toUpperCase() as "APPROVED" | "REJECTED",
-      });
+      return this.d1.decideKyc({ ...input, decision: status as "APPROVED" | "REJECTED" | "MORE_INFO_REQUESTED" });
     }
     const action = "KYC_DECISION";
-    const auditId = this.marketMutationAuditId(
-      action,
-      "KYC_DECISION",
-      input.idempotencyKey,
-    );
+    const auditId = this.marketMutationAuditId(action, "KYC_DECISION", input.idempotencyKey);
     return this.prisma.$transaction(async (tx) => {
-      const previous = await tx.adminAuditLog.findUnique({
-        where: { id: auditId },
-      }) ?? await tx.adminAuditLog.findFirst({
-        where: {
-          action,
-          details: { path: ["idempotencyKey"], equals: input.idempotencyKey },
-        },
+      const previous = await tx.adminAuditLog.findUnique({ where: { id: auditId } }) ?? await tx.adminAuditLog.findFirst({
+        where: { action, details: { path: ["idempotencyKey"], equals: input.idempotencyKey } },
         orderBy: { createdAt: "asc" },
       });
       if (previous) {
         let details: Record<string, unknown>;
         try {
-          const parsed = typeof previous.details === "string"
-            ? JSON.parse(previous.details)
-            : previous.details;
-          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-            throw new Error("Invalid audit detail shape");
+          const parsed = typeof previous.details === "string" ? JSON.parse(previous.details) : previous.details;
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid audit detail shape");
           details = parsed as Record<string, unknown>;
-        } catch {
-          throw new ConflictException("Original KYC decision audit receipt is invalid");
-        }
-        const expectedStatus = input.decision === "approved" ? "APPROVED" : "REJECTED";
-        if (previous.adminId !== input.adminId || previous.action !== action ||
-            previous.target !== input.id || details.decision !== input.decision ||
-            details.reason !== input.reason || details.idempotencyKey !== input.idempotencyKey)
-          throw new ConflictException(
-            "KYC decision key belongs to a different original request",
-          );
-        return {
-          ok: true,
-          auditId: previous.id,
-          replayed: true,
-          status: expectedStatus,
-        };
+        } catch { throw new ConflictException("Original KYC decision audit receipt is invalid"); }
+        if (previous.adminId !== input.adminId || previous.action !== action || previous.target !== input.id
+            || details.decision !== status || details.reason !== input.reason || details.idempotencyKey !== input.idempotencyKey)
+          throw new ConflictException("KYC decision key belongs to a different original request");
+        const event = await tx.kycReviewEvent.findUnique({ where: { idempotencyKey: `kyc-decision:${input.idempotencyKey}` } });
+        const outbox = await tx.eventOutbox.findUnique({ where: { idempotencyKey: `event:kyc:decision:${input.idempotencyKey}` } });
+        if (!event || event.actorId !== input.adminId || event.actorRole !== "ADMIN" || event.attemptId !== input.id
+            || event.decision !== status || event.reason !== input.reason || !outbox || outbox.eventType !== "KYC_DECISION"
+            || outbox.aggregateType !== "KYC")
+          throw new ConflictException("Original KYC decision event or outbox receipt is unavailable");
+        let payload: Record<string, unknown>;
+        try { payload = JSON.parse(outbox.payload); } catch { throw new ConflictException("Original KYC outbox receipt is invalid"); }
+        const attempt = await tx.kycReviewAttempt.findUnique({ where: { id: input.id } });
+        if (!attempt || attempt.status !== status || attempt.decidedBy !== input.adminId || attempt.decisionReason !== input.reason
+            || payload.attemptId !== input.id || payload.adminId !== input.adminId || payload.decision !== status
+            || payload.reason !== input.reason || payload.auditId !== previous.id || payload.userId !== attempt.userId
+            || outbox.aggregateId !== attempt.userId)
+          throw new ConflictException("KYC state and durable decision receipts do not match");
+        return { ok: true, auditId: previous.id, replayed: true, status };
       }
-
-      const kyc = await tx.kYC.findUnique({
-        where: { id: input.id },
-        select: { id: true, userId: true, status: true },
+      const attempt = await tx.kycReviewAttempt.findUnique({ where: { id: input.id } });
+      if (!attempt) throw new NotFoundException("KYC review attempt not found");
+      if (attempt.status !== "PENDING") throw new ConflictException("KYC review attempt is no longer pending");
+      const changed = await tx.kycReviewAttempt.updateMany({
+        where: { id: input.id, status: "PENDING", version: attempt.version },
+        data: { status, requestedInformation: status === "MORE_INFO_REQUESTED" ? input.reason : null,
+          requestedBy: status === "MORE_INFO_REQUESTED" ? input.adminId : null, decidedBy: input.adminId,
+          decisionReason: input.reason, version: { increment: 1 } },
       });
-      if (!kyc) throw new NotFoundException("KYC review not found");
-      const updated = await tx.kYC.update({
-        where: { id: input.id },
-        data: {
-          status: input.decision === "approved" ? "APPROVED" : "REJECTED",
-        },
-      });
-      const audit = await tx.adminAuditLog.create({
-        data: {
-          id: auditId,
-          adminId: input.adminId,
-          action,
-          target: input.id,
-          details: {
-            decision: input.decision,
-            reason: input.reason,
-            before: kyc.status,
-            after: updated.status,
-            idempotencyKey: input.idempotencyKey,
-            userId: kyc.userId,
-          },
-        },
-      });
-      return {
-        ok: true,
-        auditId: audit.id,
-        replayed: false,
-        status: updated.status,
-      };
+      if (changed.count !== 1) throw new ConflictException("KYC review changed before the decision was applied");
+      const projection = await tx.kYC.updateMany({ where: { userId: attempt.userId, status: "PENDING" }, data: { status } });
+      if (projection.count !== 1) throw new ConflictException("KYC active status projection is inconsistent");
+      await tx.kycReviewEvent.create({ data: { id: randomUUID(), attemptId: input.id, userId: attempt.userId,
+        actorId: input.adminId, actorRole: "ADMIN", eventType: "DECISION",
+        decision: status, reason: input.reason, idempotencyKey: `kyc-decision:${input.idempotencyKey}` } });
+      const audit = await tx.adminAuditLog.create({ data: { id: auditId, adminId: input.adminId, action, target: input.id,
+        details: { decision: status, reason: input.reason, before: attempt.status, after: status,
+          idempotencyKey: input.idempotencyKey, userId: attempt.userId } } });
+      await tx.eventOutbox.create({ data: { idempotencyKey: `event:kyc:decision:${input.idempotencyKey}`,
+        aggregateType: "KYC", aggregateId: attempt.userId, eventType: "KYC_DECISION", correlationId: input.idempotencyKey,
+        payload: JSON.stringify({ userId: attempt.userId, attemptId: input.id, decision: status, adminId: input.adminId, reason: input.reason, auditId: audit.id }) } });
+      return { ok: true, auditId: audit.id, replayed: false, status };
     });
   }
 
@@ -1601,16 +1575,11 @@ export class AdminService {
 
   async getKycReviews() {
     if (this.d1?.isEnabled()) return this.d1.listKycReviews();
-    return this.prisma.kYC.findMany({
-      orderBy: { updatedAt: "desc" },
-      select: {
-        id: true,
-        userId: true,
-        createdAt: true,
-        documentType: true,
-        country: true,
-        status: true,
-      },
+    return this.prisma.kycReviewAttempt.findMany({
+      orderBy: [{ submittedAt: "desc" }, { attemptNumber: "desc" }],
+      select: { id: true, userId: true, attemptNumber: true, parentAttemptId: true, submittedAt: true,
+        documentType: true, country: true, status: true, requestedInformation: true, requestedBy: true,
+        decidedBy: true, decisionReason: true, version: true },
     });
   }
 

@@ -77,6 +77,9 @@ describe("SqliteFinancialCommandGateway", () => {
             },
           })),
         })),
+      batchGuardedByFirstRow: jest.fn().mockImplementation(async (statements: SqliteBridgeBatchStatement[]) => ({
+        results: statements.map((_, index) => ({ success: true, results: index === 0 ? [{ id: "mock" }] : [], meta: { changes: 1 } })),
+      })),
       ...overrides,
     } as unknown as SqliteBridgeService;
     return bridge;
@@ -100,7 +103,7 @@ describe("SqliteFinancialCommandGateway", () => {
       const gateway = new SqliteFinancialCommandGateway(bridge);
       await expect(gateway.cancelSpotOrder("owner-1", "entry-order"))
         .rejects.toThrow("Margin orders must be managed from the Margin position");
-      expect(bridge.batch).not.toHaveBeenCalled();
+      expect(bridge.batchGuardedByFirstRow).not.toHaveBeenCalled();
     }
   });
 
@@ -501,7 +504,7 @@ describe("SqliteFinancialCommandGateway", () => {
       expect.stringContaining('FROM "LoanApplication"'),
       ["2026-09-01T00:00:00.000Z"],
     );
-    const statements = (bridge.batch as jest.Mock).mock
+    const statements = (bridge.batchGuardedByFirstRow as jest.Mock).mock
       .calls[0][0] as SqliteBridgeBatchStatement[];
     expect(statements).toHaveLength(4);
     expect(statements[0].sql).toContain("SET \"status\"='OVERDUE'");
@@ -2205,8 +2208,12 @@ describe("SqliteFinancialCommandGateway", () => {
   it("binds every KYC decision batch statement and timestamps governance commands in D1", async () => {
     const bridge = createBridge({
       select: jest.fn().mockResolvedValueOnce({ results: [] }).mockResolvedValueOnce({
-        results: [{ id: "kyc-1", userId: "user-1", status: "PENDING", updatedAt: "2026-12-04T00:00:00Z" }],
+        results: [{ id: "kyc-1", userId: "user-1", status: "PENDING", version: 0 }],
       }),
+      batchGuardedByFirstRow: jest.fn().mockResolvedValue({ results: [
+        { success: true, results: [{ id: "kyc-1" }], meta: { changes: 1 } },
+        ...Array.from({ length: 5 }, () => ({ success: true, results: [], meta: { changes: 1 } })),
+      ] }),
     });
     const gateway = new SqliteFinancialCommandGateway(bridge);
 
@@ -2218,16 +2225,15 @@ describe("SqliteFinancialCommandGateway", () => {
       idempotencyKey: "kyc-decision-1",
     });
 
-    const statements = (bridge.batch as jest.Mock).mock
+    const statements = (bridge.batchGuardedByFirstRow as jest.Mock).mock
       .calls[0][0] as SqliteBridgeBatchStatement[];
     for (const statement of statements) {
       expect(statement.params).toHaveLength(
         (statement.sql.match(/\?/g) ?? []).length,
       );
     }
-    expect(statements[0].sql).toContain(
-      "'EXECUTED',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP",
-    );
+    expect(statements.some((statement) => statement.sql.includes('"AdminGovernanceCommand"')
+      && statement.sql.includes("'EXECUTED',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP"))).toBe(true);
   });
 
   it("binds exact KYC decision replay to the original actor, target, reason and audit", async () => {
@@ -2239,13 +2245,16 @@ describe("SqliteFinancialCommandGateway", () => {
       select: jest.fn()
         .mockResolvedValueOnce({ results: [prior] })
         .mockResolvedValueOnce({ results: [{ id: "audit-1" }] })
+        .mockResolvedValueOnce({ results: [{ id: "event-1", decision: "APPROVED", reason: "Checked" }] })
+        .mockResolvedValueOnce({ results: [{ eventType: "KYC_DECISION", payload: JSON.stringify({ userId: "user-1", attemptId: "kyc-1", adminId: "admin-1", decision: "APPROVED", reason: "Checked", auditId: "audit-1" }) }] })
+        .mockResolvedValueOnce({ results: [{ id: "kyc-1", userId: "user-1", status: "APPROVED", decidedBy: "admin-1", decisionReason: "Checked" }] })
         .mockResolvedValueOnce({ results: [prior] }),
     });
     const gateway = new SqliteFinancialCommandGateway(bridge);
     const command = { id: "kyc-1", decision: "APPROVED" as const, reason: "Checked", adminId: "admin-1", idempotencyKey: "key" };
     await expect(gateway.decideKyc(command)).resolves.toEqual({ ok: true, auditId: "audit-1", replayed: true, status: "APPROVED" });
     await expect(gateway.decideKyc({ ...command, decision: "REJECTED" })).rejects.toThrow("different original request");
-    expect(bridge.batch).not.toHaveBeenCalled();
+    expect(bridge.batchGuardedByFirstRow).not.toHaveBeenCalled();
   });
 
   it("retains accepted Binary stake, original keys, versioned payout and active expiry as financial guards", async () => {
@@ -2351,9 +2360,8 @@ describe("SqliteFinancialCommandGateway", () => {
 
   it("guards KYC resubmission atomically and only emits after the row changes", async () => {
     const bridge = createBridge({
-      batch: jest.fn().mockResolvedValue({
-        results: [{ meta: { changes: 0 } }, { meta: { changes: 0 } }],
-      }),
+      batchGuardedByFirstRow: jest.fn().mockRejectedValue(new Error("conditional write not applied")),
+      select: jest.fn().mockResolvedValue({ results: [] }),
     });
     const gateway = new SqliteFinancialCommandGateway(bridge);
 
@@ -2368,16 +2376,16 @@ describe("SqliteFinancialCommandGateway", () => {
         documentUrl: "",
         idFront: "kyc-evidence/user-1/front",
         idBack: null,
+        idempotencyKey: "submission-key-0001",
       }),
-    ).rejects.toThrow("D1 KYC submission did not apply exactly once");
+    ).rejects.toThrow("conditional write not applied");
 
-    const statements = (bridge.batch as jest.Mock).mock
+    const statements = (bridge.batchGuardedByFirstRow as jest.Mock).mock
       .calls[0][0] as SqliteBridgeBatchStatement[];
-    expect(statements[0].sql).toContain(
-      `WHERE "status" NOT IN ('APPROVED','PENDING')`,
-    );
-    expect(statements[1].sql).toContain("SELECT");
-    expect(statements[1].sql).toContain("changes()=1");
+    expect(statements[0].sql).toContain('INSERT INTO "KYC"');
+    expect(statements[1].sql).toContain('INSERT INTO "KycReviewAttempt"');
+    expect(statements[2].sql).toContain('INSERT INTO "KycReviewEvent"');
+    expect(statements[3].sql).toContain('EventOutbox');
   });
 
   it("keeps private KYC object keys and legacy document URLs out of Admin list responses", async () => {
@@ -2388,8 +2396,8 @@ describe("SqliteFinancialCommandGateway", () => {
       string,
       unknown[],
     ];
-    expect(sql).toContain('k."id"');
-    expect(sql).toContain('k."status"');
+    expect(sql).toContain('FROM "KycReviewAttempt"');
+    expect(sql).toContain('"requestedInformation"');
     expect(sql).not.toContain('"documentUrl"');
     expect(sql).not.toContain('"idFront"');
     expect(sql).not.toContain('"idBack"');

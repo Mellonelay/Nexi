@@ -54,6 +54,10 @@ export class KycSubmissionDto {
   @IsUUID()
   frontEvidenceId!: string;
 
+  @IsString()
+  @Length(8, 128)
+  idempotencyKey!: string;
+
   @IsOptional()
   @IsUUID()
   backEvidenceId?: string;

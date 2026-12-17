@@ -297,8 +297,8 @@ export class BinaryResearchPositionDto {
 
 export class AdminKycDecisionDto {
   @IsUUID() id!: string;
-  @IsIn(["approved", "rejected"]) decision!: "approved" | "rejected";
-  @IsString() @Length(3, 500) reason!: string;
+  @IsIn(["approved", "rejected", "more_info"]) decision!: "approved" | "rejected" | "more_info";
+  @IsString() @Length(3, 1000) reason!: string;
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 

@@ -48,6 +48,20 @@ describe('Governance command SQLite atomic replay and decision', () => {
     const audit=await bridge.select<{count:number}>("SELECT COUNT(*) AS count FROM AdminAuditLog WHERE action='GOVERNANCE_COMMAND_REQUESTED'");
     expect(audit.results[0].count).toBe(1);
   });
+  it('accepts only a replay matching the original approver, decision, reason and durable receipts', async () => {
+    await gateway.createGovernanceCommand(request());
+    await gateway.decideGovernanceCommand('gov-1', 'admin-2', 'APPROVED', 'approved');
+    await expect(gateway.decideGovernanceCommand('gov-1', 'admin-2', 'APPROVED', 'approved'))
+      .resolves.toMatchObject({ status: 'APPROVED' });
+    await expect(gateway.decideGovernanceCommand('gov-1', 'admin-3', 'APPROVED', 'approved'))
+      .rejects.toThrow();
+    await expect(gateway.decideGovernanceCommand('gov-1', 'admin-2', 'APPROVED', 'changed reason'))
+      .rejects.toThrow();
+    await bridge.batch([{ sql: "DELETE FROM AdminAuditLog WHERE target='gov-1' AND action='GOVERNANCE_COMMAND_APPROVED'", params: [] }]);
+    await expect(gateway.decideGovernanceCommand('gov-1', 'admin-2', 'APPROVED', 'approved'))
+      .rejects.toThrow();
+  });
+
   it('persists one winning decision, one approval and one audit, rejects competing decision', async () => {
     await gateway.createGovernanceCommand(request());
     const settled = await Promise.allSettled([

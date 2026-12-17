@@ -60,10 +60,10 @@ export function AdminAuthGate({ children, provider }: { children: ReactNode; pro
         <h1 className="mt-2 text-2xl font-semibold">Sign in</h1>
         <p className="mt-2 text-sm text-muted-foreground">Use an Admin account with an assigned NEXI role.</p>
         {signOutNotice && <p role="status" className="mt-3 text-sm text-muted-foreground">{signOutNotice}</p>}
-        <label className="mt-6 block text-xs text-muted-foreground">Email</label>
-        <input autoComplete="username" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required />
-        <label className="mt-4 block text-xs text-muted-foreground">Password</label>
-        <input autoComplete="current-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required />
+        <label htmlFor="admin-email" className="mt-6 block text-xs text-muted-foreground">Email</label>
+        <input id="admin-email" autoComplete="username" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required />
+        <label htmlFor="admin-password" className="mt-4 block text-xs text-muted-foreground">Password</label>
+        <input id="admin-password" autoComplete="current-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required />
         {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
         <button type="submit" disabled={busy || !provider.login} className="mt-6 h-11 w-full rounded-md bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Signing in…" : "Sign in"}</button>
       </form>
