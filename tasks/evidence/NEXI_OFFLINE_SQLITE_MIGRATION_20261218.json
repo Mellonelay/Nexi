@@ -1,0 +1,445 @@
+{
+  "schema_version": 1,
+  "task": "NEXI offline SQLite migration 0023-0024",
+  "captured_at": "2026-12-18",
+  "source_revision_before": "3401a7b33cb026575ac3199c49771241ee88d76e",
+  "eec": "sxc_CAX6NGPA",
+  "eec_revision": 50,
+  "database": {
+    "path": "/var/lib/nexi/sqlite/nexi-staging.sqlite",
+    "device": 2049,
+    "inode": 394284,
+    "bytes": 6627405824,
+    "uid": 1000,
+    "gid": 1003,
+    "mode": "0600",
+    "journal_mode": "wal",
+    "page_size": 4096,
+    "page_count": 1618019,
+    "host_python_sqlite": "3.40.1",
+    "sqlite_cli": "3.54.1",
+    "dedicated_python_sqlite": "3.53.1",
+    "backend_better_sqlite3_engine": "3.53.2"
+  },
+  "journal_before": [
+    [
+      1,
+      "0001_initial.sql"
+    ],
+    [
+      2,
+      "0002_event_inbox.sql"
+    ],
+    [
+      3,
+      "0003_biquote_market_provider.sql"
+    ],
+    [
+      4,
+      "0004_market_top_of_book_and_moex.sql"
+    ],
+    [
+      5,
+      "0005_referral_vip_account.sql"
+    ],
+    [
+      6,
+      "0006_user_security_mfa/migration.sql"
+    ],
+    [
+      7,
+      "0007_user_security_password/migration.sql"
+    ],
+    [
+      8,
+      "0008_communications_content_completion/migration.sql"
+    ],
+    [
+      9,
+      "0009_market_read_indexes/migration.sql"
+    ],
+    [
+      10,
+      "0010_binary_canonical_pair_configs.sql"
+    ],
+    [
+      11,
+      "0011_binary_full_market_universe.sql"
+    ],
+    [
+      12,
+      "0012_wallet_network_authority.sql"
+    ],
+    [
+      13,
+      "0013_wallet_network_uuid_repair.sql"
+    ],
+    [
+      14,
+      "0014_referral_history_events.sql"
+    ],
+    [
+      15,
+      "0015_referral_reward_activity.sql"
+    ],
+    [
+      16,
+      "0016_loan_repayment_cas.sql"
+    ],
+    [
+      17,
+      "0017_binary_research_controls.sql"
+    ],
+    [
+      18,
+      "0018_loan_plan_currency.sql"
+    ],
+    [
+      19,
+      "0019_admin_operator_alerts.sql"
+    ],
+    [
+      20,
+      "0020_deposit_qualification_referral_policy.sql"
+    ],
+    [
+      21,
+      "0021_binary_synthetic_funding_provenance.sql"
+    ],
+    [
+      22,
+      "0022_conversion_account_scope.sql"
+    ]
+  ],
+  "retired_0023_nondefault_rows": {
+    "LedgerAccount.syntheticAvailable": 0,
+    "LedgerAccount.syntheticLocked": 0,
+    "Gate2BinaryPosition.fundingProvenance": 0,
+    "Gate2BinaryPosition.syntheticStake": 0
+  },
+  "scoped_pre_integrity": {
+    "tables": [
+      "AdminAuditLog",
+      "Gate2BinaryPosition",
+      "KYC",
+      "LedgerAccount",
+      "LedgerAuditEvent",
+      "LedgerPosting"
+    ],
+    "integrity_check": "all ok",
+    "foreign_key_check_violations": 0
+  },
+  "privacy_safe_row_fingerprints": {
+    "AdminAuditLog": [
+      53,
+      "38799285524c3f6fedfd989787c1ee9ca882f5154d6e4521926470859b7f05c1"
+    ],
+    "AdminGovernanceCommand": [
+      2,
+      "40483edcee5aa036eb45cbb25283ef8c02c267b9c2f963b919184c6c666295c7"
+    ],
+    "BinaryOptionPosition": [
+      0,
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    ],
+    "BinaryOptionResult": [
+      0,
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    ],
+    "DepositAddress": [
+      8,
+      "ef8b46bdb122b70027baf52ca4a7cd0d3e5f18f844a4e9790d56c528dcd6cace"
+    ],
+    "DepositClaim": [
+      3,
+      "2b721f9ded946d093a5600731cc0e33ffece1529735a8c195add6cbfa84cd57b"
+    ],
+    "EventInbox": [
+      329,
+      "d06ac50b6503a84478e41f00cc49d9231f2678f36526fca003419c8a8b9e109e"
+    ],
+    "EventOutbox": [
+      326,
+      "d7eef90debbd5a6154ab975594ffb1a2f1ec1e1365842642ec05dbf02c572746"
+    ],
+    "Gate2BinaryPosition": [
+      14,
+      "48ffcbed4bceaa3af31858c123a3b8849607a408f62fac4d61b1230d4de95832"
+    ],
+    "Gate2ConversionQuote": [
+      11,
+      "efb52dbc195d88615ac57121bd3e7276179746b9e4e00d482b02cc1e5c2bfef7"
+    ],
+    "Gate2InternalTransfer": [
+      1,
+      "3bfa936630985843d7d8f5459d9be41b09ac6350969549e38ba987c55bf993ec"
+    ],
+    "Gate2SpotOrder": [
+      12,
+      "72c6e4f72a79caad6aece31402ac3c846429fe0543cf6bcf0e5ff53475c37af0"
+    ],
+    "Gate2SpotTrade": [
+      2,
+      "25f1adbc1af4fd81fae37cc1b3ea877c04ea31d283d8af9a5eb2db17fc450ae9"
+    ],
+    "Gate2Withdrawal": [
+      2,
+      "b0c28734622102d5f24834ad363fdbe447a4f9fd18730081c76773cbb61b0fc1"
+    ],
+    "KYC": [
+      2,
+      "7dbf3b702a18a3b5c07143fed1be623c590e865877c704a6936a16b0b86035ca"
+    ],
+    "LedgerAccount_without_retired_columns": [
+      51,
+      "df700ce7a096b80e386a62e6f16842821bc1215f5802a4e564bc8815cf2861f4"
+    ],
+    "LedgerAuditEvent": [
+      209,
+      "2e15c99bb6a9aae4af7168dc0da477ca5682d9341bce4851692ccdae7377c07a"
+    ],
+    "LedgerIdempotency": [
+      182,
+      "f22e346ae4665c207ceefc28cb4d9572530e56e1a20a28a2f7625a97548aa411"
+    ],
+    "LedgerPosting": [
+      209,
+      "522dd2de35fda9d7f025cb3abb651d526996748d092ccea47a8390a3feaabd40"
+    ],
+    "LoanApplication": [
+      6,
+      "56cbc9678f657b2ffc2a12a62ae364302943c235fc0e7ac12c226bc7ec0aef74"
+    ],
+    "LoanPlan": [
+      1,
+      "2c3cbdd10febe465ba6838ebce1984b57d8c1db73917208b794621674fefd623"
+    ],
+    "LoanRepayment": [
+      1,
+      "909a77c84bcac616dabaa2954a772a2c30acacf5afcb96201444a9633dde2106"
+    ],
+    "MiningPlan": [
+      3,
+      "42500b343c495c652ec2399c939f786116f6b126e9a152e608e133b0fa8f9140"
+    ],
+    "MiningRewardAccrual": [
+      58,
+      "408e82c545e7be4432821bd132c17c3fcbb398fbfcce642aa8cd761bd0b17848"
+    ],
+    "MiningSubscription": [
+      7,
+      "0b6b909a7cea7c91f7601d6644532a78ef2f094deb476025b3a4ac2f44b2b98b"
+    ],
+    "SpotMarginAccount": [
+      4,
+      "e6cc6ede35b69f4dcc4238a8e2ae5e8615ccf4c7dcfe76517173c960f165e7ad"
+    ],
+    "SpotMarginActivity": [
+      9,
+      "b462b804ff45a8102bc17b8fdf929ba0722e91f50776acca6d4f734491ef8e08"
+    ],
+    "SpotMarginPosition": [
+      4,
+      "947fef594e0c0b48819ce50bb8a2232ffca06b3882f0e331241a2c50e97a93e3"
+    ],
+    "SpotMarginPositionEvent": [
+      7,
+      "3a8d0ce0324cabbc8f60f2d20315f3632553e49ae6d39193aed4e3bccac8cc1b"
+    ],
+    "Wallet": [
+      48,
+      "c55657d0626bc35731da8cf4bce87c66305962ba12da71dbdfebc4838575b578"
+    ]
+  },
+  "migration_qualification": {
+    "guarded_dry_run": "passed; identified journal 1-22 and pending 23-24; made no DB changes",
+    "isolated_migration_tests": "7 passed",
+    "source_compile": "py_compile passed",
+    "full_file_integrity_check": "not completed; one full scan timed out at 600 seconds and a second quick check was stopped after sustained IO pressure; scoped integrity/FK checks passed for migration-affected tables",
+    "database_write": "not yet performed"
+  },
+  "offline_state": {
+    "services": {
+      "nexi-public.service": "inactive/dead MainPID=0, enabled with condition hold",
+      "nexi-admin.service": "inactive/dead MainPID=0, enabled with condition hold",
+      "nexi-api.service": "inactive/dead MainPID=0, enabled with condition hold"
+    },
+    "maintenance_hold": "marker /var/lib/nexi/NEXI_OFFLINE_MAINTENANCE and exactly three 99-nexi-maintenance-hold.conf drop-ins; leave installed until separately authorized reopening",
+    "other_database_writers": "no containers or NEXI timers; no DB holder after stopping the read-only full scan; graph watcher and Python observer are non-DB services"
+  },
+  "post_migration_closure": {
+    "status": "OFFLINE_APPLIED_AND_SCOPED_VERIFIED__SOURCE_INTEGRATION_PRE_COMMIT",
+    "captured_at": "2026-12-17T21:32:32.146786+00:00",
+    "original_source_commit": "3401a7b33cb026575ac3199c49771241ee88d76e",
+    "migration_journal": {
+      "entries": 24,
+      "ordered_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "applied_0023": [
+        23,
+        "0023_retire_options_funding_origin.sql"
+      ],
+      "applied_0024": [
+        24,
+        "0024_kyc_review_attempt_history.sql"
+      ],
+      "no_reapplication": true
+    },
+    "canonical_database_identity": {
+      "path": "/var/lib/nexi/sqlite/nexi-staging.sqlite",
+      "inode": 394284,
+      "bytes": 6627405824,
+      "unchanged_during_readonly_proof": true
+    },
+    "retired_options_fields": {
+      "four_absent": true,
+      "product_decision": "preserved; no Options source or runtime changes"
+    },
+    "migration_0024_source": {
+      "sha256": "9f1330a6213acbb4194ccc9453a47f215a1e1778d6d5cd616b224e778d1b6902",
+      "historical_0001_immutable": true,
+      "physical_ddl_objects_matching_normalized_source": 8,
+      "physical_ddl_objects_checked": 8,
+      "backfill_statements_in_source": 2,
+      "already_applied_sqlite_effects_not_repeated": true
+    },
+    "financial_historical_preservation": {
+      "protected_tables_exact_sha256_and_row_counts": 30,
+      "protected_tables_compared": 30,
+      "algorithm": "SHA-256 of JSON array of each canonical SQLite row ordered by original rowid, UTF-8 and newline terminated; default=str, separators=(',', ':')",
+      "migration_0023_excluded_only_four_retired_columns": true,
+      "comparison_receipt": "/home/mellonelay1999/.local/share/native-python-evidence/eec-20261217-requirement-reconciliation/offline-sqlite-30table-20261218.json",
+      "comparison_receipt_sha256": "c15f8906bf4b46c00c6c729c391600533019cdaa8198656cea45ced55ac0d09d",
+      "all_protected_non_retired_values_and_counts_match": true
+    },
+    "integrity_qualification": {
+      "scoped_tables_checked": [
+        "KYC",
+        "KycReviewAttempt",
+        "KycReviewEvent",
+        "LedgerAccount",
+        "LedgerPosting",
+        "LedgerAuditEvent",
+        "Gate2BinaryPosition",
+        "AdminAuditLog"
+      ],
+      "scoped_integrity_all_ok": true,
+      "scoped_foreign_key_violations": 0,
+      "full_file_integrity": "NOT_EXECUTED: previously recorded 600s timeout/I-O pressure; no full-database integrity PASS claimed"
+    },
+    "forward_kyc_verifier": {
+      "changed_source": "backend/scripts/nexi_sqlite_release_migrate.py",
+      "verifies": "backfill original application/decision identities, historic audit/review receipt, current KYC projection, customer submitted events, linked later attempts and exact source history; no total equality after subsequent writes",
+      "original_history_limit": "historical evidence fields cannot be independently rehashed after current projection changes unless comparison uses preserved external baseline; authoritative migration-time 30-table baseline was qualified",
+      "post_commit_reporting": "transaction committed and WAL checkpoint failure distinguished; never report checkpoint failure as rollback"
+    },
+    "isolated_regressions": {
+      "total_tests": 13,
+      "passed": 13,
+      "scope": "isolated sqlite3 disposable fixture only, including future KYC submissions/requests/resubmissions/decisions, conflict/corruption, journal idempotency, checkpoint failure and backfill",
+      "application_tests_run": false
+    },
+    "sqlite_cli_actual": {
+      "version": "3.54.1",
+      "uploaded_documents": [
+        {
+          "title": "Command Line Shell For SQLite",
+          "canonical_url": "https://www.sqlite.org/cli.html",
+          "uploaded_sha256": "1bcecfa31d1b66fdc6d583a66b53f3b66fc794bc3f76827ff7e4b921dc40060a"
+        },
+        {
+          "title": "The CLI Prompt",
+          "canonical_url": "https://www.sqlite.org/cliprompt.html",
+          "uploaded_sha256": "61f23a84731930deb9bedebf5bc1fe8e7cb7c410c9d095fcb80046e090254497"
+        }
+      ],
+      "read_only_identity": ".databases main ... r/o",
+      "prompt": "NEXI /r[READ_ONLY]/:[WRITABLE]/; /f> (PS1) with NO_COLOR=1, displayed NEXI [READ_ONLY]",
+      "query_only_note": "-readonly is actual connection protection; PRAGMA query_only was separately set to ON and read back 1",
+      "commands": [
+        ".prompt --show",
+        ".dbinfo",
+        ".schema KycReviewAttempt",
+        ".indexes KycReviewAttempt",
+        ".indexes KycReviewEvent",
+        ".eqp on SELECT id FROM KycReviewAttempt WHERE userId=? ORDER BY attemptNumber DESC LIMIT 1",
+        ".sha3sum --sha3-256 KycReviewAttempt",
+        ".sha3sum --sha3-256 KycReviewEvent",
+        "PRAGMA integrity_check('KycReviewAttempt')",
+        "PRAGMA foreign_key_check('KycReviewAttempt')",
+        "PRAGMA integrity_check('KycReviewEvent')",
+        "PRAGMA foreign_key_check('KycReviewEvent')"
+      ],
+      "query_plan": "SEARCH KycReviewAttempt USING INDEX KycReviewAttempt_userId_attemptNumber_key (userId=?)",
+      "KycReviewAttempt_sha3_256": "366b92c087baf3fc6577c4cbc7bb0e02fa8fae68d68686e451d01931ecdc5137",
+      "KycReviewEvent_sha3_256": "b4810876aaa4bf56e0b2f3cef82d5169868525ce1e48df17b46607e2a6d23cf7",
+      "not_run": "whole-database .sha3sum/.selftest/.diskused avoided due ~6.6GB I/O pressure and lack of authorization to re-scan"
+    },
+    "graph_and_fallow": {
+      "graph_receipt": "/home/mellonelay1999/.local/share/native-python-evidence/eec-20261217-requirement-reconciliation/offline-sqlite-graph-review-20261218.json",
+      "graph_built_at_commit": "21fa5e6cbf5c0a7979b5be63a997acb02a5a0c1d",
+      "graph_older_than_current_source": true,
+      "graph_counts": {
+        "nodes": 12151,
+        "links": 33046,
+        "hyperedges": 136,
+        "communities": 940,
+        "source_owners_relevant": 1558,
+        "kyc_seed_nodes": 38,
+        "migrator_source_nodes": 12
+      },
+      "fallow_js_ts_KYC_architecture_cycle_count": 0,
+      "fallow_limitation": "Python and SQL not covered; node_modules absent in scan root, no complete TS ecosystem qualification"
+    },
+    "offline_state": {
+      "services": {
+        "nexi-public.service": {
+          "MainPID": "0",
+          "ActiveState": "inactive"
+        },
+        "nexi-admin.service": {
+          "MainPID": "0",
+          "ActiveState": "inactive"
+        },
+        "nexi-api.service": {
+          "MainPID": "0",
+          "ActiveState": "inactive"
+        }
+      },
+      "maintenance_marker_retained": true,
+      "maintenance_dropins": 3,
+      "source_deployment_unchanged": true,
+      "database_migration_reapplication": false
+    },
+    "proof_receipt": {
+      "path": "/home/mellonelay1999/.local/share/native-python-evidence/eec-20261217-requirement-reconciliation/offline-sqlite-final-qualification-20261218.json",
+      "sha256": "c3fd0f79f15172dfec020d86ecfd04c2c768d560a67d3d7905143141bbd3aee1",
+      "interpretation": "scoped source/test/integrity/data preservation proof only, no runtime app acceptance"
+    },
+    "next_gate": "single source commit; later separately authorized release qualification and service restart; all 331 original runtime proofs remain separate"
+  }
+}

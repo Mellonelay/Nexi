@@ -45,8 +45,13 @@ CREATE TABLE "KycReviewEvent" (
 );
 CREATE INDEX "KycReviewEvent_attemptId_createdAt_idx" ON "KycReviewEvent"("attemptId","createdAt");
 CREATE INDEX "KycReviewEvent_userId_createdAt_idx" ON "KycReviewEvent"("userId","createdAt");
-INSERT INTO "KycReviewAttempt" ("id","userId","attemptNumber","firstName","lastName","dob","country","documentType","documentUrl","idFront","idBack","status","idempotencyKey","submittedAt","createdAt","updatedAt")
-SELECT "id","userId",1,"firstName","lastName","dob","country","documentType","documentUrl","idFront","idBack","status",'legacy:kyc:' || "id","createdAt","createdAt","updatedAt" FROM "KYC";
-INSERT OR IGNORE INTO "KycReviewEvent" ("id","attemptId","userId","actorId","actorRole","eventType","decision","reason","idempotencyKey","createdAt")
+INSERT INTO "KycReviewAttempt" ("id","userId","attemptNumber","firstName","lastName","dob","country","documentType","documentUrl","idFront","idBack","status","requestedInformation","requestedBy","decidedBy","decisionReason","idempotencyKey","submittedAt","createdAt","updatedAt")
+SELECT k."id",k."userId",1,k."firstName",k."lastName",k."dob",k."country",k."documentType",k."documentUrl",k."idFront",k."idBack",k."status",
+  CASE WHEN k."status"='MORE_INFO_REQUESTED' THEN (SELECT json_extract(a."details",'$.reason') FROM "AdminAuditLog" a WHERE a."action"='KYC_DECISION' AND a."target"=k."id" ORDER BY a."createdAt" DESC,a."id" DESC LIMIT 1) END,
+  CASE WHEN k."status"='MORE_INFO_REQUESTED' THEN (SELECT a."adminId" FROM "AdminAuditLog" a WHERE a."action"='KYC_DECISION' AND a."target"=k."id" ORDER BY a."createdAt" DESC,a."id" DESC LIMIT 1) END,
+  (SELECT a."adminId" FROM "AdminAuditLog" a WHERE a."action"='KYC_DECISION' AND a."target"=k."id" ORDER BY a."createdAt" DESC,a."id" DESC LIMIT 1),
+  (SELECT json_extract(a."details",'$.reason') FROM "AdminAuditLog" a WHERE a."action"='KYC_DECISION' AND a."target"=k."id" ORDER BY a."createdAt" DESC,a."id" DESC LIMIT 1),
+  'legacy:kyc:' || k."id",k."createdAt",k."createdAt",k."updatedAt" FROM "KYC" k;
+INSERT INTO "KycReviewEvent" ("id","attemptId","userId","actorId","actorRole","eventType","decision","reason","idempotencyKey","createdAt")
 SELECT a."id", k."id", k."userId", a."adminId", 'ADMIN', 'DECISION', CASE WHEN json_valid(a."details") THEN json_extract(a."details",'$.decision') END, CASE WHEN json_valid(a."details") THEN json_extract(a."details",'$.reason') END, CASE WHEN json_valid(a."details") AND json_extract(a."details",'$.idempotencyKey') IS NOT NULL THEN 'kyc-decision:' || json_extract(a."details",'$.idempotencyKey') ELSE 'legacy:audit:' || a."id" END, a."createdAt"
 FROM "AdminAuditLog" a JOIN "KYC" k ON k."id"=a."target" WHERE a."action"='KYC_DECISION';
