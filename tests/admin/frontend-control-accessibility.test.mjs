@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { canDecideKycStatus, findPendingKycReview } from "../../Admin/src/admin/kyc/decision-state.ts";
 
 test("public-route reorder buttons have descriptive accessible names", async () => {
   const source = await readFile(
@@ -55,4 +56,37 @@ test("Public App Settings combines existing guarded controls without standalone 
   assert.doesNotMatch(flags, /createFileRoute/);
   assert.ok(flags.includes('permission="flags.view"'));
   assert.ok(shell.includes("item.anyPermissions?.some(can)"));
+});
+
+test("KYC decisions are available only for the current pending attempt", async () => {
+  const source = await readFile(
+    new URL("../../Admin/src/routes/kyc.tsx", import.meta.url),
+    "utf8",
+  );
+  const decisionButton = (testId) => {
+    const markerIndex = source.indexOf(testId);
+    assert.notEqual(markerIndex, -1, `missing ${testId}`);
+    const start = source.lastIndexOf("<Button", markerIndex);
+    const end = source.indexOf("</Button>", markerIndex);
+    assert.ok(start >= 0 && end > markerIndex, `could not locate ${testId} button`);
+    return source.slice(start, end);
+  };
+
+  for (const testId of ["kyc-more-info", "kyc-reject", "kyc-approve"]) {
+    assert.match(decisionButton(testId), /disabled=\{!canDecide \|\| !canDecideKycStatus\(selected\.status\)\}/);
+  }
+  assert.match(source, /type PendingKycAction = \{\s*reviewId: string;/);
+  assert.match(source, /findPendingKycReview\(kyc, pending\.reviewId\)/);
+  assert.match(source, /pending && !pendingReview/);
+  assert.match(source, /pending && pendingReview \?/);
+  assert.match(source, /provider\.decideKyc\(pendingReview\.id, pending\.decision/);
+  for (const status of ["pending", "approved", "rejected", "more_info"]) {
+    assert.equal(canDecideKycStatus(status), status === "pending");
+  }
+  const pendingReview = { id: "attempt-1", status: "pending" };
+  assert.equal(findPendingKycReview([pendingReview], pendingReview.id), pendingReview);
+  assert.equal(findPendingKycReview([{ ...pendingReview, status: "approved" }], pendingReview.id), null);
+  assert.equal(findPendingKycReview([{ ...pendingReview, status: "rejected" }], pendingReview.id), null);
+  assert.equal(findPendingKycReview([{ ...pendingReview, status: "more_info" }], pendingReview.id), null);
+  assert.equal(findPendingKycReview([], pendingReview.id), null);
 });

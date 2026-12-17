@@ -16,6 +16,7 @@ import { AuditTimeline } from "@/admin/components/AuditTimeline";
 import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
+import { canDecideKycStatus, findPendingKycReview } from "@/admin/kyc/decision-state";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { KycReview, KycStatus, User, AdminUser } from "@/admin/types";
@@ -25,7 +26,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/kyc")({ component: Page });
 
 type PendingKycAction = {
-  review: KycReview;
+  reviewId: string;
   decision: Exclude<KycStatus, "unverified" | "pending">;
 };
 
@@ -58,6 +59,16 @@ function Inner() {
     () => (selectedId ? (kyc.find((k) => k.id === selectedId) ?? null) : null),
     [kyc, selectedId],
   );
+  const pendingReview = useMemo(
+    () => (pending ? findPendingKycReview(kyc, pending.reviewId) : null),
+    [kyc, pending],
+  );
+
+  useEffect(() => {
+    if (pending && !pendingReview) {
+      setPending(null);
+    }
+  }, [pending, pendingReview]);
 
   if (kycQ.loading)
     return (
@@ -373,8 +384,8 @@ function Inner() {
                 variant="outline"
                 size="sm"
                 data-testid="kyc-more-info"
-                disabled={!canDecide || selected.status === "more_info"}
-                onClick={() => setPending({ review: selected, decision: "more_info" })}
+                disabled={!canDecide || !canDecideKycStatus(selected.status)}
+                onClick={() => setPending({ reviewId: selected.id, decision: "more_info" })}
               >
                 Request more info
               </Button>
@@ -382,8 +393,8 @@ function Inner() {
                 variant="destructive"
                 size="sm"
                 data-testid="kyc-reject"
-                disabled={!canDecide || selected.status === "rejected"}
-                onClick={() => setPending({ review: selected, decision: "rejected" })}
+                disabled={!canDecide || !canDecideKycStatus(selected.status)}
+                onClick={() => setPending({ reviewId: selected.id, decision: "rejected" })}
               >
                 <ShieldX className="mr-1 h-3.5 w-3.5" />
                 Reject
@@ -391,8 +402,8 @@ function Inner() {
               <Button
                 size="sm"
                 data-testid="kyc-approve"
-                disabled={!canDecide || selected.status === "approved"}
-                onClick={() => setPending({ review: selected, decision: "approved" })}
+                disabled={!canDecide || !canDecideKycStatus(selected.status)}
+                onClick={() => setPending({ reviewId: selected.id, decision: "approved" })}
               >
                 <ShieldCheck className="mr-1 h-3.5 w-3.5" />
                 Approve
@@ -435,7 +446,7 @@ function Inner() {
         }}
       />
 
-      {pending ? (
+      {pending && pendingReview ? (
         <ConsequentialActionDialog
           open
           onOpenChange={(o) => {
@@ -457,15 +468,15 @@ function Inner() {
           }
           target={
             <span>
-              Review {pending.review.id} —{" "}
-              {userFor(pending.review.userId)?.displayName ?? pending.review.userId}
+              Review {pendingReview.id} —{" "}
+              {userFor(pendingReview.userId)?.displayName ?? pendingReview.userId}
             </span>
           }
-          targetId={pending.review.id}
+          targetId={pendingReview.id}
           action={`kyc.decide:${pending.decision}`}
           permission="kyc.decide"
           currentState={
-            <StatusBadge tone={kycTone(pending.review.status)}>{pending.review.status}</StatusBadge>
+            <StatusBadge tone={kycTone(pendingReview.status)}>{pendingReview.status}</StatusBadge>
           }
           proposedState={
             <StatusBadge tone={kycTone(pending.decision)}>{pending.decision}</StatusBadge>
@@ -480,7 +491,7 @@ function Inner() {
           }
           successMessage="KYC decision recorded"
           onConfirm={(reason) =>
-            provider.decideKyc(pending.review.id, pending.decision, {
+            provider.decideKyc(pendingReview.id, pending.decision, {
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,

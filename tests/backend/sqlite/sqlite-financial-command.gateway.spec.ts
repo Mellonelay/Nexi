@@ -9,15 +9,15 @@ import {
 
 // Node 24 can finalize native statements after Jest's VM teardown.
 // Keep these two SQL syntax probes in a child that closes SQLite before exit.
-function sqliteFixtureSelect(ddl: string, sql: string): Record<string, unknown>[] {
+function sqliteFixtureSelect(ddl: string, sql: string, params: unknown[] = []): Record<string, unknown>[] {
   const script = `
     const fs = require('node:fs');
     const Database = require('better-sqlite3');
-    const { ddl, sql } = JSON.parse(fs.readFileSync(0, 'utf8'));
+    const { ddl, sql, params } = JSON.parse(fs.readFileSync(0, 'utf8'));
     const db = new Database(':memory:');
     try {
       db.exec(ddl);
-      process.stdout.write(JSON.stringify(db.prepare(sql).all()));
+      process.stdout.write(JSON.stringify(db.prepare(sql).all(...params)));
     } finally {
       db.close();
     }
@@ -25,7 +25,7 @@ function sqliteFixtureSelect(ddl: string, sql: string): Record<string, unknown>[
   return JSON.parse(execFileSync(process.execPath, ['-e', script], {
     cwd: process.cwd(),
     encoding: 'utf8',
-    input: JSON.stringify({ ddl, sql }),
+    input: JSON.stringify({ ddl, sql, params }),
     timeout: 10_000,
     maxBuffer: 1_048_576,
   })) as Record<string, unknown>[];
@@ -84,6 +84,52 @@ describe("SqliteFinancialCommandGateway", () => {
     } as unknown as SqliteBridgeService;
     return bridge;
   };
+
+  it("requires an enabled capability on each active pair asset in execution and conversion eligibility", async () => {
+    const bridge = createBridge({ select: jest.fn().mockResolvedValue({ results: [] }) });
+    const gateway = new SqliteFinancialCommandGateway(bridge);
+    await gateway.getActiveMarketPair("BTCUSDT");
+    const executionSql = (bridge.select as jest.Mock).mock.calls.at(-1)[0] as string;
+    await gateway.listActiveConversionMarketPairs();
+    const conversionSql = (bridge.select as jest.Mock).mock.calls.at(-1)[0] as string;
+    const ddl = `
+      CREATE TABLE "MarketAsset" ("id" TEXT PRIMARY KEY, "symbol" TEXT, "status" TEXT);
+      CREATE TABLE "MarketAssetCapability" ("id" TEXT PRIMARY KEY, "assetId" TEXT, "status" TEXT, "tradingEnabled" INTEGER);
+      CREATE TABLE "MarketPair" ("id" TEXT PRIMARY KEY, "symbol" TEXT, "baseAssetId" TEXT, "quoteAssetId" TEXT, "status" TEXT);
+      INSERT INTO "MarketAsset" VALUES
+        ('btc','BTC','ACTIVE'), ('usdt','USDT','ACTIVE'), ('tsla','TSLA','ACTIVE'),
+        ('multi','MULTI','ACTIVE'), ('baseoff','BASEOFF','ACTIVE'),
+        ('quoteoff','QUOTEOFF','ACTIVE'), ('inactive','INACTIVE','ACTIVE'),
+        ('disabledbase','DISABLEDBASE','DISABLED'), ('disabledquote','DISABLEDQUOTE','DISABLED');
+      INSERT INTO "MarketAssetCapability" VALUES
+        ('btc-cap','btc','ACTIVE',1), ('usdt-cap','usdt','ACTIVE',1),
+        ('tsla-cap','tsla','ACTIVE',1), ('multi-cap-1','multi','ACTIVE',1),
+        ('multi-cap-2','multi','ACTIVE',1), ('baseoff-cap','baseoff','ACTIVE',0),
+        ('quoteoff-cap','quoteoff','ACTIVE',0), ('inactive-cap','inactive','ACTIVE',1),
+        ('disabledbase-cap','disabledbase','ACTIVE',1), ('disabledquote-cap','disabledquote','ACTIVE',1);
+      INSERT INTO "MarketPair" VALUES
+        ('btc-pair','BTCUSDT','btc','usdt','ACTIVE'),
+        ('tsla-pair','TSLAUSDT','tsla','usdt','ACTIVE'),
+        ('multi-pair','MULTIUSDT','multi','usdt','ACTIVE'),
+        ('baseoff-pair','BASEOFFUSDT','baseoff','usdt','ACTIVE'),
+        ('quoteoff-pair','QUOTEOFFUSDT','btc','quoteoff','ACTIVE'),
+        ('inactive-pair','INACTIVEUSDT','inactive','usdt','INACTIVE'),
+        ('disabledbase-pair','DISABLEDBASEUSDT','disabledbase','usdt','ACTIVE'),
+        ('disabledquote-pair','DISABLEDQUOTEUSDT','btc','disabledquote','ACTIVE');
+    `;
+    expect(sqliteFixtureSelect(ddl, executionSql, ["BTCUSDT"])).toEqual([
+      { id: "btc-pair", symbol: "BTCUSDT", baseAsset: "BTC", quoteAsset: "USDT" },
+    ]);
+    for (const symbol of ["MULTIUSDT", "BASEOFFUSDT", "QUOTEOFFUSDT", "INACTIVEUSDT", "DISABLEDBASEUSDT", "DISABLEDQUOTEUSDT"]) {
+      expect(sqliteFixtureSelect(ddl, executionSql, [symbol])).toEqual([]);
+    }
+    const conversionPairs = sqliteFixtureSelect(ddl, conversionSql).map((row) => row.symbol);
+    expect(conversionPairs).toEqual(["BTCUSDT", "TSLAUSDT"]);
+    expect(conversionSql).toContain('baseCapability."assetId"=p."baseAssetId"');
+    expect(conversionSql).toContain('quoteCapability."assetId"=p."quoteAssetId"');
+    expect(executionSql).toContain('baseCapability."assetId"=p."baseAssetId"');
+    expect(executionSql).toContain('quoteCapability."assetId"=p."quoteAssetId"');
+  });
 
   beforeEach(() => {
     process.env.D1_RUNTIME_ENABLED = "true";

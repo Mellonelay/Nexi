@@ -53,7 +53,7 @@ describe("MarketAuthorityService", () => {
           symbol: where.symbol,
         })),
         findMany: jest.fn(async ({ where }: any) =>
-          pairs.filter((pair) => where.symbol.in.includes(pair.symbol)),
+          pairs.filter((pair) => where.symbol.in.includes(pair.symbol) && pair.status === where.status),
         ),
       },
       marketQuoteLatest: {
@@ -208,17 +208,30 @@ describe("MarketAuthorityService", () => {
 
   it("projects Spot and Margin availability from executable asset capability rows", async () => {
     const { service, d1 } = createService();
-    d1.marketPair.findMany.mockResolvedValue([
+    const fixturePairs = [
       { id: "pair-BTCUSDT", symbol: "BTCUSDT", category: "crypto", status: "ACTIVE", baseAsset: { symbol: "BTC", displayName: "Bitcoin", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
       { id: "pair-TSLAUSDT", symbol: "TSLAUSDT", category: "stock", status: "ACTIVE", baseAsset: { symbol: "TSLA", displayName: "Tesla", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
-      { id: "pair-OFFUSDT", symbol: "OFFUSDT", category: "crypto", status: "ACTIVE", baseAsset: { symbol: "OFF", displayName: "Off", status: "ACTIVE", capabilities: [{ status: "DISABLED", tradingEnabled: false }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
-    ]);
+      { id: "pair-ADAUSDT", symbol: "ADAUSDT", category: "crypto", status: "ACTIVE", baseAsset: { symbol: "ADA", displayName: "Cardano", status: "ACTIVE", capabilities: [{ status: "DISABLED", tradingEnabled: false }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
+      { id: "pair-ETHUSDT", symbol: "ETHUSDT", category: "crypto", status: "ACTIVE", baseAsset: { symbol: "ETH", displayName: "Ethereum", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }, { status: "ACTIVE", tradingEnabled: true }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [] } },
+      { id: "pair-LTCUSDT", symbol: "LTCUSDT", category: "crypto", status: "ACTIVE", baseAsset: { symbol: "LTC", displayName: "Litecoin", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: false }] } },
+      { id: "pair-XRPUSDT", symbol: "XRPUSDT", category: "crypto", status: "INACTIVE", baseAsset: { symbol: "XRP", displayName: "XRP", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
+      { id: "pair-DOGEUSDT", symbol: "DOGEUSDT", category: "crypto", status: "ACTIVE", baseAsset: { symbol: "DOGE", displayName: "Dogecoin", status: "DISABLED", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
+      { id: "pair-SOLUSDT", symbol: "SOLUSDT", category: "crypto", status: "ACTIVE", baseAsset: { symbol: "SOL", displayName: "Solana", status: "ACTIVE", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] }, quoteAsset: { symbol: "USDT", displayName: "Tether", status: "DISABLED", capabilities: [{ status: "ACTIVE", tradingEnabled: true }] } },
+    ];
+    d1.marketPair.findMany.mockImplementation(async ({ where }: any) =>
+      fixturePairs.filter((pair) => pair.status === where.status),
+    );
     const rows = await service.getAssets();
     expect(rows).toEqual(expect.arrayContaining([
       expect.objectContaining({ symbol: "BTCUSDT", spotAvailable: true, marginAvailable: true }),
       expect.objectContaining({ symbol: "TSLAUSDT", spotAvailable: true, marginAvailable: true }),
-      expect.objectContaining({ symbol: "OFFUSDT", spotAvailable: false, marginAvailable: false }),
+      expect.objectContaining({ symbol: "ADAUSDT", spotAvailable: false, marginAvailable: false }),
+      expect.objectContaining({ symbol: "ETHUSDT", spotAvailable: false, marginAvailable: false }),
+      expect.objectContaining({ symbol: "LTCUSDT", spotAvailable: false, marginAvailable: false }),
+      expect.objectContaining({ symbol: "DOGEUSDT", spotAvailable: false, marginAvailable: false }),
+      expect.objectContaining({ symbol: "SOLUSDT", spotAvailable: false, marginAvailable: false }),
     ]));
+    expect(rows.some((row: any) => row.symbol === "XRPUSDT")).toBe(false);
   });
 
   it("caches reconciled D1 pair identity across repeated live quotes", async () => {

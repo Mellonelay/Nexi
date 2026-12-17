@@ -1108,7 +1108,8 @@ export class SqliteFinancialCommandGateway {
        JOIN "MarketAsset" base ON base."id"=p."baseAssetId"
        JOIN "MarketAsset" quote ON quote."id"=p."quoteAssetId"
        WHERE p."symbol"=? AND p."status"='ACTIVE' AND base."status"='ACTIVE' AND quote."status"='ACTIVE'
-         AND (SELECT COUNT(*) FROM "MarketAssetCapability" c WHERE c."assetId" IN (p."baseAssetId",p."quoteAssetId") AND c."status"='ACTIVE' AND c."tradingEnabled"=1)=2
+         AND EXISTS (SELECT 1 FROM "MarketAssetCapability" baseCapability WHERE baseCapability."assetId"=p."baseAssetId" AND baseCapability."status"='ACTIVE' AND baseCapability."tradingEnabled"=1)
+         AND EXISTS (SELECT 1 FROM "MarketAssetCapability" quoteCapability WHERE quoteCapability."assetId"=p."quoteAssetId" AND quoteCapability."status"='ACTIVE' AND quoteCapability."tradingEnabled"=1)
        LIMIT 1`,
       [symbol],
     );
@@ -1138,7 +1139,8 @@ export class SqliteFinancialCommandGateway {
        JOIN "MarketAsset" base ON base."id"=p."baseAssetId"
        JOIN "MarketAsset" quote ON quote."id"=p."quoteAssetId"
        WHERE p."status"='ACTIVE' AND base."status"='ACTIVE' AND quote."status"='ACTIVE'
-         AND (SELECT COUNT(*) FROM "MarketAssetCapability" c WHERE c."assetId" IN (p."baseAssetId",p."quoteAssetId") AND c."status"='ACTIVE' AND c."tradingEnabled"=1)=2
+         AND EXISTS (SELECT 1 FROM "MarketAssetCapability" baseCapability WHERE baseCapability."assetId"=p."baseAssetId" AND baseCapability."status"='ACTIVE' AND baseCapability."tradingEnabled"=1)
+         AND EXISTS (SELECT 1 FROM "MarketAssetCapability" quoteCapability WHERE quoteCapability."assetId"=p."quoteAssetId" AND quoteCapability."status"='ACTIVE' AND quoteCapability."tradingEnabled"=1)
        ORDER BY p."symbol" ASC`,
       [],
     );

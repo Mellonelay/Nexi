@@ -261,14 +261,13 @@ export class MarketAuthorityService implements OnModuleInit {
     return pairs.map((pair) => {
       const policy = getMarketSourcePolicy(pair.symbol);
       const catalog = canonicalMarketPair.get(pair.symbol);
-      const enabledTradingCapabilities = [
-        ...pair.baseAsset.capabilities,
-        ...pair.quoteAsset.capabilities,
-      ].filter((capability) => capability.status === AssetLifecycleStatus.ACTIVE && capability.tradingEnabled).length;
+      const hasEnabledTradingCapability = (capabilities: typeof pair.baseAsset.capabilities) =>
+        capabilities.some((capability) => capability.status === AssetLifecycleStatus.ACTIVE && capability.tradingEnabled);
       const pairExecutable = pair.status === AssetLifecycleStatus.ACTIVE
         && pair.baseAsset.status === AssetLifecycleStatus.ACTIVE
         && pair.quoteAsset.status === AssetLifecycleStatus.ACTIVE
-        && enabledTradingCapabilities === 2;
+        && hasEnabledTradingCapability(pair.baseAsset.capabilities)
+        && hasEnabledTradingCapability(pair.quoteAsset.capabilities);
       return {
         id: pair.id,
         symbol: pair.symbol,
