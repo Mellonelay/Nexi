@@ -112,7 +112,7 @@ describe("SqliteFinancialCommandGateway", () => {
         ('tsla-pair','TSLAUSDT','tsla','usdt','ACTIVE'),
         ('multi-pair','MULTIUSDT','multi','usdt','ACTIVE'),
         ('baseoff-pair','BASEOFFUSDT','baseoff','usdt','ACTIVE'),
-        ('quoteoff-pair','QUOTEOFFUSDT','btc','quoteoff','ACTIVE'),
+        ('quoteoff-pair','QUOTEOFFUSDT','multi','quoteoff','ACTIVE'),
         ('inactive-pair','INACTIVEUSDT','inactive','usdt','INACTIVE'),
         ('disabledbase-pair','DISABLEDBASEUSDT','disabledbase','usdt','ACTIVE'),
         ('disabledquote-pair','DISABLEDQUOTEUSDT','btc','disabledquote','ACTIVE');
@@ -120,11 +120,14 @@ describe("SqliteFinancialCommandGateway", () => {
     expect(sqliteFixtureSelect(ddl, executionSql, ["BTCUSDT"])).toEqual([
       { id: "btc-pair", symbol: "BTCUSDT", baseAsset: "BTC", quoteAsset: "USDT" },
     ]);
-    for (const symbol of ["MULTIUSDT", "BASEOFFUSDT", "QUOTEOFFUSDT", "INACTIVEUSDT", "DISABLEDBASEUSDT", "DISABLEDQUOTEUSDT"]) {
+    expect(sqliteFixtureSelect(ddl, executionSql, ["MULTIUSDT"])).toEqual([
+      { id: "multi-pair", symbol: "MULTIUSDT", baseAsset: "MULTI", quoteAsset: "USDT" },
+    ]);
+    for (const symbol of ["BASEOFFUSDT", "QUOTEOFFUSDT", "INACTIVEUSDT", "DISABLEDBASEUSDT", "DISABLEDQUOTEUSDT"]) {
       expect(sqliteFixtureSelect(ddl, executionSql, [symbol])).toEqual([]);
     }
     const conversionPairs = sqliteFixtureSelect(ddl, conversionSql).map((row) => row.symbol);
-    expect(conversionPairs).toEqual(["BTCUSDT", "TSLAUSDT"]);
+    expect(conversionPairs).toEqual(["BTCUSDT", "MULTIUSDT", "TSLAUSDT"]);
     expect(conversionSql).toContain('baseCapability."assetId"=p."baseAssetId"');
     expect(conversionSql).toContain('quoteCapability."assetId"=p."quoteAssetId"');
     expect(executionSql).toContain('baseCapability."assetId"=p."baseAssetId"');
@@ -527,8 +530,8 @@ describe("SqliteFinancialCommandGateway", () => {
     const bridge = createBridge({
       select: jest.fn().mockResolvedValue({
         results: [
-          { id: "loan-1", dueDate: "2026-08-01T00:00:00.000Z" },
-          { id: "loan-2", dueDate: "2026-08-02T00:00:00.000Z" },
+          { id: "loan-1", userId: "user-1", dueDate: "2026-08-01T00:00:00.000Z" },
+          { id: "loan-2", userId: "user-2", dueDate: "2026-08-02T00:00:00.000Z" },
         ],
       }),
       batch: jest
@@ -550,7 +553,8 @@ describe("SqliteFinancialCommandGateway", () => {
       expect.stringContaining('FROM "LoanApplication"'),
       ["2026-09-01T00:00:00.000Z"],
     );
-    const statements = (bridge.batchGuardedByFirstRow as jest.Mock).mock
+    expect(bridge.batch).toHaveBeenCalledTimes(1);
+    const statements = (bridge.batch as jest.Mock).mock
       .calls[0][0] as SqliteBridgeBatchStatement[];
     expect(statements).toHaveLength(4);
     expect(statements[0].sql).toContain("SET \"status\"='OVERDUE'");

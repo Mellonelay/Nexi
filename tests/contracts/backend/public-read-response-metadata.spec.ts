@@ -56,7 +56,7 @@ describe("Public read response metadata", () => {
     expect(responseSchema(CommunicationsController.prototype, "updateLearn", "200")).toMatchObject({"type": "object","required": ["id","slug","title","body","summary","localizations","status","attachments","categoryId","scheduledAt","publishedAt","archivedAt","createdAt","updatedAt","category","tags","media"]});
     expect(responseSchema(CommunicationsController.prototype, "publishLearn", "201")).toMatchObject({"type": "object","required": ["id","slug","title","body","summary","localizations","status","attachments","categoryId","scheduledAt","publishedAt","archivedAt","createdAt","updatedAt","category","tags","media"]});
     expect(responseSchema(AppController.prototype, "getAllPrices", "200")).toMatchObject({"type": "array","items": {"type": "object","required": ["lastPrice","priceChangePercent","volume","high","low","provider","source","canonicalAssetId","assetClass","providerInstrument","priceType","observedAt","receivedAt","sequence","symbol","displaySymbol","state","sessionState","dataState","sparkline"]}});
-    expect(responseSchema(MarketPublicController.prototype, "listAssets", "200")).toMatchObject({"type": "array","items": {"type": "object","required": ["id","symbol","displaySymbol","displayName","category","status","baseAsset","quoteAsset","assetClass","canonicalAssetId"]}});
+    expect(responseSchema(MarketPublicController.prototype, "listAssets", "200")).toMatchObject({"type": "array","items": {"type": "object","required": ["id","symbol","displaySymbol","displayName","category","status","baseAsset","quoteAsset","assetClass","canonicalAssetId","spotAvailable","marginAvailable"]}});
     expect(responseSchema(MarketPublicController.prototype, "trades", "200")).toMatchObject({"type": "array","items": {"type": "object","required": ["id","pair","price","amount","executedAt","side","provider","source"]}});
     expect(responseSchema(MarginController.prototype, "openPosition", "201")).toMatchObject({"type": "object","required": ["id","accountId","direction","leverage","collateral","quantity","entryPrice","markPrice","debtAsset","debtPrincipal","interestAccrued","realizedPnl","unrealizedPnl","status","openIdempotencyKey","entryOrderId","closeOrderId","openedAt","closedAt","updatedAt"]});
     expect(responseSchema(MarginController.prototype, "markPosition", "201")).toMatchObject({"type": "object","required": ["id","accountId","direction","leverage","collateral","quantity","entryPrice","markPrice","debtAsset","debtPrincipal","interestAccrued","realizedPnl","unrealizedPnl","status","openIdempotencyKey","entryOrderId","closeOrderId","openedAt","closedAt","updatedAt"]});
@@ -77,7 +77,7 @@ describe("Public read response metadata", () => {
     expect(responseSchema(AdminController.prototype, "setUserLedgerFreeze", "201")).toMatchObject({"type": "object","required": ["userId","frozen","replayed"]});
     expect(responseSchema(AdminController.prototype, "setBinaryResearchDefault", "200")).toMatchObject({"type": "object","required": ["ok","auditId","replayed"]});
     expect(responseSchema(AdminController.prototype, "setBinaryResearchPositionOverride", "200")).toMatchObject({"type": "object","required": ["ok","auditId","replayed"]});
-    expect(responseSchema(AdminController.prototype, "getKycReviews", "200")).toMatchObject({"type": "array","items": {"type": "object","required": ["id","userId","createdAt","documentType","country","status"]}});
+    expect(responseSchema(AdminController.prototype, "getKycReviews", "200")).toMatchObject({"type": "array","items": {"type": "object","required": ["id","userId","attemptNumber","parentAttemptId","submittedAt","documentType","country","status","requestedInformation","requestedBy","decidedBy","decisionReason","version"]}});
     expect(responseSchema(AdminController.prototype, "decideKyc", "201")).toMatchObject({"type": "object","required": ["ok","auditId","status"]});
     expect(responseSchema(AdminController.prototype, "getAuthSessions", "200")).toMatchObject({"type": "array","items": {"type": "object","required": ["id","userId","createdAt","lastUsedAt","revokedAt","userAgentHash","ipHash"]}});
     expect(responseSchema(AdminController.prototype, "getCurrencies", "200")).toMatchObject({"type": "array","items": {"type": "object","required": ["id","symbol","name","logo","rate","minDeposit","maxDeposit","minWithdrawal","maxWithdrawal","withdrawalFee","depositEnabled","withdrawEnabled","confirmationCount","decimals","isActive","createdAt","updatedAt","depositAddresses"]}});
@@ -261,7 +261,7 @@ describe("Public read response metadata", () => {
 
   it("documents the Public market asset envelope and extensible provider metadata", () => {
     expect(responseSchema(MarketPublicController.prototype, "getAsset")).toMatchObject({
-      required: ["id", "symbol", "displaySymbol", "displayName", "category", "status", "baseAsset", "quoteAsset", "canonicalAssetId", "assetClass", "details"],
+      required: ["id", "symbol", "displaySymbol", "displayName", "category", "status", "baseAsset", "quoteAsset", "canonicalAssetId", "assetClass", "spotAvailable", "marginAvailable", "details"],
       properties: {
         details: {
           required: ["symbol", "category", "status", "refreshedAt", "expiresAt", "provenance"],

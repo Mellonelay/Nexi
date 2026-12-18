@@ -202,6 +202,7 @@ describe('B1 identity and authorization foundation', () => {
       country: 'GB',
       documentType: 'passport',
       frontEvidenceId: 'a8edbb2f-622f-4b20-9b0a-c3523c6432d2',
+      idempotencyKey: 'kyc-boundary-qualification',
       documentUrl: 'https://files.example.test/document.png',
     }, { type: 'body', metatype: KycSubmissionDto, data: '' })).rejects.toThrow();
 
@@ -212,6 +213,7 @@ describe('B1 identity and authorization foundation', () => {
       country: 'GB',
       documentType: 'passport',
       frontEvidenceId: 'a8edbb2f-622f-4b20-9b0a-c3523c6432d2',
+      idempotencyKey: 'kyc-boundary-qualification',
     }, { type: 'body', metatype: KycSubmissionDto, data: '' })).resolves.toEqual(expect.objectContaining({
       frontEvidenceId: 'a8edbb2f-622f-4b20-9b0a-c3523c6432d2',
     }));

@@ -5469,7 +5469,7 @@
       "proposed_path": "tests/contracts/backend/public-read-response-metadata.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "cdfd4dbcb1d77ddb65b25505bd2f83b801f1bfa3fc538e348122669b6cf9fca5",
+      "sha256": "300f61d02c04814bac05a776919257e3526828fe758e0bc99bb5f4806228d1b8",
       "literal_case_names": [
         "documents variant-aware administrative command and runtime responses",
         "documents communications market and administrative response families",
@@ -5860,7 +5860,7 @@
       "proposed_path": "tests/backend/sqlite/sqlite-financial-command.gateway.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "2a6c03fae6fe144b37d6df52d37bde6080db636e8cc61b433f721324061c271a",
+      "sha256": "d1a6866a3bd39e34509f06ae2886771bbd1a6dc6b2f95bfed87c4afe1a7a0595",
       "literal_case_names": [
         "keeps Margin order cancellation behind the position workflow",
         "does not return a quote owned by another request after an insert-or-ignore race",
@@ -11979,7 +11979,7 @@
       "proposed_path": "tests/backend/runtime/identity-authorization.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "df0370b28468c9ae6f2a2b06627a77ad1983d03e66eedde75f5aa007d366d5b8",
+      "sha256": "0c62fcc0eac8f5f44bce7964eea976bcb599ea65e6e74b183b82155e950e0344",
       "literal_case_names": [
         "rejects unauthenticated and non-admin principals at the role boundary",
         "rejects malformed JWT claims and returns a durable-session-validated principal",
