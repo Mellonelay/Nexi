@@ -70,21 +70,13 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async publishReferenceWindow(channel: string, frames: readonly string[]): Promise<boolean[]> {
     const client = this.referencePublisher;
     if (!client || client.status !== 'ready') throw new Error('Market reference publisher unavailable');
-    const pipeline = client.pipeline();
-    for (const frame of frames) pipeline.publish(channel, frame);
-    let results;
-    try {
-      results = await pipeline.exec();
-      if (results?.some(([error]) => error)) client.disconnect(true);
-    } catch (error) {
-      client.disconnect(true);
-      throw error;
-    }
-    // A successful PUBLISH with no receiver is not successful fan-out.
-    return frames.map((_, index) => {
-      const result = results?.[index];
-      return !!result && !result[0] && typeof result[1] === 'number' && result[1] > 0;
-    });
+    // Send all frames in order on one connection without awaiting each ACK.
+    // Observe every returned command promise: ioredis's explicit Pipeline.exec
+    // bypasses those returned promises, so instrumented rejections can escape
+    // when a publish times out or the reference connection closes.
+    const results = await Promise.allSettled(frames.map(async (frame) => client.publish(channel, frame)));
+    if (results.some((result) => result.status === 'rejected')) client.disconnect(true);
+    return results.map((result) => result.status === 'fulfilled' && result.value > 0);
   }
 
   async get(key: string) {
