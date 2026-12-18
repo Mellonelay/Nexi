@@ -6,7 +6,7 @@ import { getAccount, getWalletClient } from "wagmi/actions";
 import type { Address } from "viem";
 import axios from "axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Wallet } from "lucide-react";
+import { LoaderCircle, Wallet } from "lucide-react";
 import {
   captureReferralCode,
   clearReferralCode,
@@ -309,14 +309,16 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => (open ? setOpen(false) : openWalletChooser())}
-        disabled={busy}
-        aria-label={verifiedWalletAddress ? "Choose wallet, connected " + verifiedWalletAddress : "Choose wallet"}
+        onClick={() => { if (!busy) open ? setOpen(false) : openWalletChooser(); }}
+        aria-disabled={busy || undefined}
+        aria-busy={busy || undefined}
+        aria-label={busy ? (isConnected && address ? "Verifying wallet…" : "Connecting wallet…") : verifiedWalletAddress ? "Choose wallet, connected " + verifiedWalletAddress : "Choose wallet"}
         aria-haspopup="dialog"
         aria-expanded={open}
         className={compact ? "inline-flex min-h-11 w-full max-[359px]:w-11 items-center justify-center gap-2 max-[359px]:gap-0 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 max-[359px]:px-0 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]" : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"}
       >
-        {busy ? (isConnected && address ? "Verifying…" : "Connecting…") : <><Wallet size={17} aria-hidden="true" /><span className={compact ? "max-[359px]:sr-only" : undefined}>{verifiedWalletAddress ? truncateAddress(verifiedWalletAddress) : isConnected && address ? "Verify wallet" : "Connect"}</span></>}
+        {busy ? <LoaderCircle size={17} className="shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <Wallet size={17} className="shrink-0" aria-hidden="true" />}
+        <span className={compact ? "max-[359px]:sr-only" : undefined}>{busy ? (isConnected && address ? "Verifying…" : "Connecting…") : verifiedWalletAddress ? truncateAddress(verifiedWalletAddress) : isConnected && address ? "Verify wallet" : "Connect"}</span>
       </button>
 
       <dialog
@@ -325,10 +327,10 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
               event.preventDefault();
               setOpen(false);
             }}
-            className="nexi-wallet-chooser fixed m-0 max-w-none overflow-hidden rounded-2xl border border-violet-300/25 bg-[#0B0A0E] p-3 shadow-2xl backdrop:bg-black/55"
+            className="nexi-wallet-chooser fixed m-0 max-w-none rounded-2xl border border-violet-300/25 bg-[#0B0A0E] p-3 shadow-2xl backdrop:bg-black/55"
             aria-label="Choose an Ethereum wallet"
           >
-            <div className="flex items-start justify-between gap-3 px-1 pb-2">
+            <div className="flex shrink-0 items-start justify-between gap-3 px-1 pb-2">
               <div>
                 <p className="text-sm font-semibold text-white">
                   Choose an Ethereum wallet
@@ -348,7 +350,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain pr-1">
+            <div className="shrink-0 space-y-1 pr-1">
               {walletOptions.map((connector) => {
                 const connected =
                   activeConnector?.uid === connector.uid && isConnected;
@@ -385,14 +387,14 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
 
             {verifiedWalletAddress && (
               <button type="button" onClick={() => void disconnectWallet()} disabled={busy}
-                className="mt-2 min-h-11 w-full rounded-xl border border-rose-300/20 px-3 text-sm font-semibold text-rose-200 hover:bg-rose-300/5 disabled:opacity-50">
+                className="mt-2 min-h-11 w-full shrink-0 rounded-xl border border-rose-300/20 px-3 text-sm font-semibold text-rose-200 hover:bg-rose-300/5 disabled:opacity-50">
                 Disconnect wallet
               </button>
             )}
 
             {(message || connectionError) && (
               <p
-                className="mt-2 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-[#FFB6C2]"
+                className="mt-2 shrink-0 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-[#FFB6C2]"
                 role="alert"
               >
                 {message || "Wallet connection failed."}

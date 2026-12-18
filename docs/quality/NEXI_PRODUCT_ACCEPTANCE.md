@@ -427,7 +427,7 @@ Authenticated Public customer opens Wallet → Deposit, selects an active Admin-
 
 **Supporting behavior:** [D03](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d03-deposits-and-withdrawals). Choose an active configured network/address, obtain a scoped proof upload, submit one keyed claim and recover ambiguous submissions with the original key. Admin reviews the receipt and destination, then uses **Accept & credit**; verify the resulting Funding posting and Activity record at the same claim ID. Unsupported destination, duplicate proof, rejection or timeout never imply credit. Any external transfer is manually reviewed; NEXI does not independently observe it.
 
-**Current candidate disposition:** SOURCE CORRECTED / VERIFICATION — deposit-commands.ts and submitDepositClaim fence address/network/currency and reviewed limits in the atomic claim. Regression source covers race. Actual proof upload/private review/credit, rejection and Funding Activity remain; no chain finality inferred.
+**Current candidate disposition:** SOURCE CORRECTED / VERIFICATION — deposit-commands.ts and submitDepositClaim fence address/network/currency and reviewed limits in the atomic claim. Regression source covers the claim race. Public clipboard feedback is tied to the currently selected destination and session; a late completion must not announce success for another network. A malformed destination response is unavailable, not a verified empty list. Confirm copy success/failure and switching networks on the candidate. Actual proof upload/private review/credit, rejection and Funding Activity remain; no chain finality inferred.
 
 **Primary original criteria** (overlap remains required):
 
@@ -719,7 +719,7 @@ Operate the approved **eight-workspace** desktop Admin UI, click intended naviga
 
 **Supporting behavior:** [D13](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d13-admin-to-public-consistency). Walk the eight workspaces and 21 active business routes using the authorized actor. Check integrated controls; retired pages must not be registered. For a permitted configuration or economic workflow, inspect permission, reason, original key, version and approval. Confirm saved state and its Public consumer. Keep denied records and unsupported operations explicit. Resolve an ambiguous result against the durable original receipt and any Ledger effect before retry.
 
-**Current candidate disposition:** SOURCE PRESENT / VERIFICATION — two-role same login and protected settings mutations; runtime role change retired; S01 same-principal draft and S02 identity fixes. Trace direct/indirect deposit-wallet mutations, route capability, disabled controls, privilege isolation and Public readback. Legacy account transition separately authorized.
+**Current candidate disposition:** SOURCE PRESENT / VERIFICATION — two-role same login and protected settings mutations; runtime role change retired; S01 same-principal draft and S02 identity fixes. Trace direct/indirect deposit-wallet mutations, route capability, disabled controls, privilege isolation and Public readback. Legacy account transition separately authorized. The sign-in form exposes rejected login feedback in an alert region; verify announcement and successful role-specific navigation separately on the built candidate.
 
 **Primary original criteria** (overlap remains required):
 

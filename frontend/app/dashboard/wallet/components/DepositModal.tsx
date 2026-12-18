@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import ModalSurface from '../../../components/ModalSurface';
 import { ArrowLeft, Check, Copy, Image as ImageIcon, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -58,7 +58,9 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   const [unknownClaimKey, setUnknownClaimKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copiedFor, setCopiedFor] = useState<string | null>(null);
+  const copyAttempt = useRef(0);
+  const copyReset = useRef<number | undefined>(undefined);
   const [retryNonce, setRetryNonce] = useState(0);
   const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
   const previousGeneration = useRef(-1);
@@ -95,13 +97,14 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
     setAmount('');
     setTxHash('');
     setProof(null);
-    setCopied(false);
+    setCopiedFor(null);
     setLoading(true);
     setLoadFailed(false);
     api.get<Destination[]>('/financial/deposit-destinations')
       .then((response) => {
         if (!current()) return;
-        setDestinations(Array.isArray(response.data) ? response.data : []);
+        if (!Array.isArray(response.data)) throw new Error("Invalid deposit destination response");
+        setDestinations(response.data);
       })
       .catch(() => {
         if (!current()) return;
@@ -134,6 +137,15 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
 
   const destination = assetDestinations.find((item) => item.network === network) ?? assetDestinations[0];
   const destinationEnabled = Boolean(destination?.address && destination.depositAddressId);
+  const copyIdentity = isOpen && step === 'details' && destination
+    ? JSON.stringify([sessionGeneration, destination.depositAddressId, destination.network, destination.address])
+    : null;
+  const copied = copyIdentity !== null && copiedFor === copyIdentity;
+
+  useLayoutEffect(() => () => {
+    copyAttempt.current += 1;
+    window.clearTimeout(copyReset.current);
+  }, [copyIdentity]);
   const selectedMeta = findAsset(selectedCurrency);
   const claimAmount = amount.trim();
   const withinClaimLimits = /^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(claimAmount)
@@ -148,19 +160,24 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
     setAmount('');
     setTxHash('');
     setProof(null);
-    setCopied(false);
+    setCopiedFor(null);
     setStep('details');
   };
 
   const copyAddress = async () => {
-    if (!destinationEnabled || !destination?.address) return;
+    if (!copyIdentity || !destinationEnabled || !destination?.address || getSessionGeneration() !== sessionGeneration) return;
+    const attempt = ++copyAttempt.current;
+    const current = () => attempt === copyAttempt.current && getSessionGeneration() === sessionGeneration;
+    window.clearTimeout(copyReset.current);
+    setCopiedFor(null);
     try {
       await navigator.clipboard.writeText(destination.address);
+      if (!current()) return;
       hapticFeedback('confirm');
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      setCopiedFor(copyIdentity);
+      copyReset.current = window.setTimeout(() => { if (current()) setCopiedFor(null); }, 1800);
     } catch {
-      toast.error('Deposit address could not be copied.');
+      if (current()) toast.error('Deposit address could not be copied.');
     }
   };
 
@@ -337,7 +354,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   </div>
                   {assetDestinations.length > 1 ? (
                     <label className="mt-4 block text-xs font-medium text-[#C3BBD0]">Network
-                      <select className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setNetwork(event.target.value); setCopied(false); }}>
+                      <select className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setNetwork(event.target.value); setCopiedFor(null); }}>
                         {assetDestinations.map((item) => <option key={item.depositAddressId} value={item.network}>{item.networkName || item.network} ({item.network})</option>)}
                       </select>
                     </label>
@@ -350,8 +367,9 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   <p className="mt-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#8C8299]">Deposit address</p>
                   <p className="mt-1 break-all font-mono text-xs leading-5 text-white">{destination.address}</p>
                   <button type="button" onClick={() => void copyAddress()} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-violet-300/20 bg-[#21152F] px-4 text-sm font-semibold text-[#D9D2E6]">
-                    {copied ? <Check size={16} className="text-emerald-300" /> : <Copy size={16} />}{copied ? 'Copied' : 'Copy address'}
+                    {copied ? <Check size={16} className="text-emerald-300" aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}{copied ? 'Copied' : 'Copy address'}
                   </button>
+                  <p role="status" className="sr-only">{copied ? "Deposit address copied." : ""}</p>
                   <div className="mt-4 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
                     <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Minimum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{destination.minDeposit ?? '—'} {destination.asset}</p></div>
                     <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Maximum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{destination.maxDeposit ?? '—'} {destination.asset}</p></div>

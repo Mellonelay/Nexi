@@ -19452,7 +19452,7 @@
       {
         "path": "tests/admin/frontend-control-accessibility.test.mjs",
         "lane": "node-test",
-        "sha256": "e82cee4755d5bccdf3dda97b3d90fee44d1597422823d3c1042919a9865d38c8",
+        "sha256": "1747d78010ab68b17e8faafe5605cbfafc515637dc1357b99786841a9116b317",
         "source_changed_from_integrated_head": false,
         "sha_changed_from_previous_entry": false,
         "changed_literal_dependencies": [],
@@ -22243,7 +22243,7 @@
       {
         "path": "tests/public/frontend-convergence.test.mjs",
         "lane": "node-test",
-        "sha256": "62a98ffd3cc9d539bd0285b21ee0d9d89671ed3677de3c53ad9bf2ee9053c2f7",
+        "sha256": "bf805edaf3be36a63ee033a3f7fbbc3997f010f3e4925b9a0600c4ee48a23308",
         "source_changed_from_integrated_head": false,
         "sha_changed_from_previous_entry": false,
         "changed_literal_dependencies": [],

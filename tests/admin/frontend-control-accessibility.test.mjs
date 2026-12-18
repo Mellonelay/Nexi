@@ -31,6 +31,7 @@ test("Admin sign-in labels are programmatically associated with their controls",
   assert.match(source, /<input id="admin-email"[^>]*type="email"/);
   assert.match(source, /<label htmlFor="admin-password"[^>]*>Password<\/label>/);
   assert.match(source, /<input id="admin-password"[^>]*type="password"/);
+  assert.match(source, /<p role="alert"[^>]*>\{error\}<\/p>/);
 });
 
 test("Public App Settings combines existing guarded controls without standalone compatibility routes", async () => {

@@ -207,7 +207,11 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   assert.ok(dialogClass);
   assert.doesNotMatch(dialogClass, /(?:^|\s)(?:flex|grid|block|inline-flex|contents)(?:\s|$)/);
   assert.match(read('globals.css'), /dialog\.nexi-wallet-chooser\[open\]\s*\{\s*display:\s*flex;/);
-  assert.match(chooser, /min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain/);
+  assert.match(read('globals.css'), /dialog\.nexi-wallet-chooser\[open\][^{]*\{[^}]*overflow-y:\s*auto;/);
+  assert.match(chooser, /shrink-0 space-y-1 pr-1/);
+  assert.doesNotMatch(dialogClass, /overflow-hidden/);
+  assert.match(chooser, /aria-disabled=\{busy \|\| undefined\}/);
+  assert.match(chooser, /busy \? <LoaderCircle/);
   assert.ok(chooser.includes('max-[359px]:w-11'));
   assert.ok(chooser.includes('max-[359px]:sr-only'));
   const header = read('components/AppHeader.tsx');
@@ -215,6 +219,11 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   assert.match(header, /data-brand-compact/);
   assert.match(header, /ResizeObserver/);
   assert.ok(header.includes('ml-auto flex max-w-full min-w-0 flex-wrap items-center'));
+  const deposit = read('dashboard/wallet/components/DepositModal.tsx');
+  assert.match(deposit, /destination\.depositAddressId, destination\.network, destination\.address/);
+  assert.match(deposit, /await navigator\.clipboard\.writeText\(destination\.address\);\s+if \(!current\(\)\) return;/);
+  assert.match(deposit, /copyAttempt\.current \+= 1;/);
+  assert.match(deposit, /role="status"[^>]*>\{copied \? "Deposit address copied\."/);
   const convert = read('dashboard/wallet/components/ConvertModal.tsx');
   assert.match(wallet, /ConvertModal.*concealed=\{walletAmountsHidden\}/);
   assert.match(convert, /concealed \? <span aria-label="Amount hidden by privacy mode">/);

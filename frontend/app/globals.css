@@ -1348,6 +1348,8 @@ dialog.nexi-drawer {
 dialog.nexi-wallet-chooser[open] {
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   inset: auto;
   top: calc(var(--nexi-visible-viewport-top, 0px) + var(--nexi-safe-top) + 8px);
   left: calc(var(--nexi-visible-viewport-left, 0px) + max(12px, var(--nexi-safe-left)));

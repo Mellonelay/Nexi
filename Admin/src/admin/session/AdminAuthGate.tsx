@@ -64,7 +64,7 @@ export function AdminAuthGate({ children, provider }: { children: ReactNode; pro
         <input id="admin-email" autoComplete="username" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required />
         <label htmlFor="admin-password" className="mt-4 block text-xs text-muted-foreground">Password</label>
         <input id="admin-password" autoComplete="current-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-sm" required />
-        {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
+        <p role="alert" className={error ? "mt-3 text-sm text-destructive" : "sr-only"}>{error}</p>
         <button type="submit" disabled={busy || !provider.login} className="mt-6 h-11 w-full rounded-md bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Signing in…" : "Sign in"}</button>
       </form>
     </main>
