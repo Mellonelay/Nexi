@@ -126,11 +126,22 @@ export class MarketPublicController {
   @Get('trades')
   @ApiQuery({ name: 'symbol', required: false, description: 'Instrument symbol; provide either symbol or pair.' })
   @ApiQuery({ name: 'pair', required: false, description: 'Alternative to symbol.' })
+  @ApiQuery({ name: 'fromId', required: false, schema: { type: 'string', pattern: '^[1-9][0-9]{0,15}$' },
+    description: 'Optional inclusive Binance raw trade ID for bounded gap recovery.' })
   @ApiQuery({ name: 'limit', required: false, description: 'Recent trades, 1–100; defaults to 50.' })
   @ApiOkResponse({ schema: market_publicResponseSchemas.trades })
-  async trades(@Query('symbol') symbol?: string, @Query('pair') pair?: string, @Query('limit') limitInput?: string) {
+  async trades(@Query('symbol') symbol?: string, @Query('pair') pair?: string, @Query('limit') limitInput?: string, @Query('fromId') fromId?: string) {
     const instrument = this.requiredInstrument(symbol ?? pair);
     const limit = this.boundedLimit(limitInput, 50, 100);
+    if (fromId !== undefined) {
+      const sequence = Number(fromId);
+      if (!/^[1-9][0-9]{0,15}$/.test(fromId) || !Number.isSafeInteger(sequence) || sequence > Number.MAX_SAFE_INTEGER - (limit - 1)) {
+        throw new BadRequestException('fromId must be a positive safe Binance raw trade ID');
+      }
+      const recovered = await this.providers.fetchTradeGap(instrument, sequence, limit);
+      if (!recovered) throw new ServiceUnavailableException({ state: 'UNAVAILABLE', reason: 'TRADE_GAP_RECOVERY_UNAVAILABLE' });
+      return recovered;
+    }
     const trades = await this.providers.fetchTrades(instrument, limit);
     if (!trades) throw new ServiceUnavailableException({ state: 'UNAVAILABLE', reason: 'PROVIDER_UNAVAILABLE' });
     return trades;

@@ -193,8 +193,15 @@ export class MarketGateway implements OnGatewayConnection, OnGatewayDisconnect, 
   }
 
   private broadcastMarketReference(event: MarketReferenceEvent): void {
-    if (!this.redisService.isAvailable() || !this.server) return;
-    this.emitMarketEvent(event.event, event);
+    if (!this.server) return;
+    // Every gateway already receives this channel. Re-broadcasting through
+    // the cluster adapter adds one Streams write per event (and duplicates
+    // across gateways). Keep quote, candle and private namespaces unchanged.
+    try {
+      this.server.local.emit(event.event, event);
+    } catch (error) {
+      this.logger.warn(`Market reference fan-out skipped: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
   }
 
   private broadcastMarketKline(event: MarketKlineRealtimeEvent): void {

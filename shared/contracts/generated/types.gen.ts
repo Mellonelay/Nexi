@@ -4465,6 +4465,10 @@ export type MarketPublicControllerTradesData = {
          * Recent trades, 1–100; defaults to 50.
          */
         limit?: string;
+        /**
+         * Optional inclusive Binance raw trade ID for bounded gap recovery.
+         */
+        fromId?: string;
     };
     url: '/market/trades';
 };

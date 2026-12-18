@@ -114,7 +114,8 @@ describe('MarketGateway ordering and deduplication', () => {
       isAvailable: jest.fn().mockReturnValue(true) };
     const gateway = new MarketGateway(redis as any, { getPrices: jest.fn() } as any);
     const emit = jest.fn();
-    (gateway as any).server = { emit };
+    const globalEmit = jest.fn();
+    (gateway as any).server = { local: { emit }, emit: globalEmit };
     await gateway.onModuleInit();
     const trade = { version: 'v1', event: 'market.reference.trade', kind: 'trade',
       symbol: 'BTCUSDT', provider: 'binance-spot', source: 'websocket',
@@ -127,6 +128,7 @@ describe('MarketGateway ordering and deduplication', () => {
     onMessage!('market:reference:v1', JSON.stringify({
       version: 'v1', event: 'market.reference.batch', events: [trade, depth],
     }));
+    expect(globalEmit).not.toHaveBeenCalled();
     expect(emit).toHaveBeenCalledTimes(2);
     expect(emit).toHaveBeenNthCalledWith(1, 'market.reference.trade', trade);
     expect(emit).toHaveBeenNthCalledWith(2, 'market.reference.depth', depth);

@@ -46,6 +46,19 @@ describe('BinanceSpotAdapter', () => {
     await expect(adapter.fetchTrades('BTCUSDT')).resolves.toMatchObject([{ id: 'binance:BTCUSDT:9', side: 'BUY' }]);
   });
 
+  it('uses exact raw Binance IDs and rejects a noncontiguous historical response', async () => {
+    const adapter = new BinanceSpotAdapter();
+    const raw = (id: number) => ({ id, price: '10', qty: '1', time: 1000, isBuyerMaker: false });
+    const fetch = jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify([raw(101), raw(102)])))
+      .mockResolvedValueOnce(new Response(JSON.stringify([raw(101), raw(103)])));
+    await expect(adapter.fetchTradeGap('BTCUSDT', 101, 2)).resolves.toMatchObject([
+      { id: 'binance:BTCUSDT:101', source: 'rest' }, { id: 'binance:BTCUSDT:102', source: 'rest' },
+    ]);
+    expect(String(fetch.mock.calls[0][0])).toBe('https://api.binance.com/api/v3/historicalTrades?symbol=BTCUSDT&fromId=101&limit=2');
+    await expect(adapter.fetchTradeGap('BTCUSDT', 101, 2)).rejects.toThrow('unexpected raw trade range');
+  });
+
   it('recovers a silent ticker stream through the bounded REST watchdog', async () => {
     const now = Date.parse('2026-09-20T04:45:00.000Z');
     jest.spyOn(Date, 'now').mockReturnValue(now);

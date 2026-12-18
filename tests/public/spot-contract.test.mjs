@@ -22,7 +22,7 @@ test('reference depth validates provider, symbol and REST snapshot sequence befo
 });
 
 test('REST reference trades are bounded, symbol-isolated and merged without erasing newer socket rows', () => {
-  const start = page.indexOf('const refreshTrades = () => {');
+  const start = page.indexOf('const refreshTrades = (backfill = false) => {');
   const end = page.indexOf('const refreshBook = () => {', start);
   const refresh = page.slice(start, end);
 
@@ -31,6 +31,9 @@ test('REST reference trades are bounded, symbol-isolated and merged without eras
   assert.match(refresh, /normalizePair\(String\(\(row as Record<string, unknown>\)\.pair/);
   assert.match(refresh, /setTrades\(\(current\) => \[\.\.\.current, \.\.\.ordered\]/);
   assert.match(refresh, /if \(revision === tradeRevision\)/);
+  assert.match(refresh, /fromId: from\.toString\(\)/);
+  assert.match(refresh, /tradeRecoveryAttempts >= 8/);
+  assert.match(page, /Recent trades incomplete/);
   assert.doesNotMatch(refresh, /setTrades\(\[\]\)/);
   assert.match(page, /seenTrades\.has\(trade\.id\)/);
   assert.match(page, /\.slice\(0, 50\)/);
@@ -44,7 +47,7 @@ test('recent trade rows expose quote price, base amount, local time, and Binance
   assert.match(page, /Number\(item\.tradeTime\)/);
   assert.match(page, /item\.side === 'BUY' \|\| item\.maker === false/);
   assert.match(page, /item\.side === 'SELL' \|\| item\.maker === true/);
-  assert.match(page, /'STALE' \| 'EMPTY' \| 'UNAVAILABLE' \| 'ERROR' \| 'CONNECTION_LOST'/);
+  assert.match(page, /'STALE' \| 'GAP' \| 'EMPTY' \| 'UNAVAILABLE' \| 'ERROR' \| 'CONNECTION_LOST'/);
   assert.match(page, /status === 'EMPTY'/);
   assert.doesNotMatch(page, /Quantity BTC|Bid · USDT|Ask · USDT/);
 });
@@ -64,7 +67,13 @@ test('spot order adapter matches the authoritative PlaceOrderDto boundary', () =
   const orderCall = page.slice(start, end + 3);
 
   assert.ok(start >= 0 && end > start);
-  assert.match(orderCall, /type: orderType,[\s\S]*amount: amount\.trim\(\),[\s\S]*price: price\.trim\(\),[\s\S]*idempotencyKey:/);
+  const prepareStart = page.indexOf('const prepareSpotSubmission =');
+  const prepareEnd = page.indexOf('const intent =', prepareStart);
+  const intent = page.slice(prepareEnd, page.indexOf(';', prepareEnd));
+  assert.ok(prepareStart >= 0 && prepareEnd > prepareStart);
+  assert.match(intent, /type: orderType,[\s\S]*amount: amount\.trim\(\),[\s\S]*price: price\.trim\(\)/);
+  assert.match(page.slice(page.lastIndexOf('const prepared =', start), start), /prepareSpotSubmission\(userId\)/);
+  assert.match(orderCall, /\.\.\.prepared\.intent, idempotencyKey: prepared\.submittedKey/);
   assert.doesNotMatch(orderCall, /userId,/);
   assert.doesNotMatch(orderCall, /amount: Number\(amount\)/);
 });

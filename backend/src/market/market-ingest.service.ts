@@ -13,7 +13,10 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
   // One ordered drain owns reference publication. Bounded pipelines reduce
   // Valkey round trips without allowing concurrent batches to reorder events.
   private static readonly MAX_CONCURRENT_REFERENCE_WORKERS = 1;
-  private static readonly MAX_REFERENCE_QUEUE_LENGTH = 256;
+  private static readonly MAX_REFERENCE_QUEUE_LENGTH = 2_048;
+  private static readonly MAX_REFERENCE_EVENT_BYTES = 4_096;
+  private static readonly MAX_REFERENCE_WINDOW_FRAMES = 8;
+  private static readonly MAX_REFERENCE_QUEUE_AGE_MS = 2_000;
   private static readonly MAX_REFERENCE_BATCH_SIZE = 32;
   private static readonly MAX_DURABLE_QUEUE_LENGTH = 1024;
   private readonly logger = new Logger(MarketIngestService.name);
@@ -36,6 +39,10 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
   private klineRecoveryActive = false;
   private activeWorkers = 0;
   private activeReferenceWorkers = 0;
+  private referenceDrainScheduled = false;
+  private coalescedReferenceDepth = 0;
+  private expiredReferenceEvents = 0;
+  private readonly referenceWire = new WeakMap<ProviderDepthEvent | ProviderTradeEvent, string>();
   private lastSaturationLogAt = 0;
   private lastReferenceSaturationLogAt = 0;
   private droppedDurableTickers = 0;
@@ -194,6 +201,12 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
   }
 
   private enqueueReferenceEvent(event: ProviderDepthEvent | ProviderTradeEvent): void {
+    const wire = this.serializeReference(event);
+    if (Buffer.byteLength(wire) > MarketIngestService.MAX_REFERENCE_EVENT_BYTES) {
+      this.recordReferencePublicationFailure('oversize reference event');
+      return;
+    }
+    this.referenceWire.set(event, wire);
     if (event.kind === 'depth') {
       if (!Number.isSafeInteger(event.updateId) || event.updateId < 0) return;
       const sourceKey = `${event.provider}:${event.symbol}`;
@@ -208,6 +221,7 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
         // Replace the pending snapshot and move it to its true FIFO position.
         // This keeps newer depth from being emitted ahead of intervening trades.
         this.referenceQueue.splice(existing, 1);
+        this.coalescedReferenceDepth += 1;
       }
     }
     if (event.kind === 'trade') this.referenceIngressTrades += 1;
@@ -231,14 +245,20 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     this.referenceEnqueuedAt.set(event, performance.now());
     this.referenceQueue.push(event);
     this.maxObservedReferenceQueueLength = Math.max(this.maxObservedReferenceQueueLength, this.referenceQueue.length);
-    this.drainReferenceQueue();
+    if (!this.referenceDrainScheduled && !this.activeReferenceWorkers) {
+      this.referenceDrainScheduled = true;
+      setImmediate(() => {
+        this.referenceDrainScheduled = false;
+        this.drainReferenceQueue();
+      });
+    }
   }
 
   private logReferenceQueueSaturation(): void {
     if (Date.now() - this.lastReferenceSaturationLogAt <= 60_000) return;
     this.lastReferenceSaturationLogAt = Date.now();
     this.logger.warn(
-      `Market reference queue saturated; ingress trades=${this.referenceIngressTrades}, depth=${this.referenceIngressDepth}, published=${this.referencePublished}, dropped trades=${this.droppedReferenceTrades}, depth=${this.droppedReferenceDepth}; current depth ${this.referenceQueue.length}/${MarketIngestService.MAX_REFERENCE_QUEUE_LENGTH}, peak ${this.maxObservedReferenceQueueLength}, max queue wait ${Math.round(this.maxReferenceQueueWaitMs)}ms, last Valkey batch ${this.lastReferenceBatchDurationMs}ms.`,
+      `Market reference queue saturated; ingress trades=${this.referenceIngressTrades}, depth=${this.referenceIngressDepth}, published=${this.referencePublished}, dropped trades=${this.droppedReferenceTrades}, depth=${this.droppedReferenceDepth}; current depth ${this.referenceQueue.length}/${MarketIngestService.MAX_REFERENCE_QUEUE_LENGTH}, peak ${this.maxObservedReferenceQueueLength}, max queue wait ${Math.round(this.maxReferenceQueueWaitMs)}ms, last Valkey batch ${this.lastReferenceBatchDurationMs}ms; coalesced depth=${this.coalescedReferenceDepth}, expired=${this.expiredReferenceEvents}, unconfirmed=${this.failedReferencePublications}.`,
     );
   }
 
@@ -259,29 +279,25 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
 
   private async drainReferenceEvents(): Promise<void> {
     while (!this.destroyed && this.referenceQueue.length > 0) {
-      const batch = this.referenceQueue.splice(0, MarketIngestService.MAX_REFERENCE_BATCH_SIZE);
-      if (batch.length === 0) continue;
-      const drainedAt = performance.now();
-      for (const event of batch) {
-        const queuedAt = this.referenceEnqueuedAt.get(event);
-        if (queuedAt !== undefined) {
-          this.maxReferenceQueueWaitMs = Math.max(this.maxReferenceQueueWaitMs, drainedAt - queuedAt);
-        }
+      const frames: string[] = [];
+      const counts: number[] = [];
+      const queued = this.referenceQueue.splice(0,
+        MarketIngestService.MAX_REFERENCE_BATCH_SIZE * MarketIngestService.MAX_REFERENCE_WINDOW_FRAMES);
+      const now = performance.now();
+      const fresh = queued.filter(event => {
+        const wait = now - (this.referenceEnqueuedAt.get(event) ?? now);
+        this.maxReferenceQueueWaitMs = Math.max(this.maxReferenceQueueWaitMs, wait);
+        if (wait <= MarketIngestService.MAX_REFERENCE_QUEUE_AGE_MS) return true;
+        this.expiredReferenceEvents += 1;
+        return false;
+      });
+      if (fresh.length !== queued.length) this.logReferenceQueueSaturation();
+      for (let offset = 0; offset < fresh.length; offset += MarketIngestService.MAX_REFERENCE_BATCH_SIZE) {
+        const batch = fresh.slice(offset, offset + MarketIngestService.MAX_REFERENCE_BATCH_SIZE);
+        frames.push(this.referenceFrame(batch));
+        counts.push(batch.length);
       }
-      try {
-        // Reference events only go to Valkey; they never wait behind SQLite work.
-        const startedAt = performance.now();
-        try {
-          await this.publishReferenceMarketEvents(batch);
-        } finally {
-          this.lastReferenceBatchDurationMs = Math.round(performance.now() - startedAt);
-        }
-      } catch (error) {
-        this.recordReferencePublicationFailure(
-          error instanceof Error ? error.message : 'unknown error',
-          batch.length,
-        );
-      }
+      if (frames.length) await this.publishReferenceFrames(frames, counts);
     }
   }
 
@@ -546,22 +562,36 @@ export class MarketIngestService implements OnModuleInit, OnModuleDestroy {
     await this.publishReferenceMarketEvents([event]);
   }
 
+  private serializeReference(event: ProviderDepthEvent | ProviderTradeEvent): string {
+    return JSON.stringify({ ...event, version: 'v1',
+      event: event.kind === 'depth' ? 'market.reference.depth' : 'market.reference.trade' });
+  }
+
+  private referenceFrame(events: readonly (ProviderDepthEvent | ProviderTradeEvent)[]): string {
+    const wire = events.map(event => this.referenceWire.get(event) ?? this.serializeReference(event));
+    return wire.length === 1 ? wire[0] : `{"version":"v1","event":"market.reference.batch","events":[${wire.join(',')}]}`;
+  }
+
   private async publishReferenceMarketEvents(events: readonly (ProviderDepthEvent | ProviderTradeEvent)[]): Promise<void> {
-    if (events.length === 0) return;
-    if (!this.redis.isAvailable()) {
-      this.recordReferencePublicationFailure('Valkey unavailable', events.length);
-      return;
+    if (events.length) await this.publishReferenceFrames([this.referenceFrame(events)], [events.length]);
+  }
+
+  private async publishReferenceFrames(frames: string[], counts: number[]): Promise<void> {
+    const started = performance.now();
+    try {
+      const delivered = await this.redis.publishReferenceWindow(MARKET_REFERENCE_CHANNEL, frames);
+      let unconfirmed = 0;
+      for (let i = 0; i < counts.length; i += 1) {
+        if (delivered[i]) this.referencePublished += counts[i];
+        else unconfirmed += counts[i];
+      }
+      if (unconfirmed) this.recordReferencePublicationFailure('publish error or no gateway subscriber', unconfirmed);
+    } catch {
+      // This is an advisory feed; do not blindly retry ambiguous deliveries.
+      this.recordReferencePublicationFailure('Valkey window outcome unconfirmed', counts.reduce((n, count) => n + count, 0));
+    } finally {
+      this.lastReferenceBatchDurationMs = Math.round(performance.now() - started);
     }
-    const payloads = events.map((event) => event.kind === 'depth'
-      ? { version: 'v1' as const, event: 'market.reference.depth' as const, ...event }
-      : { version: 'v1' as const, event: 'market.reference.trade' as const, ...event });
-    // A single Valkey PUBLISH per bounded batch replaces N per-event PUBLISH
-    // commands. The gateway unwraps to the unchanged per-event Socket.IO
-    // contract. The single-event form remains backward compatible.
-    const payload = payloads.length === 1 ? payloads[0]
-      : { version: 'v1' as const, event: 'market.reference.batch' as const, events: payloads };
-    await this.redis.publish(MARKET_REFERENCE_CHANNEL, JSON.stringify(payload));
-    this.referencePublished += events.length;
   }
 
   private async publishMarketKlineEvent(candle: {

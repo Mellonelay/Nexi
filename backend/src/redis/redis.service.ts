@@ -5,12 +5,17 @@ import { resolveRuntimeConfig } from '../runtime/runtime.config';
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private client?: Redis;
+  private referencePublisher?: Redis;
   private clientReady = false;
   private readonly subscribers = new Set<Redis>();
   private readonly logger = new Logger(RedisService.name);
 
   onModuleInit(): void {
     this.client = this.createClient('producer');
+    this.referencePublisher = this.createClient('reference');
+    void this.referencePublisher.connect().catch(() => {
+      this.logger.warn('Market reference publisher is waiting to reconnect.');
+    });
     void this.client.connect().then(() => this.client?.ping()).then(() => {
       this.clientReady = true;
       this.logger.log('Connected to Redis');
@@ -23,7 +28,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy() {
     this.clientReady = false;
     await Promise.allSettled([
-      ...[this.client].filter((client): client is Redis => Boolean(client)).map((client) => this.closeClient(client)),
+      ...[this.client, this.referencePublisher].filter((client): client is Redis => Boolean(client)).map((client) => this.closeClient(client)),
       ...[...this.subscribers].map((client) => this.closeClient(client)),
     ]);
     this.subscribers.clear();
@@ -60,6 +65,26 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   async publish(channel: string, message: string | Buffer) {
     return this.getClient().publish(channel, message as any);
+  }
+
+  async publishReferenceWindow(channel: string, frames: readonly string[]): Promise<boolean[]> {
+    const client = this.referencePublisher;
+    if (!client || client.status !== 'ready') throw new Error('Market reference publisher unavailable');
+    const pipeline = client.pipeline();
+    for (const frame of frames) pipeline.publish(channel, frame);
+    let results;
+    try {
+      results = await pipeline.exec();
+      if (results?.some(([error]) => error)) client.disconnect(true);
+    } catch (error) {
+      client.disconnect(true);
+      throw error;
+    }
+    // A successful PUBLISH with no receiver is not successful fan-out.
+    return frames.map((_, index) => {
+      const result = results?.[index];
+      return !!result && !result[0] && typeof result[1] === 'number' && result[1] > 0;
+    });
   }
 
   async get(key: string) {
@@ -133,7 +158,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private createClient(role: 'producer' | 'subscriber'): Redis {
+  private createClient(role: 'producer' | 'subscriber' | 'reference'): Redis {
     const { redisUrl } = resolveRuntimeConfig();
     const client = new Redis(redisUrl, {
       lazyConnect: true,
@@ -141,7 +166,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       // Producers must fail individual requests promptly during Valkey loss;
       // the bounded market queue / durable SQLite job journal owns recovery.
       // Subscribers, in contrast, retain their long-lived reconnect behavior.
-      maxRetriesPerRequest: role === 'producer' ? 1 : null,
+      maxRetriesPerRequest: role === 'subscriber' ? null : role === 'reference' ? 0 : 1,
+      ...(role === 'reference' ? { autoResendUnfulfilledCommands: false, commandTimeout: 1_500 } : {}),
       enableOfflineQueue: role === 'subscriber',
       retryStrategy: (attempt) => Math.min(attempt * 100, 2_000),
     });

@@ -72,3 +72,34 @@ describe('MarketPublicController asset detail', () => {
     expect(metadata.getProfile).not.toHaveBeenCalled();
   });
 });
+
+describe('bounded reference trade-gap lookup', () => {
+  it('keeps the default recent path and selects exact ID recovery only when requested', async () => {
+    const recent = jest.fn(async () => [{ id: 'recent' }]);
+    const gap = jest.fn(async () => [{ id: 'binance:BTCUSDT:101' }]);
+    const controller = new MarketPublicController({} as never,
+      { fetchTrades: recent, fetchTradeGap: gap } as never, {} as never);
+    await expect(controller.trades('BTCUSDT', undefined, '2')).resolves.toEqual([{ id: 'recent' }]);
+    await expect(controller.trades('BTC/USDT', undefined, '2', '101')).resolves.toEqual([{ id: 'binance:BTCUSDT:101' }]);
+    expect(gap).toHaveBeenCalledWith('BTCUSDT', 101, 2);
+    await expect(controller.trades('BTCUSDT', undefined, '2', '9007199254740991')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.trades('BTCUSDT', undefined, '2', '1e3')).rejects.toBeInstanceOf(BadRequestException);
+    expect(gap).toHaveBeenCalledTimes(1);
+  });
+
+  it('coalesces identical browser requests and does not run an overlapping recovery for the same pair', async () => {
+    let finish!: (result: unknown[]) => void;
+    const pending = new Promise<unknown[]>(resolve => { finish = resolve; });
+    const binance = { supports: () => true, isEnabled: () => true, fetchTradeGap: jest.fn(() => pending) };
+    const db = { marketProviderConfig: { findFirst: jest.fn(async () => ({ key: 'binance-spot' })) } };
+    const router = Reflect.construct(MarketProviderRouterService,
+      [binance, ...new Array(15).fill({}), db]) as MarketProviderRouterService;
+    const first = router.fetchTradeGap('BTCUSDT', 101, 2);
+    const second = router.fetchTradeGap('BTCUSDT', 101, 2);
+    await expect(router.fetchTradeGap('BTCUSDT', 102, 2)).resolves.toBeNull();
+    finish([{ id: 'binance:BTCUSDT:101' }]);
+    expect(await first).toEqual(await second);
+    expect(binance.fetchTradeGap).toHaveBeenCalledTimes(1);
+    expect(db.marketProviderConfig.findFirst).toHaveBeenCalledTimes(1);
+  });
+});

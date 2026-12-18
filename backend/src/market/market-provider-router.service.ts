@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { BinanceSpotAdapter } from './binance-spot.adapter';
+import type { BinanceMarketTrade } from './binance-spot.adapter';
 import type { MarketDepthSnapshot } from './market-provider.adapter';
 import { MarketProviderAdapter, MarketProviderEvent, MarketProviderRuntimeSymbol } from './market-provider.adapter';
 import type { MarketKlineInput, MarketKlineInterval } from './market-kline.contract';
@@ -25,9 +26,14 @@ export class MarketProviderRouterService {
   private lifecycleGeneration = 0;
   private startingGeneration?: number;
   private stopping = false;
+  private tradeGapActive = 0;
+  private nextTradeGapAt = 0;
+  private readonly tradeGapBySymbol = new Map<string, {
+    fromId: number; limit: number; expiresAt: number; result: Promise<BinanceMarketTrade[] | null>;
+  }>();
 
   constructor(
-    binance: BinanceSpotAdapter,
+    private readonly binance: BinanceSpotAdapter,
     oanda: OandaMarketAdapter,
     metalsApi: MetalsApiMarketAdapter,
     metalpriceApi: MetalpriceApiMarketAdapter,
@@ -195,6 +201,34 @@ export class MarketProviderRouterService {
 
   async fetchTrades(symbolInput: string, limit = 50): Promise<unknown | null> {
     return this.fetchMicrostructure<unknown[]>(symbolInput, 'supportsTrades', 'fetchTrades', limit);
+  }
+
+  async fetchTradeGap(symbol: string, fromId: number, limit: number): Promise<BinanceMarketTrade[] | null> {
+    if (!this.binance.isEnabled() || !this.binance.supports(symbol)) return null;
+    const existing = this.tradeGapBySymbol.get(symbol);
+    const now = Date.now();
+    if (existing && existing.expiresAt > now) {
+      return existing.fromId === fromId && existing.limit === limit ? existing.result : null;
+    }
+    if (this.tradeGapActive >= 2 || this.nextTradeGapAt > now) return null;
+    // One work item per configured pair, with a shared rate cap across all browsers.
+    this.nextTradeGapAt = now + 500;
+    this.tradeGapActive += 1;
+    const entry = { fromId, limit, expiresAt: Number.POSITIVE_INFINITY, result: Promise.resolve<BinanceMarketTrade[] | null>(null) };
+    this.tradeGapBySymbol.set(symbol, entry);
+    entry.result = this.d1.marketProviderConfig.findFirst({
+      where: { key: 'binance-spot', status: 'ACTIVE', supportsTrades: true,
+        symbols: { some: { enabled: true, pair: { symbol, status: 'ACTIVE' } } } },
+      select: { key: true },
+    }).then(mapping => mapping ? this.binance.fetchTradeGap(symbol, fromId, limit) : null)
+      .catch(() => null).finally(() => {
+        entry.expiresAt = Date.now() + 3_000;
+        this.tradeGapActive -= 1;
+        for (const [pair, item] of this.tradeGapBySymbol) {
+          if (item.expiresAt <= Date.now()) this.tradeGapBySymbol.delete(pair);
+        }
+      });
+    return entry.result;
   }
 
   private async fetchMicrostructure<T>(

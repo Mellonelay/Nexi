@@ -18,7 +18,7 @@ import { useActivePair } from '../../state/ActivePairProvider';
 import { normalizePair } from '../../state/active-instrument';
 import { findAsset } from '../../lib/asset-registry';
 import { compareMarketPrices, readReferencePriceFormat, type ReferencePriceFormat, type MarketDataStatus } from '../../lib/market-data';
-import { hasMarketTradeGap, isMarketTradeGapRecovered, marketTradeSequence } from '../../lib/market-stream';
+import { hasMarketTradeGap, marketTradeSequence } from '../../lib/market-stream';
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { readPendingEconomicIntent, persistPendingEconomicIntent, clearPendingEconomicIntent } from '../../lib/pending-economic-intent';
 import { getSessionGeneration, hasAuthSession } from '../../lib/auth-session';
@@ -251,7 +251,7 @@ function useSpotMarketFeed({
   const [bids, setBids] = useState<OrderBookRow[]>([]);
   const [asks, setAsks] = useState<OrderBookRow[]>([]);
   const [trades, setTrades] = useState<MarketTradeRow[]>([]);
-  const [tradeStatus, setTradeStatus] = useState<'LOADING' | 'LIVE' | 'STALE' | 'EMPTY' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST'>('UNAVAILABLE');
+  const [tradeStatus, setTradeStatus] = useState<MarketConnectionStatus>('UNAVAILABLE');
   const [bookStatus, setBookStatus] = useState<'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST'>('UNAVAILABLE');
 
   useEffect(() => {
@@ -263,24 +263,33 @@ function useSpotMarketFeed({
     let depthRequestSequence = 0;
     let tradeRequestSequence = 0;
     let lastTradeRecoveryAt = 0;
+    let tradeRecoveryAttempts = 0;
+    let tradeRecoveryInFlight = false;
     let tradeRecoveryTimer: number | undefined;
     let lastTradeId: bigint | null = null;
     let missingTradeFrom: bigint | null = null;
     let missingTradeTo: bigint | null = null;
     let lastUpdateId = BigInt(0);
     const seenTrades = new Set<string>();
-    const advanceTradeSequence = (rows: MarketTradeRow[]) => {
-      for (const row of rows) {
-        const sequence = marketTradeSequence(row.id);
-        if (sequence !== null && (lastTradeId === null || sequence > lastTradeId)) lastTradeId = sequence;
+    const noteTradeSequence = (sequence: bigint | null, recordGap: boolean) => {
+      if (sequence === null) return;
+      if (recordGap && lastTradeId !== null && hasMarketTradeGap(lastTradeId, sequence)) {
+        if (missingTradeFrom === null) missingTradeFrom = lastTradeId + BigInt(1);
+        const end = sequence - BigInt(1);
+        if (missingTradeTo === null || end > missingTradeTo) missingTradeTo = end;
       }
+      if (lastTradeId === null || sequence > lastTradeId) lastTradeId = sequence;
     };
     const recoverKnownTradeGap = () => {
-      if (missingTradeFrom === null || missingTradeTo === null) return true;
-      if (!isMarketTradeGapRecovered(missingTradeFrom, missingTradeTo, seenTrades)) return false;
-      missingTradeFrom = null;
-      missingTradeTo = null;
-      return true;
+      // Advance only through proved raw IDs, retaining progress across pages.
+      while (missingTradeFrom !== null && missingTradeTo !== null && missingTradeFrom <= missingTradeTo
+        && seenTrades.has(`binance:${normalizedSymbol}:${missingTradeFrom}`)) missingTradeFrom += BigInt(1);
+      if (missingTradeFrom !== null && missingTradeTo !== null && missingTradeFrom > missingTradeTo) {
+        missingTradeFrom = null;
+        missingTradeTo = null;
+        tradeRecoveryAttempts = 0;
+      }
+      return missingTradeFrom === null;
     };
     setBids([]); setAsks([]); setTrades([]); setReferenceFormat(undefined);
     setPublishedFeedKey(feedKey);
@@ -302,51 +311,70 @@ function useSpotMarketFeed({
         && event.version === 'v1' && event.kind === kind && event.provider === 'binance-spot' && event.source === 'websocket'
         && Number.isFinite(eventTime) && eventTime <= Date.now() + 5_000 && Date.now() - eventTime < 30_000;
     };
-    const refreshTrades = () => {
+    const refreshTrades = (backfill = false) => {
       const revision = tradeRevision;
       const request = ++tradeRequestSequence;
-      void api.get('/market/trades', { params: { symbol: normalizedSymbol, limit: 50 }, timeout: 15_000 })
+      const from = backfill ? missingTradeFrom : null;
+      const through = backfill ? missingTradeTo : null;
+      const limit = from !== null && through !== null ? Number(through - from + BigInt(1) > BigInt(100) ? BigInt(100) : through - from + BigInt(1)) : 50;
+      if (backfill && (from === null || through === null || limit < 1)) return;
+      if (backfill) tradeRecoveryInFlight = true;
+      void api.get('/market/trades', { params: { symbol: normalizedSymbol, limit, ...(from !== null ? { fromId: from.toString() } : {}) }, timeout: backfill ? 6_000 : 15_000 })
         .then((response) => {
           if (cancelled || request !== tradeRequestSequence) return;
           const payload = response.data as unknown;
           if (!Array.isArray(payload)) {
-            if (revision === tradeRevision) setTradeStatus('UNAVAILABLE');
+            if (revision === tradeRevision) setTradeStatus(missingTradeFrom === null ? 'UNAVAILABLE' : 'GAP');
             return;
           }
           const rows = finiteTrades(payload.filter((row) => row && typeof row === 'object' && (row as Record<string, unknown>).provider === 'binance-spot' && (row as Record<string, unknown>).source === 'rest' && normalizePair(String((row as Record<string, unknown>).pair ?? (row as Record<string, unknown>).symbol ?? '')) === normalizedSymbol));
           if (!rows.length) {
-            if (revision === tradeRevision) setTradeStatus(lastTradeAt ? socket.connected ? 'STALE' : 'CONNECTION_LOST' : 'EMPTY');
+            if (revision === tradeRevision) setTradeStatus(missingTradeFrom !== null ? 'GAP' : lastTradeAt ? socket.connected ? 'STALE' : 'CONNECTION_LOST' : 'EMPTY');
             return;
           }
           const latestTradeAt = rows.reduce((latest, row) => Math.max(latest, Date.parse(row.executedAt)), 0);
-          if (latestTradeAt > Date.now() + 5_000 || Date.now() - latestTradeAt > 300_000) {
-            if (revision === tradeRevision) setTradeStatus('STALE');
+          if (latestTradeAt > Date.now() + 5_000 || (!backfill && Date.now() - latestTradeAt > 300_000)) {
+            if (revision === tradeRevision) setTradeStatus(missingTradeFrom !== null ? 'GAP' : 'STALE');
             return;
           }
           const ordered = rows.sort(compareTradesNewestFirst);
-          advanceTradeSequence(ordered);
+          if (!backfill) {
+            // A REST refresh after reconnect may jump forward just like a live event.
+            const sequences = rows.map(row => marketTradeSequence(row.id)).filter((id): id is bigint => id !== null)
+              .sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+            for (const id of sequences) noteTradeSequence(id, true);
+          }
           for (const row of ordered) seenTrades.add(row.id);
           const gapRecovered = recoverKnownTradeGap();
           setTrades((current) => [...current, ...ordered]
             .filter((item, index, all) => all.findIndex((other) => other.id === item.id) === index)
             .sort(compareTradesNewestFirst).slice(0, 50));
-          if (revision === tradeRevision) lastTradeAt = latestTradeAt;
-          if (revision === tradeRevision || gapRecovered) {
-            const fresh = Date.now() - lastTradeAt <= 30_000;
-            setTradeStatus(socket.connected ? gapRecovered && fresh ? 'LIVE' : 'STALE' : 'CONNECTION_LOST');
+          if (!backfill) lastTradeAt = Math.max(lastTradeAt, latestTradeAt);
+          const fresh = lastTradeAt > 0 && Date.now() - lastTradeAt <= 30_000;
+          setTradeStatus(socket.connected ? !gapRecovered ? 'GAP' : fresh ? 'LIVE' : 'STALE' : 'CONNECTION_LOST');
+          while (seenTrades.size > 2_000) seenTrades.delete(seenTrades.values().next().value as string);
+        })
+        .catch(() => {
+          if (!cancelled && revision === tradeRevision && request === tradeRequestSequence) {
+            setTradeStatus(missingTradeFrom !== null ? 'GAP' : 'ERROR');
           }
         })
-        .catch(() => { if (!cancelled && revision === tradeRevision && request === tradeRequestSequence) setTradeStatus('ERROR'); });
+        .finally(() => {
+          if (backfill) tradeRecoveryInFlight = false;
+          if (!cancelled && socket.connected && missingTradeFrom !== null) scheduleTradeRecovery();
+        });
     };
 
     const scheduleTradeRecovery = () => {
-      if (tradeRecoveryTimer !== undefined) return;
+      if (tradeRecoveryTimer !== undefined || tradeRecoveryInFlight || tradeRecoveryAttempts >= 8
+        || !socket.connected || missingTradeFrom === null) return;
       const delay = Math.max(0, 5_000 - (Date.now() - lastTradeRecoveryAt));
       tradeRecoveryTimer = window.setTimeout(() => {
         tradeRecoveryTimer = undefined;
-        if (cancelled) return;
+        if (cancelled || !socket.connected || missingTradeFrom === null) return;
         lastTradeRecoveryAt = Date.now();
-        refreshTrades();
+        tradeRecoveryAttempts += 1;
+        refreshTrades(true);
       }, delay);
     };
 
@@ -409,12 +437,7 @@ function useSpotMarketFeed({
       const [trade] = finiteTrades([event]);
       if (!trade || seenTrades.has(trade.id)) return;
       const sequence = marketTradeSequence(trade.id);
-      const gap = sequence !== null && hasMarketTradeGap(lastTradeId, sequence);
-      if (gap && lastTradeId !== null && sequence !== null) {
-        if (missingTradeFrom === null) missingTradeFrom = lastTradeId + BigInt(1);
-        missingTradeTo = sequence - BigInt(1);
-      }
-      if (sequence !== null && (lastTradeId === null || sequence > lastTradeId)) lastTradeId = sequence;
+      noteTradeSequence(sequence, true);
       seenTrades.add(trade.id);
       const gapRecovered = recoverKnownTradeGap();
       if (seenTrades.size > 2_000) seenTrades.delete(seenTrades.values().next().value as string);
@@ -423,17 +446,17 @@ function useSpotMarketFeed({
       lastTradeAt = Math.max(lastTradeAt, tradeTime);
       setTrades((current) => [trade, ...current.filter((item) => item.id !== trade.id)]
         .sort(compareTradesNewestFirst).slice(0, 50));
-      if (gap) scheduleTradeRecovery();
+      if (!gapRecovered) scheduleTradeRecovery();
       setTradeStatus(socket.connected
-        ? gapRecovered && Date.now() - lastTradeAt <= 30_000 ? 'LIVE' : 'STALE'
+        ? !gapRecovered ? 'GAP' : Date.now() - lastTradeAt <= 30_000 ? 'LIVE' : 'STALE'
         : 'CONNECTION_LOST');
     };
-    const handleConnect = () => { setBookStatus('LOADING'); setTradeStatus('LOADING'); refreshBook(); refreshTrades(); };
+    const handleConnect = () => { tradeRecoveryAttempts = 0; setBookStatus('LOADING'); setTradeStatus('LOADING'); refreshBook(); refreshTrades(); };
     const handleConnectionLoss = () => { setBookStatus('CONNECTION_LOST'); setTradeStatus('CONNECTION_LOST'); };
     const freshnessTimer = window.setInterval(() => {
       const now = Date.now();
       if (lastBookAt && now - lastBookAt > 30_000) setBookStatus('CONNECTION_LOST');
-      if (lastTradeAt && now - lastTradeAt > 30_000) setTradeStatus(socket.connected ? 'STALE' : 'CONNECTION_LOST');
+      if (lastTradeAt && now - lastTradeAt > 30_000) setTradeStatus(socket.connected ? missingTradeFrom !== null ? 'GAP' : 'STALE' : 'CONNECTION_LOST');
     }, 5_000);
 
     refreshBook(); refreshTrades();
@@ -456,7 +479,7 @@ function useSpotMarketFeed({
 }
 
 
-type MarketConnectionStatus = 'LOADING' | 'LIVE' | 'STALE' | 'EMPTY' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST';
+type MarketConnectionStatus = 'LOADING' | 'LIVE' | 'STALE' | 'GAP' | 'EMPTY' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST';
 
 function MarginPositionsPanel({ marginPositions, marginPositionsState, refreshMarginPositions, userId, marginSubmitting, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin }: {
   marginPositions: MarginPositionReadback[];
@@ -676,6 +699,7 @@ function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, bas
 
 function streamStatusText(status: MarketConnectionStatus, liveLabel: string, lostLabel: string) {
   if (status === 'LIVE') return liveLabel;
+  if (status === 'GAP') return 'Recent trades incomplete';
   if (status === 'STALE') return 'Market updates are unavailable.';
   if (status === 'CONNECTION_LOST') return lostLabel;
   if (status === 'LOADING') return 'Loading';
@@ -686,6 +710,7 @@ function streamStatusText(status: MarketConnectionStatus, liveLabel: string, los
 function recentTradesEmptyText(status: MarketConnectionStatus) {
   if (status === 'LOADING') return 'Loading recent trades…';
   if (status === 'ERROR') return 'Recent trades could not be loaded. Retry when connected.';
+  if (status === 'GAP') return 'Some reference trades are missing. The trade list is incomplete.';
   if (status === 'STALE') return 'Market updates are unavailable. Waiting for a current update.';
   if (status === 'EMPTY') return 'No recent reference trades yet.';
   if (status === 'CONNECTION_LOST') return 'Market connection lost. Recent trades will resume after reconnecting.';
@@ -695,14 +720,14 @@ function recentTradesEmptyText(status: MarketConnectionStatus) {
 
 function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSymbol, quoteSymbol, normalizedSymbol, referencePriceFormat}: SpotWorkspaceProps) {
   const statusText = streamStatusText(tradeStatus, 'Live market trades', 'Market connection unavailable');
-  const statusClass = tradeStatus === 'CONNECTION_LOST' || tradeStatus === 'STALE' ? 'text-xs text-amber-200' : 'text-xs text-[#8C8299]';
+  const statusClass = tradeStatus === 'CONNECTION_LOST' || tradeStatus === 'STALE' || tradeStatus === 'GAP' ? 'text-xs text-amber-200' : 'text-xs text-[#8C8299]';
   return (
             <section className={`nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'TRADES' ? 'block' : 'hidden'}`} aria-labelledby="recent-trades-heading">
               <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-white/5 px-3 py-3 sm:px-4">
                 <div className="min-w-0"><h2 id="recent-trades-heading" className="font-semibold">Recent trades</h2><p className="text-xs leading-4 text-[#8C8299]">Binance Spot reference trades</p></div>
                 {statusText && <span className={`${statusClass} max-w-full min-w-0 break-words text-right`}>{statusText}</span>}
               </div>
-              {tradeStatus === 'LIVE' && marketTrades.length > 0
+              {(tradeStatus === 'LIVE' || tradeStatus === 'GAP') && marketTrades.length > 0
                 ? <>
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1 border-b border-white/5 px-3 py-2 text-xs text-[#8C8299] sm:px-4"><span>Price ({quoteSymbol})</span><span>Amount ({baseSymbol})</span><span className="text-right">Time</span></div>
                     <div className="max-h-[min(calc(var(--nexi-available-height)*0.55),520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{formatInstrumentReferencePrice(trade.price, normalizedSymbol, referencePriceFormat)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-[54px] whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>

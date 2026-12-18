@@ -366,6 +366,30 @@ export class BinanceSpotAdapter implements OnModuleDestroy, MarketProviderAdapte
     }));
   }
 
+  async fetchTradeGap(pair: string, fromId: number, limit: number): Promise<BinanceMarketTrade[]> {
+    const symbol = this.assertSupported(pair);
+    if (!Number.isSafeInteger(fromId) || fromId < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100
+      || fromId > Number.MAX_SAFE_INTEGER - (limit - 1)) throw new Error('Invalid reference trade range');
+    // Binance's market-data-only mirror does not serve historicalTrades.
+    // This is the same public Binance Spot source, not a provider fallback.
+    const url = new URL('https://api.binance.com/api/v3/historicalTrades');
+    url.search = new URLSearchParams({ symbol, fromId: String(fromId), limit: String(limit) }).toString();
+    return requestMarketProvider(url, { redirect: 'error' }, 4_000, async (response) => {
+      if (!response.ok) throw new Error(`Binance historical trades HTTP ${response.status}`);
+      const data = await response.json() as Array<{ id: number; price: string; qty: string; time: number; isBuyerMaker: boolean }>;
+      if (!Array.isArray(data) || data.length > limit || data.some((row, i) => !row
+        || row.id !== fromId + i || !Number.isSafeInteger(row.time) || row.time < 1
+        || typeof row.price !== 'string' || typeof row.qty !== 'string' || typeof row.isBuyerMaker !== 'boolean')) {
+        throw new Error('Binance returned an unexpected raw trade range');
+      }
+      return data.map(trade => ({
+        id: `binance:${symbol}:${trade.id}`, pair: symbol, price: trade.price, amount: trade.qty,
+        executedAt: new Date(trade.time).toISOString(), side: trade.isBuyerMaker ? 'SELL' : 'BUY',
+        provider: 'binance-spot', source: 'rest',
+      }));
+    });
+  }
+
   private assertSupported(pair: string): string {
     const symbol = pair.replaceAll('/', '').toUpperCase();
     if (!this.enabled || !this.supports(symbol)) throw new Error(`Binance Spot is unavailable for ${symbol}`);

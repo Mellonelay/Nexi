@@ -113,8 +113,8 @@ describe('MarketIngestService Kline publication', () => {
   });
 
   it('publishes provider depth/trade reference events without archive persistence', async () => {
-    const publish = jest.fn().mockResolvedValue(1);
-    const redis = { isAvailable: jest.fn().mockReturnValue(true), publish };
+    const publish = jest.fn(async (_channel: string, frames: string[]) => frames.map(() => true));
+    const redis = { isAvailable: jest.fn().mockReturnValue(true), publishReferenceWindow: publish };
     const service = new MarketIngestService(
       { ingestQuote: jest.fn() } as never,
       { persist: jest.fn(), accumulateQuote: jest.fn(), aggregateFromOneMinute: jest.fn() } as never,
@@ -130,18 +130,18 @@ describe('MarketIngestService Kline publication', () => {
     });
 
     expect(publish).toHaveBeenCalledTimes(1);
-    expect(publish).toHaveBeenCalledWith('market:reference:v1', expect.stringContaining('"event":"market.reference.trade"'));
-    expect(JSON.parse(publish.mock.calls[0][1])).toMatchObject({ eventTime: 120_000, tradeTime: 119_999 });
+    expect(publish).toHaveBeenCalledWith('market:reference:v1', [expect.stringContaining('"event":"market.reference.trade"')]);
+    expect(JSON.parse(publish.mock.calls[0][1][0])).toMatchObject({ eventTime: 120_000, tradeTime: 119_999 });
   });
 
   it('packs multiple reference events into one Valkey publication without changing their individual contracts', async () => {
-    const publish = jest.fn().mockResolvedValue(1);
+    const publish = jest.fn(async (_channel: string, frames: string[]) => frames.map(() => true));
     const service = new MarketIngestService(
       { ingestQuote: jest.fn() } as never,
       { persist: jest.fn() } as never,
       { ensureReconciled: jest.fn() } as never,
       { start: jest.fn(), stop: jest.fn() } as never,
-      { isAvailable: jest.fn().mockReturnValue(true), publish } as never,
+      { isAvailable: jest.fn().mockReturnValue(true), publishReferenceWindow: publish } as never,
     );
     const trade = { kind: 'trade', symbol: 'BTCUSDT', provider: 'binance-spot', source: 'websocket',
       providerInstrument: 'BTCUSDT', eventTime: 1_000, tradeTime: 999, tradeId: 8, price: '10', quantity: '1', maker: false };
@@ -149,46 +149,86 @@ describe('MarketIngestService Kline publication', () => {
       providerInstrument: 'BTCUSDT', eventTime: 1_001, updateId: 9, bids: [['10', '1']], asks: [['11', '1']] };
     await (service as any).publishReferenceMarketEvents([trade, depth]);
     expect(publish).toHaveBeenCalledTimes(1);
-    expect(publish).toHaveBeenCalledWith('market:reference:v1', expect.any(String));
-    const payload = JSON.parse(publish.mock.calls[0][1]);
+    expect(publish).toHaveBeenCalledWith('market:reference:v1', [expect.any(String)]);
+    const payload = JSON.parse(publish.mock.calls[0][1][0]);
     expect(payload).toMatchObject({ version: 'v1', event: 'market.reference.batch' });
     expect(payload.events).toHaveLength(2);
     expect(payload.events[0]).toMatchObject({ event: 'market.reference.trade', tradeId: 8 });
     expect(payload.events[1]).toMatchObject({ event: 'market.reference.depth', updateId: 9 });
   });
 
-  it('drains a bounded burst in ordered Valkey batches rather than one command per trade', async () => {
-    let releaseFirst!: () => void;
-    const first = new Promise<number>((resolve) => { releaseFirst = () => resolve(1); });
-    const publish = jest.fn()
-      .mockImplementationOnce(() => first)
-      .mockResolvedValue(1);
-    const service = new MarketIngestService(
-      { ingestQuote: jest.fn() } as never,
-      { persist: jest.fn() } as never,
-      { ensureReconciled: jest.fn() } as never,
-      { start: jest.fn(), stop: jest.fn() } as never,
-      { isAvailable: jest.fn().mockReturnValue(true), publish } as never,
-    );
-    for (let id = 1; id <= 200; id += 1) {
-      (service as any).enqueue({
-        kind: 'trade', symbol: 'BTCUSDT', provider: 'binance-spot', source: 'websocket',
-        providerInstrument: 'BTCUSDT', eventTime: id + 1000, tradeTime: id + 999,
-        tradeId: id, price: '10', quantity: '1', maker: false,
-      });
-    }
-    expect((service as any).referenceQueue).toHaveLength(199);
-    releaseFirst();
-    await Promise.all([...((service as any).activeReferenceDrains as Set<Promise<void>>)]);
-    const receivedIds = publish.mock.calls.flatMap(([, wire]) => {
-      const decoded = JSON.parse(wire);
-      const events = decoded.event === 'market.reference.batch' ? decoded.events : [decoded];
-      expect(events.length).toBeLessThanOrEqual(32);
-      return events.map((event: { tradeId: number }) => event.tradeId);
+  it.each([514, 1_028])('publishes %i burst trades in bounded ordered pipeline windows', async size => {
+    const publishReferenceWindow = jest.fn(async (_channel: string, frames: string[]) => frames.map(() => true));
+    const service = new MarketIngestService({} as never, {} as never, {} as never,
+      { stop: jest.fn() } as never, { publishReferenceWindow } as never);
+    for (let id = 1; id <= size; id += 1) (service as any).enqueue({
+      kind: 'trade', symbol: 'BTCUSDT', provider: 'binance-spot', source: 'websocket',
+      providerInstrument: 'BTCUSDT', eventTime: id + 1_000, tradeTime: id + 999,
+      tradeId: id, price: '10', quantity: '1', maker: false,
     });
-    expect(receivedIds).toEqual(Array.from({ length: 200 }, (_, index) => index + 1));
-    expect(publish).toHaveBeenCalledTimes(8);
+    await service.onModuleDestroy();
+    const receivedIds = publishReferenceWindow.mock.calls.flatMap(([, frames]) => {
+      expect(frames.length).toBeLessThanOrEqual(8);
+      return frames.flatMap(wire => {
+        const decoded = JSON.parse(wire);
+        const events = decoded.event === 'market.reference.batch' ? decoded.events : [decoded];
+        expect(events.length).toBeLessThanOrEqual(32);
+        return events.map((event: { tradeId: number }) => event.tradeId);
+      });
+    });
+    expect(receivedIds).toEqual(Array.from({ length: size }, (_, index) => index + 1));
+    expect(publishReferenceWindow).toHaveBeenCalledTimes(Math.ceil(size / 256));
     expect((service as any).droppedReferenceTrades).toBe(0);
+  });
+
+  it.each([1, 2])('sustains %ix observed traffic after a synchronized burst at a 257 ms pipeline round trip', async scale => {
+    jest.useFakeTimers();
+    try {
+      const ids: number[] = [];
+      const publishReferenceWindow = jest.fn(async (_channel: string, frames: string[]) => {
+        for (const frame of frames) {
+          const payload = JSON.parse(frame);
+          ids.push(...(payload.events ?? [payload]).map((event: { tradeId: number }) => event.tradeId));
+        }
+        await new Promise(resolve => setTimeout(resolve, 257));
+        return frames.map(() => true);
+      });
+      const service = new MarketIngestService({} as never, {} as never, {} as never,
+        { stop: jest.fn() } as never, { publishReferenceWindow } as never);
+      let id = 0;
+      const send = (n: number) => {
+        for (let i = 0; i < n; i++) (service as any).enqueue({
+          kind: 'trade', symbol: 'BTCUSDT', provider: 'binance-spot', tradeId: ++id,
+        });
+      };
+      send(514 * scale);
+      for (let interval = 0; interval < 12; interval++) {
+        await jest.advanceTimersByTimeAsync(250);
+        send(107 * scale);
+      }
+      await jest.advanceTimersByTimeAsync(3_000);
+      await service.onModuleDestroy();
+      expect(ids).toEqual(Array.from({ length: id }, (_, index) => index + 1));
+      expect((service as any).droppedReferenceTrades).toBe(0);
+      expect((service as any).expiredReferenceEvents).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('bounds a 5x burst and records rejected windows without retransmission', async () => {
+    const publishReferenceWindow = jest.fn(async (_channel: string, frames: string[]) => frames.map(() => false));
+    const service = new MarketIngestService({} as never, {} as never, {} as never,
+      { stop: jest.fn() } as never, { publishReferenceWindow } as never);
+    for (let id = 1; id <= 2_570; id++) (service as any).enqueue({
+      kind: 'trade', symbol: 'BTCUSDT', provider: 'binance-spot', tradeId: id,
+    });
+    expect((service as any).referenceQueue).toHaveLength(2_048);
+    expect((service as any).droppedReferenceTrades).toBe(522);
+    await service.onModuleDestroy();
+    expect((service as any).failedReferencePublications).toBe(2_048);
+    expect((service as any).referencePublished).toBe(0);
+    expect(publishReferenceWindow).toHaveBeenCalledTimes(8);
   });
 
   it('keeps reference traffic out of the durable SQLite work queue', () => {
