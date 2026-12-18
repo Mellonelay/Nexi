@@ -1,5 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { statSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
+import { setTimeout as yieldFor } from 'node:timers/promises';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
@@ -15,9 +17,12 @@ import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
 export class MarketQuoteRetentionScheduler {
   private readonly logger = new Logger(MarketQuoteRetentionScheduler.name);
   private static readonly RETENTION_MS = 72 * 60 * 60 * 1000;
-  private static readonly BATCH_LIMIT = 2_500;
-  private static readonly CATCHUP_BATCHES = 4;
+  private static readonly BATCH_LIMIT = 500;
+  private static readonly NORMAL_BATCHES = 5;
+  private static readonly CATCHUP_BATCHES = 20;
+  private static readonly NORMAL_BUDGET_MS = 4_000;
   private static readonly CATCHUP_BUDGET_MS = 8_000;
+  private static readonly INTER_BATCH_YIELD_MS = 100;
   private inFlight = false;
   private lastDisabledWarningAt = 0;
   private static readonly MAX_SQLITE_BYTES = 20_000_000_000;
@@ -55,7 +60,8 @@ export class MarketQuoteRetentionScheduler {
     }
   }
 
-  @Cron(CronExpression.EVERY_MINUTE)
+  // Binance closed 1m candles and their derived writes cluster at :00.
+  @Cron('20 * * * * *')
   async removeExpiredQuoteSnapshots(): Promise<number> {
     if (this.config.get<string>('NEXI_SCHEDULER_ENABLED') !== 'true') return 0;
     if (this.config.get<string>('NEXI_MARKET_QUOTE_RETENTION_ENABLED') !== 'true') {
@@ -70,6 +76,8 @@ export class MarketQuoteRetentionScheduler {
 
     this.inFlight = true;
     let removedTotal = 0;
+    let maxBatchMs = 0;
+    const started = performance.now();
     try {
       const cutoff = new Date(Date.now() - MarketQuoteRetentionScheduler.RETENTION_MS).toISOString();
       // The expiry resolver uses durable snapshots even after a prolonged
@@ -81,16 +89,23 @@ export class MarketQuoteRetentionScheduler {
         return 0;
       }
       const catchup = this.config.get<string>('NEXI_MARKET_QUOTE_RETENTION_CATCHUP_ENABLED') === 'true';
-      const maxBatches = catchup ? MarketQuoteRetentionScheduler.CATCHUP_BATCHES : 1;
-      const deadline = Date.now() + MarketQuoteRetentionScheduler.CATCHUP_BUDGET_MS;
+      const maxBatches = catchup ? MarketQuoteRetentionScheduler.CATCHUP_BATCHES : MarketQuoteRetentionScheduler.NORMAL_BATCHES;
+      const budgetMs = catchup ? MarketQuoteRetentionScheduler.CATCHUP_BUDGET_MS : MarketQuoteRetentionScheduler.NORMAL_BUDGET_MS;
       for (let batch = 0; batch < maxBatches; batch++) {
-        if (batch > 0 && Date.now() >= deadline) break;
+        if (batch > 0) {
+          if (performance.now() - started >= budgetMs) break;
+          // The SQLite driver is synchronous. Give market sockets and other
+          // I/O a turn between transactions, not just between JS microtasks.
+          await yieldFor(MarketQuoteRetentionScheduler.INTER_BATCH_YIELD_MS);
+          if (performance.now() - started >= budgetMs) break;
+        }
+        const batchStarted = performance.now();
         // One bounded statement/commit at a time via the existing Prisma writer.
         // Latest quote lineage remains excluded on every pass.
         const removed = await this.d1.$executeRaw`
           DELETE FROM "MarketQuoteSnapshot"
-          WHERE "id" IN (
-            SELECT snapshot."id"
+          WHERE rowid IN (
+            SELECT snapshot.rowid
             FROM "MarketQuoteSnapshot" AS snapshot
             LEFT JOIN "MarketQuoteLatest" AS latest
               ON latest."pairId" = snapshot."pairId"
@@ -109,20 +124,17 @@ export class MarketQuoteRetentionScheduler {
             LIMIT ${MarketQuoteRetentionScheduler.BATCH_LIMIT}
           )
         `;
+        maxBatchMs = Math.max(maxBatchMs, performance.now() - batchStarted);
         removedTotal += removed;
         if (removed < MarketQuoteRetentionScheduler.BATCH_LIMIT) break;
       }
-      if (removedTotal > 0) {
-        this.logger.log(`Expired market quote snapshots removed: ${removedTotal}${catchup ? ' (catch-up)' : ''}`);
-        // The promoted SQLite file has auto_vacuum=INCREMENTAL. Reclaim at most
-        // 256 freed pages per tick; SQLite serializes this with financial writes.
-        // Failed reclamation must not reverse an already committed DELETE.
-        try {
-          await this.d1.$queryRawUnsafe('PRAGMA incremental_vacuum(256)');
-        } catch (error) {
-          this.logger.warn(`SQLite incremental vacuum deferred: ${error instanceof Error ? error.message : String(error)}`);
-        }
+      if (removedTotal > 0 || maxBatchMs >= 250) {
+        this.logger.log(
+          `Expired market quote snapshots removed: ${removedTotal}${catchup ? ' (catch-up)' : ''}; max batch ${Math.round(maxBatchMs)}ms; tick ${Math.round(performance.now() - started)}ms`,
+        );
       }
+      // Deleted pages remain available to SQLite for reuse. Physical
+      // compaction is separately scheduled maintenance, never API hot-path I/O.
       return removedTotal;
     } catch (error) {
       this.logger.error(`Market quote snapshot retention failed after removing ${removedTotal} rows`, error);

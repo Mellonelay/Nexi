@@ -6,7 +6,7 @@ import { MarketQuoteRetentionScheduler } from "../../../backend/src/market/marke
 describe('MarketQuoteRetentionScheduler', () => {
   const oldScheduler = process.env.NEXI_SCHEDULER_ENABLED;
   const oldRetention = process.env.NEXI_MARKET_QUOTE_RETENTION_ENABLED;
-  const d1 = { isEnabled: jest.fn(() => true), $executeRaw: jest.fn(async () => 5), $queryRawUnsafe: jest.fn(async () => []) };
+  const d1 = { isEnabled: jest.fn(() => true), $executeRaw: jest.fn(async () => 5) };
 
   afterEach(() => {
     if (oldScheduler === undefined) delete process.env.NEXI_SCHEDULER_ENABLED;
@@ -15,7 +15,6 @@ describe('MarketQuoteRetentionScheduler', () => {
     else process.env.NEXI_MARKET_QUOTE_RETENTION_ENABLED = oldRetention;
     jest.restoreAllMocks();
     d1.$executeRaw.mockClear();
-    d1.$queryRawUnsafe.mockClear();
   });
 
   it('does not delete until both scheduler and explicit retention flag are enabled', async () => {
@@ -36,7 +35,9 @@ describe('MarketQuoteRetentionScheduler', () => {
     const sql = Array.from(parts).join('?');
     expect(cutoff).toBe('2026-10-08T12:00:00.000Z');
     expect(expiryWindowMs).toBe(30_000);
-    expect(batchSize).toBe(2500);
+    expect(batchSize).toBe(500);
+    expect(sql).toContain("WHERE rowid IN");
+    expect(sql).toContain("SELECT snapshot.rowid");
     expect(sql).toContain('DELETE FROM "MarketQuoteSnapshot"');
     expect(sql).toContain('LEFT JOIN "MarketQuoteLatest"');
     expect(sql).toContain('latest."id" IS NULL');
@@ -46,16 +47,19 @@ describe('MarketQuoteRetentionScheduler', () => {
     expect(sql).toContain('julianday(snapshot."observedAt")>=julianday(pending."expiresAt")');
     expect(sql).toContain('ORDER BY snapshot."receivedAt" ASC');
     expect(sql).not.toContain('MarketKline');
-    expect(d1.$queryRawUnsafe).toHaveBeenCalledWith('PRAGMA incremental_vacuum(256)');
   });
 
-  it('keeps committed deletes successful when incremental vacuum is unavailable', async () => {
+  it('yields between batches and caps the normal tick at 2500 rows', async () => {
     process.env.NEXI_SCHEDULER_ENABLED = 'true';
     process.env.NEXI_MARKET_QUOTE_RETENTION_ENABLED = 'true';
-    d1.$queryRawUnsafe.mockRejectedValueOnce(new Error('busy'));
-    const scheduler = new MarketQuoteRetentionScheduler(d1 as never);
-    expect(await scheduler.removeExpiredQuoteSnapshots()).toBe(5);
+    const config = { get: (name: string) => name === 'NEXI_MARKET_QUOTE_RETENTION_CATCHUP_ENABLED' ? undefined : process.env[name] };
+    for (let i = 0; i < 5; i += 1) d1.$executeRaw.mockResolvedValueOnce(500);
+    const scheduler = new MarketQuoteRetentionScheduler(d1 as never, config as never);
+    const running = scheduler.removeExpiredQuoteSnapshots();
+    await Promise.resolve();
     expect(d1.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(await running).toBe(2500);
+    expect(d1.$executeRaw).toHaveBeenCalledTimes(5);
   });
 
   it('monitors the 20 GB main+WAL budget without blocking financial writes', () => {
