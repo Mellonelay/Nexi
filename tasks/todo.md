@@ -103,3 +103,11 @@ Evidence: [source continuation](evidence/NEXI_SOURCE_CONTINUATION_20261216.json)
 
 - [x] Reconcile continuation batches 4–6; repair provider lifecycle/Spot session restoration and durable reservation readback classification, refine owners, record regression declarations, refresh DEV navigation. Comparable Fallow new-only gate WARN with zero introduced complexity errors/dead-code findings; no regression campaign. [Receipt](evidence/NEXI_SOURCE_CONTINUATION_20261216_LIFECYCLE_INTENT.json).
 - Historical investigation, not active authorization: Remaining: semantic provider completion, exact recovery/consumer obligations, CodeScene and quality warnings disposition, consolidated authorized test/build and later acceptance.
+
+
+## 18 December — current frontend source-only follow-up
+
+- [x] Reuse 195 original R2 identities/64 source groups, approved Revision 2 and frontend/DESIGN.md, selected Stitch and later integrated source. Map 25 subsequent changed frontend/Admin files to 32 affected groups and 107 identities; preserve protected Options and original closure at 1f59f2c.
+- [x] Correct Settings KYC status mismatch: summary and detailed view use same current canonical status, including MORE_INFO_REQUESTED. Correct Wallet Activity display labels and filter for actual Margin entry/fill/cancel/interest/repayment events from Backend Activity producer. Preserve principal, generation, idempotency, financial-state and auth protections.
+- [x] Offline source qualification: 23/23 bounded source predicates across original targeted R2 groups; Next 16 typegen passed; Public and Admin no-emit TypeScript passed; scoped Fallow 3.53.0 inspect returned 0 dead-code findings in assessed owners. Added two focused regression declarations (8 current case declarations) and DID NOT EXECUTE THEM. Evidence: tasks/evidence/NEXI_FRONTEND_SOURCE_CLOSURE_20261218.json; tests/inventory.json retains declaration-only SHA.
+- [ ] Coordinated app test/build/release/runtime/mobile wallet-browser acceptance remains unestablished. No source-level proof qualifies physical DApp-browser geometry or financial workflow acceptance. No service restart, DB/ledger mutation, queue replay or Options behavior change performed. Earlier whole-repo Fallow quality gate remains open; scoped inspect does not pass it.

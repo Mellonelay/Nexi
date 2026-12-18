@@ -23752,5 +23752,37 @@
       "Admin optional VIP policy reads preserve null for empty HTTP 200"
     ],
     "status": "declared_not_executed"
+  },
+  "source_continuation_frontend_r2_followup_20261218": {
+    "schema": "nexi-source-candidate-test-declaration-delta/v1",
+    "base_revision": "0162da468c2636afc64c5a27a828d372abea86cc",
+    "scope": "Two focused Public frontend source corrections on approved R2 and current Backend contracts; source tests declared only; no application tests/builds executed. Original test inventory baseline and historical case counts are immutable.",
+    "files": [
+      {
+        "path": "tests/public/wallet-activity-authority.test.mjs",
+        "sha256": "397781085ab792df47dc00461f34ecb321cd262a43eab78d1ba955156844b0ae",
+        "test_names": [
+          "FIX-05 invalidates filtered Wallet and Asset activity without other principal or generation",
+          "Wallet completion awaits the actual cache invalidation promise",
+          "Wallet authorization denial cannot expose cached private activity",
+          "stale empty Wallet receipt is not authoritative absence",
+          "Asset activity does not assert a stale empty result is current",
+          "Asset holdings and activity fail closed on cached authorization denial",
+          "Settings KYC status summary tracks current canonical status and handles more-information requests",
+          "Wallet Activity gives actual Margin events distinct names and exposes recovery filter"
+        ],
+        "test_count": 8,
+        "new_declarations": [
+          "Settings KYC status summary tracks current canonical status and handles more-information requests",
+          "Wallet Activity gives actual Margin events distinct names and exposes recovery filter"
+        ],
+        "execution": "DECLARED_NOT_EXECUTED"
+      }
+    ],
+    "source_owners": [
+      "frontend/app/dashboard/settings/page.tsx",
+      "frontend/app/dashboard/wallet/page.tsx"
+    ],
+    "qualification": "SOURCE_DECLARATION_ONLY_NOT_EXECUTED"
   }
 }

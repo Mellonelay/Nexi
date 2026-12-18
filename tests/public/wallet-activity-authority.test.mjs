@@ -128,3 +128,36 @@ test('Asset holdings and activity fail closed on cached authorization denial',()
   assert.match(out,/Account holdings are unavailable/);
   assert.match(out,/Asset activity is unavailable/);
 });
+
+
+test('Settings KYC status summary tracks current canonical status and handles more-information requests', () => {
+  const settingsPath = 'frontend/app/dashboard/settings/page.tsx';
+  const label = loadFunction(settingsPath, 'kycStatusLabel', {});
+  const expected = {
+    NOT_SUBMITTED: 'Not started',
+    PENDING: 'In review',
+    MORE_INFO_REQUESTED: 'More information requested',
+    APPROVED: 'Approved',
+    REJECTED: 'Not approved',
+  };
+  for (const [status, text] of Object.entries(expected)) assert.equal(label(status), text);
+  assert.equal(label('NON_CANONICAL'), 'Status unavailable');
+  const source = read(settingsPath);
+  assert.equal(source.match(/kycStatusLabel\(kycStatus\)/g)?.length, 2);
+  assert.doesNotMatch(source, /profile\.kycStatus\s*===/);
+});
+
+test('Wallet Activity gives actual Margin events distinct names and exposes recovery filter', () => {
+  const label = loadFunction(walletPath, 'activityTypeLabel', {});
+  const expected = {
+    MARGIN_POSITION_OPENED: 'Margin position opened',
+    MARGIN_ENTRY_FILL: 'Margin entry fill',
+    MARGIN_POSITION_CANCELED: 'Margin position canceled',
+    SPOT_MARGIN_INTEREST: 'Margin interest',
+    SPOT_MARGIN_ORPHAN_REPAYMENT: 'Margin borrow repayment',
+  };
+  for (const [event, text] of Object.entries(expected)) assert.equal(label(event), text);
+  const filters = read(walletPath).split('const activityTypeFilters = [')[1]?.split('] as const;')[0];
+  assert.ok(filters);
+  assert.match(filters, /\['SPOT_MARGIN_ORPHAN_REPAYMENT', 'Margin borrow repayment'\]/);
+});

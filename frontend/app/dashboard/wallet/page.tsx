@@ -398,6 +398,14 @@ function activityTypeLabel(value: unknown) {
   if (type.includes('GATE2_SPOT_ORDER') || type.includes('SPOT_ORDER')) return 'Spot order';
   if (type.includes('GATE2_SPOT_TRADE') || type.includes('SPOT_TRADE')) return 'Spot trade';
   if (type.includes('BINARY') || type.includes('OPTION')) return 'Options activity';
+  const marginActivityLabels: Record<string, string> = {
+    MARGIN_POSITION_OPENED: 'Margin position opened',
+    MARGIN_ENTRY_FILL: 'Margin entry fill',
+    MARGIN_POSITION_CANCELED: 'Margin position canceled',
+    SPOT_MARGIN_INTEREST: 'Margin interest',
+    SPOT_MARGIN_ORPHAN_REPAYMENT: 'Margin borrow repayment',
+  };
+  if (marginActivityLabels[type]) return marginActivityLabels[type];
   if (type.includes('MINING')) return 'Mining activity';
   if (type.includes('LOAN') || type.includes('REPAY')) return 'Loan activity';
   return 'Wallet activity';
@@ -436,6 +444,7 @@ const activityTypeFilters = [
   ['MARGIN_ENTRY_FILL', 'Margin entry fill'],
   ['MARGIN_POSITION_CANCELED', 'Margin position canceled'],
   ['SPOT_MARGIN_INTEREST', 'Margin interest'],
+  ['SPOT_MARGIN_ORPHAN_REPAYMENT', 'Margin borrow repayment'],
   ['MINING_SUBSCRIPTION', 'Mining subscription'],
   ['MINING_REWARD', 'Mining reward'],
   ['MINING_REDEMPTION', 'Mining maturity redemption'],

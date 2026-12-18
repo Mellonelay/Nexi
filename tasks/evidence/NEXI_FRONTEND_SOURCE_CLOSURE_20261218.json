@@ -1,0 +1,435 @@
+{
+  "schema": "nexi-frontend-incremental-source-closure/v1",
+  "created_utc": "2026-12-18T03:57:31.382690+00:00",
+  "candidate_base_head": "0162da468c2636afc64c5a27a828d372abea86cc",
+  "source_scope": "CURRENT_SOURCE_INCREMENTAL_QUALIFIED_NOT_RUNTIME_OR_BROWSER",
+  "original_authority": {
+    "zip_path": "tasks/evidence/NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.rev2.zip",
+    "archive_sha256": "4852a83c270b3ff7ae919bdbf6c82466ca388045295d9d8472006ea2895866c2",
+    "member_sha256": "d137baa7c63fba619166f41bffd11a4f17af27f9cc368e8349d60df5590a1361",
+    "document_bytes": 98008,
+    "r2_identity_count": 195,
+    "mapped_group_count": 64,
+    "prior_semantic_review": "tasks/evidence/NEXI_COORDINATED_REQUIREMENT_RECONCILIATION_20261211.json:independent_reconciliation_20261213"
+  },
+  "source_delta": {
+    "since": "1f59f2c4c2bc31d543a45f568f6caaf0168843e4",
+    "prior_changed_files": 25,
+    "prior_changed_groups": 32,
+    "prior_changed_r2_ids": 107,
+    "local_dirty_paths": [
+      "frontend/app/dashboard/settings/page.tsx",
+      "frontend/app/dashboard/wallet/page.tsx",
+      "tests/public/wallet-activity-authority.test.mjs"
+    ],
+    "protected_options_diff": null
+  },
+  "original_r2_dispositions": {
+    "PRESERVE": 111,
+    "TARGETED": 47,
+    "PRESERVE_EXTERNAL": 17,
+    "PROTECTED": 19,
+    "PHYSICAL": 1
+  },
+  "targeted_current_source_predicates": {
+    "REACT-19-22": {
+      "check_count": 3,
+      "matched": 3,
+      "source_predicates": [
+        {
+          "source": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "predicate": "currentMarginPositions\\s*=\\s*isMarginSnapshotOwnerCurrent\\s*\\?\\s*marginPositions\\s*:\\s*\\[\\]",
+          "interpretation": "Current-principal+generation render-time Margin position fence",
+          "matched": true,
+          "line": 1136
+        },
+        {
+          "source": "frontend/app/components/NotificationsPanel.tsx",
+          "predicate": "if \\(denial === 'UNAUTHENTICATED' \\|\\| denial === 'FORBIDDEN'\\)",
+          "interpretation": "Private notification data cleared on definitive authorization denial",
+          "matched": true,
+          "line": 355
+        },
+        {
+          "source": "frontend/app/dashboard/wallet/page.tsx",
+          "predicate": "activityDenied\\s*\\?\\s*'ERROR'",
+          "interpretation": "Private Activity denied before cached data is displayed",
+          "matched": true,
+          "line": 730
+        }
+      ]
+    },
+    "HAPTIC-01-08": {
+      "check_count": 3,
+      "matched": 3,
+      "source_predicates": [
+        {
+          "source": "frontend/app/lib/haptics.ts",
+          "predicate": "prefers-reduced-motion:\\s*reduce",
+          "interpretation": "Haptic suppression under reduced-motion preference",
+          "matched": true,
+          "line": 12
+        },
+        {
+          "source": "frontend/app/lib/haptics.ts",
+          "predicate": "selection:\\s*8,\\s*confirm:\\s*14,\\s*warning:\\s*22",
+          "interpretation": "Guarded low-impact vibration durations",
+          "matched": true,
+          "line": 4
+        },
+        {
+          "source": "frontend/app/components/TradingChart.tsx",
+          "predicate": "event\\.nativeEvent\\.isTrusted\\)\\s*hapticFeedback",
+          "interpretation": "Trusted chart-indicator gesture triggers",
+          "matched": true,
+          "line": 143
+        }
+      ]
+    },
+    "DS-01-14": {
+      "check_count": 3,
+      "matched": 3,
+      "source_predicates": [
+        {
+          "source": "frontend/app/dashboard/settings/page.tsx",
+          "predicate": "kycStatusLabel\\(kycStatus\\)",
+          "interpretation": "KYC summary/detail aligned to canonical current KYC readback",
+          "matched": true,
+          "line": 584
+        },
+        {
+          "source": "frontend/app/globals.css",
+          "predicate": "env\\(safe-area-inset-left",
+          "interpretation": "Safe-area responsive shell geometry",
+          "matched": true,
+          "line": 16
+        },
+        {
+          "source": "frontend/app/components/RootClientRuntime.tsx",
+          "predicate": "window\\.visualViewport",
+          "interpretation": "Mobile visual viewport observation",
+          "matched": true,
+          "line": 11
+        }
+      ]
+    },
+    "MARGIN-01-05": {
+      "check_count": 3,
+      "matched": 3,
+      "source_predicates": [
+        {
+          "source": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "predicate": "currentMarginPositions\\s*=\\s*isMarginSnapshotOwnerCurrent",
+          "interpretation": "Private positions remain owner-scoped",
+          "matched": true,
+          "line": 1136
+        },
+        {
+          "source": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "predicate": "getUnmatchedMarginBorrowRecovery\\(key\\)",
+          "interpretation": "Original unresolved borrow recovery is read from authority",
+          "matched": true,
+          "line": 1330
+        },
+        {
+          "source": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+          "predicate": "recovery\\?.status !== 'REPAYABLE'",
+          "interpretation": "Repayment demands explicit previously confirmed repayable state",
+          "matched": true,
+          "line": 1347
+        }
+      ]
+    },
+    "WALLET-11-14": {
+      "check_count": 7,
+      "matched": 7,
+      "source_predicates": [
+        {
+          "source": "frontend/app/dashboard/wallet/page.tsx",
+          "predicate": "\\['MARGIN_ENTRY_FILL', 'Margin entry fill'\\]",
+          "interpretation": "Real Margin entry-fill event selectable",
+          "matched": true,
+          "line": 444
+        },
+        {
+          "source": "frontend/app/dashboard/wallet/page.tsx",
+          "predicate": "\\['MARGIN_POSITION_CANCELED', 'Margin position canceled'\\]",
+          "interpretation": "Real Margin canceled event selectable",
+          "matched": true,
+          "line": 445
+        },
+        {
+          "source": "frontend/app/dashboard/wallet/page.tsx",
+          "predicate": "\\['SPOT_MARGIN_ORPHAN_REPAYMENT', 'Margin borrow repayment'\\]",
+          "interpretation": "Real original-borrow repayment event selectable",
+          "matched": true,
+          "line": 447
+        },
+        {
+          "source": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+          "predicate": "VALUES \\(\\?,\\?,'MARGIN_ENTRY_FILL'",
+          "interpretation": "Backend produces Margin entry-fill Activity",
+          "matched": true,
+          "line": 10767
+        },
+        {
+          "source": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+          "predicate": "VALUES \\(\\?,\\?,'MARGIN_POSITION_CANCELED'",
+          "interpretation": "Backend produces Margin cancellation Activity",
+          "matched": true,
+          "line": 11310
+        },
+        {
+          "source": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+          "predicate": "referenceType:\\s*\\\"SPOT_MARGIN_ORPHAN_REPAYMENT\\\"",
+          "interpretation": "Backend defines repayment Activity reference identity",
+          "matched": true,
+          "line": 11459
+        },
+        {
+          "source": "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+          "predicate": "account\\.userId,\\s*command\\.referenceType,\\s*command\\.referenceType",
+          "interpretation": "Generic financial command emits repayment Activity with matching type",
+          "matched": true,
+          "line": 12244
+        }
+      ]
+    },
+    "NOTIFY-01-12": {
+      "check_count": 4,
+      "matched": 4,
+      "source_predicates": [
+        {
+          "source": "frontend/app/components/NotificationsPanel.tsx",
+          "predicate": "listReadController\\.current\\?\\.abort\\(\\)",
+          "interpretation": "Notification fetch cancellation on replacement/session change",
+          "matched": true,
+          "line": 322
+        },
+        {
+          "source": "frontend/app/components/NotificationsPanel.tsx",
+          "predicate": "requestGeneration !== getSessionGeneration\\(\\)",
+          "interpretation": "Reject old-generation notification responses",
+          "matched": true,
+          "line": 304
+        },
+        {
+          "source": "frontend/app/components/NotificationsPanel.tsx",
+          "predicate": "rememberNotificationEvent\\(seenEvents, type, referenceId\\)",
+          "interpretation": "Deduplicate durable notification references",
+          "matched": true,
+          "line": 478
+        },
+        {
+          "source": "frontend/app/components/NotificationsPanel.tsx",
+          "predicate": "encodeURIComponent\\(notif\\.activityReferenceId\\)",
+          "interpretation": "Linked readback uses authoritative Wallet Activity reference",
+          "matched": true,
+          "line": 687
+        }
+      ]
+    }
+  },
+  "targeted_status": "CONFIRMED_SOURCE_PREDICATES_ONLY__RENDER_AND_FUNCTIONAL_ACCEPTANCE_UNQUALIFIED",
+  "source_fingerprints": {
+    "Admin/src/admin/components/ConsequentialActionDialog.tsx": {
+      "sha256": "ce9609110fbc70baf83694cc4a1629ec45bdf7e38ccf6d92313991d645220c43",
+      "lines": 271
+    },
+    "Admin/src/admin/components/shell/AdminShell.tsx": {
+      "sha256": "2bab64cd0c824ab5e3380ce48083ddd51eff4100dee6af51118c4f1faae60c22",
+      "lines": 354
+    },
+    "Admin/src/admin/data/context.tsx": {
+      "sha256": "10aa0a95d472efb95dd21943085900980cf3fc4ad2627e43c04bc442b30ded3a",
+      "lines": 114
+    },
+    "Admin/src/admin/data/nexi-api-provider.ts": {
+      "sha256": "06a43cb4c23f885c0088f503f9f7c7c18351779f133c1f76bacae5e6a5135865",
+      "lines": 3273
+    },
+    "Admin/src/admin/data/provider.ts": {
+      "sha256": "e40879d547c839617ccc5f311f06a5a2ffa58ff767544b6c5704aed3228d4bc1",
+      "lines": 680
+    },
+    "Admin/src/admin/kyc/decision-state.ts": {
+      "sha256": "a1bd2a761dc66444db20da708c8f5e1c7e91cda7fd08ad962f9682b335265ca0",
+      "lines": 14
+    },
+    "Admin/src/admin/session/AdminAuthGate.tsx": {
+      "sha256": "c37d3a9aa3bad43e8ba2cecbb0fc71038ea5a7fa3f9829b4dde9ded9f8432757",
+      "lines": 73
+    },
+    "Admin/src/admin/session/AdminSignOutControls.tsx": {
+      "sha256": "8928b4460f909cc01851cdb58cff9eb03217f95590ccf3a6c884065ac4e8df81",
+      "lines": 51
+    },
+    "Admin/src/admin/types/index.ts": {
+      "sha256": "c442fe740cdaf0458e10942352da01c56db214050b375031d0811891cb36bc8a",
+      "lines": 950
+    },
+    "Admin/src/routes/kyc.tsx": {
+      "sha256": "8bdb608c106deb274774b209c4ab049e129e5364f0318541cdc46ec93dc6c99b",
+      "lines": 723
+    },
+    "Admin/src/routes/market-feeds.tsx": {
+      "sha256": "be6243788772782621129b9b25f20962c4e755c0fe08319712b23cb91b9df0f6",
+      "lines": 449
+    },
+    "Admin/src/routes/withdrawals.tsx": {
+      "sha256": "3c369e3afb06d513c58928e87226dd873f2cdecb60e6f7c63cad87f611edb8fd",
+      "lines": 538
+    },
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts": {
+      "sha256": "df1664ba71772ac5ecfc71b943ba85ddadf82c52f94b01299c3adcc2a291d925",
+      "lines": 12487
+    },
+    "frontend/DESIGN.md": {
+      "sha256": "f0ee876265ab2c911f1f33d87aa16358e7b58c54de445a476200a155d567c665",
+      "lines": 819
+    },
+    "frontend/app/api/market/klines/route.ts": {
+      "sha256": "50363262501cfa3a509902460a11110ff5af21073a443e3dc0d240ae19f1a77d",
+      "lines": 143
+    },
+    "frontend/app/components/NotificationsPanel.tsx": {
+      "sha256": "85e417fc7686cfd41dbff699a781d0aed5f24a3acf354e5705b69311a44b3c8a",
+      "lines": 719
+    },
+    "frontend/app/components/RootClientRuntime.tsx": {
+      "sha256": "aa747ee817936d4ad146ec6a9c2c78d680e41147834c346972a410f4cd0ad2fd",
+      "lines": 207
+    },
+    "frontend/app/components/TradingChart.tsx": {
+      "sha256": "9d8d52ea1bccc85017eeb5a23e2cf3ee23eef2ea2589494fa59e478c276284bd",
+      "lines": 792
+    },
+    "frontend/app/dashboard/asset/[symbol]/page.tsx": {
+      "sha256": "3320defba99881109d1b62e14c91e71f702adbc72abc5d5192742de0c94700a5",
+      "lines": 494
+    },
+    "frontend/app/dashboard/settings/page.tsx": {
+      "sha256": "2be3f91813e2ffe9b9e182a3640419834f541e96f5aab2d56ef264546423f944",
+      "lines": 594
+    },
+    "frontend/app/dashboard/spot/SpotPageClient.tsx": {
+      "sha256": "c096b63ebcfa8eea73dabc00c7796f17de16a4186601400c2653434ba170ece4",
+      "lines": 1924
+    },
+    "frontend/app/dashboard/wallet/components/DepositModal.tsx": {
+      "sha256": "7e91eef39463c00755c70824cea3ba12958e8825b65ba2a2222a9708600c0d8b",
+      "lines": 410
+    },
+    "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": {
+      "sha256": "e1e92bcb9285f146b3cc6c4b7b3817cc13a446f11d13e506b06d61090de5c8a1",
+      "lines": 306
+    },
+    "frontend/app/dashboard/wallet/page.tsx": {
+      "sha256": "3da8727851b85de091d8ba8c2c2568ba523426a8c48d6b2843a57233006f7040",
+      "lines": 1213
+    },
+    "frontend/app/globals.css": {
+      "sha256": "3c3a419946bd59d2b364eb516fcdb0bd6ff9fe491dfbbd3d5d422adc5aed1ac9",
+      "lines": 1365
+    },
+    "frontend/app/hooks/useRealtimeMarket.ts": {
+      "sha256": "9ea8c222a4c2fdd2c0b2a9c72cabc1890d3406347e1415410c99c25db88f5b9d",
+      "lines": 493
+    },
+    "frontend/app/lib/haptics.ts": {
+      "sha256": "7528be337af48c30b63a24240125c40601167a9b01a28da961db0b9dd3908671",
+      "lines": 15
+    },
+    "frontend/app/lib/margin-api.ts": {
+      "sha256": "38e285dac59a6673295e1dc17d7b7f4d8853c88a0cf23256f39bf6a81e6d29af",
+      "lines": 128
+    },
+    "frontend/app/lib/market-data.ts": {
+      "sha256": "9e55c3fe1d6c492b8ead94c5b793339c5fa601480335c938fc8ec27603f7ce62",
+      "lines": 109
+    },
+    "frontend/app/lib/public-reference-queries.ts": {
+      "sha256": "e12bd395931afda223f0e4db935b1f287d7176f43c1a01992702b4537469b5fa",
+      "lines": 79
+    },
+    "frontend/app/lib/wallet-queries.ts": {
+      "sha256": "1eb677893370fef3c636c47c515920ec03e3c36f2a97b15f4a72ffc60dcbac4e",
+      "lines": 37
+    },
+    "tests/public/wallet-activity-authority.test.mjs": {
+      "sha256": "397781085ab792df47dc00461f34ecb321cd262a43eab78d1ba955156844b0ae",
+      "lines": 164
+    }
+  },
+  "safety_boundary": {
+    "app_tests_executed": false,
+    "app_build_executed": false,
+    "runtime_services_changed": false,
+    "financial_commands_executed": false,
+    "browser_acceptance_executed": false,
+    "releasable": false
+  },
+  "qualifications": [
+    "Source predicate checks confirm identified implementation pieces, not complete semantic proof for every R2 ID.",
+    "Original independent grouped review is prior-revision evidence reused when source and authority remain relevant.",
+    "Prior R2 source closure at 1f59f2c is historical, not current visual or wallet-browser proof.",
+    "All 19 protected Options requirements remain untouched by current diff; source changes outside protected screen may still require integration proof.",
+    "Original PHYSICAL and PRESERVE_EXTERNAL require physical device/provider confirmation; these are not source defects.",
+    "Fallow, Next source typegen, compiler and tests are separate qualification results, not implied by this report."
+  ],
+  "next_gate": "Finish source integration and approved source-only qualification, then separately authorized coordinated app test/build/runtime/browser proof",
+  "qualification_receipt_20261218": {
+    "candidate_base": "0162da468c2636afc64c5a27a828d372abea86cc",
+    "no_build_source_checks": {
+      "next16_typegen": {
+        "status": "PASS",
+        "command": "cd frontend && NEXT_TELEMETRY_DISABLED=1 ./node_modules/.bin/next typegen",
+        "reported": "Types generated successfully",
+        "app_build": false
+      },
+      "public_typescript": {
+        "status": "PASS",
+        "command": "cd frontend && ./node_modules/.bin/tsc --noEmit --incremental false --pretty false",
+        "process_exit_code": 0
+      },
+      "admin_typescript": {
+        "status": "PASS",
+        "command": "cd Admin && ./node_modules/.bin/tsc --noEmit --incremental false --pretty false",
+        "process_exit_code": 0
+      },
+      "fallow_scoped": {
+        "status": "INSPECT_EXIT_0_NOT_BROAD_AUDIT_GATE",
+        "version": "3.53.0",
+        "files": [
+          "frontend/app/dashboard/settings/page.tsx",
+          "frontend/app/dashboard/wallet/page.tsx",
+          "Admin/src/routes/kyc.tsx"
+        ],
+        "observed_dead_code_each": 0,
+        "inherited_complexity_not_repaired": true
+      },
+      "git_diff_check": {
+        "status": "PASS"
+      },
+      "original_r2_source_predicates": {
+        "matched": 23,
+        "total": 23,
+        "not_semantic_acceptance": true
+      }
+    },
+    "focused_regression_declarations": {
+      "file": "tests/public/wallet-activity-authority.test.mjs",
+      "sha256": "397781085ab792df47dc00461f34ecb321cd262a43eab78d1ba955156844b0ae",
+      "new_case_names": [
+        "Settings KYC status summary tracks current canonical status and handles more-information requests",
+        "Wallet Activity gives actual Margin events distinct names and exposes recovery filter"
+      ],
+      "executed": false
+    },
+    "scope_and_proof": [
+      "Two source implementation deltas; original R2 source completion remains prior-revision evidence",
+      "No Options source modifications",
+      "No application tests, full Fallow gate qualification, production build, service changes, deployment or actual wallet-browser verification"
+    ]
+  }
+}
