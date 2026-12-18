@@ -23,9 +23,9 @@ describe('D1 outbox statements execute as SQLite data statements', () => {
       db.exec(`CREATE TABLE EventOutbox (id TEXT, idempotencyKey TEXT, aggregateType TEXT,
         aggregateId TEXT, eventType TEXT, eventVersion INTEGER, correlationId TEXT,
         payload TEXT, state TEXT, availableAt TEXT, attempts INTEGER,
-        claimedAt TEXT, leaseToken TEXT, updatedAt TEXT);
+        claimedAt TEXT, leaseToken TEXT, createdAt TEXT, updatedAt TEXT);
         INSERT INTO EventOutbox VALUES ('event-1','original','User','u','KYC_DECISION',1,
-        NULL,'{}','PENDING',datetime('now','-1 minute'),0,NULL,NULL,CURRENT_TIMESTAMP);`);
+        NULL,'{}','PENDING',datetime('now','-1 minute'),0,NULL,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);`);
       let reschedule = true;
       const gateway = new SqliteFinancialCommandGateway({
         select: async (sql: string, params: any[]) => {

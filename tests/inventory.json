@@ -5983,7 +5983,7 @@
       "proposed_path": "tests/backend/sqlite/sqlite-outbox-sql.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "fee3a8401bb61612d960f1ef6a11fb776aa6937e692c586826f62e920cbca824",
+      "sha256": "4d2cb566aab73aca5a4e3bf4e3277d93e2625d1c52f1032bfed2df1ce6ebb958",
       "literal_case_names": [
         "does not reclaim a row another publisher rescheduled after selection"
       ],

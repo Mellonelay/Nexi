@@ -1,0 +1,61 @@
+{
+  "tested_application_revision": "8e7b949e1a5772d7a935d6f57eb82f23fbbd75ff",
+  "platform_scope": "Educational reconstruction of DEXI; synthetic identities and balances only.",
+  "passed_targeted_checks": 140,
+  "runs": {
+    "governance": {
+      "passed": 3,
+      "log_sha256": "8d32382881646cf10b4b92a14e50986d016aeef2953ea7a8db14abfd284f70e7"
+    },
+    "margin-close-recovery": {
+      "passed": 3,
+      "log_sha256": "b6eaf3605ef1fb5f7bc2f7d18feddd9b690e3d91ce428ddfc72530f7b78147e5"
+    },
+    "margin-closing-guard": {
+      "passed": 1,
+      "log_sha256": "9105a118f6c8c755d666bbdf3bdde0d063157a8bdb08339ac298419eed737d20"
+    },
+    "admin-public-contract": {
+      "passed": 33,
+      "log_sha256": "252f0fd0c60defdd80b3cdb378f1f780036a1df9762fa311cbd93602aabf36ac"
+    },
+    "composed-forced-cases": {
+      "passed": 2,
+      "log_sha256": "72bfae3d5e99fe80cbc8953dd06f5ced94e2203307525c4630a7ddff08f5b1ab"
+    },
+    "existing-binary-fixtures": {
+      "passed": 11,
+      "log_sha256": "e9cc7a15b2626d28944fb65fde68d074020913f50d5c9ea1c710bfad285e4e37"
+    },
+    "kyc-real-sqlite": {
+      "passed": 1,
+      "log_sha256": "1b56ed422c2ead73044daf34cba15bb21cdf94b1440f66833da4d3992d377771"
+    },
+    "backend-focused-after-fixture-fix": {
+      "passed": 52,
+      "log_sha256": "45158ee4cd30000bb7165bbd724144f8ee285bb63b6ed17711e64e2eab85fa70"
+    },
+    "remaining-financial-sqlite": {
+      "passed": 34,
+      "log_sha256": "92a421ab64894c9faefc2ebf1c3ba6cb8efd634932f2c0baafeda216430db6ad"
+    }
+  },
+  "forced_modes": "WIN and LOSS passed via actual BinaryService with pre-opened synthetic positions on disposable SQLite. Verified accepted terms, one balance, settlement replay, history, Ledger and Outbox.",
+  "notes": [
+    "Bounded grouped runs timed out; targeted replacements covered the financial SQLite suite in 11 + 34 partitions.",
+    "The KYC case ran via explicit isolated selection.",
+    "Corrected missing createdAt in the Outbox fixture, then reran the eight-suite Backend lane: 52/52. No application source changed."
+  ],
+  "outbox_test_sha256": "4d2cb566aab73aca5a4e3bf4e3277d93e2625d1c52f1032bfed2df1ce6ebb958",
+  "release_source_parity": {
+    "manifest_entries_verified": 680,
+    "mismatches": 0,
+    "manifest_sha256": "3776a7340e2a19fd147bc3cd58ba46382aff73b27fdf7d478574b67587d7854f"
+  },
+  "not_verified": [
+    "signed-in Admin to Public browser journey",
+    "physical wallet-browser or product acceptance",
+    "build or deployed artifact"
+  ],
+  "effects": "No deployment, restart, live data write, or graph publication."
+}

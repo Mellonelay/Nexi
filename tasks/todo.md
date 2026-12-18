@@ -2,6 +2,7 @@
 
 ## Latest handoff — 18 December 2026
 
+- [x] Isolated qualification on `8e7b949`: 140 targeted checks including both forced outcomes. [Evidence](evidence/NEXI_ISOLATED_RESEARCH_QUALIFICATION_20261218.json). Browser and release proof remain open.
 - Source and docs: Admin settings readbacks, governance audit identity, outbox retry eligibility and notification read confirmation reconciled.
 - Verified: nine workspace/release source matches; four regression inventory hashes; Admin and Backend no-emit checks; four disposable SQLite maintenance cases. No application regression suite was rerun for this commit.
 - Open: full exact-candidate quality and release proof, then authenticated operator/browser acceptance. Stored feature flags and maintenance schedules do not add enforcement; do not reopen Options.

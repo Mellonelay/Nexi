@@ -14,6 +14,8 @@
 
 The earlier 136 NOT_TESTED initialization and subsequent dated results are historical. See [10 Dec evidence](../../tasks/evidence/NEXI_AUTHENTICATED_UI_ACCEPTANCE_20261210.md) and [19-route survey](../../tasks/evidence/NEXI_AUTHENTICATED_UI_ROUTE_SURVEY_20261210.json). Route survey is smoke evidence, not completed journeys. Preserve previously qualified RQ-01 source retirement/migration 0023 and Options implementation; live migration and fresh candidate acceptance remain separate. Do not resume the superseded pre-fix campaign.
 
+**18 December pre-build evidence:** [Isolated research qualification](../../tasks/evidence/NEXI_ISOLATED_RESEARCH_QUALIFICATION_20261218.json) verifies both forced outcomes on `8e7b949` with synthetic balances. This does not mark authenticated browser or release acceptance as passed.
+
 ### 2026-12-11 deferred repair register — documentation reconciliation
 
 Source: [exact Revision 2](../../tasks/evidence/NEXI_Consolidated_UI_UX_Repair_Specification_2026-12-11.rev2.zip) (member SHA-256 d137baa7c63fba619166f41bffd11a4f17af27f9cc368e8349d60df5590a1361), section 16 and [original Deferred Fix Review](../../tasks/evidence/NEXI_Deferred_Fix_Review_2026-12-11.original.docx). FIX-01–10 remain requirements and preservation/qualification predicates, not a new repair list. Owner considers implementation completed, especially Options; FIX-09 remains the original Public wording requirement; RQ-04 records the owner-confirmed simple Approval/Reject workflow and the current implementation deviation, not an external-payment feature. This does not certify runtime behavior. DESIGN owns R2 geometry; prefix R2: for its design IDs, distinct from canonical OPT-01–06. Preserve all IDs.
