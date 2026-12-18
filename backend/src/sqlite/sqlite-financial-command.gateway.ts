@@ -3998,8 +3998,8 @@ export class SqliteFinancialCommandGateway {
       const leaseToken = randomUUID();
       const result = await this.bridge.batch([
         {
-          sql: `UPDATE "EventOutbox" SET "claimedAt"=CURRENT_TIMESTAMP,"leaseToken"=?,"attempts"="attempts"+1,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "state" IN ('PENDING','RETRY') AND ("claimedAt" IS NULL OR "claimedAt" < datetime('now','-10 minutes'))`,
-          params: [leaseToken, String(row.id)],
+          sql: `UPDATE "EventOutbox" SET "claimedAt"=CURRENT_TIMESTAMP,"leaseToken"=?,"attempts"="attempts"+1,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "state" IN ('PENDING','RETRY') AND "availableAt" <= CURRENT_TIMESTAMP AND "attempts"=? AND ("claimedAt" IS NULL OR "claimedAt" < datetime('now','-10 minutes'))`,
+          params: [leaseToken, String(row.id), Number(row.attempts ?? 0)],
         },
       ]);
       const changes = Number(
@@ -4973,11 +4973,26 @@ export class SqliteFinancialCommandGateway {
     return result.results;
   }
 
-  async listAdminMaintenance(limit = 100): Promise<Record<string, unknown>[]> {
+  async listAdminMaintenance(query: { status?: string; environment?: string; limit?: number } = {}) {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "AdminMaintenanceWindow" ORDER BY "scheduledAt" DESC LIMIT ?`,
-      [Math.min(Math.max(limit, 1), 500)],
+      `WITH windows AS (
+        SELECT "id", LOWER("scope") AS "scope", "target", "scheduledAt", "endsAt",
+          "reason", "environment", "createdBy", "createdAt", "cancelledAt",
+          "cancelledBy", "cancelReason", "correlationId",
+          CASE
+            WHEN "status" = 'CANCELLED' THEN 'cancelled'
+            WHEN "status" = 'COMPLETED' OR julianday("endsAt") <= julianday('now') THEN 'completed'
+            WHEN julianday("scheduledAt") <= julianday('now') THEN 'active'
+            ELSE 'scheduled'
+          END AS "status"
+        FROM "AdminMaintenanceWindow"
+        WHERE (? IS NULL OR "environment" = ?)
+      )
+      SELECT * FROM windows WHERE (? IS NULL OR "status" = ?)
+      ORDER BY julianday("scheduledAt") DESC, "id" LIMIT ?`,
+      [query.environment ?? null, query.environment ?? null,
+        query.status ?? null, query.status ?? null, Math.min(Math.max(query.limit ?? 100, 1), 100)],
     );
     return result.results;
   }
@@ -6588,8 +6603,9 @@ export class SqliteFinancialCommandGateway {
       if (audits.results[0].adminId !== approverId || audits.results[0].target !== commandId
           || auditDetails.reason !== reason || auditDetails.decision !== undefined && auditDetails.decision !== decision)
         throw new ConflictException("Governance replay does not match its original audit receipt");
-      return command;
+      return { ...command, auditId: audits.results[0].id };
     }
+    const auditId = randomUUID();
     const result = await this.guardedFinancialBatch([
       {
         sql: `UPDATE "AdminGovernanceCommand" SET "status"=?,"approvedBy"=CASE WHEN ?='APPROVED' THEN ? ELSE "approvedBy" END,"approvedAt"=CASE WHEN ?='APPROVED' THEN CURRENT_TIMESTAMP ELSE "approvedAt" END,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='PENDING' RETURNING "id"`,
@@ -6602,7 +6618,7 @@ export class SqliteFinancialCommandGateway {
       {
         sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)`,
         params: [
-          randomUUID(),
+          auditId,
           approverId,
           `GOVERNANCE_COMMAND_${decision}`,
           commandId,
@@ -6617,7 +6633,7 @@ export class SqliteFinancialCommandGateway {
     }
     const row = await read();
     if (!row) throw new BadRequestException("Governance decision was not materialized");
-    return row;
+    return { ...row, auditId };
   }
 
   async setUserLedgerFreeze(command: {

@@ -15,7 +15,6 @@ import type {
   BinaryPair,
   BinaryGlobalConfiguration,
   AuditEvent,
-  FeatureFlag,
   HealthCheck,
   IncidentMessage,
   KycReview,
@@ -66,7 +65,7 @@ import { io } from "socket.io-client";
 import { reorderByIds } from "./banner-order";
 import { mapBinaryPositionStatus, mapBinaryPublicDirection, mapWalletAccount, mapLedgerPosting } from "../types";
 import { isPublishedAnnouncement } from "./announcement-status";
-import { buildFeatureFlagUpdate } from "./feature-flag-update";
+import { buildFeatureFlagUpdate, readFeatureFlags } from "./feature-flag-update";
 
 type ApiConfig = {
   baseUrl: string;
@@ -1642,7 +1641,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           maxNotional: "0",
           feeBps: 0,
           provider: stringValue(provider.key),
-          maintenance: stringValue(row.status) !== "ACTIVE",
+          maintenance: stringValue(row.status) === "MAINTENANCE",
         } as SpotPair;
       }),
     );
@@ -2179,14 +2178,14 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       [id],
     );
   }
-  async listFlags(): Promise<FeatureFlag[]> {
-    return this.request<FeatureFlag[]>("/admin/feature-flags");
+  async listFlags() {
+    return readFeatureFlags(await this.request<unknown>("/admin/feature-flags"));
   }
   async toggleFlag(key: string, ctx: ConsequentialContext): Promise<MutationResult> {
     const current = (await this.listFlags()).find((flag) => flag.key === key);
     if (!current) return { ok: false, auditId: "" };
     return this.requestMutation("/admin/feature-flags", ctx,
-      buildFeatureFlagUpdate(current, { enabled: !current.enabled, env: current.env }, ctx.reason),
+      buildFeatureFlagUpdate(current, { enabled: !current.enabled }, ctx.reason),
       [key, String(current.enabled)]);
   }
   async updateFlag(
@@ -3223,11 +3222,19 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     const rows = await this.request<unknown[]>("/admin/maintenance-windows", { signal });
     return rows.map((value) => {
       const row = record(value);
+      const scope = stringValue(row.scope).toLowerCase();
+      const status = stringValue(row.status).toLowerCase();
+      if (scope !== "global" && scope !== "route" && scope !== "market" && scope !== "pair") {
+        throw new Error("Maintenance window scope could not be confirmed");
+      }
+      if (status !== "scheduled" && status !== "active" && status !== "completed" && status !== "cancelled") {
+        throw new Error("Maintenance window status could not be confirmed");
+      }
       return {
         id: stringValue(row.id),
-        scope: stringValue(row.scope) as MaintenanceScope,
+        scope,
         target: stringValue(row.target),
-        status: stringValue(row.status) as MaintenanceWindow["status"],
+        status,
         scheduledAt: stringValue(row.scheduledAt),
         endsAt: stringValue(row.endsAt),
         reason: stringValue(row.reason),

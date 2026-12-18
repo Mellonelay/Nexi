@@ -659,7 +659,7 @@ tap bell, filter five categories, mark read, unread count/persistence, event del
 
 **Supporting behavior:** [D09](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d09-notifications), [D10](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d10-messages-and-support). Confirm bell categories, mark-read counts and storage after reconnect. Enter Support separately, then send a supported message and have a permissioned operator reply to precisely that conversation. Compare message IDs and scoped reads on both sides. Failed upload/send should retain draft, and an uncertain outcome requires thread readback. Duplicate socket delivery does not produce a second item.
 
-**Current candidate disposition:** SOURCE CORRECTED / VERIFICATION — current event consumers, operator alert map, private session generation fences and unread invalidation. Trace committed producer to recipient/preference/dedupe and durable item, message/attachment ownership, same-conversation reply and REST recovery.
+**Current candidate disposition:** SOURCE CORRECTED / VERIFICATION — current event consumers, operator alert map, private session generation fences and unread invalidation. Trace committed producer to recipient/preference/dedupe and durable item, message/attachment ownership, same-conversation reply and REST recovery. Mark-read now requires the matching persisted notification and timestamp before changing the visible state; an inconclusive response triggers authoritative list/count readback without another write.
 
 **Primary original criteria** (overlap remains required):
 
@@ -719,7 +719,7 @@ Operate the approved **eight-workspace** desktop Admin UI, click intended naviga
 
 **Supporting behavior:** [D13](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d13-admin-to-public-consistency). Walk the eight workspaces and 21 active business routes using the authorized actor. Check integrated controls; retired pages must not be registered. For a permitted configuration or economic workflow, inspect permission, reason, original key, version and approval. Confirm saved state and its Public consumer. Keep denied records and unsupported operations explicit. Resolve an ambiguous result against the durable original receipt and any Ledger effect before retry.
 
-**Current candidate disposition:** SOURCE PRESENT / VERIFICATION — two-role same login and protected settings mutations; runtime role change retired; S01 same-principal draft and S02 identity fixes. Trace direct/indirect deposit-wallet mutations, route capability, disabled controls, privilege isolation and Public readback. Legacy account transition separately authorized. The sign-in form exposes rejected login feedback in an alert region; verify announcement and successful role-specific navigation separately on the built candidate.
+**Current candidate disposition:** SOURCE PRESENT / VERIFICATION — two-role same login and protected settings mutations; runtime role change retired; S01 same-principal draft and S02 identity fixes. Trace direct/indirect deposit-wallet mutations, route capability, disabled controls, privilege isolation and Public readback. Legacy account transition separately authorized. The sign-in form exposes rejected login feedback in an alert region; verify announcement and successful role-specific navigation separately on the built candidate. The canonical SQLite governance decision now returns the persisted audit ID for both a newly committed decision and its exact replay (NEXI-13-04). Verify the same receipt ID in the response and authorized audit readback without creating a second decision or audit row. Embedded Feature Controls now decode the stored flag environment and SQLite boolean before rendering or toggling (NEXI-13-03). A state-only toggle retains the saved environment; schema support for rollout/targeting or runtime Public effects is not assumed.
 
 **Primary original criteria** (overlap remains required):
 
@@ -732,6 +732,8 @@ Operate the approved **eight-workspace** desktop Admin UI, click intended naviga
 | NEXI-13-05 | P0 | Public statuses match authoritative Admin/Backend decisions | NOT_TESTED | NOT_TESTED |
 | NEXI-13-06 | P0 | Notifications and messages integrate with the current Admin workflows | NOT_TESTED | NOT_TESTED |
 | NEXI-13-07 | P0 | Existing source and deployed UI fixes are reused unless invalidated | NOT_TESTED | NOT_TESTED |
+
+**Admin source disposition (2026-12-18):** maintenance list normalizes scope and reports effective window status (including cancellation), with status/environment filtering before the limit. Window records are not enforcement. Spot pair inspection does not present placeholder fees, precision, limits or supported order types as live policy; Pause/Resume remains a distinct canonical pair action. Route list order, Public navigation order and stored feature flags have separate meanings. Runtime acceptance is unchanged.
 
 **LEGACY-14 — 2026-10-21 onward:** Historical contextual Admin routes including sandbox compatibility; SUPERSEDED for retired standalone routes, retain approved integrated controls.
 
@@ -751,6 +753,8 @@ offline/online, socket disconnect, tab background/foreground, DApp wallet signin
 **Supporting behavior:** [D01](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d01-wallet-authentication-and-onboarding), [D02](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d02-wallet-accounts-balances-and-activity), [D11](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d11-markets-dashboard-and-charts), [D14](../architecture/NEXI_PRODUCT_OPERATING_MODEL.md#d14-mobile-interaction-and-recovery). Capture actor, original intent and last authoritative snapshot. Exercise offline/online, socket drop, tab resume, chain/account switch or token expiry as appropriate. Restore correct identity, then fetch scoped reads and reload unresolved operations by key. Stale quote requires review. Preserve eligible chart settings. Compare durable outcome and absence of double action after reconnect.
 
 **Current candidate disposition:** SOURCE CORRECTED / VERIFICATION — private socket recovery reanchors to REST; generation/principal fencing, browser-lock refresh and Admin pagination. Verify draft preservation, account switch, stale responses, uncertain intent and no duplicate posting; R03/R08 chart recovery.
+
+The SQLite Outbox lease acquisition rechecks both the due time and the selected attempt count before claiming. A row another publisher reschedules cannot be claimed from an older scan. Verify this recovery predicate on a disposable fixture without replaying a live event.
 
 **Primary original criteria** (overlap remains required):
 

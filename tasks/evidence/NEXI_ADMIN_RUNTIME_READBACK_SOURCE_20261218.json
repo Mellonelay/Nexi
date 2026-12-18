@@ -1,0 +1,62 @@
+{
+  "base_commit": "5155035e8fb9daa4ea585e35df6915d52078516f",
+  "worktree_sha256_before_handoff_edits": {
+    "Admin/src/admin/components/FeatureControls.tsx": "844dbc1fc0c1243053feec33489ec057b09d783239ab7da656b6edd51099c0a3",
+    "Admin/src/admin/data/feature-flag-update.ts": "2c305b96de48ff5a1f6e98ebbded3d2238566477f1e3658c97a79c6691c99372",
+    "Admin/src/admin/data/nexi-api-provider.ts": "b8f9767f1bd025d96259ecf0ac0cef43403b932d283ccb70aac660b895d0127f",
+    "Admin/src/routes/frontend-control.tsx": "5c2a2ecd8114bde7173ce4bb0d7894e5bc3ab97239c5e53162d6ca597824ecef",
+    "Admin/src/routes/maintenance.tsx": "c21d2cca1c3a1e80c3400fd6360dc6970db1311a8ec9fee33f056b179c56e366",
+    "Admin/src/routes/spot.tsx": "b027db6f1d1edb0fb74203a5126fbb6d27ef21b47a40d42bf7b99b43821f9c9a",
+    "backend/src/admin/admin.service.ts": "5559c3474356444a4c29aa4f68abeccbb318d991efa7959465234b919e0b38e4",
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts": "272dc27e303437c32b6e40635b4056e9c16032a28e1c4d913577419eff78d0fd",
+    "docs/admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md": "81ba968604114ada20b6b671283b4042c7bf443ab980f2dc3b32934586ee2bc4",
+    "docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md": "6f899b417fc442626f27db36cdd2a740952fa72a001bb6ff0b726628083ade4a",
+    "docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md": "e39ceeb1d7462c5106b54a6c0284f9d9f4251c00ad11b6dc9fdad013771f49d5",
+    "docs/architecture/platform-atlas/03-admin-console.md": "50b943e36fe1517409aee793905238120e25e2d5a8c6056ba1f0964f9ee72cef",
+    "docs/quality/NEXI_PRODUCT_ACCEPTANCE.md": "8eeea4f37f50772299e510de299b348ca2cc9689e329bd291d67f5e8862c180a",
+    "frontend/app/components/NotificationsPanel.tsx": "3f35b7ee1873f76550b8b6af186ea1398908251c25621ec18a5153ad9ac9186b",
+    "tests/admin/feature-flag-update.test.mjs": "e179977000e95e48c07129716e0172f329d42ba9851c5596f29ec811378a9f91",
+    "tests/backend/sqlite/sqlite-outbox-sql.spec.ts": "fee3a8401bb61612d960f1ef6a11fb776aa6937e692c586826f62e920cbca824",
+    "tests/integration/backend/sqlite/governance.local-sqlite.spec.ts": "04dfdaee553331c73423b8ca82de6bd23a83552c51327f82eeee2e292e5a76c6",
+    "tests/inventory.json": "7ac8e5f5089b67ef116b8ed7b34236530332cc4b2541776eadaa6ab5be12ebee",
+    "tests/public/notifications-header-contract.test.mjs": "cb84f9f68cd2dade530ab61309196750e63786024a254090fb5a4874873ac3c1"
+  },
+  "workspace_release_mirrors": {
+    "Admin/src/admin/components/FeatureControls.tsx": "/srv/nexi/admin/current/src/admin/components/FeatureControls.tsx",
+    "Admin/src/admin/data/feature-flag-update.ts": "/srv/nexi/admin/current/src/admin/data/feature-flag-update.ts",
+    "Admin/src/admin/data/nexi-api-provider.ts": "/srv/nexi/admin/current/src/admin/data/nexi-api-provider.ts",
+    "Admin/src/routes/frontend-control.tsx": "/srv/nexi/admin/current/src/routes/frontend-control.tsx",
+    "Admin/src/routes/maintenance.tsx": "/srv/nexi/admin/current/src/routes/maintenance.tsx",
+    "Admin/src/routes/spot.tsx": "/srv/nexi/admin/current/src/routes/spot.tsx",
+    "backend/src/admin/admin.service.ts": "/srv/nexi/backend/src/admin/admin.service.ts",
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts": "/srv/nexi/backend/src/sqlite/sqlite-financial-command.gateway.ts",
+    "frontend/app/components/NotificationsPanel.tsx": "/srv/nexi/public/current/app/components/NotificationsPanel.tsx"
+  },
+  "regression_inventory_hashes_verified": [
+    "tests/admin/feature-flag-update.test.mjs",
+    "tests/backend/sqlite/sqlite-outbox-sql.spec.ts",
+    "tests/integration/backend/sqlite/governance.local-sqlite.spec.ts",
+    "tests/public/notifications-header-contract.test.mjs"
+  ],
+  "qualified_prior_exact_admin_backend_source": {
+    "admin_no_emit": "pass",
+    "backend_no_emit": "pass",
+    "sqlite_maintenance_query_in_memory": "4/4",
+    "exact_command_receipt": "SentinelX script job 5d188b40c21c4b699b30d18b24ef17c3"
+  },
+  "services_observed": {
+    "public": "inactive",
+    "admin": "inactive",
+    "api": "inactive"
+  },
+  "not_performed": [
+    "application suite rerun",
+    "build",
+    "migration",
+    "deployment",
+    "push",
+    "runtime acceptance",
+    "graph promotion"
+  ],
+  "protected_options": "unchanged"
+}

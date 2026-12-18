@@ -52,7 +52,7 @@ Use the dashboard to review operational summaries, monthly deposit and withdrawa
 
 - **Binary · Ongoing:** Inspect the selected position and accepted terms. Position Outcome Mode is the individual open-position control; account default and position override are separate. The history view does not edit completed results.
 - **History & Settlements:** Review settled records and their settlement references. A displayed status is not permission to alter a completed settlement.
-- **Spot & Margin:** Inspect pairs, orders, maintenance and applicable limits. Cancel or maintain only through the available authorized provider action; risk and balance enforcement remain backend responsibilities.
+- **Spot & Margin:** Inspect pairs, orders, maintenance and applicable limits. Cancel or maintain only through the available authorized provider action; risk and balance enforcement remain backend responsibilities. Pair details report authoritative availability, not per-pair fees, order types, precision or bounds. Pause/Resume affects the selected market pair; it is not a scheduled window.
 - **Binary Settings:** One global policy editor and pair availability controls. Create or edit each configured duration and its payout, min/max stake and availability independently. Review the saved version and authoritative Public terms; no fixed number of duration choices or payout schedule.
 
 Current source candidate: Account Binary Mode and Position Outcome Mode use one existing Options/BINARY balance. New Admin-issued credits and accepted positions are not assigned special research funding, and no funding-origin classification gates a simulated outcome. Old ledger provenance is preserved for history. The candidate is not a deployed-UI receipt.
@@ -92,11 +92,11 @@ Use Assets to inspect supported asset metadata and visibility. Use Price Data So
 
 ### Administration & Settings — Public App Settings, Admin Accounts, Maintenance (`/frontend-control`, `/admins`, `/maintenance`)
 
-**Public App Settings:** Use its sections for routes/navigation, markets/quotes, content/notices, Contact Us, and advanced controls. Navigation and feature flags are embedded components, not separate registered pages. The consolidated destination is the operator entry point. Preserve permission checks, validation, audit and backend readback.
+**Public App Settings:** Use its sections for routes/navigation, markets/quotes, content/notices, Contact Us, and advanced controls. Route order sorts the Admin list; the separate Navigation section controls the Public dock/drawer order. Route visibility and unavailable messages reach Public. Feature flags record audited state; do not assume customer-facing behavior for a key without an approved consumer. Navigation and feature flags are embedded components, not separate registered pages. The consolidated destination is the operator entry point. Preserve permission checks, validation, audit and backend readback.
 
 **Admin Accounts:** Inspect current identity, status, sessions and persisted assignment history. No role mutations or switching are exposed.
 
-**Maintenance:** Review scope and schedule before enabling or cancelling a maintenance window. Verify the saved scope and audit record. A maintenance flag is not evidence that a backend service is healthy.
+**Maintenance:** Record or cancel a planned window and verify the saved scope and audit record. Scheduled, in-window and completed describe the clock; cancellation takes precedence. These records do not block Public traffic, pause trading, or change services. Use an explicitly authorized operational control for those effects.
 
 ## Retired pages and preserved functions
 

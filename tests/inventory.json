@@ -197,8 +197,9 @@
       "proposed_path": "tests/admin/feature-flag-update.test.mjs",
       "owner": "admin",
       "lane": "node-test",
-      "sha256": "cd7d4baaba48310514aecc56b7503790b4becdd5b10a36ad1ad045484adf1610",
+      "sha256": "e179977000e95e48c07129716e0172f329d42ba9851c5596f29ec811378a9f91",
       "literal_case_names": [
+        "reads SQLite flag state and preserves the saved environment when toggling",
         "environment-only edit preserves enabled state in NestJS feature flag DTO",
         "unsupported rollout or targeting changes are rejected instead of silently ignored"
       ],
@@ -5982,8 +5983,10 @@
       "proposed_path": "tests/backend/sqlite/sqlite-outbox-sql.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "b9de7bd330118c9462d5fa8832da8c53c104c940e87b66211bf625ed60b1fa6e",
-      "literal_case_names": [],
+      "sha256": "fee3a8401bb61612d960f1ef6a11fb776aa6937e692c586826f62e920cbca824",
+      "literal_case_names": [
+        "does not reclaim a row another publisher rescheduled after selection"
+      ],
       "direct_literal_dependencies": [
         "backend/src/sqlite/sqlite-financial-command.gateway.ts"
       ],
@@ -6335,9 +6338,10 @@
       "proposed_path": "tests/integration/backend/sqlite/governance.local-sqlite.spec.ts",
       "owner": "backend",
       "lane": "jest-local-sqlite",
-      "sha256": "fd6c43161960db094e8598b6770927ff3d714c69b2adbcd72b31a4f0fe978710",
+      "sha256": "04dfdaee553331c73423b8ca82de6bd23a83552c51327f82eeee2e292e5a76c6",
       "literal_case_names": [
         "replays exact command, rejects altered terms, writes one audit row",
+        "accepts only a replay matching the original approver, decision, reason and durable receipts",
         "persists one winning decision, one approval and one audit, rejects competing decision"
       ],
       "direct_literal_dependencies": [
@@ -15539,7 +15543,7 @@
       "proposed_path": "tests/public/notifications-header-contract.test.mjs",
       "owner": "public",
       "lane": "node-test",
-      "sha256": "3c0f62b4d725d61f01515c52ea982ad8c4f46fdcaad3829d6b2eb88aac400c2a",
+      "sha256": "cb84f9f68cd2dade530ab61309196750e63786024a254090fb5a4874873ac3c1",
       "literal_case_names": [],
       "direct_literal_dependencies": [
         "frontend/app/components/AppHeader.tsx",

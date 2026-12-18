@@ -16,4 +16,6 @@ assert.match(panel, /function notificationEventLabel/);
 assert.match(panel, /notificationEventLabel\(notif\.sourceType, notif\.category\)/);
 assert.doesNotMatch(panel, /\{notif\.sourceType\}|Receipt available · \{notif\.sourceRecordType\}/);
 assert.match(panel, /Related Wallet receipt available/);
+assert.match(panel, /data\?\.id !== id \|\| data\?\.userId !== requestPrincipalId/);
+assert.match(panel, /typeof data\.readAt !== "string" \|\| !Number\.isFinite\(Date\.parse\(data\.readAt\)\)/);
 console.log('Notifications header, category and human-readable event semantics: PASS');

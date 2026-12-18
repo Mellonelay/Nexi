@@ -50,9 +50,15 @@ describe('Governance command SQLite atomic replay and decision', () => {
   });
   it('accepts only a replay matching the original approver, decision, reason and durable receipts', async () => {
     await gateway.createGovernanceCommand(request());
-    await gateway.decideGovernanceCommand('gov-1', 'admin-2', 'APPROVED', 'approved');
+    const decided = await gateway.decideGovernanceCommand('gov-1', 'admin-2', 'APPROVED', 'approved');
+    const audit = await bridge.select<{id:string}>(
+      "SELECT id FROM AdminAuditLog WHERE target=? AND action=?",
+      ['gov-1', 'GOVERNANCE_COMMAND_APPROVED'],
+    );
+    expect(audit.results).toHaveLength(1);
+    expect(decided).toMatchObject({ status: 'APPROVED', auditId: audit.results[0].id });
     await expect(gateway.decideGovernanceCommand('gov-1', 'admin-2', 'APPROVED', 'approved'))
-      .resolves.toMatchObject({ status: 'APPROVED' });
+      .resolves.toMatchObject({ status: 'APPROVED', auditId: audit.results[0].id });
     await expect(gateway.decideGovernanceCommand('gov-1', 'admin-3', 'APPROVED', 'approved'))
       .rejects.toThrow();
     await expect(gateway.decideGovernanceCommand('gov-1', 'admin-2', 'APPROVED', 'changed reason'))

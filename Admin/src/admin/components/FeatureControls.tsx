@@ -116,7 +116,7 @@ function Inner({ embedded }: { embedded: boolean }) {
         const roles = f.roleTargets?.length ?? 0;
         const users = f.userTargets?.length ?? 0;
         if (roles === 0 && users === 0) {
-          return <span className="text-xs text-muted-foreground">all</span>;
+          return <span className="text-xs text-muted-foreground">Not configured</span>;
         }
         return (
           <div className="flex gap-1">
@@ -245,12 +245,12 @@ function Inner({ embedded }: { embedded: boolean }) {
                       <TargetBlock
                         label="Roles"
                         values={selected.roleTargets ?? []}
-                        fallback="all roles"
+                        fallback="no recorded role targets"
                       />
                       <TargetBlock
                         label="Users"
                         values={selected.userTargets ?? []}
-                        fallback="all users"
+                        fallback="no recorded user targets"
                       />
                     </div>
                   ),
@@ -310,7 +310,7 @@ function Inner({ embedded }: { embedded: boolean }) {
             if (!o) setPendingToggle(null);
           }}
           title={pendingToggle.enabled ? "Disable feature flag" : "Enable feature flag"}
-          description="Applies immediately in the flag's target environment."
+          description="Saves the recorded flag state. This does not confirm a change in Public behavior."
           target={<span className="mono">{pendingToggle.key}</span>}
           targetId={pendingToggle.key}
           action={pendingToggle.enabled ? "flags.disable" : "flags.enable"}
@@ -329,7 +329,7 @@ function Inner({ embedded }: { embedded: boolean }) {
           submitLabel={pendingToggle.enabled ? "Disable" : "Enable"}
           successMessage="Flag toggled"
           onConfirm={(reason) =>
-            provider.toggleFlag(pendingToggle.key, {
+            provider.updateFlag(pendingToggle.key, { enabled: !pendingToggle.enabled }, {
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
@@ -368,7 +368,7 @@ function Shell({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Feature Controls"
-        description="Environment-scoped flags with rollout percentage and role/user targeting."
+        description="Inspect recorded flag states by environment. Rollout and targeting edits are not supported."
         badges={
           <>
             <ProviderBadge />
@@ -403,7 +403,7 @@ function TargetBlock({
     <div className="rounded-md border border-border/60 bg-background/40 p-3">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       {values.length === 0 ? (
-        <div className="mt-1 text-xs italic text-muted-foreground">Applies to {fallback}.</div>
+        <div className="mt-1 text-xs italic text-muted-foreground">{fallback}.</div>
       ) : (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {values.map((v) => (

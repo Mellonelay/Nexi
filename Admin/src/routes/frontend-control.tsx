@@ -121,7 +121,7 @@ function Inner() {
                 onRetry={routesQ.refresh}
               />
             ) : (
-              <PublicRoutesPanel routes={routes} />
+              <PublicRoutesPanel routes={routes} refresh={routesQ.refresh} />
             )}
             {session.can("navigation.view") && <PublicNavigationSettings embedded />}
           </div>
@@ -206,7 +206,7 @@ function Shell({
 }
 
 /* --------------- Public routes --------------- */
-function PublicRoutesPanel({ routes }: { routes: PublicRoute[] }) {
+function PublicRoutesPanel({ routes, refresh }: { routes: PublicRoute[]; refresh: () => void }) {
   const provider = useAdminData();
   const session = useAdminSession();
   const [editing, setEditing] = useState<PublicRoute | null>(null);
@@ -219,13 +219,23 @@ function PublicRoutesPanel({ routes }: { routes: PublicRoute[] }) {
     const other = sorted[idx + dir];
     if (!other) return;
     const orderMap = { [id]: other.order, [other.id]: sorted[idx].order };
-    await provider.reorderPublicRoutes(orderMap, {
-      actor: session.actorName,
-      role: session.roleId,
-      environment: session.environment,
-      reason: `Reordered ${id} ${dir === -1 ? "up" : "down"}`,
-    });
-    toast.success("Order updated");
+    try {
+      await provider.reorderPublicRoutes(orderMap, {
+        actor: session.actorName,
+        role: session.roleId,
+        environment: session.environment,
+        reason: `Reordered ${id} ${dir === -1 ? "up" : "down"}`,
+      });
+      const saved = await provider.listPublicRoutes();
+      if (!Object.entries(orderMap).every(([key, order]) => saved.some((route) => route.id === key && route.order === order))) {
+        throw new Error("Route list order could not be confirmed");
+      }
+      toast.success("Route list order saved");
+    } catch {
+      toast.error("Route list order could not be confirmed. Refresh before retrying.");
+    } finally {
+      refresh();
+    }
   }
 
   const columns: DataTableColumn<PublicRoute>[] = [
@@ -268,6 +278,9 @@ function PublicRoutesPanel({ routes }: { routes: PublicRoute[] }) {
 
   return (
     <>
+      <p className="text-sm text-muted-foreground">
+        The arrows reorder this Admin list. To change the Public dock or drawer, edit Navigation below.
+      </p>
       <DataTable
         data={sorted}
         columns={columns}

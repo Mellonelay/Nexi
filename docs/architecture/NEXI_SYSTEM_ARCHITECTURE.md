@@ -364,6 +364,8 @@ For **Public**, `frontend/DESIGN.md` is the visual authority: mobile-first Web3 
 
 For **Admin**, preserve the eight approved workspaces and 21 business routes listed in the [operator guide](../admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md). Retired standalone Admin destinations: /approvals, /audit, /exposure, /feature-flags, /health, /localization, /navigation, /reconciliation, /roles, /sandbox, /sessions, /support, /wallets. Keep applicable Backend enforcement, audit, monitoring, provider contracts and integrated controls. Navigation and feature flags are ordinary components in Public App Settings; sessions and account balances remain in Clients; support correspondence remains in Messages and Contact Us in Public App Settings. Do not restore retired pages to satisfy a route inventory. The Admin provider consumes guarded Backend policy; route visibility is not RBAC. Preserve integrated account default and position override controls, actor/reason, idempotency, audit and Public/SQLite readback. [Control mapping](../admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.png).
 
+Configuration readback does not imply customer-facing enforcement. See the [Admin console Atlas](platform-atlas/03-admin-console.md#configuration-readbacks) for the separate ownership of route visibility, navigation order, feature-flag records, maintenance schedules and trading policy.
+
 ### Asynchronous failure and bounded recovery
 
 ```mermaid

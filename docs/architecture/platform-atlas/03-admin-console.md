@@ -33,6 +33,10 @@ Admin query data, filters and forms are operator UI state. A command becomes dur
 
 The existing Withdrawals workspace reads canonical requests. It presents Pending with Admin notification, Approve and Reject. Current approval records the internal balance deduction and does not represent external payment. Historical approval-only and legacy payment-workflow rows are labeled as historical and never treated as current posting evidence. Deposit evidence review and Accept & credit remain unchanged. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
 
+## Configuration readbacks
+
+Route visibility is consumed by the Public route gate; dock and drawer order belong to the separate navigation contract. Generic feature-flag state is persisted and auditable, not a promise of a Public effect. Maintenance windows expose a time-derived, cancellable schedule, not an enforcement policy. Spot Pause/Resume is a separate market lifecycle mutation enforced for new orders; the Admin pair API does not publish per-pair execution policy. Margin leverage and maintenance ratio are owned by the trading service.
+
 ## Evidence anchors
 
 - Admin/src/routes/__root.tsx — providers/auth/shell/outlet order.

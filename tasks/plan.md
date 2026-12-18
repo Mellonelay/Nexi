@@ -1,5 +1,9 @@
 # NEXI — active engineering and acceptance plan
 
+## Latest source handoff — 18 December 2026
+
+The Admin readback, governance, outbox and notification fixes are consolidated in the commit containing this note. See the [current state](../NEXI_CURRENT_STATE.md#current-checkpoint--18-december-2026) and [qualified source receipt](evidence/NEXI_ADMIN_RUNTIME_READBACK_SOURCE_20261218.json). Prior phase checkpoints below are historical. The next separately authorized phase is exact-candidate qualification; do not assume deployment, a current published graph, or acceptance.
+
 **Current phase:** EEC revision 19 independent-review source follow-up committed as `9fe34bb0d03401b3d23dfe24c07358b6cefb4775`, based on audited HEAD `710e4b7d3c9087c808fd4af95f0d42f6ded73972`; comparison baseline `374ba1079640c397bd720183be65a1e39e86b971` remains historical. Canonical OpenAPI/shared-client generation and Backend/Admin/Public no-emit TypeScript checks passed. Regression files were corrected but not executed. No full builds, runtime sync, deployment, migration or acceptance were performed. Consolidated qualification remains separate.
 
 ## Scope separation

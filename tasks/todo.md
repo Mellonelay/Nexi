@@ -1,5 +1,12 @@
 # NEXI — active engineering and release queue
 
+## Latest handoff — 18 December 2026
+
+- Source and docs: Admin settings readbacks, governance audit identity, outbox retry eligibility and notification read confirmation reconciled.
+- Verified: nine workspace/release source matches; four regression inventory hashes; Admin and Backend no-emit checks; four disposable SQLite maintenance cases. No application regression suite was rerun for this commit.
+- Open: full exact-candidate quality and release proof, then authenticated operator/browser acceptance. Stored feature flags and maintenance schedules do not add enforcement; do not reopen Options.
+- [Evidence and current source boundary](../NEXI_CURRENT_STATE.md#current-checkpoint--18-december-2026)
+
 Authority: [state](../NEXI_CURRENT_STATE.md), [plan](plan.md), [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md), [DESIGN](../frontend/DESIGN.md), [independent reconciliation](evidence/NEXI_COORDINATED_REQUIREMENT_RECONCILIATION_20261211.json) (independent_reconciliation_20261213). This queue sequences work, not results.
 
 ## Owner scope boundary — 16 December

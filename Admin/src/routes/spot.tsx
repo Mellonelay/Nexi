@@ -153,7 +153,9 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
   const session = useAdminSession();
   const canEdit = session.can("spot.edit");
   const canPause = session.can("spot.pause");
-  const canUpdatePair = canEdit && provider.supports?.("updateSpotPair") !== false;
+  // The live pair API exposes lifecycle/identity, not per-pair execution policy.
+  const hasEditablePairPolicy = provider.supports?.("updateSpotPair") !== false;
+  const canUpdatePair = canEdit && hasEditablePairPolicy;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SpotPair | null>(null);
@@ -181,6 +183,7 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
         </StatusBadge>
       ),
     },
+    ...((hasEditablePairPolicy ? [
     {
       key: "sides",
       header: "Buy / Sell",
@@ -240,6 +243,7 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
       sortValue: (p) => p.feeBps,
       cell: (p) => <span className="mono text-xs">{p.feeBps}</span>,
     },
+    ] : []) satisfies DataTableColumn<SpotPair>[]),
     {
       key: "provider",
       header: "Provider",
@@ -259,7 +263,7 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
       ],
       match: (p, v) => {
         if (v === "enabled") return p.enabled && !p.maintenance;
-        if (v === "disabled") return !p.enabled;
+        if (v === "disabled") return !p.enabled && !p.maintenance;
         return p.maintenance;
       },
     },
@@ -297,7 +301,7 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
             <Button
               variant={p.maintenance ? "default" : "destructive"}
               size="sm"
-              disabled={!canPause}
+              disabled={!canPause || (!p.enabled && !p.maintenance)}
               data-testid={`pair-pause-${p.id}`}
               onClick={() => setPausing(p)}
             >
@@ -321,14 +325,13 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
           if (!o) setSelectedId(null);
         }}
         title={selected ? <span className="mono text-primary">{selected.symbol}</span> : ""}
-        subtitle={selected ? `${selected.base} / ${selected.quote} · ${selected.id}` : undefined}
+        subtitle={selected ? `${selected.base} / ${selected.quote} · ${selected.id}${hasEditablePairPolicy ? "" : " · Pair availability only; execution fees and rules are set by the trading service."}` : undefined}
         badges={
           selected ? (
             <>
               <StatusBadge tone={selected.enabled ? "success" : "neutral"}>
-                {selected.enabled ? "enabled" : "disabled"}
+                {selected.maintenance ? "maintenance" : selected.enabled ? "enabled" : "disabled"}
               </StatusBadge>
-              {selected.maintenance ? <StatusBadge tone="warning">maintenance</StatusBadge> : null}
             </>
           ) : null
         }
@@ -343,10 +346,13 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
                     { label: "Base", value: selected.base, mono: true },
                     { label: "Quote", value: selected.quote, mono: true },
                     { label: "Provider", value: selected.provider, mono: true },
-                    { label: "Fee (bps)", value: String(selected.feeBps), mono: true },
-                    { label: "TP/SL", value: selected.tpSl ? "yes" : "no" },
+                    ...(hasEditablePairPolicy ? [
+                      { label: "Fee (bps)", value: String(selected.feeBps), mono: true },
+                      { label: "TP/SL", value: selected.tpSl ? "yes" : "no" },
+                    ] : []),
                   ],
                 },
+                ...(hasEditablePairPolicy ? [
                 {
                   id: "limits",
                   title: "Precision & limits",
@@ -379,6 +385,7 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
                     </div>
                   ),
                 },
+                ] : []),
                 {
                   id: "audit",
                   title: "Audit timeline",
@@ -402,7 +409,7 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
               <Button
                 variant={selected.maintenance ? "default" : "destructive"}
                 size="sm"
-                disabled={!canPause}
+                disabled={!canPause || (!selected.enabled && !selected.maintenance)}
                 data-testid="pair-detail-pause"
                 onClick={() => setPausing(selected)}
               >

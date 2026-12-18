@@ -65,7 +65,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     return (
       <GovernanceShell
         title="Maintenance"
-        description="Governed service, route, market, and pair windows."
+        description="Audited maintenance schedule, not a service or traffic control."
       >
         <LoadingSkeleton rows={7} />
       </GovernanceShell>
@@ -74,7 +74,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     return (
       <GovernanceShell
         title="Maintenance"
-        description="Governed service, route, market, and pair windows."
+        description="Audited maintenance schedule, not a service or traffic control."
       >
         <ErrorState
           title="Could not load maintenance"
@@ -88,7 +88,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   return (
     <GovernanceShell
       title="Maintenance"
-      description="Schedule and cancel maintenance windows with exact target and timing."
+      description="Record and cancel planned windows. This schedule does not block traffic, pause trading, or change services."
     >
       <ReceiptBanner receipt={receipt.receipt} onDismiss={receipt.clear} />
       {refreshError ? (
@@ -165,7 +165,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
                         : "neutral"
                 }
               >
-                {w.status}
+                {w.status === "active" ? "In scheduled window" : w.status}
               </StatusBadge>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">{w.reason}</p>

@@ -13,7 +13,6 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import {
   AdminMaintenanceScope,
-  AdminMaintenanceStatus,
   Prisma,
   AdminRoleId,
   Gate2BinaryConfiguration,
@@ -715,19 +714,23 @@ export class AdminService {
     environment?: string;
     limit?: number;
   }) {
-    if (this.d1?.isEnabled())
-      return this.d1.listAdminMaintenance(query.limit ?? 100);
+    if (this.d1?.isEnabled()) return this.d1.listAdminMaintenance(query);
+    const asOf = new Date();
+    const awaitingCompletion = { status: { notIn: ["CANCELLED", "COMPLETED"] as ("CANCELLED" | "COMPLETED")[] } };
+    const statusFilter: Prisma.AdminMaintenanceWindowWhereInput =
+      query.status === "cancelled" ? { status: "CANCELLED" }
+      : query.status === "completed" ? {
+        OR: [{ status: "COMPLETED" }, { status: { not: "CANCELLED" }, endsAt: { lte: asOf } }],
+      }
+      : query.status === "active" ? { ...awaitingCompletion, scheduledAt: { lte: asOf }, endsAt: { gt: asOf } }
+      : query.status === "scheduled" ? { ...awaitingCompletion, scheduledAt: { gt: asOf }, endsAt: { gt: asOf } }
+      : {};
     const rows = await this.prisma.adminMaintenanceWindow.findMany({
-      where: {
-        ...(query.environment ? { environment: query.environment } : {}),
-        ...(query.status
-          ? { status: query.status.toUpperCase() as AdminMaintenanceStatus }
-          : {}),
-      },
-      orderBy: { scheduledAt: "desc" },
+      where: { ...statusFilter, ...(query.environment ? { environment: query.environment } : {}) },
+      orderBy: [{ scheduledAt: "desc" }, { id: "asc" }],
       take: query.limit ?? 100,
     });
-    const now = Date.now();
+    const now = asOf.getTime();
     return rows.map((row) => ({
       id: row.id,
       scope: row.scope.toLowerCase(),
@@ -735,7 +738,7 @@ export class AdminService {
       status:
         row.status === "CANCELLED"
           ? "cancelled"
-          : row.endsAt.getTime() <= now
+          : row.status === "COMPLETED" || row.endsAt.getTime() <= now
             ? "completed"
             : row.scheduledAt.getTime() <= now
               ? "active"

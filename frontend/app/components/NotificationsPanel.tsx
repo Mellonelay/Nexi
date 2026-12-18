@@ -496,16 +496,26 @@ export function NotificationsPanel({
   const markRead = async (id: string) => {
     if (readRequestIds.current.has(id)) return;
     const requestPrincipalId = getAccessTokenPrincipalId();
+    if (!requestPrincipalId) return;
     const requestSession = sessionGenerationRef.current;
     readRequestIds.current.add(id);
     try {
-      await api.post(`/communications/notifications/${id}/read`);
+      const { data } = await api.post(`/communications/notifications/${encodeURIComponent(id)}/read`);
       if (
         requestSession !== sessionGenerationRef.current ||
         requestSession !== getSessionGeneration() ||
         requestPrincipalId !== getAccessTokenPrincipalId()
       )
         return;
+      if (data?.id !== id || data?.userId !== requestPrincipalId
+        || typeof data.readAt !== "string" || !Number.isFinite(Date.parse(data.readAt))) {
+        setReadErrors((errors) => ({ ...errors, [id]: true }));
+        // An empty or inconclusive receipt can still follow a committed write.
+        // Reconcile the existing record; do not mark it read or resubmit blindly.
+        void loadUnreadCount();
+        if (openRef.current) void loadNotifications();
+        return;
+      }
       setReadErrors((errors) => ({ ...errors, [id]: false }));
       setNotifications((items) =>
         items.map((item) => (item.id === id ? { ...item, read: true } : item)),
@@ -676,9 +686,9 @@ export function NotificationsPanel({
                           {notificationEventLabel(notif.sourceType, notif.category)}
                         </span>
                       </div>
-                      {readErrors[notif.id] && (
+                      {!notif.read && readErrors[notif.id] && (
                         <p className="mt-1 text-xs text-[#FFB6C2]">
-                          Could not mark as read.
+                          Read status not confirmed.
                         </p>
                       )}
                       {notif.activityReferenceId && <span className="mt-1 block text-xs font-semibold text-violet-200">Related Wallet receipt available</span>}
