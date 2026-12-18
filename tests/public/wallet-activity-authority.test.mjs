@@ -150,14 +150,24 @@ test('Settings KYC status summary tracks current canonical status and handles mo
 test('Wallet Activity gives actual Margin events distinct names and exposes recovery filter', () => {
   const label = loadFunction(walletPath, 'activityTypeLabel', {});
   const expected = {
-    MARGIN_POSITION_OPENED: 'Margin position opened',
+    MARGIN_POSITION_OPENED: 'Margin entry accepted',
     MARGIN_ENTRY_FILL: 'Margin entry fill',
     MARGIN_POSITION_CANCELED: 'Margin position canceled',
     SPOT_MARGIN_INTEREST: 'Margin interest',
     SPOT_MARGIN_ORPHAN_REPAYMENT: 'Margin borrow repayment',
+    SPOT_MARGIN_PENDING_CANCEL_REPAYMENT: 'Margin canceled entry repayment',
+    SPOT_MARGIN_REPAYMENT: 'Margin close repayment',
+    SPOT_MARGIN_LIQUIDATION: 'Margin liquidation',
   };
   for (const [event, text] of Object.entries(expected)) assert.equal(label(event), text);
   const filters = read(walletPath).split('const activityTypeFilters = [')[1]?.split('] as const;')[0];
   assert.ok(filters);
-  assert.match(filters, /\['SPOT_MARGIN_ORPHAN_REPAYMENT', 'Margin borrow repayment'\]/);
+  for (const [event, text] of Object.entries(expected)) {
+    assert.ok(filters.includes("['" + event + "', '" + text + "']"), event);
+  }
+  assert.ok(filters.includes("['GATE2_SPOT_ORDER', 'Spot / Margin order reserve']"));
+  assert.equal(label('GATE2_SPOT_ORDER', 'SPOT_MARGIN_ORDER_RESERVE'), 'Margin entry reserve');
+  assert.equal(label('GATE2_SPOT_ORDER', 'GATE2_SPOT_ORDER_RESERVE'), 'Spot order');
+  assert.equal(label('LOAN_REPAYMENT'), 'Loan repayment');
+  assert.equal(label('UNRECOGNIZED_ACTIVITY'), 'Wallet activity');
 });

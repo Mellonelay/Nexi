@@ -23760,7 +23760,7 @@
     "files": [
       {
         "path": "tests/public/wallet-activity-authority.test.mjs",
-        "sha256": "397781085ab792df47dc00461f34ecb321cd262a43eab78d1ba955156844b0ae",
+        "sha256": "feab0486ffc92ad3285857634a39f00597701010d6e4b5ed150435649d2e0ee6",
         "test_names": [
           "FIX-05 invalidates filtered Wallet and Asset activity without other principal or generation",
           "Wallet completion awaits the actual cache invalidation promise",

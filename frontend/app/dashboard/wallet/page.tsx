@@ -384,7 +384,7 @@ async function readAuthority<T>(endpoint: string, parse: (data: unknown) => T, s
 
 function assetMeta(name: string) { return findAsset(name) ?? ASSET_REGISTRY.find((asset) => asset.symbol.toLowerCase() === name.toLowerCase()); }
 
-function activityTypeLabel(value: unknown) {
+function activityTypeLabel(value: unknown, referenceType?: string) {
   const type = String(value ?? '').toUpperCase();
   if (type === 'BINARY_RESERVE') return 'Options stake reserved';
   if (type.includes('BINARY_SETTLEMENT')) return 'Options settlement';
@@ -395,17 +395,21 @@ function activityTypeLabel(value: unknown) {
   if (type.includes('WITHDRAW')) return 'Withdrawal';
   if (type.includes('WALLET_ACCOUNT_TRANSFER') || type.includes('INTERNAL_TRANSFER') || type.includes('TRANSFER')) return 'Transfer';
   if (type.includes('CONVERT') || type.includes('CONVERSION')) return 'Conversion';
+  if (type === 'GATE2_SPOT_ORDER' && referenceType === 'SPOT_MARGIN_ORDER_RESERVE') return 'Margin entry reserve';
   if (type.includes('GATE2_SPOT_ORDER') || type.includes('SPOT_ORDER')) return 'Spot order';
   if (type.includes('GATE2_SPOT_TRADE') || type.includes('SPOT_TRADE')) return 'Spot trade';
   if (type.includes('BINARY') || type.includes('OPTION')) return 'Options activity';
   const marginActivityLabels: Record<string, string> = {
-    MARGIN_POSITION_OPENED: 'Margin position opened',
+    MARGIN_POSITION_OPENED: 'Margin entry accepted',
     MARGIN_ENTRY_FILL: 'Margin entry fill',
     MARGIN_POSITION_CANCELED: 'Margin position canceled',
     SPOT_MARGIN_INTEREST: 'Margin interest',
     SPOT_MARGIN_ORPHAN_REPAYMENT: 'Margin borrow repayment',
+    SPOT_MARGIN_PENDING_CANCEL_REPAYMENT: 'Margin canceled entry repayment',
+    SPOT_MARGIN_REPAYMENT: 'Margin close repayment',
+    SPOT_MARGIN_LIQUIDATION: 'Margin liquidation',
   };
-  if (marginActivityLabels[type]) return marginActivityLabels[type];
+  if (Object.hasOwn(marginActivityLabels, type)) return marginActivityLabels[type];
   if (type.includes('MINING')) return 'Mining activity';
   if (type.includes('LOAN') || type.includes('REPAY')) return 'Loan activity';
   return 'Wallet activity';
@@ -438,13 +442,16 @@ const activityTypeFilters = [
   ['BINARY_RESERVE', 'Options stake'],
   ['BINARY_SETTLEMENT', 'Options settlement'],
   ['BINARY_PAYOUT', 'Options payout'],
-  ['GATE2_SPOT_ORDER', 'Spot order'],
+  ['GATE2_SPOT_ORDER', 'Spot / Margin order reserve'],
   ['GATE2_SPOT_TRADE', 'Spot fill'],
-  ['MARGIN_POSITION_OPENED', 'Margin position'],
+  ['MARGIN_POSITION_OPENED', 'Margin entry accepted'],
   ['MARGIN_ENTRY_FILL', 'Margin entry fill'],
   ['MARGIN_POSITION_CANCELED', 'Margin position canceled'],
   ['SPOT_MARGIN_INTEREST', 'Margin interest'],
   ['SPOT_MARGIN_ORPHAN_REPAYMENT', 'Margin borrow repayment'],
+  ['SPOT_MARGIN_PENDING_CANCEL_REPAYMENT', 'Margin canceled entry repayment'],
+  ['SPOT_MARGIN_REPAYMENT', 'Margin close repayment'],
+  ['SPOT_MARGIN_LIQUIDATION', 'Margin liquidation'],
   ['MINING_SUBSCRIPTION', 'Mining subscription'],
   ['MINING_REWARD', 'Mining reward'],
   ['MINING_REDEMPTION', 'Mining maturity redemption'],
@@ -632,7 +639,7 @@ function WalletActivityHistory({
                   <div className="grid min-w-0 gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                     <div className="min-w-0">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <h3 className="min-w-0 text-sm font-semibold text-[#F2ECFA]">{activityTypeLabel(item.type)} · {text(item.asset)}</h3>
+                        <h3 className="min-w-0 text-sm font-semibold text-[#F2ECFA]">{activityTypeLabel(item.type, item.referenceType)} · {text(item.asset)}</h3>
                         {status && <StatusBadge state={status} />}
                       </div>
                       {item.conversion && <p className="mt-1 min-w-0 break-words text-xs text-[#C3BBD0]">Received <span className="font-mono tabular-nums">{concealed ? '••••••' : item.conversion.outputAmount} {item.conversion.toAsset}</span>{item.conversion.accountScope && <span> · {item.conversion.accountScope === 'MAIN' ? 'Funding' : 'Spot'}</span>}</p>}
