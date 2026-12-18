@@ -35,7 +35,7 @@ describe('MarketQuoteRetentionScheduler', () => {
     const sql = Array.from(parts).join('?');
     expect(cutoff).toBe('2026-10-08T12:00:00.000Z');
     expect(expiryWindowMs).toBe(30_000);
-    expect(batchSize).toBe(500);
+    expect(batchSize).toBe(50);
     expect(sql).toContain("WHERE rowid IN");
     expect(sql).toContain("SELECT snapshot.rowid");
     expect(sql).toContain('DELETE FROM "MarketQuoteSnapshot"');
@@ -53,13 +53,23 @@ describe('MarketQuoteRetentionScheduler', () => {
     process.env.NEXI_SCHEDULER_ENABLED = 'true';
     process.env.NEXI_MARKET_QUOTE_RETENTION_ENABLED = 'true';
     const config = { get: (name: string) => name === 'NEXI_MARKET_QUOTE_RETENTION_CATCHUP_ENABLED' ? undefined : process.env[name] };
-    for (let i = 0; i < 5; i += 1) d1.$executeRaw.mockResolvedValueOnce(500);
-    const scheduler = new MarketQuoteRetentionScheduler(d1 as never, config as never);
-    const running = scheduler.removeExpiredQuoteSnapshots();
-    await Promise.resolve();
-    expect(d1.$executeRaw).toHaveBeenCalledTimes(1);
-    expect(await running).toBe(2500);
-    expect(d1.$executeRaw).toHaveBeenCalledTimes(5);
+    jest.useFakeTimers({ doNotFake: ['performance'] });
+    try {
+      for (let i = 0; i < 50; i += 1) d1.$executeRaw.mockResolvedValueOnce(50);
+      const scheduler = new MarketQuoteRetentionScheduler(d1 as never, config as never);
+      const running = scheduler.removeExpiredQuoteSnapshots();
+      await Promise.resolve();
+      expect(d1.$executeRaw).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(499);
+      expect(d1.$executeRaw).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(d1.$executeRaw).toHaveBeenCalledTimes(2);
+      await jest.runAllTimersAsync();
+      expect(await running).toBe(2500);
+      expect(d1.$executeRaw).toHaveBeenCalledTimes(50);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('monitors the 20 GB main+WAL budget without blocking financial writes', () => {

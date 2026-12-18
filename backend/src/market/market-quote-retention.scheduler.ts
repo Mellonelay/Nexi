@@ -1,7 +1,6 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { statSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { setTimeout as yieldFor } from 'node:timers/promises';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
@@ -17,12 +16,13 @@ import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
 export class MarketQuoteRetentionScheduler {
   private readonly logger = new Logger(MarketQuoteRetentionScheduler.name);
   private static readonly RETENTION_MS = 72 * 60 * 60 * 1000;
-  private static readonly BATCH_LIMIT = 500;
-  private static readonly NORMAL_BATCHES = 5;
-  private static readonly CATCHUP_BATCHES = 20;
-  private static readonly NORMAL_BUDGET_MS = 4_000;
-  private static readonly CATCHUP_BUDGET_MS = 8_000;
-  private static readonly INTER_BATCH_YIELD_MS = 100;
+  private static readonly BATCH_LIMIT = 50;
+  private static readonly NORMAL_BATCHES = 50;
+  private static readonly CATCHUP_BATCHES = 200;
+  private static readonly NORMAL_BUDGET_MS = 45_000;
+  private static readonly CATCHUP_BUDGET_MS = 45_000;
+  private static readonly NORMAL_YIELD_MS = 500;
+  private static readonly CATCHUP_YIELD_MS = 150;
   private inFlight = false;
   private lastDisabledWarningAt = 0;
   private static readonly MAX_SQLITE_BYTES = 20_000_000_000;
@@ -61,7 +61,7 @@ export class MarketQuoteRetentionScheduler {
   }
 
   // Binance closed 1m candles and their derived writes cluster at :00.
-  @Cron('20 * * * * *')
+  @Cron('05 * * * * *')
   async removeExpiredQuoteSnapshots(): Promise<number> {
     if (this.config.get<string>('NEXI_SCHEDULER_ENABLED') !== 'true') return 0;
     if (this.config.get<string>('NEXI_MARKET_QUOTE_RETENTION_ENABLED') !== 'true') {
@@ -77,6 +77,7 @@ export class MarketQuoteRetentionScheduler {
     this.inFlight = true;
     let removedTotal = 0;
     let maxBatchMs = 0;
+    let batches = 0;
     const started = performance.now();
     try {
       const cutoff = new Date(Date.now() - MarketQuoteRetentionScheduler.RETENTION_MS).toISOString();
@@ -90,13 +91,14 @@ export class MarketQuoteRetentionScheduler {
       }
       const catchup = this.config.get<string>('NEXI_MARKET_QUOTE_RETENTION_CATCHUP_ENABLED') === 'true';
       const maxBatches = catchup ? MarketQuoteRetentionScheduler.CATCHUP_BATCHES : MarketQuoteRetentionScheduler.NORMAL_BATCHES;
+      const yieldMs = catchup ? MarketQuoteRetentionScheduler.CATCHUP_YIELD_MS : MarketQuoteRetentionScheduler.NORMAL_YIELD_MS;
       const budgetMs = catchup ? MarketQuoteRetentionScheduler.CATCHUP_BUDGET_MS : MarketQuoteRetentionScheduler.NORMAL_BUDGET_MS;
       for (let batch = 0; batch < maxBatches; batch++) {
         if (batch > 0) {
           if (performance.now() - started >= budgetMs) break;
           // The SQLite driver is synchronous. Give market sockets and other
           // I/O a turn between transactions, not just between JS microtasks.
-          await yieldFor(MarketQuoteRetentionScheduler.INTER_BATCH_YIELD_MS);
+          await new Promise<void>((resolve) => setTimeout(resolve, yieldMs));
           if (performance.now() - started >= budgetMs) break;
         }
         const batchStarted = performance.now();
@@ -124,6 +126,7 @@ export class MarketQuoteRetentionScheduler {
             LIMIT ${MarketQuoteRetentionScheduler.BATCH_LIMIT}
           )
         `;
+        batches += 1;
         maxBatchMs = Math.max(maxBatchMs, performance.now() - batchStarted);
         removedTotal += removed;
         if (removed < MarketQuoteRetentionScheduler.BATCH_LIMIT) break;

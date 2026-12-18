@@ -10790,7 +10790,7 @@
       "proposed_path": "tests/backend/market/market-quote-retention.scheduler.spec.ts",
       "owner": "backend",
       "lane": "jest",
-      "sha256": "b0a660986dbaaa31c0ea45b783ea4879e61a251e09bee0726763b8e0611bfd7f",
+      "sha256": "af028cabf9931a3265af752a19ee1ff6ed53fc49a28ee7f118805517ac7d97b0",
       "literal_case_names": [
         "does not delete until both scheduler and explicit retention flag are enabled",
         "deletes in bounded batches with a 72-hour cutoff and protects the latest row",
