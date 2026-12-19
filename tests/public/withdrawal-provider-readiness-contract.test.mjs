@@ -14,8 +14,9 @@ test('withdrawal submission reserves the accepted amount and configured fee for 
   assert.ok(withdrawalCapabilities.length > 0, 'withdrawal capability method has a valid source range');
   assert.doesNotMatch(withdrawalCapabilities, /processingMode|providerLive/);
   assert.doesNotMatch(service, /processingMode|completeWithdrawal|settleWithdrawal/);
-  assert.match(modal, /NEXI does not send an external blockchain payment/);
-  assert.match(modal, /Admin review/);
+  assert.match(modal, /aria-label="Review withdrawal"/);
+  assert.match(modal, /reviewedFee: selectedCapability\.withdrawalFee/);
+  assert.match(modal, /Confirming reserves the amount plus fee for manual review\. No payment is sent by this action\./);
   assert.doesNotMatch(modal, /processingMode|providerLive|External blockchain delivery is unavailable/);
 });
 
