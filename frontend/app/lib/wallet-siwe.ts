@@ -20,7 +20,7 @@ export function assertWalletProfileIdentity(
   }
 }
 
-export function assertSiweChallenge(message: string, origin: string, address: Address, chainId: number) {
+function assertSiweChallenge(message: string, origin: string, address: Address, chainId: number) {
   const site = new URL(origin);
   const parsed = parseSiweMessage(message);
   if (parsed.version !== "1" || parsed.uri !== site.origin || parsed.chainId !== chainId ||

@@ -624,7 +624,7 @@ type SpotWorkspaceProps = {
   availableBalance: string; exactAvailableBalance: string | null; openReview: () => void;
 };
 
-function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed, mobileMarketPanel, setMobileMarketPanel, chartExpanded, setChartExpanded}: SpotWorkspaceProps) {
+function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed, mobileMarketPanel, setMobileMarketPanel, chartExpanded}: SpotWorkspaceProps) {
   return (
     <>
           <div className="nexi-trading-heading order-1 sr-only min-w-0 flex-wrap items-end justify-between gap-3 md:not-sr-only md:flex">

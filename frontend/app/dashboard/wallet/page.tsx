@@ -110,6 +110,11 @@ function WalletQuantity({ value, unit, assetSymbol, fieldLabel, concealed = fals
   );
 }
 
+function isUnopenedFundingBalance(balance: Record<string, unknown>) {
+  return balance.state === 'NOT_OPENED' && balance.accountExists === false &&
+    balance.available === '0' && balance.locked === '0';
+}
+
 function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
   const root = record(payload);
   if (!Array.isArray(root.assets) || !Array.isArray(root.currencies)) return [];
@@ -130,8 +135,7 @@ function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
     const main = record(scopes.MAIN);
     const verifiedEmpty = balances.length === 0 && currencyCatalogEntry &&
       (selectedTab === 'Overview' || selectedTab === 'Funding') &&
-      main.state === 'NOT_OPENED' && main.accountExists === false &&
-      main.available === '0' && main.locked === '0';
+      isUnopenedFundingBalance(main);
     if (!balances.length && !verifiedEmpty) return [];
     const availableValues = scopedBalances.map(([, balance]) => balance.available);
     const lockedValues = scopedBalances.map(([, balance]) => balance.locked);
@@ -157,23 +161,25 @@ function mergeMarketAssets(walletAssets: WalletAsset[], markets: WalletQuote[], 
     const symbol = market.displaySymbol.trim().toUpperCase();
     if (!symbol) continue;
     const current = merged.get(symbol);
-    // The overview enumerates every ledger account for this principal. An
-    // absent crypto holding is zero here, not proof of deposit/scope support.
+    if (current) {
+      merged.set(symbol, { ...current, category: market.category, marketListed: true });
+      continue;
+    }
+    // The complete account read can establish no holdings, not deposit support.
     const verifiedEmpty = ledgerOverview !== null && !ledgerOverview.has(symbol) && market.category === 'Crypto';
-    merged.set(symbol, current
-      ? { ...current, category: market.category, marketListed: true }
-      : {
-          name: symbol,
-          displayName: market.name || symbol,
-          iconUrl: null,
-          available: verifiedEmpty ? '0' : null,
-          locked: verifiedEmpty ? '0' : null,
-          total: verifiedEmpty ? '0' : null,
-          accountExists: false,
-          verifiedEmpty,
-          marketListed: true,
-          category: market.category,
-        });
+    const quantity = verifiedEmpty ? '0' : null;
+    merged.set(symbol, {
+      name: symbol,
+      displayName: market.name || symbol,
+      iconUrl: null,
+      available: quantity,
+      locked: quantity,
+      total: quantity,
+      accountExists: false,
+      verifiedEmpty,
+      marketListed: true,
+      category: market.category,
+    });
   }
   return [...merged.values()];
 }
@@ -1092,7 +1098,11 @@ export default function WalletPage() {
   const [optionsReturn, setOptionsReturn] = useState<string | null>(null);
   const fundingActionOpened = useRef(false);
   const depositDestinationsQuery = useQuery(walletDepositDestinationsQueryOptions(userId, tab === 'Funding' && sessionChecked && Boolean(userId)));
-  const depositDestinations: DepositDestination[] = depositDestinationsQuery.isError || depositDestinationsQuery.isFetching ? [] : depositDestinationsQuery.data ?? [];
+  const { data: destinationData, isError: destinationError, isFetching: destinationFetching } = depositDestinationsQuery;
+  const depositDestinations = useMemo<DepositDestination[]>(
+    () => destinationError || destinationFetching ? [] : destinationData ?? [],
+    [destinationError, destinationFetching, destinationData],
+  );
   const depositCatalogError = tab === 'Funding' && Boolean(userId) && depositDestinationsQuery.isError;
 
   useEffect(() => {

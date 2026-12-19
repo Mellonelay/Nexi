@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
 import { getAccount, getWalletClient } from "wagmi/actions";
 import type { Address } from "viem";
-import axios from "axios";
+import axios, { type AxiosError } from "axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Wallet } from "lucide-react";
 import {
@@ -35,32 +35,43 @@ import { acquireWalletAttempt, completeWalletSiwe } from "../lib/wallet-siwe";
 function truncateAddress(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
-function walletErrorMessage(error: unknown) {
-  if (axios.isAxiosError(error)) {
-    const status = error.response?.status;
-    const detail = error.response?.data && typeof error.response.data === "object"
-      ? String((error.response.data as { message?: unknown }).message ?? "")
-      : "";
-    if (/wallet challenge.*(?:expired|already consumed)|expired or already consumed|already used|no longer valid/i.test(detail))
-      return "This wallet challenge expired. Retry verification to request a fresh challenge.";
-    if (/authentication session.*(?:expired|inactive|revoked)/i.test(detail))
-      return "The NEXI wallet session expired. Verify the connected wallet again to restore protected access.";
-    if (status === 401 || status === 410)
-      return "The wallet verification was not accepted. Retry to request a fresh challenge; your wallet remains connected.";
-    return "Wallet verification failed. Check your connection and retry; your connected wallet remains available.";
-  }
-  // Viem can wrap a provider error; keep the same recovery instructions for
-  // both direct EIP-1193 errors and nested causes.
+const PROVIDER_RECOVERY_MESSAGES = new Map<number, string>([
+  [4001, "Wallet request canceled. Retry when you’re ready."],
+  [4100, "Allow NEXI to access your account in the wallet, then retry."],
+  [4900, "Your wallet disconnected. Open or unlock it, then retry."],
+  [4901, "Switch the wallet to Ethereum mainnet and retry."],
+  [-32002, "A request is already open. Check your wallet before retrying."],
+]);
+
+function walletVerificationResponseMessage(error: AxiosError) {
+  const status = error.response?.status;
+  const detail = error.response?.data && typeof error.response.data === "object"
+    ? String((error.response.data as { message?: unknown }).message ?? "")
+    : "";
+  if (/wallet challenge.*(?:expired|already consumed)|expired or already consumed|already used|no longer valid/i.test(detail))
+    return "This wallet challenge expired. Retry verification to request a fresh challenge.";
+  if (/authentication session.*(?:expired|inactive|revoked)/i.test(detail))
+    return "The NEXI wallet session expired. Verify the connected wallet again to restore protected access.";
+  if (status === 401 || status === 410)
+    return "The wallet verification was not accepted. Retry to request a fresh challenge; your wallet remains connected.";
+  return "Wallet verification failed. Check your connection and retry; your connected wallet remains available.";
+}
+
+function walletProviderRecovery(error: unknown) {
+  // Viem may wrap a provider rejection. Only inspect a bounded chain.
   let cause = error;
   for (let depth = 0; depth < 5 && cause && typeof cause === "object"; depth++) {
     const item = cause as { code?: number; cause?: unknown };
-    if (item.code === 4001) return "Wallet request canceled. Retry when you’re ready.";
-    if (item.code === 4100) return "Allow NEXI to access your account in the wallet, then retry.";
-    if (item.code === 4900) return "Your wallet disconnected. Open or unlock it, then retry.";
-    if (item.code === 4901) return "Switch the wallet to Ethereum mainnet and retry.";
-    if (item.code === -32002) return "A request is already open. Check your wallet before retrying.";
+    const recovery = typeof item.code === "number" ? PROVIDER_RECOVERY_MESSAGES.get(item.code) : undefined;
+    if (recovery) return recovery;
     cause = item.cause;
   }
+}
+
+function walletErrorMessage(error: unknown) {
+  if (axios.isAxiosError(error)) return walletVerificationResponseMessage(error);
+  const recovery = walletProviderRecovery(error);
+  if (recovery) return recovery;
   const message = error instanceof Error ? error.message : String(error ?? "");
   if (/wallet sign-in challenge is invalid or expired/i.test(message)) return message;
   if (/tab is not active|not active/i.test(message))

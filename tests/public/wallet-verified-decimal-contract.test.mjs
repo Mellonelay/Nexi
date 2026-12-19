@@ -31,7 +31,7 @@ test('wallet account and conversion paths use validated balances without zero fa
 
 test('wallet renders no holdings only when the read verifies absence; refresh is not an error', () => {
   assert.doesNotMatch(page, /No holdings in this account scope/);
-  assert.match(page, /main\.state === 'NOT_OPENED' && main\.accountExists === false/);
+  assert.match(page, /balance\.state === 'NOT_OPENED' && balance\.accountExists === false/);
   assert.match(page, /ledgerOverview !== null && !ledgerOverview\.has\(symbol\) && market\.category === 'Crypto'/);
   assert.match(page, /activity\.isRefetchError \? 'STALE' : 'LIVE'/);
   assert.doesNotMatch(page, /activity\.isFetching \|\| activity\.isStale/);

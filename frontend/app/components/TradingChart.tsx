@@ -774,7 +774,18 @@ export default function TradingChart({
         {type === "asset" && latest && <span className="text-[#C3BBD0]">Close: <bdi className="tabular-nums">{formatMetric(latest.close, pricePrecision)}</bdi></span>}
         {latest && <span className="min-w-0 break-words text-[#C3BBD0]">{inspected ? "Selected candle: " : live ? "Latest candle: " : "Last verified candle: "}<time dateTime={new Date(latest.time * 1000).toISOString()}>{new Date(latest.time * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time></span>}
         {hasChartBars && (historyViewKey === chartKey || (inspected && inspected.time !== chartCandles.at(-1)?.time)) &&
-          <button type="button" onClick={() => { setInspection(null); setKeyboardAnnouncement(null); chartRef.current?.timeScale().scrollToRealTime(); }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200">{live ? "Return to live" : "Return to latest history"}</button>}
+          <button type="button" onClick={() => {
+            // The jump button disappears at the live edge; leave keyboard focus in the chart.
+            chartContainerRef.current?.focus({ preventScroll: true });
+            setInspection(null);
+            setKeyboardAnnouncement(null);
+            const scale = chartRef.current?.timeScale();
+            if (scale && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              scale.scrollToPosition(scale.options().rightOffset, false);
+            } else {
+              scale?.scrollToRealTime();
+            }
+          }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200">{live ? "Return to live" : "Return to latest history"}</button>}
         {(controlledExpanded === undefined || onExpandedChange) && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>}
       </div>
       <span className="sr-only" role="status">{keyboardAnnouncement?.key === chartKey ? keyboardAnnouncement.text : ""}</span>
