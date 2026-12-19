@@ -1,3 +1,5 @@
 {
-  "3338896": "backend/prisma/migrations-d1/0022_conversion_account_scope.sql"
+  "3338896": "backend/prisma/migrations-d1/0022_conversion_account_scope.sql",
+  "3342373": "backend/prisma/migrations-d1/0023_retire_options_funding_origin.sql",
+  "3342374": "docs/architecture/platform-atlas/observed-sqlite-catalog.sql"
 }
