@@ -122,12 +122,12 @@ function readScopedWalletBalances(scopes: Record<string, unknown>, scope: string
 
 function walletAssetQuantities(balances: Record<string, unknown>[], verifiedEmpty: boolean) {
   if (verifiedEmpty) return { available: '0', locked: '0', total: '0' };
-  const available = balances.map(balance => balance.available);
-  const locked = balances.map(balance => balance.locked);
+  const availableValues = balances.map(balance => balance.available);
+  const lockedValues = balances.map(balance => balance.locked);
   return {
-    available: sumVerifiedWalletBalances(available),
-    locked: sumVerifiedWalletBalances(locked),
-    total: sumVerifiedWalletBalances([...available, ...locked]),
+    available: sumVerifiedWalletBalances(availableValues),
+    locked: sumVerifiedWalletBalances(lockedValues),
+    total: sumVerifiedWalletBalances([...availableValues, ...lockedValues]),
   };
 }
 

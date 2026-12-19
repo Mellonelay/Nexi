@@ -1255,7 +1255,13 @@ function useMarginReadback({
   return {
     isMarginSnapshotOwnerCurrent, isCurrentMarginSnapshot,
     currentMarginQuote, currentMarginPositions, currentMarginPositionsState,
-    marginPositionReadRevision, setMarginPositions, setMarginPositionsState,
+    beginMarginPositionRead: () => ++marginPositionReadRevision.current,
+    claimMarginPositionRead: (revision: number) => {
+      if (revision !== marginPositionReadRevision.current) return false;
+      ++marginPositionReadRevision.current;
+      return true;
+    },
+    setMarginPositions, setMarginPositionsState,
     refreshMarginPositions,
   };
 }
@@ -1286,7 +1292,7 @@ function useMarginTradingState({
   const {
     isMarginSnapshotOwnerCurrent, isCurrentMarginSnapshot,
     currentMarginQuote, currentMarginPositions, currentMarginPositionsState,
-    marginPositionReadRevision, setMarginPositions, setMarginPositionsState,
+    beginMarginPositionRead, claimMarginPositionRead, setMarginPositions, setMarginPositionsState,
     refreshMarginPositions,
   } = useMarginReadback({ userId, sessionGeneration, displayPair, normalizedSymbol, marginVisible, setMarginFeedback });
   const pendingMarginIntent = useRef<PendingIntentKey | null>(null);
@@ -1360,7 +1366,7 @@ function useMarginTradingState({
   const recheckUnknownMarginOpening = async (key: string) => {
     if (!userId || !isCurrentMarginSnapshot() || pendingMarginIntent.current?.key !== key) return;
     const recoveryRevision = ++marginRecoveryReadRevision.current;
-    const positionRevision = ++marginPositionReadRevision.current;
+    const positionRevision = beginMarginPositionRead();
     setMarginBorrowRecovery(null);
     const [positionResult, recoveryResult] = await Promise.allSettled([
       listMarginPositions(), getUnmatchedMarginBorrowRecovery(key),
@@ -1368,8 +1374,7 @@ function useMarginTradingState({
     if (!isCurrentMarginSnapshot() || pendingMarginIntent.current?.key !== key
       || recoveryRevision !== marginRecoveryReadRevision.current) return;
     const positions = positionResult.status === 'fulfilled' && Array.isArray(positionResult.value) ? positionResult.value : null;
-    if (positions && positionRevision === marginPositionReadRevision.current) {
-      ++marginPositionReadRevision.current;
+    if (positions && claimMarginPositionRead(positionRevision)) {
       setMarginPositions(positions);
       setMarginPositionsState('READY');
     }
