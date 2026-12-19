@@ -18,7 +18,7 @@ test('Asset Detail prioritizes analytical chart, actions, holdings then research
  assert.match(source, /tradingCapabilitiesQuery\.isSuccess && \(spotAvailable \|\| marginAvailable\)/);
  assert.match(source, /spotAvailable && marginAvailable \? 'Open Spot \/ Margin'/);
  assert.match(source, /href=\{`\/dashboard\/binary\?symbol=/);
- assert.match(source, /assetTradingCapabilitiesQueryOptions\(symbol\)/);
+ assert.match(source, /assetTradingCapabilitiesQueryOptions\(item\.symbol\)/);
  const chartSource = readFileSync(new URL('../../frontend/app/components/TradingChart.tsx', import.meta.url), 'utf8');
  assert.match(chartSource, /chart\.addSeries\(AreaSeries/);
  assert.match(chartSource, /nexi-chart-canvas-host min-h-0 w-full shrink-0/);

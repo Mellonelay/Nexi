@@ -13,8 +13,10 @@ test('generic clicks no longer vibrate; copy confirmation follows actual complet
   assert.match(runtime,/\[data-haptic="selection"\]/);
   assert.match(runtime,/event\.isTrusted/);
   assert.doesNotMatch(runtime,/button:not\(:disabled\),a\[href\]/);
-  for(const file of ['dashboard/settings/page.tsx','dashboard/wallet/components/DepositModal.tsx'])
-    assert.match(read(file),/await navigator\.clipboard\.writeText\([^;]+;\s*hapticFeedback\('confirm'\);/);
+  assert.match(read('dashboard/settings/page.tsx'),/await navigator\.clipboard\.writeText\([^;]+;\s*hapticFeedback\('confirm'\);/);
+  const deposit = read('dashboard/wallet/components/DepositModal.tsx');
+  assert.match(deposit,/await navigator\.clipboard\.writeText\(destination\.address\);\s*if \(!current\(\)\) return;\s*hapticFeedback\('confirm'\)/);
+  assert.match(deposit,/const current = \(\) => attempt === copyAttempt\.current && getSessionGeneration\(\) === sessionGeneration/);
 });
 
 test('instrument and timeframe selections use the trusted shared haptic owner', () => {

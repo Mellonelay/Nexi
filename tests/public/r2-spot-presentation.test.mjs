@@ -43,7 +43,13 @@ test('tiny positive balance and reference price never display as a verified zero
  assert.match(chart,/controlledExpanded \?\? localExpanded/);
  assert.match(s,/onExpandChart=\{onExpandChart\}/);
  assert.equal((s.match(/chartExpanded=\{chartExpanded\} setChartExpanded=\{setChartExpanded\}/g)||[]).length,2);
- assert.match(binary,/expanded=\{chartExpanded\} onExpandedChange=\{setChartExpanded\}/);
+ // Only the parent control changes expansion when a chart is controlled without an in-chart callback.
+ assert.match(chart, /\(controlledExpanded === undefined \|\| onExpandedChange\) && <button/);
+ const spotArea=s.slice(s.indexOf('function SpotChartArea('),s.indexOf('function SpotChartArea(')+3800);
+ assert.match(spotArea,/<SpotRealtimeTradingChart [^>]*expanded=\{chartExpanded\} \/>/);
+ assert.match(s,/<SpotRealtimeTradingChart [^>]*expanded=\{chartExpanded\} onExpandedChange=\{setChartExpanded\} \/>/);
+ assert.match(binary,/<RealtimeTradingChart [^>]*expanded=\{chartExpanded\} \/>/);
+ assert.match(binary,/aria-expanded=\{chartExpanded\} onClick=\{\(\) => setChartExpanded\(value => !value\)\}/);
  });
 
 test('compact trading headings remain accessible without duplicate hiding rules',()=>{

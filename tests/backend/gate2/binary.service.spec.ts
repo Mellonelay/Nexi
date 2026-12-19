@@ -189,13 +189,27 @@ describe('Gate 2 Binary authority', () => {
     expect(d1.openBinaryPosition).not.toHaveBeenCalled();
   });
 
-  it('replays a duplicate open command without reserving twice', async () => {
-    const existing = { id: 'existing-position', state: Gate2BinaryState.ACTIVE, configurationVersion: 7 };
+  it('replays the accepted position and its exact terms without reserving twice', async () => {
+    const intent = { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 7, idempotencyKey: 'binary-key-1' };
+    const existing = { ...intent, id: 'existing-position', state: Gate2BinaryState.ACTIVE };
     const { service, d1 } = createService(existing);
-    const result = await service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 7, idempotencyKey: 'binary-key-1' });
-    expect(result).toEqual(existing);
+    d1.getBinaryConfigurationsByVersions = jest.fn().mockResolvedValue([{
+      pair: intent.pair, durationSeconds: intent.durationSeconds, version: intent.configurationVersion,
+      payoutRate: '0.85', minStake: '1', maxStake: '1000', settlementDelaySeconds: 0,
+    }]);
+    const acceptedTerms = {
+      pair: intent.pair, durationSeconds: intent.durationSeconds, configurationVersion: intent.configurationVersion,
+      payoutRate: '0.85', minStake: '1', maxStake: '1000', settlementDelaySeconds: 0,
+    };
+    await expect(service.openPosition('user-1', intent)).resolves.toEqual({ ...existing, acceptedTerms });
+    await expect(service.openPosition('user-1', intent)).resolves.toEqual({ ...existing, acceptedTerms, replayed: true });
+    await expect(service.openPosition('user-1', { ...intent, configurationVersion: 6 }))
+      .rejects.toThrow('Binary opening key was reused with different terms');
     expect(d1.openBinaryPosition).toHaveBeenCalledTimes(1);
-    await expect(service.openPosition('user-1', { pair: 'BTCUSDT', side: BinarySide.CALL, stake: '10', durationSeconds: 30, configurationVersion: 6, idempotencyKey: 'binary-key-1' })).rejects.toThrow('Binary opening key was reused with different terms');
+    expect(d1.getBinaryConfigurationsByVersions).toHaveBeenCalledTimes(2);
+    expect(d1.getBinaryConfigurationsByVersions).toHaveBeenCalledWith([
+      { pair: intent.pair, durationSeconds: intent.durationSeconds, version: intent.configurationVersion },
+    ]);
   });
 
   it('captures the saved account default without an enrollment allowlist', async () => {
