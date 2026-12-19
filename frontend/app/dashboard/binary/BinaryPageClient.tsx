@@ -4,7 +4,7 @@ import { authorizationFailure } from '../../lib/query-error-state';
 import type { BinaryControllerGetConfigResponse } from '../../../../shared/contracts/generated';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Clock3 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Clock3, Maximize2, Minimize2 } from 'lucide-react';
 import { io } from 'socket.io-client';
 import { bindPublicSocketSessionRecovery } from '../../lib/socket-session-recovery';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -1049,7 +1049,10 @@ export default function BinaryPage() {
   const optionsMarketWorkspace = (
         <section key="options-market" id="options-market" tabIndex={-1} className="nexi-options-market min-w-0 scroll-mt-16 space-y-3 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300" aria-label="Options market">
           <div className="nexi-station-card min-w-0 rounded-2xl p-2">
-            <div className="border-b border-white/5 px-2 pb-2"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
+            <div className="flex min-w-0 items-center gap-1 border-b border-white/5 pb-1">
+              <div className="min-w-0 flex-1"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
+              <button type="button" aria-label={chartExpanded ? "Compact chart" : "Expand chart"} title={chartExpanded ? "Compact chart" : "Expand chart"} aria-expanded={chartExpanded} onClick={() => setChartExpanded(value => !value)} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]">{chartExpanded ? <Minimize2 size={17} aria-hidden="true" /> : <Maximize2 size={17} aria-hidden="true" />}</button>
+            </div>
             {monitoredPosition && chartPair !== normalizedPair && <p className="px-2 py-2 text-xs text-[#C3BBD0]">Order draft remains on {normalizedPair}.</p>}
             <div id="options-chart" tabIndex={-1} className="nexi-options-chart-frame scroll-mt-20" data-testid="options-chart-frame"><RealtimeTradingChart symbol={chartPair} type="binary" interval={interval} marketStatus={chartMarket?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} positionContext={chartPositionContext} showIndicatorControls expanded={chartExpanded} /></div>
           </div>
@@ -1114,6 +1117,7 @@ export default function BinaryPage() {
             <div className="min-w-0"><dt className="text-[#B7AAC6]">Options available</dt><dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-mono tabular-nums text-white" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}</dd></div>
             <div className="min-w-0 text-right"><dt className="text-[#B7AAC6]">Estimated gross return</dt><dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-mono tabular-nums text-white">{potentialReturn === null ? '—' : potentialReturn + ' USDT'}</dd></div>
           </dl>
+          {state !== 'DRAFT' && <p className="mt-2"><span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${stateTone}`}>{expiredOpenPosition ? 'Settling' : binaryStateLabel(state)}</span></p>}
           {feedback && <p role="status" className="mt-3 text-sm text-[#C3BBD0]">{feedback}</p>}
           {unknownBinaryIntentKey && <button type="button" onClick={() => void reconcileUnknownSubmission(unknownBinaryIntentKey)} className="mt-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck position status</button>}
           <div className="mt-4 grid grid-cols-2 gap-3">
@@ -1139,17 +1143,14 @@ export default function BinaryPage() {
 
   return (
     <>
-      <header className="nexi-market-heading nexi-station-header sticky top-0 z-20 flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-1 sm:gap-3 sm:px-4">
+      <header className="nexi-station-header sticky top-0 z-20 grid min-h-12 min-w-0 grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] items-center gap-2 border-b px-3 py-1 sm:gap-3 sm:px-4">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <div className="min-w-0 flex-[1_1_10rem]"><SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push(`/dashboard/binary?symbol=${next}`); }} /></div>
-        <button type="button" aria-expanded={chartExpanded} onClick={() => setChartExpanded(value => !value)} className="min-h-11 rounded-lg px-2 text-xs font-semibold text-violet-200">{chartExpanded ? "Compact chart" : "Expand chart"}</button>
-        {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm tabular-nums text-[#C3BBD0]">{new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(currentPrice)}</p>{marketChange !== null && <p className={`mt-0.5 font-mono text-xs ${marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}</div>}
+        <div className="min-w-0">
+          <h1 id="binary-heading" className="text-xs font-semibold leading-none text-[#B7AAC6]">Options</h1>
+          <SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push('/dashboard/binary?symbol=' + next); }} />
+        </div>
+        {currentPrice !== null && <div className="min-w-0 max-w-[9rem] text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-white">{OPTIONS_REFERENCE_NUMBER_FORMAT.format(currentPrice)}</p>{marketChange !== null && <p className={"mt-0.5 font-mono text-xs tabular-nums " + (marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]')}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}</div>}
       </header>
-
-          <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-            <h1 id="binary-heading" className="min-w-0 break-words text-[length:min(var(--nexi-page-heading-size),1.5rem)] font-semibold leading-[1.25]">Options</h1>
-            {state !== 'DRAFT' && <span className={`shrink-0 rounded-full border px-3 py-1 font-mono text-xs ${stateTone}`}>{expiredOpenPosition ? 'Settling' : binaryStateLabel(state)}</span>}
-          </div>
       <div className="nexi-trading-workspace nexi-options-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4">
         {optionsTicketWorkspace}
         {optionsMarketWorkspace}
@@ -1233,7 +1234,7 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
           <p className="font-mono text-sm tabular-nums">{position.symbol} · {position.direction}</p>
         </div>
       </div>
-      <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm">
+      <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-3 border-b border-violet-300/10 px-1 pb-3 text-sm">
         <SummaryValue label="Stake" value={position.amount === null ? '—' : `${position.amount} USDT`} />
         <SummaryValue label="Original duration" value={position.duration === null ? '—' : `${position.duration}s`} />
         <SummaryValue label="Realized P/L" value={publicResult ? (position.realizedProfit === null ? '—' : position.realizedProfit + ' USDT') : 'Not settled'} prominent />
@@ -1241,8 +1242,8 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
       </dl>
       {publicResult && position.settlementEvidence.simulated && <p className="mt-3 rounded-xl border border-violet-300/20 bg-violet-300/5 p-3 text-xs leading-relaxed text-[#C3BBD0]">Simulated outcome — not a market-price settlement</p>}
       <PositionCountdown position={position} now={now} />
-      <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">
-        <summary className="flex min-h-11 cursor-pointer items-center py-1 text-sm font-medium text-[#C3BBD0]">Trade details</summary>
+      <details className="mt-1 min-w-0 px-1">
+        <summary className="min-h-11 cursor-pointer content-center rounded-md text-sm font-medium text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">Trade details</summary>
         <dl className="space-y-2 pb-2 pt-1 text-xs">
           <Row label="Entry price" value={position.entryPrice === null ? '—' : String(position.entryPrice)} />
           <Row label="Result price" value={position.closePrice === null ? '—' : String(position.closePrice)} />
@@ -1260,10 +1261,10 @@ function PositionCountdown({ position, now }: { position: BinaryPosition; now: n
   const secondsRemaining = countdownSeconds(position.expiresAt, now);
   const elapsedPercent = countdownProgress(position.openedAt, position.expiresAt, now);
   const copy = countdownCopy(secondsRemaining);
-  return <div className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3">
-    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+  return <div className="mt-2 border-b border-violet-300/10 pb-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
       <span className="text-[#C3BBD0]">Time remaining</span>
-      <span role="timer" aria-live="off" aria-label={copy.ariaLabel} className="font-mono text-[26px] leading-[30px] tabular-nums text-white">
+      <span role="timer" aria-live="off" aria-label={copy.ariaLabel} className={copy.label.length > 12 ? "text-sm font-semibold text-amber-100" : "font-mono text-2xl leading-7 tabular-nums text-white"}>
         {copy.label}
       </span>
     </div>

@@ -112,10 +112,10 @@ export default function OptionsLiveStatusTradingCard({
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]">
           Trade details
         </summary>
-        <dl className="mt-2 grid min-w-0 gap-2 border-t border-violet-300/10 pt-2 sm:grid-cols-3">
+        <dl className="mt-2 grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 border-t border-violet-300/10 pt-2">
           <Metric label="Expiry" value={<LocalDateTime value={position.expiresAt} timeStyle="short" />} />
           <Metric label="Duration" value={position.duration === null ? "—" : `${position.duration}s`} />
-          <div className="min-w-0 sm:col-span-3"><PositionReference key={position.id} id={position.id} /></div>
+          <div className="col-span-full min-w-0"><PositionReference key={position.id} id={position.id} /></div>
         </dl>
       </details>
       {chartShortcut}

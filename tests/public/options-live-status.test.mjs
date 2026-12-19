@@ -191,6 +191,10 @@ test("Options keeps canonical IDs copyable and licensing outside the chart", asy
   const chart = read("frontend/app/components/TradingChart.tsx");
   assert.match(app, /\{optionsTicketWorkspace\}\s*\{optionsMarketWorkspace\}/);
   assert.match(app, /chart\?\.focus\(\{ preventScroll: true \}\)/);
+  const heading = app.slice(app.indexOf('className="nexi-station-header sticky'), app.indexOf("</header>", app.indexOf('className="nexi-station-header sticky')));
+  assert.match(heading, /<h1[^>]*>Options<\/h1>/);
+  assert.match(heading, /Current market price/);
+  assert.doesNotMatch(heading, /Expand chart/);
   assert.match(r, /id\.slice\(0, 8\).+id\.slice\(-4\)/);
   assert.match(r, /clipboard\.writeText\(id\)/);
   assert.match(credits, /https:\/\/www\.tradingview\.com\//);
