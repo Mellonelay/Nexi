@@ -47,7 +47,7 @@ test("Options tabs keep the real chart and Trade state while Active moves first 
     status: 200, contentType: "application/json", body: JSON.stringify({ tradingSettings: {} }),
   }));
   const position = {
-    id: "position-1", userId: "user-1", pair: "ETH/USDT", symbol: "ETH/USDT",
+    id: "01234567-1234-4321-8070-00000000abcd", userId: "user-1", pair: "ETH/USDT", symbol: "ETH/USDT",
     side: "CALL", stake: "10", durationSeconds: 60, configurationVersion: 4,
     state: "ACTIVE", entryPrice: "3200", openedAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + 55_000).toISOString(),
@@ -90,7 +90,7 @@ test("Options tabs keep the real chart and Trade state while Active moves first 
 
   const list = page.getByRole("tablist", { name: "Options views" });
   const trade = list.getByRole("tab", { name: "Trade" });
-  const active = list.getByRole("tab", { name: "Active trades" });
+  const active = list.getByRole("tab", { name: "Active", exact: true });
   const history = list.getByRole("tab", { name: "History" });
   const activePanel = page.locator("#options-panel-active");
   const chart = page.getByTestId("options-chart-frame");
@@ -109,7 +109,7 @@ test("Options tabs keep the real chart and Trade state while Active moves first 
     const current = document.querySelector('[data-testid="options-chart-frame"] canvas');
     return Boolean(original && original.isConnected && original === current);
   })).toBe(true);
-  const stake = page.getByRole("textbox", { name: "Stake (USDT)" });
+  const stake = page.getByRole("textbox", { name: "Stake in USDT" });
   await stake.fill("12.34");
 
   await trade.focus();
@@ -155,4 +155,14 @@ test("Options tabs keep the real chart and Trade state while Active moves first 
   await active.click(); // Pointer activation remains available.
   await expect(active).toHaveAttribute("aria-selected", "true");
   await expect(activePanel).toBeVisible();
+  const card = activePanel.getByTestId("options-live-status-card");
+  await card.getByText("Trade details", { exact: true }).click();
+  await expect(card.getByText("01234567…abcd", { exact: true })).toBeVisible();
+  const full = card.getByText("01234567-1234-4321-8070-00000000abcd", { exact: true });
+  await expect(full).toBeHidden();
+  await card.getByText("Full position ID", { exact: true }).click();
+  await expect(full).toBeVisible();
+  await card.getByRole("button", { name: "View chart" }).click();
+  await expect(page.getByRole("region", { name: "Options market", exact: true })).toBeFocused();
+  await sameCanvas();
 });

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import LocalDateTime from "../../../components/LocalDateTime";
+import PositionReference from "./PositionReference";
 
 export type OptionsLivePosition = Readonly<{
   id: string;
@@ -22,11 +23,12 @@ export interface OptionsLiveStatusTradingCardProps {
   readonly countdown: ReactNode;
   readonly acceptedRate?: string | null;
   readonly assetIcon?: ReactNode;
+  readonly chartShortcut?: ReactNode;
 }
 
 function Metric({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="min-w-0 p-1">
+    <div className="min-w-0">
       <dt className="text-xs leading-4 text-[#A99DB8]">{label}</dt>
       <dd className="mt-1 break-words [overflow-wrap:anywhere] text-sm leading-5 font-semibold tabular-nums text-white">
         {value}
@@ -45,6 +47,7 @@ export default function OptionsLiveStatusTradingCard({
   countdown,
   acceptedRate,
   assetIcon,
+  chartShortcut,
 }: OptionsLiveStatusTradingCardProps) {
   const quoteAsset = position.symbol.split("/")[1]?.trim();
   const statusTone = pendingSettlement
@@ -75,7 +78,7 @@ export default function OptionsLiveStatusTradingCard({
         </span>
       </header>
       {countdown}
-      <dl className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2 sm:gap-3">
+      <dl className="mt-3 grid min-w-0 grid-cols-2 gap-x-3 gap-y-2">
         <Metric
           label="Stake"
           value={position.amount === null ? "—" : `${position.amount} USDT`}
@@ -104,16 +107,19 @@ export default function OptionsLiveStatusTradingCard({
           }
         />
       </dl>
-      <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">
+      <div className="mt-2 flex min-w-0 flex-wrap items-start justify-between gap-x-3 border-t border-violet-300/10">
+      <details className="min-w-0 grow open:basis-full">
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]">
           Trade details
         </summary>
         <dl className="mt-2 grid min-w-0 gap-2 border-t border-violet-300/10 pt-2 sm:grid-cols-3">
           <Metric label="Expiry" value={<LocalDateTime value={position.expiresAt} timeStyle="short" />} />
           <Metric label="Duration" value={position.duration === null ? "—" : `${position.duration}s`} />
-          <Metric label="Position ID" value={position.id} />
+          <div className="min-w-0 sm:col-span-3"><PositionReference key={position.id} id={position.id} /></div>
         </dl>
       </details>
+      {chartShortcut}
+      </div>
     </article>
   );
 }

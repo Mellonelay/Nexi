@@ -39,7 +39,7 @@ test('Options retains exact terms, separates chart readiness and keeps visible a
   assert.match(options, /acceptedPayoutRateForPosition\(inlineLivePosition/);
   assert.match(chart, /data-has-candles/);
   assert.match(chart, /attributionLogo: false/);
-  assert.match(chart, /href="https:\/\/www\.tradingview\.com\/"[^>]*>Charts by TradingView/);
+  assert.doesNotMatch(chart, /Charts by TradingView|Chart license/);
 });
 
 test('wallet polish removes the marked copy without weakening existing controls', () => {
@@ -85,7 +85,7 @@ test('audit preserves exact 24h volume, asset focus restoration, and accessible 
   assert.match(spot, /Full volume<\/summary>\s*<bdi[^>]*>\{reportedVolume\}/);
   assert.match(wallet, /getElementById\('wallet-asset-' \+ encodeURIComponent\(restoredAsset\)\)/);
   assert.match(selector, /friendly\?\.toUpperCase\(\)\.endsWith/);
-  assert.match(chart, /Chart license<\/summary>\s*<p[^>]*>TradingView Lightweight Charts™<br \/>Copyright/);
+  assert.doesNotMatch(chart, /Charts by TradingView|Chart license/);
 });
 
 test('network labels stay normalized outside the picker', () => {

@@ -104,8 +104,8 @@ test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive
   }
   assert.doesNotMatch(chart, /add(?:Candlestick|Histogram|Line)Series/);
   assert.ok(chart.includes('attributionLogo: false'));
-  assert.ok(chart.includes('Charts by TradingView'));
-  assert.ok(chart.includes('https://www.tradingview.com/'));
+  assert.doesNotMatch(chart, /Charts by TradingView|Chart license/);
+  assert.ok(read('open-source/page.tsx').includes('https://www.tradingview.com/'));
   assert.equal(chart.split('new ResizeObserver').length - 1, 1);
   assert.ok(chart.includes('resizeObserver.disconnect();'));
   assert.ok(chart.includes('chart.remove();'));
@@ -423,7 +423,7 @@ test('Stitch component refinements preserve NEXI data and lifecycle owners', () 
   assert.ok(options.includes('binaryPositionLabel(position, now)'));
   assert.ok(options.includes("tab === value ? 'border-b-2 border-[#6D41FF] text-white' : 'text-[#C3BBD0]'"));
   assert.ok(options.includes('remaining === 0 ? "border-amber-300/25'));
-  assert.ok(options.includes("duration === option.seconds ? 'border-[#6D41FF] bg-[linear-gradient(145deg,rgba(109,65,255,.30),rgba(26,16,36,.92))]"));
+  assert.ok(options.includes("duration === option.seconds ? 'border-[#6D41FF] bg-[#241640]"));
   assert.ok(options.includes('Expiry reached; result pending'));
   assert.ok(options.includes('Result pending'));
   assert.ok(options.includes('position.status === \'WIN\''));

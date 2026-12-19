@@ -14,7 +14,7 @@ const cardSource = await readFile(new URL("../../frontend/app/dashboard/binary/c
 
 test("Options live card exposes the selected position identity in expandable details", () => {
   assert.match(cardSource, /id: string;/);
-  assert.match(cardSource, /<Metric label="Position ID" value=\{position\.id\} \/>/);
+  assert.match(cardSource, /<PositionReference key=\{position\.id\} id=\{position\.id\} \/>/);
 });
 
 const norm = (x) =>
@@ -141,7 +141,7 @@ test("settlement evidence does not mislabel expiry or last update as completion"
 test("result dialog retains identity and simulation disclosure without internal receipt metadata", async () => {
   const source = await readFile(new URL("../../frontend/app/dashboard/binary/BinaryPageClient.tsx", import.meta.url), "utf8");
   const dialog = source.slice(source.indexOf("function ResultDialog("), source.indexOf("function PositionCountdown("));
-  assert.match(dialog, /label="Position ID" value=\{position\.id\}/);
+  assert.match(dialog, /<PositionReference key=\{position\.id\} id=\{position\.id\} \/>/);
   assert.doesNotMatch(dialog, /settlementEvidence\.(receiptId|source|provider|observedAt|recordedAt)/);
   assert.match(dialog, /Simulated outcome — not a market-price settlement/);
 });
@@ -162,7 +162,7 @@ test("live Options card renders accepted terms and replaces the estimate once ex
       module, exports: module.exports, Intl,
       require: (id) => id.endsWith("LocalDateTime")
         ? load("../../frontend/app/components/LocalDateTime.tsx")
-        : require(id),
+        : id.endsWith("PositionReference") ? load("../../frontend/app/dashboard/binary/components/PositionReference.tsx") : require(id),
     });
     cache.set(relative, module.exports);
     return module.exports;
@@ -180,4 +180,20 @@ test("live Options card renders accepted terms and replaces the estimate once ex
   assert.match(pending, /Result pending/);
   assert.match(pending, /Estimated gross return.*Not settled/s);
   assert.doesNotMatch(pending, /1550 USDT/);
+});
+
+test("Options keeps canonical IDs copyable and licensing outside the chart", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+  const app = read("frontend/app/dashboard/binary/BinaryPageClient.tsx");
+  const r = read("frontend/app/dashboard/binary/components/PositionReference.tsx");
+  const credits = read("frontend/app/open-source/page.tsx");
+  const chart = read("frontend/app/components/TradingChart.tsx");
+  assert.match(app, /\{optionsTicketWorkspace\}\s*\{optionsMarketWorkspace\}/);
+  assert.match(app, /chart\?\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(r, /id\.slice\(0, 8\).+id\.slice\(-4\)/);
+  assert.match(r, /clipboard\.writeText\(id\)/);
+  assert.match(credits, /https:\/\/www\.tradingview\.com\//);
+  assert.match(credits, /Copyright .+ TradingView, Inc\./);
+  assert.doesNotMatch(chart, /Chart license|Charts by TradingView/);
 });

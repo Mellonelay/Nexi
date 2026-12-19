@@ -767,12 +767,7 @@ export default function TradingChart({
       />
       <ChartStatusOverlay blocksChart={blocksChart} stateCopy={stateCopy} />
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
-        <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="ml-auto inline-flex min-h-11 items-center text-[#C3BBD0] underline underline-offset-2">Charts by TradingView</a>
-        <details className="min-w-0 text-[#C3BBD0]">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">Chart license</summary>
-          <p className="break-words pb-2">TradingView Lightweight Charts™<br />Copyright (с) 2025 TradingView, Inc.</p>
-        </details>
+      {((type === "asset" && latest) || (latest && (inspected || !live)) || (hasChartBars && historyViewKey === chartKey) || controlledExpanded === undefined || onExpandedChange) && <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
         {type === "asset" && latest && <span className="text-[#C3BBD0]">Close: <bdi className="tabular-nums">{formatMetric(latest.close, pricePrecision)}</bdi></span>}
         {latest && (inspected || !live) && <span className="min-w-0 break-words text-[#C3BBD0]">{inspected ? "Selected candle: " : "Last verified candle: "}<time dateTime={new Date(latest.time * 1000).toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" }).format(latest.time * 1000)}</time></span>}
         {hasChartBars && (historyViewKey === chartKey || (inspected && inspected.time !== chartCandles.at(-1)?.time)) &&
@@ -789,7 +784,7 @@ export default function TradingChart({
             }
           }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200">{live ? "Return to live" : "Return to latest history"}</button>}
         {(controlledExpanded === undefined || onExpandedChange) && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>}
-      </div>
+      </div>}
       <span className="sr-only" role="status">{keyboardAnnouncement?.key === chartKey ? keyboardAnnouncement.text : ""}</span>
       {showIndicatorControls && <ChartIndicatorRail activeIndicators={activeIndicators} onToggle={toggleIndicator} />}
     </div>

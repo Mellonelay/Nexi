@@ -4,12 +4,13 @@ import { authorizationFailure } from '../../lib/query-error-state';
 import type { BinaryControllerGetConfigResponse } from '../../../../shared/contracts/generated';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Clock3, Wallet } from 'lucide-react';
+import { ArrowDown, ArrowUp, Clock3 } from 'lucide-react';
 import { io } from 'socket.io-client';
 import { bindPublicSocketSessionRecovery } from '../../lib/socket-session-recovery';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ModalSurface from '../../components/ModalSurface';
 import OptionsLiveStatusTradingCard from './components/OptionsLiveStatusTradingCard';
+import PositionReference from './components/PositionReference';
 import AssetIcon from '../../components/AssetIcon';
 import LocalDateTime from "../../components/LocalDateTime";
 import { createPositionRevisionClock, acceptedPayoutRateForPosition, canEstimatePositionGrossReturn, mergeBinaryPositionEvent, normalizeAcceptedTerms, positionAwaitingSettlement, positionReferencePrice, preserveAcceptedTermsOnOmission, readPositionSettlementEvidence } from './options-live-status';
@@ -1039,8 +1040,14 @@ export default function BinaryPage() {
 }
   };
 
+  const goToOptionsChart = () => {
+    const chart = document.getElementById('options-market');
+    chart?.focus({ preventScroll: true });
+    chart?.scrollIntoView({ block: 'start' });
+  };
+  const chartShortcut = <button type="button" onClick={goToOptionsChart} className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">View chart <span aria-hidden="true" className="ml-1">↓</span></button>;
   const optionsMarketWorkspace = (
-        <section key="options-market" className="nexi-options-market min-w-0 space-y-4" aria-label="Options market">
+        <section key="options-market" id="options-market" tabIndex={-1} className="nexi-options-market min-w-0 scroll-mt-16 space-y-3 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300" aria-label="Options market">
           <div className="nexi-station-card min-w-0 rounded-2xl p-2">
             <div className="border-b border-white/5 px-2 pb-2"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
             {monitoredPosition && chartPair !== normalizedPair && <p className="px-2 py-2 text-xs text-[#C3BBD0]">Order draft remains on {normalizedPair}.</p>}
@@ -1055,7 +1062,7 @@ export default function BinaryPage() {
           <div id="options-tablist" className="mb-3 grid grid-cols-3 border-b border-white/5" role="tablist" aria-label="Options views">
             {([
               ['TRADE', 'Trade', 'trade'],
-              ['ACTIVE', 'Active trades', 'active'],
+              ['ACTIVE', 'Active', 'active'],
               ['HISTORY', 'History', 'history'],
             ] as const).map(([value, label, panel]) => <button
               key={value}
@@ -1085,29 +1092,27 @@ export default function BinaryPage() {
             >{label}</button>)}
           </div>
           <div ref={(element) => { optionPanelRefs.current.TRADE = element; }} id="options-panel-trade" data-ticket-ready={reviewReady ? "true" : "false"} data-wallet-state={optionWalletBalance.state} role="tabpanel" aria-labelledby="options-tab-trade" tabIndex={0} hidden={tab !== 'TRADE'}>
-          <div className="flex items-center justify-between gap-4 sm:items-start">
+          <div className="flex min-w-0 items-center justify-between gap-2">
             <div>
               <p className="hidden text-xs font-semibold uppercase tracking-[.12em] text-[#48C0CC] sm:block">Position ticket</p>
               <h2 id="binary-ticket-heading" className="text-sm font-semibold uppercase tracking-[.08em] text-[#CFC4FF] sm:mt-1 sm:text-xl sm:normal-case sm:tracking-normal sm:text-white">
-                <span className="sm:hidden">Duration</span><span className="hidden sm:inline">Choose the expiry</span>
+                Duration
               </h2>
             </div>
-            <Wallet className="hidden h-5 w-5 shrink-0 text-[#A995FF] sm:mt-1 sm:block" aria-hidden="true" />
+            {chartShortcut}
           </div>
           <div className="mt-2 grid min-w-0 gap-1 sm:mt-4 sm:gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr))' }} role="group" aria-label="Expiry duration">
-            {durationOptions.map((option) => <button key={option.seconds} type="button" aria-pressed={duration === option.seconds} data-haptic="selection" aria-label={`${formatDuration(option.seconds)} expiry, payout ${option.rate === null || binaryPayoutPercent(option.rate) === null ? 'unavailable' : `${binaryPayoutPercent(option.rate)}%`}`} disabled={!option.enabled} onClick={() => setDuration(option.seconds)} className={`nexi-interactive nexi-ripple group min-h-[56px] min-w-0 rounded-lg border px-1.5 py-2 text-center transition sm:min-h-[84px] sm:rounded-xl sm:px-2 sm:py-2.5 ${duration === option.seconds ? 'border-[#6D41FF] bg-[linear-gradient(145deg,rgba(109,65,255,.30),rgba(26,16,36,.92))] text-white shadow-[0_0_20px_rgba(109,65,255,.20)]' : 'border-violet-300/10 bg-[#0B0711]/70 text-[#8C8299] hover:border-violet-300/25'} disabled:cursor-not-allowed disabled:opacity-55`}><span className="block text-center text-xs font-semibold tabular-nums">{formatDuration(option.seconds)}</span><span className="mt-1 block font-mono text-xs text-[#F5F7FB] sm:mt-2 sm:text-base">{option.rate === null ? '—' : `${(binaryPayoutPercent(option.rate) ?? '—')}%`}</span></button>)}
+            {durationOptions.map((option) => <button key={option.seconds} type="button" aria-pressed={duration === option.seconds} data-haptic="selection" aria-label={`${formatDuration(option.seconds)} expiry, payout ${option.rate === null || binaryPayoutPercent(option.rate) === null ? 'unavailable' : `${binaryPayoutPercent(option.rate)}%`}`} disabled={!option.enabled} onClick={() => setDuration(option.seconds)} className={`nexi-interactive nexi-ripple group min-h-12 min-w-0 rounded-lg border px-1 py-1.5 text-center transition sm:px-2 ${duration === option.seconds ? 'border-[#6D41FF] bg-[#241640] text-white' : 'border-violet-300/10 bg-[#0B0711]/70 text-[#8C8299] hover:border-violet-300/25'} disabled:cursor-not-allowed disabled:opacity-55`}><span className="block text-center text-xs font-semibold tabular-nums">{formatDuration(option.seconds)}</span><span className="mt-1 block font-mono text-xs text-[#F5F7FB] sm:mt-2 sm:text-base">{option.rate === null ? '—' : `${(binaryPayoutPercent(option.rate) ?? '—')}%`}</span></button>)}
           </div>
           <div className="mt-2 rounded-xl border border-violet-300/10 bg-[#0B0711]/75 px-3 py-2 text-xs leading-5 text-[#AFA4BC] sm:mt-3 sm:py-2.5" id="options-ticket-availability" role="status">{availabilityCopy}</div>
-          <label className="mt-4 block text-xs text-[#C3BBD0]">Stake (USDT)
-            <div className="relative mt-1"><input type="text" inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={'0.00'} aria-describedby="binary-stake-range" className="min-h-12 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 pr-14 text-right font-mono text-base outline-none focus:border-[#8B5CF6]" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#8C8299]">USDT</span></div>
+          <label className="mt-3 block text-xs font-medium text-[#C3BBD0]">Stake
+            <div className="relative mt-1"><input type="text" name="options-stake" aria-label="Stake in USDT" inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={'0.00'} aria-describedby="binary-stake-range" className="min-h-12 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 pr-14 text-left font-mono text-base outline-none focus:border-[#8B5CF6]" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#8C8299]">USDT</span></div>
             <span id="binary-stake-range" className="mt-1 block text-xs text-[#8C8299]">Stake range: <span className="font-mono tabular-nums text-[#C3BBD0]">{selectedStakeRange ?? 'Unavailable'}</span></span>
           </label>
           {stakeRangeWasShortened && minimumStake !== null && maximumStake !== null && <details className="mt-1 text-xs"><summary className="inline-flex min-h-11 cursor-pointer items-center text-violet-200 underline underline-offset-2">View full stake range</summary><span className="block max-w-full overflow-x-auto whitespace-nowrap py-1 font-mono tabular-nums text-[#C3BBD0]">{formatStakeLimit(minimumStake)}–{formatStakeLimit(maximumStake)} USDT</span></details>}
-          <dl className="mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-3 gap-y-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
-            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Options available</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}</dd></div>
-            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Payout rate</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{payoutRate === null ? '—' : `${(binaryPayoutPercent(payoutRate) ?? '—')}%`}</dd></div>
-            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Estimated gross return</dt><dd className="mt-1 break-words font-mono tabular-nums text-[#F5F7FB]">{potentialReturn === null ? '—' : `${potentialReturn} USDT`}</dd></div>
-            <div className="min-w-0"><dt className="min-h-8 text-[#8C8299]">Duration</dt><dd className="mt-1 font-mono tabular-nums text-[#F5F7FB]">{selectedDuration ? formatDuration(duration) : '—'}</dd></div>
+          <dl className="mt-3 grid min-w-0 grid-cols-2 gap-x-3 border-y border-violet-300/10 py-2 text-xs">
+            <div className="min-w-0"><dt className="text-[#B7AAC6]">Options available</dt><dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-mono tabular-nums text-white" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}</dd></div>
+            <div className="min-w-0 text-right"><dt className="text-[#B7AAC6]">Estimated gross return</dt><dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-mono tabular-nums text-white">{potentialReturn === null ? '—' : potentialReturn + ' USDT'}</dd></div>
           </dl>
           {feedback && <p role="status" className="mt-3 text-sm text-[#C3BBD0]">{feedback}</p>}
           {unknownBinaryIntentKey && <button type="button" onClick={() => void reconcileUnknownSubmission(unknownBinaryIntentKey)} className="mt-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck position status</button>}
@@ -1118,8 +1123,8 @@ export default function BinaryPage() {
           {fundingRequired && optionWalletBalance.state === 'POSITIVE' && <button type="button" onClick={() => setFundingOpen(true)} className="mt-3 min-h-11 w-full rounded-xl border border-violet-300/20 text-sm font-semibold text-[#CFC4FF]">Add funds</button>}
           </div>
           <div ref={(element) => { optionPanelRefs.current.ACTIVE = element; }} id="options-panel-active" role="tabpanel" aria-labelledby="options-tab-active" tabIndex={0} hidden={tab !== 'ACTIVE'}>
-            {tab === 'ACTIVE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Selected active position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} acceptedRate={inlineAcceptedPercent} assetIcon={inlineAssetIcon} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
-            {tab === 'ACTIVE' && inlineLivePosition && <a href="#options-chart" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-violet-200 underline underline-offset-2">View chart</a>}
+            {tab === 'ACTIVE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Live position" chartShortcut={chartShortcut} statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} acceptedRate={inlineAcceptedPercent} assetIcon={inlineAssetIcon} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
+            {tab === 'ACTIVE' && !inlineLivePosition && chartShortcut}
             {inlineLivePosition && activePositions.length > 1 ? <label className="mt-2 block text-sm text-[#C3BBD0]">Monitor a position
               <select className="nexi-input mt-1 min-h-11 w-full text-base" value={inlineLivePosition.id} onChange={event => setSelectedLiveStatusPositionId(event.target.value)}>
                 {activePositions.map((position, index) => <option key={position.id} value={position.id}>{position.symbol} · {position.direction} · Position {index + 1}</option>)}
@@ -1145,10 +1150,9 @@ export default function BinaryPage() {
             <h1 id="binary-heading" className="min-w-0 break-words text-[length:min(var(--nexi-page-heading-size),1.5rem)] font-semibold leading-[1.25]">Options</h1>
             {state !== 'DRAFT' && <span className={`shrink-0 rounded-full border px-3 py-1 font-mono text-xs ${stateTone}`}>{expiredOpenPosition ? 'Settling' : binaryStateLabel(state)}</span>}
           </div>
-      <div className="nexi-trading-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4">
-        {tab === 'ACTIVE'
-          ? [optionsTicketWorkspace, optionsMarketWorkspace]
-          : [optionsMarketWorkspace, optionsTicketWorkspace]}
+      <div className="nexi-trading-workspace nexi-options-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4">
+        {optionsTicketWorkspace}
+        {optionsMarketWorkspace}
       </div>
 
       {fundingOpen && <ModalSurface open onClose={() => setFundingOpen(false)} title="Open or fund Options">
@@ -1242,7 +1246,7 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
         <dl className="space-y-2 pb-2 pt-1 text-xs">
           <Row label="Entry price" value={position.entryPrice === null ? '—' : String(position.entryPrice)} />
           <Row label="Result price" value={position.closePrice === null ? '—' : String(position.closePrice)} />
-          <Row label="Position ID" value={position.id} />
+          <PositionReference key={position.id} id={position.id} />
           <div className="flex justify-between gap-3"><dt>Opened</dt><dd><LocalDateTime value={position.openedAt} dateStyle="short" timeStyle="short" /></dd></div>
         </dl>
       </details>

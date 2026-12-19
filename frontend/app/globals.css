@@ -1307,15 +1307,12 @@ dialog.nexi-drawer {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   }
   .nexi-spot-ticket { order: 0; position: sticky; top: 1rem; }
-  .nexi-options-market {
-    grid-column: 1;
-    grid-row: 1;
+  .nexi-options-workspace {
+    grid-template-columns: minmax(19rem, 24rem) minmax(0, 1fr);
   }
   .nexi-options-ticket {
-    grid-column: 2;
-    grid-row: 1;
     position: sticky;
-    top: 1rem;
+    top: 3rem;
   }
 }
 
