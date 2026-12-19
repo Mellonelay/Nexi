@@ -9008,6 +9008,25 @@ export type FinancialOperationsControllerSubmitDepositClaimResponses = {
 
 export type FinancialOperationsControllerSubmitDepositClaimResponse = FinancialOperationsControllerSubmitDepositClaimResponses[keyof FinancialOperationsControllerSubmitDepositClaimResponses];
 
+export type FinancialOperationsControllerWalletTransferCapabilitiesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/financial/wallet-transfer-capabilities';
+};
+
+export type FinancialOperationsControllerWalletTransferCapabilitiesResponses = {
+    /**
+     * Assets eligible for same-user transfers by Wallet account. Balances are not included.
+     */
+    200: Array<{
+        scope: 'MAIN' | 'SPOT' | 'MARGIN' | 'BINARY' | 'FINANCE';
+        assets: Array<string>;
+    }>;
+};
+
+export type FinancialOperationsControllerWalletTransferCapabilitiesResponse = FinancialOperationsControllerWalletTransferCapabilitiesResponses[keyof FinancialOperationsControllerWalletTransferCapabilitiesResponses];
+
 export type FinancialOperationsControllerApproveData = {
     body: Gate2WithdrawalReviewDto;
     path?: never;

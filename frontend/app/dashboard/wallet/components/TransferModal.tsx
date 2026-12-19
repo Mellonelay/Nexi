@@ -1,8 +1,14 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import AssetIcon from '../../../components/AssetIcon';
+import { findAsset } from '../../../lib/asset-registry';
+import WalletChoiceSheet from './WalletChoiceSheet';
+import type { FinancialOperationsControllerWalletTransferCapabilitiesResponse } from '../../../../../shared/contracts/generated';
+import { displayWalletAmount } from './wallet-display-amount';
 import ModalSurface from '../../../components/ModalSurface';
-import { X } from 'lucide-react';
+import { ArrowDownUp, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { hapticFeedback } from '../../../lib/haptics';
 import api from '../../../lib/api';
@@ -20,7 +26,11 @@ interface TransferModalProps {
   selectedCurrency: string;
   onSelectCurrency: (symbol: string) => void;
   onCompleted?: () => void | Promise<void>;
-  binaryAvailableByAsset: Record<string, string | null>;
+  availableByScope: Partial<Record<WalletScope, Record<string, string>>>;
+  walletReadReady: boolean;
+  initialSourceScope: WalletScope;
+  onViewReceipt: (reference: string) => void;
+  onViewHistory: () => void;
   concealed: boolean;
   initialDestinationScope?: 'BINARY';
 }
@@ -38,7 +48,7 @@ const sameAmount = (left: unknown, right: unknown) =>
   positiveDecimalAmount(left) && positiveDecimalAmount(right)
   && decimalLessThanOrEqual(left, right) && decimalLessThanOrEqual(right, left);
 
-export default function TransferModal({ isOpen, onClose, currencies, selectedCurrency, onSelectCurrency, onCompleted, binaryAvailableByAsset, concealed, initialDestinationScope }: TransferModalProps) {
+export default function TransferModal({ isOpen, onClose, currencies, selectedCurrency, onSelectCurrency, onCompleted, availableByScope, walletReadReady, initialSourceScope, onViewReceipt, onViewHistory, concealed, initialDestinationScope }: TransferModalProps) {
   const [mode, setMode] = useState<'WALLETS' | 'USER'>('WALLETS');
   const [sourceScope, setSourceScope] = useState<WalletScope>('MAIN');
   const [destinationScope, setDestinationScope] = useState<WalletScope>('SPOT');
@@ -52,6 +62,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
   const [unknownIntentKey, setUnknownIntentKey] = useState<string | null>(null);
   const pendingMode = useRef<'WALLETS' | 'USER' | null>(null);
   const pendingPrincipal = useRef<string | null>(null);
+  const [receipt, setReceipt] = useState<{ reference: string; message: string } | null>(null);
   const close = () => { if (!unknownIntentKey) pendingIntent.current = null; onClose(); };
 
   useEffect(() => {
@@ -61,6 +72,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       previousGeneration.current = generation;
       submissionLock.current = false;
       setBusy(false);
+      setReceipt(null);
       setAmount('');
       setRecipientCode('');
       const principal = sessionPrincipalId();
@@ -83,9 +95,10 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       toast.warning('Verify the original wallet session before checking this transfer.');
       return;
     }
+    const modeToRecheck = pendingMode.current;
     try {
       let confirmed = false;
-      if (pendingMode.current === 'WALLETS') {
+      if (modeToRecheck === 'WALLETS') {
         const response = await api.get<{ activities: Array<{
           type?: string; status?: string; idempotencyKey?: string; referenceId?: string; ledgerCorrelationId?: string;
           details?: string; relatedLedgerPostings?: Array<{ id?: string; kind?: string; referenceId?: string; correlationId?: string; scope?: string }>;
@@ -104,7 +117,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
               posting.id === details.creditPostingId && posting.kind === 'TRANSFER'
               && posting.referenceId === key && posting.correlationId === key && posting.scope === details.destinationScope);
         });
-      } else if (pendingMode.current === 'USER') {
+      } else if (modeToRecheck === 'USER') {
         const response = await api.get<Array<{ idempotencyKey?: string; fromUserId?: string }>>('/financial/transfers', { params: { idempotencyKey: key } });
         confirmed = Array.isArray(response.data) && response.data.some((item) =>
           item?.idempotencyKey === key && item.fromUserId === principal);
@@ -125,33 +138,63 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       setUnknownIntentKey(null);
       setAmount('');
       setRecipientCode('');
-      toast.success('Transfer confirmed.');
+      if (modeToRecheck === 'WALLETS') setReceipt({ reference: key, message: 'Transfer confirmed.' });
+      else { toast.success('Transfer confirmed.'); onClose(); }
       try { await onCompleted?.(); } catch { if (current()) toast.warning('Transfer confirmed, but Wallet refresh failed.'); }
-      if (current()) onClose();
     } catch {
       if (current() && pendingIntent.current?.key === key)
         toast.error('We couldn’t confirm your transfer status. Check Wallet activity before transferring again.');
     }
   };
 
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!internalAsset && currencies[0]) setInternalAsset(currencies[0].symbol);
-  }, [currencies, internalAsset]);
-
-  useEffect(() => {
-    if (!isOpen || !initialDestinationScope) return;
+    const opening = isOpen && !wasOpen.current;
+    wasOpen.current = isOpen;
+    if (!opening) return;
+    const source = initialDestinationScope ? 'MAIN' : initialSourceScope;
     setMode('WALLETS');
-    setSourceScope('MAIN');
-    setDestinationScope(initialDestinationScope);
-    setInternalAsset('USDT');
-  }, [isOpen, initialDestinationScope]);
+    setSourceScope(source);
+    setDestinationScope(initialDestinationScope ?? (source === 'MAIN' ? 'SPOT' : 'MAIN'));
+    setInternalAsset(selectedCurrency);
+    setAmount('');
+    setReceipt(null);
+  }, [isOpen, initialSourceScope, initialDestinationScope, selectedCurrency]);
+
+  const principal = sessionPrincipalId();
+  const generation = getSessionGeneration();
+  const eligibility = useQuery({
+    queryKey: ['wallet-transfer-capabilities', principal, generation],
+    enabled: isOpen && mode === 'WALLETS' && Boolean(principal),
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await api.get<FinancialOperationsControllerWalletTransferCapabilitiesResponse>('/financial/wallet-transfer-capabilities', { signal });
+      if (signal.aborted || getSessionGeneration() !== generation || sessionPrincipalId() !== principal) throw new Error('Wallet session changed');
+      const rows = response.data;
+      if (!Array.isArray(rows) || rows.length !== walletScopes.length
+        || !walletScopes.every(({ value }) => rows.filter(row => row?.scope === value
+          && Array.isArray(row.assets) && row.assets.every(asset => typeof asset === 'string')).length === 1)) {
+        throw new Error('Transfer availability is unavailable');
+      }
+      return rows;
+    },
+  });
+  const walletAsset = internalAsset.toUpperCase();
+  const spendable = availableByScope[sourceScope]?.[walletAsset] ?? null;
+  const requiresUsdt = [sourceScope, destinationScope].some(scope => scope === 'MARGIN' || scope === 'BINARY');
+  const eligibleIn = (scope: WalletScope, asset: string) => eligibility.data?.find(row => row.scope === scope)?.assets.includes(asset);
+  const routeUnsupported = (asset: string) => eligibleIn(sourceScope, asset) === false || eligibleIn(destinationScope, asset) === false;
+  const wrongAsset = (requiresUsdt && walletAsset !== 'USDT') || routeUnsupported(walletAsset);
+  const eligibilityReady = eligibility.isSuccess && !eligibility.isFetching;
+  const exceedsBalance = spendable !== null && validAmount(amount) && !decimalLessThanOrEqual(amount, spendable);
+  const canMove = Boolean(walletAsset) && eligibilityReady && !wrongAsset && walletReadReady && spendable !== null && !exceedsBalance && sourceScope !== destinationScope;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const principal = sessionPrincipalId();
     const generation = getSessionGeneration();
     const current = () => getSessionGeneration() === generation && sessionPrincipalId() === principal;
-    if (submissionLock.current || unknownIntentKey || !principal || !validAmount(amount)) return;
+    if (submissionLock.current || unknownIntentKey || receipt || !principal || !validAmount(amount)) return;
     const asset = mode === 'WALLETS' ? internalAsset : selectedCurrency;
     if (!asset || !currencies.some((currency) => currency.symbol === asset)) return;
     if (mode === 'WALLETS') {
@@ -160,22 +203,10 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         toast.error('Choose two different Wallet accounts.');
         return;
       }
-      if ((destinationScope === 'MARGIN' || destinationScope === 'BINARY') && asset.toUpperCase() !== 'USDT') {
+      if (!canMove) {
         if (event.nativeEvent.isTrusted) hapticFeedback('warning');
-        toast.error('Margin and Options accept USDT only.');
+        toast.error(wrongAsset ? 'This asset is not supported by both accounts.' : !eligibilityReady ? 'Transfer availability is not confirmed.' : spendable === null ? 'Source balance is unavailable. Refresh Wallet and try again.' : !walletReadReady ? 'Waiting for your Wallet balance to refresh.' : 'Amount exceeds the transferable balance.');
         return;
-      }
-      if (sourceScope === 'BINARY') {
-        const availableOptions = binaryAvailableByAsset[asset.toUpperCase()];
-        if (availableOptions === null || availableOptions === undefined) {
-          toast.error('Options balance is unavailable. Refresh Wallet before transferring.');
-          return;
-        }
-        if (!decimalLessThanOrEqual(amount, availableOptions)) {
-          if (event.nativeEvent.isTrusted) hapticFeedback('warning');
-        toast.error('This amount exceeds the transferable balance. Enter a smaller amount.');
-          return;
-        }
       }
     } else {
       const toUserCode = Number(recipientCode);
@@ -209,7 +240,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
             !response.data?.postings?.debitPostingId || !response.data?.postings?.creditPostingId ||
             response.data.postings.debitPostingId === response.data.postings.creditPostingId)
           throw new Error('Original account transfer acknowledgement was not confirmed');
-        confirmation = `${amount} ${asset} transferred from ${accountName(sourceScope)} to ${accountName(destinationScope)}.`;
+        confirmation = `${displayWalletAmount(amount)} ${asset} transferred from ${accountName(sourceScope)} to ${accountName(destinationScope)}.`;
       } else {
         const toUserCode = Number(recipientCode);
         const response = await api.post<{ transfer?: { idempotencyKey?: string; fromUserId?: string; asset?: string; amount?: string; debitPostingId?: string; creditPostingId?: string } }>('/financial/transfers', {
@@ -223,7 +254,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
             !response.data?.transfer?.debitPostingId || !response.data?.transfer?.creditPostingId ||
             response.data.transfer.debitPostingId === response.data.transfer.creditPostingId)
           throw new Error('Original user transfer acknowledgement was not confirmed');
-        confirmation = `${amount} ${asset} transferred to NEXI user ${recipientCode}.`;
+        confirmation = `${displayWalletAmount(amount)} ${asset} transferred to NEXI user ${recipientCode}.`;
       }
       if (!current()) return;
       if (!clearPendingEconomicIntent('transfer', principal, intent.key)) {
@@ -235,14 +266,14 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       pendingMode.current = null;
       pendingPrincipal.current = null;
       setUnknownIntentKey(null);
-      // A readback failure must not misreport an already committed transfer.
-      try { await onCompleted?.(); }
-      catch { if (current()) toast.warning('Transfer completed, but balances could not be refreshed.'); }
-      if (!current()) return;
-      toast.success(confirmation);
       setAmount('');
       setRecipientCode('');
-      close();
+      // The committed reply already proves this receipt. Don't hold it behind
+      // the independent balance and Activity refresh.
+      if (mode === 'WALLETS') setReceipt({ reference: intent.key, message: confirmation });
+      else { toast.success(concealed ? "Transfer completed." : confirmation); close(); }
+      try { await onCompleted?.(); }
+      catch { if (current()) toast.warning('Transfer completed, but balances could not be refreshed.'); }
     } catch (error) {
       if (!current()) return;
       const status = (error as { response?: { status?: number } } | null)?.response?.status;
@@ -268,22 +299,57 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
 
   if (!isOpen) return null;
   const accountName = (scope: WalletScope) => walletScopes.find((item) => item.value === scope)?.label ?? scope;
-  const binaryAvailable = binaryAvailableByAsset[internalAsset.toUpperCase()] ?? null;
-  const binaryAmountAllowed = sourceScope !== 'BINARY'
-    || (binaryAvailable !== null && validAmount(amount) && decimalLessThanOrEqual(amount, binaryAvailable));
+  const chooseSource = (value: WalletScope) => {
+    if (value === destinationScope) setDestinationScope(sourceScope);
+    setSourceScope(value);
+    setAmount('');
+  };
   const chooseDestination = (value: WalletScope) => {
     setDestinationScope(value);
-    if ((value === 'MARGIN' || value === 'BINARY') && internalAsset.toUpperCase() !== 'USDT' && currencies.some((currency) => currency.symbol.toUpperCase() === 'USDT')) setInternalAsset('USDT');
+    setAmount('');
+  };
+  const swapAccounts = () => {
+    setSourceScope(destinationScope);
+    setDestinationScope(sourceScope);
+    setAmount('');
+    hapticFeedback('selection');
   };
 
-  return <ModalSurface open={isOpen} onClose={close} title="Transfer"><section className="relative flex min-h-0 w-full max-w-md flex-col rounded-2xl border border-violet-300/20 nexi-execution-surface shadow-2xl"><div className="flex items-center justify-between border-b border-violet-300/10 p-5"><div><h2 id="transfer-title" className="text-xl font-bold text-white">Transfer</h2><p className="mt-1 text-xs text-[#8C8299]">Choose where the funds should go.</p></div><button type="button" onClick={close} aria-label="Close transfer dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22}/></button></div><div className="grid grid-cols-2 gap-2 p-4 pb-0" role="tablist" aria-label="Transfer type"><button type="button" role="tab" aria-selected={mode === 'WALLETS'} onClick={() => { setMode('WALLETS'); setAmount(''); }} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${mode === 'WALLETS' ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>Between My Wallets</button><button type="button" role="tab" aria-selected={mode === 'USER'} onClick={() => { setMode('USER'); setAmount(''); }} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${mode === 'USER' ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>To Another NEXI User</button></div><form onSubmit={submit} className="min-w-0 shrink-0 space-y-3  p-3 pb-4 sm:space-y-4 sm:p-5">
+  return <ModalSurface open={isOpen} onClose={close} title="Transfer"><section className="relative flex min-h-0 w-full max-w-md flex-col rounded-2xl border border-violet-300/20 nexi-execution-surface shadow-2xl"><div className="flex items-center justify-between border-b border-violet-300/10 p-5"><div><h2 id="transfer-title" className="text-xl font-bold text-white">Transfer</h2><p className="mt-1 text-xs text-[#8C8299]">Choose where the funds should go.</p></div><div className="flex items-center gap-2"><button type="button" className="min-h-11 px-2 text-sm font-semibold text-[#EEE8F7]" disabled={busy} onClick={() => { onViewHistory(); close(); }}>History</button><button type="button" onClick={close} aria-label="Close transfer dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22}/></button></div></div><div className="grid grid-cols-2 gap-2 p-4 pb-0" role="group" aria-label="Transfer type"><button type="button" disabled={busy || Boolean(unknownIntentKey) || Boolean(receipt)} aria-pressed={mode === 'WALLETS'} onClick={() => { setMode('WALLETS'); setAmount(''); }} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${mode === 'WALLETS' ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>Between My Wallets</button><button type="button" disabled={busy || Boolean(unknownIntentKey) || Boolean(receipt)} aria-pressed={mode === 'USER'} onClick={() => { setMode('USER'); setAmount(''); }} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${mode === 'USER' ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>To Another NEXI User</button></div><form onSubmit={submit} className="min-w-0 shrink-0 space-y-3  p-3 pb-4 sm:space-y-4 sm:p-5">
+    {receipt ? <div className="space-y-3"><p role="status" className="text-sm text-[#F5F7FB]">{concealed ? "Transfer completed." : receipt.message}</p><button type="button" className="min-h-11 rounded-lg px-3 text-sm font-semibold text-violet-200 underline" onClick={() => { onViewReceipt(receipt.reference); close(); }}>View transfer receipt</button></div> : <>
     {mode === 'WALLETS' ? <>
-      <label className="block text-xs text-[#C3BBD0]">Source account<select id="transfer-source" name="transfer-source" className="nexi-input mt-1 w-full" value={sourceScope} onChange={(event) => { const value = event.target.value as WalletScope; if (value !== sourceScope) hapticFeedback("selection"); setSourceScope(value); }}>{walletScopes.map((scope) => <option key={scope.value} value={scope.value}>{scope.label}</option>)}</select></label>
-      <label className="block text-xs text-[#C3BBD0]">Destination account<select id="transfer-destination" name="transfer-destination" className="nexi-input mt-1 w-full" value={destinationScope} onChange={(event) => { const value = event.target.value as WalletScope; if (value !== destinationScope) hapticFeedback("selection"); chooseDestination(value); }}>{walletScopes.map((scope) => <option key={scope.value} value={scope.value} disabled={scope.value === sourceScope}>{scope.label}</option>)}</select></label>
-      <label className="block text-xs text-[#C3BBD0]">Asset<select id="transfer-asset" name="transfer-asset" className="nexi-input mt-1 w-full" value={internalAsset} onChange={(event) => { if (event.target.value !== internalAsset) hapticFeedback("selection"); setInternalAsset(event.target.value); }} required>{currencies.map((currency) => <option key={currency.symbol} value={currency.symbol} disabled={(destinationScope === 'MARGIN' || destinationScope === 'BINARY') && currency.symbol.toUpperCase() !== 'USDT'}>{currency.symbol}</option>)}</select></label>
-      <p className="text-xs leading-5 text-[#8C8299]">Same asset moves from {accountName(sourceScope)} to {accountName(destinationScope)}. No conversion is applied; only available funds can transfer.</p>
-      {sourceScope === 'BINARY' && <p role="status" className="text-xs leading-5 text-[#CFC4FF]">{binaryAvailable === null ? 'Options balance unavailable; refresh Wallet before transferring.' : <>Available Options balance: {concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : binaryAvailable} {internalAsset}.</>}</p>}
-      <label className="block text-xs text-[#C3BBD0]">Amount<input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" required /></label>
+      <div className="space-y-1 rounded-2xl border border-violet-300/15 bg-[#151020] p-2">
+        <WalletChoiceSheet label="From" value={sourceScope} choices={walletScopes} disabled={busy || Boolean(unknownIntentKey)}
+          onSelect={(next) => { hapticFeedback('selection'); chooseSource(next as WalletScope); }} />
+        <button type="button" disabled={busy || Boolean(unknownIntentKey)} onClick={swapAccounts} className="mx-auto flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-violet-200"><ArrowDownUp size={16} aria-hidden="true" /> Swap accounts</button>
+        <WalletChoiceSheet label="To" value={destinationScope} choices={walletScopes.filter(scope => scope.value !== sourceScope)} disabled={busy || Boolean(unknownIntentKey)}
+          onSelect={(next) => { hapticFeedback('selection'); chooseDestination(next as WalletScope); }} />
+      </div>
+      <WalletChoiceSheet label="Asset" value={internalAsset} searchable disabled={busy || Boolean(unknownIntentKey)}
+        context={accountName(sourceScope) + ' → ' + accountName(destinationScope)}
+        detailLabel={'Available in ' + accountName(sourceScope)}
+        onSelect={(next) => { hapticFeedback('selection'); setInternalAsset(next); setAmount(''); }}
+        choices={currencies.map(({ symbol }) => {
+          const asset = findAsset(symbol);
+          const balance = availableByScope[sourceScope]?.[symbol];
+          const name = asset?.name ?? (symbol === 'USDT' ? 'Tether' : symbol);
+          return { value: symbol, label: symbol, description: name === symbol ? undefined : name,
+            icon: <AssetIcon item={{ assetId: asset?.id ?? symbol, symbol, displaySymbol: symbol, name }} />,
+            detail: balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displayWalletAmount(balance)}</bdi> <span>{symbol}</span></>,
+            disabledReason: requiresUsdt && symbol !== 'USDT' ? 'This route supports USDT only.' : routeUnsupported(symbol) ? 'Not supported by both accounts.' : undefined };
+        })} />
+      {wrongAsset && <p role="status" className="text-sm text-amber-100">{requiresUsdt && walletAsset !== 'USDT' ? 'This route supports USDT only. Choose USDT or a different account.' : 'This asset is not supported by both accounts.'}</p>}
+      {eligibility.isError ? <p role="status" className="text-sm text-amber-100">Transfer availability couldn’t load. <button type="button" onClick={() => void eligibility.refetch()} className="min-h-11 px-2 underline">Retry</button></p> : !eligibilityReady && <p role="status" className="text-sm text-[#C3BBD0]">Checking available transfer routes…</p>}
+      <div>
+        <label htmlFor="transfer-amount" className="block text-xs text-[#C3BBD0]">Amount ({walletAsset})</label>
+        <div className="relative mt-1">
+          <input id="transfer-amount" name="amount" aria-describedby="transfer-available" aria-invalid={exceedsBalance} className="nexi-input min-h-12 w-full pr-16 !text-base" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" required />
+          <button type="button" disabled={busy || !eligibilityReady || concealed || wrongAsset || !validAmount(spendable)} onClick={() => { if (spendable !== null) setAmount(spendable); }} className="absolute inset-y-0 right-1 rounded-lg px-3 text-sm font-semibold text-violet-200 disabled:opacity-50">Max</button>
+        </div>
+        <p id="transfer-available" className="mt-1 text-sm text-[#D9D1E4]">Available in {accountName(sourceScope)}: {spendable === null ? 'not confirmed' : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : <><bdi>{displayWalletAmount(spendable)}</bdi> {walletAsset}</>}</p>
+      </div>
+      {!walletReadReady && spendable !== null && <p role="status" className="text-sm text-[#C3BBD0]">Refreshing the Wallet balance before confirmation…</p>}
+      {exceedsBalance && <p className="text-sm text-amber-100">Amount exceeds the available balance.</p>}
     </> : <>
       <div className="flex gap-2 overflow-x-auto">{currencies.map((currency) => <button key={currency.symbol} type="button" aria-pressed={selectedCurrency === currency.symbol} data-haptic="selection" onClick={() => onSelectCurrency(currency.symbol)} className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold ${selectedCurrency === currency.symbol ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>{currency.symbol}</button>)}</div>
       <label className="block text-xs text-[#C3BBD0]">Recipient code<input className="nexi-input mt-1 w-full font-mono" inputMode="numeric" pattern="[0-9]{6}" value={recipientCode} onChange={(event) => setRecipientCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="123456" required /></label>
@@ -293,6 +359,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       Transfer outcome is unresolved. Do not submit another transfer.
       <button type="button" onClick={() => void recheckUnknownTransfer(unknownIntentKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck transfer</button>
     </div>}
-    <button type="submit" disabled={busy || Boolean(unknownIntentKey) || !validAmount(amount) || (mode === 'WALLETS' ? !internalAsset || sourceScope === destinationScope || !binaryAmountAllowed || ((destinationScope === 'MARGIN' || destinationScope === 'BINARY') && internalAsset.toUpperCase() !== 'USDT') : recipientCode.length !== 6)} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Sending…' : mode === 'WALLETS' ? 'Confirm wallet transfer' : 'Transfer to user'}</button>
+    <button type="submit" disabled={busy || Boolean(unknownIntentKey) || !validAmount(amount) || (mode === 'WALLETS' ? !canMove : recipientCode.length !== 6)} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Sending…' : mode === 'WALLETS' ? 'Confirm wallet transfer' : 'Transfer to user'}</button>
+    </>}
   </form></section></ModalSurface>;
 }

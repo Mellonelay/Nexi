@@ -299,7 +299,7 @@ export default function BinaryPage() {
   const [unknownBinaryIntentKey, setUnknownBinaryIntentKey] = useState<string | null>(null);
   const walletOverviewQuery = useQuery(walletOverviewQueryOptions(
     userId,
-    sessionChecked && Boolean(apiBaseUrl),
+    sessionChecked && Boolean(userId) && Boolean(apiBaseUrl),
   ));
   const optionWalletBalance: OptionWalletBalance = !sessionChecked || sessionGeneration !== getSessionGeneration()
     ? { state: 'LOADING' }
@@ -311,7 +311,7 @@ export default function BinaryPage() {
           ? { state: 'UNAUTHENTICATED' }
           : walletOverviewQuery.isError
             ? { state: 'ERROR' }
-            : walletOverviewQuery.isPending || walletOverviewQuery.isFetching || walletOverviewQuery.isStale
+            : walletOverviewQuery.isPending || walletOverviewQuery.isStale
               ? { state: 'LOADING' }
               : walletOverviewQuery.data !== undefined
                 ? readOptionWalletBalance(walletOverviewQuery.data)
@@ -775,7 +775,9 @@ export default function BinaryPage() {
       : ['SETTLING', 'SETTLEMENT_DELAYED'].includes(state) || expiredOpenPosition
         ? 'border-[#48C0CC]/20 bg-[#48C0CC]/5 text-[#48C0CC]'
         : 'border-violet-300/20 bg-violet-400/5 text-[#CFC4FF]';
-  const availabilityCopy = binaryConfigurationQuery.isError
+  const availabilityCopy = unknownBinaryIntentKey
+    ? 'Check your previous position before starting another.'
+    : binaryConfigurationQuery.isError
     ? 'Current Options terms are unavailable. Trading review is unavailable until they load.'
     : !submissionConfigured
     ? 'Options are unavailable right now.'
@@ -799,7 +801,10 @@ export default function BinaryPage() {
         ? 'A fresh market price is required before submission.'
         : !selectedDuration?.enabled
           ? 'The selected duration is not currently available.'
-          : 'Enter a stake to review the position before submission.';
+          : minimumStake !== null && maximumStake !== null && stake !== null
+              && (!decimalLessThanOrEqual(minimumStake, amount) || !decimalAmountWithinBalance(amount, maximumStake))
+            ? 'Enter a stake within the selected duration’s range.'
+            : ready ? 'Review your position before submitting.' : 'Enter a stake to review the position before submission.';
 
   const openReview = (nextDirection: Direction) => {
     setDirection(nextDirection);
@@ -1038,8 +1043,8 @@ export default function BinaryPage() {
         <section key="options-market" className="nexi-options-market min-w-0 space-y-4" aria-label="Options market">
           <div className="nexi-station-card min-w-0 rounded-2xl p-2">
             <div className="border-b border-white/5 px-2 pb-2"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
-            {monitoredPosition && <p className="px-2 py-2 text-xs text-[#C3BBD0]">Monitoring {monitoredPosition.symbol} · {monitoredPosition.direction}. {chartPair !== normalizedPair ? 'Order draft remains on ' + normalizedPair + '.' : 'Market reference, not a settlement decision.'}</p>}
-            <div className="nexi-options-chart-frame" data-testid="options-chart-frame"><RealtimeTradingChart symbol={chartPair} type="binary" interval={interval} marketStatus={chartMarket?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} positionContext={chartPositionContext} showIndicatorControls expanded={chartExpanded} /></div>
+            {monitoredPosition && chartPair !== normalizedPair && <p className="px-2 py-2 text-xs text-[#C3BBD0]">Order draft remains on {normalizedPair}.</p>}
+            <div id="options-chart" tabIndex={-1} className="nexi-options-chart-frame scroll-mt-20" data-testid="options-chart-frame"><RealtimeTradingChart symbol={chartPair} type="binary" interval={interval} marketStatus={chartMarket?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} positionContext={chartPositionContext} showIndicatorControls expanded={chartExpanded} /></div>
           </div>
           {tab === 'TRADE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Live position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} acceptedRate={inlineAcceptedPercent} assetIcon={inlineAssetIcon} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
 
@@ -1079,7 +1084,7 @@ export default function BinaryPage() {
               className={"nexi-interactive min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] " + (tab === value ? 'border-b-2 border-[#6D41FF] text-white' : 'text-[#C3BBD0]')}
             >{label}</button>)}
           </div>
-          <div ref={(element) => { optionPanelRefs.current.TRADE = element; }} id="options-panel-trade" role="tabpanel" aria-labelledby="options-tab-trade" tabIndex={0} hidden={tab !== 'TRADE'}>
+          <div ref={(element) => { optionPanelRefs.current.TRADE = element; }} id="options-panel-trade" data-ticket-ready={reviewReady ? "true" : "false"} data-wallet-state={optionWalletBalance.state} role="tabpanel" aria-labelledby="options-tab-trade" tabIndex={0} hidden={tab !== 'TRADE'}>
           <div className="flex items-center justify-between gap-4 sm:items-start">
             <div>
               <p className="hidden text-xs font-semibold uppercase tracking-[.12em] text-[#48C0CC] sm:block">Position ticket</p>
@@ -1092,7 +1097,7 @@ export default function BinaryPage() {
           <div className="mt-2 grid min-w-0 gap-1 sm:mt-4 sm:gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr))' }} role="group" aria-label="Expiry duration">
             {durationOptions.map((option) => <button key={option.seconds} type="button" aria-pressed={duration === option.seconds} data-haptic="selection" aria-label={`${formatDuration(option.seconds)} expiry, payout ${option.rate === null || binaryPayoutPercent(option.rate) === null ? 'unavailable' : `${binaryPayoutPercent(option.rate)}%`}`} disabled={!option.enabled} onClick={() => setDuration(option.seconds)} className={`nexi-interactive nexi-ripple group min-h-[56px] min-w-0 rounded-lg border px-1.5 py-2 text-center transition sm:min-h-[84px] sm:rounded-xl sm:px-2 sm:py-2.5 ${duration === option.seconds ? 'border-[#6D41FF] bg-[linear-gradient(145deg,rgba(109,65,255,.30),rgba(26,16,36,.92))] text-white shadow-[0_0_20px_rgba(109,65,255,.20)]' : 'border-violet-300/10 bg-[#0B0711]/70 text-[#8C8299] hover:border-violet-300/25'} disabled:cursor-not-allowed disabled:opacity-55`}><span className="block text-center text-xs font-semibold tabular-nums">{formatDuration(option.seconds)}</span><span className="mt-1 block font-mono text-xs text-[#F5F7FB] sm:mt-2 sm:text-base">{option.rate === null ? '—' : `${(binaryPayoutPercent(option.rate) ?? '—')}%`}</span></button>)}
           </div>
-          <div className="mt-2 rounded-xl border border-violet-300/10 bg-[#0B0711]/75 px-3 py-2 text-xs leading-5 text-[#AFA4BC] sm:mt-3 sm:py-2.5">{availabilityCopy}</div>
+          <div className="mt-2 rounded-xl border border-violet-300/10 bg-[#0B0711]/75 px-3 py-2 text-xs leading-5 text-[#AFA4BC] sm:mt-3 sm:py-2.5" id="options-ticket-availability" role="status">{availabilityCopy}</div>
           <label className="mt-4 block text-xs text-[#C3BBD0]">Stake (USDT)
             <div className="relative mt-1"><input type="text" inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={'0.00'} aria-describedby="binary-stake-range" className="min-h-12 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 pr-14 text-right font-mono text-base outline-none focus:border-[#8B5CF6]" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#8C8299]">USDT</span></div>
             <span id="binary-stake-range" className="mt-1 block text-xs text-[#8C8299]">Stake range: <span className="font-mono tabular-nums text-[#C3BBD0]">{selectedStakeRange ?? 'Unavailable'}</span></span>
@@ -1107,14 +1112,19 @@ export default function BinaryPage() {
           {feedback && <p role="status" className="mt-3 text-sm text-[#C3BBD0]">{feedback}</p>}
           {unknownBinaryIntentKey && <button type="button" onClick={() => void reconcileUnknownSubmission(unknownBinaryIntentKey)} className="mt-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck position status</button>}
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => openReview('LONG')} disabled={!reviewReady} className="nexi-interactive nexi-ripple flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#159B78] font-semibold disabled:cursor-not-allowed disabled:bg-[#17332E] disabled:text-[#6E9188]"><ArrowUp size={16} />Long</button>
-            <button type="button" onClick={() => openReview('SHORT')} disabled={!reviewReady} className="nexi-interactive nexi-ripple flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D9465F] font-semibold disabled:cursor-not-allowed disabled:bg-[#3A1D25] disabled:text-[#99707A]"><ArrowDown size={16} />Short</button>
+            <button type="button" onClick={() => openReview('LONG')} disabled={!reviewReady} aria-describedby={reviewReady ? undefined : "options-ticket-availability"} className="nexi-interactive nexi-ripple flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#159B78] font-semibold disabled:cursor-not-allowed disabled:bg-[#17332E] disabled:text-[#6E9188]"><ArrowUp size={16} />Long</button>
+            <button type="button" onClick={() => openReview('SHORT')} disabled={!reviewReady} aria-describedby={reviewReady ? undefined : "options-ticket-availability"} className="nexi-interactive nexi-ripple flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D9465F] font-semibold disabled:cursor-not-allowed disabled:bg-[#3A1D25] disabled:text-[#99707A]"><ArrowDown size={16} />Short</button>
           </div>
           {fundingRequired && optionWalletBalance.state === 'POSITIVE' && <button type="button" onClick={() => setFundingOpen(true)} className="mt-3 min-h-11 w-full rounded-xl border border-violet-300/20 text-sm font-semibold text-[#CFC4FF]">Add funds</button>}
           </div>
           <div ref={(element) => { optionPanelRefs.current.ACTIVE = element; }} id="options-panel-active" role="tabpanel" aria-labelledby="options-tab-active" tabIndex={0} hidden={tab !== 'ACTIVE'}>
             {tab === 'ACTIVE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Selected active position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} acceptedRate={inlineAcceptedPercent} assetIcon={inlineAssetIcon} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
-            <PositionList positions={positionsDenied ? [] : activePositions} now={now} empty={currentPositionsVerifiedEmpty ? "No active positions." : positionsDenied || currentPositionsQuery.isError ? "Position access unavailable." : currentPositionsQuery.isPending ? "Loading positions…" : "No active positions."} onSelect={(position) => { setSelectedLiveStatusPositionId(position.id); setSelectedChartTradeId(position.id); }} />
+            {tab === 'ACTIVE' && inlineLivePosition && <a href="#options-chart" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-violet-200 underline underline-offset-2">View chart</a>}
+            {inlineLivePosition && activePositions.length > 1 ? <label className="mt-2 block text-sm text-[#C3BBD0]">Monitor a position
+              <select className="nexi-input mt-1 min-h-11 w-full text-base" value={inlineLivePosition.id} onChange={event => setSelectedLiveStatusPositionId(event.target.value)}>
+                {activePositions.map((position, index) => <option key={position.id} value={position.id}>{position.symbol} · {position.direction} · Position {index + 1}</option>)}
+              </select>
+            </label> : !inlineLivePosition && (<PositionList positions={positionsDenied ? [] : activePositions} now={now} empty={currentPositionsVerifiedEmpty ? "No active positions." : positionsDenied || currentPositionsQuery.isError ? "Position access unavailable." : currentPositionsQuery.isPending ? "Loading positions…" : "No active positions."} onSelect={(position) => { setSelectedLiveStatusPositionId(position.id); setSelectedChartTradeId(position.id); }} />)}
           </div>
           <div ref={(element) => { optionPanelRefs.current.HISTORY = element; }} id="options-panel-history" role="tabpanel" aria-labelledby="options-tab-history" tabIndex={0} hidden={tab !== 'HISTORY'}>
             <PositionList positions={positionsDenied ? [] : history} now={now} empty={positionsDenied || historyPositionsQuery.isError ? "Position history is unavailable." : historyPositionsQuery.isPending ? "Loading position history…" : "No historical positions."} onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
+import WalletChoiceSheet, { walletNetworkName } from './WalletChoiceSheet';
+import { displayWalletAmount } from './wallet-display-amount';
 import ModalSurface from '../../../components/ModalSurface';
 import { ArrowLeft, Check, Copy, Image as ImageIcon, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -308,7 +310,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
             )}
             <div className="min-w-0 flex-1">
               <h2 id="deposit-title" className="break-words text-lg font-semibold text-white sm:text-xl">{step === 'asset' ? 'Deposit to Funding' : `Deposit ${selectedCurrency} to Funding`}</h2>
-              <p className="mt-0.5 break-words text-xs leading-5 text-[#8C8299]">{step === 'asset' ? 'Select an asset to deposit' : (destination?.networkName ?? destination?.network ?? 'Select a configured network')}</p>
+              <p className="mt-0.5 break-words text-xs leading-5 text-[#8C8299]">{step === 'asset' ? 'Select an asset to deposit' : (destination ? walletNetworkName(destination.networkName, destination.network) : 'Select a configured network')}</p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close deposit dialog" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#C3BBD0] hover:bg-white/5"><X size={21} /></button>
           </div>
@@ -331,7 +333,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                 {!loading && !loadFailed && assetGroups.map(({ asset, rows }) => {
                   const meta = findAsset(asset);
                   const name = rows[0]?.assetName || meta?.name || asset;
-                  const networks = Array.from(new Set(rows.map((row: Destination) => row.networkName || row.network)));
+                  const networks = Array.from(new Set(rows.map((row: Destination) => walletNetworkName(row.networkName, row.network))));
                   const iconItem = { assetId: meta?.id ?? asset, symbol: meta?.symbol ?? asset, displaySymbol: meta?.displaySymbol ?? asset, name, iconUrl: rows[0]?.assetLogo };
                   return (
                     <button key={asset} type="button" aria-pressed={normalized(selectedCurrency) === normalized(asset)} data-haptic="selection" onClick={() => chooseAsset(asset)} className="flex min-h-20 w-full items-center gap-3 rounded-2xl border border-[#2B2037] bg-[#171022] px-4 py-3 text-left transition hover:border-violet-300/35 hover:bg-[#1B1229] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">
@@ -353,12 +355,10 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                     <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold text-white">{destination.assetName || selectedMeta?.name || destination.asset}</p><p className="mt-0.5 text-xs text-[#8C8299]">{destination.asset} deposit</p></div>
                   </div>
                   {assetDestinations.length > 1 ? (
-                    <label className="mt-4 block text-xs font-medium text-[#C3BBD0]">Network
-                      <select id="deposit-network" name="deposit-network" className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setNetwork(event.target.value); setCopiedFor(null); }}>
-                        {assetDestinations.map((item) => <option key={item.depositAddressId} value={item.network}>{item.networkName || item.network} ({item.network})</option>)}
-                      </select>
-                    </label>
-                  ) : <div className="mt-4 flex flex-wrap items-start justify-between gap-2 rounded-xl border border-[#2B2037] bg-[#0B0912] px-3 py-2 text-xs"><span className="text-[#8C8299]">Network</span><span className="min-w-0 break-words font-semibold text-white">{destination.networkName || destination.network} ({destination.network})</span></div>}
+                    <div className="mt-3"><WalletChoiceSheet label="Network" value={network}
+                      choices={Array.from(new Map(assetDestinations.map((item) => [item.network, { value: item.network, label: walletNetworkName(item.networkName, item.network) }])).values())}
+                      onSelect={(next) => { hapticFeedback('selection'); setNetwork(next); setCopiedFor(null); }} /></div>
+                  ) : <div className="mt-4 flex flex-wrap items-start justify-between gap-2 rounded-xl border border-[#2B2037] bg-[#0B0912] px-3 py-2 text-xs"><span className="text-[#8C8299]">Network</span><span className="min-w-0 break-words font-semibold text-white">{walletNetworkName(destination.networkName, destination.network)}</span></div>}
                 </section>
 
                 {destinationEnabled ? (
@@ -371,8 +371,8 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   </button>
                   <p role="status" className="sr-only">{copied ? "Deposit address copied." : ""}</p>
                   <div className="mt-4 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
-                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Minimum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{destination.minDeposit ?? '—'} {destination.asset}</p></div>
-                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Maximum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{destination.maxDeposit ?? '—'} {destination.asset}</p></div>
+                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Minimum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{displayWalletAmount(destination.minDeposit)} {destination.asset}</p></div>
+                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Maximum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{displayWalletAmount(destination.maxDeposit)} {destination.asset}</p></div>
                     <div className="min-[430px]:col-span-2 rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Required confirmations</p><p className="mt-1 font-mono text-xs font-semibold text-white">{destination.confirmationCount ?? '—'}</p></div>
                   </div>
                 </section>
@@ -380,21 +380,6 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   <p role="status" className="rounded-2xl border border-amber-300/25 bg-amber-300/5 p-4 text-sm leading-6 text-amber-100">This deposit destination is not fully configured. Address, QR, copy and claim submission are unavailable. Contact support before sending funds.</p>
                 )}
 
-                {destination.label?.trim() && (
-                  <section className="rounded-2xl border border-amber-300/20 bg-amber-300/5 p-4">
-                    <p className="text-xs font-semibold text-amber-100">Deposit notice</p>
-                    <p className="mt-1 text-xs leading-5 text-[#C3BBD0]">{destination.label}</p>
-                  </section>
-                )}
-
-                {(destination.notice?.trim() || destination.instructions?.trim()) && (
-                  <section className="rounded-2xl border border-violet-300/15 bg-[#151020] p-4 text-xs leading-5 text-[#C3BBD0]">
-                    {destination.notice?.trim() && <p>{destination.notice}</p>}
-                    {destination.instructions?.trim() && <p className="mt-2">{destination.instructions}</p>}
-                  </section>
-                )}
-                <p className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-xs leading-5 text-amber-100">Research only: NEXI balances are not real funds. Do not send real cryptocurrency to this displayed address.</p>
-                <p className="text-xs leading-5 text-[#C3BBD0]">After you submit your receipt, the Admin team will review your deposit. When they accept it, your account is credited automatically.</p>
                 {destinationEnabled && (
                 <section className="space-y-4 rounded-2xl border border-[#2B2037] bg-[#12101A] p-4">
                   <label className="block text-xs font-medium text-[#C3BBD0]">Recharge amount

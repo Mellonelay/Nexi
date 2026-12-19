@@ -1381,31 +1381,38 @@ export class SqliteFinancialCommandGateway {
     return result.results.length === 1;
   }
 
-  async isAssetSupportedForWalletScope(
-    scopeValue: string,
-    assetValue: string,
-  ): Promise<boolean> {
+  // Shared by transfer admission and its read-only Wallet picker.
+  async getTransferAssetsForWalletScope(scopeValue: string, assetValue?: string): Promise<string[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const scope = scopeValue.trim().toUpperCase();
-    const asset = this.normalizeAsset(assetValue);
-    if (scope === "MARGIN" || scope === "BINARY") return asset === "USDT";
+    const asset = assetValue === undefined ? undefined : this.normalizeAsset(assetValue);
+    const usdt = asset === undefined || asset === "USDT" ? ["USDT"] : [];
+    if (scope === "MARGIN" || scope === "BINARY") return usdt;
+    if (scope === "FINANCE" && asset === "USDT") return usdt;
     let sql: string;
     if (scope === "MAIN") {
-      sql = `SELECT 1 FROM "Currency" WHERE "symbol"=? AND "isActive"=1 LIMIT 1`;
+      sql = 'SELECT DISTINCT "symbol" AS asset FROM "Currency" WHERE "isActive"=1';
+      if (asset !== undefined) sql += ' AND "symbol"=?';
     } else if (scope === "SPOT") {
-      sql = `SELECT 1 FROM "MarketPair" p
+      sql = `SELECT DISTINCT a."symbol" AS asset FROM "MarketPair" p
         JOIN "MarketAsset" a ON a."id"=p."baseAssetId" OR a."id"=p."quoteAssetId"
         JOIN "MarketAssetCapability" c ON c."assetId"=a."id"
-        WHERE a."symbol"=? AND a."status"='ACTIVE' AND p."status"='ACTIVE'
-          AND c."status"='ACTIVE' AND c."tradingEnabled"=1 LIMIT 1`;
+        WHERE a."status"='ACTIVE' AND p."status"='ACTIVE'
+          AND c."status"='ACTIVE' AND c."tradingEnabled"=1`;
+      if (asset !== undefined) sql += ' AND a."symbol"=?';
     } else if (scope === "FINANCE") {
-      if (asset === "USDT") return true;
-      sql = `SELECT 1 FROM "MiningPlan" WHERE "currency"=? AND "isActive"=1 LIMIT 1`;
+      sql = 'SELECT DISTINCT "currency" AS asset FROM "MiningPlan" WHERE "isActive"=1';
+      if (asset !== undefined) sql += ' AND "currency"=?';
     } else {
-      return false;
+      return [];
     }
-    const result = await this.bridge.select<{ ok: number }>(sql, [asset]);
-    return result.results.length > 0;
+    if (asset !== undefined) sql += ' LIMIT 1';
+    const result = await this.bridge.select<{ asset: string }>(sql, asset === undefined ? [] : [asset]);
+    return [...new Set([...(scope === "FINANCE" ? usdt : []), ...result.results.map((row) => row.asset)])].sort();
+  }
+
+  async isAssetSupportedForWalletScope(scopeValue: string, assetValue: string): Promise<boolean> {
+    return (await this.getTransferAssetsForWalletScope(scopeValue, assetValue)).length > 0;
   }
 
   async ensureMarginAccount(command: SqliteMarginAccountCommand): Promise<{
@@ -5226,8 +5233,17 @@ export class SqliteFinancialCommandGateway {
       params.push(options.type);
     }
     if (options.asset) {
-      where.push('a."asset"=?');
-      params.push(options.asset);
+      // A settled conversion is one Activity row whose primary asset is the debit.
+      // Match a received asset only through the same owner's linked posting, before pagination.
+      const postingScope = options.scope ? ' AND aa."scope"=?' : "";
+      where.push(`(a."asset"=? OR (a."type"='CONVERSION' AND a."status"='COMPLETED'
+        AND EXISTS (SELECT 1 FROM "LedgerPosting" ap
+          JOIN "LedgerAccount" aa ON aa."id"=ap."accountId"
+          WHERE aa."userId"=a."userId"
+            AND (ap."correlationId"=a."ledgerCorrelationId" OR ap."id"=a."ledgerPostingId")
+            AND ap."asset"=?${postingScope})))`);
+      params.push(options.asset, options.asset);
+      if (options.scope) params.push(options.scope);
     }
     if (options.status) {
       where.push('a."status"=?');

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
+import WalletChoiceSheet, { walletNetworkName } from './WalletChoiceSheet';
+import { displayWalletAmount } from './wallet-display-amount';
 import ModalSurface from '../../../components/ModalSurface';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -254,23 +256,20 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           {selectableAssets.map((symbol) => <button key={symbol} type="button" aria-pressed={selectedCurrency === symbol} data-haptic="selection" onClick={() => { setReviewOpen(false); onSelectCurrency(symbol); }}
             className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold ${selectedCurrency === symbol ? 'border-[#FF7A8A] bg-[#3A1821] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>{symbol}</button>)}
         </div>
-        {availableCapabilities.length > 0 && <label className="block text-xs text-[#C3BBD0]">Enabled network
-          <select id="withdraw-network" name="withdraw-network" className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setReviewOpen(false); setNetwork(event.target.value); }}>
-            {availableCapabilities.map((entry) => <option key={entry.network} value={entry.network}>{entry.networkName} ({entry.network})</option>)}
-          </select>
-        </label>}
+        {availableCapabilities.length > 0 && <WalletChoiceSheet label="Network" value={network}
+          choices={availableCapabilities.map((entry) => ({ value: entry.network, label: walletNetworkName(entry.networkName, entry.network) }))}
+          onSelect={(next) => { hapticFeedback('selection'); setReviewOpen(false); setNetwork(next); }} />}
         {selectedCapability && <div className="rounded-xl border border-violet-300/15 bg-[#171022] p-3 text-xs text-[#C3BBD0]">
-          <p>Minimum: <span className="font-mono text-white">{selectedCapability.minWithdrawal} {selectedCurrency}</span></p>
-          <p className="mt-1">Maximum: <span className="font-mono text-white">{selectedCapability.maxWithdrawal} {selectedCurrency}</span></p>
-          <p className="mt-1">Network fee: <span className="font-mono text-white">{selectedCapability.withdrawalFee} {selectedCurrency}</span></p>
-          <p className="mt-2 text-[#A99DB8]">The withdrawal request reserves this amount plus the configured fee for Admin review. Approval completes the internal balance deduction; NEXI does not send an external blockchain payment.</p>
+          <p>Minimum: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.minWithdrawal)} {selectedCurrency}</span></p>
+          <p className="mt-1">Maximum: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.maxWithdrawal)} {selectedCurrency}</span></p>
+          <p className="mt-1">Network fee: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.withdrawalFee)} {selectedCurrency}</span></p>
         </div>}
         <label className="block text-xs text-[#C3BBD0]">Destination address
           <input className="nexi-input mt-1 w-full font-mono" value={address} onChange={(event) => { setReviewOpen(false); setAddress(event.target.value); }} required />
         </label>
         <label className="block text-xs text-[#C3BBD0]">Amount ({selectedCurrency})
           <input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => { setReviewOpen(false); setAmount(event.target.value); }}
-            placeholder={selectedCapability ? `${selectedCapability.minWithdrawal}–${selectedCapability.maxWithdrawal}` : 'Unavailable'} required />
+            placeholder={selectedCapability ? `${displayWalletAmount(selectedCapability.minWithdrawal)}–${displayWalletAmount(selectedCapability.maxWithdrawal)}` : 'Unavailable'} required />
         </label>
         {selectedCapability && amount.trim() && !amountInRange &&
           <p role="alert" className="text-xs text-amber-200">Enter an amount within the withdrawal limits.</p>}
@@ -282,11 +281,11 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         </label>}
         {reviewOpen && selectedCapability && <section role="group" aria-label="Review withdrawal" className="space-y-1 rounded-xl border border-amber-300/25 bg-amber-300/5 p-3 text-xs text-[#C3BBD0]">
           <p className="font-semibold text-white">Review withdrawal request</p>
-          <p>Asset / network: {selectedCurrency} · {selectedCapability.networkName}</p>
+          <p>Asset / network: {selectedCurrency} · {walletNetworkName(selectedCapability.networkName, selectedCapability.network)}</p>
           <p className="break-all">Destination: <span className="font-mono text-white">{address.trim()}</span></p>
-          <p>Requested amount: <span className="font-mono text-white">{amount.trim()} {selectedCurrency}</span></p>
-          <p>Fee: <span className="font-mono text-white">{selectedCapability.withdrawalFee} {selectedCurrency}</span></p>
-          <p>Expected amount plus fee: <span className="break-words font-mono text-white">{expectedDebit ?? 'Unavailable'} {selectedCurrency}</span></p>
+          <p>Requested amount: <span className="font-mono text-white">{displayWalletAmount(amount)} {selectedCurrency}</span></p>
+          <p>Fee: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.withdrawalFee)} {selectedCurrency}</span></p>
+          <p>Expected amount plus fee: <span className="break-words font-mono text-white">{expectedDebit ? displayWalletAmount(expectedDebit) : 'Unavailable'} {selectedCurrency}</span></p>
           <p className="text-amber-100">Confirming reserves the amount plus fee for manual review. No payment is sent by this action.</p>
           <button type="button" className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3" onClick={() => setReviewOpen(false)}>Edit request</button>
         </section>}

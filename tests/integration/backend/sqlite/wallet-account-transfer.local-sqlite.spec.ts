@@ -58,6 +58,21 @@ describe('financial operations on local SQLite', () => {
     else process.env.D1_RUNTIME_ENABLED = previousRuntimeFlag;
   });
 
+  it('reads transfer eligibility for all scopes without allocating accounts or changing a balance', async () => {
+    const before = await gateway.getBalance('main-1');
+    const capabilities = await operations.getWalletTransferCapabilities();
+    expect(capabilities.map(({ scope }) => scope)).toEqual(['MAIN', 'SPOT', 'MARGIN', 'BINARY', 'FINANCE']);
+    expect(capabilities.find(({ scope }) => scope === 'MAIN')?.assets).toContain('USDT');
+    for (const scope of ['MARGIN', 'BINARY', 'FINANCE']) {
+      expect(capabilities.find(row => row.scope === scope)?.assets).toContain('USDT');
+      expect(await gateway.isAssetSupportedForWalletScope(scope, 'USDT')).toBe(true);
+    }
+    expect(capabilities.find(row => row.scope === 'BINARY')?.assets).toEqual(['USDT']);
+    expect(await gateway.isAssetSupportedForWalletScope('BINARY', 'BTC')).toBe(false);
+    expect(await gateway.getBalance('main-1')).toEqual(before);
+    expect((await bridge.select('SELECT id FROM LedgerPosting', [])).results).toHaveLength(0);
+  });
+
   it('reports a userCode collision as retryable without creating orphan wallet rows', async () => {
     const address = '0x1111111111111111111111111111111111111111';
     const command = { userId: 'wallet-allocation-collision', userCode: 791000001, address, chainId: 1 };

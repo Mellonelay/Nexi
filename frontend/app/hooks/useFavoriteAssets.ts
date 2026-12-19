@@ -1,9 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { toast } from 'sonner';
 import api from '../lib/api';
+import { getSessionGeneration } from '../lib/auth-session';
+import { sessionPrincipalId } from '../lib/wallet-auth';
 import { normalizePair } from '../state/active-instrument';
 
 type TradingSettings = Record<string, unknown>;
@@ -30,27 +33,39 @@ function statusFromError(error: unknown): Exclude<FavoriteStatus, 'LOADING' | 'R
   return 'UNAVAILABLE';
 }
 
-export function useFavoriteAssets() {
-  const [favoriteSymbols, setFavoriteSymbols] = useState<string[]>([]);
-  const [status, setStatus] = useState<FavoriteStatus>('LOADING');
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
-  const tradingSettingsRef = useRef<TradingSettings>({});
-  const favoriteSymbolSet = useMemo(() => new Set(favoriteSymbols), [favoriteSymbols]);
+function subscribeToWalletSession(onChange: () => void) {
+  window.addEventListener('nexi:wallet-session', onChange);
+  return () => window.removeEventListener('nexi:wallet-session', onChange);
+}
 
-  useEffect(() => {
-    let active = true;
-    void api.get<PublicPreferences>('/auth/preferences').then(({ data }) => {
-      if (!active) return;
-      tradingSettingsRef.current = data.tradingSettings ?? {};
-      setFavoriteSymbols(favoriteSymbolsFrom(tradingSettingsRef.current));
-      setStatus('READY');
-    }).catch((error: unknown) => {
-      if (!active) return;
-      setStatus(statusFromError(error));
-    });
-    return () => { active = false; };
-  }, []);
+export function useFavoriteAssets() {
+  const principal = useSyncExternalStore(subscribeToWalletSession, sessionPrincipalId, () => null);
+  const generation = useSyncExternalStore(subscribeToWalletSession, getSessionGeneration, () => 0);
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => ['settings', 'private', principal, 'favorites', generation] as const,
+    [principal, generation]);
+  const ownsSession = useCallback(() => principal !== null &&
+    sessionPrincipalId() === principal && getSessionGeneration() === generation, [principal, generation]);
+  const query = useQuery({
+    queryKey,
+    enabled: principal !== null,
+    retry: false,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      if (!ownsSession() || signal.aborted) throw new axios.CanceledError('Wallet session changed');
+      const { data } = await api.get<PublicPreferences>('/auth/preferences', { signal });
+      if (!ownsSession() || signal.aborted) throw new axios.CanceledError('Wallet session changed');
+      return data;
+    },
+  });
+  const settings = principal && query.isSuccess ? query.data.tradingSettings : null;
+  const favoriteSymbols = useMemo(() => favoriteSymbolsFrom(settings), [settings]);
+  const favoriteSymbolSet = useMemo(() => new Set(favoriteSymbols), [favoriteSymbols]);
+  const status: FavoriteStatus = !principal ? 'SIGN_IN_REQUIRED'
+    : query.isError ? statusFromError(query.error) : query.isSuccess ? 'READY' : 'LOADING';
+  const pendingWrite = useRef<{ principal: string; generation: number } | null>(null);
+  const [savingOwner, setSavingOwner] = useState<typeof pendingWrite.current>(null);
+  const saving = savingOwner !== null && savingOwner.principal === principal && savingOwner.generation === generation;
 
   const isFavorite = useCallback((symbol: string) => {
     const normalized = normalizedFavoriteSymbol(symbol);
@@ -59,37 +74,32 @@ export function useFavoriteAssets() {
 
   const toggleFavorite = useCallback(async (symbol: string) => {
     const normalized = normalizedFavoriteSymbol(symbol);
-    if (!normalized || status !== 'READY' || savingRef.current) return;
+    if (!normalized || !principal || !ownsSession() || status !== 'READY') return;
+    if (pendingWrite.current?.principal === principal && pendingWrite.current.generation === generation) return;
 
-    const current = favoriteSymbols;
-    const next = current.includes(normalized)
-      ? current.filter((value) => value !== normalized)
-      : [...current, normalized];
-
-    savingRef.current = true;
-    setSaving(true);
-    setFavoriteSymbols(next);
+    const wasFavorite = favoriteSymbolSet.has(normalized);
+    const next = wasFavorite ? favoriteSymbols.filter(value => value !== normalized) : [...favoriteSymbols, normalized];
+    const write = { principal, generation };
+    pendingWrite.current = write;
+    setSavingOwner(write);
     try {
       const response = await api.patch<PublicPreferences>('/auth/preferences', {
-        tradingSettings: {
-          ...tradingSettingsRef.current,
-          favoriteAssetSymbols: next,
-        },
+        tradingSettings: { ...settings, favoriteAssetSymbols: next },
       });
-      tradingSettingsRef.current = response.data.tradingSettings ?? {
-        ...tradingSettingsRef.current,
-        favoriteAssetSymbols: next,
-      };
-      setFavoriteSymbols(favoriteSymbolsFrom(tradingSettingsRef.current));
-      toast.success(next.includes(normalized) ? 'Added to favorites.' : 'Removed from favorites.');
+      if (!ownsSession()) return;
+      queryClient.setQueryData(queryKey, response.data);
+      // Settings reads the same preferences document under a separate query.
+      void queryClient.invalidateQueries({ queryKey: ['settings', 'private', principal, 'account', generation] });
+      toast.success(wasFavorite ? 'Removed from favorites.' : 'Added to favorites.');
     } catch {
-      setFavoriteSymbols(current);
-      toast.error('Could not update favorites. Try again.');
+      if (ownsSession()) toast.error('Could not update favorites. Try again.');
     } finally {
-      savingRef.current = false;
-      setSaving(false);
+      if (pendingWrite.current === write) {
+        pendingWrite.current = null;
+        setSavingOwner(null);
+      }
     }
-  }, [favoriteSymbols, status]);
+  }, [favoriteSymbolSet, favoriteSymbols, generation, ownsSession, principal, queryClient, queryKey, settings, status]);
 
   return { favoriteSymbols, status, saving, isFavorite, toggleFavorite };
 }

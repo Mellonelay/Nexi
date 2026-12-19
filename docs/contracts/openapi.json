@@ -24260,6 +24260,57 @@
         ]
       }
     },
+    "/financial/wallet-transfer-capabilities": {
+      "get": {
+        "operationId": "FinancialOperationsController_walletTransferCapabilities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Assets eligible for same-user transfers by Wallet account. Balances are not included.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "scope",
+                      "assets"
+                    ],
+                    "properties": {
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "MAIN",
+                          "SPOT",
+                          "MARGIN",
+                          "BINARY",
+                          "FINANCE"
+                        ]
+                      },
+                      "assets": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Financial Operations"
+        ]
+      }
+    },
     "/financial/admin/withdrawals/approve": {
       "post": {
         "operationId": "FinancialOperationsController_approve",

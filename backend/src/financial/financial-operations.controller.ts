@@ -469,6 +469,21 @@ export class FinancialOperationsController {
   }
 
   @ApiBearerAuth()
+  @Get("wallet-transfer-capabilities")
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
+  @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({
+    description: "Assets eligible for same-user transfers by Wallet account. Balances are not included.",
+    schema: { type: "array", items: { type: "object", required: ["scope", "assets"], properties: {
+      scope: { type: "string", enum: ["MAIN", "SPOT", "MARGIN", "BINARY", "FINANCE"] },
+      assets: { type: "array", items: { type: "string" } },
+    } } },
+  })
+  walletTransferCapabilities() {
+    return this.financial.getWalletTransferCapabilities();
+  }
+
+  @ApiBearerAuth()
   @Get("transfers")
   @ApiQuery({ name: "idempotencyKey", required: false, type: String, description: "Exact owned transfer key; filter before result limit." })
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)

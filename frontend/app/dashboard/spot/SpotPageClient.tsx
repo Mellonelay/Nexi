@@ -141,6 +141,7 @@ function MarginWalletAmount({ state, balance, kind }: { state: WalletReadState; 
 }
 
 const numberFormatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 10 });
+const compactVolumeFormatter = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 });
 const orderBookRowKey = (row: OrderBookRow) => `${row.id ?? ''}:${row.price}:${row.amount}`;
 
 const finiteRows = (value: unknown): OrderBookRow[] => {
@@ -800,11 +801,18 @@ function SpotActivityArea({historyTab, setHistoryTab, historyRows, historyStatus
                   const reserveAsset = String(row.reserveAsset ?? '');
                   const feePaid = row.feePaid === null || row.feePaid === undefined ? null : String(row.feePaid);
                   const feeAsset = String(row.feeAsset ?? row.quoteAsset ?? '');
+                  const compact = (value: string) => {
+                    const formatted = formatMarketDecimal(value);
+                    const [whole, fraction] = formatted.split('.');
+                    if (!fraction || fraction.length <= 8 || (!/[1-9]/.test(whole) && !/[1-9]/.test(fraction.slice(0, 8)))) return formatted;
+                    return whole + '.' + fraction.slice(0, 8).replace(/0+$/, '').padEnd(1, '0') + '…';
+                  };
                   const feeLabel = historyTab === 'TRADES' ? 'Fee paid' : 'Fees paid';
                   const feeValue = feePaid === null
                     ? 'Unavailable'
                     : formatMarketDecimal(feePaid) + (feeAsset ? ' ' + feeAsset : '');
-                  return <article key={id} className="rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{pair}{rowSide ? ` · ${rowSide}` : ''}</span><span className={`rounded-full border px-2 py-1 text-xs font-medium ${statusCode === 'PARTIALLY_FILLED' ? 'border-cyan-300/35 bg-cyan-300/10 text-cyan-100' : 'border-violet-300/20 text-[#C3BBD0]'}`}>{status}</span></div><dl className="mt-2 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4"><div className="min-w-0"><dt className="text-xs text-[#8C8299]">{isOrder ? 'Order amount' : 'Executed amount'}</dt><dd className="break-words font-mono tabular-nums">{formatMarketDecimal(rowAmount)}</dd></div><div className="min-w-0"><dt className="text-xs text-[#8C8299]">{isOrder ? String(row.type ?? '').toUpperCase() === 'MARKET' ? 'Price limit' : 'Limit price' : 'Fill price'}</dt><dd className="break-words font-mono tabular-nums">{formatMarketDecimal(rowPrice)}</dd></div><div className="min-w-0"><dt className="text-xs text-[#8C8299]">Time</dt><dd className="text-xs text-[#C3BBD0]"><LocalDateTime value={when == null ? null : String(when)} dateStyle="short" timeStyle="short" /></dd></div><div className="min-w-0"><dt className="text-xs text-[#8C8299]">{feeLabel}</dt><dd className="break-words font-mono tabular-nums">{feeValue}</dd></div></dl>{fillProgress !== null && filled !== null && orderTotal != null && <div className="mt-3"><div role="progressbar" aria-label={`${pair} partial fill`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fillProgress)} className="h-2.5 overflow-hidden rounded-full bg-white/10"><div aria-hidden="true" className="h-full rounded-full bg-[#48C0CC]" style={{ width: `${fillProgress}%` }} /></div><p className="mt-1 text-xs text-[#C3BBD0]">Filled {formatMarketDecimal(filled)} / {formatMarketDecimal(String(orderTotal))} {String(row.baseAsset ?? pair.split('/')[0])}</p></div>}{isOrder && <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#A99DB8]">{fillProgress === null && filled !== null && <span>Filled {formatMarketDecimal(filled)}</span>}{remaining !== null && <span>Remaining {formatMarketDecimal(remaining)}</span>}{reserved !== null && <span>Held for order {formatMarketDecimal(reserved)} {reserveAsset}</span>}</div>}{historyTab === 'ORDERS' && row.executedBase !== undefined && <p className="mt-2 min-w-0 text-xs leading-5 text-[#C3BBD0]">Executed: {formatMarketDecimal(String(row.executedBase))} {String(row.baseAsset ?? pair.split('/')[0])} · Quote total before fees: {formatMarketDecimal(String(row.executedQuote ?? '—'))} {String(row.quoteAsset ?? '')}{row.averageExecutionPrice != null ? ` · Average fill: ${formatMarketDecimal(String(row.averageExecutionPrice))} ${String(row.quoteAsset ?? '')} per ${String(row.baseAsset ?? pair.split('/')[0])}` : ''}. Order price and held funds are not fill totals.</p>}{canCancel && <button type="button" aria-label="Cancel remaining order" disabled={cancellingOrderId !== null || unknownSpotCancelOrderId !== null} onClick={() => onCancelOrder(id)} className="mt-3 min-h-11 rounded-lg border border-amber-300/30 px-3 text-xs font-semibold text-amber-100 disabled:opacity-50">{cancellingOrderId === id ? 'Cancelling…' : 'Cancel remaining order'}</button>}</article>;
+                  return <article key={id} className="rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{pair}{rowSide ? ` · ${rowSide}` : ''}</span><span className={`rounded-full border px-2 py-1 text-xs font-medium ${statusCode === 'PARTIALLY_FILLED' ? 'border-cyan-300/35 bg-cyan-300/10 text-cyan-100' : 'border-violet-300/20 text-[#C3BBD0]'}`}>{status}</span></div><dl className="mt-2 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4"><div className="min-w-0"><dt className="text-xs text-[#8C8299]">{isOrder ? 'Order amount' : 'Executed amount'}</dt><dd className="[overflow-wrap:anywhere] font-mono tabular-nums">{compact(rowAmount)}</dd></div><div className="min-w-0"><dt className="text-xs text-[#8C8299]">{isOrder ? String(row.type ?? '').toUpperCase() === 'MARKET' ? 'Price limit' : 'Limit price' : 'Fill price'}</dt><dd className="[overflow-wrap:anywhere] font-mono tabular-nums">{compact(rowPrice)}</dd></div><div className="min-w-0"><dt className="text-xs text-[#8C8299]">Time</dt><dd className="text-xs text-[#C3BBD0]"><LocalDateTime value={when == null ? null : String(when)} dateStyle="short" timeStyle="short" /></dd></div><div className="min-w-0"><dt className="text-xs text-[#8C8299]">{feeLabel}</dt><dd className="[overflow-wrap:anywhere] font-mono tabular-nums">{feeValue}</dd></div></dl>{fillProgress !== null && filled !== null && orderTotal != null && <div className="mt-3"><div role="progressbar" aria-label={`${pair} partial fill`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fillProgress)} className="h-2.5 overflow-hidden rounded-full bg-white/10"><div aria-hidden="true" className="h-full rounded-full bg-[#48C0CC]" style={{ width: `${fillProgress}%` }} /></div><p className="mt-1 text-xs text-[#C3BBD0]">Filled {compact(filled)} / {compact(String(orderTotal))} {String(row.baseAsset ?? pair.split('/')[0])}</p></div>}{isOrder && <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#A99DB8]">{fillProgress === null && filled !== null && <span>Filled {compact(filled)}</span>}{remaining !== null && <span>Remaining {compact(remaining)}</span>}{reserved !== null && <span>Held for order {compact(reserved)} {reserveAsset}</span>}</div>}<details className="mt-2 text-xs text-[#C3BBD0]"><summary className="flex min-h-11 cursor-pointer items-center">Exact execution details</summary><div className="grid gap-1 [overflow-wrap:anywhere]"><div>Amount: {formatMarketDecimal(rowAmount)} {String(row.baseAsset ?? pair.split('/')[0])}</div><div>Price: {formatMarketDecimal(rowPrice)} {feeAsset}</div>{filled !== null && <div>Filled: {formatMarketDecimal(filled)}</div>}{remaining !== null && <div>Remaining: {formatMarketDecimal(remaining)}</div>}{reserved !== null && <div>Held: {formatMarketDecimal(reserved)} {reserveAsset}</div>}</div>
+                  {historyTab === 'ORDERS' && row.executedBase !== undefined && <p className="mt-2 min-w-0 text-xs leading-5 text-[#C3BBD0]">Executed: {formatMarketDecimal(String(row.executedBase))} {String(row.baseAsset ?? pair.split('/')[0])} · Quote total before fees: {formatMarketDecimal(String(row.executedQuote ?? '—'))} {String(row.quoteAsset ?? '')}{row.averageExecutionPrice != null ? ` · Average fill: ${formatMarketDecimal(String(row.averageExecutionPrice))} ${String(row.quoteAsset ?? '')} per ${String(row.baseAsset ?? pair.split('/')[0])}` : ''}. Order price and held funds are not fill totals.</p>}</details>{canCancel && <button type="button" aria-label="Cancel remaining order" disabled={cancellingOrderId !== null || unknownSpotCancelOrderId !== null} onClick={() => onCancelOrder(id)} className="mt-3 min-h-11 rounded-lg border border-amber-300/30 px-3 text-xs font-semibold text-amber-100 disabled:opacity-50">{cancellingOrderId === id ? 'Cancelling…' : 'Cancel remaining order'}</button>}</article>;
                 })}</div>
               ) : (
                 <div className="flex min-h-32 items-center justify-center text-center text-sm text-[#8C8299]">{historyStatus === 'LOADING' ? 'Loading activity…' : historyStatus === 'ERROR' ? 'Activity could not be loaded. Refresh to try again.' : historyTab === 'OPEN' ? 'No open orders.' : historyTab === 'ORDERS' ? 'No order history.' : 'No trade history.'}</div>
@@ -1602,6 +1610,7 @@ function useMarginTradingState({
 function SpotHeader({
   displayPair,
   onSelectSymbol,
+  referencePriceFormat,
   currentPrice,
   marketChange,
   priceStatus,
@@ -1611,6 +1620,7 @@ function SpotHeader({
 }: {
   displayPair: string;
   onSelectSymbol: (symbol: string) => void;
+  referencePriceFormat?: ReferencePriceFormat;
   currentPrice: number | null;
   marketChange: number | null;
   priceStatus: MarketDataStatus;
@@ -1628,7 +1638,7 @@ function SpotHeader({
         <div className="min-w-0 flex-[1_1_10rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
         <button type="button" aria-expanded={chartExpanded} onClick={onExpandChart} className="min-h-11 rounded-lg px-2 text-xs font-semibold text-violet-200">{chartExpanded ? "Compact chart" : "Expand chart"}</button>
         {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
-          <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatInstrumentReferencePrice(currentPrice, displayPair)}</p>
+          <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatMarketDecimal(String(currentPrice), false, referencePriceFormat?.precision ?? 0)}</p>
           {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}
         </div>}
         {priceStatus !== 'LIVE' && priceStatus !== 'LOADING' && <div className="max-w-full text-right" role="status" aria-label="Market data status">
@@ -1638,10 +1648,16 @@ function SpotHeader({
     </header>
       {priceStatus === 'LIVE' && (high !== null || low !== null || volume !== null) && <details className="mx-3 mt-1 rounded-lg border border-violet-300/15 sm:mx-4">
         <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs font-semibold text-[#C3BBD0]">24h market statistics</summary>
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 border-t border-white/5 p-3 text-xs leading-4">
-        <div className="min-w-0"><dt className="text-[10px] text-[#8C8299]">24h high</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{high === null ? '—' : formatInstrumentReferencePrice(high, displayPair)}</dd></div>
-        <div className="min-w-0"><dt className="text-[10px] text-[#8C8299]">24h low</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{low === null ? '—' : formatInstrumentReferencePrice(low, displayPair)}</dd></div>
-        <div className="min-w-0 text-right"><dt className="text-[10px] text-[#8C8299]">24h volume</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{volume === null ? '—' : numberFormatter.format(volume)}</dd></div>
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 border-t border-white/5 p-3 text-xs leading-4">
+        <div className="min-w-0"><dt className="text-xs text-[#8C8299]">24h high</dt><dd className="font-mono tabular-nums text-[#C3BBD0]">{high === null ? '—' : formatMarketDecimal(String(high), false, referencePriceFormat?.precision ?? 0)}</dd></div>
+        <div className="min-w-0"><dt className="text-xs text-[#8C8299]">24h low</dt><dd className="font-mono tabular-nums text-[#C3BBD0]">{low === null ? '—' : formatMarketDecimal(String(low), false, referencePriceFormat?.precision ?? 0)}</dd></div>
+        <div className="min-w-0"><dt className="text-xs text-[#8C8299]">24h volume</dt><dd className="min-w-0 font-mono tabular-nums text-[#C3BBD0]">
+          {volume === null ? '—' : compactVolumeFormatter.format(volume)}
+          {volume !== null && compactVolumeFormatter.format(volume) !== formatMarketDecimal(String(volume)) && <details className="mt-1">
+            <summary className="flex min-h-11 cursor-pointer items-center text-xs text-[#CFC4FF] underline underline-offset-2">Exact volume</summary>
+            <bdi className="block [overflow-wrap:anywhere]">{formatMarketDecimal(String(volume))}</bdi>
+          </details>}
+        </dd></div>
       </dl></details>}
     </>
   );
@@ -1863,6 +1879,7 @@ function SpotPageBody({
   return (
     <>
       <SpotHeader
+        referencePriceFormat={referencePriceFormat}
         displayPair={displayPair}
         chartExpanded={headerExpanded}
         onExpandChart={onExpandChart}

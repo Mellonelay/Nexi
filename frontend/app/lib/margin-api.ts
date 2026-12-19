@@ -38,9 +38,25 @@ export interface MarginQuoteResponse {
   leverageOptions: number[];
 }
 
-export async function getMarginQuote(pair: string) {
-  const response = await api.get<MarginQuoteResponse>('/spot/margin/quote', { params: { pair } });
-  return response.data;
+export async function getMarginQuote(pair: string): Promise<MarginQuoteResponse> {
+  const { data } = await api.get<unknown>('/spot/margin/quote', { params: { pair } });
+  // A 200 from the quote endpoint is not proof of usable Margin terms. Reject
+  // invalid readback here so it cannot crash Spot or enable a Margin opening.
+  const quote = data as Partial<MarginQuoteResponse> | null;
+  const normalize = (symbol: string) => symbol.trim().replaceAll('/', '').toUpperCase();
+  if (!quote || typeof quote !== 'object' || Array.isArray(quote)
+    || typeof quote.pair !== 'string' || normalize(quote.pair) !== normalize(pair)
+    || quote.state !== 'LIVE'
+    || typeof quote.price !== 'string' || !Number.isFinite(Number(quote.price)) || !(Number(quote.price) > 0)
+    || typeof quote.maintenanceRatio !== 'string' || !quote.maintenanceRatio.trim()
+    || !Number.isFinite(Number(quote.maintenanceRatio)) || Number(quote.maintenanceRatio) < 0
+    || !Array.isArray(quote.leverageOptions) || !quote.leverageOptions.length
+    || quote.leverageOptions.some(value => !Number.isFinite(value) || value <= 0)
+    || [quote.quoteId, quote.provider, quote.source, quote.receivedAt].some(value => typeof value !== 'string' || !value.trim())
+    || (quote.observedAt !== null && typeof quote.observedAt !== 'string')) {
+    throw new Error('Margin quote is unavailable.');
+  }
+  return quote as MarginQuoteResponse;
 }
 
 export async function openMarginPosition(input: { pair: string; direction: MarginDirection; leverage: MarginLeverage; collateral: string; idempotencyKey: string }) {

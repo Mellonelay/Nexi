@@ -8,6 +8,7 @@ import { assertNonNegativeDecimal, assertPositiveDecimal, decimalProduct } from 
 
 export interface DepositObservation { userId: string; asset: string; network: string; address: string; txHash: string; amount: string; confirmations: number; requiredConfirmations: number; observationKey: string; provider: 'deterministic-test'; }
 export interface WithdrawalInput { asset: string; network: string; address: string; amount: string; reviewedFee?: string; idempotencyKey: string; }
+const WALLET_TRANSFER_SCOPES = ['MAIN', 'SPOT', 'MARGIN', 'BINARY', 'FINANCE'] as const;
 export interface TransferInput { toUserId?: string; toUserCode?: number; asset: string; amount: string; idempotencyKey: string; }
 export type ConversionAccountScope = 'MAIN' | 'SPOT';
 export interface ConversionQuoteInput { fromAsset: string; toAsset: string; amount: string; quoteKey: string; accountScope?: ConversionAccountScope; }
@@ -150,11 +151,18 @@ export class FinancialOperationsService {
     };
   }
 
+  async getWalletTransferCapabilities() {
+    return Promise.all(WALLET_TRANSFER_SCOPES.map(async (scope) => ({
+      scope,
+      assets: await this.d1.getTransferAssetsForWalletScope(scope),
+    })));
+  }
+
   async transferBetweenAccounts(userId: string, input: {
     sourceScope: string; destinationScope: string; asset: string; amount: string; idempotencyKey: string;
   }) {
     this.assertIdempotencyKey(input.idempotencyKey);
-    const scopes = new Set(["MAIN", "SPOT", "MARGIN", "BINARY", "FINANCE"]);
+    const scopes = new Set<string>(WALLET_TRANSFER_SCOPES);
     const sourceScope = input.sourceScope.trim().toUpperCase();
     const destinationScope = input.destinationScope.trim().toUpperCase();
     const asset = input.asset.trim().toUpperCase();

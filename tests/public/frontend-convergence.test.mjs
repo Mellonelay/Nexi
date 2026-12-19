@@ -103,7 +103,9 @@ test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive
     assert.ok(chart.includes('chart.addSeries(' + series + ','));
   }
   assert.doesNotMatch(chart, /add(?:Candlestick|Histogram|Line)Series/);
-  assert.ok(chart.includes('attributionLogo: true'));
+  assert.ok(chart.includes('attributionLogo: false'));
+  assert.ok(chart.includes('Charts by TradingView'));
+  assert.ok(chart.includes('https://www.tradingview.com/'));
   assert.equal(chart.split('new ResizeObserver').length - 1, 1);
   assert.ok(chart.includes('resizeObserver.disconnect();'));
   assert.ok(chart.includes('chart.remove();'));
@@ -318,8 +320,8 @@ test('Options funding journey preserves intent and preselects the safe wallet tr
   assert.match(wallet, /back\.set\('stake', stake\)/);
   assert.match(wallet, /Return to Options/);
   assert.match(wallet, /initialDestinationScope=\{optionsReturn \? 'BINARY' : undefined\}/);
-  assert.match(transfer, /setSourceScope\('MAIN'\)/);
-  assert.match(transfer, /setDestinationScope\(initialDestinationScope\)/);
+  assert.match(transfer, /initialDestinationScope \? 'MAIN' : initialSourceScope/);
+  assert.match(transfer, /setDestinationScope\(initialDestinationScope \?\?/);
 });
 
 
@@ -399,7 +401,7 @@ test('Stitch component refinements preserve NEXI data and lifecycle owners', () 
   assert.ok(spot.includes("orderType === value ? 'border border-[#6D41FF] bg-[#6D41FF]/15 text-white"));
   assert.ok(spot.includes("const fillProgress = statusCode === 'PARTIALLY_FILLED'"));
   assert.ok(spot.includes('role="progressbar" aria-label={`${pair} partial fill`}'));
-  assert.ok(spot.includes('formatMarketDecimal(filled)} / {formatMarketDecimal(String(orderTotal))}'));
+  assert.ok(spot.includes('compact(filled)} / {compact(String(orderTotal))}'));
   assert.ok(spot.includes('Held for order'));
   assert.ok(spot.includes('Isolated collateral'));
   assert.ok(spot.includes('Borrowed liability'));
@@ -465,7 +467,8 @@ test('Wallet privacy masks all scopes and recovery opens an existing original-op
   assert.ok(wallet.includes('WalletRecoveryCard actions={pendingWalletRecoveries}'));
   const transfer = read('dashboard/wallet/components/TransferModal.tsx');
   assert.ok(transfer.includes('Amount hidden by privacy mode'));
-  assert.ok(wallet.includes('binaryAvailableByAsset={binaryAvailableByAsset} concealed={walletAmountsHidden}'));
+  assert.ok(wallet.includes('availableByScope={transferBalances}'));
+  assert.ok(transfer.includes('availableByScope[sourceScope]'));
 });
 
 test('unsupported Spot TP/SL does not expose an unusable configurator', () => {

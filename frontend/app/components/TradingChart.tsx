@@ -369,7 +369,7 @@ export default function TradingChart({
         textColor: "#93A4BD",
         fontFamily: getComputedStyle(container).fontFamily || "monospace",
         fontSize: container.clientWidth < 640 ? 11 : 12,
-        attributionLogo: true,
+        attributionLogo: false,
       },
       grid: {
         vertLines: { color: "rgba(58,18,79,0.3)" },
@@ -748,15 +748,12 @@ export default function TradingChart({
       data-expanded={expanded ? "true" : undefined}
       data-oscillator-count={oscillatorCount || undefined}
     >
-      {context && <div className="flex flex-wrap gap-x-3 gap-y-1 border-b border-violet-300/10 px-3 py-2 text-xs text-[#C3BBD0]">
-        <span>Accepted entry: <bdi className="tabular-nums">{context.entryPrice}</bdi></span>
-        <span>Expiry: {context.expiresAt && Number.isFinite(Date.parse(context.expiresAt)) ? <time dateTime={context.expiresAt}>{new Date(context.expiresAt).toISOString().replace("T", " ").slice(0, 19)} UTC</time> : "Unavailable"}</span>
-        <span>{context.simulated ? "Recorded result uses simulation; chart is market reference only." : "Market reference only; settlement is not implied."}</span>
-      </div>}
+      {context && <p className="px-2 py-1 text-xs text-[#C3BBD0]">{context.simulated ? "Simulated result · market reference chart" : "Market reference · not the settlement price"}</p>}
       {type !== "asset" && <ChartMetricsRail latest={latest} pricePrecision={pricePrecision} rsi={metrics.rsi} macdHistogram={macdHistogram} activeIndicators={activeIndicators} overlays={overlays} />}
       <div className="relative min-w-0">
       <div
         ref={chartContainerRef}
+        data-has-candles={hasChartBars ? "true" : "false"}
         className="nexi-chart-canvas-host min-h-0 w-full shrink-0"
         role="region"
         tabIndex={0}
@@ -771,8 +768,13 @@ export default function TradingChart({
       <ChartStatusOverlay blocksChart={blocksChart} stateCopy={stateCopy} />
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
+        <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="ml-auto inline-flex min-h-11 items-center text-[#C3BBD0] underline underline-offset-2">Charts by TradingView</a>
+        <details className="min-w-0 text-[#C3BBD0]">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">Chart license</summary>
+          <p className="break-words pb-2">TradingView Lightweight Charts™<br />Copyright (с) 2025 TradingView, Inc.</p>
+        </details>
         {type === "asset" && latest && <span className="text-[#C3BBD0]">Close: <bdi className="tabular-nums">{formatMetric(latest.close, pricePrecision)}</bdi></span>}
-        {latest && <span className="min-w-0 break-words text-[#C3BBD0]">{inspected ? "Selected candle: " : live ? "Latest candle: " : "Last verified candle: "}<time dateTime={new Date(latest.time * 1000).toISOString()}>{new Date(latest.time * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time></span>}
+        {latest && (inspected || !live) && <span className="min-w-0 break-words text-[#C3BBD0]">{inspected ? "Selected candle: " : "Last verified candle: "}<time dateTime={new Date(latest.time * 1000).toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" }).format(latest.time * 1000)}</time></span>}
         {hasChartBars && (historyViewKey === chartKey || (inspected && inspected.time !== chartCandles.at(-1)?.time)) &&
           <button type="button" onClick={() => {
             // The jump button disappears at the live edge; leave keyboard focus in the chart.
