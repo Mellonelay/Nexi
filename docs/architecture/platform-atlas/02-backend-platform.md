@@ -29,6 +29,8 @@ Socket.IO gateways use Valkey-backed distribution for scoped live projections. T
 
 Withdrawal uses existing AdminController, FinancialOperationsService and financial gateway. Admin approval finalizes the original applicable debit once; rejection releases any pending hold. Submission notifies Admin. The local withdrawal provider/settlement coordinator is not part of the active workflow; legacy workflow records remain readable but are not dispatched. Admin readback derives final-approval posting existence from Ledger; notification projection falls back to neutral text for historical approval events lacking amount/fee. These compatibility paths are read-only. Deposit remains manual receipt review and authorized credit. See [critical journeys](06-critical-journeys.md#manual-deposit-and-withdrawal).
 
+Current source separates authenticated transfer capability readback from Wallet balances and command posting. The financial service delegates scope/asset policy to the SQLite command gateway; it must still check the actual transfer at submission. KYC decision writes target the current pending versioned review attempt; Public and Admin consume canonical status, including `MORE_INFO_REQUESTED`. Redis/Valkey reference fanout and durable queue retries are not SQLite settlement or audit evidence.
+
 ## Authority and unknowns
 
 - Public session and Admin permission scopes are distinct.

@@ -1,5 +1,9 @@
 # NEXI engineering rules — current
 
+## Source and document precedence
+
+For the active slice, use the latest explicit owner decision and the matching reviewed source plus generated contract. Correct conflicting guidance in its owning document; do not restore superseded behavior to satisfy an archived diagram, checklist or report. Use [NEXI_CURRENT_STATE.md](NEXI_CURRENT_STATE.md) to distinguish the application candidate, deployed artifacts and historical evidence; [Product Acceptance](docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) owns acceptance results, not implementation authority.
+
 ## Integrated Advanced Python Engineering — 2026-12-09
 
 Use current NEXI Work Engineering together with Advanced Python Engineering v1.0.0 (or verified successor). Its three skills are engineering-workstream-decomposition, adaptive-python-execution and programmatic-engineering-intelligence. NEXI retains authority and domain acceptance; one principal AI owns the complete assignment. Apply the relevant skill and references, map requirements, causal owners, dependencies, conflicts and proof, then author cohesive task-specific Python. Dispatch independent RDC retained processes and SentinelX finite jobs concurrently when useful; advance ready work from actual results, serialize shared writers and preserve existing financial and release boundaries. Reuse valid evidence rather than rediscovering.

@@ -156,6 +156,10 @@ Read-only staging snapshot, not a source correctness or production-acceptance cl
 - This points to the original ADR’s first action: measure the current pipeline and provider health, then apply the smallest source correction supported by those measurements. It does not justify changing SQLite authority, copying the database, increasing worker concurrency, enlarging the queue or switching providers by assumption.
 - The latest observation and release/source-sync qualification are kept in NEXI_CURRENT_STATE.md and tasks/evidence/NEXI_STAGING_RELEASE_20261201.md.
 
+## 2026-12-19 source status
+
+The following candidate notes are historical. Integrated code retains bounded reference batching and local Socket.IO forwarding after the Valkey subscription, bounded raw-trade recovery by provider IDs, and explicit incomplete coverage when parity cannot be established. Publish timeouts are handled; raw snapshot cleanup keeps the existing 72-hour rule with smaller paced writes away from candle close. SQLite remains durable truth and Valkey/BullMQ delivery is separate. No new VM tier, durability downgrade or zero-loss guarantee. See the SQLite runbook for scheduler controls and the [current application checkpoint](../../NEXI_CURRENT_STATE.md) for provenance.
+
 ## 2026-12-18 reference-feed repair candidate
 
 The Backend candidate keeps reference traffic on the existing Valkey Pub/Sub channel and preserves its WebSocket event schema. One publisher sends bounded ordered windows (up to eight 32-event frames) on a dedicated connection. The pending queue is limited to 2,048 events, 4,096 encoded bytes per event and a two-second dispatch-age budget. Coalesced depth, dropped/expired events, and unconfirmed publication are distinct outcomes. No subscriber is not delivery; ambiguous publication is not automatically replayed. Market gateways broadcast already-distributed trade/depth data locally, not through an additional Redis Streams hop. Candle/quote transport, private notifications and financial queues are unchanged.

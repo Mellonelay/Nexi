@@ -1,5 +1,7 @@
 # Admin console architecture
 
+**19 December source boundary.** The integrated Admin schedule/filter and route/navigation/feature flag readbacks remain distinct; scheduling does not imply traffic hold. Canonical KYC readback includes MORE_INFO_REQUESTED and versioned pending decision ownership. The seven Deposit Wallet Settings writes stay guarded server-side; two signed-in roles and Admin-to-Public Options on the exact candidate are separate acceptance obligations.
+
 ## Architectural claim
 
 Admin is a privileged TanStack Start/Router client. Root providers establish query, session, API-provider, authorization UX and shell context; route modules form operator workspaces. NestJS permission guards and domain services own actual authority.

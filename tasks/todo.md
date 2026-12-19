@@ -1,6 +1,10 @@
 # NEXI — active engineering and release queue
 
-## Latest handoff — 18 December 2026
+## Current handoff — 19 December 2026
+
+Application fixes below are committed as `31cfbe7` in Workspace. [Four-day reconciliation](evidence/NEXI_DOC_AUTHORITY_RECONCILIATION_20261219.md) supersedes conflicting guidance without deleting historical receipts. Current release and acceptance remain separate; no source sync, release build or deployment of this candidate.
+
+## Historical handoff — 18 December 2026
 
 - [x] Isolated qualification on `8e7b949`: 140 targeted checks including both forced outcomes. [Evidence](evidence/NEXI_ISOLATED_RESEARCH_QUALIFICATION_20261218.json). Browser and release proof remain open.
 - Source and docs: Admin settings readbacks, governance audit identity, outbox retry eligibility and notification read confirmation reconciled.

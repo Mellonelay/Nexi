@@ -68,6 +68,8 @@ Wallet sheets preserve manual Deposit and the approved simple Withdrawal request
 - frontend/package.json — framework/client dependency declaration.
 - docs/contracts/openapi.json — API contract, with handler mapping in NEXI_API_OPERATION_MAP.md.
 
+**19 December source refinement.** Wallet-origin assets open a scoped holdings/Activity view in Wallet, not a market chart; Quotes Hub remains chart-first. The Transfer picker uses contextual From/To, source native-unit Available and Backend scope capabilities; the original keyed command and durable receipt remain authoritative. Options chart and ticket readiness are separate; the single selected status card owns accepted terms and lifecycle. Shared renderer retains attribution through a visible off-plot link and license disclosure.
+
 ## Shared shell, chart and financial presentation ownership
 
 Component owners (visual contract: [DESIGN](../../../frontend/DESIGN.md)):

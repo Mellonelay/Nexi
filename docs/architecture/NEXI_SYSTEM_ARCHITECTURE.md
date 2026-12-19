@@ -219,7 +219,7 @@ Public wallet and Admin requests have independent principals. The [bootstrap](..
 |---|---|---|
 | Identity | `backend/src/auth/auth.controller.ts`, `auth/wallet-auth.service.ts`, `auth/auth-session.service.ts` | SIWE challenge/verify and session policies; verify actual nonce, origin, chain and expiration per route |
 | Wallet and ledger read | `backend/src/wallet/wallet.controller.ts`, `wallet/wallet.service.ts`, `ledger/ledger-authority.service.ts` | User/account scoped read models and paired posting gateway |
-| Financial operations | `backend/src/financial/financial-operations.controller.ts:40-225`, `financial-operations.service.ts:72-280` | Sensitive-action withdrawal guard; account-transfer and Convert quote/accept commands |
+| Financial operations | `backend/src/financial/financial-operations.controller.ts`, `financial-operations.service.ts`, `SqliteFinancialCommandGateway.getTransferAssetsForWalletScope` | Sensitive-action withdrawal guard, same-owner capability read and guarded transfer; Convert quote/accept commands |
 | SQLite authority | `backend/src/sqlite/sqlite-financial-command.gateway.ts`, `sqlite/local-sqlite-bridge.service.ts` | `pairedTransfer`, reserve/settle and Ledger/Idempotency records; native SQLite transaction ownership |
 | Spot | `backend/src/spot/spot.controller.ts:20-145`, `spot/spot.service.ts:27-70` | Original `idempotencyKey` replay and immutable order terms, internal matching and cancel |
 | Isolated Margin | `backend/src/spot/margin.controller.ts:31-180`, `spot/margin.service.ts:33-285` | Margin account transfer, position, cancel-pending, close/liquidation handlers |
@@ -261,6 +261,8 @@ sequenceDiagram
 ```
 
 **CONFIRMED.** [FinancialOperationsController](../../backend/src/financial/financial-operations.controller.ts) requires JWT and the Public auth surface, taking the owner from the authenticated request. The [service](../../backend/src/financial/financial-operations.service.ts) checks both scopes and decimal amount and resolves eligible accounts for that owner. [The gateway](../../backend/src/sqlite/sqlite-financial-command.gateway.ts) checks the replayed posting identity and immutable terms, fences balance changes, and submits both posting legs, audit, Activity and the transfer outbox event in one [native SQLite immediate transaction](../../backend/src/sqlite/local-sqlite-bridge.service.ts). The service returns posting IDs and balance strings. Its total is available plus locked for this response. [TransferModal](../../frontend/app/dashboard/wallet/components/TransferModal.tsx) checks the returned terms and receipt and, after an ambiguous response, looks up same-owner completion in Activity by the original key. [Admin Ledger](../../Admin/src/admin/data/nexi-api-provider.ts) is a separate guarded readback. Customer-to-customer transfers additionally persist a Gate2InternalTransfer record and recipient audit.
+
+`GET /financial/wallet-transfer-capabilities` is an authenticated Public policy read, not an available-balance read or authorization to post. The sheet intersects allowed assets for From and To, shows verified source amounts from Wallet overview, and never substitutes assets. The service/gateway recheck scope/asset eligibility, ownership, balance and exact terms on the command. On a lost acknowledgement, confirm original key/terms and both posting legs from owned Activity; presentation of that receipt need not wait for secondary refresh.
 
 **Customer-to-customer transfer** is a **different** command: `POST /financial/transfers` → `FinancialOperationsService.transfer:230-249` resolves a recipient user/code, prohibits self-transfer, checks replay ownership/terms and executes `pairedTransfer`. Distinct user identity, recipient visibility and audit require independent negative tests.
 
@@ -318,6 +320,7 @@ The [operation map](../contracts/NEXI_API_OPERATION_MAP.md) connects the source-
 | Route contract (documented) | Controller/service source | Consumer / amount and failure policy |
 |---|---|---|
 | `POST /auth/wallet/challenge`, `/verify` | `auth/auth.controller.ts`, wallet auth | Public login/provider; chain 1, nonce/expiry and session re-read |
+| `GET /financial/wallet-transfer-capabilities` | FinancialOperationsController → FinancialOperationsService → SQLite gateway eligibility | Transfer picker reads supported assets by scope; not a balance or mutation result |
 | `POST /financial/account-transfers` | `financial-operations.controller.ts:95-137` → service 182-227 | Public wallet; decimal string amounts, original key, posting IDs |
 | `POST /financial/transfers` | controller 140-147 → service 230-249 | Recipient ID/code, ownership and immutable transfer terms |
 | `GET /financial/withdrawal-capabilities`, `POST /financial/withdrawals` | controller 66-92 → service 72-90 | Network/fee/limits and sensitive-action authorization; internal capability independent of automated provider integration |

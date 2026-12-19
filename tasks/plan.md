@@ -1,6 +1,10 @@
 # NEXI — active engineering and acceptance plan
 
-## Latest source handoff — 18 December 2026
+## Current source handoff — 19 December 2026
+
+Application code is locally pinned at `31cfbe7`; the last verified Public build is `cf76f52`. Follow [the current state](../NEXI_CURRENT_STATE.md), [commit reconciliation](evidence/NEXI_DOC_AUTHORITY_RECONCILIATION_20261219.md) and [canonical acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md). The updated Wallet, Transfer, Deposit/Withdrawal, Spot and Options source is not a repeat backlog from earlier evidence. Treat remaining candidate-matched authorization, physical-device and authenticated workflow verification as separate.
+
+## Historical source handoff — 18 December 2026
 
 The Admin readback, governance, outbox and notification fixes are consolidated in the commit containing this note. See the [current state](../NEXI_CURRENT_STATE.md#current-checkpoint--18-december-2026) and [qualified source receipt](evidence/NEXI_ADMIN_RUNTIME_READBACK_SOURCE_20261218.json). Prior phase checkpoints below are historical. The next separately authorized phase is exact-candidate qualification; do not assume deployment, a current published graph, or acceptance.
 

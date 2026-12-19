@@ -25,6 +25,8 @@ For normal market-based Binary expiry, the source scheduler finds due work under
 
 Withdrawal accounting preserves the original Funding/MAIN request and reservation if applicable. Approval finalizes one internal debit; rejection releases any hold without a final debit. The former provider/settlement completion path is removed from active dispatch; historical rows and values remain readable. Read projections distinguish approval state from a final debit through the associated Ledger posting; reconciliation is read-only and does not rewrite or replay history. Preserve FINANCE-only Mining; historical discrepancies are separate evidence questions, not permission to rewrite postings.
 
+The versioned KYC review-attempt history is covered by migration 0024; read the migration journal and active schema for environment-specific proof. Transfer receipts reconcile the authenticated original intent and both owned posting legs; Activity is a projection, not independent evidence of an unobserved debit. Quote-retention jobs delete expired raw snapshots in bounded, paced batches without changing the 72-hour policy or touching candles, ledger and protected settlement references.
+
 ## Schema scope and limits
 
 The selected ER views show key records and explicit relations only. The current Prisma schema contains 98 model declarations and 42 enum declarations; these are source declarations, not a count of tables in a particular live database. The Prisma schema and application adapter use local SQLite. No live rows, balances or PII were read for the atlas.

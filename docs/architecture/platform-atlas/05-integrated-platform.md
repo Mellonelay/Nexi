@@ -1,5 +1,7 @@
 # Integrated NEXI platform architecture
 
+**19 December candidate boundary.** Workspace source `31cfbe7` adds the authenticated scope/asset capability read used by Public Wallet. It does not replace principal-scoped balance readback or the atomic paired transfer. Durable receipts require both posting legs; later Outbox/BullMQ/Valkey delivery and Socket.IO refresh are projections. Public build marker `cf76f52` was observed separately. This integrated view is architecture, not an acceptance or release receipt.
+
 ## Architectural claim
 
 Public and Admin are separate clients; NestJS owns policy and command processing; SQLite owns durable state; BullMQ/Valkey carry asynchronous delivery; Socket.IO/Valkey carries reconnectable projections; market providers supply time-sensitive inputs. Logical boxes below do not imply separate processes.
