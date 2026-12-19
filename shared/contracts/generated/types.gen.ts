@@ -613,8 +613,8 @@ export type KycSubmissionDto = {
     country: string;
     documentType: string;
     frontEvidenceId: string;
-    backEvidenceId?: string;
     idempotencyKey: string;
+    backEvidenceId?: string;
 };
 
 export type ConvertDto = {
@@ -4367,6 +4367,8 @@ export type MarketPublicControllerGetAssetResponses = {
         quoteAsset: string;
         canonicalAssetId: string | null;
         assetClass: string;
+        spotAvailable: boolean;
+        marginAvailable: boolean;
         details: {
             symbol: string;
             category: 'crypto' | 'stock' | 'forex' | 'metal';
@@ -4381,8 +4383,6 @@ export type MarketPublicControllerGetAssetResponses = {
             }>;
             [key: string]: unknown;
         };
-        spotAvailable: boolean;
-        marginAvailable: boolean;
     };
 };
 

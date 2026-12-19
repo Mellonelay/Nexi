@@ -9510,9 +9510,9 @@
                     "quoteAsset",
                     "canonicalAssetId",
                     "assetClass",
-                    "details",
                     "spotAvailable",
-                    "marginAvailable"
+                    "marginAvailable",
+                    "details"
                   ],
                   "properties": {
                     "id": {
@@ -9554,6 +9554,12 @@
                     },
                     "assetClass": {
                       "type": "string"
+                    },
+                    "spotAvailable": {
+                      "type": "boolean"
+                    },
+                    "marginAvailable": {
+                      "type": "boolean"
                     },
                     "details": {
                       "type": "object",
@@ -9623,12 +9629,6 @@
                         }
                       },
                       "additionalProperties": true
-                    },
-                    "spotAvailable": {
-                      "type": "boolean"
-                    },
-                    "marginAvailable": {
-                      "type": "boolean"
                     }
                   }
                 }
@@ -11692,13 +11692,13 @@
                     },
                     "submittedAt": {
                       "type": "string",
-                      "format": "date-time",
-                      "nullable": true
+                      "nullable": true,
+                      "format": "date-time"
                     },
                     "updatedAt": {
                       "type": "string",
-                      "format": "date-time",
-                      "nullable": true
+                      "nullable": true,
+                      "format": "date-time"
                     },
                     "requestedInformation": {
                       "type": "string",
@@ -11753,13 +11753,13 @@
                     },
                     "submittedAt": {
                       "type": "string",
-                      "format": "date-time",
-                      "nullable": true
+                      "nullable": true,
+                      "format": "date-time"
                     },
                     "updatedAt": {
                       "type": "string",
-                      "format": "date-time",
-                      "nullable": true
+                      "nullable": true,
+                      "format": "date-time"
                     },
                     "requestedInformation": {
                       "type": "string",
@@ -11823,13 +11823,13 @@
                     },
                     "submittedAt": {
                       "type": "string",
-                      "format": "date-time",
-                      "nullable": true
+                      "nullable": true,
+                      "format": "date-time"
                     },
                     "updatedAt": {
                       "type": "string",
-                      "format": "date-time",
-                      "nullable": true
+                      "nullable": true,
+                      "format": "date-time"
                     },
                     "requestedInformation": {
                       "type": "string",
@@ -27367,14 +27367,14 @@
             "type": "string",
             "format": "uuid"
           },
-          "backEvidenceId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "idempotencyKey": {
             "type": "string",
             "minLength": 8,
             "maxLength": 128
+          },
+          "backEvidenceId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [

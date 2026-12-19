@@ -121,6 +121,19 @@ test("committed OpenAPI contract exactly reflects registered NestJS controllers 
       readFileSync(resolve(require("node:path").resolve(__dirname, "../../../backend/test/contracts"), "../../../docs/contracts/openapi.json"), "utf8"),
     );
     assert.deepEqual(document, artifact, "Generated API artifact has drifted from source");
+    const evidence = document.paths["/admin/kyc/{userId}/evidence/{side}"].get;
+    const support = document.paths["/admin/messages/{recipientId}/attachments/{id}"].get;
+    assert.deepEqual(evidence.parameters.filter((p) => p.name === "attemptId"), [{
+      name: "attemptId", in: "query", required: false,
+      schema: { type: "string", format: "uuid" },
+      description: "Review attempt whose private evidence is requested.",
+    }]);
+    assert.ok(!support.parameters.some((p) => p.name === "attemptId"));
+    const status = document.paths["/kyc/status"].get.responses["200"].content["application/json"].schema;
+    assert.equal(status.additionalProperties, false);
+    assert.ok(status.properties.status.enum.includes("MORE_INFO_REQUESTED"));
+    assert.equal(status.properties.attemptNumber.minimum, 1);
+
     const schemas = document.components.schemas;
     assert.equal(schemas.CreateMiningPlanDto.properties.dailyYield.type, "string");
     assert.equal(schemas.CreateLoanPlanDto.properties.interestRate.type, "string");

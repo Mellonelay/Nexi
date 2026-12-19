@@ -237,7 +237,6 @@ export class AdminController {
 
   @Get("messages/:recipientId/attachments/:id")
   @ApiProduces("image/png", "image/jpeg", "image/webp", "application/pdf")
-  @ApiQuery({ name: "attemptId", required: false, type: String })
   @ApiOkResponse({
     schema: { type: "string", format: "binary" },
     description:
@@ -706,6 +705,12 @@ export class AdminController {
   }
 
   @Get("kyc/:userId/evidence/:side")
+  @ApiQuery({
+    name: "attemptId",
+    required: false,
+    schema: { type: "string", format: "uuid" },
+    description: "Review attempt whose private evidence is requested.",
+  })
   @RequireAdminPermission("kyc.view")
   @Header("Cache-Control", "private, no-store")
   @Header("X-Content-Type-Options", "nosniff")
