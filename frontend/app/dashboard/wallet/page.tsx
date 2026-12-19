@@ -115,6 +115,22 @@ function isUnopenedFundingBalance(balance: Record<string, unknown>) {
     balance.available === '0' && balance.locked === '0';
 }
 
+function readScopedWalletBalances(scopes: Record<string, unknown>, scope: string | null) {
+  const entries = scope ? [scopes[scope]] : Object.values(scopes);
+  return entries.map(record).filter(balance => balance.accountExists === true);
+}
+
+function walletAssetQuantities(balances: Record<string, unknown>[], verifiedEmpty: boolean) {
+  if (verifiedEmpty) return { available: '0', locked: '0', total: '0' };
+  const available = balances.map(balance => balance.available);
+  const locked = balances.map(balance => balance.locked);
+  return {
+    available: sumVerifiedWalletBalances(available),
+    locked: sumVerifiedWalletBalances(locked),
+    total: sumVerifiedWalletBalances([...available, ...locked]),
+  };
+}
+
 function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
   const root = record(payload);
   if (!Array.isArray(root.assets) || !Array.isArray(root.currencies)) return [];
@@ -126,28 +142,21 @@ function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
     const symbol = String(asset.asset ?? '').trim().toUpperCase();
     if (!symbol) return [];
     const scopes = record(asset.scopes);
-    let scopedBalances = (targetScope ? [[targetScope, scopes[targetScope]] as const] : Object.entries(scopes))
-      .filter((entry): entry is readonly [string, Record<string, unknown>] => Boolean(entry[1]))
-      .map(([scope, balance]) => [scope, record(balance)] as const)
-      .filter(([, balance]) => balance.accountExists === true);
-    const balances = scopedBalances.map(([, balance]) => balance);
+    const balances = readScopedWalletBalances(scopes, targetScope);
     const currencyCatalogEntry = supported.has(symbol);
     const main = record(scopes.MAIN);
     const verifiedEmpty = balances.length === 0 && currencyCatalogEntry &&
       (selectedTab === 'Overview' || selectedTab === 'Funding') &&
       isUnopenedFundingBalance(main);
     if (!balances.length && !verifiedEmpty) return [];
-    const availableValues = scopedBalances.map(([, balance]) => balance.available);
-    const lockedValues = scopedBalances.map(([, balance]) => balance.locked);
-    const available = balances.length ? sumVerifiedWalletBalances(availableValues) : null;
-    const locked = balances.length ? sumVerifiedWalletBalances(lockedValues) : null;
-    const total = balances.length ? sumVerifiedWalletBalances([...availableValues, ...lockedValues]) : null;
     return [{
       name: symbol,
       displayName: String(asset.name ?? symbol),
       iconUrl: typeof asset.logo === 'string' ? asset.logo : null,
-      available: verifiedEmpty ? "0" : available, locked: verifiedEmpty ? "0" : locked,
-      total: verifiedEmpty ? "0" : total, accountExists: balances.length > 0, verifiedEmpty, category: assetMeta(symbol)?.category ?? (symbol === 'USDT' ? 'Crypto' : undefined),
+      ...walletAssetQuantities(balances, verifiedEmpty),
+      accountExists: balances.length > 0,
+      verifiedEmpty,
+      category: assetMeta(symbol)?.category ?? (symbol === 'USDT' ? 'Crypto' : undefined),
     }];
   });
 }

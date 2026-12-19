@@ -20,7 +20,7 @@
   color: #c3bbd0;
 }
 @media (hover: hover) {
-  .quickAction:where(:not(:disabled):not([data-selected="true"])):hover { background: rgb(255 255 255 / 5%); }
+  .quickAction:hover { background: rgb(255 255 255 / 5%); }
 }
 .quickAction[data-selected="true"] {
   border-color: #b996ff;
@@ -34,6 +34,7 @@
 }
 .quickAction:disabled {
   cursor: not-allowed;
+  background: transparent;
   color: #a99db8;
 }
 
