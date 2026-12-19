@@ -65,7 +65,7 @@ export default function WalletChoiceSheet({ label, value, choices, onSelect, sea
             className="grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] items-center gap-2 rounded-lg px-2 py-3 text-left aria-[current=true]:bg-violet-300/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 aria-disabled:opacity-65">
             <span aria-hidden="true">{item.icon}{!item.icon && item.value === value && <Check size={16} aria-hidden="true" />}</span>
             <span className="min-w-0 break-words text-sm font-semibold">{item.label}{item.description && <span className="block text-xs font-normal text-[#C3BBD0]">{item.description}</span>}{item.disabledReason && <span className="block text-xs font-normal text-amber-100">{item.disabledReason}</span>}</span>
-            <span className="min-w-0 max-w-[8rem] text-right text-sm leading-snug tabular-nums [overflow-wrap:anywhere]">{detailLabel && item.detail && <span className="sr-only">{detailLabel}: </span>}{item.detail}{item.icon && item.value === value && <Check className="ml-auto mt-0.5 text-violet-200" size={15} aria-hidden="true" />}</span>
+            <span className="min-w-0 max-w-32 text-right text-sm leading-snug tabular-nums [overflow-wrap:anywhere]">{detailLabel && item.detail && <span className="sr-only">{detailLabel}: </span>}{item.detail}{item.icon && item.value === value && <Check className="ml-auto mt-0.5 text-violet-200" size={15} aria-hidden="true" />}</span>
           </button></li>)}
         </ul> : <p className="p-3 text-sm text-[#C3BBD0]" role="status">{searchable ? 'No matching assets. Try another name or symbol.' : 'No choices available.'}</p>}
       </section>

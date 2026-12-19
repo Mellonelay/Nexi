@@ -871,7 +871,7 @@ function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPric
             <p className="text-xs text-[#C3BBD0]">Take-profit and stop-loss are unavailable for Spot orders.</p>
           </div>
 
-          <dl className="mt-1.5 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
+          <dl className="mt-1.5 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 border-t border-violet-300/15 py-3 text-xs">
             <div className="min-w-0"><dt className="text-[#8C8299]">Estimated total</dt><dd className="mt-0.5 min-w-0 break-words font-mono tabular-nums">{total === null ? '—' : `${formatMarketDecimal(total)} USDT`}</dd></div>
             <div className="min-w-0"><dt className="text-[#8C8299]">Fee</dt><dd className="mt-0.5 break-words text-[#C3BBD0]">Not yet confirmed</dd></div>
             {orderState !== 'DRAFT' && <div className="min-w-0"><dt className="text-[#8C8299]">State</dt><dd className="mt-0.5 break-words font-mono">{productStateLabel(orderState)}</dd></div>}
@@ -1616,7 +1616,7 @@ function SpotHeader({
   priceStatus,
   high,
   low,
-  volume, chartExpanded, onExpandChart,
+  volume, volumeDecimal, chartExpanded, onExpandChart,
 }: {
   displayPair: string;
   onSelectSymbol: (symbol: string) => void;
@@ -1627,9 +1627,13 @@ function SpotHeader({
   high: number | null;
   low: number | null;
   volume: number | null;
+  volumeDecimal?: string;
   chartExpanded: boolean; onExpandChart: () => void;
 }) {
   const changeClass = marketChange !== null && marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]';
+  const compactVolume = volume === null ? '—' : compactVolumeFormatter.format(volume);
+  const reportedVolume = volume === null ? '—' : formatMarketDecimal(volumeDecimal ?? String(volume));
+  const displayedVolume = compactVolume === '0' && reportedVolume !== '—' ? reportedVolume : compactVolume;
   return (
     <>
     <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-1 sm:px-4">
@@ -1652,10 +1656,10 @@ function SpotHeader({
         <div className="min-w-0"><dt className="text-xs text-[#8C8299]">24h high</dt><dd className="font-mono tabular-nums text-[#C3BBD0]">{high === null ? '—' : formatMarketDecimal(String(high), false, referencePriceFormat?.precision ?? 0)}</dd></div>
         <div className="min-w-0"><dt className="text-xs text-[#8C8299]">24h low</dt><dd className="font-mono tabular-nums text-[#C3BBD0]">{low === null ? '—' : formatMarketDecimal(String(low), false, referencePriceFormat?.precision ?? 0)}</dd></div>
         <div className="min-w-0"><dt className="text-xs text-[#8C8299]">24h volume</dt><dd className="min-w-0 font-mono tabular-nums text-[#C3BBD0]">
-          {volume === null ? '—' : compactVolumeFormatter.format(volume)}
-          {volume !== null && compactVolumeFormatter.format(volume) !== formatMarketDecimal(String(volume)) && <details className="mt-1">
-            <summary className="flex min-h-11 cursor-pointer items-center text-xs text-[#CFC4FF] underline underline-offset-2">Exact volume</summary>
-            <bdi className="block [overflow-wrap:anywhere]">{formatMarketDecimal(String(volume))}</bdi>
+          <bdi className="[overflow-wrap:anywhere]">{displayedVolume}</bdi>
+          {reportedVolume !== '—' && displayedVolume !== reportedVolume && <details className="mt-1">
+            <summary className="flex min-h-11 cursor-pointer items-center text-xs text-[#CFC4FF] underline underline-offset-2">Full volume</summary>
+            <bdi className="block [overflow-wrap:anywhere]">{reportedVolume}</bdi>
           </details>}
         </dd></div>
       </dl></details>}
@@ -1673,7 +1677,7 @@ function SpotProductTabs({
   return (
     <div className="nexi-trading-products mx-3 mt-3 grid grid-cols-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-1 sm:mx-4" role="group" aria-label="Spot product">
       {(['SPOT', 'MARGIN'] as const).map((value) => (
-        <button key={value} type="button" aria-pressed={activeSurface === value} data-haptic="selection" onClick={() => setActiveSurface(value)} className={`nexi-interactive min-h-11 rounded-lg text-xs font-semibold sm:min-h-11 sm:text-sm ${activeSurface === value ? 'border border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_16px_rgba(109,65,255,.24)]' : 'border border-transparent text-[#C3BBD0] hover:text-white'}`}>
+        <button key={value} type="button" aria-pressed={activeSurface === value} data-haptic="selection" onClick={() => setActiveSurface(value)} className={`nexi-interactive min-h-11 rounded-lg text-xs font-semibold sm:min-h-11 sm:text-sm ${activeSurface === value ? 'border border-violet-300/70 bg-[var(--nexi-cal-active)] text-white' : 'border border-transparent text-[#C3BBD0] hover:text-white'}`}>
           {value === 'SPOT' ? 'Spot' : 'Margin'}
         </button>
       ))}
@@ -1890,6 +1894,7 @@ function SpotPageBody({
         high={market?.dataState === 'LIVE' ? market.high ?? null : null}
         low={market?.dataState === 'LIVE' ? market.low ?? null : null}
         volume={market?.dataState === 'LIVE' ? market.vol ?? null : null}
+        volumeDecimal={market?.dataState === 'LIVE' ? market.volumeDecimal : undefined}
       />
       <SpotProductTabs activeSurface={activeSurface} setActiveSurface={setActiveSurface} />
 

@@ -20,6 +20,11 @@ test('transfer swaps only the draft and checks the active source scope with exac
   assert.match(wallet, /if \(!balancePreviewReady\) return \{\}/);
 });
 
+test('short Wallet transfer layouts keep the selected denomination with its value', () => {
+  assert.match(transfer, /id="transfer-available" className="[^"]*flex-wrap/);
+  assert.ok(transfer.includes("{displayWalletAmount(spendable)}{'\\u00a0'}{walletAsset}"));
+});
+
 test('asset drill-down pins the existing scoped cursor-backed Activity query', () => {
   assert.match(wallet, /asset: focusedAsset \?\? activityAssetFilter/);
   assert.match(wallet, /walletQueryKeys\.activity\(userId\)/);
@@ -76,7 +81,8 @@ test('display formatting preserves native values including dust and long exact b
 test('audit preserves exact 24h volume, asset focus restoration, and accessible chart notice', () => {
   const spot = source('frontend/app/dashboard/spot/SpotPageClient.tsx');
   const selector = source('frontend/app/dashboard/wallet/components/WalletChoiceSheet.tsx');
-  assert.match(spot, /Exact volume<\/summary>\s*<bdi[^>]*>\{formatMarketDecimal\(String\(volume\)\)\}/);
+  assert.match(spot, /formatMarketDecimal\(volumeDecimal \?\? String\(volume\)\)/);
+  assert.match(spot, /Full volume<\/summary>\s*<bdi[^>]*>\{reportedVolume\}/);
   assert.match(wallet, /getElementById\('wallet-asset-' \+ encodeURIComponent\(restoredAsset\)\)/);
   assert.match(selector, /friendly\?\.toUpperCase\(\)\.endsWith/);
   assert.match(chart, /Chart license<\/summary>\s*<p[^>]*>TradingView Lightweight Charts™<br \/>Copyright/);

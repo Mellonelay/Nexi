@@ -12,6 +12,7 @@ export interface MarketPair {
   change: number | null;
   icon: string;
   vol?: number | null;
+  volumeDecimal?: string;
   marketCap?: number | null;
   high?: number | null;
   low?: number | null;
@@ -36,6 +37,16 @@ const pairFor = (asset: AssetDefinition, values: Partial<MarketPair> = {}): Mark
 const normaliseSymbol = (symbol: string) => symbol.replaceAll('/', '').replace('.US', '').toUpperCase();
 const toDisplaySymbol = (symbol: string) => symbol.endsWith('USDT') && symbol.length > 4 ? symbol.slice(0, -4) : symbol;
 const MARKET_DATA_STATES = new Set<string>(['LIVE', 'STALE', 'UNAVAILABLE', 'ERROR']);
+
+// Keep provider decimal digits separate from the compact numeric display.
+const marketVolume = (value: unknown, previous?: MarketPair): Pick<MarketPair, 'vol' | 'volumeDecimal'> => {
+  // A tick may omit volume. An explicit null or unusable value replaces it.
+  if (value === undefined) return { vol: previous?.vol ?? null, volumeDecimal: previous?.volumeDecimal };
+  const vol = finiteMarketNumber(value);
+  if (vol === null || vol < 0) return { vol: null, volumeDecimal: undefined };
+  const decimal = typeof value === 'string' ? value.trim() : '';
+  return { vol, volumeDecimal: /^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(decimal) ? decimal : undefined };
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object';
 const marketDataState = (value: unknown): MarketPair['dataState'] | undefined =>
@@ -131,7 +142,7 @@ const pairFromPriceRow = (row: unknown, responseState: MarketPair['dataState'] |
     category: marketCategory(row.assetClass, base.category),
     price: lastPrice,
     change: finiteMarketNumber(row.priceChangePercent),
-    vol: finiteMarketNumber(row.volume),
+    ...marketVolume(row.volume),
     high: finiteMarketNumber(row.high),
     low: finiteMarketNumber(row.low),
     marketCap: finiteMarketNumber(row.marketCap),
@@ -186,11 +197,6 @@ const finiteOr = (value: unknown, fallback: number | null): number | null => {
   return parsed === null ? fallback : parsed;
 };
 
-const optionalFiniteOr = (value: unknown, fallback: number | null | undefined): number | null | undefined => {
-  const parsed = finiteMarketNumber(value);
-  return parsed === null ? fallback : parsed;
-};
-
 const stringOr = (value: unknown, fallback?: string): string | undefined =>
   typeof value === 'string' && value.trim() ? value : fallback;
 
@@ -198,7 +204,7 @@ const mergeMarketTick = (previous: MarketPair, tick: Record<string, unknown>, pr
   ...previous,
   price,
   change: finiteOr(tick.change ?? tick.priceChangePercent, previous.change),
-  vol: optionalFiniteOr(tick.vol ?? tick.volume, previous.vol),
+  ...marketVolume(tick.vol === undefined ? tick.volume : tick.vol, previous),
   provider: stringOr(tick.provider, previous.provider),
   observedAt: tickObservedAt(tick, previous.observedAt),
   source: 'tick',

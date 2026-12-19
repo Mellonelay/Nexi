@@ -319,7 +319,10 @@ test('Options funding journey preserves intent and preselects the safe wallet tr
   assert.match(binary, /Your Options account is not open yet/);
   assert.match(wallet, /back\.set\('stake', stake\)/);
   assert.match(wallet, /Return to Options/);
-  assert.match(wallet, /initialDestinationScope=\{optionsReturn \? 'BINARY' : undefined\}/);
+  assert.match(wallet, /initialDestinationScope=\{optionsFundingDraft \? 'BINARY' : undefined\}/);
+  assert.match(wallet, /fundingActionOpened\.current = true;\s*setOptionsFundingDraft\(true\);\s*setCurrency\('USDT'\)/);
+  assert.match(wallet, /const selectAction = \(next: Action\) => \{\s*setOptionsFundingDraft\(false\)/);
+  assert.match(wallet, /closeWalletAction = \(\) => \{ setAction\(null\); setOptionsFundingDraft\(false\)/);
   assert.match(transfer, /initialDestinationScope \? 'MAIN' : initialSourceScope/);
   assert.match(transfer, /setDestinationScope\(initialDestinationScope \?\?/);
 });
@@ -397,7 +400,8 @@ test('Options uses linked keyboard tabs and retains the mounted Trade panel', ()
 
 test('Stitch component refinements preserve NEXI data and lifecycle owners', () => {
   const spot = read('dashboard/spot/SpotPageClient.tsx');
-  assert.ok(spot.includes("activeSurface === value ? 'border border-[#6D41FF] bg-[#6D41FF] text-white"));
+  assert.match(spot, /aria-pressed=\{activeSurface === value\}/);
+  assert.ok(spot.includes("activeSurface === value ? 'border border-violet-300/70 bg-[var(--nexi-cal-active)] text-white"));
   assert.ok(spot.includes("orderType === value ? 'border border-[#6D41FF] bg-[#6D41FF]/15 text-white"));
   assert.ok(spot.includes("const fillProgress = statusCode === 'PARTIALLY_FILLED'"));
   assert.ok(spot.includes('role="progressbar" aria-label={`${pair} partial fill`}'));
@@ -506,4 +510,37 @@ test('market baseline deadline belongs to the cancellable request and stream tea
   assert.match(stream, /baselineRequest\?\.cancel\(\);\s*const request = startMarketBaseline/);
   assert.match(stream, /if \(baselineRequest === request\) baselineRequest = null/);
   assert.match(stream, /disposed = true;\s*baselineRequest\?\.cancel\(\);\s*baselineRequest = null/);
+});
+
+test('Spot volume keeps provider decimal digits across snapshots and ordered ticks', () => {
+  const btc = (rows) => rows.find((item) => item.displaySymbol === 'BTC');
+  const snapshot = marketCatalog([{ symbol: 'BTCUSDT', lastPrice: '100', volume: '1234567890.123456789', sequence: '10' }]);
+  assert.equal(btc(snapshot).volumeDecimal, '1234567890.123456789');
+  const tick = (rows, sequence, fields) => applyMarketTick(rows, { symbol: 'BTCUSDT', price: '100', state: 'LIVE', sequence, ...fields });
+  const precise = tick(snapshot, '11', { vol: '1.23456789123456789e-8' });
+  assert.equal(btc(precise).volumeDecimal, '1.23456789123456789e-8');
+  assert.equal(btc(tick(precise, '12', {})).volumeDecimal, '1.23456789123456789e-8');
+  assert.equal(btc(tick(precise, '10', { vol: '3.1' })).volumeDecimal, '1.23456789123456789e-8');
+  const numeric = tick(precise, '13', { vol: 12345.5 });
+  assert.equal(btc(numeric).vol, 12345.5);
+  assert.equal(btc(numeric).volumeDecimal, undefined);
+});
+
+test('Spot volume clears on an explicit unavailable tick and restores on a new observation', () => {
+  const btc = (rows) => rows.find((item) => item.displaySymbol === 'BTC');
+  const snapshot = marketCatalog([{ symbol: 'BTCUSDT', lastPrice: '100', volume: '12345.67890123456789', sequence: '1' }]);
+  const tick = (rows, sequence, fields) => applyMarketTick(rows, { symbol: 'BTCUSDT', price: '101', state: 'LIVE', sequence, ...fields });
+  const noVolume = tick(snapshot, '2', { vol: null });
+  assert.equal(btc(noVolume).price, 101);
+  assert.equal(btc(noVolume).dataState, 'LIVE');
+  assert.equal(btc(noVolume).vol, null);
+  assert.equal(btc(noVolume).volumeDecimal, undefined);
+  assert.equal(btc(tick(noVolume, '3', {})).vol, null);
+  assert.equal(btc(tick(snapshot, '2', { volume: null })).vol, null);
+  assert.equal(btc(tick(snapshot, '2', { vol: null, volume: '123' })).vol, null);
+  assert.equal(btc(tick(snapshot, '2', { vol: 'not a number' })).vol, null);
+  const restored = tick(noVolume, '4', { volume: '9876.123456789012345' });
+  assert.equal(btc(restored).volumeDecimal, '9876.123456789012345');
+  assert.equal(btc(tick(restored, '5', { vol: '0' })).vol, 0);
+  assert.equal(btc(tick(restored, '5', { vol: '0' })).volumeDecimal, '0');
 });

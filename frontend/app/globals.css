@@ -1238,14 +1238,10 @@ dialog.nexi-drawer {
 
 
 /* Short portrait viewports keep the candle plot large enough to read while
-   reclaiming space from lineage and values chrome. Touch controls stay at 44px. */
+   reclaiming space from the chart controls. Touch controls stay at 44px. */
 @media (max-width: 767px) and (orientation: portrait) {
   :root.nexi-visible-le-650 .nexi-trading-page .nexi-trading-chart-card {
     min-height: 0;
-  }
-  :root.nexi-visible-le-650 .nexi-trading-page .nexi-candle-lineage {
-    padding-block: 2px;
-    line-height: 1.25;
   }
   :root.nexi-visible-le-650 .nexi-trading-page .nexi-chart-rail {
     padding-block: 1px;
@@ -1321,7 +1317,6 @@ dialog.nexi-drawer {
     position: sticky;
     top: 1rem;
   }
-  .nexi-options-history { grid-column: 1; }
 }
 
 .nexi-ticket-container {
