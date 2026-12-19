@@ -53,6 +53,33 @@ describe("Binary accepted-terms readback", () => {
     );
   }
 
+  it.each([false, true])("returns exact terms immediately on opening (replay=%s)", async (replay) => {
+    const { d1, acceptedVersion } = makeSqlite();
+    const gateway = {
+      ...d1,
+      getBinaryPositionForIntent: jest.fn().mockResolvedValue(replay ? position : null),
+      getActiveMarketPair: jest.fn().mockResolvedValue({ symbol: position.pair, quoteAsset: "USDT" }),
+      getBinaryConfiguration: jest.fn().mockResolvedValue({ ...acceptedVersion, enabled: true, payoutRate: "0.95" }),
+      openBinaryPosition: jest.fn().mockResolvedValue(position),
+    };
+    const emitPositionUpdate = jest.fn();
+    const service = new BinaryService({ user: { findUnique: jest.fn().mockResolvedValue(null) } } as never,
+      { emitPositionUpdate } as never, {} as never, gateway as never);
+    jest.spyOn(service as any, "isBinaryPairAvailable").mockReturnValue(true);
+    jest.spyOn(service as any, "getApprovedSettlementQuote").mockResolvedValue({ price: "3200" });
+    const readback = await service.openPosition(position.userId, {
+      pair: position.pair, side: "CALL", stake: position.stake, durationSeconds: 60,
+      configurationVersion: 4, idempotencyKey: "accepted-terms-original-intent",
+    });
+    expect(readback.acceptedTerms?.payoutRate).toBe("0.80");
+    expect(Boolean(readback.replayed)).toBe(replay);
+    expect(gateway.openBinaryPosition).toHaveBeenCalledTimes(replay ? 0 : 1);
+    if (replay) expect(emitPositionUpdate).not.toHaveBeenCalled();
+    else expect(emitPositionUpdate).toHaveBeenCalledWith(position.userId, {
+      event: "binary.position.opened", position: readback,
+    });
+  });
+
   it("uses the accepted version after the current policy advances", async () => {
     const { d1, acceptedVersion } = makeSqlite();
     const [readback] = await makeService(d1).getCurrentPositions("owner-1");

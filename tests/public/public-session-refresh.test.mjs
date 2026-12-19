@@ -5,8 +5,8 @@ import vm from 'node:vm';
 import axios from 'axios';
 import ts from 'typescript';
 
-function token(sub, revision = 'original') {
-  return 'header.' + Buffer.from(JSON.stringify({ sub })).toString('base64url') + '.' + revision;
+function token(sub, revision = 'original', exp) {
+  return 'header.' + Buffer.from(JSON.stringify({ sub, exp })).toString('base64url') + '.' + revision;
 }
 
 const expired = token('user-a');
@@ -35,7 +35,7 @@ function client(adapter, { locks } = {}) {
     ...axios,
     create: (config) => axios.create({ ...config, adapter }),
   });
-  return { api: apiModule.default, recover: apiModule.recoverPublicSession, session };
+  return { api: apiModule.default, recover: apiModule.recoverPublicSession, prepare: apiModule.preparePublicWalletRead, session };
 }
 
 function response(config, data) {
@@ -270,4 +270,72 @@ test('a definitive sensitive-action rejection does not rotate the session or rep
   assert.equal(attempts, 1);
   assert.equal(refreshes, 0);
   assert.equal(session.getAccessToken(), expired);
+});
+
+test('Wallet overview and Activity share one pre-expiry refresh and send only the renewed token', async () => {
+  const initial = token('user-a', 'nearly-expired', Math.floor(Date.now() / 1000) + 4);
+  const fresh = token('user-a', 'fresh', Math.floor(Date.now() / 1000) + 900);
+  const calls = [];
+  const { api, prepare, session } = client(async (config) => {
+    calls.push([config.url, config.headers.get('Authorization')]);
+    return response(config, config.url === '/auth/refresh' ? { access_token: fresh } : {});
+  });
+  session.setAuthSession({ access_token: initial });
+  const generation = session.getSessionGeneration();
+  const signal = new AbortController().signal;
+  await Promise.all(['/wallet/overview', '/wallet/activity'].map(async (path) => {
+    await prepare('user-a', generation, signal);
+    return api.get(path, { signal });
+  }));
+  assert.deepEqual(calls, [
+    ['/auth/refresh', undefined],
+    ['/wallet/overview', 'Bearer ' + fresh],
+    ['/wallet/activity', 'Bearer ' + fresh],
+  ]);
+});
+
+test('Wallet reads fail closed on auth rejection and do not send a known expired token on network failure', async () => {
+  for (const denied of [false, true]) {
+    const calls = [];
+    const stale = token('user-a', 'expired', Math.floor(Date.now() / 1000) - 5);
+    const { prepare, session } = client(async (config) => {
+      calls.push(config.url);
+      throw denied ? unauthorized(config) : new axios.AxiosError('Network error', 'ERR_NETWORK', config);
+    });
+    session.setAuthSession({ access_token: stale });
+    await assert.rejects(prepare('user-a', session.getSessionGeneration(), new AbortController().signal),
+      denied ? { code: 'ERR_CANCELED' } : /could not be renewed/);
+    assert.deepEqual(calls, ['/auth/refresh']);
+    assert.equal(session.getAccessToken(), denied ? null : stale);
+  }
+});
+
+test('ordinary Wallet polls neither rotate a fresh token nor adopt a changed principal', async () => {
+  const { prepare, session } = client(() => { throw new Error('No request expected'); });
+  session.setAuthSession({ access_token: token('user-a', 'fresh', Math.floor(Date.now() / 1000) + 900) });
+  const generation = session.getSessionGeneration();
+  const signal = new AbortController().signal;
+  await prepare('user-a', generation, signal);
+  session.setAuthSession({ access_token: token('user-b', 'fresh', Math.floor(Date.now() / 1000) + 900) });
+  await assert.rejects(prepare('user-a', generation, signal), { code: 'ERR_CANCELED' });
+});
+
+test('a tab requiring wallet re-verification cannot keep or restore a stale refresh response', async () => {
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  let refreshes = 0;
+  const { recover, session } = client(async (config) => {
+    refreshes++;
+    started.resolve();
+    await finish.promise;
+    return response(config, { access_token: renewed });
+  });
+  const pending = recover();
+  await started.promise;
+  session.setWalletSessionRestoreBlocked(true);
+  finish.resolve();
+  assert.equal(await pending, false);
+  assert.equal(await recover(), false);
+  assert.equal(session.getAccessToken(), null);
+  assert.equal(refreshes, 1);
 });

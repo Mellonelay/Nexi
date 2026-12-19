@@ -1,4 +1,36 @@
 import type { Address } from "viem";
+import { parseSiweMessage, validateSiweMessage } from "viem/siwe";
+
+let walletAttemptActive = false;
+export function acquireWalletAttempt() {
+  if (walletAttemptActive) return null;
+  walletAttemptActive = true;
+  return () => { walletAttemptActive = false; };
+}
+
+export function assertWalletProfileIdentity(
+  expectedPublicId: unknown,
+  profile: { id?: unknown; walletAddress?: string | null; chainId?: number | null } | null | undefined,
+  address: string,
+  chainId: number,
+) {
+  if (typeof expectedPublicId !== "string" || !expectedPublicId || profile?.id !== expectedPublicId ||
+      profile.walletAddress?.toLowerCase() !== address.toLowerCase() || profile.chainId !== chainId) {
+    throw new Error("The verified session readback did not match the connected wallet and network.");
+  }
+}
+
+export function assertSiweChallenge(message: string, origin: string, address: Address, chainId: number) {
+  const site = new URL(origin);
+  const parsed = parseSiweMessage(message);
+  if (parsed.version !== "1" || parsed.uri !== site.origin || parsed.chainId !== chainId ||
+      !/^[a-zA-Z0-9]{8,}$/.test(parsed.nonce ?? "") ||
+      !parsed.expirationTime || !Number.isFinite(parsed.expirationTime.getTime()) ||
+      !parsed.issuedAt || !Number.isFinite(parsed.issuedAt.getTime()) ||
+      !validateSiweMessage({ message: parsed, domain: site.host, scheme: site.protocol.slice(0, -1), address })) {
+    throw new Error("The wallet sign-in challenge is invalid or expired. Retry to request a new one.");
+  }
+}
 
 export type WalletChallenge = {
   message: string;
@@ -26,6 +58,8 @@ type CompleteWalletSiweParameters<ConnectorType, Session> = {
   address: Address;
   chainId: number;
   referralCode: string | null;
+  assertCurrent: () => void | Promise<void>;
+  origin: string;
   requestChallenge: (
     address: string,
     chainId: number,
@@ -45,6 +79,8 @@ export async function completeWalletSiwe<ConnectorType, Session>({
   address,
   chainId,
   referralCode,
+  assertCurrent,
+  origin,
   requestChallenge,
   getWalletClient,
   verifyChallenge,
@@ -56,6 +92,8 @@ export async function completeWalletSiwe<ConnectorType, Session>({
     );
   }
 
+  assertSiweChallenge(challenge.message, origin, address, chainId);
+  await assertCurrent();
   const client = await getWalletClient({
     connector,
     account: address,
@@ -70,9 +108,12 @@ export async function completeWalletSiwe<ConnectorType, Session>({
     throw new Error("Wallet account or network changed during authentication.");
   }
 
+  await assertCurrent();
   const signature = await client.signMessage({
     account: address,
     message: challenge.message,
   });
+  await assertCurrent();
+  assertSiweChallenge(challenge.message, origin, address, chainId);
   return verifyChallenge(challenge.message, signature, referralCode);
 }

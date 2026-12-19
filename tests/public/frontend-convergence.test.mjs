@@ -126,7 +126,10 @@ test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive
   ]) assert.ok(chart.includes(invariant), 'chart contract retains ' + invariant);
   const realtime = read('components/RealtimeTradingChart.tsx');
   assert.ok(realtime.includes('stream.status === "RECONNECTING"'));
-  assert.ok(realtime.includes('marketCandleLineageLabel('));
+  assert.doesNotMatch(realtime, /marketCandleLineageLabel/);
+  assert.doesNotMatch(chart, /Candle data source/);
+  assert.ok(chart.includes('historyViewKey === chartKey'));
+  assert.ok(chart.includes('unsubscribeVisibleLogicalRangeChange(onVisibleRangeChange)'));
   for (const route of [
     'dashboard/spot/SpotPageClient.tsx',
     'dashboard/binary/BinaryPageClient.tsx',
@@ -187,7 +190,7 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   assert.match(wallet, /const locked = balancesAvailable \? \(concealed \? '\u2022{6}' : valuation\.locked\) : '—'/);
   assert.match(wallet, /payload: state !== 'LIVE' \? null/);
   assert.doesNotMatch(wallet, /freshnessNotice|showing the last available/);
-  assert.match(wallet, /actionsEnabled = authenticated && state === 'LIVE'/);
+  assert.match(wallet, /actionsReady: state === 'LIVE' && !wallet\.isFetching && !wallet\.isStale/);
   assert.doesNotMatch(wallet, /available \+ locked/);
   for (const name of ['Deposit', 'Withdraw', 'Transfer', 'Convert']) {
     const source = read('dashboard/wallet/components/' + name + 'Modal.tsx');
@@ -407,8 +410,8 @@ test('Stitch component refinements preserve NEXI data and lifecycle owners', () 
   assert.ok(wallet.includes('>{total}{balancesAvailable && <span'));
   assert.ok(wallet.includes('>{available}{balancesAvailable && <span'));
   assert.ok(wallet.includes('>{locked}{balancesAvailable && <span'));
-  assert.ok(wallet.includes("category === item ? 'border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_12px_rgba(109,65,255,.18)]'"));
-  assert.ok(wallet.includes("hideZero ? 'border-[#6D41FF] bg-[#6D41FF] text-white shadow-[0_0_12px_rgba(109,65,255,.18)]'"));
+  assert.ok(wallet.includes("category === item ? 'border-[#B996FF] bg-[#2A1742] text-white'"));
+  assert.ok(wallet.includes("hideZero ? 'border-[#B996FF] bg-[#2A1742] text-white'"));
 
   const options = read('dashboard/binary/BinaryPageClient.tsx');
   assert.ok(options.includes('binaryPositionLabel(position, now)'));
@@ -444,7 +447,8 @@ test('Options exposes an inline live status card from real Active position state
   assert.ok(source.includes('countdown={<PositionCountdown position={inlineLivePosition} now={now} />}'));
   assert.ok(card.includes('aria-label="Options live status"'));
   assert.ok(card.includes('statusLabel'));
-  assert.ok(card.includes('Settlement" value="Not settled"'));
+  assert.ok(card.includes('pendingSettlement\n              ? "Not settled"'));
+  assert.doesNotMatch(card, /Opened \(UTC\)|Expiry \(UTC\)|label="Settlement"/);
   assert.ok(card.includes('<details'));
 });
 

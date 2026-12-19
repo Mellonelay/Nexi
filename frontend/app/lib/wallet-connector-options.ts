@@ -26,30 +26,24 @@ function walletPriority(name: string, id: string) {
 
 export function isCoinbaseInjectedProvider(provider: unknown): boolean {
   if (!provider || typeof provider !== "object") return false;
-  const candidate = provider as {
-    isCoinbaseWallet?: boolean;
-    providers?: unknown;
-  };
-  if (candidate.isCoinbaseWallet === true) return true;
-  return (
-    Array.isArray(candidate.providers) &&
-    candidate.providers.some(isCoinbaseInjectedProvider)
-  );
+  // Label the actual generic connector, not another provider in a mixed
+  // extension array. Named EIP-6963 discovery handles those independently.
+  return (provider as { isCoinbaseWallet?: boolean }).isCoinbaseWallet === true;
 }
 
 export function getWalletConnectorOptions<T extends WalletConnectorOption>(
   connectors: readonly T[],
   coinbaseProviderDetected = false,
+  activeUid?: string,
 ): T[] {
   const hasNamedInjected = connectors.some(
     (connector) =>
       connector.type === "injected" && walletKey(connector.name) !== "injected",
   );
-  const hasCoinbaseSdk = connectors.some(
-    (connector) =>
-      connector.type !== "injected" &&
-      walletKey(connector.name).includes("coinbase"),
-  );
+  const nativeCoinbase = connectors.find((connector) =>
+    connector.type === "injected" && walletKey(connector.name).includes("coinbase"));
+  const hasNativeCoinbase = Boolean(nativeCoinbase) || (coinbaseProviderDetected &&
+    connectors.some((connector) => connector.type === "injected" && walletKey(connector.name) === "injected"));
   const seenUids = new Set<string>();
 
   return [...connectors]
@@ -62,20 +56,11 @@ export function getWalletConnectorOptions<T extends WalletConnectorOption>(
     .filter((connector) => {
       if (seenUids.has(connector.uid)) return false;
       seenUids.add(connector.uid);
-      const isCoinbaseInjected =
-        connector.type === "injected" &&
-        walletKey(connector.name).includes("coinbase");
-      const isGenericCoinbaseInjection =
-        coinbaseProviderDetected &&
-        connector.type === "injected" &&
-        walletKey(connector.name) === "injected";
-      if (hasCoinbaseSdk && (isCoinbaseInjected || isGenericCoinbaseInjection))
-        return false;
-      return !(
-        connector.type === "injected" &&
-        walletKey(connector.name) === "injected" &&
-        hasNamedInjected
-      );
+      if (connector.uid === activeUid) return true;
+      const name = walletKey(connector.name);
+      if (hasNativeCoinbase && connector.type !== "injected" && name.includes("coinbase")) return false;
+      if (connector.type !== "injected" || name !== "injected") return true;
+      return coinbaseProviderDetected ? !nativeCoinbase : !hasNamedInjected;
     });
 }
 

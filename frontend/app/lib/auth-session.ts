@@ -8,6 +8,22 @@ type SessionChangeKind =
   'login' | 'refresh' | 'profile' | 'logout';
 
 const SESSION_EVENT = 'nexi:wallet-session';
+const REVERIFY_KEY = 'nexi:wallet-reverify';
+let requireWalletVerification = false;
+
+export function walletSessionRestoreBlocked() {
+  try { return requireWalletVerification || (typeof window !== 'undefined' && window.sessionStorage?.getItem(REVERIFY_KEY) === '1'); }
+  catch { return requireWalletVerification; }
+}
+
+export function setWalletSessionRestoreBlocked(blocked: boolean) {
+  requireWalletVerification = blocked;
+  try {
+    if (typeof window === 'undefined') return;
+    if (blocked) window.sessionStorage?.setItem(REVERIFY_KEY, '1');
+    else window.sessionStorage?.removeItem(REVERIFY_KEY);
+  } catch { /* The in-memory guard still applies in restricted wallet browsers. */ }
+}
 
 let accessToken: string | null = null;
 let sessionGeneration = 0;
@@ -43,17 +59,29 @@ export function getAccessTokenPrincipalId() {
   return accessTokenPrincipalId(accessToken);
 }
 
-export function accessTokenPrincipalId(token: string | null) {
+function accessTokenClaims(token: string | null): { sub?: unknown; exp?: unknown } | null {
   if (!token) return null;
   try {
     const encodedPayload = token.split('.')[1];
     if (!encodedPayload) return null;
     const json = atob(encodedPayload.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - encodedPayload.length % 4) % 4));
-    const payload = JSON.parse(json) as { sub?: unknown };
-    return typeof payload.sub === 'string' && payload.sub.length > 0 ? payload.sub : null;
+    const payload: unknown = JSON.parse(json);
+    return payload && typeof payload === 'object' ? payload : null;
   } catch {
     return null;
   }
+}
+
+export function accessTokenPrincipalId(token: string | null) {
+  const sub = accessTokenClaims(token)?.sub;
+  return typeof sub === 'string' && sub.length > 0 ? sub : null;
+}
+
+// Use the unverified expiry only as a renewal hint. The API still authenticates every read.
+export function accessTokenExpiresAt(token: string | null) {
+  const exp = accessTokenClaims(token)?.exp;
+  return typeof exp === 'number' && Number.isSafeInteger(exp) && exp > 0
+    && Number.isSafeInteger(exp * 1000) ? exp * 1000 : null;
 }
 
 export function hasAuthSession() {

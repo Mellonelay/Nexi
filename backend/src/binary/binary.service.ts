@@ -189,7 +189,8 @@ export class BinaryService {
           Number(previous.configurationVersion) !== input.configurationVersion ||
           !new Prisma.Decimal(String(previous.stake)).eq(stake))
         throw new BadRequestException('Binary opening key was reused with different terms');
-      return { ...previous, replayed: true };
+      const [replayed] = await this.withAcceptedTerms([{ ...previous, replayed: true }]);
+      return replayed;
     }
     const pair = await this.d1.getActiveMarketPair(input.pair);
     if (!pair || !this.isBinaryPairAvailable(pair.symbol)) {
@@ -220,8 +221,9 @@ export class BinaryService {
       configurationVersion: input.configurationVersion, idempotencyKey: input.idempotencyKey, correlationId: input.idempotencyKey,
       researchDefault,
     });
-    if (!position.replayed) this.notifyPosition(userId, 'binary.position.opened', position);
-    return position;
+    const [accepted] = await this.withAcceptedTerms([position]);
+    if (!position.replayed) this.notifyPosition(userId, 'binary.position.opened', accepted);
+    return accepted;
   }
 
   async checkExpiredPositions(ensureLease?: () => Promise<void>) {

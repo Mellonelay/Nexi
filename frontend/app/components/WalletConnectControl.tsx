@@ -29,7 +29,8 @@ import {
   getWalletConnectorOptions,
   isCoinbaseInjectedProvider,
 } from "../lib/wallet-connector-options";
-import { completeWalletSiwe } from "../lib/wallet-siwe";
+import { withPublicAuthCookieLock } from "../lib/api";
+import { acquireWalletAttempt, completeWalletSiwe } from "../lib/wallet-siwe";
 
 function truncateAddress(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
@@ -48,7 +49,20 @@ function walletErrorMessage(error: unknown) {
       return "The wallet verification was not accepted. Retry to request a fresh challenge; your wallet remains connected.";
     return "Wallet verification failed. Check your connection and retry; your connected wallet remains available.";
   }
+  // Viem can wrap a provider error; keep the same recovery instructions for
+  // both direct EIP-1193 errors and nested causes.
+  let cause = error;
+  for (let depth = 0; depth < 5 && cause && typeof cause === "object"; depth++) {
+    const item = cause as { code?: number; cause?: unknown };
+    if (item.code === 4001) return "Wallet request canceled. Retry when you’re ready.";
+    if (item.code === 4100) return "Allow NEXI to access your account in the wallet, then retry.";
+    if (item.code === 4900) return "Your wallet disconnected. Open or unlock it, then retry.";
+    if (item.code === 4901) return "Switch the wallet to Ethereum mainnet and retry.";
+    if (item.code === -32002) return "A request is already open. Check your wallet before retrying.";
+    cause = item.cause;
+  }
   const message = error instanceof Error ? error.message : String(error ?? "");
+  if (/wallet sign-in challenge is invalid or expired/i.test(message)) return message;
   if (/tab is not active|not active/i.test(message))
     return "Open the wallet, approve the request, then retry.";
   if (/user rejected|rejected the request|denied|request rejected/i.test(message))
@@ -72,6 +86,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
     chainId,
     connector: activeConnector,
     isConnected,
+    status: walletStatus,
   } = useAccount();
   const { connectors, connectAsync, error: connectionError } = useConnect();
   const { disconnectAsync } = useDisconnect();
@@ -85,6 +100,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
   const chooserRef = useRef<HTMLDialogElement>(null);
   const closeChooserRef = useRef<HTMLButtonElement>(null);
   const authAttemptRef = useRef(0);
+  useEffect(() => () => { authAttemptRef.current++; }, []);
   const [sessionPresent, setSessionPresent] = useState(false);
   const [generation, setGeneration] = useState(getSessionGeneration);
   const [principalId, setPrincipalId] = useState<string | null>(() => sessionPrincipalId());
@@ -109,8 +125,8 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
     );
   }, []);
   const walletOptions = useMemo(
-    () => getWalletConnectorOptions(connectors, coinbaseProviderDetected),
-    [connectors, coinbaseProviderDetected],
+    () => getWalletConnectorOptions(connectors, coinbaseProviderDetected, activeConnector?.uid),
+    [connectors, coinbaseProviderDetected, activeConnector?.uid],
   );
 
   useEffect(() => {
@@ -129,6 +145,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
   }, []);
 
   useEffect(() => {
+    if (walletStatus === "connecting" || walletStatus === "reconnecting") return;
     const addressChanged = Boolean(
       address &&
       previousAddress.current &&
@@ -137,7 +154,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
     const chainChanged = Boolean(
       chainId && previousChainId.current && previousChainId.current !== chainId,
     );
-    const disconnected = !isConnected && Boolean(previousAddress.current);
+    const disconnected = walletStatus === "disconnected" && Boolean(previousAddress.current);
     if (addressChanged || chainChanged || disconnected) {
       // The shared session event owner cancels and removes private user and
       // wallet queries after the principal changes.
@@ -145,7 +162,13 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
     }
     previousAddress.current = address ?? null;
     previousChainId.current = chainId ?? null;
-  }, [address, chainId, isConnected, queryClient]);
+  }, [address, chainId, walletStatus]);
+
+  useEffect(() => {
+    const verified = sessionQuery.data;
+    if (isConnected && address && chainId && verified && generation === getSessionGeneration() &&
+        (verified.walletAddress?.toLowerCase() !== address.toLowerCase() || verified.chainId !== chainId)) clearWalletSession();
+  }, [isConnected, address, chainId, sessionQuery.data, generation]);
 
   useEffect(() => {
     const status = axios.isAxiosError(sessionQuery.error)
@@ -163,6 +186,16 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
     ) => {
       if (selectedChainId !== walletChain.id)
         throw new Error(`Unsupported wallet chain. Switch to ${walletChain.name} and retry.`);
+      const assertCurrentAttempt = async () => {
+        const current = getAccount(wagmiConfig);
+        if (attemptId !== authAttemptRef.current || current.connector?.uid !== connector.uid ||
+            current.address?.toLowerCase() !== selectedAddress.toLowerCase() || current.chainId !== selectedChainId) {
+          throw new Error("Wallet account or network changed during authentication.");
+        }
+        const [accounts, liveChain] = await Promise.all([connector.getAccounts(), connector.getChainId()]);
+        if (attemptId !== authAttemptRef.current || accounts[0]?.toLowerCase() !== selectedAddress.toLowerCase()
+            || liveChain !== selectedChainId) throw new Error("Wallet account or network changed during authentication.");
+      };
       const verified = await completeWalletSiwe<
         (typeof connectors)[number],
         Awaited<ReturnType<typeof verifyWalletChallenge>>
@@ -171,6 +204,8 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
         address: selectedAddress,
         chainId: selectedChainId,
         referralCode: captureReferralCode(),
+        origin: window.location.origin,
+        assertCurrent: assertCurrentAttempt,
         requestChallenge: requestWalletChallenge,
         getWalletClient: ({
           connector: selectedConnector,
@@ -185,21 +220,17 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
             assertChainId,
           }),
         verifyChallenge: (message, signature, referralCode) =>
-          verifyWalletChallenge(message, signature, referralCode),
+          withPublicAuthCookieLock(async () => {
+            await assertCurrentAttempt();
+            return verifyWalletChallenge(message, signature, referralCode);
+          }),
       });
-      const assertCurrentAttempt = () => {
-        if (attemptId !== authAttemptRef.current) throw new Error("This wallet verification attempt was superseded.");
-        const currentWallet = getAccount(wagmiConfig);
-        if (
-          currentWallet.address?.toLowerCase() !== selectedAddress.toLowerCase() ||
-          currentWallet.chainId !== selectedChainId
-        ) throw new Error("Wallet account or network changed during authentication.");
-      };
-      assertCurrentAttempt();
+
+      await assertCurrentAttempt();
       const profile = await loadWalletSessionProfile(verified, selectedAddress, selectedChainId);
-      assertCurrentAttempt();
+      await assertCurrentAttempt();
       const verifiedPrincipal = accessTokenPrincipalId(verified.access_token);
-      if (!verifiedPrincipal || verifiedPrincipal !== profile.id) {
+      if (!verifiedPrincipal) {
         throw new Error("The verified wallet session did not provide a matching account identity. Retry verification.");
       }
       setWalletSession(verified);
@@ -215,6 +246,8 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
   const connect = useCallback(
     async (connector: (typeof connectors)[number]) => {
       if (busy) return;
+      const release = acquireWalletAttempt();
+      if (!release) { setMessage("A wallet request is already pending. Finish it in your wallet first."); return; }
       const attemptId = ++authAttemptRef.current;
       setBusy(true);
       setMessage("");
@@ -244,6 +277,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
       } catch (error) {
         if (attemptId === authAttemptRef.current) setMessage(walletErrorMessage(error));
       } finally {
+        release();
         setBusy(false);
       }
     },
@@ -291,13 +325,15 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
     try {
       await logoutWallet();
     } finally {
-      await disconnectAsync();
-      setBusy(false);
+      try { await disconnectAsync(); }
+      finally { setBusy(false); }
     }
   };
 
   const sessionWalletAddress = !sessionQuery.isError && generation === getSessionGeneration() ? sessionQuery.data?.walletAddress : undefined;
   const verifiedWalletAddress = isConnected
+    && chainId === walletChain.id
+    && sessionQuery.data?.chainId === walletChain.id
     && sessionWalletAddress
     && address
     && sessionWalletAddress.toLowerCase() === address.toLowerCase()
@@ -325,6 +361,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
             ref={chooserRef}
             onCancel={(event) => {
               event.preventDefault();
+              authAttemptRef.current++;
               setOpen(false);
             }}
             className="nexi-wallet-chooser fixed m-0 max-w-none rounded-2xl border border-violet-300/25 bg-[#0B0A0E] p-3 shadow-2xl backdrop:bg-black/55"
@@ -342,7 +379,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
               <button
                 type="button"
                 ref={closeChooserRef}
-                onClick={() => setOpen(false)}
+                onClick={() => { authAttemptRef.current++; setOpen(false); }}
                 className="min-h-11 min-w-11 rounded-lg text-[#8C8299] hover:bg-[#171022] hover:text-white"
                 aria-label="Close wallet chooser"
               >

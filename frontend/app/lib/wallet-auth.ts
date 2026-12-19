@@ -1,5 +1,6 @@
 import axios from 'axios';
 import api, { apiBaseUrl } from './api';
+import { assertWalletProfileIdentity } from './wallet-siwe';
 import {
   accessTokenPrincipalId,
   clearAuthSession,
@@ -8,6 +9,7 @@ import {
   getSessionGeneration,
   setAuthSession,
   setSessionUser,
+  setWalletSessionRestoreBlocked,
   type AuthSessionPayload,
 } from './auth-session';
 
@@ -58,19 +60,24 @@ const REFERRAL_STORAGE_KEY = 'nexi:referral-code';
 export function captureReferralCode() {
   if (typeof window === 'undefined') return null;
   const fromUrl = new URLSearchParams(window.location.search).get('ref')?.trim();
-  if (fromUrl) window.localStorage.setItem(REFERRAL_STORAGE_KEY, fromUrl);
-  return fromUrl || window.localStorage.getItem(REFERRAL_STORAGE_KEY);
+  try {
+    if (fromUrl) window.localStorage.setItem(REFERRAL_STORAGE_KEY, fromUrl);
+    return fromUrl || window.localStorage.getItem(REFERRAL_STORAGE_KEY);
+  } catch { return fromUrl || null; }
 }
 
 export function clearReferralCode() {
-  if (typeof window !== 'undefined') window.localStorage.removeItem(REFERRAL_STORAGE_KEY);
+  try { if (typeof window !== 'undefined') window.localStorage.removeItem(REFERRAL_STORAGE_KEY); }
+  catch { /* Storage must not prevent completion of sign-in. */ }
 }
 
 export function setWalletSession(payload: AuthSessionPayload) {
+  setWalletSessionRestoreBlocked(false);
   setAuthSession(payload, 'login');
 }
 
 export function clearWalletSession() {
+  setWalletSessionRestoreBlocked(true);
   clearAuthSession();
 }
 
@@ -80,6 +87,9 @@ export async function requestWalletChallenge(address: string, chainId: number) {
 }
 
 export async function verifyWalletChallenge(message: string, signature: string, referralCode?: string | null) {
+  // The response may set an HTTP-only cookie before local readback completes.
+  // Do not restore that cookie after a canceled or incomplete sign-in in this tab.
+  setWalletSessionRestoreBlocked(true);
   const response = await api.post<AuthSessionPayload & { profile: WalletProfile }>('/auth/wallet/verify', {
     message,
     signature,
@@ -106,11 +116,11 @@ export async function loadWalletSessionProfile(
     },
   });
   const profile = response.data;
-  if (profile.id !== principal
-    || profile.walletAddress?.toLowerCase() !== address.toLowerCase()
-    || profile.chainId !== chainId) {
-    throw new Error('The verified session readback did not match the connected wallet and network.');
-  }
+  // The API profile exposes the public user code, not the JWT's internal UUID.
+  // This read used only the candidate bearer token; bind its result to the
+  // verification response's public identity and the selected wallet.
+  const publicId = payload.user && typeof payload.user === 'object' ? (payload.user as { id?: unknown }).id : undefined;
+  assertWalletProfileIdentity(publicId, profile, address, chainId);
   return profile;
 }
 

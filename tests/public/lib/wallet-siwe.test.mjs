@@ -1,13 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { completeWalletSiwe } from "../../../frontend/app/lib/wallet-siwe.ts";
+import { acquireWalletAttempt, assertWalletProfileIdentity, completeWalletSiwe } from "../../../frontend/app/lib/wallet-siwe.ts";
 
 const address = "0xAbCd000000000000000000000000000000001234";
 const connector = { uid: "coinbase-eip6963" };
+const origin = "https://www.nexitrading.app";
+const issuedAt = new Date().toISOString();
+const expiresAt = new Date(Date.now() + 300_000).toISOString();
 const challenge = {
-  message: "nexitrading.app wants you to sign in",
+  message: [
+    origin + " wants you to sign in with your Ethereum account:",
+    address, "", "Sign in to NEXI.", "",
+    "URI: " + origin, "Version: 1", "Chain ID: 1", "Nonce: nExI20261219",
+    "Issued At: " + issuedAt, "Expiration Time: " + expiresAt,
+  ].join("\n"),
   chainId: 1,
 };
+const scope = { origin, assertCurrent: () => {} };
 
 function client(overrides = {}) {
   return {
@@ -25,6 +34,7 @@ function client(overrides = {}) {
 test("SIWE requests, signs with the selected connector and account, then verifies in order", async () => {
   const calls = [];
   const session = await completeWalletSiwe({
+    ...scope,
     connector,
     address,
     chainId: 1,
@@ -73,6 +83,7 @@ test("SIWE rejects a challenge for a different chain before opening a signing re
 
   await assert.rejects(
     completeWalletSiwe({
+      ...scope,
       connector,
       address,
       chainId: 1,
@@ -96,6 +107,7 @@ test("SIWE rejects a challenge for a different chain before opening a signing re
 test("SIWE refuses a connector client whose account or chain changed", async () => {
   await assert.rejects(
     completeWalletSiwe({
+      ...scope,
       connector,
       address,
       chainId: 1,
@@ -116,6 +128,7 @@ test("SIWE does not verify after wallet signing is rejected", async () => {
 
   await assert.rejects(
     completeWalletSiwe({
+      ...scope,
       connector,
       address,
       chainId: 1,
@@ -141,6 +154,7 @@ test("SIWE does not verify after wallet signing is rejected", async () => {
 test("SIWE propagates backend verification failure without yielding a session", async () => {
   await assert.rejects(
     completeWalletSiwe({
+      ...scope,
       connector,
       address,
       chainId: 1,
@@ -153,4 +167,49 @@ test("SIWE propagates backend verification failure without yielding a session", 
     }),
     /Invalid SIWE signature/,
   );
+});
+
+test("SIWE will not prompt for another origin, account, expired challenge, or embedded wrong chain", async () => {
+  for (const message of [
+    challenge.message.replaceAll(origin, "https://different.example"),
+    challenge.message.replace(address, "0x0000000000000000000000000000000000000001"),
+    challenge.message.replace(expiresAt, "2024-12-01T00:00:00.000Z"),
+    challenge.message.replace("Chain ID: 1", "Chain ID: 8453"),
+  ]) {
+    await assert.rejects(completeWalletSiwe({
+      ...scope, connector, address, chainId: 1, referralCode: null,
+      requestChallenge: async () => ({ message, chainId: 1 }),
+      getWalletClient: async () => assert.fail("must not open wallet"),
+      verifyChallenge: async () => assert.fail("must not verify"),
+    }), /invalid or expired/);
+  }
+});
+
+test("switching accounts while the wallet prompt is open stops server verification", async () => {
+  let switched = false;
+  await assert.rejects(completeWalletSiwe({
+    ...scope, connector, address, chainId: 1, referralCode: null,
+    assertCurrent: () => { if (switched) throw new Error("wallet account changed"); },
+    requestChallenge: async () => challenge,
+    getWalletClient: async () => client({ signMessage: async () => { switched = true; return "signature"; } }),
+    verifyChallenge: async () => assert.fail("must not verify after the switch"),
+  }), /wallet account changed/);
+});
+
+test("profile checks the verified public code, wallet and network, not an internal UUID", () => {
+  const profile = { id: "123456", walletAddress: address.toLowerCase(), chainId: 1 };
+  assert.doesNotThrow(() => assertWalletProfileIdentity("123456", profile, address, 1));
+  assert.throws(() => assertWalletProfileIdentity("7e50e6d4-abcd-4a87-968f-3979c1234567", profile, address, 1), /did not match/);
+  assert.throws(() => assertWalletProfileIdentity("123456", profile, address, 8453), /did not match/);
+  assert.throws(() => assertWalletProfileIdentity("123456", profile, "0x0000000000000000000000000000000000000001", 1), /did not match/);
+});
+
+test("a second control cannot start another wallet prompt while one is active", () => {
+  const release = acquireWalletAttempt();
+  assert.equal(typeof release, "function");
+  assert.equal(acquireWalletAttempt(), null);
+  release();
+  const next = acquireWalletAttempt();
+  assert.equal(typeof next, "function");
+  next();
 });

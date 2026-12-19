@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import TradingChart, { type ChartPositionContext } from "./TradingChart";
 import { useRealtimeMarket } from "../hooks/useRealtimeMarket";
-import { historicalChartRead, marketCandleLineageLabel } from "../lib/market-stream";
+import { historicalChartRead } from "../lib/market-stream";
 import { readReferencePriceFormat, type MarketDataStatus } from "../lib/market-data";
 
 export default function RealtimeTradingChart({
@@ -35,11 +35,6 @@ export default function RealtimeTradingChart({
   const status: MarketDataStatus = marketStatus === "CLOSED" ? "CLOSED" : rawStatus;
   const historical = useMemo(() => historicalChartRead(stream, status), [stream, status]);
   const candles = status === "LIVE" ? stream.candles : historical?.candles;
-  const candleLineageLabel = status === "LIVE" ? marketCandleLineageLabel(
-    stream.lastKlineSource,
-    stream.lastKlineFinal,
-  ) : null;
-
   return (
     <TradingChart
       symbol={symbol}
@@ -47,8 +42,6 @@ export default function RealtimeTradingChart({
       interval={interval}
       candles={candles}
       status={status}
-      candleLineageLabel={candleLineageLabel}
-      candleRevisions={stream.candleRevisions}
       historicalObservedAt={historical?.observedAt}
       referencePriceFormat={readReferencePriceFormat(stream.referencePriceFormat, symbol, stream.lastKlineProvider)}
       showIndicatorControls={showIndicatorControls}

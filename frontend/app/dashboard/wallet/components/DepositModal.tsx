@@ -354,7 +354,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   </div>
                   {assetDestinations.length > 1 ? (
                     <label className="mt-4 block text-xs font-medium text-[#C3BBD0]">Network
-                      <select className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setNetwork(event.target.value); setCopiedFor(null); }}>
+                      <select id="deposit-network" name="deposit-network" className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setNetwork(event.target.value); setCopiedFor(null); }}>
                         {assetDestinations.map((item) => <option key={item.depositAddressId} value={item.network}>{item.networkName || item.network} ({item.network})</option>)}
                       </select>
                     </label>

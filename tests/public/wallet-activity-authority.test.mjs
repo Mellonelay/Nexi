@@ -85,7 +85,13 @@ test('Wallet authorization denial cannot expose cached private activity', () => 
     assert.equal(result.activityState,'ERROR');
     assert.equal(result.activities.length,0);
   }
-  const stale=walletAuthority({data,error:new Error('offline'),isError:true});
+  const refreshing=walletAuthority({data,isFetching:true,isStale:true});
+  assert.equal(refreshing.activityState,'LIVE');
+  assert.equal(refreshing.activities[0].id,'private-cached');
+  const nextPageFailed=walletAuthority({data,error:new Error('offline'),isError:true,isFetchNextPageError:true});
+  assert.equal(nextPageFailed.activityState,'LIVE');
+  assert.equal(nextPageFailed.activityNextPageError,true);
+  const stale=walletAuthority({data,error:new Error('offline'),isError:true,isRefetchError:true});
   assert.equal(stale.activityState,'STALE');
   assert.equal(stale.activities[0].id,'private-cached');
 });

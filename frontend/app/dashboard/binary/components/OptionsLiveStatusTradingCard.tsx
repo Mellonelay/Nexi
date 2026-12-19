@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import LocalDateTime from "../../../components/LocalDateTime";
 
 export type OptionsLivePosition = Readonly<{
   id: string;
@@ -23,7 +24,7 @@ export interface OptionsLiveStatusTradingCardProps {
   readonly assetIcon?: ReactNode;
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0 p-1">
       <dt className="text-xs leading-4 text-[#A99DB8]">{label}</dt>
@@ -32,18 +33,6 @@ function Metric({ label, value }: { label: string; value: string }) {
       </dd>
     </div>
   );
-}
-
-function timestampLabel(value: string | null) {
-  if (!value) return "Unavailable";
-  const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp)
-    ? new Date(timestamp)
-        .toISOString()
-        .replace("T", " ")
-        .replace(".000Z", " UTC")
-        .replace("Z", " UTC")
-    : "Unavailable";
 }
 
 export default function OptionsLiveStatusTradingCard({
@@ -91,7 +80,7 @@ export default function OptionsLiveStatusTradingCard({
           label="Stake"
           value={position.amount === null ? "—" : `${position.amount} USDT`}
         />
-        <Metric label="Accepted payout rate" value={acceptedRate == null ? "Unavailable" : acceptedRate + "%"} />
+        <Metric label="Payout rate" value={acceptedRate == null ? "Unavailable" : acceptedRate + "%"} />
         <Metric
           label="Entry price"
           value={
@@ -114,26 +103,15 @@ export default function OptionsLiveStatusTradingCard({
                 : `${estimatedGrossReturn} USDT`
           }
         />
-        <Metric
-          label="Duration"
-          value={position.duration === null ? "—" : `${position.duration}s`}
-        />
       </dl>
       <details className="mt-3 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2">
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF]">
           Trade details
         </summary>
         <dl className="mt-2 grid min-w-0 gap-2 border-t border-violet-300/10 pt-2 sm:grid-cols-3">
-          <Metric
-            label="Opened (UTC)"
-            value={timestampLabel(position.openedAt)}
-          />
-          <Metric
-            label="Expiry (UTC)"
-            value={timestampLabel(position.expiresAt)}
-          />
+          <Metric label="Expiry" value={<LocalDateTime value={position.expiresAt} timeStyle="short" />} />
+          <Metric label="Duration" value={position.duration === null ? "—" : `${position.duration}s`} />
           <Metric label="Position ID" value={position.id} />
-          <Metric label="Settlement" value="Not settled" />
         </dl>
       </details>
     </article>

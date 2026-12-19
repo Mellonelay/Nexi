@@ -13,6 +13,30 @@
   }
 }
 
+/* Quiet controls share the summary surface rather than creating four raised cards. */
+.quickAction {
+  border-color: transparent;
+  background: transparent;
+  color: #c3bbd0;
+}
+@media (hover: hover) {
+  .quickAction:not(:disabled):not([data-selected="true"]):hover { background: rgb(255 255 255 / 5%); }
+}
+.quickAction[data-selected="true"] {
+  border-color: #b996ff;
+  background: #2a1742;
+  color: #f5f7fb;
+}
+.quickAction:focus-visible,
+.walletExact > summary:focus-visible {
+  outline: 2px solid #b996ff;
+  outline-offset: 2px;
+}
+.quickAction:disabled {
+  cursor: not-allowed;
+  color: #a99db8;
+}
+
 /* Mobile rows follow identity + total, then available/locked. */
 .assetRow {
   grid-template-areas:
@@ -36,7 +60,7 @@
   align-items: center;
   cursor: pointer;
   color: #b9a6ff;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -46,7 +70,7 @@
   margin-top: 0.25rem;
   overflow-wrap: anywhere;
   color: #c3bbd0;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   white-space: normal;
 }
 .assetList {

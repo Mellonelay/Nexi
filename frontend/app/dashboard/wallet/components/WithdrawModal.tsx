@@ -255,7 +255,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
             className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold ${selectedCurrency === symbol ? 'border-[#FF7A8A] bg-[#3A1821] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>{symbol}</button>)}
         </div>
         {availableCapabilities.length > 0 && <label className="block text-xs text-[#C3BBD0]">Enabled network
-          <select className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setReviewOpen(false); setNetwork(event.target.value); }}>
+          <select id="withdraw-network" name="withdraw-network" className="nexi-input mt-1 w-full" value={network} onChange={(event) => { if (event.target.value !== network) hapticFeedback("selection"); setReviewOpen(false); setNetwork(event.target.value); }}>
             {availableCapabilities.map((entry) => <option key={entry.network} value={entry.network}>{entry.networkName} ({entry.network})</option>)}
           </select>
         </label>}

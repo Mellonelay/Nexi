@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import ModalSurface from '../../components/ModalSurface';
 import OptionsLiveStatusTradingCard from './components/OptionsLiveStatusTradingCard';
 import AssetIcon from '../../components/AssetIcon';
+import LocalDateTime from "../../components/LocalDateTime";
 import { createPositionRevisionClock, acceptedPayoutRateForPosition, canEstimatePositionGrossReturn, mergeBinaryPositionEvent, normalizeAcceptedTerms, positionAwaitingSettlement, positionReferencePrice, preserveAcceptedTermsOnOmission, readPositionSettlementEvidence } from './options-live-status';
 import SafeBackButton from '../../components/SafeBackButton';
 import api, { apiBaseUrl, recoverPublicSession } from '../../lib/api';
@@ -380,6 +381,12 @@ export default function BinaryPage() {
     recoverPositionsInForeground,
   ));
   const positionsDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(currentPositionsQuery.error) || authorizationFailure(historyPositionsQuery.error));
+  // The valid empty current response is authoritative even if History cannot load.
+  // This only changes copy; the authorization gate for private records stays closed.
+  const currentPositionsVerifiedEmpty = positionQueriesEnabled
+    && sessionGeneration === getSessionGeneration() && sessionPrincipalId() === userId
+    && currentPositionsQuery.isSuccess && currentPositionsQuery.data.rows.length === 0
+    && activePositions.length === 0;
   useEffect(() => {
     if (!userId || sessionGeneration !== getSessionGeneration()) return;
     const rows = [...(currentPositionsQuery.data?.rows ?? []), ...(historyPositionsQuery.data?.rows ?? [])];
@@ -1032,7 +1039,7 @@ export default function BinaryPage() {
           <div className="nexi-station-card min-w-0 rounded-2xl p-2">
             <div className="border-b border-white/5 px-2 pb-2"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
             {monitoredPosition && <p className="px-2 py-2 text-xs text-[#C3BBD0]">Monitoring {monitoredPosition.symbol} · {monitoredPosition.direction}. {chartPair !== normalizedPair ? 'Order draft remains on ' + normalizedPair + '.' : 'Market reference, not a settlement decision.'}</p>}
-            <div className="nexi-options-chart-frame" data-testid="options-chart-frame"><RealtimeTradingChart symbol={chartPair} type="binary" interval={interval} marketStatus={chartMarket?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} positionContext={chartPositionContext} showIndicatorControls expanded={chartExpanded} onExpandedChange={setChartExpanded} /></div>
+            <div className="nexi-options-chart-frame" data-testid="options-chart-frame"><RealtimeTradingChart symbol={chartPair} type="binary" interval={interval} marketStatus={chartMarket?.sessionState === 'CLOSED' ? 'CLOSED' : undefined} positionContext={chartPositionContext} showIndicatorControls expanded={chartExpanded} /></div>
           </div>
           {tab === 'TRADE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Live position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} acceptedRate={inlineAcceptedPercent} assetIcon={inlineAssetIcon} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
 
@@ -1107,7 +1114,7 @@ export default function BinaryPage() {
           </div>
           <div ref={(element) => { optionPanelRefs.current.ACTIVE = element; }} id="options-panel-active" role="tabpanel" aria-labelledby="options-tab-active" tabIndex={0} hidden={tab !== 'ACTIVE'}>
             {tab === 'ACTIVE' && inlineLivePosition && <OptionsLiveStatusTradingCard position={inlineLivePosition} contextLabel="Selected active position" statusLabel={inlineLivePositionLabel ?? 'Unavailable'} pendingSettlement={inlinePendingSettlement} currentReference={inlineCurrentReference} estimatedGrossReturn={inlineEstimatedGrossReturn} acceptedRate={inlineAcceptedPercent} assetIcon={inlineAssetIcon} countdown={<PositionCountdown position={inlineLivePosition} now={now} />} />}
-            <PositionList positions={positionsDenied ? [] : activePositions} now={now} empty={positionsDenied || currentPositionsQuery.isError ? "Position access unavailable." : currentPositionsQuery.isPending ? "Loading positions…" : "No active positions."} onSelect={(position) => { setSelectedLiveStatusPositionId(position.id); setSelectedChartTradeId(position.id); }} />
+            <PositionList positions={positionsDenied ? [] : activePositions} now={now} empty={currentPositionsVerifiedEmpty ? "No active positions." : positionsDenied || currentPositionsQuery.isError ? "Position access unavailable." : currentPositionsQuery.isPending ? "Loading positions…" : "No active positions."} onSelect={(position) => { setSelectedLiveStatusPositionId(position.id); setSelectedChartTradeId(position.id); }} />
           </div>
           <div ref={(element) => { optionPanelRefs.current.HISTORY = element; }} id="options-panel-history" role="tabpanel" aria-labelledby="options-tab-history" tabIndex={0} hidden={tab !== 'HISTORY'}>
             <PositionList positions={positionsDenied ? [] : history} now={now} empty={positionsDenied || historyPositionsQuery.isError ? "Position history is unavailable." : historyPositionsQuery.isPending ? "Loading position history…" : "No historical positions."} onSelect={(position) => { setSelectedChartTradeId(position.id); setSelectedResult(position); }} />
@@ -1226,16 +1233,7 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
           <Row label="Entry price" value={position.entryPrice === null ? '—' : String(position.entryPrice)} />
           <Row label="Result price" value={position.closePrice === null ? '—' : String(position.closePrice)} />
           <Row label="Position ID" value={position.id} />
-          <Row label="Opened" value={position.openedAt ?? '—'} />
-          <Row label="Expiry" value={position.expiresAt ?? '—'} />
-          {publicResult && <>
-            <Row label="Settlement receipt" value={position.settlementEvidence.receiptId ?? 'Unavailable'} />
-            <Row label="Settlement recorded at" value={position.settlementEvidence.recordedAt ?? "Unavailable"} />
-            <Row label="Result observed at" value={position.settlementEvidence.observedAt ?? 'Unavailable'} />
-            <Row label="Result provenance" value={position.settlementEvidence.simulated ? 'Simulated outcome — not a market-price settlement' : position.settlementEvidence.provider ?? 'Unavailable'} />
-            <Row label="Result source" value={position.settlementEvidence.simulated ? 'Simulation' : position.settlementEvidence.source ?? 'Unavailable'} />
-          </>}
-          <Row label="Settlement" value={binaryPositionLabel(position, now)} />
+          <div className="flex justify-between gap-3"><dt>Opened</dt><dd><LocalDateTime value={position.openedAt} dateStyle="short" timeStyle="short" /></dd></div>
         </dl>
       </details>
       <button type="button" onClick={onClose} className="mt-3 min-h-11 w-full rounded-xl bg-[#7C3AED] font-semibold">Done</button>

@@ -138,12 +138,46 @@ test("settlement evidence does not mislabel expiry or last update as completion"
     receiptId: null, provider: null, source: null, observedAt: null, recordedAt: null, simulated: false
   });
 });
-test("result dialog displays full position identity and truthful settlement provenance", async () => {
+test("result dialog retains identity and simulation disclosure without internal receipt metadata", async () => {
   const source = await readFile(new URL("../../frontend/app/dashboard/binary/BinaryPageClient.tsx", import.meta.url), "utf8");
   const dialog = source.slice(source.indexOf("function ResultDialog("), source.indexOf("function PositionCountdown("));
   assert.match(dialog, /label="Position ID" value=\{position\.id\}/);
-  assert.match(dialog, /label="Settlement receipt"/);
-  assert.match(dialog, /label="Result observed at"/);
-  assert.match(dialog, /label="Settlement recorded at"/);
+  assert.doesNotMatch(dialog, /settlementEvidence\.(receiptId|source|provider|observedAt|recordedAt)/);
   assert.match(dialog, /Simulated outcome — not a market-price settlement/);
+});
+test("live Options card renders accepted terms and replaces the estimate once expiry is reached", async () => {
+  const [{ createElement }, { renderToStaticMarkup }, { default: ts }, { default: vm }, { createRequire }] = await Promise.all([
+    import("react"), import("react-dom/server"), import("typescript"), import("node:vm"), import("node:module"),
+  ]);
+  const require = createRequire(import.meta.url);
+  const cache = new Map();
+  function load(relative) {
+    if (cache.has(relative)) return cache.get(relative);
+    const path = new URL(relative, import.meta.url);
+    const module = { exports: {} };
+    const source = relative.endsWith("OptionsLiveStatusTradingCard.tsx") ? cardSource
+      : Buffer.from(require("node:fs").readFileSync(path)).toString("utf8");
+    const js = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS } }).outputText;
+    vm.runInNewContext(js, {
+      module, exports: module.exports, Intl,
+      require: (id) => id.endsWith("LocalDateTime")
+        ? load("../../frontend/app/components/LocalDateTime.tsx")
+        : require(id),
+    });
+    cache.set(relative, module.exports);
+    return module.exports;
+  }
+  const Card = load("../../frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx").default;
+  const options = {
+    position: { id: "position-test", symbol: "BTC/USDT", direction: "Long", amount: "1000", entryPrice: "59669.55", duration: 60, openedAt: null, expiresAt: null },
+    statusLabel: "Active", currentReference: "59670 USDT", estimatedGrossReturn: "1550", acceptedRate: "55", countdown: "45s",
+  };
+  const active = renderToStaticMarkup(createElement(Card, { ...options, pendingSettlement: false }));
+  assert.match(active, /Payout rate.*55%/s);
+  assert.match(active, /Estimated gross return.*1550 USDT/s);
+  assert.doesNotMatch(active, /Unavailable|Opened \(UTC\)|Settlement receipt|Result source/);
+  const pending = renderToStaticMarkup(createElement(Card, { ...options, statusLabel: "Result pending", pendingSettlement: true }));
+  assert.match(pending, /Result pending/);
+  assert.match(pending, /Estimated gross return.*Not settled/s);
+  assert.doesNotMatch(pending, /1550 USDT/);
 });

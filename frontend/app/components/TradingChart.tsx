@@ -33,7 +33,6 @@ import { marketChartDisplayStatus, type Candle, type MarketDataStatus, type Refe
 import { classifyChartWindow, chartInspectionWindow, initialChartLogicalRange } from "../lib/chart-window";
 import { findAsset } from "../lib/asset-registry";
 import { hapticFeedback } from "../lib/haptics";
-import type { CandleRevision } from "../lib/market-stream";
 
 export type ChartPositionContext = Readonly<{
   id: string;
@@ -49,8 +48,6 @@ interface TradingChartProps {
   interval?: string;
   candles?: Candle[];
   status?: MarketDataStatus;
-  candleLineageLabel?: string | null;
-  candleRevisions?: Readonly<Record<string, CandleRevision>>;
   historicalObservedAt?: number;
   referencePriceFormat?: ReferencePriceFormat;
   showIndicatorControls?: boolean;
@@ -284,8 +281,6 @@ export default function TradingChart({
   interval = "1m",
   candles = EMPTY_CANDLES,
   status = "UNAVAILABLE",
-  candleLineageLabel = null,
-  candleRevisions,
   historicalObservedAt,
   referencePriceFormat,
   showIndicatorControls = type === "spot",
@@ -295,6 +290,7 @@ export default function TradingChart({
 }: TradingChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [inspection, setInspection] = useState<{ key: string; time: number } | null>(null);
+  const [historyViewKey, setHistoryViewKey] = useState<string | null>(null);
   const [localExpanded, setLocalExpanded] = useState(false);
   const expanded = controlledExpanded ?? localExpanded;
   const setExpanded = onExpandedChange ?? setLocalExpanded;
@@ -510,6 +506,17 @@ export default function TradingChart({
     };
     scheduleInitialFitRef.current = scheduleInitialFit;
     scale.subscribeSizeChange(onScaleSizeChange);
+    let rangeFrame = 0;
+    const onVisibleRangeChange = () => {
+      if (rangeFrame) return;
+      rangeFrame = window.requestAnimationFrame(() => {
+        rangeFrame = 0;
+        const latest = renderedCandlesRef.current.at(-1);
+        const range = scale.getVisibleRange();
+        setHistoryViewKey(latest && range && Number(range.to) < latest.time ? renderedKeyRef.current : null);
+      });
+    };
+    scale.subscribeVisibleLogicalRangeChange(onVisibleRangeChange);
     const resize = () => {
       if (container.clientWidth <= 0 || container.clientHeight <= 0) return;
       layoutGeneration += 1;
@@ -536,6 +543,8 @@ export default function TradingChart({
     return () => {
       if (resizeObserver) resizeObserver.disconnect();
       scale.unsubscribeSizeChange(onScaleSizeChange);
+      scale.unsubscribeVisibleLogicalRangeChange(onVisibleRangeChange);
+      if (rangeFrame) window.cancelAnimationFrame(rangeFrame);
       if (fitFrame) window.cancelAnimationFrame(fitFrame);
       scheduleInitialFitRef.current = null;
       if (!resizeObserver) window.removeEventListener("resize", resize);
@@ -715,13 +724,6 @@ export default function TradingChart({
   }, [contextId, acceptedEntryPrice, displayStatus, type, symbol, hasChartBars]);
 
   const latest = metrics.latest;
-  // Bind provenance to the exact displayed candle (including keyboard and
-  // crosshair inspection), never to an unrelated current market quote.
-  const displayedRevision = latest ? candleRevisions?.[String(latest.time)] : undefined;
-  const observedAt = displayedRevision?.observedAt;
-  const validObservation = observedAt !== undefined && Number.isFinite(observedAt)
-    && observedAt > 0 && observedAt <= 8.64e15
-    ? new Date(observedAt).toISOString() : null;
   const inspectByKey = (key: string) => {
     if (!chartCandles.length) return;
     const index = inspected ? chartCandles.findIndex((bar) => bar.time === inspected.time) : chartCandles.length - 1;
@@ -746,7 +748,6 @@ export default function TradingChart({
       data-expanded={expanded ? "true" : undefined}
       data-oscillator-count={oscillatorCount || undefined}
     >
-      {candleLineageLabel && <div className="nexi-candle-lineage border-b border-sky-300/15 bg-sky-300/5 px-3 py-1 text-center text-xs font-medium text-sky-100" aria-label={candleLineageLabel}>{candleLineageLabel}</div>}
       {context && <div className="flex flex-wrap gap-x-3 gap-y-1 border-b border-violet-300/10 px-3 py-2 text-xs text-[#C3BBD0]">
         <span>Accepted entry: <bdi className="tabular-nums">{context.entryPrice}</bdi></span>
         <span>Expiry: {context.expiresAt && Number.isFinite(Date.parse(context.expiresAt)) ? <time dateTime={context.expiresAt}>{new Date(context.expiresAt).toISOString().replace("T", " ").slice(0, 19)} UTC</time> : "Unavailable"}</span>
@@ -772,18 +773,10 @@ export default function TradingChart({
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
         {type === "asset" && latest && <span className="text-[#C3BBD0]">Close: <bdi className="tabular-nums">{formatMetric(latest.close, pricePrecision)}</bdi></span>}
         {latest && <span className="min-w-0 break-words text-[#C3BBD0]">{inspected ? "Selected candle: " : live ? "Latest candle: " : "Last verified candle: "}<time dateTime={new Date(latest.time * 1000).toISOString()}>{new Date(latest.time * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</time></span>}
-        <button type="button" disabled={!chartCandles.length} onClick={() => { setInspection(null); setKeyboardAnnouncement(null); chartRef.current?.timeScale().scrollToRealTime(); }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200 disabled:opacity-50">{live ? "Return to live" : "Return to latest history"}</button>
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>
+        {hasChartBars && (historyViewKey === chartKey || (inspected && inspected.time !== chartCandles.at(-1)?.time)) &&
+          <button type="button" onClick={() => { setInspection(null); setKeyboardAnnouncement(null); chartRef.current?.timeScale().scrollToRealTime(); }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200">{live ? "Return to live" : "Return to latest history"}</button>}
+        {(controlledExpanded === undefined || onExpandedChange) && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>}
       </div>
-      {latest && <details className="min-w-0 border-t border-violet-300/10 px-2 text-xs text-[#C3BBD0]">
-        <summary className="min-h-11 cursor-pointer py-3 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]">Candle data source</summary>
-        <dl className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-1 pb-3">
-          <dt>Provider</dt><dd className="break-words [overflow-wrap:anywhere]">{displayedRevision?.provider || "Unavailable"}</dd>
-          <dt>Source</dt><dd className="break-words [overflow-wrap:anywhere]">{displayedRevision?.source || "Unavailable"}</dd>
-          <dt>Observed</dt><dd className="break-words tabular-nums">{validObservation ? <time dateTime={validObservation}>{validObservation.replace("T", " ").slice(0, 19)} UTC</time> : "Unavailable"}</dd>
-          <dt>Finality</dt><dd>{displayedRevision ? displayedRevision.isFinal ? "Finalized" : "Provisional" : "Unavailable"}</dd>
-        </dl>
-      </details>}
       <span className="sr-only" role="status">{keyboardAnnouncement?.key === chartKey ? keyboardAnnouncement.text : ""}</span>
       {showIndicatorControls && <ChartIndicatorRail activeIndicators={activeIndicators} onToggle={toggleIndicator} />}
     </div>

@@ -63,7 +63,7 @@ type OrderType = 'MARKET' | 'LIMIT' | 'STOP';
 type HistoryTab = 'OPEN' | 'ORDERS' | 'TRADES';
 type SpotHistoryRow = Record<string, unknown>;
 
-function SpotRealtimeTradingChart({ symbol, interval, marketStatus, expanded, onExpandedChange }: { symbol: string; interval: ChartInterval; marketStatus?: MarketDataStatus; expanded: boolean; onExpandedChange: (value: boolean) => void }) {
+function SpotRealtimeTradingChart({ symbol, interval, marketStatus, expanded, onExpandedChange }: { symbol: string; interval: ChartInterval; marketStatus?: MarketDataStatus; expanded: boolean; onExpandedChange?: (value: boolean) => void }) {
   return <RealtimeTradingChart symbol={symbol} type="spot" interval={interval} marketStatus={marketStatus} expanded={expanded} onExpandedChange={onExpandedChange} />;
 }
 
@@ -122,11 +122,22 @@ function walletAmountLabel(state: WalletReadState, balance: ScopedBalance | unde
 }
 
 
-function walletBalancePresentation(state: WalletReadState, balance: ScopedBalance | undefined, asset: string) {
-  const label = walletAmountLabel(state, balance, asset);
+function walletBalancePresentation(state: WalletReadState, balance: ScopedBalance | undefined, asset: string, kind: "available" | "locked" = "available") {
+  const label = walletAmountLabel(state, balance, asset, kind);
   if (state !== 'LIVE' || !balance) return { label, exact: null };
-  const exact = formatMarketDecimal(balance.available) + ' ' + asset;
+  const exact = formatMarketDecimal(balance[kind]) + ' ' + asset;
   return { label, exact: exact === label ? null : exact };
+}
+
+function MarginWalletAmount({ state, balance, kind }: { state: WalletReadState; balance: ScopedBalance | undefined; kind: "available" | "locked" }) {
+  const { label, exact } = walletBalancePresentation(state, balance, "USDT", kind);
+  return <>
+    <p className="mt-1 min-w-0 break-words font-mono">{label}</p>
+    {exact && <details className="mt-1 text-[#C3BBD0]">
+      <summary className="flex min-h-11 cursor-pointer items-center">Exact<span className="sr-only"> margin {kind} amount</span></summary>
+      <p className="break-all font-mono">{exact}</p>
+    </details>}
+  </>;
 }
 
 const numberFormatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 10 });
@@ -562,8 +573,8 @@ function MarginWorkspace({
               {marginLeverageOptions.map((value) => <button key={value} type="button" aria-pressed={effectiveMarginLeverage === value} data-haptic="selection" onClick={() => setMarginLeverage(value)} className={`min-h-11 rounded-lg border text-xs font-semibold ${effectiveMarginLeverage === value ? 'border-[#6D41FF] bg-[#6D41FF]/15 text-white' : 'border-violet-300/10 text-[#C3BBD0]'}`}>{value}x</button>)}
             </div>
             <div className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] px-3 py-2 text-xs min-[430px]:grid-cols-2" aria-label="Margin wallet USDT balance">
-              <div><p className="text-[#8C8299]">Margin available</p><p className="mt-1 min-w-0 break-words font-mono">{walletAmountLabel(walletState, marginUsdtBalance, 'USDT')}</p></div>
-              <div><p className="text-[#8C8299]">Margin locked</p><p className="mt-1 min-w-0 break-words font-mono">{walletAmountLabel(walletState, marginUsdtBalance, 'USDT', 'locked')}</p></div>
+              <div><p className="text-[#8C8299]">Margin available</p><MarginWalletAmount state={walletState} balance={marginUsdtBalance} kind="available" /></div>
+              <div><p className="text-[#8C8299]">Margin locked</p><MarginWalletAmount state={walletState} balance={marginUsdtBalance} kind="locked" /></div>
             </div>
             <label className="block text-xs text-[#C3BBD0]">Collateral (USDT)
               <input type="number" inputMode="decimal" min="0" step="any" value={marginCollateral} onChange={(event) => setMarginCollateral(event.target.value)} placeholder="Enter positive collateral" className="mt-1 min-h-11 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono text-base outline-none focus:border-[#8B5CF6]" />
@@ -640,7 +651,7 @@ function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartIn
               <TimeframeSelector interval={chartInterval} onChange={setChartInterval} />
             </div>
             <div className="nexi-trading-plot-shell">
-              <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} expanded={chartExpanded} onExpandedChange={setChartExpanded} />
+              <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} expanded={chartExpanded} />
             </div>
           </div>
     </>
