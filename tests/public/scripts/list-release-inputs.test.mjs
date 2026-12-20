@@ -14,7 +14,12 @@ test('Public release inputs include build and UI owners, not local tools or runt
     assert.ok(paths.includes(file), file);
   }
   assert.ok(paths.some(path => path.startsWith('public/')));
-  assert.ok(paths.some(path => path.startsWith('design-tokens/')));
+  assert.deepEqual(paths.filter(path => path.startsWith('design-tokens/')), [
+    'design-tokens/tokens-studio/nexi-reference.tokens.json',
+  ]);
+  assert.ok(!paths.some(path => path.startsWith('public/assets/tokens/')));
+  assert.ok(paths.includes('public/assets/market/btc.svg'));
+  assert.ok(paths.includes('public/market-stream-worker.js'));
   assert.equal(new Set(paths).size, paths.length);
   assert.ok(!paths.some(path => /^(?:[./]|tests\/|node_modules\/)/.test(path)));
   assert.equal(existsSync(new URL('../../../frontend/app/lib/binary-sandbox-chart.ts', import.meta.url)), false);

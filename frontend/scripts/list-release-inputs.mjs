@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const frontend = fileURLToPath(new URL('..', import.meta.url));
 const sources = [
-  'app', 'public', 'design-tokens',
+  'app', 'public', 'design-tokens/tokens-studio/nexi-reference.tokens.json',
   'package.json', 'package-lock.json', 'next.config.js', 'next-env.d.ts',
   'tsconfig.json', 'postcss.config.js', 'tailwind.config.ts',
   'instrumentation.ts', 'instrumentation-client.ts',
