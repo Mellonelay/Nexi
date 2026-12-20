@@ -1,0 +1,32 @@
+import type { Dispatch, SetStateAction } from 'react';
+import type { ChartInterval } from '../../components/TimeframeSelector';
+import type { ReferencePriceFormat } from '../../lib/market-data';
+import type { SpotOrderState } from '../../lib/trading-states';
+
+export type OrderBookRow = { id?: string; price: string; amount: string };
+export type MarketTradeRow = { id: string; price: string; amount: string; executedAt: string; side: 'BUY' | 'SELL' };
+export type OrderType = 'MARKET' | 'LIMIT' | 'STOP';
+export type HistoryTab = 'OPEN' | 'ORDERS' | 'TRADES';
+export type SpotHistoryRow = Record<string, unknown>;
+export type MobileMarketPanel = 'CHART' | 'BOOK' | 'TRADES';
+export type MarketConnectionStatus = 'LOADING' | 'LIVE' | 'STALE' | 'GAP' | 'EMPTY' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST';
+export type SpotWorkspaceProps = {
+  displayPair: string; normalizedSymbol: string; chartInterval: ChartInterval;
+  chartExpanded: boolean; setChartExpanded: (value: boolean) => void;
+  setChartInterval: Dispatch<SetStateAction<ChartInterval>>; sessionClosed: boolean;
+  mobileMarketPanel: MobileMarketPanel; setMobileMarketPanel: Dispatch<SetStateAction<MobileMarketPanel>>;
+  bids: OrderBookRow[]; asks: OrderBookRow[]; bookStatus: MarketConnectionStatus;
+  referencePriceFormat?: ReferencePriceFormat;
+  setPrice: Dispatch<SetStateAction<string>>; marketTrades: MarketTradeRow[]; tradeStatus: MarketConnectionStatus;
+  historyTab: HistoryTab; setHistoryTab: Dispatch<SetStateAction<HistoryTab>>;
+  historyRows: SpotHistoryRow[]; historyStatus: MarketConnectionStatus;
+  onCancelOrder: (orderId: string) => void; cancellingOrderId: string | null; cancelFeedback: string | null;
+  unknownSpotCancelOrderId: string | null; recheckSpotCancel: () => void | Promise<void>;
+  side: 'BUY' | 'SELL'; setSide: Dispatch<SetStateAction<'BUY' | 'SELL'>>;
+  orderType: OrderType; setOrderType: Dispatch<SetStateAction<OrderType>>;
+  price: string; stopPrice: string; setStopPrice: Dispatch<SetStateAction<string>>;
+  amount: string; setAmount: Dispatch<SetStateAction<string>>; baseSymbol: string; quoteSymbol: string;
+  total: string | null; orderState: SpotOrderState; feedback: string | null; reviewReady: boolean; ready: boolean;
+  unknownSpotIntentKey: string | null; recheckUnknownSpotOrder: (key: string) => void | Promise<void>;
+  availableBalance: string; exactAvailableBalance: string | null; openReview: () => void;
+};

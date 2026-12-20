@@ -133,7 +133,7 @@ test('shared chart uses Lightweight Charts v5 APIs and preserves the interactive
   assert.ok(chart.includes('historyViewKey === chartKey'));
   assert.ok(chart.includes('unsubscribeVisibleLogicalRangeChange(onVisibleRangeChange)'));
   for (const route of [
-    'dashboard/spot/SpotPageClient.tsx',
+    'dashboard/spot/SpotMarketPanels.tsx',
     'dashboard/binary/BinaryPageClient.tsx',
     'dashboard/asset/[symbol]/page.tsx',
   ]) assert.ok(read(route).includes('RealtimeTradingChart'));
@@ -406,13 +406,15 @@ test('Options uses linked keyboard tabs and retains the mounted Trade panel', ()
 
 test('Stitch component refinements preserve NEXI data and lifecycle owners', () => {
   const spot = read('dashboard/spot/SpotPageClient.tsx');
+  const ticket = read('dashboard/spot/SpotOrderTicket.tsx');
+  const activity = read('dashboard/spot/SpotActivityArea.tsx');
   assert.match(spot, /aria-pressed=\{activeSurface === value\}/);
   assert.ok(spot.includes("activeSurface === value ? 'border border-violet-300/70 bg-[var(--nexi-cal-active)] text-white"));
-  assert.ok(spot.includes("orderType === value ? 'border border-[#6D41FF] bg-[#6D41FF]/15 text-white"));
-  assert.ok(spot.includes("const fillProgress = statusCode === 'PARTIALLY_FILLED'"));
-  assert.ok(spot.includes('role="progressbar" aria-label={`${pair} partial fill`}'));
-  assert.ok(spot.includes('compact(filled)} / {compact(String(orderTotal))}'));
-  assert.ok(spot.includes('Held for order'));
+  assert.ok(ticket.includes("orderType === value ? 'border border-[#6D41FF] bg-[#6D41FF]/15 text-white"));
+  assert.ok(activity.includes("const fillProgress = statusCode === 'PARTIALLY_FILLED'"));
+  assert.ok(activity.includes('role="progressbar" aria-label={`${pair} partial fill`}'));
+  assert.ok(activity.includes('compact(filled)} / {compact(String(orderTotal))}'));
+  assert.ok(activity.includes('Held for order'));
   assert.ok(spot.includes('Isolated collateral'));
   assert.ok(spot.includes('Borrowed liability'));
   assert.ok(spot.includes('Accrued interest'));
@@ -484,7 +486,7 @@ test('Wallet privacy masks all scopes and recovery opens an existing original-op
 test('unsupported Spot TP/SL does not expose an unusable configurator', () => {
   const spot = read('dashboard/spot/SpotPageClient.tsx');
   assert.doesNotMatch(spot, /configureTpSl|tpSlState|setTpSlState/);
-  assert.ok(spot.includes('Take-profit and stop-loss are unavailable for Spot orders.'));
+  assert.ok(read('dashboard/spot/SpotOrderTicket.tsx').includes('Take-profit and stop-loss are unavailable for Spot orders.'));
   assert.ok(spot.includes('currentPrice !== null && spotOrderReady({'));
 });
 

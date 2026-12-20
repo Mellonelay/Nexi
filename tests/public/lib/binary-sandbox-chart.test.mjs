@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { binarySandboxChartFeed, selectBinarySandboxPosition } from "../../../frontend/app/lib/binary-sandbox-chart.ts";
+import { binarySandboxChartFeed, selectBinarySandboxPosition } from "../fixtures/binary-sandbox-chart.mts";
 
 const candle = (openTime, closeTime, open, close, high = Math.max(open, close), low = Math.min(open, close)) => ({
   openTime, closeTime, open: String(open), high: String(high),

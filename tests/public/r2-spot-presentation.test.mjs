@@ -3,15 +3,16 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {formatMarketDecimal} from '../../frontend/app/lib/format-market-decimal.ts';
 const s=readFileSync(new URL('../../frontend/app/dashboard/spot/SpotPageClient.tsx',import.meta.url),'utf8');
+const panels=readFileSync(new URL('../../frontend/app/dashboard/spot/SpotMarketPanels.tsx',import.meta.url),'utf8');
 test('compact depth is five read-only rows and full mode preserves price selection',()=>{
- for(const side of ['Bids','Asks']) assert.ok(s.includes('visible'+side+'.slice(0, fullDepth ? 12 : 5)'));
- assert.match(s,/return fullDepth \? <button[^\n]+onClick=\{\(\) => setPrice\(row.price\)\}/);
- assert.match(s,/min-h-7 min-w-0 grid-cols/);
- assert.match(s,/Best bid/);assert.match(s,/Best ask/);
- assert.match(s,/not executable NEXI liquidity/);
+ for(const side of ['Bids','Asks']) assert.ok(panels.includes('visible'+side+'.slice(0, fullDepth ? 12 : 5)'));
+ assert.match(panels,/return fullDepth \? <button[^\n]+onClick=\{\(\) => setPrice\(row.price\)\}/);
+ assert.match(panels,/min-h-7 min-w-0 grid-cols/);
+ assert.match(panels,/Best bid/);assert.match(panels,/Best ask/);
+ assert.match(panels,/not executable NEXI liquidity/);
 });
 test('market-view selector precedes chart content and extended statistics do not occupy sticky context',()=>{
- assert.ok(s.indexOf('aria-label="Mobile market view"')<s.indexOf('nexi-trading-chart-card'));
+ assert.ok(panels.indexOf('aria-label="Mobile market view"')<panels.indexOf('nexi-trading-chart-card'));
  const start=s.indexOf('function SpotHeader'),end=s.indexOf('function SpotProductTabs',start);
  const header=s.slice(start,end);
  assert.ok(header.indexOf('</header>')<header.indexOf('24h market statistics'));
@@ -46,7 +47,7 @@ test('tiny positive balance and reference price never display as a verified zero
  assert.equal((s.match(/chartExpanded=\{chartExpanded\} setChartExpanded=\{setChartExpanded\}/g)||[]).length,2);
  // Only the parent control changes expansion when a chart is controlled without an in-chart callback.
  assert.match(chart, /\(controlledExpanded === undefined \|\| onExpandedChange\) && <button/);
- const spotArea=s.slice(s.indexOf('function SpotChartArea('),s.indexOf('function SpotChartArea(')+3800);
+ const spotArea=panels.slice(panels.indexOf('function SpotChartArea('),panels.indexOf('function SpotOrderBook('));
  assert.match(spotArea,/<SpotRealtimeTradingChart [^>]*expanded=\{chartExpanded\} \/>/);
  assert.match(s,/<SpotRealtimeTradingChart [^>]*expanded=\{chartExpanded\} onExpandedChange=\{setChartExpanded\} \/>/);
  assert.match(binary,/<RealtimeTradingChart [^>]*expanded=\{chartExpanded\} \/>/);
@@ -55,7 +56,7 @@ test('tiny positive balance and reference price never display as a verified zero
 
 test('compact trading headings remain accessible without duplicate hiding rules',()=>{
  const css=readFileSync(new URL('../../frontend/app/globals.css',import.meta.url),'utf8');
- assert.ok(/className="nexi-trading-heading[^"]*\bsr-only\b[^"]*\bmd:not-sr-only\b/.test(s), "required shared geometry/accessibility contract");
+ assert.ok(/className="nexi-trading-heading[^"]*\bsr-only\b[^"]*\bmd:not-sr-only\b/.test(panels), "required shared geometry/accessibility contract");
  assert.ok(/\:root\.nexi-visible-le-500 \.nexi-trading-page \.nexi-trading-heading,\s*\:root\.nexi-visible-le-500 \.nexi-trading-page \.nexi-margin-heading\s*\{[^}]*position:\s*absolute;[^}]*clip:\s*rect\(0, 0, 0, 0\);/s.test(css), "required shared geometry/accessibility contract");
 });
 

@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-const page = await readFile(new URL("../../frontend/app/dashboard/spot/SpotPageClient.tsx", import.meta.url), 'utf8');
+const readSpot = (file) => readFile(new URL("../../frontend/app/dashboard/spot/" + file, import.meta.url), 'utf8');
+const [page, panels, activity, types] = await Promise.all([
+  'SpotPageClient.tsx', 'SpotMarketPanels.tsx', 'SpotActivityArea.tsx', 'spot-workspace-types.ts',
+].map(readSpot));
 
 test('Margin positions label quote-denominated collateral separately from borrowed debt', () => {
   assert.ok(page.includes("position.accountPair ?? position.pair ?? 'Pair unavailable'"));
@@ -33,32 +36,32 @@ test('REST reference trades are bounded, symbol-isolated and merged without eras
   assert.match(refresh, /if \(revision === tradeRevision\)/);
   assert.match(refresh, /fromId: from\.toString\(\)/);
   assert.match(refresh, /tradeRecoveryAttempts >= 8/);
-  assert.match(page, /Recent trades incomplete/);
+  assert.match(panels, /Recent trades incomplete/);
   assert.doesNotMatch(refresh, /setTrades\(\[\]\)/);
   assert.match(page, /seenTrades\.has\(trade\.id\)/);
-  assert.match(page, /\.slice\(0, 50\)/);
+  assert.match(panels, /\.slice\(0, 50\)/);
   assert.match(page, /tradeRevision\+\+/);
 });
 
 test('recent trade rows expose quote price, base amount, local time, and Binance maker-side semantics', () => {
-  assert.match(page, /Price \(\{quoteSymbol\}\)/);
-  assert.match(page, /Amount \(\{baseSymbol\}\)/);
-  assert.match(page, /LocalDateTime value=\{trade\.executedAt\} timeStyle="medium"/);
+  assert.match(panels, /Price \(\{quoteSymbol\}\)/);
+  assert.match(panels, /Amount \(\{baseSymbol\}\)/);
+  assert.match(panels, /LocalDateTime value=\{trade\.executedAt\} timeStyle="medium"/);
   assert.match(page, /Number\(item\.tradeTime\)/);
   assert.match(page, /item\.side === 'BUY' \|\| item\.maker === false/);
   assert.match(page, /item\.side === 'SELL' \|\| item\.maker === true/);
-  assert.match(page, /'STALE' \| 'GAP' \| 'EMPTY' \| 'UNAVAILABLE' \| 'ERROR' \| 'CONNECTION_LOST'/);
-  assert.match(page, /status === 'EMPTY'/);
-  assert.doesNotMatch(page, /Quantity BTC|Bid · USDT|Ask · USDT/);
+  assert.match(types, /'STALE' \| 'GAP' \| 'EMPTY' \| 'UNAVAILABLE' \| 'ERROR' \| 'CONNECTION_LOST'/);
+  assert.match(panels, /status === 'EMPTY'/);
+  assert.doesNotMatch(panels, /Quantity BTC|Bid · USDT|Ask · USDT/);
 });
 
 test('reference order-book price and amount share aligned grid tracks while prices retain raw click-to-fill values', () => {
-  assert.match(page, /function SpotOrderBook/);
-  assert.match(page, /nexi-depth-grid grid min-w-0/);
-  assert.match(page, /grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\]/);
-  assert.match(page, /onClick=\{\(\) => setPrice\(row\.price\)\}/);
-  assert.match(page, /Quantity \{baseSymbol\}/);
-  assert.match(page, /max-w-full min-w-0 break-words text-right/);
+  assert.match(panels, /function SpotOrderBook/);
+  assert.match(panels, /nexi-depth-grid grid min-w-0/);
+  assert.match(panels, /grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\]/);
+  assert.match(panels, /onClick=\{\(\) => setPrice\(row\.price\)\}/);
+  assert.match(panels, /Quantity \{baseSymbol\}/);
+  assert.match(panels, /max-w-full min-w-0 break-words text-right/);
 });
 
 test('spot order adapter matches the authoritative PlaceOrderDto boundary', () => {
@@ -87,10 +90,10 @@ test('owned Spot activity displays authenticated actual fees as exact amount-uni
   assert.match(service, /execution\.base\.eq\(filled\)/);
   assert.match(service, /listSpotOrdersWithExecutions\(userId, (?:true|false)\)/);
   assert.match(controller, /feePaid: \{ type: "string", nullable: true/);
-  assert.match(page, /const feePaid = row\.feePaid === null \|\| row\.feePaid === undefined \? null : String\(row\.feePaid\)/);
-  assert.match(page, /formatMarketDecimal\(feePaid\)/);
-  assert.match(page, /const feeLabel = historyTab === 'TRADES' \? 'Fee paid' : 'Fees paid'/);
-  assert.doesNotMatch(page, /Number\(feePaid\)/);
+  assert.match(activity, /const feePaid = row\.feePaid === null \|\| row\.feePaid === undefined \? null : String\(row\.feePaid\)/);
+  assert.match(activity, /formatMarketDecimal\(feePaid\)/);
+  assert.match(activity, /const feeLabel = historyTab === 'TRADES' \? 'Fee paid' : 'Fees paid'/);
+  assert.doesNotMatch(activity, /Number\(feePaid\)/);
 });
 
 test('Spot cancellation uses its bound order work surface and authenticated readback', () => {

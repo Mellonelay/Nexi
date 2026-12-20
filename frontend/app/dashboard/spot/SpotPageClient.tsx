@@ -2,11 +2,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Wallet } from 'lucide-react';
-import dynamic from 'next/dynamic';
-import TradingChartLoading from '../../components/TradingChartLoading';
 import TimeframeSelector, { type ChartInterval } from '../../components/TimeframeSelector';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { SpotChartArea, SpotReferenceArea, SpotRealtimeTradingChart, formatInstrumentReferencePrice } from './SpotMarketPanels';
+import { SpotActivityArea } from './SpotActivityArea';
+import { SpotOrderTicket } from './SpotOrderTicket';
+import type { HistoryTab, MarketConnectionStatus, MarketTradeRow, MobileMarketPanel, OrderBookRow, OrderType, SpotHistoryRow, SpotWorkspaceProps } from './spot-workspace-types';
 import ModalSurface from '../../components/ModalSurface';
 import SafeBackButton from '../../components/SafeBackButton';
 import { io } from 'socket.io-client';
@@ -23,11 +24,9 @@ import { hasMarketTradeGap, marketTradeSequence } from '../../lib/market-stream'
 import { getIntentKey, type PendingIntentKey } from '../../lib/intent-key';
 import { readPendingEconomicIntent, persistPendingEconomicIntent, clearPendingEconomicIntent } from '../../lib/pending-economic-intent';
 import { getSessionGeneration, hasAuthSession } from '../../lib/auth-session';
-import { productStateLabel } from '../../lib/product-states';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { invalidateWalletAuthority, walletOverviewQueryOptions } from '../../lib/wallet-queries';
 import { authorizationFailure } from '../../lib/query-error-state';
-import LocalDateTime from '../../components/LocalDateTime';
 import {
   closeMarginPosition,
   cancelPendingMarginPosition,
@@ -46,29 +45,12 @@ import {
 } from '../../lib/margin-api';
 import {
   normalizeSpotOrderState,
-  decimalNonNegativeDifference,
   estimateDecimalProduct,
   positiveNumber,
   spotOrderReady,
   SpotOrderState,
 } from '../../lib/trading-states';
 
-const RealtimeTradingChart = dynamic(() => import('../../components/RealtimeTradingChart'), {
-  ssr: false,
-  loading: TradingChartLoading,
-});
-
-type OrderBookRow = { id?: string; price: string; amount: string };
-type MarketTradeRow = { id: string; price: string; amount: string; executedAt: string; side: 'BUY' | 'SELL' };
-type OrderType = 'MARKET' | 'LIMIT' | 'STOP';
-type HistoryTab = 'OPEN' | 'ORDERS' | 'TRADES';
-type SpotHistoryRow = Record<string, unknown>;
-
-function SpotRealtimeTradingChart({ symbol, interval, marketStatus, expanded, onExpandedChange }: { symbol: string; interval: ChartInterval; marketStatus?: MarketDataStatus; expanded: boolean; onExpandedChange?: (value: boolean) => void }) {
-  return <RealtimeTradingChart symbol={symbol} type="spot" interval={interval} marketStatus={marketStatus} expanded={expanded} onExpandedChange={onExpandedChange} />;
-}
-
-type MobileMarketPanel = 'CHART' | 'BOOK' | 'TRADES';
 type SpotSurface = 'SPOT' | 'MARGIN';
 type WalletReadState = 'UNAUTHENTICATED' | 'LOADING' | 'LIVE' | 'STALE' | 'ERROR';
 type ScopedBalance = { available: string; locked: string; total: string };
@@ -143,8 +125,6 @@ function MarginWalletAmount({ state, balance, kind }: { state: WalletReadState; 
 
 const numberFormatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 10 });
 const compactVolumeFormatter = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 });
-const orderBookRowKey = (row: OrderBookRow) => `${row.id ?? ''}:${row.price}:${row.amount}`;
-
 const finiteRows = (value: unknown): OrderBookRow[] => {
   if (!Array.isArray(value)) return [];
   const rows = value.flatMap((row) => {
@@ -182,10 +162,6 @@ const finiteTrades = (value: unknown): MarketTradeRow[] => {
       : [];
   });
 };
-
-// Preserve provider decimal digits; registry precision is a display policy, not an executable tick size.
-const formatInstrumentReferencePrice = (value: string | number, instrument: string, format?: ReferencePriceFormat) =>
-  formatMarketDecimal(String(value), !format, format?.precision ?? findAsset(instrument)?.precision ?? 0);
 
 const compareTradesNewestFirst = (left: MarketTradeRow, right: MarketTradeRow) => {
   const byTime = Date.parse(right.executedAt) - Date.parse(left.executedAt);
@@ -478,7 +454,6 @@ function useSpotMarketFeed({
 }
 
 
-type MarketConnectionStatus = 'LOADING' | 'LIVE' | 'STALE' | 'GAP' | 'EMPTY' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST';
 
 function MarginPositionsPanel({ marginPositions, marginPositionsState, refreshMarginPositions, userId, marginSubmitting, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin }: {
   marginPositions: MarginPositionReadback[];
@@ -591,224 +566,6 @@ function MarginWorkspace({
   );
 }
 
-type SpotWorkspaceProps = {
-  displayPair: string; normalizedSymbol: string; chartInterval: ChartInterval;
-  chartExpanded: boolean; setChartExpanded: (value: boolean) => void;
-  setChartInterval: React.Dispatch<React.SetStateAction<ChartInterval>>; sessionClosed: boolean;
-  mobileMarketPanel: MobileMarketPanel; setMobileMarketPanel: React.Dispatch<React.SetStateAction<MobileMarketPanel>>;
-  bids: OrderBookRow[]; asks: OrderBookRow[]; bookStatus: MarketConnectionStatus;
-  referencePriceFormat?: ReferencePriceFormat;
-  setPrice: React.Dispatch<React.SetStateAction<string>>; marketTrades: MarketTradeRow[]; tradeStatus: MarketConnectionStatus;
-  historyTab: HistoryTab; setHistoryTab: React.Dispatch<React.SetStateAction<HistoryTab>>;
-  historyRows: SpotHistoryRow[]; historyStatus: MarketConnectionStatus;
-  onCancelOrder: (orderId: string) => void; cancellingOrderId: string | null; cancelFeedback: string | null;
-  unknownSpotCancelOrderId: string | null; recheckSpotCancel: () => void | Promise<void>;
-  side: 'BUY' | 'SELL'; setSide: React.Dispatch<React.SetStateAction<'BUY' | 'SELL'>>;
-  orderType: OrderType; setOrderType: React.Dispatch<React.SetStateAction<OrderType>>;
-  price: string; stopPrice: string; setStopPrice: React.Dispatch<React.SetStateAction<string>>;
-  amount: string; setAmount: React.Dispatch<React.SetStateAction<string>>; baseSymbol: string; quoteSymbol: string;
-  total: string | null; orderState: SpotOrderState; feedback: string | null; reviewReady: boolean; ready: boolean;
-  unknownSpotIntentKey: string | null; recheckUnknownSpotOrder: (key: string) => void | Promise<void>;
-  availableBalance: string; exactAvailableBalance: string | null; openReview: () => void;
-};
-
-function SpotChartArea({displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed, mobileMarketPanel, setMobileMarketPanel, chartExpanded}: SpotWorkspaceProps) {
-  return (
-    <>
-          <div className="nexi-trading-heading order-1 sr-only min-w-0 flex-wrap items-end justify-between gap-3 md:not-sr-only md:flex">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A78BFA]">Spot trading</p>
-              <h1 id="spot-market-heading" className="mt-1 text-2xl font-semibold">{displayPair}</h1>
-            </div>
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2" aria-label="Market connection status">
-            </div>
-          </div>
-
-          <div className="nexi-spot-mobile-switch order-2 grid min-w-0 grid-cols-3 border-b border-violet-300/20" role="group" aria-label="Mobile market view">
-            {([
-              ['CHART', 'Chart'],
-              ['BOOK', 'Order book'],
-              ['TRADES', 'Trades'],
-            ] as const).map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={mobileMarketPanel === value} data-haptic="selection" onClick={() => setMobileMarketPanel(value)} className={`nexi-interactive min-h-11 min-w-0 px-1 text-xs ${mobileMarketPanel === value ? 'border-b-2 border-[#6D41FF] bg-[rgba(109,65,255,0.10)] text-white' : 'text-[#C3BBD0] hover:text-white'}`}>{label}</button>
-            ))}
-          </div>
-
-          <div className={`nexi-spot-panel nexi-trading-chart-card nexi-station-card order-3 min-w-0 overflow-hidden rounded-xl sm:rounded-2xl ${mobileMarketPanel === 'CHART' ? 'block' : 'hidden'}`}>
-            <div className="nexi-trading-intervals flex min-w-0 items-center gap-2 border-b border-white/5 px-3 py-2">
-              <TimeframeSelector interval={chartInterval} onChange={setChartInterval} />
-            </div>
-            <div className="nexi-trading-plot-shell">
-              <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} expanded={chartExpanded} />
-            </div>
-          </div>
-    </>
-  );
-}
-
-function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, baseSymbol, quoteSymbol, normalizedSymbol, referencePriceFormat}: SpotWorkspaceProps) {
-  const [fullDepth, setFullDepth] = useState(false);
-  const visibleBids = bookStatus === 'LIVE' ? bids : [];
-  const visibleAsks = bookStatus === 'LIVE' ? asks : [];
-  const spread = visibleBids[0] && visibleAsks[0] ? decimalNonNegativeDifference(visibleAsks[0].price, visibleBids[0].price) : null;
-  return (
-            <section className={`nexi-depth-panel nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'BOOK' ? 'block' : 'hidden'}`} aria-labelledby="order-book-heading">
-              <div className="flex items-center justify-between border-b border-white/5 px-4 py-3">
-                <div><h2 id="order-book-heading" className="font-semibold">Market depth</h2><p className="text-xs leading-4 text-[#8C8299]">Binance Spot reference data · not executable NEXI liquidity</p></div>
-                {bookStatus === 'LIVE' ? <span className="text-xs text-[#8C8299]">Live</span> : bookStatus === 'LOADING' ? <span className="text-xs text-[#8C8299]">Loading</span> : bookStatus === 'ERROR' || bookStatus === 'STALE' || bookStatus === 'CONNECTION_LOST' ? <span className="text-xs text-[#8C8299]">Market depth unavailable</span> : bookStatus === 'UNAVAILABLE' ? <span className="text-xs text-[#8C8299]">Unavailable</span> : null}
-              </div>
-              <div className="nexi-depth-grid grid min-w-0 text-xs">
-                <div className="min-w-0 p-3">
-                  <div className="mb-2 grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-xs text-[#8C8299]"><span>Bid · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
-                  {visibleBids.slice(0, fullDepth ? 12 : 5).map((row) => {
-                    const cells = <><span title={row.price} className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-[#22D3A6]">{formatInstrumentReferencePrice(row.price, normalizedSymbol, referencePriceFormat)}</span><span title={row.amount + ' ' + baseSymbol} className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)}</span></>;
-                    return fullDepth ? <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} aria-label={"Use reference price " + row.price + " " + quoteSymbol} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-emerald-400/5">{cells}</button>
-                      : <div key={orderBookRowKey(row)} className="grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 px-1 font-mono tabular-nums">{cells}</div>;
-                  })}
-                </div>
-                <div className="min-w-0 p-3">
-                  <div className="mb-2 grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-xs text-[#8C8299]"><span>Ask · {quoteSymbol}</span><span className="min-w-0 text-right">Quantity {baseSymbol}</span></div>
-                  {visibleAsks.slice(0, fullDepth ? 12 : 5).map((row) => {
-                    const cells = <><span title={row.price} className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-[#FF5C7C]">{formatInstrumentReferencePrice(row.price, normalizedSymbol, referencePriceFormat)}</span><span title={row.amount + ' ' + baseSymbol} className="min-w-0 break-words text-right text-xs text-[#C3BBD0]">{formatMarketDecimal(row.amount)}</span></>;
-                    return fullDepth ? <button key={orderBookRowKey(row)} type="button" onClick={() => setPrice(row.price)} aria-label={"Use reference price " + row.price + " " + quoteSymbol} className="nexi-interactive grid min-h-11 min-w-0 w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded px-1 text-left font-mono tabular-nums hover:bg-rose-400/5">{cells}</button>
-                      : <div key={orderBookRowKey(row)} className="grid min-h-7 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 px-1 font-mono tabular-nums">{cells}</div>;
-                  })}
-                </div>
-              </div>
-              {(visibleBids.length > 0 || visibleAsks.length > 0) && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-white/5 px-3">
-                <dl className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-2 py-2 text-xs">
-                  <div><dt className="text-[#C3BBD0]">Best bid</dt><dd className="break-words tabular-nums">{visibleBids[0] ? formatInstrumentReferencePrice(visibleBids[0].price, normalizedSymbol, referencePriceFormat) + ' ' + quoteSymbol : '—'}</dd></div>
-                  <div><dt className="text-[#C3BBD0]">Best ask</dt><dd className="break-words tabular-nums">{visibleAsks[0] ? formatInstrumentReferencePrice(visibleAsks[0].price, normalizedSymbol, referencePriceFormat) + ' ' + quoteSymbol : '—'}</dd></div>
-                  <div><dt className="text-[#C3BBD0]">Spread</dt><dd className="break-words tabular-nums">{spread === null ? 'Unavailable' : formatInstrumentReferencePrice(spread, normalizedSymbol, referencePriceFormat) + ' ' + quoteSymbol}</dd></div>
-                </dl>
-                <button type="button" aria-expanded={fullDepth} onClick={() => setFullDepth(value => !value)} className="min-h-11 px-2 text-xs font-semibold text-violet-200">{fullDepth ? 'Show compact depth' : 'Show full depth'}</button>
-              </div>}
-              {visibleBids.length === 0 && visibleAsks.length === 0 && (
-                <p className="px-4 pb-6 text-center text-sm text-[#8C8299]">
-                  {bookStatus === 'LOADING'
-                    ? 'Loading the order book…'
-                    : bookStatus === 'ERROR'
-                      ? 'The order book could not be loaded.'
-                      : 'Current market depth is unavailable.'}
-                </p>
-              )}
-            </section>
-  );
-}
-
-function streamStatusText(status: MarketConnectionStatus, liveLabel: string, lostLabel: string) {
-  if (status === 'LIVE') return liveLabel;
-  if (status === 'GAP') return 'Recent trades incomplete';
-  if (status === 'STALE') return 'Market updates are unavailable.';
-  if (status === 'CONNECTION_LOST') return lostLabel;
-  if (status === 'LOADING') return 'Loading';
-  if (status === 'ERROR') return 'Recent trades unavailable';
-  return null;
-}
-
-function recentTradesEmptyText(status: MarketConnectionStatus) {
-  if (status === 'LOADING') return 'Loading recent trades…';
-  if (status === 'ERROR') return 'Recent trades could not be loaded. Retry when connected.';
-  if (status === 'GAP') return 'Some reference trades are missing. The trade list is incomplete.';
-  if (status === 'STALE') return 'Market updates are unavailable. Waiting for a current update.';
-  if (status === 'EMPTY') return 'No recent reference trades yet.';
-  if (status === 'CONNECTION_LOST') return 'Market connection lost. Recent trades will resume after reconnecting.';
-  if (status === 'UNAVAILABLE') return 'Reference trades are unavailable or unsupported for this symbol.';
-  return 'No recent trades yet.';
-}
-
-function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSymbol, quoteSymbol, normalizedSymbol, referencePriceFormat}: SpotWorkspaceProps) {
-  const statusText = streamStatusText(tradeStatus, 'Live market trades', 'Market connection unavailable');
-  const statusClass = tradeStatus === 'CONNECTION_LOST' || tradeStatus === 'STALE' || tradeStatus === 'GAP' ? 'text-xs text-amber-200' : 'text-xs text-[#8C8299]';
-  return (
-            <section className={`nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'TRADES' ? 'block' : 'hidden'}`} aria-labelledby="recent-trades-heading">
-              <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-white/5 px-3 py-3 sm:px-4">
-                <div className="min-w-0"><h2 id="recent-trades-heading" className="font-semibold">Recent trades</h2><p className="text-xs leading-4 text-[#8C8299]">Binance Spot reference trades</p></div>
-                {statusText && <span className={`${statusClass} max-w-full min-w-0 break-words text-right`}>{statusText}</span>}
-              </div>
-              {(tradeStatus === 'LIVE' || tradeStatus === 'GAP') && marketTrades.length > 0
-                ? <>
-                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1 border-b border-white/5 px-3 py-2 text-xs text-[#8C8299] sm:px-4"><span>Price ({quoteSymbol})</span><span>Amount ({baseSymbol})</span><span className="text-right">Time</span></div>
-                    <div className="max-h-[min(calc(var(--nexi-available-height)*0.55),520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}>{formatInstrumentReferencePrice(trade.price, normalizedSymbol, referencePriceFormat)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-[54px] whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>
-                  </>
-                : <div className="flex min-h-52 items-center justify-center p-6 text-center text-sm text-[#8C8299]" role="status">{recentTradesEmptyText(tradeStatus)}</div>}
-            </section>
-  );
-}
-
-function SpotReferenceArea(props: SpotWorkspaceProps) {
-  return (
-    <div className={`nexi-spot-reference-area order-4 min-w-0 gap-4 ${props.mobileMarketPanel === 'CHART' ? 'hidden' : 'grid'}`}>
-      <SpotOrderBook {...props} />
-      <SpotRecentTrades {...props} />
-    </div>
-  );
-}
-
-function SpotActivityArea({historyTab, setHistoryTab, historyRows, historyStatus, displayPair, onCancelOrder, cancellingOrderId, cancelFeedback, unknownSpotCancelOrderId, recheckSpotCancel}: SpotWorkspaceProps) {
-  return (
-          <section className="nexi-station-card order-6 min-w-0 rounded-2xl" aria-label="Spot activity">
-            <div className="grid min-w-0 grid-cols-3 border-b border-white/5" role="group" aria-label="Spot activity">
-              {([
-                ['OPEN', 'Open', 'Open orders'],
-                ['ORDERS', 'Orders', 'Order history'],
-                ['TRADES', 'Trades', 'Trade history'],
-              ] as const).map(([value, mobileLabel, desktopLabel]) => (
-                <button key={value} type="button" aria-pressed={historyTab === value} data-haptic="selection" onClick={() => setHistoryTab(value)} className={`min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm ${historyTab === value ? 'border-b-2 border-[#8B5CF6] text-white' : 'text-[#8C8299]'}`}>
-                  <span className="sm:hidden">{mobileLabel}</span>
-                  <span className="hidden sm:inline">{desktopLabel}</span>
-                </button>
-              ))}
-            </div>
-            <div className="p-4">
-              {cancelFeedback && <p role="status" className="mb-3 text-xs text-amber-200">{cancelFeedback}</p>}
-              {unknownSpotCancelOrderId && <button type="button" onClick={() => void recheckSpotCancel()} className="mb-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Check cancellation status</button>}
-              {historyRows.length > 0 ? (
-                <div className="space-y-2">{historyRows.slice(0, 30).map((row) => {
-                  const id = String(row.id ?? row.orderId ?? [historyTab, row.pair, row.side, row.amount ?? row.quantity, row.price, row.createdAt ?? row.executedAt].map((value) => String(value ?? '')).join(':'));
-                  const pair = String(row.pair ?? displayPair);
-                  const statusCode = String(row.status ?? row.state ?? '').toUpperCase();
-                  const status = ({ OPEN: 'Open', PARTIALLY_FILLED: 'Partially filled', FILLED: 'Filled', CANCELED: 'Canceled', CANCELLED: 'Canceled', REJECTED: 'Rejected', PENDING: 'Processing', PENDING_REVIEW: 'In review', SUBMITTING: 'Processing' } as Record<string, string>)[statusCode] ?? 'Status unavailable';
-                  const rowSide = row.side ? String(row.side) : '';
-                  const rowAmount = String(row.amount ?? row.quantity ?? row.filled ?? '—');
-                  const rowPrice = String(row.price ?? row.entryPrice ?? '—');
-                  const when = row.createdAt ?? row.executedAt ?? row.updatedAt;
-                  const isOrder = historyTab !== 'TRADES';
-                  const canCancel = historyTab === 'OPEN' && typeof row.id === 'string'
-                    && String(row.reserveScope ?? 'MAIN').toUpperCase() !== 'MARGIN'
-                    && ['OPEN', 'PARTIALLY_FILLED'].includes(statusCode);
-                  const filled = row.filled === undefined ? null : String(row.filled);
-                  const remaining = row.remaining === undefined ? null : String(row.remaining);
-                   const orderTotal = row.amount ?? row.quantity;
-                   const fillValue = filled === null ? Number.NaN : Number(filled);
-                   const remainingValue = remaining === null ? Number.NaN : Number(remaining);
-                   const totalValue = orderTotal == null ? Number.NaN : Number(orderTotal);
-                   const fillProgress = statusCode === 'PARTIALLY_FILLED' && Number.isFinite(fillValue) && Number.isFinite(remainingValue) && Number.isFinite(totalValue) && fillValue >= 0 && remainingValue >= 0 && totalValue > 0 && fillValue <= totalValue ? (fillValue / totalValue) * 100 : null;
-                  const reserved = row.reservedAmount === undefined ? null : String(row.reservedAmount);
-                  const reserveAsset = String(row.reserveAsset ?? '');
-                  const feePaid = row.feePaid === null || row.feePaid === undefined ? null : String(row.feePaid);
-                  const feeAsset = String(row.feeAsset ?? row.quoteAsset ?? '');
-                  const compact = (value: string) => {
-                    const formatted = formatMarketDecimal(value);
-                    const [whole, fraction] = formatted.split('.');
-                    if (!fraction || fraction.length <= 8 || (!/[1-9]/.test(whole) && !/[1-9]/.test(fraction.slice(0, 8)))) return formatted;
-                    return whole + '.' + fraction.slice(0, 8).replace(/0+$/, '').padEnd(1, '0') + '…';
-                  };
-                  const feeLabel = historyTab === 'TRADES' ? 'Fee paid' : 'Fees paid';
-                  const feeValue = feePaid === null
-                    ? 'Unavailable'
-                    : formatMarketDecimal(feePaid) + (feeAsset ? ' ' + feeAsset : '');
-                  return <article key={id} className="rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{pair}{rowSide ? ` · ${rowSide}` : ''}</span><span className={`rounded-full border px-2 py-1 text-xs font-medium ${statusCode === 'PARTIALLY_FILLED' ? 'border-cyan-300/35 bg-cyan-300/10 text-cyan-100' : 'border-violet-300/20 text-[#C3BBD0]'}`}>{status}</span></div><dl className="mt-2 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4"><div className="min-w-0"><dt className="text-xs text-[#8C8299]">{isOrder ? 'Order amount' : 'Executed amount'}</dt><dd className="[overflow-wrap:anywhere] font-mono tabular-nums">{compact(rowAmount)}</dd></div><div className="min-w-0"><dt className="text-xs text-[#8C8299]">{isOrder ? String(row.type ?? '').toUpperCase() === 'MARKET' ? 'Price limit' : 'Limit price' : 'Fill price'}</dt><dd className="[overflow-wrap:anywhere] font-mono tabular-nums">{compact(rowPrice)}</dd></div><div className="min-w-0"><dt className="text-xs text-[#8C8299]">Time</dt><dd className="text-xs text-[#C3BBD0]"><LocalDateTime value={when == null ? null : String(when)} dateStyle="short" timeStyle="short" /></dd></div><div className="min-w-0"><dt className="text-xs text-[#8C8299]">{feeLabel}</dt><dd className="[overflow-wrap:anywhere] font-mono tabular-nums">{feeValue}</dd></div></dl>{fillProgress !== null && filled !== null && orderTotal != null && <div className="mt-3"><div role="progressbar" aria-label={`${pair} partial fill`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fillProgress)} className="h-2.5 overflow-hidden rounded-full bg-white/10"><div aria-hidden="true" className="h-full rounded-full bg-[#48C0CC]" style={{ width: `${fillProgress}%` }} /></div><p className="mt-1 text-xs text-[#C3BBD0]">Filled {compact(filled)} / {compact(String(orderTotal))} {String(row.baseAsset ?? pair.split('/')[0])}</p></div>}{isOrder && <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#A99DB8]">{fillProgress === null && filled !== null && <span>Filled {compact(filled)}</span>}{remaining !== null && <span>Remaining {compact(remaining)}</span>}{reserved !== null && <span>Held for order {compact(reserved)} {reserveAsset}</span>}</div>}<details className="mt-2 text-xs text-[#C3BBD0]"><summary className="flex min-h-11 cursor-pointer items-center">Exact execution details</summary><div className="grid gap-1 [overflow-wrap:anywhere]"><div>Amount: {formatMarketDecimal(rowAmount)} {String(row.baseAsset ?? pair.split('/')[0])}</div><div>Price: {formatMarketDecimal(rowPrice)} {feeAsset}</div>{filled !== null && <div>Filled: {formatMarketDecimal(filled)}</div>}{remaining !== null && <div>Remaining: {formatMarketDecimal(remaining)}</div>}{reserved !== null && <div>Held: {formatMarketDecimal(reserved)} {reserveAsset}</div>}</div>
-                  {historyTab === 'ORDERS' && row.executedBase !== undefined && <p className="mt-2 min-w-0 text-xs leading-5 text-[#C3BBD0]">Executed: {formatMarketDecimal(String(row.executedBase))} {String(row.baseAsset ?? pair.split('/')[0])} · Quote total before fees: {formatMarketDecimal(String(row.executedQuote ?? '—'))} {String(row.quoteAsset ?? '')}{row.averageExecutionPrice != null ? ` · Average fill: ${formatMarketDecimal(String(row.averageExecutionPrice))} ${String(row.quoteAsset ?? '')} per ${String(row.baseAsset ?? pair.split('/')[0])}` : ''}. Order price and held funds are not fill totals.</p>}</details>{canCancel && <button type="button" aria-label="Cancel remaining order" disabled={cancellingOrderId !== null || unknownSpotCancelOrderId !== null} onClick={() => onCancelOrder(id)} className="mt-3 min-h-11 rounded-lg border border-amber-300/30 px-3 text-xs font-semibold text-amber-100 disabled:opacity-50">{cancellingOrderId === id ? 'Cancelling…' : 'Cancel remaining order'}</button>}</article>;
-                })}</div>
-              ) : (
-                <div className="flex min-h-32 items-center justify-center text-center text-sm text-[#8C8299]">{historyStatus === 'LOADING' ? 'Loading activity…' : historyStatus === 'ERROR' ? 'Activity could not be loaded. Refresh to try again.' : historyTab === 'OPEN' ? 'No open orders.' : historyTab === 'ORDERS' ? 'No order history.' : 'No trade history.'}</div>
-              )}
-            </div>
-          </section>
-  );
-}
-
 function SpotMarketArea(props: SpotWorkspaceProps) {
   return (
     <section className="nexi-spot-market" aria-labelledby="spot-market-heading">
@@ -816,60 +573,6 @@ function SpotMarketArea(props: SpotWorkspaceProps) {
       <SpotReferenceArea {...props} />
       <SpotActivityArea {...props} />
     </section>
-  );
-}
-
-function SpotAvailableBalance({ availableBalance, exactAvailableBalance }: Pick<SpotWorkspaceProps, 'availableBalance' | 'exactAvailableBalance'>) {
-  return <>
-    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 text-xs"><span className="text-[#C3BBD0]">Available</span><span className="min-w-0 break-words tabular-nums">{availableBalance}</span></div>
-    {exactAvailableBalance && <details className="text-xs text-[#C3BBD0]"><summary className="min-h-11 cursor-pointer py-3">Exact available balance</summary><p className="break-words [overflow-wrap:anywhere] font-mono tabular-nums">{exactAvailableBalance}</p></details>}
-  </>;
-}
-
-function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPrice, stopPrice, setStopPrice, amount, setAmount, baseSymbol, total, orderState, feedback, reviewReady, ready, unknownSpotIntentKey, recheckUnknownSpotOrder, availableBalance, exactAvailableBalance, openReview}: SpotWorkspaceProps) {
-  return (
-        <aside className="nexi-spot-ticket nexi-ticket-container nexi-station-card order-5 h-fit min-w-0 overflow-hidden rounded-xl p-3 sm:rounded-2xl sm:p-5" aria-labelledby="spot-ticket-heading">
-          <div className="hidden items-start justify-between gap-3 sm:flex">
-            <div><p className="text-xs font-semibold uppercase tracking-[.12em] text-[#48C0CC]">Execution ticket</p><h2 id="spot-ticket-heading" className="mt-1 text-xl font-semibold gradient-text">Place a Spot order</h2></div>
-            <Wallet className="mt-1 h-5 w-5 shrink-0 text-[#A995FF]" aria-hidden="true" />
-          </div>
-          <div className="mt-2.5 grid min-w-0 grid-cols-2 rounded-xl bg-[#0B0711] p-1 sm:mt-3" data-testid="spot-buy-sell">
-            {(['BUY', 'SELL'] as const).map((value) => <button key={value} type="button" aria-pressed={side === value} data-haptic="selection" onClick={() => setSide(value)} className={`nexi-interactive min-h-11 min-w-0 rounded-lg px-1 text-xs font-semibold sm:text-sm ${side === value ? value === 'BUY' ? 'bg-emerald-400/15 text-[#22D3A6]' : 'bg-rose-400/15 text-[#FF5C7C]' : 'text-[#8C8299]'}`}>{value === 'BUY' ? 'Buy' : 'Sell'}</button>)}
-          </div>
-          <div className="mt-2 grid min-w-0 grid-cols-3 gap-1 rounded-xl bg-[#0B0711] p-1" role="group" aria-label="Order type" data-testid="spot-order-type">
-            {(['MARKET', 'LIMIT', 'STOP'] as const).map((value) => <button key={value} type="button" aria-pressed={orderType === value} data-haptic="selection" onClick={() => setOrderType(value)} className={`nexi-interactive min-h-11 min-w-0 whitespace-normal rounded-lg px-1 text-xs leading-tight ${orderType === value ? 'border border-[#6D41FF] bg-[#6D41FF]/15 text-white' : 'border border-transparent text-[#C3BBD0] hover:text-white'}`}>{value === 'STOP' ? 'Stop Limit' : value[0] + value.slice(1).toLowerCase()}</button>)}
-          </div>
-
-          <div className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5" data-testid="spot-inputs">
-            <SpotAvailableBalance availableBalance={availableBalance} exactAvailableBalance={exactAvailableBalance} />
-            <label className="nexi-ticket-field grid min-w-0 gap-1 text-xs text-[#C3BBD0]"><span>Price (USDT)</span>
-              <input type="number" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} disabled={orderType === 'MARKET'} placeholder={orderType === 'MARKET' ? 'Market price' : '—'} className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
-            </label>
-            {orderType === 'STOP' && <label className="nexi-ticket-field grid min-w-0 gap-1 text-xs text-[#C3BBD0]"><span>Stop price (USDT)</span>
-              <input type="number" inputMode="decimal" value={stopPrice} onChange={(event) => setStopPrice(event.target.value)} placeholder="—" className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
-            </label>}
-            <label className="nexi-ticket-field grid min-w-0 gap-1 text-xs text-[#C3BBD0]"><span>Amount ({baseSymbol})</span>
-              <input type="number" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
-            </label>
-            <div className="grid min-w-0 grid-cols-4 gap-1.5">
-              {[25, 50, 75, 100].map((percentage) => <button key={percentage} type="button" disabled aria-label={`${percentage}% allocation is unavailable`} className="min-h-11 min-w-0 rounded-lg border border-violet-300/10 px-0 text-xs text-[#8C8299] disabled:cursor-not-allowed">{percentage}%</button>)}
-            </div>
-            <p className="text-xs text-[#C3BBD0]">Automatic percentage allocation is unavailable. Enter the amount manually.</p>
-            <p className="text-xs text-[#C3BBD0]">Take-profit and stop-loss are unavailable for Spot orders.</p>
-          </div>
-
-          <dl className="mt-1.5 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 border-t border-violet-300/15 py-3 text-xs">
-            <div className="min-w-0"><dt className="text-[#8C8299]">Estimated total</dt><dd className="mt-0.5 min-w-0 break-words font-mono tabular-nums">{total === null ? '—' : `${formatMarketDecimal(total)} USDT`}</dd></div>
-            <div className="min-w-0"><dt className="text-[#8C8299]">Fee</dt><dd className="mt-0.5 break-words text-[#C3BBD0]">Not yet confirmed</dd></div>
-            {orderState !== 'DRAFT' && <div className="min-w-0"><dt className="text-[#8C8299]">State</dt><dd className="mt-0.5 break-words font-mono">{productStateLabel(orderState)}</dd></div>}
-          </dl>
-
-          {feedback && <p role="status" className="mt-3 text-sm text-[#C3BBD0]">{feedback}</p>}
-          {unknownSpotIntentKey && <button type="button" onClick={() => void recheckUnknownSpotOrder(unknownSpotIntentKey)} className="mt-3 min-h-11 w-full rounded-xl border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck original Spot order</button>}
-          <button type="button" onClick={openReview} disabled={!reviewReady} data-testid="spot-submit-btn" className="nexi-interactive mt-1.5 min-h-11 w-full rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6] px-4 text-sm font-semibold shadow-[0_0_24px_rgba(109,40,217,.28)] disabled:cursor-not-allowed disabled:from-[#21152F] disabled:to-[#21152F] disabled:text-[#766D82] disabled:shadow-none sm:mt-3 sm:min-h-11">
-            {ready ? `Review ${side.toLowerCase()} order` : 'Enter valid order values'}
-          </button>
-        </aside>
   );
 }
 

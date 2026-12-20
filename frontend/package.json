@@ -14,6 +14,7 @@
     "typegen": "next typegen",
     "tokens:sync": "node scripts/sync-material-tokens.mjs",
     "tokens:check": "node scripts/sync-material-tokens.mjs --check",
+    "release:inputs": "node scripts/list-release-inputs.mjs",
     "doctor": "react-doctor",
     "test:standalone-assets": "node ../scripts/link-test-dependencies.mjs public && node --test ../tests/public/scripts/prepare-standalone-assets.test.mjs",
     "test:regression": "node ../scripts/run-node-regression.mjs public"

@@ -13590,10 +13590,10 @@
         "selects the explicitly selected trade by symbol and never guesses from history"
       ],
       "direct_literal_dependencies": [
-        "frontend/app/lib/binary-sandbox-chart.ts"
+        "tests/public/fixtures/binary-sandbox-chart.mts"
       ],
       "transitive_literal_dependencies": [
-        "frontend/app/lib/binary-sandbox-chart.ts"
+        "tests/public/fixtures/binary-sandbox-chart.mts"
       ],
       "changed_literal_closure": [],
       "bare_packages": [],
