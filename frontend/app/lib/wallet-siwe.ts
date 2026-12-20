@@ -60,6 +60,8 @@ type CompleteWalletSiweParameters<ConnectorType, Session> = {
   referralCode: string | null;
   assertCurrent: () => void | Promise<void>;
   origin: string;
+  onSignatureRequest?: () => void;
+  requestSignature?: (sign: () => Promise<string>) => Promise<string>;
   requestChallenge: (
     address: string,
     chainId: number,
@@ -84,6 +86,8 @@ export async function completeWalletSiwe<ConnectorType, Session>({
   requestChallenge,
   getWalletClient,
   verifyChallenge,
+  onSignatureRequest,
+  requestSignature,
 }: CompleteWalletSiweParameters<ConnectorType, Session>): Promise<Session> {
   const challenge = await requestChallenge(address, chainId);
   if (challenge.chainId !== chainId) {
@@ -109,10 +113,14 @@ export async function completeWalletSiwe<ConnectorType, Session>({
   }
 
   await assertCurrent();
-  const signature = await client.signMessage({
-    account: address,
-    message: challenge.message,
-  });
+  const sign = () => {
+    // A mobile browser may need a new tap after preparation. Never open the
+    // wallet with an expired challenge even if the account is still selected.
+    assertSiweChallenge(challenge.message, origin, address, chainId);
+    onSignatureRequest?.();
+    return client.signMessage({ account: address, message: challenge.message });
+  };
+  const signature = await (requestSignature ? requestSignature(sign) : sign());
   await assertCurrent();
   assertSiweChallenge(challenge.message, origin, address, chainId);
   return verifyChallenge(challenge.message, signature, referralCode);

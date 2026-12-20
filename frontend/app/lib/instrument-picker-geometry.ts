@@ -9,7 +9,7 @@ export function instrumentPickerGeometry(
   const available = Math.max(0, bottom - top);
   const below = Math.min(available, Math.max(0, bottom - anchor.bottom - 8));
   const above = Math.min(available, Math.max(0, anchor.top - top - 8));
-  const sheet = anchor.bottom <= top || anchor.top >= bottom || Math.max(above, below) < 180;
+  const sheet = viewport.width < 640 || anchor.bottom <= top || anchor.top >= bottom || Math.max(above, below) < 180;
   const placeAbove = !sheet && below < 180 && above > below;
   const maxHeight = sheet ? bottom - top : Math.min(360, placeAbove ? above : below);
   const width = sheet ? right - left : Math.min(320, right - left);

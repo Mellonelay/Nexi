@@ -1,31 +1,38 @@
-import { useState } from "react";
-import { Copy } from "lucide-react";
+import { useId, useState } from "react";
+import { ChevronDown, Copy } from "lucide-react";
 
 export default function PositionReference({ id }: { id: string }) {
+  const fullId = useId();
+  const [expanded, setExpanded] = useState(false);
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
-  const short = id.length > 14 ? id.slice(0, 8) + "…" + id.slice(-4) : id;
+  const short = id.length > 10 ? id.slice(0, 4) + "…" + id.slice(-4) : id;
   async function copyReference() {
     try {
       await navigator.clipboard.writeText(id);
       setCopy("done");
     } catch {
+      setExpanded(true);
       setCopy("failed");
     }
   }
   return (
     <div className="min-w-0">
-      <dt className="text-xs leading-4 text-[#B7AAC6]">Position ID</dt>
-      <dd className="min-w-0 text-sm text-white">
-        <div className="flex flex-wrap items-center gap-x-2">
-          <bdi className="font-mono tabular-nums">{short}</bdi>
-          <button type="button" onClick={() => void copyReference()} className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" aria-label="Copy full position ID"><Copy size={14} aria-hidden="true" /> Copy</button>
-        </div>
-        <span role="status" className="block text-xs text-[#C3BBD0]">{copy === "done" ? "Position ID copied" : copy === "failed" ? "Couldn’t copy. Open the full ID to select it." : ""}</span>
-        <details open={copy === "failed" ? true : undefined}>
-          <summary className="min-h-11 cursor-pointer content-center text-xs font-medium text-violet-200">Full position ID</summary>
-          <p className="max-w-full select-all break-all pb-2 font-mono text-xs">{id}</p>
-        </details>
-      </dd>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+        <dt className="text-xs text-[var(--nexi-text-secondary)]">Position ref.</dt>
+        <dd className="flex min-w-0 items-center gap-1 text-xs text-white">
+          <button type="button" onClick={() => setExpanded((value) => !value)}
+            aria-expanded={expanded} aria-controls={fullId} aria-label={expanded ? "Hide full position ID" : "Show full position ID"}
+            className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 font-mono tabular-nums focus-visible:outline focus-visible:outline-2">
+            <bdi>{short}</bdi><ChevronDown size={12} aria-hidden="true" className={expanded ? "rotate-180" : undefined} />
+          </button>
+          <button type="button" onClick={() => void copyReference()} aria-label="Copy full position ID"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-violet-200 focus-visible:outline focus-visible:outline-2">
+            <Copy size={14} aria-hidden="true" /><span className="ml-1">Copy</span>
+          </button>
+        </dd>
+        <dd id={fullId} hidden={!expanded} className="col-span-full select-all break-all pb-1 font-mono text-xs text-white">{id}</dd>
+        <dd role="status" className={copy === "failed" ? "col-span-full text-xs text-[var(--nexi-text-secondary)]" : "sr-only"}>{copy === "done" ? "Position ID copied" : copy === "failed" ? "Couldn’t copy. Select the full ID above." : ""}</dd>
+      </div>
     </div>
   );
 }

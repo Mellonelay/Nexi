@@ -13,6 +13,7 @@ type MarketDataValue = {
   forex: ReturnType<typeof marketCatalog>;
   loading: boolean;
   error: boolean;
+  retryQuotes: () => void;
 };
 
 const MarketDataContext = createContext<MarketDataValue | null>(null);
@@ -100,7 +101,7 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
     metal: prices.filter((item) => item.category === 'Metals'),
     shares: prices.filter((item) => item.category === 'Stocks'),
     forex: prices.filter((item) => item.category === 'Forex'),
-    loading, error,
+    loading, error, retryQuotes: () => refreshMarketRef.current?.(),
   }), [prices, loading, error]);
 
   return createElement(MarketDataContext.Provider, { value }, children);

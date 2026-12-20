@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { normalizeCandle, readReferencePriceFormat } from "../lib/market-data";
 import { apiBaseUrl } from "../lib/api";
@@ -115,6 +115,10 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
     snapshot: { ...EMPTY_STREAM_SNAPSHOT, status: "CONNECTING" },
   });
   const intervalSeconds = timeframeToSeconds(interval);
+  const retryRef = useRef<{ key: string; request: () => void } | null>(null);
+  const retryCandles = useCallback(() => {
+    if (retryRef.current?.key === streamKey) retryRef.current.request();
+  }, [streamKey]);
 
   useEffect(() => {
     let disposed = false;
@@ -197,6 +201,16 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
         const initial = await initialPromise;
         if (disposed) return;
         publishSnapshot(initial);
+        retryRef.current = { key: streamKey, request: () => {
+          if (disposed || baselineRequest) return;
+          setSnapshot((current) => ({ ...current, status: reconnectRecoveryStatus(current) }));
+          void requestBaseline().then((next) => {
+            if (next.candles.length) publishSnapshot(next);
+            else setSnapshot((current) => ({ ...current, status: next.status }));
+          }).catch(() => {
+            setSnapshot((current) => ({ ...current, status: "ERROR" }));
+          });
+        } };
         return;
       }
 
@@ -329,6 +343,14 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
         }, delay);
       };
       recoverFromOverflow = () => scheduleRecovery();
+      retryRef.current = { key: streamKey, request: () => {
+        if (disposed || recoveryInFlight) return;
+        if (retryTimer !== null) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
+        scheduleRecovery(0);
+      } };
 
       const handleConnect = () => {
         const isReconnect = connectedOnce;
@@ -474,6 +496,7 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
 
     return () => {
       disposed = true;
+      if (retryRef.current?.key === streamKey) retryRef.current = null;
       baselineRequest?.cancel();
       baselineRequest = null;
       recoverFromOverflow = null;
@@ -486,7 +509,8 @@ export function useRealtimeMarket(symbol: string, interval = "1m") {
     };
   }, [interval, intervalSeconds, streamKey, symbol]);
 
-  return snapshotKey === streamKey
-    ? snapshot
-    : { ...EMPTY_STREAM_SNAPSHOT, status: "CONNECTING" as const };
+  return {
+    ...(snapshotKey === streamKey ? snapshot : { ...EMPTY_STREAM_SNAPSHOT, status: "CONNECTING" as const }),
+    retryCandles,
+  };
 }

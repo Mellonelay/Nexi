@@ -5,17 +5,18 @@ import { resolve } from 'node:path';
 
 const selector = readFileSync(resolve(import.meta.dirname, '../../frontend/app/components/SymbolSelector.tsx'), 'utf8');
 
-test('instrument picker portals outside transformed chart and glass ancestors', () => {
-  assert.match(selector, /import\s*\{\s*createPortal\s*\}\s*from\s*['"]react-dom['"]/);
-  assert.match(selector, /createPortal\s*\(/);
-  assert.match(selector, /document\.body/);
-  assert.match(selector, /typeof document !== ['"]undefined['"]/);
+test('instrument picker uses the existing modal primitive outside transformed chart and glass ancestors', () => {
+  assert.match(selector, /from '@radix-ui\/react-dialog'/);
+  assert.match(selector, /<Dialog\.Portal>[\s\S]*<Dialog\.Overlay[\s\S]*<Dialog\.Content/);
+  assert.match(selector, /<Dialog\.Trigger asChild>/);
+  assert.match(selector, /<Dialog\.Title[\s\S]*Choose a market/);
 });
 
-test('portaled menu is treated as inside by outside-click and scroll handlers', () => {
-  assert.match(selector, /const menuRef = useRef<HTMLDivElement>\(null\)/);
-  assert.match(selector, /menuRef\.current\?\.contains\(event\.target/);
-  assert.match(selector, /menuRef\.current\?\.contains\(event\.target as Node\)/);
-  assert.match(selector, /ref=\{menuRef\}/);
-  assert.match(selector, /dropdownRef\.current\?\.querySelector\('button'\)\?\.focus\(\{ preventScroll: true \}\)/);
+test('portaled picker tracks the visual viewport and restores trigger focus', () => {
+  assert.match(selector, /visualViewport/);
+  assert.match(selector, /visibleDockClearance/);
+  assert.match(selector, /menuRef\.current\?\.contains\(event\.target\)/);
+  assert.match(selector, /onCloseAutoFocus[\s\S]*triggerRef\.current\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(selector, /getElementById\('nexi-primary-scroll'\)/);
+  assert.match(selector, /type="search"/);
 });

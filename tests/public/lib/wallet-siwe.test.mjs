@@ -39,6 +39,7 @@ test("SIWE requests, signs with the selected connector and account, then verifie
     address,
     chainId: 1,
     referralCode: "REF",
+    onSignatureRequest: () => calls.push(["prompt"]),
     requestChallenge: async (requestedAddress, chainId) => {
       calls.push(["challenge", requestedAddress, chainId]);
       return challenge;
@@ -61,7 +62,7 @@ test("SIWE requests, signs with the selected connector and account, then verifie
   assert.deepEqual(session, { access_token: "test" });
   assert.deepEqual(
     calls.map(([name]) => name),
-    ["challenge", "client", "sign", "verify"],
+    ["challenge", "client", "prompt", "sign", "verify"],
   );
   assert.equal(calls[0][1], address);
   assert.equal(calls[0][2], 1);
@@ -71,11 +72,11 @@ test("SIWE requests, signs with the selected connector and account, then verifie
     chainId: 1,
     assertChainId: true,
   });
-  assert.deepEqual(calls[2][1], {
+  assert.deepEqual(calls[3][1], {
     account: address,
     message: challenge.message,
   });
-  assert.deepEqual(calls[3].slice(1), [challenge.message, "signature", "REF"]);
+  assert.deepEqual(calls[4].slice(1), [challenge.message, "signature", "REF"]);
 });
 
 test("SIWE rejects a challenge for a different chain before opening a signing request", async () => {
@@ -183,6 +184,17 @@ test("SIWE will not prompt for another origin, account, expired challenge, or em
       verifyChallenge: async () => assert.fail("must not verify"),
     }), /invalid or expired/);
   }
+});
+
+test("a canceled activation follow-up opens no wallet request and sends no verification", async () => {
+  await assert.rejects(completeWalletSiwe({
+    ...scope, connector, address, chainId: 1, referralCode: null,
+    requestChallenge: async () => challenge,
+    getWalletClient: async () => client({ signMessage: async () => assert.fail("must wait for a fresh tap") }),
+    onSignatureRequest: () => assert.fail("no prompt started"),
+    requestSignature: async () => { throw new Error("Wallet sign-in canceled."); },
+    verifyChallenge: async () => assert.fail("must not verify"),
+  }), /sign-in canceled/);
 });
 
 test("switching accounts while the wallet prompt is open stops server verification", async () => {

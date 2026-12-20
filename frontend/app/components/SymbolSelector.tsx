@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useRef, useEffect, useLayoutEffect, useId } from 'react';
-import { createPortal } from 'react-dom';
-import { ChevronDown, X } from 'lucide-react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { instrumentPickerGeometry } from '../lib/instrument-picker-geometry';
 import { visibleDockClearance } from '../lib/viewport-obstruction';
 import { useMarketData, MarketPair } from '../hooks/useMarketData';
@@ -20,7 +20,9 @@ interface SymbolSelectorProps {
 export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = false, compact = false }: SymbolSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [menuGeometry, setMenuGeometry] = useState({ top: 72, left: 12, width: 296, maxHeight: 320, sheet: false });
-  const pickerId = useId();
+  const [query, setQuery] = useState('');
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<AssetCategory>('Crypto');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -36,6 +38,7 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
 
   const getList = (): MarketPair[] => {
     if (cryptoOnly) return marketPairs;
+    if (query.trim()) return [...marketPairs, ...shares, ...metal, ...forex];
     switch (activeTab) {
       case 'Crypto': return marketPairs;
       case 'Metals': return metal;
@@ -93,34 +96,25 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
     };
   }, [isOpen]);
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (!dropdownRef.current?.contains(event.target as Node) && !menuRef.current?.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const options = getList();
-  const closePicker = () => {
-    setIsOpen(false);
-    dropdownRef.current?.querySelector('button')?.focus({ preventScroll: true });
+  const term = query.trim().toLowerCase().replace(/[\s/_-]+/g, '');
+  const options = getList().filter((item) => !term || [item.pair, item.symbol, item.name]
+    .some((value) => value.toLowerCase().replace(/[\s/_-]+/g, '').includes(term)));
+  const setOpen = (open: boolean) => {
+    if (open) {
+      setQuery('');
+      setActiveTab(currentAsset?.category ?? 'Crypto');
+    }
+    setIsOpen(open);
   };
-  useEffect(() => {
-    if (isOpen) menuRef.current?.querySelector<HTMLElement>('[data-picker-close]')?.focus({ preventScroll: true });
-  }, [isOpen]);
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      {/* Trigger */}
+    <Dialog.Root open={isOpen} onOpenChange={setOpen}>
+      <div className="relative min-w-0" ref={dropdownRef}>
+      <Dialog.Trigger asChild>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setIsOpen((open) => !open)}
-        className={`nexi-interactive nexi-symbol-selector-trigger flex min-h-[44px] min-w-0 max-w-full items-center gap-2 ${compact ? "text-base sm:text-lg" : "text-lg"} font-bold transition-colors hover:text-gray-300`}
-        aria-controls={pickerId}
-        aria-expanded={isOpen}
+        className={`nexi-interactive nexi-symbol-selector-trigger flex min-h-[var(--nexi-touch-target)] min-w-0 max-w-full items-center gap-1.5 px-2 ${compact ? "text-base sm:text-lg" : "text-lg"} font-semibold transition-colors hover:text-gray-300`}
       >
         {currentAsset && <AssetIcon item={{ assetId: currentAsset.id, symbol: currentAsset.symbol, displaySymbol: currentAsset.displaySymbol, name: currentAsset.name }} size={compact ? "sm" : "md"} />}
         <span className="min-w-0 whitespace-normal break-words text-left leading-tight">
@@ -128,27 +122,45 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
         </span>
         <ChevronDown size={compact ? 18 : 20} className={`shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
-
-      {/* Dropdown Content */}
-      {isOpen && typeof document !== 'undefined' && createPortal(
-        <div ref={menuRef} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); closePicker(); } }} id={pickerId} role="group" aria-label="Choose an instrument" data-picker-sheet={menuGeometry.sheet || undefined} className="nexi-instrument-picker fixed z-[100] flex flex-col rounded-xl border border-white/10 bg-[#100A18] shadow-xl" style={{ top: menuGeometry.top, left: menuGeometry.left, width: menuGeometry.width, maxHeight: menuGeometry.maxHeight }}>
+      </Dialog.Trigger>
+      </div>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[99] bg-[var(--nexi-glass-overlay)]" />
+        <Dialog.Content ref={menuRef} aria-describedby={undefined}
+          onOpenAutoFocus={(event) => { event.preventDefault(); menuRef.current?.querySelector<HTMLElement>('[data-picker-close]')?.focus({ preventScroll: true }); }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (triggerRef.current?.isConnected) triggerRef.current.focus({ preventScroll: true });
+            else document.getElementById('nexi-primary-scroll')?.focus({ preventScroll: true });
+          }}
+          data-picker-sheet={menuGeometry.sheet || undefined}
+          data-picker-short={menuGeometry.maxHeight < 235 || undefined}
+          className="nexi-instrument-picker fixed z-[100] flex flex-col rounded-xl border border-white/10 bg-[var(--nexi-surface-execution)] shadow-xl"
+          style={{ top: menuGeometry.top, left: menuGeometry.left, width: menuGeometry.width, maxHeight: menuGeometry.maxHeight }}>
           <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3">
-            <span className="min-w-0 break-words text-sm font-semibold">Choose an instrument</span>
-            <button type="button" data-picker-close onClick={closePicker} aria-label="Close instrument picker" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg"><X size={18} aria-hidden="true" /></button>
+            <Dialog.Title className="min-w-0 break-words text-sm font-semibold">Choose a market</Dialog.Title>
+            <Dialog.Close data-picker-close aria-label="Close market picker" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2"><X size={18} aria-hidden="true" /></Dialog.Close>
           </div>
-          {/* Tabs */}
+          <label className="mx-3 my-2 flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-white/15 px-3 text-[var(--nexi-text-secondary)] focus-within:border-violet-300">
+            <Search size={17} aria-hidden="true" className="shrink-0" />
+            <span className="sr-only">Search markets</span>
+            <input type="search" value={query} onChange={(event) => {
+              setQuery(event.target.value);
+              if (listRef.current) listRef.current.scrollTop = 0;
+            }} placeholder="Search markets" className="min-w-0 flex-1 bg-transparent text-base text-white outline-none" />
+          </label>
           {!cryptoOnly && (
             <div className="grid shrink-0 grid-cols-4 border-b border-white/10" role="group" aria-label="Asset categories">
               {(['Crypto', 'Stocks', 'Metals', 'Forex'] as AssetCategory[]).map((tab) => (
                 <button
                   key={tab}
                   type="button"
-                  aria-pressed={activeTab === tab}
+                  aria-pressed={!term && activeTab === tab}
                   data-haptic="selection"
-                  onClick={() => { if (activeTab !== tab) setActiveTab(tab); }}
-                  className={`min-h-[44px] min-w-0 px-1 py-2 text-xs font-semibold transition-colors ${activeTab === tab
+                  onClick={() => { setQuery(''); setActiveTab(tab); if (listRef.current) listRef.current.scrollTop = 0; }}
+                  className={`min-h-[44px] min-w-0 px-1 py-2 text-xs font-semibold transition-colors ${!term && activeTab === tab
                       ? 'border-b-2 border-[#7353DD] bg-white/5 text-white'
-                      : 'text-gray-500 hover:text-gray-300'
+                      : 'text-[var(--nexi-text-secondary)] hover:text-white'
                     }`}
                 >
                   {tab}
@@ -158,21 +170,23 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
           )}
 
           {/* List */}
-          <div className="nexi-instrument-list min-h-0 flex-1 overflow-y-auto overscroll-contain" role="group" aria-label="Available instruments">
+          <div ref={listRef} className="nexi-instrument-list min-h-0 flex-1 overflow-y-auto overscroll-contain" role="group" aria-label="Available instruments">
             {(loading || error) && <p className="p-4 text-sm text-[#8C8299]" role="status">{loading ? 'Loading prices…' : 'Prices unavailable. You can still explore instruments.'}</p>}
+            {term && options.length === 0 && <p className="px-3 py-4 text-sm text-[var(--nexi-text-secondary)]" role="status">No matching markets.</p>}
             {options.map((item: MarketPair) => {
+              const selected = normalizedCurrent === normalizePair(item.symbol);
               const hasPrice = item.dataState === 'LIVE' && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price);
               return (
                 <button
                   key={item.symbol}
                   type="button"
-                  aria-pressed={normalizedCurrent === normalizePair(item.symbol)}
+                  aria-pressed={selected}
                   data-haptic="selection"
                   onClick={() => {
                     onSelect(item.symbol);
-                    closePicker();
+                    setOpen(false);
                   }}
-                  className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 px-3 py-3 text-left transition-colors hover:bg-white/5"
+                  className="grid min-h-14 w-full cursor-pointer grid-cols-[minmax(0,1fr)_minmax(0,auto)_1rem] items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-white/5 aria-pressed:bg-violet-300/10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <AssetIcon item={item} />
@@ -183,16 +197,16 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
                       <div className="break-words text-xs leading-4 text-gray-400">{item.name}</div>
                     </div>
                   </div>
-                  <div className="min-w-0 max-w-[46%] pl-2 text-right">
+                  <div className="min-w-0 max-w-[7.25rem] text-right [overflow-wrap:anywhere]">
                     <span className="block min-w-0 break-words font-mono text-sm font-semibold tabular-nums text-white">{hasPrice ? new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(item.price!) : 'Unavailable'}</span>
                   </div>
+                  {selected && <Check size={16} aria-hidden="true" className="text-violet-200" />}
                 </button>
               );
             })}
           </div>
-        </div>,
-        document.body,
-      )}
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

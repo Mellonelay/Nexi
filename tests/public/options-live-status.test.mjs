@@ -195,7 +195,7 @@ test("Options keeps canonical IDs copyable and licensing outside the chart", asy
   assert.match(heading, /<h1[^>]*>Options<\/h1>/);
   assert.match(heading, /Current market price/);
   assert.doesNotMatch(heading, /Expand chart/);
-  assert.match(r, /id\.slice\(0, 8\).+id\.slice\(-4\)/);
+  assert.match(r, /id\.slice\(0, 4\).+id\.slice\(-4\)/);
   assert.match(r, /clipboard\.writeText\(id\)/);
   assert.match(credits, /https:\/\/www\.tradingview\.com\//);
   assert.match(credits, /Copyright .+ TradingView, Inc\./);

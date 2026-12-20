@@ -13,6 +13,7 @@ import { io } from 'socket.io-client';
 import api, { apiBaseUrl } from '../../lib/api';
 import { financialRejectionMessage } from '../../lib/financial-rejection';
 import SymbolSelector from '../../components/SymbolSelector';
+import { formatMarketDecimal } from '../../lib/format-market-decimal';
 import { useMarketData } from '../../hooks/useMarketData';
 import { useActivePair } from '../../state/ActivePairProvider';
 import { normalizePair } from '../../state/active-instrument';
@@ -180,20 +181,6 @@ const finiteTrades = (value: unknown): MarketTradeRow[] => {
       ? [{ id, price: String(rawPrice), amount: String(rawAmount), executedAt, side }]
       : [];
   });
-};
-
-const formatMarketDecimal = (value: string, preserveFraction = false, minimumFractionDigits = 0) => {
-  const parts = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(value);
-  if (!parts) return '—';
-  const digits = parts[1] + (parts[2] ?? '');
-  const point = parts[1].length + Number(parts[3] ?? 0);
-  if (!Number.isSafeInteger(point) || Math.abs(point) > 100) return '—';
-  const wholeValue = point <= 0 ? '0' : digits.slice(0, point).padEnd(point, '0');
-  const fractionValue = point < 0 ? '0'.repeat(-point) + digits : digits.slice(point);
-  const whole = (wholeValue.replace(/^0+(?=\d)/, '') || '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const minimum = Number.isInteger(minimumFractionDigits) && minimumFractionDigits >= 0 && minimumFractionDigits <= 12 ? minimumFractionDigits : 0;
-  const fraction = (preserveFraction ? fractionValue : fractionValue.replace(/0+$/, '')).padEnd(minimum, '0');
-  return fraction ? whole + '.' + fraction : whole;
 };
 
 // Preserve provider decimal digits; registry precision is a display policy, not an executable tick size.
@@ -1614,6 +1601,7 @@ function SpotHeader({
   currentPrice,
   marketChange,
   priceStatus,
+  onRetryQuote,
   high,
   low,
   volume, volumeDecimal, chartExpanded, onExpandChart,
@@ -1624,6 +1612,7 @@ function SpotHeader({
   currentPrice: number | null;
   marketChange: number | null;
   priceStatus: MarketDataStatus;
+  onRetryQuote: () => void;
   high: number | null;
   low: number | null;
   volume: number | null;
@@ -1639,15 +1628,16 @@ function SpotHeader({
     <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-1 sm:px-4">
       <div className="nexi-market-heading flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <div className="min-w-0 flex-[1_1_10rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
+        <div className="min-w-0 flex-[1_1_7.5rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
         <button type="button" aria-expanded={chartExpanded} onClick={onExpandChart} className="min-h-11 rounded-lg px-2 text-xs font-semibold text-violet-200">{chartExpanded ? "Compact chart" : "Expand chart"}</button>
         {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
           <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatMarketDecimal(String(currentPrice), false, referencePriceFormat?.precision ?? 0)}</p>
           {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}
         </div>}
-        {priceStatus !== 'LIVE' && priceStatus !== 'LOADING' && <div className="max-w-full text-right" role="status" aria-label="Market data status">
-          <p className={`text-xs font-semibold uppercase tracking-[0.08em] ${priceStatus === 'ERROR' ? 'text-[#FF9CB0]' : 'text-amber-200'}`}>{priceStatus === 'CLOSED' ? 'Market closed' : priceStatus === 'STALE' ? 'Market data unavailable' : priceStatus === 'ERROR' ? 'Market data unavailable' : 'Price unavailable'}</p>
-        </div>}
+        {priceStatus === 'CLOSED' && <span className="ml-auto text-xs text-[var(--nexi-text-secondary)]">Market closed</span>}
+        {priceStatus !== 'LIVE' && priceStatus !== 'LOADING' && priceStatus !== 'CLOSED' &&
+          <button type="button" onClick={onRetryQuote} aria-label="Retry current price"
+            className="ml-auto min-h-11 rounded-md px-2 text-xs font-medium text-[var(--nexi-text-secondary)] focus-visible:outline focus-visible:outline-2">Retry price</button>}
       </div>
     </header>
       {priceStatus === 'LIVE' && (high !== null || low !== null || volume !== null) && <details className="mx-3 mt-1 rounded-lg border border-violet-300/15 sm:mx-4">
@@ -1713,7 +1703,7 @@ function SpotPageBody({
   onSelectSymbol: (symbol: string) => void;
 }) {
 
-  const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketRequestError } = useMarketData();
+  const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketRequestError, retryQuotes } = useMarketData();
   const market = [...marketPairs, metal, shares, forex].flat().find((row) => normalizePair(row.symbol) === normalizedSymbol);
   const currentPrice = market?.dataState === 'LIVE' ? market.price : null;
   const pairParts = displayPair.split('/');
@@ -1891,6 +1881,7 @@ function SpotPageBody({
         currentPrice={currentPrice}
         marketChange={marketChange}
         priceStatus={priceStatus}
+        onRetryQuote={retryQuotes}
         high={market?.dataState === 'LIVE' ? market.high ?? null : null}
         low={market?.dataState === 'LIVE' ? market.low ?? null : null}
         volume={market?.dataState === 'LIVE' ? market.vol ?? null : null}

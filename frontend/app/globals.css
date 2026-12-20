@@ -297,18 +297,16 @@ body {
   }
 
   .nexi-symbol-selector-trigger {
-    border: 1px solid rgba(139, 92, 246, 0.46);
-    border-radius: 14px;
-    background: linear-gradient(
-      145deg,
-      rgba(44, 20, 108, 0.66),
-      rgba(12, 10, 38, 0.82)
-    );
-    /* The enclosing market surface owns backdrop material. */
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.14),
-      inset 0 0 0 1px rgba(139, 92, 246, 0.12),
-      0 8px 22px rgba(1, 1, 14, 0.25);
+    border: 1px solid var(--nexi-border-subtle);
+    border-radius: 10px;
+    background: var(--nexi-surface-execution);
+  }
+
+  .nexi-market-identity-label {
+    color: var(--nexi-text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 600;
   }
 
   .nexi-quote-row {
@@ -1098,11 +1096,11 @@ dialog.nexi-drawer {
 .nexi-instrument-picker {
   overflow: hidden;
 }
-.nexi-instrument-picker[data-picker-sheet] {
+.nexi-instrument-picker[data-picker-short] {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.nexi-instrument-picker[data-picker-sheet] .nexi-instrument-list {
+.nexi-instrument-picker[data-picker-short] .nexi-instrument-list {
   flex: none;
   overflow: visible;
 }

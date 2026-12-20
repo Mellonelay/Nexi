@@ -19,6 +19,7 @@ import api, { apiBaseUrl, recoverPublicSession } from '../../lib/api';
 import dynamic from 'next/dynamic';
 import TradingChartLoading from '../../components/TradingChartLoading';
 import SymbolSelector from '../../components/SymbolSelector';
+import { formatMarketDecimal } from '../../lib/format-market-decimal';
 import TimeframeSelector from '../../components/TimeframeSelector';
 import { useMarketData } from '../../hooks/useMarketData';
 import { useActivePair } from '../../state/ActivePairProvider';
@@ -1143,10 +1144,10 @@ export default function BinaryPage() {
 
   return (
     <>
-      <header className="nexi-station-header sticky top-0 z-20 grid min-h-12 min-w-0 grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] items-center gap-2 border-b px-3 py-1 sm:gap-3 sm:px-4">
+      <header className="nexi-station-header sticky top-0 z-20 grid min-h-12 min-w-0 grid-cols-[auto_minmax(0,3fr)_minmax(0,2fr)] items-center gap-2 border-b px-3 py-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] sm:gap-3 sm:px-4">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
         <div className="min-w-0">
-          <h1 id="binary-heading" className="text-xs font-semibold leading-none text-[#B7AAC6]">Options</h1>
+          <h1 id="binary-heading" className="nexi-market-identity-label mb-0.5">Options</h1>
           <SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push('/dashboard/binary?symbol=' + next); }} />
         </div>
         {currentPrice !== null && <div className="min-w-0 max-w-[9rem] text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-white">{OPTIONS_REFERENCE_NUMBER_FORMAT.format(currentPrice)}</p>{marketChange !== null && <p className={"mt-0.5 font-mono text-xs tabular-nums " + (marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]')}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}</div>}
@@ -1231,7 +1232,7 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
         <p className="text-xs font-semibold uppercase tracking-[.12em]">{publicResult ? 'Trade settled' : 'Trade status'}</p>
         <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 id="binary-result-heading" className="text-lg font-semibold leading-tight">{binaryPositionLabel(position, now)}</h2>
-          <p className="font-mono text-sm tabular-nums">{position.symbol} · {position.direction}</p>
+          <p className="font-mono text-sm tabular-nums">{findAsset(position.symbol)?.pair ?? position.symbol} · {position.direction}</p>
         </div>
       </div>
       <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-3 border-b border-violet-300/10 px-1 pb-3 text-sm">
@@ -1245,8 +1246,8 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
       <details className="mt-1 min-w-0 px-1">
         <summary className="min-h-11 cursor-pointer content-center rounded-md text-sm font-medium text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">Trade details</summary>
         <dl className="space-y-2 pb-2 pt-1 text-xs">
-          <Row label="Entry price" value={position.entryPrice === null ? '—' : String(position.entryPrice)} />
-          <Row label="Result price" value={position.closePrice === null ? '—' : String(position.closePrice)} />
+          <Row label="Entry price" value={position.entryPrice === null ? '—' : formatMarketDecimal(position.entryPrice, true)} />
+          <Row label="Result price" value={position.closePrice === null ? '—' : formatMarketDecimal(position.closePrice, true)} />
           <PositionReference key={position.id} id={position.id} />
           <div className="flex justify-between gap-3"><dt>Opened</dt><dd><LocalDateTime value={position.openedAt} dateStyle="short" timeStyle="short" /></dd></div>
         </dl>

@@ -351,6 +351,8 @@ Keep:
 
 The pair identity should read immediately.
 
+Across Public trading, the pair is the primary market identity; use the shared selector's quiet token-based treatment rather than another heavy pill. Give the Options label its own readable line above the pair (13 CSS px is the source candidate, not measured phone acceptance); put current price and signed 24h movement in a distinct, right-aligned numeric group. Hold the 44 CSS px target, let long labels or numbers reflow rather than globally shrink typography, and measure the two blocks together on small phones. Source owners: Options header in `BinaryPageClient.tsx`, SpotHeader and shared `SymbolSelector`. Do not change ticket priority or trade rules.
+
 ### Spot/Margin switch
 
 The switch is visually prominent enough to prevent mode confusion but should not consume excessive vertical space.
@@ -480,6 +482,9 @@ Keep WIN/LOSS presentation direct and unambiguous; explicitly distinguish normal
 ### R2:OPT-01–18 — live card and settlement feedback (preserve completed Options implementation)
 Empty authorized Active list is normal, not access denied (FIX-03). Keep Trade/Active/History tabs, selected position/chart synchronization, compatible draft, authoritative versioned terms, seconds-only durations and actual accepted expiry. Existing OptionsLiveStatusTradingCard: inline state, icon 28, badge 22, pad12 gap8 radius16, countdown26/30, elapsed progress4px (time only, not probability); entry/current reference14/20, expected gross return16/22, details>=44, two columns only if fit. Expiry and pending settlement differ; no automatic repeat dialog. ResultDialog: pad16, actual realized result28/34, badge22, rows28 growing, Done>=44. Exact stake, gross payout, P/L, duration, source/result ID and applicable timestamps. Winning return includes principal: 1000 at 55% means gross1550 and profit550, not a fixed policy. Preserve exact dynamic configured terms and original receipts, refresh and notification dedup. No confetti, outcome vibration or deceptive celebration. Clearly distinguish simulated research outcomes from market-derived results; [product model](../docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md) and financial invariants govern, not UI.
 
+### Settled result hierarchy
+Lead with result, pair and direction, then realized P/L, original stake and return; use the same pair notation and tabular numbers as the trading workspace. Entry/result details group exact decimals without rounding. In expanded Trade details reserve one secondary row for the short position reference, disclosure and Copy. Copy writes the actual full identifier; failed clipboard access exposes selectable text and announces failure. `PositionReference.tsx` also owns the live-card read-only detail; the same two controls apply there without changing accepted terms or settlement.
+
 ## 12. Wallet
 
 Wallet visual hierarchy from the accepted reference family:
@@ -542,8 +547,13 @@ Requirements:
 
 Never silently auto-select a wallet provider.
 
+### Wallet sign-in and prompt recovery
+Wallet attachment, approval in the wallet, server verification and an established NEXI session are distinct. For Coinbase, connecting only attaches the provider; the next **Sign in** action explicitly starts a fresh Ethereum-mainnet SIWE attempt. If preparing the challenge outlasts browser user activation, show a separate **Open wallet** action. Recheck the selected account, network and challenge expiry on that click; do not open another popup automatically. A currently verified NEXI session can be shown as signed in even when the wallet provider is not attached; never present it as a connected provider. Do not imply that an address alone authorizes protected access.
+
+Keep wallet status reachable while a provider request is pending. Use the existing scrollable chooser to show the current step, then offer a next action for a delayed, blocked, rejected or abandoned prompt. Dismissing before verification invalidates the local signing attempt but does not cancel the wallet's request. Keep the shared prompt lock until that provider operation settles; tell the user to close the old prompt before retrying or reopening the tab. Returning to the page does not submit or start another prompt. Once verification is sent, Hide does not mean cancel; finish the existing verified profile readback and apply the session only if account, network, attempt and session generation still match. Keep the focus return, compact phone header and Ethereum mainnet contract. Only a genuine wallet-browser session can qualify popup behavior.
+
 ### Sheet and symbol selector geometry
-Use one body scroll owner, header/footer reachable, 44px actions, focus restoration including disconnected-trigger fallback. Measure visible safe rectangle and clamp overlay once; clip to visible dock top minus 4px when dock visible; 8px mobile/16px wider frame padding. Respect portal stacking contexts; no simultaneously actionable underlying dock. SymbolSelector anchored max height 0–360 and width 320; if both above and below space <180, switch to adaptive full-width accessible sheet within safe bounds. No hidden controls or hard fixed viewport heights. INV-03 requires physical wallet-browser measurement before broad modal changes.
+Keep one scroll owner, a reachable close action, 44 CSS px touch targets, and focus restoration including disconnected-trigger fallback. For Options and Spot/Margin, **one shared SymbolSelector** defaults to the near-full-width market sheet below 640 CSS px; scarce anchor room on a wider screen also uses the sheet. At wider widths with room it can anchor above or below the trigger. Measure the visible rectangle (browser bars, keyboard, safe insets and measured dock obstruction) and clamp the overlay into it; keep the underlying dock inert while open. Do not autofocus search on opening a phone sheet. The title, close, search and category controls precede one scrolling list; under extreme keyboard compression (<235 CSS px of usable sheet height) let the whole sheet scroll rather than making the result list unreachable. Search matches asset name and pair across the allowed catalog; selecting a category resets search. Keep selected text and a visible mark independent of color, align tabular price on the trailing edge, and never substitute a fake or stale quote. Preserve catalog behavior and role-independent selection. INV-03 continues to require actual device measurements. Source owners: `SymbolSelector.tsx`, `instrument-picker-geometry.ts` and the matching Public CSS hooks.
 
 ## 14. Market status and degraded state language
 
@@ -563,9 +573,9 @@ Consumer UI should:
 - avoid dumping internal provider/debug vocabulary;
 - keep the instrument discoverable;
 - use `Closed` only when the session is actually closed;
-- use `Error` for non-live failures according to current source policy.
+- use a concise local recovery label for Spot/Margin (below); elsewhere follow the relevant approved market status vocabulary.
 
-Provider staleness is not a current redesign target by itself.
+For Spot/Margin, quote availability and chart history are independent. Keep a failed quote's recovery next to the price, not a red page-wide banner. The chart shows one local recovery state and an appropriately labeled Retry chart control; retry the authoritative baseline without navigating, and distinguish genuine closure from transient loss. Where available, keep only verified finalized same-symbol/same-interval history, marked non-live, and preserve inspection. Do not populate missing OHLC or permit price-dependent trading on invalid data. Separate initial/loading/empty/reconnecting/recovered states in rendered acceptance. Provider and transport detail stays in diagnostics.
 
 ## 15. Loading, empty, error, and recovery states
 

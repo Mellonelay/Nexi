@@ -215,7 +215,10 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   assert.match(read('globals.css'), /dialog\.nexi-wallet-chooser\[open\][^{]*\{[^}]*overflow-y:\s*auto;/);
   assert.match(chooser, /shrink-0 space-y-1 pr-1/);
   assert.doesNotMatch(dialogClass, /overflow-hidden/);
-  assert.match(chooser, /aria-disabled=\{busy \|\| undefined\}/);
+  assert.match(chooser, /aria-busy=\{busy \|\| undefined\}/);
+  assert.match(chooser, /else openWalletChooser\(\)/);
+  assert.match(chooser, /if \(isCoinbase && !sameConnector\) return/);
+  assert.match(chooser, /if \(step !== "verifying" && step !== "disconnecting"\) \{/);
   assert.match(chooser, /busy \? <LoaderCircle/);
   assert.ok(chooser.includes('max-[359px]:w-11'));
   assert.ok(chooser.includes('max-[359px]:sr-only'));
