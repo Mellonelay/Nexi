@@ -16515,8 +16515,7 @@
     "frontend/.agents/skills/ui-ux-pro-max/scripts/tests/test_relevance_evaluator.py",
     "frontend/.agents/skills/ui-ux-pro-max/scripts/tests/test_style_taxonomy.py",
     "frontend/.agents/skills/ui-ux-pro-max/scripts/tests/test_text_layout_resilience.py",
-    "frontend/.agents/skills/ui-ux-pro-max/scripts/tests/test_web_stack_freshness.py",
-    "semgrep/tests/frontend/app/no-direct-database.ts"
+    "frontend/.agents/skills/ui-ux-pro-max/scripts/tests/test_web_stack_freshness.py"
   ],
   "relocation_receipt": {
     "moved": 204,

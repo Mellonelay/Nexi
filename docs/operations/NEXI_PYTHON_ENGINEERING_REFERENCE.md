@@ -365,7 +365,7 @@ Use actual compiler locations and current version, check old span contents, reje
 | TanStack Router/Start/Query | Follow route and generated tree ownership, query keys, loaders and SSR cache isolation; use native generator, package-local semantics and correct persisted permissions. |
 | API producer/consumer | Generate canonical OpenAPI from actual authorized provider; use contract diff and compatible Hey API generation; inspect resulting types and both surfaces. |
 | Financial UI and chart | Confirm exact amount/asset scope, authoritative price/state and lifecycle; use installed Lightweight Charts and TypeScript definitions, not historical APIs. Impeccable/graph/static evidence does not prove rendered mobile behavior. |
-| Tests and security | Use existing framework tests, exact product criteria, Fallow reach/mutation evidence, CodeScene risk and relevant Semgrep/Doctors. Static warning is candidate evidence; no scanner substitutes for behavior or exploit proof. |
+| Tests and security | Use existing framework tests, exact product criteria, Fallow reach/mutation evidence, CodeScene risk and relevant CodeQL and framework doctor checks. Static warning is candidate evidence; no scanner substitutes for behavior or exploit proof. |
 
 Use official versioned reference knowledge through existing Knowledge MCPC, Context7 or primary source where material gaps remain. Reuse cached full specialist methods where still valid. Do not invent new product rules or adopt generic tool advice contrary to NEXI DESIGN, financial integrity or owner scope. [Native execution reference 02, existing domain runbooks, template §§8–10.]
 
