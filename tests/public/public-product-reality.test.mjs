@@ -97,6 +97,8 @@ test('public geometry keeps touch targets stable and critical labels reflow unde
   assert.match(asset, /h1 className="break-words text-\[length:var\(--nexi-page-heading-size\)\][^\n]*leading-\[1\.25\]/);
   assert.match(globalCss, /--nexi-page-heading-size:\s*1\.5rem;/);
   assert.match(globalCss, /--nexi-page-heading-size:\s*clamp\(1\.5rem,\s*5\.6vw,\s*1\.875rem\)/);
-  assert.match(binary, /id="binary-heading"[\s\S]{0,160}text-\[length:min\(var\(--nexi-page-heading-size\),1\.5rem\)\]/);
+  assert.match(binary, /<h1 id="binary-heading" className="nexi-market-identity-label[^"]*">Options<\/h1>/);
+  assert.match(globalCss, /\.nexi-market-identity-label\s*\{[^}]*font-size:\s*0\.8125rem;[^}]*line-height:\s*1\.125rem;/);
+  assert.match(selector, /min-h-\[var\(--nexi-touch-target\)\]/);
   assert.match(asset, /grid-cols-\[repeat\(auto-fit,minmax\(min\(100%,7rem\),1fr\)\)\]/);
 });

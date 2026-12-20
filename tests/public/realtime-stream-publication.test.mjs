@@ -17,12 +17,24 @@ function harness() {
   const pending = [];
   const requests = [];
   const workers = [];
+  const immediateRetries = new Map();
+  let retryId = 0;
   const empty = { status: 'UNAVAILABLE', candles: [], price: null, candleRevisions: {} };
   const react = {
     useState(initial) {
       const i = cursor++;
       if (!(i in slots)) slots[i] = initial;
       return [slots[i], update => { slots[i] = typeof update === 'function' ? update(slots[i]) : update; }];
+    },
+    useRef(initial) {
+      const i = cursor++;
+      if (!(i in slots)) slots[i] = { current: initial };
+      return slots[i];
+    },
+    useCallback(callback, deps) {
+      const i = cursor++;
+      if (!slots[i]?.deps.every((value, index) => Object.is(value, deps[index]))) slots[i] = { callback, deps };
+      return slots[i].callback;
     },
     useEffect(callback, deps) {
       const i = effectCursor++;
@@ -58,13 +70,25 @@ function harness() {
       normalizeMarketKline: raw => raw,
       marketSnapshotForSymbol: raw => raw,
       streamStatusAt: snapshot => snapshot.status,
+      reconnectRecoveryStatus: () => 'RECONNECTING',
+      shouldApplyRecovery: (generation, current, disposed) => !disposed && generation === current,
     },
   };
   const module = { exports: {} };
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports: module.exports, module, require: name => modules[name],
     Worker, URLSearchParams, AbortController, AbortSignal, setInterval: () => 1, clearInterval() {},
-    setTimeout, clearTimeout, document: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} },
+    setTimeout(fn, ms) {
+      if (ms !== 0) return setTimeout(fn, ms);
+      const id = ++retryId;
+      immediateRetries.set(id, fn);
+      return id;
+    },
+    clearTimeout(id) {
+      if (typeof id === 'number') immediateRetries.delete(id);
+      else clearTimeout(id);
+    },
+    document: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} },
     fetch: (_url, options) => new Promise((resolve, reject) => {
       const signal = options.signal;
       const abort = () => reject(new Error('aborted'));
@@ -78,6 +102,12 @@ function harness() {
   return {
     workers,
     requests,
+    flushManualRetry() {
+      for (const [id, callback] of [...immediateRetries]) {
+        immediateRetries.delete(id);
+        callback();
+      }
+    },
     dispose() { for (const effect of effects) effect?.cleanup?.(); },
     emit(name, payload) { handlers.get(name)?.(payload); },
     render(symbol, interval = '1m') {
@@ -135,4 +165,30 @@ test('instrument switch cancels the previous baseline request', () => {
   assert.equal(first.aborted, true);
   assert.equal(h.requests[1].signal.aborted, false);
   h.dispose();
+});
+
+test('local chart retry requests one new baseline and cannot retry the previous instrument', async () => {
+  const h = harness();
+  try {
+    h.render('BTCUSDT');
+    await h.baseline(100);
+    h.workers[0].reply();
+    const btc = h.render('BTCUSDT');
+    btc.retryCandles();
+    btc.retryCandles();
+    h.flushManualRetry();
+    assert.equal(h.requests.length, 1, 'repeat presses share one baseline request');
+    btc.retryCandles();
+    h.flushManualRetry();
+    assert.equal(h.requests.length, 1, 'do not interrupt an in-flight baseline');
+    const previous = h.requests[0].signal;
+    h.render('ETHUSDT');
+    assert.equal(previous.aborted, true);
+    const requestCount = h.requests.length;
+    btc.retryCandles();
+    h.flushManualRetry();
+    assert.equal(h.requests.length, requestCount, 'a previous chart callback cannot retry the new chart');
+  } finally {
+    h.dispose();
+  }
 });

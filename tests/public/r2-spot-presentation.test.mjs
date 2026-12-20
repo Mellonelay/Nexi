@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {formatMarketDecimal} from '../../frontend/app/lib/format-market-decimal.ts';
 const s=readFileSync(new URL('../../frontend/app/dashboard/spot/SpotPageClient.tsx',import.meta.url),'utf8');
 test('compact depth is five read-only rows and full mode preserves price selection',()=>{
  for(const side of ['Bids','Asks']) assert.ok(s.includes('visible'+side+'.slice(0, fullDepth ? 12 : 5)'));
@@ -27,8 +28,8 @@ test('tiny positive balance and reference price never display as a verified zero
    const node=sf.statements.find(n=>(ts.isFunctionDeclaration(n)&&n.name?.text===name)||(ts.isVariableStatement(n)&&n.declarationList.declarations.some(d=>d.name.getText(sf)===name)));
    assert.ok(node,name);return node.getText(sf);
  };
- const source=[extract(s,'formatMarketDecimal'),extract(s,'displayScopedAmount'),extract(chart,'formatMetric')].join('\n')+'\nexports.f={displayScopedAmount,formatMetric};';
- const ctx={exports:{}};vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,ctx);
+ const source=[extract(s,'displayScopedAmount'),extract(chart,'formatMetric')].join('\n')+'\nexports.f={displayScopedAmount,formatMetric};';
+ const ctx={exports:{},formatMarketDecimal};vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,ctx);
  assert.equal(ctx.exports.f.displayScopedAmount('0.00000000001','USDT'),'0.00000000001');
  assert.equal(ctx.exports.f.displayScopedAmount('0','USDT'),'0.00');
  assert.equal(ctx.exports.f.displayScopedAmount('989.9800000000000643','USDT'),'989.98');
@@ -84,10 +85,11 @@ test('exact balance presentation shares the same authority as the rounded label'
  const vm=await import('node:vm');
  const ts=createRequire(new URL('../../frontend/package.json',import.meta.url))('typescript');
  const sf=ts.createSourceFile('owner.tsx',s,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
- const names=['displayScopedAmount','walletAmountLabel','walletBalancePresentation','formatMarketDecimal'];
+ const names=['displayScopedAmount','walletAmountLabel','walletBalancePresentation'];
+ assert.match(s, /import \{ formatMarketDecimal \} from '\.\.\/\.\.\/lib\/format-market-decimal'/);
  const declarations=sf.statements.filter(node=>ts.isFunctionDeclaration(node)?names.includes(node.name?.text):ts.isVariableStatement(node)&&node.declarationList.declarations.some(d=>names.includes(d.name.getText(sf))));
  assert.equal(declarations.length,names.length,'one authoritative presentation boundary');
- const ctx={exports:{}};
+ const ctx={exports:{},formatMarketDecimal};
  vm.runInNewContext(ts.transpileModule(declarations.map(d=>d.getText(sf)).join('\n')+'\nexports.f=walletBalancePresentation;', {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,ctx);
  const f=ctx.exports.f; const amount={available:'989.9800000000000643',locked:'0',total:'989.9800000000000643'};
  assert.equal(f('LIVE',amount,'USDT').label,'989.98 USDT');

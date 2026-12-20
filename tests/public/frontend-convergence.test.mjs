@@ -150,7 +150,7 @@ test('chart recreation and pair changes discard rendered history from the prior 
   assert.match(cleanup, /fittedKeyRef\.current = ""/);
   assert.match(cleanup, /renderedKeyRef\.current = ""/);
   assert.match(cleanup, /renderedCandlesRef\.current = \[\]/);
-  assert.match(stream, /return snapshotKey === streamKey/);
+  assert.match(stream, /snapshotKey === streamKey \? snapshot : \{ \.\.\.EMPTY_STREAM_SNAPSHOT, status: "CONNECTING"/);
   assert.match(stream, /setStreamState\(\{ snapshotKey: streamKey, snapshot: status === next.status \? next : \{ \.\.\.next, status \} \}\)/);
   assert.match(stream, /current.snapshotKey !== streamKey/);
   assert.match(stream, /return next === current.snapshot \? current : \{ snapshotKey: streamKey, snapshot: next \}/);
@@ -171,7 +171,10 @@ test('chart controls follow the plot and Options keeps five config-driven durati
   assert.match(chart, /lastValueVisible: live, priceLineVisible: live/);
   assert.match(chart, /Finalized historical candles only/);
   assert.doesNotMatch(chart, /Showing the last available candles/);
-  assert.ok(chart.includes('const blocksChart = chartCandles.length === 0 && stateCopy'));
+  assert.match(chart, /chartCopy = spotRecoveryCopy \?\? stateCopy/);
+  assert.match(chart, /blocksChart = chartCandles.length === 0 && chartCopy/);
+  assert.match(chart, /<ChartStatusOverlay blocksChart=\{blocksChart\}[^>]*onRetry=\{canRetry \? onRetry : undefined\}/);
+  assert.match(historyOwner, /onRetry=\{type === "spot" \? stream\.retryCandles : undefined\}/);
   // R2 section 7.2 permits an accessible indicator disclosure instead of persistent six-button chrome.
   assert.match(chart, /<details className="nexi-chart-indicators/);
   assert.match(chart, /<summary[^>]*min-h-11[^>]*>\s*Indicators/);
@@ -512,7 +515,7 @@ test('market baseline deadline belongs to the cancellable request and stream tea
   assert.match(owner, /\.finally\(\(\) => clearTimeout\(timeout\)\)/);
   assert.match(stream, /baselineRequest\?\.cancel\(\);\s*const request = startMarketBaseline/);
   assert.match(stream, /if \(baselineRequest === request\) baselineRequest = null/);
-  assert.match(stream, /disposed = true;\s*baselineRequest\?\.cancel\(\);\s*baselineRequest = null/);
+  assert.match(stream, /disposed = true;\s*if \(retryRef\.current\?\.key === streamKey\) retryRef\.current = null;\s*baselineRequest\?\.cancel\(\);\s*baselineRequest = null/);
 });
 
 test('Spot volume keeps provider decimal digits across snapshots and ordered ticks', () => {
