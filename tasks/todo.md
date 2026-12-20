@@ -3,7 +3,7 @@
 ## 20 December — Public release and exact-device follow-up
 
 - [x] Public application source committed at `e6f381a`: 334 regression checks, TypeScript, token parity and source detector passed. Preserve the [Redmi source findings and qualification matrix](evidence/NEXI_PUBLIC_MOBILE_TRADING_SOURCE_20261220.md) and [Coinbase recovery evidence](evidence/NEXI_PUBLIC_COINBASE_RECOVERY_SOURCE_20261220.md).
-- [ ] Owner-authorized Public release: publish source, sync tracked Public build inputs and sibling generated contracts, build under the pinned runtime, then verify artifact and HTTP identity. No Backend/Admin redeployment or changes to financial state.
+- [x] Public release `0ef1cd4`: published, synchronized 201 build inputs and two generated contracts, built and activated under the pinned runtime. Verified Public HTTPS and served CSS identity plus read-only Options and market responses; Backend/Admin were not redeployed and no financial state was changed.
 - [ ] Verify the released UI on actual mobile wallet browsers: both market-selector consumers, short viewport and keyboard, position reference and full copy, separate quote/candle recovery, Settings reflow and Coinbase approval/return. Use the existing [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) register for outcomes; HTTP smoke is not acceptance.
 
 ## Historical handoff — 19 December 2026
