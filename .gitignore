@@ -46,7 +46,9 @@ Thumbs.db
 .mcp.json
 CLAUDE.md
 ruvector.db
-.impeccable/
+# Impeccable output is local; share only the root project scope.
+**/.impeccable/*
+!/.impeccable/config.json
 /frontend/node_modules
 /backend/node_modules
 

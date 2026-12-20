@@ -725,6 +725,17 @@ Avoid:
 - duplicate variants of the same shell control;
 - route-local components promoted globally before a second real consumer exists.
 
+## Colors
+
+Use the [existing token definitions](app/styles/nexi-tokens.generated.css), not a new palette. See [Core visual system](#4-core-visual-system) for the approved Deep Liquid Violet, text, surface, and market roles. Apply the established CSS variables by role: primary/secondary text, focus, market accents, borders and material surfaces. Keep market direction and status readable without relying on color alone. The [Tokens Studio source](design-tokens/tokens-studio/nexi-reference.tokens.json) owns the defined material inputs, not every calibrated production color.
+
+## Components
+
+- [AppHeader](app/components/AppHeader.tsx) and [BottomNav](app/components/BottomNav.tsx) own shared navigation and dock placement. Keep their geometry and touch behavior consistent across routes; see [Shared application shell](#7-shared-application-shell).
+- [SymbolSelector](app/components/SymbolSelector.tsx) owns the market picker used by Options and Spot/Margin. Use the full-width phone sheet and constrained wider popover described in [Wallet chooser / sheets](#13-wallet-chooser--sheets). Keep one usable list scroll area on short screens.
+- [ModalSurface](app/components/ModalSurface.tsx) and [WalletChoiceSheet](app/dashboard/wallet/components/WalletChoiceSheet.tsx) own wallet overlays and asset or network choice. Preserve focus return, usable search, and asset-specific balance details.
+- [PositionReference](app/dashboard/binary/components/PositionReference.tsx) and [RealtimeTradingChart](app/components/RealtimeTradingChart.tsx) keep receipt traceability and chart recovery separate from the trading decision. Keep outcome and accepted terms ahead of the reference, and do not show stale prices as live.
+
 ## 21. Visual acceptance method
 
 For each accepted reference surface, maintain this reasoning model:
