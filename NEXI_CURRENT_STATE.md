@@ -1,6 +1,13 @@
 # NEXI — current engineering frontier
 
-## Current application checkpoint — 19 December 2026 (Yangon)
+## Current Public release frontier — 20 December 2026 (Yangon)
+
+- Public application source checkpoint `e6f381a`: includes the mobile market sheet and Options hierarchy/reference, independent Spot quote/candle recovery, Coinbase prompt and session presentation, Spot view organization, asset cleanup, and responsive Settings. Its Public regression suite passed 334/334, route type generation/TypeScript and token parity passed, and the inline-ignore-bypassed Public Impeccable source scan was clean.
+- Public was serving `098c83e` at preflight. The owner has authorized Public sync/build/deployment of the updated source. Record actual artifact and runtime identity after readback; this checkpoint does not certify deployment.
+- [Public PRODUCT](frontend/PRODUCT.md) provides Impeccable product context; [Public DESIGN](frontend/DESIGN.md) owns visual behavior, with existing Tokens Studio and generated CSS. The explicit Public project scope does not include Admin. Automatic hook trust is unverified; use the manual detector when needed. Preserve Backend, Admin, databases and existing financial behavior.
+- [Product Acceptance](docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) remains the sole results register. Physical wallet-browser, authenticated Coinbase, signed-in Admin and financial journey proof remain separate.
+
+## Historical application checkpoint — 19 December 2026 (Yangon)
 
 - Workspace application baseline: `31cfbe7c5a57b5573658d71799344f879fa63297`, reviewed local commit. Includes authenticated transfer eligibility, Wallet scoped asset drill-down and receipt recovery, Deposit/Withdrawal presentation, Spot precision and malformed Margin quote isolation, Options ticket/card presentation and chart attribution. No sync, push, build or deployment of this commit. Public VM build marker read on 19 December: `cf76f5271ee09f6cd27bf9bac7b5cd67a006ccc4`; it is not the candidate. No fresh Admin/API artifact assertion from this docs reconciliation.
 - Earlier exact-release CI evidence is scoped to `cf76f52`; focused Workspace checks and fixture-backed Chromium at 320×568 and 568×320 are bounded evidence for the later code. Source closure does not establish real Coinbase, OS keyboard/touch, both signed-in Admin roles, Admin → Public Options or an authoritative transfer/settlement journey on the candidate.

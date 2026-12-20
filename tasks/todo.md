@@ -1,12 +1,12 @@
 # NEXI — active engineering and release queue
 
-## 20 December — Public mobile trading source correction
+## 20 December — Public release and exact-device follow-up
 
-- Four Redmi findings corrected at source in the dirty Workspace candidate; qualify the affected states on the exact candidate separately. [Owners, historical data boundary and qualification matrix](evidence/NEXI_PUBLIC_MOBILE_TRADING_SOURCE_20261220.md). No release changes.
+- [x] Public application source committed at `e6f381a`: 334 regression checks, TypeScript, token parity and source detector passed. Preserve the [Redmi source findings and qualification matrix](evidence/NEXI_PUBLIC_MOBILE_TRADING_SOURCE_20261220.md) and [Coinbase recovery evidence](evidence/NEXI_PUBLIC_COINBASE_RECOVERY_SOURCE_20261220.md).
+- [ ] Owner-authorized Public release: publish source, sync tracked Public build inputs and sibling generated contracts, build under the pinned runtime, then verify artifact and HTTP identity. No Backend/Admin redeployment or changes to financial state.
+- [ ] Verify the released UI on actual mobile wallet browsers: both market-selector consumers, short viewport and keyboard, position reference and full copy, separate quote/candle recovery, Settings reflow and Coinbase approval/return. Use the existing [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) register for outcomes; HTTP smoke is not acceptance.
 
-- Coinbase sign-in recovery: source-only continuation added by owner. [Recovery decisions and exact qualification](evidence/NEXI_PUBLIC_COINBASE_RECOVERY_SOURCE_20261220.md). Physical wallet-browser proof remains open.
-
-## Current handoff — 19 December 2026
+## Historical handoff — 19 December 2026
 
 Application fixes below are committed as `31cfbe7` in Workspace. [Four-day reconciliation](evidence/NEXI_DOC_AUTHORITY_RECONCILIATION_20261219.md) supersedes conflicting guidance without deleting historical receipts. Current release and acceptance remain separate; no source sync, release build or deployment of this candidate.
 

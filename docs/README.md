@@ -15,7 +15,7 @@ This page is the **only maintained documentation index**. It does not supersede 
 | Product behavior and cross-domain journeys | [Product operating model](architecture/NEXI_PRODUCT_OPERATING_MODEL.md) |
 | API contract and consumers | [OpenAPI](contracts/openapi.json) and [operation-to-source map](contracts/NEXI_API_OPERATION_MAP.md) |
 | Current market architecture decision | [Market-data ADR](architecture/ADR-2026-11-18-NEXI-MARKET-DATA-RESOURCE-ARCHITECTURE.md) (implemented/conditional parts distinguished) |
-| Public mobile-first design | [frontend/DESIGN.md](../frontend/DESIGN.md) |
+| Public mobile-first design | [frontend/DESIGN.md](../frontend/DESIGN.md); [Public product context for Impeccable](../frontend/PRODUCT.md) |
 | Admin operator behavior | [Admin operator guide](admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md) and [maintained control map](admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.png) and [Graphviz source](admin/NEXI_ADMIN_CONTROL_ARCHITECTURE.dot) |
 | Sole product acceptance authority and results | [Product acceptance](quality/NEXI_PRODUCT_ACCEPTANCE.md), with expanded checkpoints, original criteria, journeys, UX overlays and mobile proof. The historical CSV is no longer maintained. |
 | Last historical component/global test evidence | [Component correctness report](quality/NEXI_PRODUCT_ACCEPTANCE.md#historical-component-and-release-evidence); live failure artifacts under the VM's validation cache |
