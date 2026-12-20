@@ -30,6 +30,7 @@ work/
 *.pfx
 
 # Logs and OS/editor noise
+/.playwright-mcp/
 *.log
 *.tmp
 *.temp

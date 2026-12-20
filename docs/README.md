@@ -36,6 +36,8 @@ The system architecture describes stable boundaries; the Platform Architecture A
 
 ## Repository organization
 
+Generated Playwright MCP console logs and page snapshots belong in the ignored local `.playwright-mcp/` directory. The original October captures are preserved in Git at `d73c65d`; retain durable, intentionally selected proof in the existing evidence directory, not the tool output folder.
+
 Each application owns its framework configuration. The obsolete root Next.js, PostCSS, Tailwind and TypeScript configs and retired Worker0/source-closure launchers are removed from the active tree. October snapshot/R2 reconciliation scripts are archived through Git, not executed. Exact originals remain available at git show 1654e9a6ef8627618fddbf1690e5692ea75805ba:<original-path>. The importable tasks/reconcile_sql.py helper stays because tests/operations/test_reconcile_sql.py depends on it.
 
 Keep package manifests and native config, centralized tests and separate dependency stores, generated contracts, Semgrep and CodeQL rules/fixtures, release configuration and current Graphify/Fallow/MCPC tooling. Historical receipts remain immutable; no private proof or live release directory is moved or deleted.
