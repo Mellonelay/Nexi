@@ -1,6 +1,9 @@
 import { BadRequestException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 
+// Keep address parsing real while isolating the wallet signature boundary.
+const { isAddress } = await import('viem');
 jest.unstable_mockModule('viem', () => ({
+  isAddress,
   getAddress: (value: string) => value.toLowerCase(),
   verifyMessage: jest.fn().mockResolvedValue(true),
 }));

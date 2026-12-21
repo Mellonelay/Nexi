@@ -1128,6 +1128,24 @@ dialog.nexi-drawer {
   }
 }
 
+/* At wallet-phone widths, the pair gets the full remaining first row.
+   Quote and chart controls can move below it instead of squeezing tickers. */
+@media (max-width: 359px) {
+  .nexi-narrow-trading-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-content: stretch;
+  }
+  .nexi-trading-header-identity {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .nexi-narrow-trading-heading [aria-label="Current market price"] {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
 /* Convert, Transfer and network choices use one scroll owner; reclaim short
    viewport space without reducing touch targets or hiding the search control. */
 @media (orientation: landscape) and (max-height: 399px) {

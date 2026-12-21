@@ -1336,9 +1336,9 @@ function SpotHeader({
   return (
     <>
     <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-1 sm:px-4">
-      <div className="nexi-market-heading flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <div className="nexi-market-heading nexi-narrow-trading-heading flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <div className="min-w-0 flex-[1_1_7.5rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
+        <div className="nexi-trading-header-identity min-w-0 flex-[1_1_7.5rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
         <button type="button" aria-expanded={chartExpanded} onClick={onExpandChart} className="min-h-11 rounded-lg px-2 text-xs font-semibold text-violet-200">{chartExpanded ? "Compact chart" : "Expand chart"}</button>
         {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
           <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatMarketDecimal(String(currentPrice), false, referencePriceFormat?.precision ?? 0)}</p>

@@ -1150,9 +1150,9 @@ export default function BinaryPage() {
 
   return (
     <>
-      <header className="nexi-station-header sticky top-0 z-20 grid min-h-12 min-w-0 grid-cols-[auto_minmax(0,3fr)_minmax(0,2fr)] items-center gap-2 border-b px-3 py-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] sm:gap-3 sm:px-4">
+      <header className="nexi-station-header nexi-narrow-trading-heading sticky top-0 z-20 grid min-h-12 min-w-0 grid-cols-[auto_minmax(0,3fr)_minmax(0,2fr)] items-center gap-2 border-b px-3 py-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] sm:gap-3 sm:px-4">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <div className="min-w-0">
+        <div className="nexi-trading-header-identity min-w-0">
           <h1 id="binary-heading" className="nexi-market-identity-label mb-0.5">Options</h1>
           <SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push('/dashboard/binary?symbol=' + next); }} />
         </div>
