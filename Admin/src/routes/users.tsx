@@ -96,6 +96,7 @@ function Inner() {
   const [pendingBinaryDefault, setPendingBinaryDefault] = useState<{
     user: User;
     mode: "NORMAL" | "WIN" | "LOSS";
+    key: string;
   } | null>(null);
 
   const users = useMemo(() => usersQ.data ?? [], [usersQ.data]);
@@ -393,8 +394,8 @@ function Inner() {
                                         <span className="font-medium text-foreground">
                                           {account.asset}
                                         </span>
-                                        : {account.available} available · {account.locked} locked ·{" "}
-                                        {account.status ?? "unknown"}
+                                        : <BalanceAmount value={account.available} asset={account.asset} available /> available ·{" "}
+                                        <BalanceAmount value={account.locked} asset={account.asset} /> locked · {account.status ?? "unknown"}
                                       </div>
                                     ))
                                   ) : (
@@ -611,9 +612,10 @@ function Inner() {
                                     Last used {formatDate(item.lastSeenAt)} · Created{" "}
                                     {formatDate(item.createdAt)}
                                   </p>
-                                  <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
-                                    {item.id}
-                                  </p>
+                                  <details className="mt-1 text-xs text-muted-foreground">
+                                    <summary className="cursor-pointer font-mono">Session reference {item.id.slice(0, 8)}</summary>
+                                    <p className="break-all font-mono">{item.id}</p>
+                                  </details>
                                 </div>
                               ))}
                           </div>
@@ -696,6 +698,7 @@ function Inner() {
                           setPendingBinaryDefault({
                             user: selected,
                             mode: binaryDefaultDraft,
+                            key: crypto.randomUUID(),
                           })
                         }
                       >
@@ -1044,10 +1047,11 @@ function Inner() {
           }}
           title="Save Binary default"
           description="Applies to future Options positions on this client’s existing Options balance. The choice is audited."
-          target={<span>{pendingBinaryDefault.user.displayName}</span>}
+          target={<span>{pendingBinaryDefault.user.displayName} · {pendingBinaryDefault.user.userCode ?? pendingBinaryDefault.user.id.slice(0, 8)}</span>}
           targetId={pendingBinaryDefault.user.id}
           action="binary.research_account_default"
           permission="binary.edit"
+          variant="binary-research"
           currentState={
             <StatusBadge tone="info">
               {pendingBinaryDefault.user.binaryResearchDefault ?? "NORMAL"}
@@ -1056,15 +1060,17 @@ function Inner() {
           proposedState={<StatusBadge tone="warning">{pendingBinaryDefault.mode}</StatusBadge>}
           submitLabel="Save default"
           successMessage="Binary default saved"
-          onConfirm={(reason) =>
+          onConfirm={() =>
             provider.setBinaryResearchDefault(
               pendingBinaryDefault.user.id,
               pendingBinaryDefault.mode,
+              pendingBinaryDefault.user.binaryResearchDefault ?? "NORMAL",
               {
                 actor: session.actorName,
                 role: session.roleId,
                 environment: session.environment,
-                reason,
+                reason: "",
+                idempotencyKey: pendingBinaryDefault.key,
               },
             )
           }
@@ -1619,7 +1625,20 @@ function kycTone(k: string) {
       return "neutral" as const;
   }
 }
+function BalanceAmount({ value, asset, available = false }: { value: string; asset: string; available?: boolean }) {
+  const exact = /^([0-9]+)(?:\.([0-9]+))?$/.exec(value);
+  if (!exact) return <span>Unavailable</span>;
+  const fraction = (exact[2] ?? "").replace(/0+$/, "");
+  const decimals = asset === "USDT" ? (available ? 4 : 2) : asset === "BTC" || asset === "ETH" ? 8 : 6;
+  const visible = fraction.slice(0, decimals).replace(/0+$/, "");
+  const whole = exact[1].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const dust = whole === "0" && !visible && fraction.length > 0;
+  const display = dust ? "<0." + "0".repeat(decimals - 1) + "1" : whole + (visible ? "." + visible : "");
+  return <bdi className="font-mono tabular-nums" title={value + " " + asset}>{display}</bdi>;
+}
+
 function formatDate(iso: string) {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return "Not recorded";
   try {
     return new Date(iso).toLocaleString();
   } catch {

@@ -22,7 +22,7 @@ test('transfer swaps only the draft and checks the active source scope with exac
 
 test('short Wallet transfer layouts keep the selected denomination with its value', () => {
   assert.match(transfer, /id="transfer-available" className="[^"]*flex-wrap/);
-  assert.ok(transfer.includes("{displayWalletAmount(spendable)}{'\\u00a0'}{walletAsset}"));
+  assert.ok(transfer.includes("{displaySpendableAmount(spendable, walletAsset)}{'\\u00a0'}{walletAsset}"));
 });
 
 test('asset drill-down pins the existing scoped cursor-backed Activity query', () => {
@@ -45,10 +45,12 @@ test('Options retains exact terms, separates chart readiness and keeps visible a
 test('wallet polish removes the marked copy without weakening existing controls', () => {
   const deposit = source('frontend/app/dashboard/wallet/components/DepositModal.tsx');
   const withdraw = source('frontend/app/dashboard/wallet/components/WithdrawModal.tsx');
-  assert.doesNotMatch(deposit, /Deposit notice|destination\.(?:label|notice|instructions)|Research only:|After you submit your receipt/);
+  assert.doesNotMatch(deposit, /Deposit notice|\{destination\.(?:label|notice|instructions)\}|Research only:|After you submit your receipt/);
   assert.doesNotMatch(withdraw, /The withdrawal request reserves/);
   assert.match(deposit, /destinationEnabled &&/);
-  assert.match(withdraw, /!security\?\.passwordSet/);
+  assert.match(deposit, /usableAddress \? \(/);
+  assert.match(withdraw, /security\?\.passwordSet && securityPassword\.trim\(\)/);
+  assert.match(withdraw, /!securityReady/);
   assert.match(deposit, /displayWalletAmount\(destination\.maxDeposit\)/);
   assert.match(withdraw, /displayWalletAmount\(selectedCapability\.withdrawalFee\)/);
   assert.match(deposit, /WalletChoiceSheet label="Network"/);
@@ -114,5 +116,5 @@ test('recovered and direct account transfers show the original receipt before se
   assert.match(wallet, /balancePreviewReady: state === 'LIVE' && !wallet\.isStale/);
   assert.match(wallet, /actionsReady: state === 'LIVE' && !wallet\.isFetching && !wallet\.isStale/);
   assert.match(transfer, /!wrongAsset && walletReadReady/);
-  assert.match(wallet, /return sign \? exact : '<0\.000001'/);
+  assert.match(wallet, /return sign \? exact : '<0\.' \+ '0'\.repeat\(decimals - 1\) \+ '1'/);
 });

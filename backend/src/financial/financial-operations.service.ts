@@ -1,3 +1,4 @@
+import { validNetworkAddress, validTransactionReference } from './network-input-format';
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Gate2ConversionQuoteState, Gate2DepositState, Prisma } from '../prisma/sqlite-client';
 import { randomUUID } from 'node:crypto';
@@ -95,6 +96,7 @@ export class FinancialOperationsService {
       return { withdrawal: existing, replayed: true };
     }
     const { fee, configuration } = await this.configuredWithdrawalTerms(input.asset, input.network, amount);
+    if (!validNetworkAddress(input.network, input.address)) throw new BadRequestException("Invalid destination address for the selected network");
     if (input.reviewedFee !== undefined && !fee.eq(assertNonNegativeDecimal(input.reviewedFee)))
       throw new ConflictException({ code: 'WITHDRAWAL_TERMS_CHANGED', message: 'Withdrawal fee changed; review the current terms' });
     const { replayed, ...withdrawal } = await this.d1.reserveWithdrawal({ userId, asset: input.asset, network: input.network, address: input.address, amount: amount.toString(), fee: fee.toString(), reservedAmount: amount.add(fee).toString(), requestKey: input.idempotencyKey, reserveKey: `gate2:withdrawal:reserve:${input.idempotencyKey}`, configuration });
@@ -408,6 +410,7 @@ export class FinancialOperationsService {
         throw new BadRequestException('Deposit proof object is not available');
       }
     }
+    if (!validTransactionReference(input.network, input.txHash ?? "")) throw new BadRequestException("Invalid transaction reference for the selected network");
     const claim: any = await this.d1.submitDepositClaim({ id: randomUUID(), userId, asset: input.asset, network: input.network, depositAddressId: input.depositAddressId, claimedAmount: amount.toString(), proofObjectKey: input.proofObjectKey.trim(), txHash: input.txHash?.trim(), idempotencyKey: input.idempotencyKey });
     return { depositRequestId: claim.id, status: claim.state, claim, replayed: Boolean(claim.replayed) };
   }

@@ -1105,6 +1105,44 @@ dialog.nexi-drawer {
   overflow: visible;
 }
 
+@media (orientation: landscape) and (max-height: 399px) {
+  .nexi-instrument-picker-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .nexi-instrument-picker-grid .nexi-picker-header {
+    grid-area: 1 / 2;
+    border-bottom: 0;
+  }
+  .nexi-instrument-picker-grid .nexi-picker-search {
+    grid-area: 1 / 1;
+    margin-inline-end: 0;
+    margin-block: 4px;
+  }
+  .nexi-instrument-picker-grid [aria-label="Asset categories"] {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .nexi-instrument-picker-grid .nexi-instrument-list {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+}
+
+/* Convert, Transfer and network choices use one scroll owner; reclaim short
+   viewport space without reducing touch targets or hiding the search control. */
+@media (orientation: landscape) and (max-height: 399px) {
+  .nexi-wallet-picker-header-searchable {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+  }
+  .nexi-wallet-picker-columns { grid-column: 1 / -1; }
+}
+:root.nexi-keyboard-obstructed .nexi-wallet-picker-header {
+  position: static;
+}
+
 /* A single responsive owner keeps trading chart frames in sync with viewport overrides. */
 .nexi-trading-page .nexi-trading-chart {
   --nexi-trading-chart-height: clamp(192px, calc(var(--nexi-available-height) * 0.40), 320px);

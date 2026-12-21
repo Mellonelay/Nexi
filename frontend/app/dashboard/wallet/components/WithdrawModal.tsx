@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useRef } from 'react';
 import WalletChoiceSheet, { walletNetworkName } from './WalletChoiceSheet';
-import { displayWalletAmount } from './wallet-display-amount';
+import { validNetworkAddress } from './network-input-format';
+import { displaySpendableAmount, displayWalletAmount } from './wallet-display-amount';
 import ModalSurface from '../../../components/ModalSurface';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -22,6 +23,7 @@ interface WithdrawModalProps {
   currencies: Array<{ symbol: string }>;
   selectedCurrency: string;
   onSelectCurrency: (symbol: string) => void;
+  availableByAsset?: Record<string, string>;
   onCompleted?: () => void | Promise<void>;
 }
 
@@ -45,7 +47,7 @@ function addUnsignedDecimals(a: string, b: string): string | null {
   return digits.slice(0, -scale) + (fraction ? `.${fraction}` : '');
 }
 
-export default function WithdrawModal({ isOpen, onClose, currencies, selectedCurrency, onSelectCurrency, onCompleted }: WithdrawModalProps) {
+export default function WithdrawModal({ isOpen, onClose, currencies, selectedCurrency, onSelectCurrency, availableByAsset, onCompleted }: WithdrawModalProps) {
   const [network, setNetwork] = useState('');
   const [address, setAddress] = useState('');
   const [amount, setAmount] = useState('');
@@ -112,8 +114,14 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   const selectedCapability = availableCapabilities.find((entry) => entry.network === network);
   const amountInRange = Boolean(selectedCapability && decimalLessThanOrEqual(selectedCapability.minWithdrawal, amount.trim())
     && decimalAmountWithinBalance(amount.trim(), selectedCapability.maxWithdrawal));
+  const addressValid = Boolean(selectedCapability && validNetworkAddress(selectedCapability.network, address));
   const expectedDebit = selectedCapability && amountInRange
     ? addUnsignedDecimals(amount.trim(), selectedCapability.withdrawalFee) : null;
+  const available = availableByAsset?.[selectedCurrency.toUpperCase()];
+  const insufficient = expectedDebit !== null && available !== undefined &&
+    !decimalLessThanOrEqual(expectedDebit, available);
+  const securityReady = Boolean(security?.passwordSet && securityPassword.trim() &&
+    (!security.mfa.enabled || mfaToken.trim()));
   const selectableAssets = [...new Set(capabilities.map((entry) => entry.asset))];
   useEffect(() => {
     setNetwork((current) => availableCapabilities.some((entry) => entry.network === current)
@@ -159,7 +167,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (submissionLock.current || unknownIntentKey) return;
-    if (sessionGeneration !== getSessionGeneration() || !selectedCapability || !address.trim() || !amountInRange || !expectedDebit || !securityPassword || !security?.passwordSet) return;
+    if (sessionGeneration !== getSessionGeneration() || !selectedCapability || !addressValid || !amountInRange || !expectedDebit || available === undefined || insufficient || !securityReady || !security) return;
     if (security.mfa.enabled && !mfaToken) return;
     if (!reviewOpen) { setReviewOpen(true); return; }
     const principal = sessionPrincipalId();
@@ -260,25 +268,37 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           choices={availableCapabilities.map((entry) => ({ value: entry.network, label: walletNetworkName(entry.networkName, entry.network) }))}
           onSelect={(next) => { hapticFeedback('selection'); setReviewOpen(false); setNetwork(next); }} />}
         {selectedCapability && <div className="rounded-xl border border-violet-300/15 bg-[#171022] p-3 text-xs text-[#C3BBD0]">
-          <p>Minimum: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.minWithdrawal)} {selectedCurrency}</span></p>
-          <p className="mt-1">Maximum: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.maxWithdrawal)} {selectedCurrency}</span></p>
-          <p className="mt-1">Network fee: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.withdrawalFee)} {selectedCurrency}</span></p>
+          <p>Minimum: <span className="font-mono text-white">{displaySpendableAmount(selectedCapability.minWithdrawal, selectedCurrency)} {selectedCurrency}</span></p>
+          <p className="mt-1">Maximum: <span className="font-mono text-white">{displaySpendableAmount(selectedCapability.maxWithdrawal, selectedCurrency)} {selectedCurrency}</span></p>
+          <p className="mt-1">Network fee: <span className="font-mono text-white">{displaySpendableAmount(selectedCapability.withdrawalFee, selectedCurrency)} {selectedCurrency}</span></p>
         </div>}
+        {selectedCapability && [selectedCapability.minWithdrawal, selectedCapability.maxWithdrawal, selectedCapability.withdrawalFee]
+          .some((value) => displaySpendableAmount(value, selectedCurrency) !== displayWalletAmount(value)) && (
+          <details className="text-xs text-[var(--nexi-text-secondary)]">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center">Exact withdrawal limits and fee</summary>
+            <p className="break-all font-mono tabular-nums">Limits: {displayWalletAmount(selectedCapability.minWithdrawal)}–{displayWalletAmount(selectedCapability.maxWithdrawal)} {selectedCurrency}</p>
+            <p className="break-all font-mono tabular-nums">Fee: {displayWalletAmount(selectedCapability.withdrawalFee)} {selectedCurrency}</p>
+          </details>
+        )}
         <label className="block text-xs text-[#C3BBD0]">Destination address
           <input className="nexi-input mt-1 w-full font-mono" value={address} onChange={(event) => { setReviewOpen(false); setAddress(event.target.value); }} required />
         </label>
+        {address.trim() && !addressValid && <p role="alert" className="text-xs text-amber-200">Enter a valid {selectedCurrency} address for the selected network.</p>}
         <label className="block text-xs text-[#C3BBD0]">Amount ({selectedCurrency})
           <input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => { setReviewOpen(false); setAmount(event.target.value); }}
-            placeholder={selectedCapability ? `${displayWalletAmount(selectedCapability.minWithdrawal)}–${displayWalletAmount(selectedCapability.maxWithdrawal)}` : 'Unavailable'} required />
+            placeholder="Enter amount" required />
         </label>
         {selectedCapability && amount.trim() && !amountInRange &&
           <p role="alert" className="text-xs text-amber-200">Enter an amount within the withdrawal limits.</p>}
         <label className="block text-xs text-[#C3BBD0]">Security password
           <input className="nexi-input mt-1 w-full" type="password" autoComplete="current-password" value={securityPassword} onChange={(event) => { setReviewOpen(false); setSecurityPassword(event.target.value); }} required />
         </label>
+        {security?.passwordSet && !securityPassword.trim() && <p className="text-xs text-[var(--nexi-text-secondary)]">Enter your security password to review the withdrawal.</p>}
         {security?.mfa.enabled && <label className="block text-xs text-[#C3BBD0]">TOTP or recovery code
           <input className="nexi-input mt-1 w-full" inputMode="numeric" maxLength={64} value={mfaToken} onChange={(event) => { setReviewOpen(false); setMfaToken(event.target.value); }} required />
         </label>}
+        {selectedCapability && available === undefined && <p role="status" className="text-xs text-amber-200">Funding balance could not be confirmed. Refresh Wallet before reviewing.</p>}
+        {insufficient && <p role="alert" className="text-xs text-amber-200">Your Funding balance does not cover the amount and fee.</p>}
         {reviewOpen && selectedCapability && <section role="group" aria-label="Review withdrawal" className="space-y-1 rounded-xl border border-amber-300/25 bg-amber-300/5 p-3 text-xs text-[#C3BBD0]">
           <p className="font-semibold text-white">Review withdrawal request</p>
           <p>Asset / network: {selectedCurrency} · {walletNetworkName(selectedCapability.networkName, selectedCapability.network)}</p>
@@ -293,7 +313,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           We couldn’t confirm your withdrawal status. Check Wallet activity before submitting another request.
           <button type="button" onClick={() => void recheckUnknownWithdrawal(unknownIntentKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck withdrawal</button>
         </div>}
-        <button type="submit" disabled={Boolean(unknownIntentKey) || busy || sessionGeneration !== getSessionGeneration() || !security?.passwordSet || !selectedCapability || capabilitiesLoading || capabilitiesError ||
+        <button type="submit" disabled={Boolean(unknownIntentKey) || busy || sessionGeneration !== getSessionGeneration() || !securityReady || available === undefined || insufficient || !selectedCapability || !addressValid || capabilitiesLoading || capabilitiesError ||
           !amountInRange || !expectedDebit}
           className="min-h-11 w-full rounded-xl bg-[#FF4D5F] px-4 font-semibold text-white disabled:opacity-50">
           {busy ? 'Submitting…' : reviewOpen ? 'Confirm withdrawal request' : 'Review withdrawal'}

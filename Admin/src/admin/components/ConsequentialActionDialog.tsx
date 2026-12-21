@@ -39,6 +39,7 @@ export interface ConsequentialActionDialogProps {
   cancelLabel?: string;
   reasonPlaceholder?: string;
   minReasonLength?: number;
+  variant?: "binary-research";
   successMessage?: string;
   onConfirm: (reason: string) => Promise<MutationResult | void> | MutationResult | void;
   onSuccess?: (result: MutationResult | void) => void;
@@ -69,6 +70,7 @@ export function ConsequentialActionDialog({
   cancelLabel = "Cancel",
   reasonPlaceholder = "Explain why this action is necessary (auditable).",
   minReasonLength = 6,
+  variant,
   successMessage,
   onConfirm,
   onSuccess,
@@ -88,9 +90,10 @@ export function ConsequentialActionDialog({
 
   const authorized = session.can(permission);
   const isProduction = session.environment === "PRODUCTION";
+  const simplified = variant === "binary-research";
   const requiredTyped = productionConfirmText ?? targetId;
-  const productionOk = !isProduction || typedConfirm.trim() === requiredTyped;
-  const reasonOk = reason.trim().length >= minReasonLength;
+  const productionOk = !isProduction || simplified || typedConfirm.trim() === requiredTyped;
+  const reasonOk = simplified || reason.trim().length >= minReasonLength;
   const canSubmit = authorized && reasonOk && productionOk && confirmationReady && !pending;
 
   const roleLabel = session.roleLabel;
@@ -107,7 +110,7 @@ export function ConsequentialActionDialog({
         return;
       }
       toast.success(successMessage ?? "Action recorded", {
-        description: `${action} · ${targetId}`,
+        description: simplified ? undefined : `${action} · ${targetId}`,
       });
       onSuccess?.(result ?? undefined);
       onOpenChange(false);
@@ -144,19 +147,19 @@ export function ConsequentialActionDialog({
 
         <div className="flex flex-col gap-4 px-5 pb-2">
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <Field label="Actor" value={session.actorName} />
+            {!simplified && <><Field label="Actor" value={session.actorName} />
             <Field label="Role" value={roleLabel} />
             <Field label="Environment" value={<EnvironmentBadge env={session.environment} />} />
             <Field
               label="Action"
               value={<span className="mono text-[11px] text-primary">{action}</span>}
-            />
+            /></>}
             <Field label="Target" value={target} className="col-span-2" />
-            <Field
+            {!simplified && <Field
               label="Target ID"
               value={<span className="mono text-[11px]">{targetId}</span>}
               className="col-span-2"
-            />
+            />}
           </div>
 
           <div className="grid grid-cols-1 gap-2 rounded-md border border-border/60 bg-background/40 p-3 sm:grid-cols-2">
@@ -188,7 +191,7 @@ export function ConsequentialActionDialog({
             </div>
           ) : null}
 
-          <div className="flex flex-col gap-1.5">
+          {!simplified ? <div className="flex flex-col gap-1.5">
             <Label htmlFor="reason" className="text-xs">
               Reason{" "}
               <span className="text-muted-foreground">(auditable, ≥ {minReasonLength} chars)</span>
@@ -203,9 +206,9 @@ export function ConsequentialActionDialog({
               disabled={!authorized || pending}
               className="text-sm"
             />
-          </div>
+          </div> : null}
 
-          {isProduction ? (
+          {isProduction && !simplified ? (
             <div className="flex flex-col gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-destructive">
                 <StatusBadge tone="destructive">Production</StatusBadge>

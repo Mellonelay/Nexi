@@ -64,6 +64,7 @@ export interface ConsequentialContext {
   role: RoleId;
   environment: Environment;
   reason: string;
+  idempotencyKey?: string;
 }
 
 export interface MutationResult {
@@ -175,6 +176,7 @@ export interface AdminDataProvider {
   setBinaryResearchDefault(
     id: string,
     mode: "NORMAL" | "WIN" | "LOSS",
+    expectedMode: "NORMAL" | "WIN" | "LOSS",
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
 

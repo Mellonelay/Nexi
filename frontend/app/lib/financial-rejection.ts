@@ -11,6 +11,7 @@ export function financialRejectionMessage(
       case 'MFA token is required':
       case 'Invalid MFA token': return 'Enter a valid authenticator or recovery code.';
       case 'MFA confirmation is unavailable': return 'Authenticator confirmation is unavailable. Review Settings → Security.';
+      case 'Invalid destination address for the selected network': return 'Enter a valid destination address for the selected network.';
       case 'Insufficient available funds': return 'Insufficient available balance for the withdrawal amount and fee.';
       case 'withdraw capability is unavailable': return 'This withdrawal asset or network is currently unavailable. Reopen Withdraw to refresh availability.';
       case 'Withdrawal amount is outside configured limits': return 'The amount is outside the current withdrawal limits. Reopen Withdraw to refresh the limits.';

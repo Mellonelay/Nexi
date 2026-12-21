@@ -1,5 +1,6 @@
 'use client';
 
+import { displaySpendableAmount } from '../wallet/components/wallet-display-amount';
 import { authorizationFailure } from '../../lib/query-error-state';
 import type { BinaryControllerGetConfigResponse } from '../../../../shared/contracts/generated';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -19,6 +20,7 @@ import api, { apiBaseUrl, recoverPublicSession } from '../../lib/api';
 import dynamic from 'next/dynamic';
 import TradingChartLoading from '../../components/TradingChartLoading';
 import SymbolSelector from '../../components/SymbolSelector';
+import { marketChangeDisplay } from '../../lib/market-change-display';
 import { formatMarketDecimal } from '../../lib/format-market-decimal';
 import TimeframeSelector from '../../components/TimeframeSelector';
 import { useMarketData } from '../../hooks/useMarketData';
@@ -201,7 +203,7 @@ function optionWalletBalanceLabel(balance: OptionWalletBalance): string {
   if (balance.state === 'MISSING_ACCOUNT') return 'Options account not opened';
   if (balance.state === 'ERROR') return '—';
   if (balance.state === 'ZERO' || balance.state === 'POSITIVE') {
-    return balance.available + ' USDT';
+    return displaySpendableAmount(balance.available, 'USDT') + ' USDT';
   }
   return 'Balance unavailable';
 }
@@ -674,6 +676,7 @@ export default function BinaryPage() {
   const market = allMarkets.find((item) => normalizePair(item.symbol) === normalizedPair);
   const currentPrice = market?.dataState === 'LIVE' ? market.price : null;
   const marketChange = market?.dataState === 'LIVE' ? market.change : null;
+  const change = marketChangeDisplay(marketChange);
   const durationOptions = useMemo(() => {
     const configured = new Map(binaryConfigurations
       .filter((item) => normalizePair(item.pair) === normalizedPair)
@@ -1115,7 +1118,10 @@ export default function BinaryPage() {
           </label>
           {stakeRangeWasShortened && minimumStake !== null && maximumStake !== null && <details className="mt-1 text-xs"><summary className="inline-flex min-h-11 cursor-pointer items-center text-violet-200 underline underline-offset-2">View full stake range</summary><span className="block max-w-full overflow-x-auto whitespace-nowrap py-1 font-mono tabular-nums text-[#C3BBD0]">{formatStakeLimit(minimumStake)}–{formatStakeLimit(maximumStake)} USDT</span></details>}
           <dl className="mt-3 grid min-w-0 grid-cols-2 gap-x-3 border-y border-violet-300/10 py-2 text-xs">
-            <div className="min-w-0"><dt className="text-[#B7AAC6]">Options available</dt><dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-mono tabular-nums text-white" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}</dd></div>
+            <div className="min-w-0"><dt className="text-[#B7AAC6]">Options available</dt><dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-mono tabular-nums text-white" aria-live="polite">{optionWalletBalanceLabel(optionWalletBalance)}
+              {optionWalletBalance.state === 'POSITIVE' && displaySpendableAmount(optionWalletBalance.available, 'USDT').replaceAll(',', '') !== optionWalletBalance.available &&
+                <details className="text-xs"><summary className="cursor-pointer">Exact available</summary><span>{optionWalletBalance.available} USDT</span></details>}
+            </dd></div>
             <div className="min-w-0 text-right"><dt className="text-[#B7AAC6]">Estimated gross return</dt><dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-mono tabular-nums text-white">{potentialReturn === null ? '—' : potentialReturn + ' USDT'}</dd></div>
           </dl>
           {state !== 'DRAFT' && <p className="mt-2"><span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${stateTone}`}>{expiredOpenPosition ? 'Settling' : binaryStateLabel(state)}</span></p>}
@@ -1150,7 +1156,7 @@ export default function BinaryPage() {
           <h1 id="binary-heading" className="nexi-market-identity-label mb-0.5">Options</h1>
           <SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push('/dashboard/binary?symbol=' + next); }} />
         </div>
-        {currentPrice !== null && <div className="min-w-0 max-w-[9rem] text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-white">{OPTIONS_REFERENCE_NUMBER_FORMAT.format(currentPrice)}</p>{marketChange !== null && <p className={"mt-0.5 font-mono text-xs tabular-nums " + (marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]')}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}</div>}
+        {currentPrice !== null && <div className="min-w-0 max-w-[9rem] text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-white">{OPTIONS_REFERENCE_NUMBER_FORMAT.format(currentPrice)}</p>{marketChange !== null && <p className={"mt-0.5 font-mono text-xs tabular-nums " + (change.tone === 'neutral' ? 'text-[var(--nexi-text-secondary)]' : change.tone === 'positive' ? 'text-[var(--nexi-positive)]' : 'text-[var(--nexi-negative)]')}>{change.text} 24h</p>}</div>}
       </header>
       <div className="nexi-trading-workspace nexi-options-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4">
         {optionsTicketWorkspace}
@@ -1241,7 +1247,6 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
         <SummaryValue label="Realized P/L" value={publicResult ? (position.realizedProfit === null ? '—' : position.realizedProfit + ' USDT') : 'Not settled'} prominent />
         <SummaryValue label="Gross return" value={publicResult ? (position.payout === null ? '—' : `${position.payout} USDT`) : 'Not settled'} />
       </dl>
-      {publicResult && position.settlementEvidence.simulated && <p className="mt-3 rounded-xl border border-violet-300/20 bg-violet-300/5 p-3 text-xs leading-relaxed text-[#C3BBD0]">Simulated outcome — not a market-price settlement</p>}
       <PositionCountdown position={position} now={now} />
       <details className="mt-1 min-w-0 px-1">
         <summary className="min-h-11 cursor-pointer content-center rounded-md text-sm font-medium text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">Trade details</summary>

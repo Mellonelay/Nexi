@@ -32,14 +32,22 @@ describe('Gate 2 financial operations', () => {
 
   it('reserves a configured withdrawal fee through D1 before review', async () => {
     const { d1 } = createSqlite();
-    const result = await new FinancialOperationsService(d1).requestWithdrawal('user-1', { asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', idempotencyKey: 'withdraw-key-1' });
+    const result = await new FinancialOperationsService(d1).requestWithdrawal('user-1', { asset: 'USDT', network: 'TRC20', address: 'T' + 'A'.repeat(33), amount: '10', idempotencyKey: 'withdraw-key-1' });
     expect(d1.reserveWithdrawal).toHaveBeenCalledWith(expect.objectContaining({ amount: '10', fee: '0.2', reservedAmount: '10.2', requestKey: 'withdraw-key-1' }));
     expect(result).toMatchObject({ replayed: false, withdrawal: { state: 'PENDING_REVIEW' } });
   });
 
+  it('rejects a malformed destination for the selected network before reservation', async () => {
+    const { d1 } = createSqlite();
+    await expect(new FinancialOperationsService(d1).requestWithdrawal('user-1', {
+      asset: 'USDT', network: 'TRC20', address: '12345', amount: '10', idempotencyKey: 'withdraw-invalid-address',
+    })).rejects.toThrow('Invalid destination address for the selected network');
+    expect(d1.reserveWithdrawal).not.toHaveBeenCalled();
+  });
+
   it('rejects a changed reviewed withdrawal fee before reservation', async () => {
     const { d1 } = createSqlite();
-    await expect(new FinancialOperationsService(d1).requestWithdrawal('user-1', { asset: 'USDT', network: 'TRC20', address: 'T-address', amount: '10', reviewedFee: '0.1', idempotencyKey: 'withdraw-stale-fee' })).rejects.toThrow('Withdrawal fee changed');
+    await expect(new FinancialOperationsService(d1).requestWithdrawal('user-1', { asset: 'USDT', network: 'TRC20', address: 'T' + 'A'.repeat(33), amount: '10', reviewedFee: '0.1', idempotencyKey: 'withdraw-stale-fee' })).rejects.toThrow('Withdrawal fee changed');
     expect(d1.reserveWithdrawal).not.toHaveBeenCalled();
   });
 

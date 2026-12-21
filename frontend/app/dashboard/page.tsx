@@ -15,6 +15,7 @@ import { LazyMotion, domAnimation, m } from "framer-motion";
 import { MarketPair, useMarketData } from "../hooks/useMarketData";
 import { useFavoriteAssets } from "../hooks/useFavoriteAssets";
 import { nexiTransition } from "../lib/nexi-motion";
+import { marketChangeDisplay } from "../lib/market-change-display";
 import { marketDisplayStatus } from "../lib/market-data";
 import {
   instrumentFromMarketPair,
@@ -40,6 +41,14 @@ const tabs = [
 
 type Tab = (typeof tabs)[number]["label"];
 
+function changeTone(item: MarketPair): string {
+  if (item.dataState !== "LIVE" || item.source === "fallback" || item.change === null)
+    return "text-[var(--nexi-text-muted)]";
+  const { tone } = marketChangeDisplay(item.change);
+  if (tone === "neutral") return "text-[var(--nexi-text-secondary)]";
+  return tone === "positive" ? "text-[var(--nexi-positive)]" : "text-[var(--nexi-negative)]";
+}
+
 function formatValue(item: MarketPair, value: "price" | "change" | "volume") {
   if (value === "price" && item.sessionState === "CLOSED" && item.price !== null) {
     return item.price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 8 });
@@ -52,10 +61,7 @@ function formatValue(item: MarketPair, value: "price" | "change" | "volume") {
           minimumFractionDigits: 2,
           maximumFractionDigits: 8,
         });
-  if (value === "change")
-    return item.change === null
-      ? "—"
-      : `${item.change > 0 ? "+" : ""}${item.change.toFixed(2)}%`;
+  if (value === "change") return marketChangeDisplay(item.change).text;
   return item.vol == null
     ? "—"
     : item.vol.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -180,14 +186,14 @@ export default function Dashboard() {
             className="h-4 w-4 shrink-0 text-[var(--nexi-text-muted)]"
             aria-hidden="true"
           />
-          <span className="sr-only">{t("filter")}</span>
           <input
             type="search"
+            aria-label="Search markets, assets, or pairs"
             inputMode="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search markets, assets, or pairs"
-            className="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-[var(--nexi-text-muted)]"
+            placeholder="Search markets"
+            className="min-w-0 w-0 flex-1 bg-transparent text-base leading-normal text-white outline-none placeholder:text-[var(--nexi-text-muted)]"
           />
         </label>
         <section className="nexi-tabs-shell mt-3 overflow-hidden rounded-[10px] md:mt-5 md:rounded-[22px]">
@@ -311,7 +317,7 @@ export default function Dashboard() {
                       {formatValue(item, "price")}
                     </span>
                     <span
-                      className={`mt-1 nexi-financial-value text-right font-mono text-xs tabular-nums ${item.dataState !== "LIVE" ? "text-[var(--nexi-text-muted)]" : item.change !== null && item.change >= 0 ? "text-[var(--nexi-positive)]" : "text-[var(--nexi-negative)]"}`}
+                      className={`mt-1 nexi-financial-value text-right font-mono text-xs tabular-nums ${changeTone(item)}`}
                     >
                       {formatValue(item, "change")}
                     </span>
@@ -331,7 +337,7 @@ export default function Dashboard() {
                     {formatValue(item, "price")}
                   </span>
                   <span
-                    className={`nexi-quotes-desktop-cell nexi-financial-value text-right font-mono text-sm ${item.dataState !== "LIVE" ? "text-[var(--nexi-text-muted)]" : item.change !== null && item.change >= 0 ? "text-[var(--nexi-positive)]" : "text-[var(--nexi-negative)]"}`}
+                    className={`nexi-quotes-desktop-cell nexi-financial-value text-right font-mono text-sm ${changeTone(item)}`}
                   >
                     {formatValue(item, "change")}
                   </span>

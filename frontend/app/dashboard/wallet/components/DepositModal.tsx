@@ -2,9 +2,10 @@
 
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import WalletChoiceSheet, { walletNetworkName } from './WalletChoiceSheet';
-import { displayWalletAmount } from './wallet-display-amount';
+import { displaySpendableAmount, displayWalletAmount } from './wallet-display-amount';
 import ModalSurface from '../../../components/ModalSurface';
 import { ArrowLeft, Check, Copy, Image as ImageIcon, X } from 'lucide-react';
+import { validNetworkAddress, validTransactionReference } from './network-input-format';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import { hapticFeedback } from '../../../lib/haptics';
@@ -139,6 +140,9 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
 
   const destination = assetDestinations.find((item) => item.network === network) ?? assetDestinations[0];
   const destinationEnabled = Boolean(destination?.address && destination.depositAddressId);
+  const usableAddress = Boolean(destination && !/test[ _-]*only/i.test(destination.label ?? '') &&
+    validNetworkAddress(destination.network, destination.address));
+  const referenceValid = !txHash.trim() || Boolean(destination && validTransactionReference(destination.network, txHash));
   const copyIdentity = isOpen && step === 'details' && destination
     ? JSON.stringify([sessionGeneration, destination.depositAddressId, destination.network, destination.address])
     : null;
@@ -167,7 +171,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   };
 
   const copyAddress = async () => {
-    if (!copyIdentity || !destinationEnabled || !destination?.address || getSessionGeneration() !== sessionGeneration) return;
+    if (!copyIdentity || !usableAddress || !destination?.address || getSessionGeneration() !== sessionGeneration) return;
     const attempt = ++copyAttempt.current;
     const current = () => attempt === copyAttempt.current && getSessionGeneration() === sessionGeneration;
     window.clearTimeout(copyReset.current);
@@ -214,7 +218,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (submissionLock.current || unknownClaimKey) return;
-    if (busy || !destinationEnabled || !destination || !proof || !withinClaimLimits) return;
+    if (busy || !destinationEnabled || !destination || !proof || !withinClaimLimits || !referenceValid) return;
     const principal = sessionPrincipalId();
     const generation = getSessionGeneration();
     if (!principal || generation !== sessionGeneration) return;
@@ -291,7 +295,14 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
           }
           pendingClaim.current = null;
         }
-        toast.error('Deposit claim could not be submitted. Check Deposit History before trying again.');
+        if (!claimPostAttempted) {
+          toast.error('The screenshot could not be uploaded. Check your connection or select the image again. No claim was sent.');
+        } else {
+          const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+          toast.error(message === 'Invalid transaction reference for the selected network'
+            ? 'Check the transaction reference for this network or leave it blank.'
+            : 'Deposit claim could not be submitted. Check Deposit History before trying again.');
+        }
       }
     } finally {
       if (current()) { submissionLock.current = false; setBusy(false); }
@@ -361,7 +372,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   ) : <div className="mt-4 flex flex-wrap items-start justify-between gap-2 rounded-xl border border-[#2B2037] bg-[#0B0912] px-3 py-2 text-xs"><span className="text-[#8C8299]">Network</span><span className="min-w-0 break-words font-semibold text-white">{walletNetworkName(destination.networkName, destination.network)}</span></div>}
                 </section>
 
-                {destinationEnabled ? (
+                {usableAddress ? (
                 <section className="rounded-2xl border border-[#2B2037] bg-[#171022] p-4">
                   <div className="mx-auto w-fit rounded-2xl bg-white p-3"><QRCodeSVG value={destination.address} size={176} level="M" includeMargin={false} /></div>
                   <p className="mt-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#8C8299]">Deposit address</p>
@@ -370,14 +381,22 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                     {copied ? <Check size={16} className="text-emerald-300" aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}{copied ? 'Copied' : 'Copy address'}
                   </button>
                   <p role="status" className="sr-only">{copied ? "Deposit address copied." : ""}</p>
-                  <div className="mt-4 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
-                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Minimum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{displayWalletAmount(destination.minDeposit)} {destination.asset}</p></div>
-                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Maximum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{displayWalletAmount(destination.maxDeposit)} {destination.asset}</p></div>
-                    <div className="min-[430px]:col-span-2 rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Required confirmations</p><p className="mt-1 font-mono text-xs font-semibold text-white">{destination.confirmationCount ?? '—'}</p></div>
-                  </div>
                 </section>
                 ) : (
-                  <p role="status" className="rounded-2xl border border-amber-300/25 bg-amber-300/5 p-4 text-sm leading-6 text-amber-100">This deposit destination is not fully configured. Address, QR, copy and claim submission are unavailable. Contact support before sending funds.</p>
+                  <p role="status" className="rounded-2xl border border-amber-300/25 bg-amber-300/5 p-4 text-sm leading-6 text-amber-100">No usable payment address is available for this network. Do not send funds. Any submitted evidence is for manual review.</p>
+                )}
+
+                  <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
+                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Minimum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{displaySpendableAmount(destination.minDeposit, destination.asset)} {destination.asset}</p></div>
+                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Maximum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{displaySpendableAmount(destination.maxDeposit, destination.asset)} {destination.asset}</p></div>
+                    <div className="min-[430px]:col-span-2 rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Required confirmations</p><p className="mt-1 font-mono text-xs font-semibold text-white">{destination.confirmationCount ?? '—'}</p></div>
+                  </div>
+                {(displaySpendableAmount(destination.minDeposit, destination.asset) !== displayWalletAmount(destination.minDeposit) ||
+                  displaySpendableAmount(destination.maxDeposit, destination.asset) !== displayWalletAmount(destination.maxDeposit)) && (
+                  <details className="text-xs text-[var(--nexi-text-secondary)]">
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center">Exact deposit limits</summary>
+                    <p className="break-all font-mono tabular-nums">{displayWalletAmount(destination.minDeposit)}–{displayWalletAmount(destination.maxDeposit)} {destination.asset}</p>
+                  </details>
                 )}
 
                 {destinationEnabled && (
@@ -387,16 +406,17 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   </label>
                   {amount.trim() && !withinClaimLimits && <p role="alert" className="text-xs text-amber-200">Enter an amount within the available deposit limits.</p>}
                   <label className="block text-xs font-medium text-[#C3BBD0]">Transaction hash <span className="font-normal text-[#8C8299]">(optional)</span>
-                    <input className="nexi-input mt-1 w-full font-mono" value={txHash} onChange={(event) => setTxHash(event.target.value)} placeholder="TXID / transaction hash" />
+                    <input className="nexi-input mt-1 w-full font-mono" value={txHash} onChange={(event) => setTxHash(event.target.value)} placeholder="TXID / transaction hash" aria-invalid={!referenceValid} aria-describedby={!referenceValid ? "deposit-hash-error" : undefined} />
                   </label>
+                  {!referenceValid && <p id="deposit-hash-error" role="alert" className="text-xs text-amber-200">Enter a transaction reference for the selected network or leave it blank.</p>}
                   <label className="block text-xs font-medium text-[#C3BBD0]">Deposit screenshot
-                    <span className="mt-1 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-violet-300/25 bg-[#0B0912] px-3 py-4 text-center">
+                    <span className="mt-1 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-violet-300/25 bg-[#0B0912] px-3 py-4 text-center focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--nexi-focus)]">
                       <ImageIcon size={20} className="text-[#A995FF]" />
                       <span className="mt-2 text-xs text-[#C3BBD0]">{proof ? proof.name : 'Upload PNG, JPEG, WebP or GIF'}</span>
                       <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => setProof(event.target.files?.[0] ?? null)} required />
                     </span>
                   </label>
-                  <button type="submit" disabled={busy || !destinationEnabled || !proof || !withinClaimLimits} className="min-h-12 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,0.22)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Submitting…' : 'Submit deposit claim'}</button>
+                  <button type="submit" disabled={busy || !destinationEnabled || !proof || !withinClaimLimits || !referenceValid} className="min-h-12 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,0.22)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Submitting…' : 'Submit deposit claim'}</button>
                 </section>
                 )}
               </form>

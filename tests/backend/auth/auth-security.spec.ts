@@ -40,8 +40,8 @@ describe('A20 Security backend contract', () => {
         updateUserSecurityPassword: jest.fn().mockResolvedValue({ id: 'user-1' }),
       };
       const service = new UsersService(d1 as any);
-      await expect(service.changeSecurityPassword('user-1', 'currentpassword123456', 'newpassword123456')).resolves.toBeUndefined();
-      expect(d1.updateUserSecurityPassword).toHaveBeenCalledWith('user-1', expect.stringMatching(/^hashed-/));
+      await expect(service.changeSecurityPassword('user-1', 'currentpassword123456', 'newpassword123456')).resolves.toBe(true);
+      expect(d1.updateUserSecurityPassword).toHaveBeenCalledWith('user-1', expect.stringMatching(/^hashed-/), 'hashed');
       expect(hash).toHaveBeenCalledWith('newpassword123456', 12);
     });
 
@@ -55,8 +55,8 @@ describe('A20 Security backend contract', () => {
       };
       const service = new UsersService(d1 as any);
 
-      await expect(service.changeSecurityPassword('wallet-user', undefined, 'newpassword123456')).resolves.toBeUndefined();
-      expect(d1.updateUserSecurityPassword).toHaveBeenCalledWith('wallet-user', expect.stringMatching(/^hashed-/));
+      await expect(service.changeSecurityPassword('wallet-user', undefined, 'newpassword123456')).resolves.toBe(false);
+      expect(d1.updateUserSecurityPassword).toHaveBeenCalledWith('wallet-user', expect.stringMatching(/^hashed-/), null);
       expect(hash).toHaveBeenCalledWith('newpassword123456', 12);
     });
 
@@ -71,6 +71,14 @@ describe('A20 Security backend contract', () => {
   });
 
   describe('AuthService security-password lifecycle', () => {
+    it('keeps the verified Public session on initial setup', async () => {
+      const sessions = { revokeAll: jest.fn() };
+      const users = { changeSecurityPassword: jest.fn().mockResolvedValue(false) };
+      const service = new AuthService(users as unknown as UsersService, {} as any, sessions as unknown as AuthSessionService);
+      await service.changeSecurityPassword('wallet-user', undefined, 'newpassword123456');
+      expect(sessions.revokeAll).not.toHaveBeenCalled();
+    });
+
     it('changes the separate security password, revokes sessions, and emits a redacted event', async () => {
       const events: AuthSecurityEvent[] = [];
       const securityEvents = new AuthSecurityEventsService();
@@ -81,7 +89,7 @@ describe('A20 Security backend contract', () => {
       } as unknown as AuthSessionService;
 
       const usersService = {
-        changeSecurityPassword: jest.fn().mockResolvedValue(undefined),
+        changeSecurityPassword: jest.fn().mockResolvedValue(true),
       } as unknown as UsersService;
 
       const service = new AuthService(usersService, {} as any, sessionService, securityEvents);

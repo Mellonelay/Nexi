@@ -497,13 +497,20 @@ export default function SettingsPage() {
   };
   const saveSecurityPassword = async (event: React.FormEvent) => {
     const operationGeneration = sessionGeneration;
+    event.preventDefault();
+    if (!security) return;
+    const initialSetup = !security.passwordSet;
     if (operationGeneration !== getSessionGeneration()) return;
-    event.preventDefault(); setBusy(true);
+    setBusy(true);
     try {
       await api.post('/auth/security/password/change', { newSecurityPassword: newPassword, ...(security?.passwordSet ? { currentSecurityPassword: currentPassword } : {}) });
       if (operationGeneration !== getSessionGeneration()) return;
       setCurrentPassword(''); setNewPassword(''); setSecurity((value) => value ? { ...value, passwordSet: true } : value);
-      clearWalletSession(); toast.success('Security password saved. Please verify your wallet again.'); router.replace('/login');
+      if (initialSetup) {
+        toast.success('Security password saved. Your wallet session remains verified.');
+      } else {
+        clearWalletSession(); toast.success('Security password changed. Please verify your wallet again.'); router.replace('/login');
+      }
     } catch {
       if (operationGeneration !== getSessionGeneration()) return; toast.error('Security password could not be saved.'); } finally {
       if (operationGeneration === getSessionGeneration()) { setBusy(false);

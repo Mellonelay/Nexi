@@ -138,12 +138,12 @@ test("settlement evidence does not mislabel expiry or last update as completion"
     receiptId: null, provider: null, source: null, observedAt: null, recordedAt: null, simulated: false
   });
 });
-test("result dialog retains identity and simulation disclosure without internal receipt metadata", async () => {
+test("result dialog retains identity without the removed banner or internal receipt metadata", async () => {
   const source = await readFile(new URL("../../frontend/app/dashboard/binary/BinaryPageClient.tsx", import.meta.url), "utf8");
   const dialog = source.slice(source.indexOf("function ResultDialog("), source.indexOf("function PositionCountdown("));
   assert.match(dialog, /<PositionReference key=\{position\.id\} id=\{position\.id\} \/>/);
   assert.doesNotMatch(dialog, /settlementEvidence\.(receiptId|source|provider|observedAt|recordedAt)/);
-  assert.match(dialog, /Simulated outcome — not a market-price settlement/);
+  assert.doesNotMatch(dialog, /Simulated outcome — not a market-price settlement/);
 });
 test("live Options card renders accepted terms and replaces the estimate once expiry is reached", async () => {
   const [{ createElement }, { renderToStaticMarkup }, { default: ts }, { default: vm }, { createRequire }] = await Promise.all([

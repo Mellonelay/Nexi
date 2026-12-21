@@ -107,8 +107,8 @@ export class AuthService {
   }
 
   async changeSecurityPassword(userId: string, currentSecurityPassword: string | undefined, newSecurityPassword: string) {
-    await this.usersService.changeSecurityPassword(userId, currentSecurityPassword, newSecurityPassword);
-    if (this.authSessionService) {
+    const rotated = await this.usersService.changeSecurityPassword(userId, currentSecurityPassword, newSecurityPassword);
+    if (rotated && this.authSessionService) {
       await this.authSessionService.revokeAll(userId, 'PUBLIC');
     }
     this.securityEvents?.emit({ type: 'SECURITY_PASSWORD_CHANGED', occurredAt: new Date(), userId });

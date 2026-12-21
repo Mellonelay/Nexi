@@ -6,7 +6,7 @@ import AssetIcon from '../../../components/AssetIcon';
 import { findAsset } from '../../../lib/asset-registry';
 import WalletChoiceSheet from './WalletChoiceSheet';
 import type { FinancialOperationsControllerWalletTransferCapabilitiesResponse } from '../../../../../shared/contracts/generated';
-import { displayWalletAmount } from './wallet-display-amount';
+import { displaySpendableAmount, displayWalletAmount } from './wallet-display-amount';
 import ModalSurface from '../../../components/ModalSurface';
 import { ArrowDownUp, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -335,7 +335,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
           const name = asset?.name ?? (symbol === 'USDT' ? 'Tether' : symbol);
           return { value: symbol, label: symbol, description: name === symbol ? undefined : name,
             icon: <AssetIcon item={{ assetId: asset?.id ?? symbol, symbol, displaySymbol: symbol, name }} />,
-            detail: balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displayWalletAmount(balance)}</bdi> <span>{symbol}</span></>,
+            detail: balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displaySpendableAmount(balance, symbol)}</bdi> <span>{symbol}</span></>,
             disabledReason: requiresUsdt && symbol !== 'USDT' ? 'This route supports USDT only.' : routeUnsupported(symbol) ? 'Not supported by both accounts.' : undefined };
         })} />
       {wrongAsset && <p role="status" className="text-sm text-amber-100">{requiresUsdt && walletAsset !== 'USDT' ? 'This route supports USDT only. Choose USDT or a different account.' : 'This asset is not supported by both accounts.'}</p>}
@@ -349,9 +349,14 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         <p id="transfer-available" className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm text-[var(--nexi-text)]">
           <span>Available in {accountName(sourceScope)}:</span>
           {spendable === null ? <span>not confirmed</span> : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : (
-            <bdi className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{displayWalletAmount(spendable)}{'\u00a0'}{walletAsset}</bdi>
+            <bdi className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{displaySpendableAmount(spendable, walletAsset)}{'\u00a0'}{walletAsset}</bdi>
           )}
         </p>
+        {!concealed && spendable !== null && displaySpendableAmount(spendable, walletAsset) !== displayWalletAmount(spendable) &&
+          <details className="text-xs"><summary className="cursor-pointer">Exact available</summary>
+            <p className="break-all font-mono tabular-nums">{displayWalletAmount(spendable)} {walletAsset}</p>
+          </details>}
+
       </div>
       {!walletReadReady && spendable !== null && <p role="status" className="text-sm text-[#C3BBD0]">Refreshing the Wallet balance before confirmation…</p>}
       {exceedsBalance && <p className="text-sm text-amber-100">Amount exceeds the available balance.</p>}

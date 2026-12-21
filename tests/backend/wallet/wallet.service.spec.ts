@@ -137,6 +137,7 @@ describe("WalletService D1 read authority", () => {
       isEnabled: jest.fn(() => true),
       listLedgerAccounts: jest.fn().mockResolvedValue(walletAccountsByScope),
       listCurrencies: jest.fn().mockResolvedValue([{ symbol: "USDT" }]),
+      getTransferAssetsForWalletScope: jest.fn().mockImplementation(async (scope) => scope === "SPOT" ? ["USDT"] : []),
     } as any;
     const service = new WalletService(prisma, ledger, d1);
     await expect(service.getOverview("user-1")).resolves.toEqual({
@@ -149,6 +150,8 @@ describe("WalletService D1 read authority", () => {
           MAIN: { available: "10.25", locked: "1.75", total: "12", state: "ACTIVE", accountExists: true },
           MARGIN: { available: "60", locked: "0", total: "60", state: "ACTIVE", accountExists: true },
           BINARY: { available: "5", locked: "1", total: "6", state: "ACTIVE", accountExists: true },
+          SPOT: { available: "0", locked: "0", total: "0", state: "NOT_OPENED", accountExists: false },
+          FINANCE: { available: "0", locked: "0", total: "0", state: "NOT_OPENED", accountExists: false },
         },
       }],
     });
@@ -161,6 +164,7 @@ describe("WalletService D1 read authority", () => {
       isEnabled: jest.fn(() => true),
       listLedgerAccounts: jest.fn().mockResolvedValue([]),
       listCurrencies: jest.fn().mockResolvedValue([{ symbol: "USDT", name: "Tether" }]),
+      getTransferAssetsForWalletScope: jest.fn().mockImplementation(async (scope) => scope === "SPOT" ? ["USDT"] : []),
     } as any;
     const service = new WalletService(prisma, ledger, d1);
     await expect(service.getOverview("user-1")).resolves.toEqual({
@@ -171,6 +175,9 @@ describe("WalletService D1 read authority", () => {
         logo: null,
         scopes: {
           MAIN: { available: "0", locked: "0", total: "0", state: "NOT_OPENED", accountExists: false },
+          SPOT: { available: "0", locked: "0", total: "0", state: "NOT_OPENED", accountExists: false },
+          BINARY: { available: "0", locked: "0", total: "0", state: "NOT_OPENED", accountExists: false },
+          FINANCE: { available: "0", locked: "0", total: "0", state: "NOT_OPENED", accountExists: false },
         },
       }],
     });

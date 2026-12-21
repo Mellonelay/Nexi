@@ -13,9 +13,9 @@ function SpotAvailableBalance({ availableBalance, exactAvailableBalance }: Pick<
 export function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPrice, stopPrice, setStopPrice, amount, setAmount, baseSymbol, total, orderState, feedback, reviewReady, ready, unknownSpotIntentKey, recheckUnknownSpotOrder, availableBalance, exactAvailableBalance, openReview}: Omit<SpotWorkspaceProps, 'displayPair' | 'normalizedSymbol' | 'chartInterval' | 'chartExpanded' | 'setChartExpanded' | 'setChartInterval' | 'sessionClosed' | 'mobileMarketPanel' | 'setMobileMarketPanel' | 'bids' | 'asks' | 'bookStatus' | 'referencePriceFormat' | 'marketTrades' | 'tradeStatus' | 'historyTab' | 'setHistoryTab' | 'historyRows' | 'historyStatus' | 'onCancelOrder' | 'cancellingOrderId' | 'cancelFeedback' | 'unknownSpotCancelOrderId' | 'recheckSpotCancel' | 'quoteSymbol'>) {
   return (
         <aside className="nexi-spot-ticket nexi-ticket-container nexi-station-card order-5 h-fit min-w-0 overflow-hidden rounded-xl p-3 sm:rounded-2xl sm:p-5" aria-labelledby="spot-ticket-heading">
-          <div className="hidden items-start justify-between gap-3 sm:flex">
-            <div><p className="text-xs font-semibold uppercase tracking-[.12em] text-[#48C0CC]">Execution ticket</p><h2 id="spot-ticket-heading" className="mt-1 text-xl font-semibold gradient-text">Place a Spot order</h2></div>
-            <Wallet className="mt-1 h-5 w-5 shrink-0 text-[#A995FF]" aria-hidden="true" />
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            <h2 id="spot-ticket-heading" className="min-w-0 text-sm font-semibold text-[var(--nexi-text)] sm:text-xl">Place a Spot order</h2>
+            <Wallet className="hidden size-5 shrink-0 text-[#A995FF] sm:block" aria-hidden="true" />
           </div>
           <div className="mt-2.5 grid min-w-0 grid-cols-2 rounded-xl bg-[#0B0711] p-1 sm:mt-3" data-testid="spot-buy-sell">
             {(['BUY', 'SELL'] as const).map((value) => <button key={value} type="button" aria-pressed={side === value} data-haptic="selection" onClick={() => setSide(value)} className={`nexi-interactive min-h-11 min-w-0 rounded-lg px-1 text-xs font-semibold sm:text-sm ${side === value ? value === 'BUY' ? 'bg-emerald-400/15 text-[#22D3A6]' : 'bg-rose-400/15 text-[#FF5C7C]' : 'text-[#8C8299]'}`}>{value === 'BUY' ? 'Buy' : 'Sell'}</button>)}
@@ -35,11 +35,10 @@ export function SpotOrderTicket({side, setSide, orderType, setOrderType, price, 
             <label className="nexi-ticket-field grid min-w-0 gap-1 text-xs text-[#C3BBD0]"><span>Amount ({baseSymbol})</span>
               <input type="number" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
             </label>
-            <div className="grid min-w-0 grid-cols-4 gap-1.5">
-              {[25, 50, 75, 100].map((percentage) => <button key={percentage} type="button" disabled aria-label={`${percentage}% allocation is unavailable`} className="min-h-11 min-w-0 rounded-lg border border-violet-300/10 px-0 text-xs text-[#8C8299] disabled:cursor-not-allowed">{percentage}%</button>)}
-            </div>
-            <p className="text-xs text-[#C3BBD0]">Automatic percentage allocation is unavailable. Enter the amount manually.</p>
-            <p className="text-xs text-[#C3BBD0]">Take-profit and stop-loss are unavailable for Spot orders.</p>
+            <details className="text-xs text-[var(--nexi-text-secondary)]">
+              <summary className="flex min-h-11 cursor-pointer items-center">Spot order limits</summary>
+              <p>Enter the amount manually. Take-profit and stop-loss are unavailable for Spot orders.</p>
+            </details>
           </div>
 
           <dl className="mt-1.5 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 border-t border-violet-300/15 py-3 text-xs">

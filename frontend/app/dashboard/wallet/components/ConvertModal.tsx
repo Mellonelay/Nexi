@@ -1,8 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import WalletChoiceSheet from './WalletChoiceSheet';
+import { displayCompactWalletAmount, displaySpendableAmount, displayWalletAmount } from './wallet-display-amount';
+import { findAsset } from '../../../lib/asset-registry';
 import ModalSurface from '../../../components/ModalSurface';
-import { X } from 'lucide-react';
+import AssetIcon from '../../../components/AssetIcon';
+import { ArrowDownUp, X } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../../lib/api';
 import { hapticFeedback } from '../../../lib/haptics';
@@ -23,6 +27,7 @@ interface ConvertModalProps {
   eligibilityStatus: 'IDLE' | 'LOADING' | 'READY' | 'ERROR';
   onRetryEligibility: () => void;
   selectedCurrency: string;
+  initialScope?: ConversionScope;
   concealed?: boolean;
   onCompleted?: () => void | Promise<void>;
 }
@@ -42,17 +47,16 @@ function conversionFailureMessage(error: unknown, phase: 'quote' | 'accept') {
   return phase === 'quote' ? 'A quote could not be created for this pair. Review the amount and try again.' : 'The conversion could not be confirmed. Refresh wallet activity before retrying.';
 }
 
-export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesByScope, walletReadState, eligibilityStatus, onRetryEligibility, selectedCurrency, concealed = false, onCompleted }: ConvertModalProps) {
+export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesByScope, walletReadState, eligibilityStatus, onRetryEligibility, selectedCurrency, initialScope = 'MAIN', concealed = false, onCompleted }: ConvertModalProps) {
   const [accountScope, setAccountScope] = useState<ConversionScope>('MAIN');
   const [fromAsset, setFromAsset] = useState('');
   const [toAsset, setToAsset] = useState('');
   const eligibleFrom = useMemo(() => [...new Set(eligiblePairs.map((pair) => pair.from))], [eligiblePairs]);
   const eligibleTargets = useMemo(() => [...new Set(eligiblePairs.filter((pair) => pair.from === fromAsset).map((pair) => pair.to))], [eligiblePairs, fromAsset]);
-  const eligibleKey = eligiblePairs.map((pair) => `${pair.from}>${pair.to}`).sort().join('|');
   const [amount, setAmount] = useState('');
-  const selectedAvailable = balancesByScope[accountScope].find((balance) => balance.asset === fromAsset)?.available ?? '0';
-  const scopeReady = walletReadState === 'LIVE' && decimalAmountWithinBalance(selectedAvailable, selectedAvailable);
-  const scopeSufficient = scopeReady && decimalAmountWithinBalance(amount.trim(), selectedAvailable);
+  const selectedAvailable = balancesByScope[accountScope].find((balance) => balance.asset === fromAsset)?.available ?? null;
+  const scopeReady = walletReadState === 'LIVE' && selectedAvailable !== null;
+  const scopeSufficient = scopeReady && selectedAvailable !== null && decimalAmountWithinBalance(amount.trim(), selectedAvailable);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -94,16 +98,28 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
-    const pairs = eligibleKey.split('|').filter(Boolean).map((value) => value.split('>'));
-    const availableFrom = [...new Set(pairs.map(([from]) => from).filter(Boolean))];
-    const preferred = selectedCurrency.trim().toUpperCase();
-    const source = availableFrom.includes(preferred) ? preferred : (availableFrom[0] ?? '');
-    setFromAsset(source);
-    setToAsset(pairs.find(([from]) => from === source)?.[1] ?? '');
-    if (!pendingAcceptedQuoteId.current) setQuote(null);
+    if (!isOpen || pendingAcceptedQuoteId.current) return;
+    setAccountScope(initialScope);
+    setFromAsset('');
+    setToAsset('');
+    setQuote(null);
     setFeedback(null);
-  }, [isOpen, selectedCurrency, eligibleKey]);
+  }, [isOpen, initialScope, selectedCurrency]);
+
+  useEffect(() => {
+    if (!isOpen || eligibilityStatus !== 'READY' || pendingAcceptedQuoteId.current || busy || quote) return;
+    const preferred = selectedCurrency.trim().toUpperCase();
+    const source = eligibleFrom.includes(fromAsset) ? fromAsset
+      : eligibleFrom.includes(preferred) ? preferred : (eligibleFrom[0] ?? '');
+    const targets = eligiblePairs.filter((pair) => pair.from === source).map((pair) => pair.to);
+    const target = targets.includes(toAsset) ? toAsset : targets[0] ?? '';
+    if (source === fromAsset && target === toAsset) return;
+    // A refreshed list can remove a pair, but it must not reset a valid draft or the chosen wallet.
+    if (fromAsset || toAsset) setAmount('');
+    pendingQuoteIntent.current = null;
+    setFromAsset(source);
+    setToAsset(target);
+  }, [isOpen, eligibilityStatus, eligiblePairs, eligibleFrom, selectedCurrency, fromAsset, toAsset, busy, quote]);
 
   useEffect(() => {
     if (!quote) return;
@@ -188,7 +204,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
       return;
     }
     if (!scopeSufficient) {
-      setFeedback(walletReadState !== 'LIVE'
+      setFeedback(!scopeReady
         ? 'Selected account balances are unavailable. Refresh Wallet before requesting a quote.'
         : concealed
           ? 'Selected-account balance is hidden by privacy mode. Reveal Wallet amounts to review it, or enter a smaller amount.'
@@ -280,7 +296,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
       pendingAcceptedQuoteId.current = null;
       pendingPrincipal.current = null;
       setUnknownAcceptKey(null);
-      toast.success('Conversion completed.');
+      toast.success('Conversion completed.', { description: concealed ? undefined : `${displaySpendableAmount(quote.inputAmount, quote.fromAsset)} ${quote.fromAsset} to ${displaySpendableAmount(quote.outputAmount, quote.toAsset)} ${quote.toAsset}` });
       setQuote(null);
       close();
       try {
@@ -315,18 +331,52 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
     }
   };
 
+  const pickerDisabled = busy || Boolean(unknownAcceptKey) || eligibilityStatus !== 'READY';
+  const canReverse = eligiblePairs.some((pair) => pair.from === toAsset && pair.to === fromAsset);
+  const choices = (symbols: string[], showBalance = false) => symbols.map((symbol) => {
+    const asset = findAsset(symbol);
+    const balance = walletReadState === 'LIVE'
+      ? balancesByScope[accountScope].find((entry) => entry.asset === symbol)?.available : undefined;
+    return {
+      value: symbol,
+      label: symbol,
+      description: asset?.name !== symbol ? asset?.name : undefined,
+      icon: <AssetIcon item={{ assetId: asset?.id ?? symbol, symbol, displaySymbol: symbol, name: asset?.name ?? symbol }} size="sm" />,
+      detail: showBalance ? concealed
+        ? <span aria-label="Amount hidden by privacy mode">••••••</span>
+        : balance === undefined ? 'Unavailable' : displaySpendableAmount(balance, symbol) : undefined,
+    };
+  });
+  const clearDraft = () => {
+    setAmount('');
+    setFeedback(null);
+    pendingQuoteIntent.current = null;
+  };
+
   if (!isOpen) return null;
   const loadingPairs = eligibilityStatus === 'IDLE' || eligibilityStatus === 'LOADING';
   return <ModalSurface open={isOpen} onClose={close} title="Convert">
     <section className="relative flex min-h-0 w-full max-w-md flex-col rounded-2xl border border-violet-300/20 nexi-execution-surface shadow-2xl">
-      <div className="flex items-center justify-between border-b border-violet-300/10 p-6"><h2 id="convert-title" className="text-xl font-bold text-white">Convert</h2><button type="button" onClick={close} aria-label="Close conversion dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22} /></button></div>
+      <div className="flex items-center justify-between gap-2 border-b border-violet-300/10 px-4 py-2 sm:px-6"><h2 id="convert-title" className="text-xl font-bold text-white">Convert</h2><button type="button" onClick={close} aria-label="Close conversion dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22} /></button></div>
       {unknownAcceptKey && <div role="alert" className="mx-4 mt-4 rounded-lg border border-amber-300/25 p-3 text-sm text-amber-100">
         Conversion acceptance outcome is unresolved. Further acceptance is disabled.
         <button type="button" onClick={() => void recheckUnknownConversion(unknownAcceptKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck conversion</button>
       </div>}
       {quote ? <div className="min-w-0 shrink-0 space-y-3  p-3 sm:space-y-4 sm:p-6">
         {feedback && <p role="alert" className="rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">{feedback}</p>}
-        <div className="rounded-xl border border-[#2B2037] bg-[#171022] p-4"><p className="break-words text-sm text-[#C3BBD0]"><span className="text-violet-200">{quote.accountScope === "MAIN" ? "Funding" : "Spot"} · </span>{quote.inputAmount} {quote.fromAsset} → <strong className="text-white">{quote.outputAmount} {quote.toAsset}</strong></p><p className="mt-2 text-xs text-[#8C8299]">Rate {quote.rate} · expires {Number.isFinite(quoteExpiry) ? new Date(quoteExpiry).toLocaleTimeString() : 'unknown'}</p></div>
+        <div className="min-w-0 space-y-2 rounded-xl border border-[#2B2037] bg-[#171022] p-4">
+          <p className="text-xs text-[var(--nexi-text-secondary)]">{quote.accountScope === 'MAIN' ? 'Funding' : 'Spot'}</p>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div className="min-w-0"><dt className="text-[var(--nexi-text-secondary)]">You convert</dt><dd className="break-words font-mono tabular-nums">{concealed ? '••••••' : displaySpendableAmount(quote.inputAmount, quote.fromAsset)} {quote.fromAsset}</dd></div>
+            <div className="min-w-0"><dt className="text-[var(--nexi-text-secondary)]">You receive</dt><dd className="break-words font-mono font-semibold tabular-nums text-white">{concealed ? '••••••' : displaySpendableAmount(quote.outputAmount, quote.toAsset)} {quote.toAsset}</dd></div>
+          </dl>
+          <p className="break-words text-xs text-[var(--nexi-text-secondary)]">Rate {displayCompactWalletAmount(quote.rate, 8)} {quote.toAsset} per {quote.fromAsset} · expires {Number.isFinite(quoteExpiry) ? new Date(quoteExpiry).toLocaleTimeString() : 'unknown'}</p>
+          <details className="text-xs text-[var(--nexi-text-secondary)]">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center">Exact quote terms</summary>
+            {!concealed && <p className="break-all font-mono tabular-nums">{displayWalletAmount(quote.inputAmount)} {quote.fromAsset} → {displayWalletAmount(quote.outputAmount)} {quote.toAsset}</p>}
+            <p className="break-all font-mono tabular-nums">{displayWalletAmount(quote.rate)} {quote.toAsset} per {quote.fromAsset}</p>
+          </details>
+        </div>
         {quoteExpired && <p role="status" className="text-sm text-amber-200">Quote expired. Request another quote to continue.</p>}
         <button type="button" disabled={busy || quoteExpired || Boolean(unknownAcceptKey)} onClick={() => void accept()} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Converting…' : quoteExpired ? 'Quote expired' : 'Accept quote'}</button>
         <button type="button" disabled={busy || Boolean(unknownAcceptKey)} onClick={() => { pendingQuoteIntent.current = null; pendingAcceptIntent.current = null; setQuote(null); setFeedback(null); }} className="min-h-11 w-full rounded-xl border border-[#2B2037] text-[#C3BBD0] disabled:opacity-50">Request another quote</button>
@@ -335,11 +385,51 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
         {loadingPairs && <p role="status" className="text-sm text-[#C3BBD0]">Loading eligible conversion pairs…</p>}
         {eligibilityStatus === 'ERROR' && <div role="alert" className="space-y-2 text-sm text-amber-100"><p>Eligible conversion pairs could not be loaded. No quote has been requested.</p><button type="button" onClick={onRetryEligibility} className="min-h-11 rounded-lg border border-amber-200/25 px-3 font-semibold">Retry pair list</button></div>}
         {eligibilityStatus === 'READY' && eligiblePairs.length === 0 && <p role="status" className="text-sm text-amber-200">No eligible conversion pairs are available right now.</p>}
-        <label className="block text-xs text-[#C3BBD0]">Account<select id="convert-account" name="convert-account" className="nexi-input mt-1 w-full" value={accountScope} onChange={(event) => { const value = event.target.value as ConversionScope; if (value !== accountScope) hapticFeedback("selection"); setAccountScope(value); pendingQuoteIntent.current = null; setQuote(null); setFeedback(null); }} disabled={busy || Boolean(unknownAcceptKey)}><option value="MAIN">Funding</option><option value="SPOT">Spot</option></select></label>
-        <label className="block text-xs text-[#C3BBD0]">From<select id="convert-from" name="convert-from" className="nexi-input mt-1 w-full" value={fromAsset} onChange={(event) => { const next = event.target.value; if (next !== fromAsset) hapticFeedback("selection"); setFromAsset(next); setToAsset(eligiblePairs.find((pair) => pair.from === next)?.to ?? ''); }} disabled={busy || loadingPairs || eligibilityStatus !== 'READY' || !eligibleFrom.length}>{eligibleFrom.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
-        <label className="block text-xs text-[#C3BBD0]">To<select id="convert-to" name="convert-to" className="nexi-input mt-1 w-full" value={toAsset} onChange={(event) => { if (event.target.value !== toAsset) hapticFeedback("selection"); setToAsset(event.target.value); }} disabled={busy || loadingPairs || eligibilityStatus !== 'READY' || !eligibleTargets.length}>{eligibleTargets.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
-        <p className="text-xs text-[#C3BBD0]" role="status">{accountScope === "MAIN" ? "Funding" : "Spot"} available: {walletReadState === 'LIVE' ? (concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : `${selectedAvailable} ${fromAsset || '—'}`) : 'Unavailable'}. Conversion debits and credits the selected account only.</p>
-        <label className="block text-xs text-[#C3BBD0]">Amount<input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy} required /></label>
+        <WalletChoiceSheet label="Account" value={accountScope} choices={[{ value: 'MAIN', label: 'Funding' }, { value: 'SPOT', label: 'Spot' }]}
+          disabled={pickerDisabled} onSelect={(value) => {
+            if ((value !== 'MAIN' && value !== 'SPOT') || value === accountScope) return;
+            hapticFeedback('selection');
+            setAccountScope(value);
+            clearDraft();
+          }} />
+        <div role="group" aria-label="Conversion assets" className="grid min-w-0 gap-1 rounded-2xl border border-violet-300/15 p-2">
+          <WalletChoiceSheet label="From asset" value={fromAsset} choices={choices(eligibleFrom, true)} searchable
+            context={accountScope === 'MAIN' ? 'Funding wallet' : 'Spot wallet'} detailLabel="Available"
+            disabled={pickerDisabled || !eligibleFrom.length}
+            onSelect={(next) => {
+              if (next === fromAsset) return;
+              hapticFeedback('selection');
+              setFromAsset(next);
+              setToAsset(eligiblePairs.find((pair) => pair.from === next)?.to ?? '');
+              clearDraft();
+            }} />
+          <button type="button" aria-label="Reverse conversion assets" disabled={pickerDisabled || !canReverse}
+            className="flex min-h-11 min-w-11 justify-self-center items-center gap-2 rounded-full border border-violet-300/25 px-3 text-xs font-semibold text-[var(--nexi-text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-60"
+            onClick={() => { hapticFeedback('selection'); setFromAsset(toAsset); setToAsset(fromAsset); clearDraft(); }}>
+            <ArrowDownUp size={16} aria-hidden="true" /> Reverse
+          </button>
+          <WalletChoiceSheet label="To asset" value={toAsset} choices={choices(eligibleTargets)} searchable disabled={pickerDisabled || !eligibleTargets.length}
+            onSelect={(next) => { if (next !== toAsset) { setToAsset(next); setFeedback(null); pendingQuoteIntent.current = null; } }} />
+        </div>
+        <p id="convert-available" className="text-xs tabular-nums text-[var(--nexi-text-secondary)]" role="status">
+          Available: {!scopeReady ? 'Unavailable' : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : `${displaySpendableAmount(selectedAvailable, fromAsset)} ${fromAsset}`}
+        </p>
+        {scopeReady && !concealed && displaySpendableAmount(selectedAvailable, fromAsset) !== displayWalletAmount(selectedAvailable) &&
+          <details className="text-xs"><summary className="cursor-pointer">Exact available</summary>
+            <p className="break-all font-mono tabular-nums">{displayWalletAmount(selectedAvailable)} {fromAsset}</p>
+          </details>}
+
+        <div className="flex items-end gap-2">
+          <label className="min-w-0 flex-1 text-xs text-[var(--nexi-text-secondary)]">Amount
+            <input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={pickerDisabled} aria-describedby="convert-available" required />
+          </label>
+          <button type="button" disabled={pickerDisabled || concealed || !scopeReady || selectedAvailable === null || !decimalAmountWithinBalance(selectedAvailable, selectedAvailable)}
+            className="min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm disabled:opacity-50"
+            onClick={() => { if (selectedAvailable !== null) setAmount(selectedAvailable); }}>Max</button>
+        </div>
+        {amount.trim() && scopeReady && !scopeSufficient && <p role="alert" className="text-xs text-amber-200">
+          Enter a positive amount within the available balance.
+        </p>}
         <button type="submit" disabled={busy || Boolean(unknownAcceptKey) || eligibilityStatus !== 'READY' || !scopeSufficient || !fromAsset || !toAsset || fromAsset === toAsset || !eligiblePairs.some((pair) => pair.from === fromAsset && pair.to === toAsset)} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Quoting…' : 'Get quote'}</button>
       </form>}
     </section>

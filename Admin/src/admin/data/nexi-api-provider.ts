@@ -742,6 +742,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     keyValues: string[] = [],
     method: "POST" | "PATCH" = "POST",
     idempotencyKey?: string,
+    includeReason = true,
   ): Promise<MutationResult> {
     const intentPayload = Object.keys(payload)
       .filter((key) => key !== "reason" && key !== "idempotencyKey" && payload[key] !== undefined)
@@ -751,7 +752,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       method,
       body: JSON.stringify({
         ...payload,
-        reason: ctx.reason,
+        ...(includeReason ? { reason: ctx.reason } : {}),
         idempotencyKey:
           idempotencyKey ??
           boundedIdempotencyKey("admin", [
@@ -760,6 +761,9 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           ]),
       }),
     });
+    if (!includeReason && (result.ok !== true || !stringValue(result.auditId))) {
+      throw new NexiAdminApiError(502, "Binary save could not be confirmed. Refresh the current mode.");
+    }
     return {
       ok: result.ok !== false,
       auditId: stringValue(result.auditId),
@@ -1003,7 +1007,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         ? (stringValue(row.tier) as User["tier"])
         : "T0",
       createdAt: stringValue(row.createdAt, new Date(0).toISOString()),
-      lastLoginAt: stringValue(row.lastLoginAt, new Date(0).toISOString()),
+      lastLoginAt: typeof row.lastLoginAt === "string" && row.lastLoginAt.trim() ? row.lastLoginAt : "",
       entitlements: {
         spot: row.spotEnabled === true || row.spotEnabled === 1,
         binary: row.binaryEnabled === true || row.binaryEnabled === 1,
@@ -1198,14 +1202,17 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   setBinaryResearchDefault(
     id: string,
     mode: "NORMAL" | "WIN" | "LOSS",
+    expectedMode: "NORMAL" | "WIN" | "LOSS",
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
     return this.requestMutation(
       `/admin/users/${encodeURIComponent(id)}/binary-research-default`,
       ctx,
-      { mode },
+      { mode, expectedMode },
       [id, mode],
       "PATCH",
+      ctx.idempotencyKey,
+      false,
     );
   }
   async listKyc(signal?: AbortSignal): Promise<KycReview[]> {
@@ -1802,7 +1809,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
             row.researchOverride === "NORMAL" || row.researchOverride === "WIN" || row.researchOverride === "LOSS"
               ? row.researchOverride
               : null,
-          researchControlVersion: Number(row.researchControlVersion ?? 0),
+          researchControlVersion: typeof row.researchControlVersion === "number" && Number.isSafeInteger(row.researchControlVersion) && row.researchControlVersion >= 0
+            ? row.researchControlVersion : undefined,
         } as BinaryPosition;
       }),
     );
@@ -1835,6 +1843,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       { mode, expectedVersion },
       [id, mode, String(expectedVersion)],
       "PATCH",
+      ctx.idempotencyKey,
+      false,
     );
   }
   listWallets(signal?: AbortSignal): Promise<WalletRow[]> {

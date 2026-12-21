@@ -30,7 +30,8 @@ test('tiny positive balance and reference price never display as a verified zero
    assert.ok(node,name);return node.getText(sf);
  };
  const source=[extract(s,'displayScopedAmount'),extract(chart,'formatMetric')].join('\n')+'\nexports.f={displayScopedAmount,formatMetric};';
- const ctx={exports:{},formatMarketDecimal};vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,ctx);
+ const { displaySpendableAmount } = await import('../../frontend/app/dashboard/wallet/components/wallet-display-amount.ts');
+ const ctx={exports:{},formatMarketDecimal,displaySpendableAmount};vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,ctx);
  assert.equal(ctx.exports.f.displayScopedAmount('0.00000000001','USDT'),'0.00000000001');
  assert.equal(ctx.exports.f.displayScopedAmount('0','USDT'),'0.00');
  assert.equal(ctx.exports.f.displayScopedAmount('989.9800000000000643','USDT'),'989.98');
@@ -90,7 +91,8 @@ test('exact balance presentation shares the same authority as the rounded label'
  assert.match(s, /import \{ formatMarketDecimal \} from '\.\.\/\.\.\/lib\/format-market-decimal'/);
  const declarations=sf.statements.filter(node=>ts.isFunctionDeclaration(node)?names.includes(node.name?.text):ts.isVariableStatement(node)&&node.declarationList.declarations.some(d=>names.includes(d.name.getText(sf))));
  assert.equal(declarations.length,names.length,'one authoritative presentation boundary');
- const ctx={exports:{},formatMarketDecimal};
+ const { displaySpendableAmount } = await import('../../frontend/app/dashboard/wallet/components/wallet-display-amount.ts');
+ const ctx={exports:{},formatMarketDecimal,displaySpendableAmount};
  vm.runInNewContext(ts.transpileModule(declarations.map(d=>d.getText(sf)).join('\n')+'\nexports.f=walletBalancePresentation;', {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,ctx);
  const f=ctx.exports.f; const amount={available:'989.9800000000000643',locked:'0',total:'989.9800000000000643'};
  assert.equal(f('LIVE',amount,'USDT').label,'989.98 USDT');
@@ -98,7 +100,7 @@ test('exact balance presentation shares the same authority as the rounded label'
  assert.equal(f('STALE',amount,'USDT').exact,null);
  assert.equal(f('ERROR',amount,'USDT').exact,null);
  assert.equal(f('LIVE',undefined,'USDT').exact,null);
- assert.equal(f('LIVE',{...amount,available:'0'},'USDT').label,'0.00 USDT');
- assert.equal(f('LIVE',{...amount,available:'0.00000000001'},'USDT').label,'0.00000000001 USDT');
- assert.equal(f('LIVE',{...amount,available:'0.00000000001'},'USDT').exact,null);
+ assert.equal(f('LIVE',{...amount,available:'0'},'USDT').label,'0 USDT');
+ assert.equal(f('LIVE',{...amount,available:'0.00000000001'},'USDT').label,'<0.0001 USDT');
+ assert.equal(f('LIVE',{...amount,available:'0.00000000001'},'USDT').exact,'0.00000000001 USDT');
 });

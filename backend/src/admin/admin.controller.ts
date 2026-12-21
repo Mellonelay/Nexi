@@ -673,7 +673,7 @@ export class AdminController {
     return this.adminService.setBinaryResearchDefault({
       userId: id,
       mode: body.mode,
-      reason: body.reason,
+      expectedMode: body.expectedMode,
       idempotencyKey: body.idempotencyKey,
       adminId: request.user.userId,
     });
@@ -691,7 +691,6 @@ export class AdminController {
       positionId: id,
       mode: body.mode,
       expectedVersion: body.expectedVersion,
-      reason: body.reason,
       idempotencyKey: body.idempotencyKey,
       adminId: request.user.userId,
     });

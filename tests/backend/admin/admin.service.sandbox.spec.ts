@@ -207,7 +207,7 @@ describe("AdminService sandbox source contract", () => {
       target: "account:research-user",
       requestedBy: "admin-1",
       reason: "research account default",
-      payload: JSON.stringify({ scope: "account", mode: "WIN" }),
+      payload: JSON.stringify({ scope: "account", mode: "WIN", expectedMode: "NORMAL" }),
     };
     const tx = {
       adminGovernanceCommand: {
@@ -217,7 +217,7 @@ describe("AdminService sandbox source contract", () => {
           .mockResolvedValueOnce(command),
         create: jest.fn().mockResolvedValue(command),
       },
-      user: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      user: { findUnique: jest.fn().mockResolvedValue({ binaryResearchDefault: "NORMAL" }), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       adminAuditLog: {
         create: jest.fn().mockResolvedValue({ id: "research-audit-1" }),
         findUnique: jest.fn().mockResolvedValue({
@@ -228,6 +228,7 @@ describe("AdminService sandbox source contract", () => {
           details: JSON.stringify({
             scope: "account", mode: "WIN",
             reason: "research account default",
+            expectedMode: "NORMAL",
             idempotencyKey: "research-default-key-1",
           }),
         }),
@@ -249,7 +250,7 @@ describe("AdminService sandbox source contract", () => {
       userId: "research-user",
       mode: "WIN" as const,
       adminId: "admin-1",
-      reason: "research account default",
+      expectedMode: "NORMAL" as const,
       idempotencyKey: "research-default-key-1",
     };
 
@@ -260,7 +261,7 @@ describe("AdminService sandbox source contract", () => {
       subject.setBinaryResearchDefault(input),
     ).resolves.toMatchObject({ replayed: true });
     expect(tx.user.updateMany).toHaveBeenCalledWith({
-      where: { id: "research-user" },
+      where: { id: "research-user", binaryResearchDefault: "NORMAL" },
       data: { binaryResearchDefault: "WIN" },
     });
     expect(tx.adminGovernanceCommand.create).toHaveBeenCalledTimes(1);

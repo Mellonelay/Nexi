@@ -39,7 +39,7 @@ test('configuration and wallet projections recover on visibility and lifecycle e
   const labelStart = source.indexOf('function optionWalletBalanceLabel(');
   const labelEnd = source.indexOf('function walletErrorStatus(', labelStart);
   const optionBalanceLabel = source.slice(labelStart, labelEnd);
-  assert.ok(optionBalanceLabel.includes("return balance.available + ' USDT'"));
+  assert.ok(optionBalanceLabel.includes("return displaySpendableAmount(balance.available, 'USDT') + ' USDT'"));
   assert.match(source, />Options available<\/dt>/);
   assert.doesNotMatch(optionBalanceLabel, /provenance/i);
   assert.match(source, /visibilitychange/);
@@ -56,9 +56,9 @@ test('Options result shows unsettled amounts as not settled and scales to dialog
   assert.ok(source.includes('grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]'));
 });
 
-test('Options does not depend on unused funding-origin position fields and retains result disclosure', () => {
+test('Options does not depend on unused funding-origin position fields and preserves settlement evidence without the removed result banner', () => {
   assert.doesNotMatch(source, /fundingProvenance|syntheticStake/);
-  assert.match(source, /Simulated outcome — not a market-price settlement/);
+  assert.doesNotMatch(source, /Simulated outcome — not a market-price settlement/);
   assert.match(source, /settlementEvidence: readPositionSettlementEvidence\(row\)/);
 });
 

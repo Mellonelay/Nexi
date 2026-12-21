@@ -5132,12 +5132,13 @@ export class SqliteFinancialCommandGateway {
   async updateUserSecurityPassword(
     userId: string,
     securityPasswordHash: string,
+    expectedHash: string | null,
   ): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.batch([
       {
-        sql: `UPDATE "User" SET "securityPasswordHash"=?, "updatedAt"=CURRENT_TIMESTAMP WHERE "id"=?`,
-        params: [securityPasswordHash, userId],
+        sql: `UPDATE "User" SET "securityPasswordHash"=?, "updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "securityPasswordHash" IS ?`,
+        params: [securityPasswordHash, userId, expectedHash],
       },
     ]);
     this.requireChanges(result, 0, "D1 security password update");

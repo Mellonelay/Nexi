@@ -697,7 +697,7 @@ export type FinancialCorrectionDto = {
     /**
      * Account scope for this operator-selected adjustment. A BINARY credit is recorded in the synthetic-funds partition; the operator supplies the amount. No fixed or automatic research bankroll is allocated.
      */
-    scope?: 'MAIN' | 'MARGIN' | 'SPOT' | 'BINARY' | 'FINANCE';
+    scope?: 'SPOT' | 'MARGIN' | 'MAIN' | 'BINARY' | 'FINANCE';
     userId: string;
     asset: string;
     amount: string;
@@ -725,14 +725,13 @@ export type LedgerFreezeDto = {
 
 export type BinaryResearchDefaultDto = {
     mode: 'WIN' | 'LOSS' | 'NORMAL';
-    reason: string;
+    expectedMode?: 'WIN' | 'LOSS' | 'NORMAL';
     idempotencyKey: string;
 };
 
 export type BinaryResearchPositionDto = {
     mode: 'WIN' | 'LOSS' | 'NORMAL' | 'DEFAULT';
     expectedVersion: number;
-    reason: string;
     idempotencyKey: string;
 };
 
@@ -1012,14 +1011,14 @@ export type Gate2TransferDto = {
 
 export type Gate2ConversionQuoteDto = {
     amount: string;
-    accountScope?: 'MAIN' | 'SPOT';
+    accountScope?: 'SPOT' | 'MAIN';
     fromAsset: string;
     toAsset: string;
     quoteKey: string;
 };
 
 export type Gate2ConversionAcceptDto = {
-    accountScope?: 'MAIN' | 'SPOT';
+    accountScope?: 'SPOT' | 'MAIN';
     quoteId: string;
     acceptanceKey: string;
 };

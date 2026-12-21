@@ -5,7 +5,7 @@ const read=name=>readFileSync(new URL('../../frontend/app/dashboard/'+name,impor
 test('Wallet activity filters use the existing bounded modal and preserve every filter dimension',()=>{
  const s=read('wallet/page.tsx');
  assert.match(s,/<ModalSurface open title="Wallet activity filters"/);
- for(const f of ['record reference','operation','asset','exact status']) assert.ok(s.includes('Filter wallet activity by '+f));
+ for(const f of ['receipt reference','operation','asset','exact status']) assert.ok(s.includes('Filter wallet activity by '+f));
  assert.match(s,/No matching wallet activity/);
  assert.match(s,/current activity is not confirmed/);
 });

@@ -351,7 +351,7 @@ test("live provider invalidates subscribed reads after successful or uncertain w
   const unsubscribeBrokenObserver = provider.subscribe(() => {
     throw new Error("Observer failed");
   });
-  await provider.setBinaryResearchDefault("user-1", "NORMAL", ctx);
+  await provider.setBinaryResearchDefault("user-1", "NORMAL", "WIN", ctx);
   assert.equal(changes, 4);
   unsubscribeBrokenObserver();
   unsubscribe();

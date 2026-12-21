@@ -239,7 +239,7 @@ test('wallet totals, action locks and shared sheets preserve source safety bound
   assert.match(wallet, /ConvertModal.*concealed=\{walletAmountsHidden\}/);
   assert.match(convert, /concealed \? <span aria-label="Amount hidden by privacy mode">/);
   assert.match(convert, /Selected-account balance is hidden by privacy mode/);
-  assert.match(convert, /const scopeSufficient = scopeReady && decimalAmountWithinBalance\(amount\.trim\(\), selectedAvailable\)/);
+  assert.match(convert, /const scopeSufficient = scopeReady && selectedAvailable !== null && decimalAmountWithinBalance\(amount\.trim\(\), selectedAvailable\)/);
   assert.match(convert, /setFeedback\(message\)/);
   assert.doesNotMatch(convert, /setFeedback\(message\);\s*toast\.error\(message\)/);
   assert.match(convert, /toast\.success\('Conversion completed\.'/);

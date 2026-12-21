@@ -1942,16 +1942,18 @@ export class AdminService {
     scope: "account" | "position";
     mode: "NORMAL" | "WIN" | "LOSS" | "DEFAULT";
     adminId: string;
-    reason: string;
     idempotencyKey: string;
     expectedVersion?: number;
+    expectedMode?: "NORMAL" | "WIN" | "LOSS";
   }) {
-    if (!input.reason.trim() || !input.idempotencyKey.trim())
-      throw new BadRequestException("A reason and original request key are required");
+    const auditReason = "Binary research mode changed through the authorized operator control";
+    if (!input.idempotencyKey.trim())
+      throw new BadRequestException("An original request key is required");
     const payload = JSON.stringify({
       scope: input.scope,
       mode: input.mode,
       expectedVersion: input.expectedVersion,
+      expectedMode: input.expectedMode,
     });
     const action = input.scope === "account"
       ? "BINARY_RESEARCH_DEFAULT_UPDATED"
@@ -1971,7 +1973,6 @@ export class AdminService {
           existing.commandType !== "BINARY_RESEARCH_CONTROL" ||
           existing.target !== target ||
           existing.requestedBy !== input.adminId ||
-          existing.reason !== input.reason.trim() ||
           existing.payload !== payload
         ) {
           throw new BadRequestException(
@@ -1991,9 +1992,9 @@ export class AdminService {
           throw new ConflictException("Original Binary control audit receipt is invalid");
         }
         if (details.scope !== input.scope || details.mode !== input.mode ||
-            details.reason !== input.reason.trim() ||
+            details.reason !== existing.reason ||
             details.idempotencyKey !== input.idempotencyKey ||
-            details.expectedVersion !== input.expectedVersion)
+            details.expectedVersion !== input.expectedVersion || details.expectedMode !== input.expectedMode)
           throw new ConflictException(
             "Binary control key belongs to a different original request",
           );
@@ -2004,7 +2005,7 @@ export class AdminService {
         data: {
           commandType: "BINARY_RESEARCH_CONTROL",
           target,
-          reason: input.reason.trim(),
+          reason: auditReason,
           idempotencyKey: input.idempotencyKey,
           payload,
           requestedBy: input.adminId,
@@ -2012,19 +2013,26 @@ export class AdminService {
           executedAt: new Date(),
         },
       });
+      let previousMode: string;
       if (input.scope === "account") {
+        const account = await tx.user.findUnique({ where: { id: input.target }, select: { binaryResearchDefault: true } });
+        if (!account) throw new NotFoundException("Research account not found");
+        previousMode = account.binaryResearchDefault;
+        if (input.expectedMode !== undefined && previousMode !== input.expectedMode)
+          throw new ConflictException("Account mode changed. Refresh and try again.");
         const changed = await tx.user.updateMany({
-          where: { id: input.target },
+          where: { id: input.target, binaryResearchDefault: previousMode },
           data: { binaryResearchDefault: input.mode },
         });
         if (changed.count !== 1)
-          throw new NotFoundException("Research account not found");
+          throw new ConflictException("Account mode changed. Refresh and try again.");
       } else {
         const position = await tx.gate2BinaryPosition.findUnique({
           where: { id: input.target },
-          select: { userId: true },
+          select: { userId: true, researchOverride: true },
         });
         if (!position) throw new NotFoundException("Binary position not found");
+        previousMode = position.researchOverride ?? "DEFAULT";
         const changed = await tx.gate2BinaryPosition.updateMany({
           where: {
             id: input.target,
@@ -2053,9 +2061,12 @@ export class AdminService {
           details: JSON.stringify({
             scope: input.scope,
             mode: input.mode,
-            reason: input.reason.trim(),
+            before: previousMode,
+            after: input.mode,
+            reason: auditReason,
             idempotencyKey: input.idempotencyKey,
             expectedVersion: input.expectedVersion,
+            expectedMode: input.expectedMode,
           }),
         },
       });
@@ -2065,9 +2076,9 @@ export class AdminService {
 
   setBinaryResearchDefault(input: {
     userId: string;
+    expectedMode?: "NORMAL" | "WIN" | "LOSS";
     mode: "NORMAL" | "WIN" | "LOSS";
     adminId: string;
-    reason: string;
     idempotencyKey: string;
   }) {
     return this.persistBinaryResearchControl({
@@ -2082,7 +2093,6 @@ export class AdminService {
     mode: "DEFAULT" | "NORMAL" | "WIN" | "LOSS";
     expectedVersion: number;
     adminId: string;
-    reason: string;
     idempotencyKey: string;
   }) {
     return this.persistBinaryResearchControl({

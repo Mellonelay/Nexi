@@ -55,14 +55,16 @@ export class WalletService {
 
   async getOverview(userId: string) {
     const d1 = this.requireSqliteReadAuthority();
-    const [accounts, currencies] = await Promise.all([
+    const [accounts, currencies, spotAssets, marginAssets] = await Promise.all([
       d1.listLedgerAccounts(userId),
       d1.listCurrencies(),
+      d1.getTransferAssetsForWalletScope("SPOT"),
+      d1.getTransferAssetsForWalletScope("MARGIN"),
     ]);
-    return this.buildOverview(accounts, currencies);
+    return this.buildOverview(accounts, currencies, spotAssets, marginAssets);
   }
 
-  private buildOverview(accounts: LedgerAccountProjection[], currencies: any[]) {
+  private buildOverview(accounts: LedgerAccountProjection[], currencies: any[], spotAssets: string[], marginAssets: string[]) {
     const byAsset = new Map<string, Record<string, any>>();
     currencies
       .map((currency) => {
@@ -72,6 +74,16 @@ export class WalletService {
       .filter(Boolean)
       .forEach((item: any) => byAsset.set(item.asset, item));
     accounts.forEach((account) => this.addOverviewAccount(byAsset, account));
+    const unopened = { available: "0", locked: "0", total: "0", state: "NOT_OPENED", accountExists: false };
+    for (const [scope, symbols] of [
+      ["SPOT", spotAssets], ["MARGIN", marginAssets], ["BINARY", ["USDT"]], ["FINANCE", ["USDT"]],
+    ] as const) {
+      for (const asset of symbols) {
+        const item = byAsset.get(asset) ?? { asset, name: asset, logo: null, scopes: {} };
+        item.scopes[scope] ??= unopened;
+        byAsset.set(asset, item);
+      }
+    }
     const assets = [...byAsset.entries()].map(([asset, item]) => ({
       ...item,
       asset,

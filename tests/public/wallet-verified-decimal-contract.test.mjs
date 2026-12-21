@@ -26,13 +26,13 @@ test('wallet account and conversion paths use validated balances without zero fa
   assert.match(page, /sumVerifiedWalletBalances\(lockedValues\)/);
   assert.match(page, /sumVerifiedWalletBalances\(\[\.\.\.availableValues, \.\.\.lockedValues\]\)/);
   assert.doesNotMatch(page, /String\(asset\.available \?\? ['"]0['"]\)/);
-  assert.match(page, /asset\.accountExists && sumVerifiedWalletBalances\(\[asset\.available\]\) !== null/);
+  assert.match(page, /\(asset\.accountExists \|\| asset\.verifiedEmpty\) && sumVerifiedWalletBalances\(\[asset\.available\]\) !== null/);
 });
 
 test('wallet renders no holdings only when the read verifies absence; refresh is not an error', () => {
   assert.doesNotMatch(page, /No holdings in this account scope/);
   assert.match(page, /balance\.state === 'NOT_OPENED' && balance\.accountExists === false/);
-  assert.match(page, /ledgerOverview !== null && !ledgerOverview\.has\(symbol\) && market\.category === 'Crypto'/);
+  assert.match(page, /completeRows !== null && !existing\.has\(symbol\)/);
   assert.match(page, /activity\.isRefetchError \? 'STALE' : 'LIVE'/);
   assert.doesNotMatch(page, /activity\.isFetching \|\| activity\.isStale/);
   assert.match(page, /id="wallet-asset-search" name="wallet-asset-search"/);

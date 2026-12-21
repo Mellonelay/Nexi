@@ -93,7 +93,8 @@ test('public geometry keeps touch targets stable and critical labels reflow unde
   assert.match(variants, /min-h-\[var\(--nexi-touch-target\)\]/);
   assert.match(wallet, /View activity[\s\S]*min-h-\[44px\]/);
   assert.match(wallet, /Search assets[\s\S]*min-h-\[44px\]/);
-  assert.match(selector, /span className="min-w-0 whitespace-normal break-words text-left leading-tight"/);
+  assert.match(selector, /span className="min-w-0 whitespace-normal text-left leading-tight"/);
+  assert.match(selector, /pairLabel\.slice\(0, pairSeparator \+ 1\)\}<\/span><wbr \/><span className="whitespace-nowrap">/);
   assert.match(asset, /h1 className="break-words text-\[length:var\(--nexi-page-heading-size\)\][^\n]*leading-\[1\.25\]/);
   assert.match(globalCss, /--nexi-page-heading-size:\s*1\.5rem;/);
   assert.match(globalCss, /--nexi-page-heading-size:\s*clamp\(1\.5rem,\s*5\.6vw,\s*1\.875rem\)/);

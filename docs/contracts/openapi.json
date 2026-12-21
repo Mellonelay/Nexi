@@ -27733,9 +27733,9 @@
         "properties": {
           "scope": {
             "enum": [
-              "MAIN",
-              "MARGIN",
               "SPOT",
+              "MARGIN",
+              "MAIN",
               "BINARY",
               "FINANCE"
             ],
@@ -27877,10 +27877,13 @@
               "NORMAL"
             ]
           },
-          "reason": {
+          "expectedMode": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 500
+            "enum": [
+              "WIN",
+              "LOSS",
+              "NORMAL"
+            ]
           },
           "idempotencyKey": {
             "type": "string",
@@ -27890,7 +27893,6 @@
         },
         "required": [
           "mode",
-          "reason",
           "idempotencyKey"
         ]
       },
@@ -27910,11 +27912,6 @@
             "type": "number",
             "minimum": 0
           },
-          "reason": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 500
-          },
           "idempotencyKey": {
             "type": "string",
             "minLength": 8,
@@ -27924,7 +27921,6 @@
         "required": [
           "mode",
           "expectedVersion",
-          "reason",
           "idempotencyKey"
         ]
       },
@@ -29110,8 +29106,8 @@
           "accountScope": {
             "type": "string",
             "enum": [
-              "MAIN",
-              "SPOT"
+              "SPOT",
+              "MAIN"
             ]
           },
           "fromAsset": {
@@ -29143,8 +29139,8 @@
           "accountScope": {
             "type": "string",
             "enum": [
-              "MAIN",
-              "SPOT"
+              "SPOT",
+              "MAIN"
             ]
           },
           "quoteId": {

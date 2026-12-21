@@ -283,7 +283,8 @@ export class SandboxControlDto {
 export class BinaryResearchDefaultDto {
   @IsIn(["NORMAL", "WIN", "LOSS"])
   mode!: "NORMAL" | "WIN" | "LOSS";
-  @IsString() @Length(3, 500) reason!: string;
+  @IsOptional() @IsIn(["NORMAL", "WIN", "LOSS"])
+  expectedMode?: "NORMAL" | "WIN" | "LOSS";
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 
@@ -291,7 +292,6 @@ export class BinaryResearchPositionDto {
   @IsIn(["DEFAULT", "NORMAL", "WIN", "LOSS"])
   mode!: "DEFAULT" | "NORMAL" | "WIN" | "LOSS";
   @IsInt() @Min(0) expectedVersion!: number;
-  @IsString() @Length(3, 500) reason!: string;
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 

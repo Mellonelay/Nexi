@@ -76,7 +76,7 @@ describe('Public financial C2 contract path', () => {
   it('proves Public-shaped JSON through controller, DTO validation, SQLite reservation, and wallet read-back', async () => {
     const financial = app.get(FinancialOperationsController);
     const wallet = app.get(WalletController);
-    const raw = { asset: 'USDT', network: 'TRC20', address: 'T-public-c2-destination', amount: '10', reviewedFee: '0.2', idempotencyKey: 'public-c2-withdrawal-001', securityPassword: 'test-security-password' };
+    const raw = { asset: 'USDT', network: 'TRC20', address: 'T' + 'A'.repeat(33), amount: '10', reviewedFee: '0.2', idempotencyKey: 'public-c2-withdrawal-001', securityPassword: 'test-security-password' };
     const body = await pipe.transform(raw, { type: 'body', metatype: Gate2WithdrawalDto } as any) as Gate2WithdrawalDto;
     const withdrawal = await financial.requestWithdrawal(body, requestUser);
     expect(withdrawal).toMatchObject({ replayed: false, withdrawal: { state: 'PENDING_REVIEW', requestKey: raw.idempotencyKey } });
@@ -88,7 +88,7 @@ describe('Public financial C2 contract path', () => {
   });
 
   it('rejects malformed Public withdrawal input before SQLite mutation', async () => {
-    await expect(pipe.transform({ asset: 'USDT', network: 'TRC20', address: 'T-public-c2-destination', amount: 'not-a-decimal', idempotencyKey: 'public-c2-invalid', securityPassword: 'test' }, { type: 'body', metatype: Gate2WithdrawalDto } as any)).rejects.toBeDefined();
+    await expect(pipe.transform({ asset: 'USDT', network: 'TRC20', address: 'T' + 'A'.repeat(33), amount: 'not-a-decimal', idempotencyKey: 'public-c2-invalid', securityPassword: 'test' }, { type: 'body', metatype: Gate2WithdrawalDto } as any)).rejects.toBeDefined();
     expect(d1.withdrawals).toHaveLength(1);
   });
 });

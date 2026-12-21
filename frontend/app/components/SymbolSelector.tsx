@@ -62,7 +62,8 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
       const top = viewport?.offsetTop ?? 0;
       const height = viewport?.height ?? window.innerHeight;
       const dock = document.querySelector<HTMLElement>('.nexi-mobile-dock-wrap')?.getBoundingClientRect();
-      const clearance = visibleDockClearance(top, height, inset('--nexi-safe-bottom'),
+      const shortLandscape = height < 400 && (viewport?.width ?? window.innerWidth) > height;
+      const clearance = shortLandscape ? inset('--nexi-safe-bottom') : visibleDockClearance(top, height, inset('--nexi-safe-bottom'),
         document.documentElement.classList.contains('nexi-flow-fallback') ? null : dock);
       const next = instrumentPickerGeometry({
         top, left: viewport?.offsetLeft ?? 0,
@@ -96,6 +97,8 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
     };
   }, [isOpen]);
 
+  const pairLabel = currentAsset?.pair ?? currentSymbol;
+  const pairSeparator = pairLabel.indexOf('/');
   const term = query.trim().toLowerCase().replace(/[\s/_-]+/g, '');
   const options = getList().filter((item) => !term || [item.pair, item.symbol, item.name]
     .some((value) => value.toLowerCase().replace(/[\s/_-]+/g, '').includes(term)));
@@ -117,8 +120,8 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
         className={`nexi-interactive nexi-symbol-selector-trigger flex min-h-[var(--nexi-touch-target)] min-w-0 max-w-full items-center gap-1.5 px-2 ${compact ? "text-base sm:text-lg" : "text-lg"} font-semibold transition-colors hover:text-gray-300`}
       >
         {currentAsset && <AssetIcon item={{ assetId: currentAsset.id, symbol: currentAsset.symbol, displaySymbol: currentAsset.displaySymbol, name: currentAsset.name }} size={compact ? "sm" : "md"} />}
-        <span className="min-w-0 whitespace-normal break-words text-left leading-tight">
-          {currentAsset?.pair ?? currentSymbol}
+        <span className="min-w-0 whitespace-normal text-left leading-tight">
+          {pairSeparator > 0 ? <><span className="whitespace-nowrap">{pairLabel.slice(0, pairSeparator + 1)}</span><wbr /><span className="whitespace-nowrap">{pairLabel.slice(pairSeparator + 1)}</span></> : pairLabel}
         </span>
         <ChevronDown size={compact ? 18 : 20} className={`shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -134,14 +137,14 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
             else document.getElementById('nexi-primary-scroll')?.focus({ preventScroll: true });
           }}
           data-picker-sheet={menuGeometry.sheet || undefined}
-          data-picker-short={menuGeometry.maxHeight < 235 || undefined}
-          className="nexi-instrument-picker fixed z-[100] flex flex-col rounded-xl border border-white/10 bg-[var(--nexi-surface-execution)] shadow-xl"
+          data-picker-short={menuGeometry.maxHeight < 132 || undefined}
+          className={'nexi-instrument-picker fixed z-[100] flex flex-col rounded-xl border border-white/10 bg-[var(--nexi-surface-execution)] shadow-xl' + (menuGeometry.maxHeight >= 132 ? ' nexi-instrument-picker-grid' : '')}
           style={{ top: menuGeometry.top, left: menuGeometry.left, width: menuGeometry.width, maxHeight: menuGeometry.maxHeight }}>
-          <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3">
+          <div className="nexi-picker-header flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3">
             <Dialog.Title className="min-w-0 break-words text-sm font-semibold">Choose a market</Dialog.Title>
             <Dialog.Close data-picker-close aria-label="Close market picker" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2"><X size={18} aria-hidden="true" /></Dialog.Close>
           </div>
-          <label className="mx-3 my-2 flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-white/15 px-3 text-[var(--nexi-text-secondary)] focus-within:border-violet-300">
+          <label className="nexi-picker-search mx-3 my-2 flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-white/15 px-3 text-[var(--nexi-text-secondary)] focus-within:border-violet-300">
             <Search size={17} aria-hidden="true" className="shrink-0" />
             <span className="sr-only">Search markets</span>
             <input type="search" value={query} onChange={(event) => {

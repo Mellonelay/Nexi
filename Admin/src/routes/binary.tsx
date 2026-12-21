@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { StatusBadge } from "@/admin/components/StatusBadge";
@@ -768,9 +768,9 @@ function PositionsPanel({
     {
       key: "id",
       header: "Position",
-      cell: (p) => <span className="mono text-xs text-muted-foreground">{p.id}</span>,
+      cell: (p) => <span className="mono text-xs text-muted-foreground" title={p.id}>{p.id.slice(0, 8)}</span>,
     },
-    { key: "user", header: "User", cell: (p) => <span className="mono text-xs">{p.userId}</span> },
+    { key: "user", header: "User", cell: (p) => <span className="mono text-xs" title={p.userId}>{p.userId.slice(0, 8)}</span> },
     { key: "pair", header: "Pair", cell: (p) => <span className="mono text-sm">{p.pair}</span> },
     {
       key: "direction",
@@ -897,7 +897,6 @@ function PositionsPanel({
         pending={pending}
         pendingResearch={pendingResearch}
         researchDraft={researchDraft}
-        onResearchDraftChange={setResearchDraft}
         onCloseSettlement={() => setPending(null)}
         onCloseResearch={() => setPendingResearch(null)}
         onRefresh={onRefresh}
@@ -910,7 +909,6 @@ function PositionActionDialogs({
   pending,
   pendingResearch,
   researchDraft,
-  onResearchDraftChange,
   onCloseSettlement,
   onCloseResearch,
   onRefresh,
@@ -918,13 +916,15 @@ function PositionActionDialogs({
   pending: PendingSettle | null;
   pendingResearch: BinaryPosition | null;
   researchDraft: "DEFAULT" | "NORMAL" | "WIN" | "LOSS";
-  onResearchDraftChange: (value: "DEFAULT" | "NORMAL" | "WIN" | "LOSS") => void;
   onCloseSettlement: () => void;
   onCloseResearch: () => void;
   onRefresh: () => void;
 }) {
   const provider = useAdminData();
   const session = useAdminSession();
+  const researchRequest = useRef<{ fingerprint: string; key: string } | null>(null);
+  useEffect(() => { researchRequest.current = null; }, [pendingResearch]);
+
   return (
     <>
       {pending ? (
@@ -967,47 +967,41 @@ function PositionActionDialogs({
           description="Available on any open Options position before expiry, regardless of funding origin. The choice is version-checked and audited."
           target={
             <span className="mono">
-              {pendingResearch.id} · {pendingResearch.pair}
+              <span title={pendingResearch.id}>{pendingResearch.id.slice(0, 8)}</span> · {pendingResearch.pair}
             </span>
           }
           targetId={pendingResearch.id}
           action="binary.research_position_override"
           permission="binary.edit"
+          variant="binary-research"
           currentState={
             <StatusBadge tone="info">{pendingResearch.researchOverride ?? "Default"}</StatusBadge>
           }
           proposedState={<StatusBadge tone="warning">{researchDraft}</StatusBadge>}
-          children={
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-              Position outcome mode
-              <select
-                aria-label="Binary position outcome mode"
-                value={researchDraft}
-                onChange={(event) => onResearchDraftChange(event.target.value as typeof researchDraft)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
-              >
-                <option value="DEFAULT">Default</option>
-                <option value="NORMAL">Normal</option>
-                <option value="WIN">Win</option>
-                <option value="LOSS">Lose</option>
-              </select>
-            </label>
-          }
+          confirmationReady={pendingResearch.researchControlVersion !== undefined &&
+            pendingResearch.status === "open" && Date.parse(pendingResearch.expiresAt) > Date.now()}
           submitLabel="Save setting"
           successMessage="Binary trade setting saved"
-          onConfirm={(reason) =>
-            provider.setBinaryResearchPositionOverride(
+          onConfirm={() => {
+            const version = pendingResearch.researchControlVersion;
+            if (version === undefined || pendingResearch.status !== "open" || !(Date.parse(pendingResearch.expiresAt) > Date.now()))
+              throw new Error("Position changed or expired. Refresh positions.");
+            const fingerprint = JSON.stringify([pendingResearch.id, researchDraft, version]);
+            if (researchRequest.current?.fingerprint !== fingerprint)
+              researchRequest.current = { fingerprint, key: crypto.randomUUID() };
+            return provider.setBinaryResearchPositionOverride(
               pendingResearch.id,
               researchDraft,
-              pendingResearch.researchControlVersion ?? 0,
+              version,
               {
                 actor: session.actorName,
                 role: session.roleId,
                 environment: session.environment,
-                reason,
+                reason: "",
+                idempotencyKey: researchRequest.current.key,
               },
-            )
-          }
+            );
+          }}
           onSuccess={() => {
             onCloseResearch();
             onRefresh();
@@ -1058,7 +1052,10 @@ function PositionInspector({
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="truncate font-semibold">{position.pair} position</h2>
-            <p className="mono truncate text-xs text-muted-foreground">{position.id}</p>
+            <details className="text-xs text-muted-foreground">
+              <summary className="cursor-pointer font-mono">{position.id.slice(0, 8)}</summary>
+              <p className="break-all font-mono">{position.id}</p>
+            </details>
           </div>
           <StatusBadge tone={posTone(position.status)}>{binaryPositionStatusLabel(position.status)}</StatusBadge>
         </header>
@@ -1235,7 +1232,7 @@ function PositionResearchInput({
       </label>
       <Button
         size="sm"
-        disabled={!canEdit || draft === (position.researchOverride ?? "DEFAULT")}
+        disabled={!canEdit || position.researchControlVersion === undefined || draft === (position.researchOverride ?? "DEFAULT")}
         onClick={onSave}
       >
         Save position setting

@@ -861,7 +861,7 @@ describe('financial operations on local SQLite', () => {
       await bridge.batch([{ sql: 'UPDATE "Currency" SET "withdrawalFee"=? WHERE "symbol"=?', params: ['0.2', 'USDT'] }]);
       return snapshot;
     });
-    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', reviewedFee: '0.1', idempotencyKey: 'withdrawal-config-race' };
+    const request = { asset: 'USDT', network: 'TRC20', address: 'T' + 'A'.repeat(33), amount: '1.25', reviewedFee: '0.1', idempotencyKey: 'withdrawal-config-race' };
     const before = await gateway.getBalance('main-1');
     await expect(operations.requestWithdrawal('user-1', request)).rejects.toThrow('Withdrawal availability, limits, fee or balance changed');
     expect(await gateway.getBalance('main-1')).toEqual(before);
@@ -874,7 +874,7 @@ describe('financial operations on local SQLite', () => {
   });
 
   it('approves a pending withdrawal with one internal amount-plus-fee debit and idempotent readback', async () => {
-    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', idempotencyKey: 'withdrawal-internal-approval' };
+    const request = { asset: 'USDT', network: 'TRC20', address: 'T' + 'A'.repeat(33), amount: '1.25', idempotencyKey: 'withdrawal-internal-approval' };
     const created = await operations.requestWithdrawal('user-1', request);
     const id = String(created.withdrawal.id);
     const before = await gateway.getBalance('main-1');
@@ -897,7 +897,7 @@ describe('financial operations on local SQLite', () => {
   });
 
   it('rolls back withdrawal approval when its required Outbox receipt is occupied', async () => {
-    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', idempotencyKey: 'withdrawal-approval-outbox-collision' };
+    const request = { asset: 'USDT', network: 'TRC20', address: 'T' + 'A'.repeat(33), amount: '1.25', idempotencyKey: 'withdrawal-approval-outbox-collision' };
     const created = await operations.requestWithdrawal('user-1', request);
     const id = String(created.withdrawal.id);
     const key = 'withdrawal-approval-outbox-admin';
@@ -918,7 +918,7 @@ describe('financial operations on local SQLite', () => {
   });
 
   it('rejects a pending withdrawal and releases its reservation without an approval debit', async () => {
-    const request = { asset: 'USDT', network: 'TRC20', address: 'T-test-destination', amount: '1.25', idempotencyKey: 'withdrawal-internal-rejection' };
+    const request = { asset: 'USDT', network: 'TRC20', address: 'T' + 'A'.repeat(33), amount: '1.25', idempotencyKey: 'withdrawal-internal-rejection' };
     const before = await gateway.getBalance('main-1');
     const created = await operations.requestWithdrawal('user-1', request);
     const rejected = await operations.rejectWithdrawal(String(created.withdrawal.id), 'not accepted', 'admin-1', 'withdrawal-internal-rejection-admin');

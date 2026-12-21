@@ -79,7 +79,7 @@ export class UsersService {
     return user as unknown as User;
   }
 
-  async changeSecurityPassword(userId: string, currentSecurityPassword: string | undefined, newSecurityPassword: string): Promise<void> {
+  async changeSecurityPassword(userId: string, currentSecurityPassword: string | undefined, newSecurityPassword: string): Promise<boolean> {
     const user = await this.findById(userId);
     if (!user) throw new Error('User is not available');
     if (user.securityPasswordHash) {
@@ -88,7 +88,8 @@ export class UsersService {
       if (!matches) throw new Error('Current security password is incorrect');
     }
     const hashed = await bcrypt.hash(newSecurityPassword, PASSWORD_HASH_ROUNDS);
-    await this.d1.updateUserSecurityPassword(userId, hashed);
+    await this.d1.updateUserSecurityPassword(userId, hashed, user.securityPasswordHash ?? null);
+    return Boolean(user.securityPasswordHash);
   }
 
   async getUserMfa(userId: string): Promise<Record<string, unknown> | null> {

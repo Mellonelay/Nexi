@@ -14,6 +14,8 @@ import { io } from 'socket.io-client';
 import api, { apiBaseUrl } from '../../lib/api';
 import { financialRejectionMessage } from '../../lib/financial-rejection';
 import SymbolSelector from '../../components/SymbolSelector';
+import { displaySpendableAmount } from '../wallet/components/wallet-display-amount';
+import { marketChangeDisplay } from '../../lib/market-change-display';
 import { formatMarketDecimal } from '../../lib/format-market-decimal';
 import { useMarketData } from '../../hooks/useMarketData';
 import { useActivePair } from '../../state/ActivePairProvider';
@@ -67,8 +69,10 @@ function readWalletOverview(payload: unknown): WalletOverviewRead {
     if (!symbol || !asset.scopes || typeof asset.scopes !== 'object') continue;
     for (const [scope, rawBalance] of Object.entries(asset.scopes as Record<string, unknown>)) {
       if (!rawBalance || typeof rawBalance !== 'object') continue;
-      const balance = rawBalance as { accountExists?: unknown; available?: unknown; locked?: unknown; total?: unknown };
-      if (balance.accountExists !== true) continue;
+      const balance = rawBalance as { state?: unknown; accountExists?: unknown; available?: unknown; locked?: unknown; total?: unknown };
+      const unopened = balance.state === 'NOT_OPENED' && balance.accountExists === false &&
+        balance.available === '0' && balance.locked === '0' && balance.total === '0';
+      if (balance.accountExists !== true && !unopened) continue;
       const available = String(balance.available ?? '');
       const locked = String(balance.locked ?? '');
       const total = String(balance.total ?? '');
@@ -101,7 +105,9 @@ function walletAmountLabel(state: WalletReadState, balance: ScopedBalance | unde
   if (state === 'LOADING') return 'Loading…';
   if (state === 'ERROR') return 'Balance unavailable';
   if (state === 'STALE') return 'Balance unavailable';
-  return balance ? displayScopedAmount(balance[kind], asset) + ' ' + asset : 'Account balance unavailable · ' + asset;
+  if (!balance) return 'Account balance unavailable · ' + asset;
+  const amount = kind === 'available' ? displaySpendableAmount(balance.available, asset) : displayScopedAmount(balance.locked, asset);
+  return amount + ' ' + asset;
 }
 
 
@@ -1322,7 +1328,8 @@ function SpotHeader({
   volumeDecimal?: string;
   chartExpanded: boolean; onExpandChart: () => void;
 }) {
-  const changeClass = marketChange !== null && marketChange >= 0 ? 'text-[#22D3A6]' : 'text-[#FF5C7C]';
+  const change = marketChangeDisplay(marketChange);
+  const changeClass = change.tone === 'neutral' ? 'text-[var(--nexi-text-secondary)]' : change.tone === 'positive' ? 'text-[var(--nexi-positive)]' : 'text-[var(--nexi-negative)]';
   const compactVolume = volume === null ? '—' : compactVolumeFormatter.format(volume);
   const reportedVolume = volume === null ? '—' : formatMarketDecimal(volumeDecimal ?? String(volume));
   const displayedVolume = compactVolume === '0' && reportedVolume !== '—' ? reportedVolume : compactVolume;
@@ -1335,7 +1342,7 @@ function SpotHeader({
         <button type="button" aria-expanded={chartExpanded} onClick={onExpandChart} className="min-h-11 rounded-lg px-2 text-xs font-semibold text-violet-200">{chartExpanded ? "Compact chart" : "Expand chart"}</button>
         {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
           <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatMarketDecimal(String(currentPrice), false, referencePriceFormat?.precision ?? 0)}</p>
-          {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{marketChange > 0 ? '+' : ''}{marketChange.toFixed(2)}% 24h</p>}
+          {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{change.text} 24h</p>}
         </div>}
         {priceStatus === 'CLOSED' && <span className="ml-auto text-xs text-[var(--nexi-text-secondary)]">Market closed</span>}
         {priceStatus !== 'LIVE' && priceStatus !== 'LOADING' && priceStatus !== 'CLOSED' &&
