@@ -191,7 +191,8 @@ test("Options keeps canonical IDs copyable and licensing outside the chart", asy
   const chart = read("frontend/app/components/TradingChart.tsx");
   assert.match(app, /\{optionsTicketWorkspace\}\s*\{optionsMarketWorkspace\}/);
   assert.match(app, /chart\?\.focus\(\{ preventScroll: true \}\)/);
-  const heading = app.slice(app.indexOf('className="nexi-station-header sticky'), app.indexOf("</header>", app.indexOf('className="nexi-station-header sticky')));
+  const heading = app.match(/<header\s+className="nexi-station-header\s+[^"]*\bsticky\b[^"]*">[\s\S]*?<\/header>/)?.[0];
+  assert.ok(heading, "Options retains the sticky station header regardless of class ordering");
   assert.match(heading, /<h1[^>]*>Options<\/h1>/);
   assert.match(heading, /Current market price/);
   assert.doesNotMatch(heading, /Expand chart/);
