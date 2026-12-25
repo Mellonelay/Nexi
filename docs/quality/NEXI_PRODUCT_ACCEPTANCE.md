@@ -1,10 +1,14 @@
 # NEXI — Product Acceptance
 
+- **21 December browser campaign:** [Historical reconciliation](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) records authorized research cases, 59 VM route/viewport combinations, 64 boundary checks and signed-in follow-through. Scoped evidence only: physical wallet-browser keyboard, full Admin permission matrix and complete economic acceptance remain separate. See the [open source repair queue](../../tasks/todo.md#21-december--active-codex-repair-batch-source-first). Do not replay an old claim, trade or the Pending withdrawal to fill a row.
+
+**26 December Phase 1 reconciliation (raw campaign retired, original dispositions unchanged):** The 136 rows below now link each historical result to the exact source-bound [dated reconciliation receipt](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json). 10 earlier credits; 44 scoped PASS; 32 historical FAIL (including OPT-02 literal wording mismatch); 48 UNVERIFIED; ERN-02 BLOCKED; MOB-01 MANUAL-ONLY. No promotions or new acceptance. The five cause-candidate issues are not independently established root causes; 21 other source-supported repair obligations include the current Sentry attribution mismatch. Owner-approved DESIGN supersedes OPT-02 dialog wording; the revised inline-monitor criterion needs its own qualification. Future acceptance is provider-independent on the live releases after separate authorization; BrowserStack Automate and its private QA campaign are retired. Historical evidence is not erased.
+
 **The single maintained acceptance specification and results register.** Update this file in place. Latest explicit owner decisions govern. The Product Operating Model, System Architecture, API contract, Financial Integrity Requirements and visual DESIGN retain technical ownership; they do not maintain competing results.
 
 **Scope at reconciliation:** 136 individually tracked checkpoints: 113 original owner criteria and 23 later, separately observable checks. **The count is not a cap.** The 15 domains organize behavior; 18 journeys sequence real work; seven UX overlays add cross-cutting proof; 30 mobile findings and 20 legacy records map to owning checks or historical dispositions. These are not simply added together as independent tests. The route inventory, environments and proof gates do not substitute for customer outcomes.
 
-**Acceptance campaign boundary (13 December 2026):** Existing result values and dated baseline are historical, including 10–11 December authenticated and renderer observations. No new campaign started; do not compute current pass/fail percentages from these rows. Next authorized acceptance begins from the beginning on the integrated candidate, with newly recorded evidence and exact source/build/runtime/device identities. Retain the 136 criteria as coverage, never replay prior financial intent. Prior source/test evidence is revision-specific, not fresh product acceptance.
+**Acceptance campaign boundary (13 December 2026):** Existing result values and dated baseline are historical, including 10–11 December authenticated and renderer observations. No new campaign started at that historical checkpoint. Later scoped observations are in the 21 December receipt above; do not compute current pass/fail percentages from the older rows. Next authorized acceptance begins from the beginning on the integrated candidate, with newly recorded evidence and exact source/build/runtime/device identities. Retain the 136 criteria as coverage, never replay prior financial intent. Prior source/test evidence is revision-specific, not fresh product acceptance.
 
 - **Current Public frontier — 20 December:** source `e6f381a` passed 334 regressions, route types/TypeScript, token parity and the source detector. Public `0ef1cd4` replaced `098c83e` after a verified standalone build, HTTPS smoke and served artifact match. See the [current state](../../NEXI_CURRENT_STATE.md) for release evidence. No results rows have been promoted. Physical wallet-browser layout and Coinbase, signed-in Admin roles, Admin → Public Options and financial journeys require separate exact-release proof.
 - **Active later requirements:** dynamic Options and immutable accepted terms; explicit Funding/Spot Convert with approved Wallet crypto and USDT; maturity-only Mining; two persisted Admin roles with protected Deposit Wallet Settings. Exact predicates and evidence belong below.
@@ -317,7 +321,7 @@ Evidence limits: supplied fresh render archive SHA-256 15e84d42a1c620619a1af2eaa
 - Future Work must verify its **actual available** Cloud Browser/computer-use capabilities first. Cloud Browser can provide interactive UI clicks but should not claim VM Chrome DevTools, wallet app injection or emulated CSS viewport without proof.
 - The NEXI VM has previously used Chrome DevTools MCP and a persistent Chrome profile for authorized wallet acceptance; those historical tabs/profile IDs are **not live-session authority**. Discover and reuse existing signed-in Public/Admin pages if actually available; don't close/create substitute tabs as a setup reflex. Browser auth expiry/reconnection must be recorded separately from feature failures.
 - Real Android DApp-browser evidence requires a genuinely available real mobile device/manual-owner or authorized remote-device lane. No amount of mocked injected provider state converts a desktop browser into authentic wallet-app acceptance.
-- BrowserStack, Playwright, CDP, DevTools, browser console, network and DOM inspection are supplementary. Do not claim a tool did a click it didn't do or that screenshots came from a real phone unless documented.
+- Playwright, CDP, DevTools, browser console, network and DOM inspection are supplementary. BrowserStack receipts are historical only; no new hosted campaigns. Do not claim a tool did a click it didn't do or that screenshots came from a real phone unless documented.
 - Attach release, account, viewport, capability and screenshot provenance to every observation. If real phone access is missing, mark REAL_DAPP_BROWSER_NOT_TESTED, keep independent desktop/UI journeys moving.
 
 ### Prerequisites and explicit transaction safety
@@ -340,14 +344,14 @@ Enter Public in actual wallet browser, choose provider, connect, see correct add
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-01-01 | P0 | One successful SIWE sign-in establishes or retrieves the correct NEXI user | NOT_TESTED | NOT_TESTED |
-| NEXI-01-02 | P0 | UUID, public user code, referral attribution, VIP/default profile and preferences initialize correctly | NOT_TESTED | NOT_TESTED |
-| NEXI-01-03 | P0 | All supported internal financial account destinations are usable without manual account creation | NOT_TESTED | NOT_TESTED |
-| NEXI-01-04 | P0 | Returning customers retain their existing accounts, balances, referrals and settings | NOT_TESTED | NOT_TESTED |
-| NEXI-01-05 | P0 | No additional wallet signature is requested merely to access Spot, Binary, Margin or Finance | NOT_TESTED | NOT_TESTED |
-| NEXI-01-06 | P0 | Session expiration, reconnect, account switching and wallet disconnect behave correctly | BLOCKED | NOT_TESTED |
-| NEXI-01-07 | P0 | Public exploration works as intended without authentication; protected actions require a session | NOT_TESTED | NOT_TESTED |
-| NEXI-01-08 | P0 | Wallet-provider selection, wrong-network handling and rejected signatures provide clear recovery | NOT_TESTED | NOT_TESTED |
+| NEXI-01-01 | P0 | One successful SIWE sign-in establishes or retrieves the correct NEXI user | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-01-02 | P0 | UUID, public user code, referral attribution, VIP/default profile and preferences initialize correctly | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-01-03 | P0 | All supported internal financial account destinations are usable without manual account creation | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-01-04 | P0 | Returning customers retain their existing accounts, balances, referrals and settings | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-01-05 | P0 | No additional wallet signature is requested merely to access Spot, Binary, Margin or Finance | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-01-06 | P0 | Session expiration, reconnect, account switching and wallet disconnect behave correctly | BLOCKED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-01-07 | P0 | Public exploration works as intended without authentication; protected actions require a session | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-01-08 | P0 | Wallet-provider selection, wrong-network handling and rejected signatures provide clear recovery | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-WAL-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-20 — 2026-10-31:** One SIWE session for ordinary navigation/trading/movement, no redundant signature absent sensitive-action reason.
 
@@ -365,17 +369,17 @@ tap five dock routes, asset search/category, Quotes Hub, market detail, charts, 
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-11-01 | P1 | Quotes Hub, asset search, categories and navigation work | NOT_TESTED | NOT_TESTED |
-| NEXI-11-02 | P1 | Canonical asset icons, names, tickers and supported pairs remain consistent | NOT_TESTED | NOT_TESTED |
-| NEXI-11-05 | P1 | Selected asset/pair follows the customer across relevant trading surfaces | NOT_TESTED | NOT_TESTED |
-| NEXI-11-07 | P1 | Loading, empty, error and reconnect states recover correctly | NOT_TESTED | NOT_TESTED |
-| NEXI-14-01 | P1 | Every important action has meaningful loading, success, empty and failure feedback | NOT_TESTED | FAIL |
-| NEXI-14-02 | P1 | Disabled controls explain their reason or offer a valid recovery path | NOT_TESTED | NOT_TESTED |
-| NEXI-14-03 | P1 | Dialogs preserve customer input and avoid trapping the customer | NOT_TESTED | NOT_TESTED |
-| NEXI-14-04 | P1 | Mobile layouts, bottom navigation, safe areas and short-height screens remain usable | NOT_TESTED | FAIL |
-| NEXI-14-05 | P1 | Accessibility, labels, focus, keyboard and touch targets work | NOT_TESTED | NOT_TESTED |
-| NEXI-14-06 | P1 | Network interruptions, refresh and session recovery avoid duplicated actions | NOT_TESTED | NOT_TESTED |
-| NEXI-14-07 | P1 | No unnecessary authentication, account-creation or technical debugging instructions appear in customer UI | NOT_TESTED | NOT_TESTED |
+| NEXI-11-01 | P1 | Quotes Hub, asset search, categories and navigation work | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-11-02 | P1 | Canonical asset icons, names, tickers and supported pairs remain consistent | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-11-05 | P1 | Selected asset/pair follows the customer across relevant trading surfaces | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-11-07 | P1 | Loading, empty, error and reconnect states recover correctly | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-14-01 | P1 | Every important action has meaningful loading, success, empty and failure feedback | NOT_TESTED | FAIL (earlier record); [22 Dec HISTORICAL FAIL (P2-LOAN-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-14-02 | P1 | Disabled controls explain their reason or offer a valid recovery path | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-MRG-04)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-14-03 | P1 | Dialogs preserve customer input and avoid trapping the customer | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-14-04 | P1 | Mobile layouts, bottom navigation, safe areas and short-height screens remain usable | NOT_TESTED | FAIL (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-14-05 | P1 | Accessibility, labels, focus, keyboard and touch targets work | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-14-06 | P1 | Network interruptions, refresh and session recovery avoid duplicated actions | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-14-07 | P1 | No unnecessary authentication, account-creation or technical debugging instructions appear in customer UI | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-08 — 2026-10-07:** Historical 53 instruments, 17 crypto/20 equities/9 forex/7 metals; validate exact current configuration.
 
@@ -409,14 +413,14 @@ From authenticated Public tap Funding, Spot, Margin, Options, Finance, asset row
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-02-01 | P0 | Funding (MAIN), Spot, Margin, Options (BINARY) and Finance display coherently | NOT_TESTED | NOT_TESTED |
-| NEXI-02-02 | P0 | Zero-balance accounts are not described as unsupported or unverified wallets | NOT_TESTED | NOT_TESTED |
-| NEXI-02-03 | P0 | Available, locked, committed and total balances are consistent across all screens | NOT_TESTED | NOT_TESTED |
-| NEXI-02-04 | P0 | Balances refresh after every successful financial mutation | NOT_TESTED | NOT_TESTED |
-| NEXI-02-05 | P0 | Activity includes the correct type, amount, asset, status, time and transaction reference | NOT_TESTED | NOT_TESTED |
-| NEXI-02-06 | P0 | Internal transfers appear coherently in source and destination account views | NOT_TESTED | NOT_TESTED |
-| NEXI-02-07 | P0 | Asset support and product-specific restrictions remain enforced without unnecessary account screens | NOT_TESTED | NOT_TESTED |
-| NEXI-02-08 | P0 | Refresh, reconnection and navigation do not present stale balances as current | NOT_TESTED | NOT_TESTED |
+| NEXI-02-01 | P0 | Funding (MAIN), Spot, Margin, Options (BINARY) and Finance display coherently | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-02-02 | P0 | Zero-balance accounts are not described as unsupported or unverified wallets | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-02-03 | P0 | Available, locked, committed and total balances are consistent across all screens | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-02-04 | P0 | Balances refresh after every successful financial mutation | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-WAL-02)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-02-05 | P0 | Activity includes the correct type, amount, asset, status, time and transaction reference | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-02-06 | P0 | Internal transfers appear coherently in source and destination account views | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-02-07 | P0 | Asset support and product-specific restrictions remain enforced without unnecessary account screens | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-02-08 | P0 | Refresh, reconnection and navigation do not present stale balances as current | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-WAL-03)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-07 — 2026-10-07:** Market instruments distinct from depositable assets and networks.
 
@@ -437,11 +441,11 @@ Authenticated Public customer opens Wallet → Deposit, selects an active Admin-
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-03-01 | P0 | Supported assets and networks come from current Admin/Backend configuration | NOT_TESTED | NOT_TESTED |
-| NEXI-03-02 | P0 | Deposit addresses, network selection and confirmation instructions are correct | NOT_TESTED | NOT_TESTED |
-| NEXI-03-03 | P0 | Deposit pending, confirmed, failed and review states are understandable | NOT_TESTED | NOT_TESTED |
-| NEXI-03-04 | P0 | Deposit credit updates the right Funding account, Activity and eligible notifications | NOT_TESTED | NOT_TESTED |
-| NEXI-03-07 | P0 | Missing configuration and unsupported networks fail safely with useful guidance | NOT_TESTED | NOT_TESTED |
+| NEXI-03-01 | P0 | Supported assets and networks come from current Admin/Backend configuration | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-03-02 | P0 | Deposit addresses, network selection and confirmation instructions are correct | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-03-03 | P0 | Deposit pending, confirmed, failed and review states are understandable | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-DEP-01, P2-DEP-02)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-03-04 | P0 | Deposit credit updates the right Funding account, Activity and eligible notifications | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-DEP-03)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-03-07 | P0 | Missing configuration and unsupported networks fail safely with useful guidance | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **UX-04 — Manual deposit proof:** **Historical campaign: NOT_TESTED.** Select configured asset/network, verify QR/address/copy/limits, enter amount, upload screenshot and submit one claim; verify pending/ambiguous result, Admin private evidence review and only authorized verified Ledger posting. No screenshot-only funding.
 Linked: 03/13/14/15; J05/J16. Record scenario-specific disposition within this journey.
@@ -460,9 +464,9 @@ Choose network, address and amount; show configured fees/limits/debit, authorize
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-03-05 | P0 | Withdrawals clearly show network, fees, limits, destination and expected amount | NOT_TESTED | NOT_TESTED |
-| NEXI-03-06 | P0 | Approval, rejection, confirmation and retry states remain consistent | NOT_TESTED | NOT_TESTED |
-| NEXI-03-08 | P0 | No duplicate credit, debit or withdrawal occurs on retries | NOT_TESTED | NOT_TESTED |
+| NEXI-03-05 | P0 | Withdrawals clearly show network, fees, limits, destination and expected amount | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-03-06 | P0 | Approval, rejection, confirmation and retry states remain consistent | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-03-08 | P0 | No duplicate credit, debit or withdrawal occurs on retries | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-18 — 2026-11-15:** Historical non-live deterministic withdrawal provider; external broadcast separate approval; capability limitation, not new product feature.
 
@@ -482,13 +486,13 @@ real Funding to Spot/Options/Margin/Finance and permitted recipient-mode UI; ins
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-04-01 | P0 | Funding ↔ Spot, Margin, Options and Finance transfers work for permitted asset/scope pairs | NOT_TESTED | NOT_TESTED |
-| NEXI-04-02 | P0 | Users never need to manually open an internal account before transferring | NOT_TESTED | NOT_TESTED |
-| NEXI-04-03 | P0 | Insufficient transfer balance produces a specific actionable error | NOT_TESTED | NOT_TESTED |
-| NEXI-04-04 | P0 | Successful transfer shows asset, amount, source and destination | NOT_TESTED | NOT_TESTED |
-| NEXI-04-05 | P0 | Source and destination balances update without page reload | NOT_TESTED | NOT_TESTED |
-| NEXI-04-06 | P0 | Activity and notification records reflect the transfer consistently | NOT_TESTED | NOT_TESTED |
-| NEXI-04-07 | P0 | User-to-user transfers resolve the correct recipient and confirm success | NOT_TESTED | NOT_TESTED |
+| NEXI-04-01 | P0 | Funding ↔ Spot, Margin, Options and Finance transfers work for permitted asset/scope pairs | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-04-02 | P0 | Users never need to manually open an internal account before transferring | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-04-03 | P0 | Insufficient transfer balance produces a specific actionable error | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-04-04 | P0 | Successful transfer shows asset, amount, source and destination | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-04-05 | P0 | Source and destination balances update without page reload | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-04-06 | P0 | Activity and notification records reflect the transfer consistently | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-04-07 | P0 | User-to-user transfers resolve the correct recipient and confirm success | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-02 — 2026-10-12:** Any-to-any eligible own-scope transfers; not Funding-spoke only.
 
@@ -510,7 +514,7 @@ select actually owned source asset, target, amount, quote rate/spread/expiry, re
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-04-08 | P0 | Funding/Spot conversion supports every currently supported wallet crypto asset (current canonical crypto catalog: 17) plus USDT when a valid configured rate or direct/inverse market quote exists; quote expiry/spread, two-asset acceptance and Ledger postings agree, with no intermediate USDT Ledger movement for crypto-to-crypto pricing | NOT_TESTED | NOT_TESTED |
+| NEXI-04-08 | P0 | Funding/Spot conversion supports every currently supported wallet crypto asset (current canonical crypto catalog: 17) plus USDT when a valid configured rate or direct/inverse market quote exists; quote expiry/spread, two-asset acceptance and Ledger postings agree, with no intermediate USDT Ledger movement for crypto-to-crypto pricing | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-CNV-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-04 — 2026-10-11:** Zero separate Convert commission or fee posting; quoted spread disclosed.
 
@@ -530,16 +534,16 @@ In authenticated Public, select actual pair, an enabled duration from the curren
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-05-01 | P0 | Preserve current Admin-controlled pair, duration, payout, stake-limit and enablement configuration | NOT_TESTED | NOT_TESTED |
-| NEXI-05-02 | P0 | Authenticated customers can enter stake and choose Long/Short without unnecessary wallet verification | NOT_TESTED | PASS |
-| NEXI-05-03 | P0 | Insufficient Options funds produce an actionable dialog and funding/transfer path | PASS | NOT_TESTED |
-| NEXI-05-04 | P0 | The entered pair, duration, direction and stake survive the funding journey where appropriate | NOT_TESTED | NOT_TESTED |
-| NEXI-05-05 | P0 | Funded orders show accurate review, reserve stake and create one position | NOT_TESTED | PASS |
-| NEXI-05-06 | P0 | Countdown, entry price, expiry and live position status remain coherent | NOT_TESTED | PASS |
-| NEXI-05-07 | P0 | WIN/LOSS settlement uses authoritative Backend values and updates balances | NOT_TESTED | PASS |
-| NEXI-05-08 | P0 | Result cards, history, Activity and notifications reflect the final outcome | NOT_TESTED | NOT_TESTED |
-| NEXI-05-09 | P0 | Disabled pair, invalid stake, stale quote, settlement delay and reconnect have clear behavior | NOT_TESTED | NOT_TESTED |
-| NEXI-05-10 | P0 | Idempotency and Ledger reservation safeguards are never removed | NOT_TESTED | NOT_TESTED |
+| NEXI-05-01 | P0 | Preserve current Admin-controlled pair, duration, payout, stake-limit and enablement configuration | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-OPT-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-05-02 | P0 | Authenticated customers can enter stake and choose Long/Short without unnecessary wallet verification | NOT_TESTED | PASS (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-05-03 | P0 | Insufficient Options funds produce an actionable dialog and funding/transfer path | PASS | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-05-04 | P0 | The entered pair, duration, direction and stake survive the funding journey where appropriate | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-05-05 | P0 | Funded orders show accurate review, reserve stake and create one position | NOT_TESTED | PASS (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-05-06 | P0 | Countdown, entry price, expiry and live position status remain coherent | NOT_TESTED | PASS (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-05-07 | P0 | WIN/LOSS settlement uses authoritative Backend values and updates balances | NOT_TESTED | PASS (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-05-08 | P0 | Result cards, history, Activity and notifications reflect the final outcome | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-05-09 | P0 | Disabled pair, invalid stake, stale quote, settlement delay and reconnect have clear behavior | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-TRD-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-05-10 | P0 | Idempotency and Ledger reservation safeguards are never removed | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-01 — 2026-10-21:** Two integrated Admin research contexts: Client Detail future default; Ongoing position eligible override. Only explicitly authorized, disclosed isolated research; no genuine/mixed positions or withdrawable value.
 
@@ -564,17 +568,17 @@ select pair/timeframe/indicators, inspect reference orderbook versus NEXI execut
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-06-01 | P0 | Market, limit and supported stop-order behavior follows current Backend contracts | NOT_TESTED | NOT_TESTED |
-| NEXI-06-02 | P0 | Available base/quote balance and estimated cost are clear | NOT_TESTED | NOT_TESTED |
-| NEXI-06-03 | P0 | Insufficient funds, invalid quantity, minimum order and stale-price errors are useful | NOT_TESTED | NOT_TESTED |
-| NEXI-06-04 | P0 | Order review, confirmation, placement and cancellation work coherently | NOT_TESTED | NOT_TESTED |
-| NEXI-06-05 | P0 | Partial fills, fees, reserves and remaining balances reconcile | NOT_TESTED | NOT_TESTED |
-| NEXI-06-06 | P0 | Open orders and trade history refresh correctly | NOT_TESTED | NOT_TESTED |
-| NEXI-06-07 | P0 | Accepted/rejected/filled/cancelled states trigger appropriate Activity and notifications | NOT_TESTED | NOT_TESTED |
-| NEXI-06-08 | P0 | Spot controls do not request repeated wallet verification from authenticated users | NOT_TESTED | NOT_TESTED |
-| NEXI-11-03 | P1 | Live prices, candlesticks, timeframe switching and chart state remain coherent | PASS | NOT_TESTED |
-| NEXI-11-04 | P1 | Stale/unavailable market feeds are not represented as live | NOT_TESTED | NOT_TESTED |
-| NEXI-11-06 | P1 | Orderbook and trades show authentic source data, not fabricated activity | NOT_TESTED | NOT_TESTED |
+| NEXI-06-01 | P0 | Market, limit and supported stop-order behavior follows current Backend contracts | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-SPT-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-06-02 | P0 | Available base/quote balance and estimated cost are clear | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-06-03 | P0 | Insufficient funds, invalid quantity, minimum order and stale-price errors are useful | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-TRD-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-06-04 | P0 | Order review, confirmation, placement and cancellation work coherently | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-06-05 | P0 | Partial fills, fees, reserves and remaining balances reconcile | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-SPT-01, P2-SPT-02)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-06-06 | P0 | Open orders and trade history refresh correctly | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-SPT-03)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-06-07 | P0 | Accepted/rejected/filled/cancelled states trigger appropriate Activity and notifications | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-06-08 | P0 | Spot controls do not request repeated wallet verification from authenticated users | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-11-03 | P1 | Live prices, candlesticks, timeframe switching and chart state remain coherent | PASS | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-11-04 | P1 | Stale/unavailable market feeds are not represented as live | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-11-06 | P1 | Orderbook and trades show authentic source data, not fabricated activity | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-10 — 2026-10-01 onward:** Seven intervals 1m/5m/15m/30m/1h/4h/1d and MA/EMA/BOLL/RSI/MACD/VOL.
 
@@ -601,13 +605,13 @@ choose long/short, leverage 2x/3x/5x as configured, collateral/borrow, review an
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-07-01 | P1 | Preserve isolated-margin model, collateral, borrowing and risk controls | NOT_TESTED | NOT_TESTED |
-| NEXI-07-02 | P1 | Margin account readiness is transparent to the customer | NOT_TESTED | NOT_TESTED |
-| NEXI-07-03 | P1 | Transferable USDT, collateral, borrowable amount and liabilities remain separate | NOT_TESTED | NOT_TESTED |
-| NEXI-07-04 | P1 | Position opening, closing, interest, repayment and liquidation show correct states | NOT_TESTED | NOT_TESTED |
-| NEXI-07-05 | P1 | Insufficient collateral and unsupported operations provide actionable guidance | NOT_TESTED | NOT_TESTED |
-| NEXI-07-06 | P1 | Risk parameters match current Backend/Admin configuration | NOT_TESTED | NOT_TESTED |
-| NEXI-07-07 | P1 | Position, repayment and liquidation Activity/notifications are consistent | NOT_TESTED | NOT_TESTED |
+| NEXI-07-01 | P1 | Preserve isolated-margin model, collateral, borrowing and risk controls | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-07-02 | P1 | Margin account readiness is transparent to the customer | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-07-03 | P1 | Transferable USDT, collateral, borrowable amount and liabilities remain separate | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-MRG-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-07-04 | P1 | Position opening, closing, interest, repayment and liquidation show correct states | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-SPT-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-07-05 | P1 | Insufficient collateral and unsupported operations provide actionable guidance | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-MRG-02)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-07-06 | P1 | Risk parameters match current Backend/Admin configuration | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-07-07 | P1 | Position, repayment and liquidation Activity/notifications are consistent | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-MRG-03)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 UX-02 also applies; single scenario definition in J10.
 
@@ -629,12 +633,12 @@ select each available plan, verify rates with units/period, term/min/max, eligib
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-08-01 | P1 | Finance balances and committed funds are distinguished correctly | NOT_TESTED | NOT_TESTED |
-| NEXI-08-02 | P1 | Available products, rates, durations, restrictions and limits come from Backend/Admin | NOT_TESTED | NOT_TESTED |
-| NEXI-08-03 | P1 | Earn allocation, accrual, maturity, redemption and failure states are clear | NOT_TESTED | NOT_TESTED |
-| NEXI-08-05 | P1 | Funds, liabilities and locked commitments never appear as spendable balance | NOT_TESTED | NOT_TESTED |
-| NEXI-08-06 | P1 | Activity and notifications reflect meaningful lifecycle changes | NOT_TESTED | NOT_TESTED |
-| NEXI-08-07 | P1 | Empty product states are distinguished from failures and unconfigured products | NOT_TESTED | NOT_TESTED |
+| NEXI-08-01 | P1 | Finance balances and committed funds are distinguished correctly | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-08-02 | P1 | Available products, rates, durations, restrictions and limits come from Backend/Admin | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-08-03 | P1 | Earn allocation, accrual, maturity, redemption and failure states are clear | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-08-05 | P1 | Funds, liabilities and locked commitments never appear as spendable balance | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-08-06 | P1 | Activity and notifications reflect meaningful lifecycle changes | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-ERN-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-08-07 | P1 | Empty product states are distinguished from failures and unconfigured products | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **UX-05 — Finance and product terms:** **Historical campaign: NOT_TESTED.** Wallet balance scopes, seven Admin-configurable Mining plans **including disabled**, daily fractional yield display, subscriptions/reward/entitlement; Loans configured rate/term/collateral, Admin decision, VIP/referrals and Public readback.
 Linked: 02/08/12/13/14/15; J04/J12/J13/J15/J16. Record scenario-specific disposition within this journey.
@@ -651,7 +655,7 @@ eligible/ineligible selection, product/rate period, quote principal/interest/rep
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-08-04 | P1 | Loan applications, collateral, disbursements, interest, repayment and overdue states are consistent | NOT_TESTED | NOT_TESTED |
+| NEXI-08-04 | P1 | Loan applications, collateral, disbursements, interest, repayment and overdue states are consistent | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 UX-05 also applies; single scenario definition in J12.
 
@@ -669,21 +673,21 @@ tap bell, filter five categories, mark read, unread count/persistence, event del
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-09-01 | P0 | Existing notification center and five categories remain intact | NOT_TESTED | NOT_TESTED |
-| NEXI-09-02 | P0 | Authenticated customer-specific notification loading and read state work | NOT_TESTED | NOT_TESTED |
-| NEXI-09-03 | P0 | Trade, transfer, deposit, withdrawal, conversion and account event producer coverage is traced | NOT_TESTED | NOT_TESTED |
-| NEXI-09-04 | P0 | Only genuine committed events create durable notifications | NOT_TESTED | NOT_TESTED |
-| NEXI-09-05 | P0 | Unread counts, mark-read behavior and category filtering remain correct | NOT_TESTED | NOT_TESTED |
-| NEXI-09-06 | P0 | Realtime delivery, reconnect, deduplication and REST resnapshot work on the VPS | NOT_TESTED | NOT_TESTED |
-| NEXI-09-07 | P0 | Notifications contain relevant amounts/statuses without exposing sensitive data | NOT_TESTED | NOT_TESTED |
-| NEXI-09-08 | P0 | Settings/preferences and Admin-governed notifications behave according to current contracts | NOT_TESTED | NOT_TESTED |
-| NEXI-10-01 | P1 | Preserve Nexi Customer Service and the approved customer-to-Admin conversation model | NOT_TESTED | NOT_TESTED |
-| NEXI-10-02 | P1 | Send, read, delivered and failed states use authoritative records | NOT_TESTED | NOT_TESTED |
-| NEXI-10-03 | P1 | Emoji, attachments, conversation history and unread state work | NOT_TESTED | NOT_TESTED |
-| NEXI-10-04 | P1 | Admin replies reach the correct customer without wrong-recipient routing | NOT_TESTED | NOT_TESTED |
-| NEXI-10-05 | P1 | Realtime delivery and reconnection resync from durable storage | NOT_TESTED | NOT_TESTED |
-| NEXI-10-06 | P1 | Support and Messages remain distinct according to current owner decisions | PASS | NOT_TESTED |
-| NEXI-10-07 | P1 | Telegram/email support settings remain Admin-controlled where applicable | NOT_TESTED | NOT_TESTED |
+| NEXI-09-01 | P0 | Existing notification center and five categories remain intact | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-09-02 | P0 | Authenticated customer-specific notification loading and read state work | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-09-03 | P0 | Trade, transfer, deposit, withdrawal, conversion and account event producer coverage is traced | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-09-04 | P0 | Only genuine committed events create durable notifications | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-09-05 | P0 | Unread counts, mark-read behavior and category filtering remain correct | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-09-06 | P0 | Realtime delivery, reconnect, deduplication and REST resnapshot work on the VPS | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-09-07 | P0 | Notifications contain relevant amounts/statuses without exposing sensitive data | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-ERN-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-09-08 | P0 | Settings/preferences and Admin-governed notifications behave according to current contracts | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-10-01 | P1 | Preserve Nexi Customer Service and the approved customer-to-Admin conversation model | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-10-02 | P1 | Send, read, delivered and failed states use authoritative records | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-MSG-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-10-03 | P1 | Emoji, attachments, conversation history and unread state work | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-10-04 | P1 | Admin replies reach the correct customer without wrong-recipient routing | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-10-05 | P1 | Realtime delivery and reconnection resync from durable storage | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-10-06 | P1 | Support and Messages remain distinct according to current owner decisions | PASS | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-10-07 | P1 | Telegram/email support settings remain Admin-controlled where applicable | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **UX-06 — Notifications and recovery:** **Historical campaign: NOT_TESTED.** Tap bell/categories, unread state and customer Messages vs Help; reconnect, SIWE account/chain changes, background/foreground, reload and preservation of original financial intent without duplicate posting.
 Linked: 01/09/10/12/14/15; J01/J14/J17. Record scenario-specific disposition within this journey.
@@ -700,12 +704,12 @@ profile and ID, referral/VIP, KYC upload/status, session management, security/pr
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-12-01 | P1 | User profile, code, referral information, preferences and session identity remain stable | NOT_TESTED | NOT_TESTED |
-| NEXI-12-02 | P1 | Security and session management behave correctly without redundant wallet prompts | NOT_TESTED | NOT_TESTED |
-| NEXI-12-03 | P1 | KYC states, uploads and approval status are reflected accurately | NOT_TESTED | NOT_TESTED |
-| NEXI-12-04 | P1 | Language, timezone, currency presentation and notification preferences persist | NOT_TESTED | NOT_TESTED |
-| NEXI-12-05 | P1 | Security-sensitive operations retain appropriate independent authorization | NOT_TESTED | NOT_TESTED |
-| NEXI-12-06 | P1 | Settings actions show clear success/failure and refresh persisted state | NOT_TESTED | NOT_TESTED |
+| NEXI-12-01 | P1 | User profile, code, referral information, preferences and session identity remain stable | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-12-02 | P1 | Security and session management behave correctly without redundant wallet prompts | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-12-03 | P1 | KYC states, uploads and approval status are reflected accurately | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-12-04 | P1 | Language, timezone, currency presentation and notification preferences persist | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-SET-01, P2-SET-02)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-12-05 | P1 | Security-sensitive operations retain appropriate independent authorization | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-12-06 | P1 | Settings actions show clear success/failure and refresh persisted state | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-05 — 2026-10-11:** Real private KYC document upload and restricted review, not URL-only.
 
@@ -729,13 +733,13 @@ Operate the approved **eight-workspace** desktop Admin UI, click intended naviga
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-13-01 | P0 | Preserve the approved eight-workspace Admin information architecture | PASS | NOT_TESTED |
-| NEXI-13-02 | P0 | Admin-configured trading/product/asset/network rules propagate correctly to Public | NOT_TESTED | NOT_TESTED |
-| NEXI-13-03 | P0 | Enabled/disabled features and risk controls are never replaced by frontend constants | NOT_TESTED | NOT_TESTED |
-| NEXI-13-04 | P0 | Admin approval and financial actions retain RBAC, audit and idempotency | NOT_TESTED | NOT_TESTED |
-| NEXI-13-05 | P0 | Public statuses match authoritative Admin/Backend decisions | NOT_TESTED | NOT_TESTED |
-| NEXI-13-06 | P0 | Notifications and messages integrate with the current Admin workflows | NOT_TESTED | NOT_TESTED |
-| NEXI-13-07 | P0 | Existing source and deployed UI fixes are reused unless invalidated | NOT_TESTED | NOT_TESTED |
+| NEXI-13-01 | P0 | Preserve the approved eight-workspace Admin information architecture | PASS | NOT_TESTED (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-13-02 | P0 | Admin-configured trading/product/asset/network rules propagate correctly to Public | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-OPT-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-13-03 | P0 | Enabled/disabled features and risk controls are never replaced by frontend constants | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-13-04 | P0 | Admin approval and financial actions retain RBAC, audit and idempotency | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-13-05 | P0 | Public statuses match authoritative Admin/Backend decisions | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-13-06 | P0 | Notifications and messages integrate with the current Admin workflows | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-13-07 | P0 | Existing source and deployed UI fixes are reused unless invalidated | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **Admin source disposition (2026-12-18):** maintenance list normalizes scope and reports effective window status (including cancellation), with status/environment filtering before the limit. Window records are not enforcement. Spot pair inspection does not present placeholder fees, precision, limits or supported order types as live policy; Pause/Resume remains a distinct canonical pair action. Route list order, Public navigation order and stored feature flags have separate meanings. Runtime acceptance is unchanged.
 
@@ -784,13 +788,13 @@ Identify the coordinated deployed release for each Backend/Public/Admin componen
 
 | ID | Priority | Original owner criterion | Dated baseline | Historical campaign result |
 | --- | --- | --- | --- | --- |
-| NEXI-15-01 | P0 | Each critical journey is reconciled across Public → Backend → SQLite Ledger → Activity/Outbox → realtime/readback | NOT_TESTED | NOT_TESTED |
-| NEXI-15-02 | P0 | Existing passing tests and owner-accepted financial exceptions are preserved unless source changes invalidate them | NOT_TESTED | NOT_TESTED |
-| NEXI-15-03 | P0 | Negative authorization, concurrency, insufficient funds and idempotency remain covered | NOT_TESTED | NOT_TESTED |
-| NEXI-15-04 | P0 | Production service/deployment identity is established before new acceptance claims | PASS | NOT_TESTED |
-| NEXI-15-05 | P0 | Sentry release/error/notification behavior is verified against the current deployment | NOT_TESTED | NOT_TESTED |
-| NEXI-15-06 | P0 | Authenticated customer and Admin browser acceptance is distinct from route-load and HTTP 200 checks | NOT_TESTED | NOT_TESTED |
-| NEXI-15-07 | P0 | Only confirmed gaps receive source changes; focused regression tests prove those changes | NOT_TESTED | NOT_TESTED |
+| NEXI-15-01 | P0 | Each critical journey is reconciled across Public → Backend → SQLite Ledger → Activity/Outbox → realtime/readback | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-SPT-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-15-02 | P0 | Existing passing tests and owner-accepted financial exceptions are preserved unless source changes invalidate them | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-15-03 | P0 | Negative authorization, concurrency, insufficient funds and idempotency remain covered | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-15-04 | P0 | Production service/deployment identity is established before new acceptance claims | PASS | NOT_TESTED (earlier record); [22 Dec RETAINED EARLIER CREDIT](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-15-05 | P0 | Sentry release/error/notification behavior is verified against the current deployment | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-OPS-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-15-06 | P0 | Authenticated customer and Admin browser acceptance is distinct from route-load and HTTP 200 checks | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| NEXI-15-07 | P0 | Only confirmed gaps receive source changes; focused regression tests prove those changes | NOT_TESTED | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 **LEGACY-16 — 2026-10-19:** Four historical economic exceptions: Mining maturity/redeem, genuine collateral Loans, secure withdrawal settlement, Ledger/Activity/Outbox equality; OWNER_ACCEPTED_UNTESTED, not PASS.
 
@@ -914,29 +918,29 @@ These narrower acceptance predicates can succeed or fail independently of a broa
 
 | Checkpoint | Domain(s) | Execute in | Original scope / provenance | Observable acceptance and proof | Historical campaign result |
 | --- | --- | --- | --- | --- | --- |
-| OPT-01 | 05/13 | J09/J16 | NEXI-05-01, NEXI-13-02/03 | Edit duration, profit rate, minimum, maximum and enabled state independently in Admin; change approved pair availability. Verify the persisted version and Public effective enabled choices, labels and stake validation; accept one eligible position and show that a later edit does not change its terms. | NOT_TESTED |
-| OPT-02 | 05/14 | J09/J17 · UX-02 | NEXI-05-06/09; T03; Directive 83648 §3.1 | Keep Trade Status open and observe decreasing time and progress from the original accepted expiry, separate from duration. Reload, reconnect, reopen and switch positions independently. Observe authoritative OPEN/SETTLING/terminal updates in the open dialog. At zero show settlement pending until Backend confirms; no inferred outcome or amount. | NOT_TESTED |
-| OPT-03 | 05/11/15 | J09/J17 | NEXI-05-07/09; LEGACY-09 | Prove genuine expiry with approved pair/asset/provider observations in the accepted expiry window and original entry sequence. No usable observation stays delayed; late recovery uses eligible retained evidence, not the latest price. Verify equal-price LOSS, technical delay/error not LOSS, and immutable original stake/version on exactly one settlement. | NOT_TESTED |
-| OPT-04 | 05/09/13 | J09/J14/J16 | NEXI-05-08, NEXI-09-03/04, NEXI-13-05/06 | Observe the same position in Admin Ongoing before expiry, separately show settling vs delayed and the permission-scoped alert, open the exact referenced row after settlement, and reconcile customer notification, result, History, Wallet, Ledger, Activity and Admin history by its original receipt. | NOT_TESTED |
-| OPT-05 | 05/15 | J09/J18 | NEXI-05-05/07/08; T02 | At review and result independently match exact stake, accepted profit rate, net profit/loss and gross return. No terminal amount before authoritative WIN/LOSS. Verify 100 at 300% would yield 300 profit and 400 gross as arithmetic, not a required wager or configuration. | NOT_TESTED |
-| OPT-06 | 05/11/13/15 | J09/J16/J17 · UX-03 | LEGACY-01; NEXI-05-01/07, NEXI-13-04 | Separately authorized disclosed research only: scope account default to future eligible positions and eligible open-position control to that position. Verify chart/provenance restoration and no effect on genuine market settlement, unrelated users, reference feeds, or any actual-value, withdrawable or convertible funds. The historical synthetic-only product eligibility rule is superseded; D05 and source-qualified RQ-01 retirement govern the candidate. Do not bypass real-value safeguards or infer isolated simulation from a product label. This lane is not a prerequisite for genuine settlement proof. | NOT_TESTED |
-| CNV-01 | 02/04 | J08 · UX-02 | NEXI-02-07, NEXI-04-08; Directive 83648 §3.4 | Verify all currently supported wallet crypto assets (the current canonical market catalog defines 17) plus USDT under active/trading-enabled market capability and valid configured-rate or direct/inverse quote rules; do not use the deposit registry as the support list. Unavailable quotes must fail safely, not synthesize a price. Crypto assets, including BTC/ETH/SOL, may be converted directly when eligible. A two-leg USDT market fallback may price one crypto-to-crypto conversion, but must not create an intermediate USDT movement or Ledger posting. Not every theoretical pair is promised when no valid price route exists; equities, metals and forex are outside Convert scope. USDT remains the valuation unit. | NOT_TESTED |
-| CNV-02 | 04/15 | J08/J17 | NEXI-04-08, NEXI-15-01/03; LEGACY-04 | Select Funding (MAIN) or Spot (SPOT) explicitly; no Margin, Options or Finance. Use only the selected account’s available balance. Quote and acceptance must bind the same principal, scope, assets, amounts, expiry and original key; reject changed scope/key misuse. Reconcile both atomic postings and Activity in the selected account, by original intent after a lost response. A crypto-to-crypto exchange is one reviewed conversion; any USDT pricing leg is not a customer transfer. Disclose spread, no separate commission. | NOT_TESTED |
-| DEP-01 | 03/13 | J05/J16 · UX-04 | NEXI-03-02/03/04; LEGACY-07 | Verify configured destination/QR and exact entered amount/asset/network, private uploaded proof and review. Submission is never automatic credit; one verified Admin decision credits the exact Funding account once, with corresponding Activity and an eligible notification. | NOT_TESTED |
-| WDR-01 | 03/13/15 | J06/J16 · UX-02 | NEXI-03-05/06/08; LEGACY-18 | Verify Funding request, amount, configured fee, network, destination, security, Pending and Admin notification; Approve finalizes internal debit once, Reject leaves no final debit; preserve original-key recovery. No separate external payment action or proof. | NOT_TESTED |
-| ERN-01 | 08/13 | J12/J16 · UX-05 | NEXI-08-02/03; Directive 83648 §3.5 | Verify seven configurable Mining plans including disabled, daily fractional yield, and terms locked on the accepted subscription. Match Admin selected-customer holding/receipt and actual Public subscription; do not infer entitlement from plan existence or claim an old NO discrepancy resolved without its original receipt. | NOT_TESTED |
-| ERN-02 | 08/15 | J12/J17 | NEXI-08-03/05/06; Directive 83648 §3.5 | Principal stays locked until configured maturity; no early cancel or redemption. After maturity reconcile the returned principal plus actually accrued rewards in Finance without double credit, distinguishing manually requested and scheduled releases and matching the original reward/posting/Activity receipts. | NOT_TESTED |
-| ADM-01 | 12/13/15 | J01/J05/J16 · UX-07 | NEXI-13-01/03/04; owner two-role amendment | Use the same login with separate persisted ADMIN and SUPER_ADMIN identities. ADMIN can view Deposit Wallet Settings, with controls disabled/explained, and is denied all seven protected mutations at the Backend. SUPER_ADMIN can perform the approved same-page writes; no role switch, escalation or legacy fallback. Preserve audit identities. | NOT_TESTED |
-| ADM-02 | 13/14 | J16 · UX-07 | NEXI-13-01, NEXI-14-04/05; LEGACY-14/15 | Verify 21 active and 13 retired destinations, allowed deep links, no unnecessary right sidebar, monthly deposit/withdrawal totals, VIP/Referral above Security/Session and no obsolete market-config guidance. Confirm allowed desktop operator actions still work through existing guarded routes. | NOT_TESTED |
-| MOB-01 | 01/14/15 | J01/J17/J18 · UX-01/06 | NEXI-01-06/08, NEXI-14-04/05, NEXI-15-06; C01 | Prove real injected-wallet DApp browser on chain 1, wallet-provider/chooser clearance and handoff, with actual keyboard, toolbar, visual viewport, reconnect and session preservation. Use the named browser/device matrix; desktop emulation proves geometry only. | NOT_TESTED |
-| MOB-02 | 02/14 | J04 · UX-01 | W01–W07; NEXI-02-01/02/03/08, NEXI-14-04 | Verify common wallet gutter and compact summary, legible available/locked/total asset values at full precision, distinct absent vs zero vs stale states, disabled unsafe actions, and usable account/category rail. | NOT_TESTED |
-| MOB-03 | 05/11/14 | J09/J17 · UX-01/02 | C02–C05, O01–O04; NEXI-05-01/09, NEXI-11-03, NEXI-14-04 | Verify chart and controls stay reachable during reconnect and on short viewports; indicator values, contrast, scope balance and truthful non-duplicate notices remain usable. Verify stake-range visibility, exact numerical entry and no caret jump; use approved design rather than historical screenshot dimensions. | NOT_TESTED |
-| MOB-04 | 05/14 | J09/J17 · UX-01/02 | O05, T01, T04; NEXI-14-03/04/05 | Verify responsive result-dialog metrics, safe-area and keyboard dock hide/restore, full monetary values, focus and contained scrolling without trapped inputs or lost drafts. T02 and T03 are owned by OPT-05 and OPT-02. | NOT_TESTED |
-| MOB-05 | 06/11/14 | J10 · UX-02 | S01–S04, R01–R05; NEXI-06-02/06, NEXI-11-06 | Keep depth price/quantity under their correct headers, display instrument precision while preserving exact click-to-fill, and keep the sticky header usable. Verify Recent Trades status/header and price/amount/time columns, bounded gesture scrolling without traps, and local time labels only per approved policy. | NOT_TESTED |
-| REL-01 | 15 | J18 · release gate | NEXI-15-02/07; November 19 component review | Before claiming broad verification, record Node/architecture and native SQLite ABI in an isolated environment, prove relocated test discovery/selector scope, then obtain complete focused and broad results appropriate to release. Distinguish fixture/environment failures from source defects; incomplete/aborted runs are not PASS. | NOT_TESTED |
-| REL-02 | 13/15 | J16/J18 · release gate | NEXI-13-02/04, NEXI-15-01/03; November 19 integration gate | Reconcile changed checked-in OpenAPI, controller/DTO/guard and generated/coordinated Public/Admin consumers and permitted contract responses; include negative authorization and exact economic projections. Pin current scope from the operation map; four read-only Postman market requests do not certify the rest. | NOT_TESTED |
-| REL-03 | 11/15 | J10/J17/J18 · release gate | NEXI-11-03/04/06/07, NEXI-15-01; November 19 market gate | Before claiming runtime performance or recovery, measure reference drops, closed-Kline pressure, SQLite financial latency and provider history/continuity on a properly authorized isolated representative workload. Keep reference depth best-effort separate from financial reliability; no live replay implied. | NOT_TESTED |
-| REL-04 | 15 | J18 · release gate | NEXI-15-04/05/06; November 19 release gate | Record coordinated source, artifacts, native lock/ABI, active route/service identities, monitoring and authenticated mobile/desktop evidence. Git synchronization, CI, HTTP readiness and runtime activation are separate from release and owner acceptance; record non-applicable or blocked lanes with reason. | NOT_TESTED |
+| OPT-01 | 05/13 | J09/J16 | NEXI-05-01, NEXI-13-02/03 | Edit duration, profit rate, minimum, maximum and enabled state independently in Admin; change approved pair availability. Verify the persisted version and Public effective enabled choices, labels and stake validation; accept one eligible position and show that a later edit does not change its terms. | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-OPT-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| OPT-02 | 05/14 | J09/J17 · UX-02 | NEXI-05-06/09; T03; Directive 83648 §3.1 | Observe the selected authoritative inline Live position monitor on Trade/Active: decreasing time/progress from original accepted expiry, separate from duration. Reload, reconnect, reopen the route and switch positions independently. Observe authoritative OPEN/SETTLING/terminal updates; at zero show settlement pending until Backend confirms; no inferred outcome or amount. | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL — SPEC MISMATCH; corrected predicate UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| OPT-03 | 05/11/15 | J09/J17 | NEXI-05-07/09; LEGACY-09 | Prove genuine expiry with approved pair/asset/provider observations in the accepted expiry window and original entry sequence. No usable observation stays delayed; late recovery uses eligible retained evidence, not the latest price. Verify equal-price LOSS, technical delay/error not LOSS, and immutable original stake/version on exactly one settlement. | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| OPT-04 | 05/09/13 | J09/J14/J16 | NEXI-05-08, NEXI-09-03/04, NEXI-13-05/06 | Observe the same position in Admin Ongoing before expiry, separately show settling vs delayed and the permission-scoped alert, open the exact referenced row after settlement, and reconcile customer notification, result, History, Wallet, Ledger, Activity and Admin history by its original receipt. | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| OPT-05 | 05/15 | J09/J18 | NEXI-05-05/07/08; T02 | At review and result independently match exact stake, accepted profit rate, net profit/loss and gross return. No terminal amount before authoritative WIN/LOSS. Verify 100 at 300% would yield 300 profit and 400 gross as arithmetic, not a required wager or configuration. | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-OPT-02)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| OPT-06 | 05/11/13/15 | J09/J16/J17 · UX-03 | LEGACY-01; NEXI-05-01/07, NEXI-13-04 | Separately authorized disclosed research only: scope account default to future eligible positions and eligible open-position control to that position. Verify chart/provenance restoration and no effect on genuine market settlement, unrelated users, reference feeds, or any actual-value, withdrawable or convertible funds. The historical synthetic-only product eligibility rule is superseded; D05 and source-qualified RQ-01 retirement govern the candidate. Do not bypass real-value safeguards or infer isolated simulation from a product label. This lane is not a prerequisite for genuine settlement proof. | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| CNV-01 | 02/04 | J08 · UX-02 | NEXI-02-07, NEXI-04-08; Directive 83648 §3.4 | Verify all currently supported wallet crypto assets (the current canonical market catalog defines 17) plus USDT under active/trading-enabled market capability and valid configured-rate or direct/inverse quote rules; do not use the deposit registry as the support list. Unavailable quotes must fail safely, not synthesize a price. Crypto assets, including BTC/ETH/SOL, may be converted directly when eligible. A two-leg USDT market fallback may price one crypto-to-crypto conversion, but must not create an intermediate USDT movement or Ledger posting. Not every theoretical pair is promised when no valid price route exists; equities, metals and forex are outside Convert scope. USDT remains the valuation unit. | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| CNV-02 | 04/15 | J08/J17 | NEXI-04-08, NEXI-15-01/03; LEGACY-04 | Select Funding (MAIN) or Spot (SPOT) explicitly; no Margin, Options or Finance. Use only the selected account’s available balance. Quote and acceptance must bind the same principal, scope, assets, amounts, expiry and original key; reject changed scope/key misuse. Reconcile both atomic postings and Activity in the selected account, by original intent after a lost response. A crypto-to-crypto exchange is one reviewed conversion; any USDT pricing leg is not a customer transfer. Disclose spread, no separate commission. | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-CNV-01)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| DEP-01 | 03/13 | J05/J16 · UX-04 | NEXI-03-02/03/04; LEGACY-07 | Verify configured destination/QR and exact entered amount/asset/network, private uploaded proof and review. Submission is never automatic credit; one verified Admin decision credits the exact Funding account once, with corresponding Activity and an eligible notification. | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-DEP-03)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| WDR-01 | 03/13/15 | J06/J16 · UX-02 | NEXI-03-05/06/08; LEGACY-18 | Verify Funding request, amount, configured fee, network, destination, security, Pending and Admin notification; Approve finalizes internal debit once, Reject leaves no final debit; preserve original-key recovery. No separate external payment action or proof. | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| ERN-01 | 08/13 | J12/J16 · UX-05 | NEXI-08-02/03; Directive 83648 §3.5 | Verify seven configurable Mining plans including disabled, daily fractional yield, and terms locked on the accepted subscription. Match Admin selected-customer holding/receipt and actual Public subscription; do not infer entitlement from plan existence or claim an old NO discrepancy resolved without its original receipt. | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| ERN-02 | 08/15 | J12/J17 | NEXI-08-03/05/06; Directive 83648 §3.5 | Principal stays locked until configured maturity; no early cancel or redemption. After maturity reconcile the returned principal plus actually accrued rewards in Finance without double credit, distinguishing manually requested and scheduled releases and matching the original reward/posting/Activity receipts. | NOT_TESTED (earlier record); [22 Dec BLOCKED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| ADM-01 | 12/13/15 | J01/J05/J16 · UX-07 | NEXI-13-01/03/04; owner two-role amendment | Use the same login with separate persisted ADMIN and SUPER_ADMIN identities. ADMIN can view Deposit Wallet Settings, with controls disabled/explained, and is denied all seven protected mutations at the Backend. SUPER_ADMIN can perform the approved same-page writes; no role switch, escalation or legacy fallback. Preserve audit identities. | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| ADM-02 | 13/14 | J16 · UX-07 | NEXI-13-01, NEXI-14-04/05; LEGACY-14/15 | Verify 21 active and 13 retired destinations, allowed deep links, no unnecessary right sidebar, monthly deposit/withdrawal totals, VIP/Referral above Security/Session and no obsolete market-config guidance. Confirm allowed desktop operator actions still work through existing guarded routes. | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| MOB-01 | 01/14/15 | J01/J17/J18 · UX-01/06 | NEXI-01-06/08, NEXI-14-04/05, NEXI-15-06; C01 | Prove real injected-wallet DApp browser on chain 1, wallet-provider/chooser clearance and handoff, with actual keyboard, toolbar, visual viewport, reconnect and session preservation. Use the named browser/device matrix; desktop emulation proves geometry only. | NOT_TESTED (earlier record); [22 Dec MANUAL-ONLY](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| MOB-02 | 02/14 | J04 · UX-01 | W01–W07; NEXI-02-01/02/03/08, NEXI-14-04 | Verify common wallet gutter and compact summary, legible available/locked/total asset values at full precision, distinct absent vs zero vs stale states, disabled unsafe actions, and usable account/category rail. | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-WAL-04)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| MOB-03 | 05/11/14 | J09/J17 · UX-01/02 | C02–C05, O01–O04; NEXI-05-01/09, NEXI-11-03, NEXI-14-04 | Verify chart and controls stay reachable during reconnect and on short viewports; indicator values, contrast, scope balance and truthful non-duplicate notices remain usable. Verify stake-range visibility, exact numerical entry and no caret jump; use approved design rather than historical screenshot dimensions. | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| MOB-04 | 05/14 | J09/J17 · UX-01/02 | O05, T01, T04; NEXI-14-03/04/05 | Verify responsive result-dialog metrics, safe-area and keyboard dock hide/restore, full monetary values, focus and contained scrolling without trapped inputs or lost drafts. T02 and T03 are owned by OPT-05 and OPT-02. | NOT_TESTED (earlier record); [22 Dec UNVERIFIED](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| MOB-05 | 06/11/14 | J10 · UX-02 | S01–S04, R01–R05; NEXI-06-02/06, NEXI-11-06 | Keep depth price/quantity under their correct headers, display instrument precision while preserving exact click-to-fill, and keep the sticky header usable. Verify Recent Trades status/header and price/amount/time columns, bounded gesture scrolling without traps, and local time labels only per approved policy. | NOT_TESTED (earlier record); [22 Dec HISTORICAL FAIL (P2-MOB-01, P2-MOB-02)](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| REL-01 | 15 | J18 · release gate | NEXI-15-02/07; November 19 component review | Before claiming broad verification, record Node/architecture and native SQLite ABI in an isolated environment, prove relocated test discovery/selector scope, then obtain complete focused and broad results appropriate to release. Distinguish fixture/environment failures from source defects; incomplete/aborted runs are not PASS. | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| REL-02 | 13/15 | J16/J18 · release gate | NEXI-13-02/04, NEXI-15-01/03; November 19 integration gate | Reconcile changed checked-in OpenAPI, controller/DTO/guard and generated/coordinated Public/Admin consumers and permitted contract responses; include negative authorization and exact economic projections. Pin current scope from the operation map; four read-only Postman market requests do not certify the rest. | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| REL-03 | 11/15 | J10/J17/J18 · release gate | NEXI-11-03/04/06/07, NEXI-15-01; November 19 market gate | Before claiming runtime performance or recovery, measure reference drops, closed-Kline pressure, SQLite financial latency and provider history/continuity on a properly authorized isolated representative workload. Keep reference depth best-effort separate from financial reliability; no live replay implied. | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
+| REL-04 | 15 | J18 · release gate | NEXI-15-04/05/06; November 19 release gate | Record coordinated source, artifacts, native lock/ABI, active route/service identities, monitoring and authenticated mobile/desktop evidence. Git synchronization, CI, HTTP readiness and runtime activation are separate from release and owner acceptance; record non-applicable or blocked lanes with reason. | NOT_TESTED (earlier record); [22 Dec SCOPED PASS](../../tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) |
 
 ### Journey and overlay execution
 

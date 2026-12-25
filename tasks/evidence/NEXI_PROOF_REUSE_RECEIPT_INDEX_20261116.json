@@ -8893,5 +8893,9 @@
         "note": "Read-only exact-version npm/OSV lookup. Glob 14 and minimatch 11 fix lines exceed parent major ranges; dependency update/release compatibility not established; no dependency installations or release store writes."
       }
     }
+  },
+  "retention_note_20261226": {
+    "scope": "Historical receipt index. Old screenshot/archive paths are Git historical objects, not current files; ignored raw logs were deleted after proof consolidation. The retained Product Acceptance document remains results authority.",
+    "historical_git_commit": "fddf31f39d42c520313f7d3f4dafc344ee0e4911"
   }
 }

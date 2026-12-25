@@ -15,6 +15,8 @@ A source-grounded map of how Public, Admin, Backend, SQLite, local asynchronous 
 
 ## System contract
 
+26 December reconciliation: topology remains a three-surface single research environment. The retired BrowserStack/private QA campaign is no deployed architecture component. The atlas is source topology only; exact release and validated current acceptance reside in Current State and Product Acceptance. No graph or architecture diagram is a live financial receipt.
+
 - Public and Admin are clients. They gather intent, hold presentation/query state, and request commands; they do not own financial policy or durable balances.
 - NestJS is the authentication, authorization, product-policy, command, and read-model boundary.
 - SQLite is durable product and financial state. Prisma schema/migrations and the local SQLite adapter own persistence. The active source uses SQLite names; historical migration identifiers remain unchanged.

@@ -1,6 +1,10 @@
 # NEXI — active engineering and acceptance plan
 
-## Current source handoff — 19 December 2026
+## Current Phase 1 — 26 December 2026
+
+Owner-corrected full repository and VM cleanup, resource optimization, SSOT and selective Git integration only: use [Current State](../NEXI_CURRENT_STATE.md), [Phase 2 repair handoff](todo.md#26-december--phase-2-repair-handoff-not-authorized-in-phase-1) and [Product Acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md). Historical 19 December source checkpoint is superseded by 21 December release evidence. No product repair, build/deploy, BrowserStack or TinyBrowser execution. Classify artifacts by actual consumers; retain source and minimal essential proof, delete obsolete raw data/archives, verify staged content, then validate DEV against the final source commit and publish the existing branch only. No LIVE refresh.
+
+## Historical source handoff — 19 December 2026
 
 Application code is locally pinned at `31cfbe7`; the last verified Public build is `cf76f52`. Follow [the current state](../NEXI_CURRENT_STATE.md), [commit reconciliation](evidence/NEXI_DOC_AUTHORITY_RECONCILIATION_20261219.md) and [canonical acceptance](../docs/quality/NEXI_PRODUCT_ACCEPTANCE.md). The updated Wallet, Transfer, Deposit/Withdrawal, Spot and Options source is not a repeat backlog from earlier evidence. Treat remaining candidate-matched authorization, physical-device and authenticated workflow verification as separate.
 

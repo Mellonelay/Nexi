@@ -1,5 +1,24 @@
 # NEXI — current engineering frontier
 
+## 26 December — Phase 1 retirement and reconciliation
+
+- Application source baseline `fddf31f`; Phase 1 changes only documentation, repository hygiene and source diagnostic witnesses. No release/build or financial operation. API/Admin marker `063495f`, Public `5012803`; API runtime SENTRY_RELEASE `a84e0bd` remains inconsistent with marker. The cleanup source commit must be distinguished from the deployed artifacts.
+- 136 historic criteria reconciled by ID against the 35-hour original proof; all 663 source/evidence hashes matched before cleanup. The canonical [Product Acceptance](docs/quality/NEXI_PRODUCT_ACCEPTANCE.md) owns the results. Separate [Phase 2 repair handoff](tasks/todo.md#26-december--phase-2-repair-handoff-not-authorized-in-phase-1) is not authorization to implement.
+- BrowserStack/Appium/private QA are permanently retired. [Retained proof policy](tasks/evidence/NEXI_QA_RECONCILIATION_20261221/README.md) distinguishes historical observations from deleted raw artifacts; 52 compact source/financial receipts are VM-only. Obsolete provider captures, controllers, disconnected fixtures and archives were deleted; three source-bound diagnostic witnesses and existing first-party tests remain. Retired SentinelX Evolver timer and stale engineering scratch/build candidates were removed without changing active NEXI services or shared stores. Context Drift strict validation covers 17 facts/32 copies; five default Codex instruction chains fit budget. TinyBrowser remains outside Phase 1. DEV Graphify must be validated against the finalized source, while LIVE stays untouched; exact hash/semantic and remote commit receipts are the independent final proof boundary.
+
+## 21 December 2026 — Qualified repair release (Yangon)
+
+- Backend and Admin live at `063495f`. Public additionally includes the narrow-trading-header source correction at `5012803`, build `rr9ZDIPNJ2q_7LQ3HaR1I`. `fddf31f` adds a regression-assertion correction only; it does not change the shipped artifacts.
+- Canonical OpenAPI and generated client parity passed, followed by 334 Public, 71 Admin, 84 focused Backend and 46 isolated SQLite checks. Header and wallet-auth follow-up verification was separate (63 Public, seven wallet-auth, and 13 Options test-file checks; do not add them as distinct full-suite coverage). All release origin per-surface health checks passed; Public edge and origin HTML identify its exact build.
+- Final GitHub test-only head `fddf31f` passed [Source CI](https://github.com/Mellonelay/Nexi/actions/runs/50726901422) and [CodeQL](https://github.com/Mellonelay/Nexi/actions/runs/50726901467); no additional rebuild was required.
+- This release did not alter migrations, replay prior operations, or submit live wallet/trading actions. Exact-release signed-in emulation and physical wallet-browser acceptance are separate. The prior device and transaction receipts remain historical; see the existing [historical reconciliation](tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json).
+
+## 21 December 2026 — Codex repair entry (Yangon)
+
+- VM checkout at review: `169f35d` (docs); `e6f381a` is the Public application source checkpoint. Local `origin/main` was `a111a10`, not a fresh GitHub check. Preserve existing local docs and evidence.
+- Observed VM release markers: Public `0ef1cd49c69116ebc1c48c72f35f970083a6e646`, Next build `K6ZdkYxhBzyw11tJta8mf`; Backend `a84e0bd286d446cc344839bc06b70253e4861f72`; Admin `cb8ef0d58e8421bb3a734c6c498d395f4f6d76bb`. No new release or source sync.
+- Start at the [21 December active repair batch](tasks/todo.md#21-december--active-codex-repair-batch-source-first); use the [historical reconciliation](tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json) and [existing Space fix list](https://chatgpt.com/space/page_8ba812b81aa48191a2f7e7e8c0c2ac19). Signed-in VM layout was exercised; physical wallet-browser, operator and economic qualification remain separate. Do not repeat earlier campaigns or treat historical checklist rows as present acceptance.
+
 ## Current Public release frontier — 20 December 2026 (Yangon)
 
 - Public application source checkpoint `e6f381a`: includes the mobile market sheet and Options hierarchy/reference, independent Spot quote/candle recovery, Coinbase prompt and session presentation, Spot view organization, asset cleanup, and responsive Settings. Its Public regression suite passed 334/334, route type generation/TypeScript and token parity passed, and the inline-ignore-bypassed Public Impeccable source scan was clean.

@@ -1,12 +1,8 @@
 # Backend engineering contract
 
-## HARD RULE — Full-assignment Python execution; no micro-script substitution
+## Full-assignment Python execution
 
-**MANDATORY for every AI agent and substantive engineering assignment.** Recover and own the **whole authorized objective**, all affected source owners and consumers, dependencies, cross-surface integration, requirements and the real definition of done **before selecting execution methods**. Default to a **substantial, integrated AI-authored Python engineering program** covering all feasible phases. Intelligently combine necessary advanced native CLI commands, SDKs, compiler/framework APIs, Graphify, Fallow Code Mode, CodeScene, Codemod/Butterflow, and authenticated MCP sessions. Coordinate bounded parallel independent responsibilities, result-driven follow-ups, resource and effect limits and one integration writer. Choose and combine task-relevant capabilities to maximize useful engineering intelligence and evidence coverage. Minimize redundant work, not meaningful analysis; example limits and default scopes are not analytical ceilings.
-
-**NEVER substitute** tiny one-off Python scripts, single-command wrappers, toy fixtures, isolated CLI probes, helper-only tests, invented small execution frameworks or tool inventories for **executing and completing the whole engineering assignment**. **NEVER claim completion** from a helper pass, a few CLI calls, a plugin installation, a benchmark or an isolated fixture. Do not repeatedly fragment the assignment into low-value tiny scripts. Do not create a new resident controller or scheduler instead of using the installed native toolchain. **Script scope and complexity must match the entire assignment; no arbitrary line-count requirement.** A narrowly focused diagnostic or test may exist **only as a supporting operation within an integrated full-scope workflow**, not as its replacement or final deliverable.
-
-Follow all authorized work through source implementation, affected-consumer integration, applicable verification and separately authorized build/deploy/runtime/browser acceptance. Preserve source-first order where applicable, existing work, financial invariants, permissions, bounded resources, and serialized shared writes. If a phase is not authorized, complete the independently authorized scope and identify the exact remaining gate; never claim complete delivery. Optimize **correctly completed engineering requirements per total elapsed effort**, not script count, CLI count or helper-test count.
+Inherit and apply all mandatory full-assignment rules in [root AGENTS.md](../AGENTS.md).
 
 Active Admin authority is exactly ADMIN and SUPER_ADMIN, derived from the authenticated persisted account. Both have approved operational permissions; only SUPER_ADMIN has deposit_wallet.edit. Normal Admin sees the settings read-only. Role assignment/switching/mutation is not a runtime operation. Legacy assignments remain recorded but fail closed pending owner-approved transition. See the maintained Admin operator guide for the separately authorized account transition.
 
@@ -25,10 +21,10 @@ For Backend source changes, use the pinned native NestJS CLI/schematics, Prisma 
 
 ## Mandatory execution intelligence
 
-Inherit ../AGENTS.md's Knowledge + source-graph work-slice gate and ../docs/operations/NEXI_CAPABILITY_ROUTING.md. Use the existing engineering-user \`mcpc\` sessions \`@nexi-knowledge\` and \`@nexi-graphify-dev\` for current-generation/source-revision evidence at the breadth and depth required by the assignment, and direct source/native tooling to resolve incomplete or stale results. The former fixed \`execution-v2\` helper was retired: never invoke it. Use task-authored native Python and existing authenticated MCPC sessions for complete, evidence-backed engineering work within authorization and measured resource limits. Apply the Graphify, Fallow and CodeScene capability runbooks through the routing guide, including complementary native interfaces and relevant opt-in analyses; do not confine whole-feature or cross-surface investigations to isolated files. The AI owns engineering decisions; source effects require separate authority. Keep owner authority, current source, installed versions, affected consumers, and phase-specific proof authoritative; do not repeat unchanged tool or skill discovery.
+Apply the mandatory MCPC gate in [root AGENTS.md](../AGENTS.md) and [capability routing](../docs/operations/NEXI_CAPABILITY_ROUTING.md).
 
 Backend: query NestJS guards/DTO/OpenAPI, Prisma/SQLite transaction and decimal semantics, BullMQ/Valkey retry/outbox, SIWE and Socket.IO authorization; reconcile actual ledger, outbox and API owners.
 
-## Future-agent Python improvement and full RDC capability
+## Future-agent Python improvements and RDC
 
-The existing advanced Python example is not canonical forever: future AI agents may freely improve or replace it if direct engineering evidence supports better methods. No previous assistant's assumptions or preset parallelism caps govern a new task. AI must understand and finish the full authorized assignment, using multiple independent RDC terminal/Python REPL sessions, Terminal/Search/File Manager facilities and concurrent SentinelX background jobs when appropriate. Dynamically select methods and resource budgets; serialize conflicting source, financial, schema and Git writes and honor exact owner authorization. Review the prominent correction notice at the beginning of both Python engineering documents.
+Apply the root adaptive execution rules in [AGENTS.md](../AGENTS.md); review both maintained Python engineering documents.

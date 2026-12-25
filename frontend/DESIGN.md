@@ -656,7 +656,7 @@ Touch density does not justify tiny hit targets.
 
 The financial UI may be dense, but task completion and clarity take priority over fitting everything into one viewport.
 
-Use appropriate accessibility scans as supplemental evidence (BrowserStack is not the mandatory exclusive tool). Actual authenticated wallet-browser and device checks govern final acceptance. WCAG 2.2 AA ordinary text 4.5:1, large text/non-text 3:1; 44px is the NEXI product touch target, not the AA 24px criterion. Verify screen reader/keyboard/focus, long localized labels, reduced motion/transparency, 200% text and 400% reflow (legitimate chart/table exceptions); no concealed actions.
+Use appropriate provider-independent accessibility scans as supplemental evidence. BrowserStack evidence is historical; the retired provider is not a future acceptance requirement. Actual authenticated wallet-browser and device checks govern final acceptance. WCAG 2.2 AA ordinary text 4.5:1, large text/non-text 3:1; 44px is the NEXI product touch target, not the AA 24px criterion. Verify screen reader/keyboard/focus, long localized labels, reduced motion/transparency, 200% text and 400% reflow (legitimate chart/table exceptions); no concealed actions.
 
 ## 18. Motion
 

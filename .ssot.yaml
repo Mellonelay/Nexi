@@ -1,0 +1,180 @@
+# NEXI current-fact manifest. Historical receipts and generated data are not copies.
+# Scope is explicit: package major versions and canonical engineering paths.
+ignore_paths:
+  - 'tasks/evidence/**'
+  - 'graphify-out/**'
+  - '**/.next/**'
+  - '**/.nitro/**'
+  - '**/.output/**'
+  - '**/.cache/**'
+  - '**/coverage/**'
+  - '.playwright-mcp/**'
+  - '.aws/**'
+  - '.git/**'
+  - '**/node_modules/**'
+  - '**/archive/**'
+facts:
+  - name: nestjs-major
+    type: integer
+    canonical:
+      file: backend/package.json
+      pattern: '"@nestjs/core"\s*:\s*"[~^]?(\d+)\.'
+    copies:
+      - file: AGENTS.md
+        pattern: '(?m)^- Backend: backend/, NestJS (\d+),'
+      - file: docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md
+        pattern: '(?m)^\| API \| `backend/` NestJS (\d+),'
+  - name: prisma-major
+    type: integer
+    canonical:
+      file: backend/package.json
+      pattern: '"@prisma/client"\s*:\s*"[~^]?(\d+)\.'
+    copies:
+      - file: backend/package.json
+        pattern: '"prisma"\s*:\s*"[~^]?(\d+)\.'
+      - file: AGENTS.md
+        pattern: '(?m)^- Backend: backend/, NestJS \d+, Prisma (\d+)'
+      - file: docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md
+        pattern: '(?m)^\| API \| `backend/` NestJS \d+, Prisma (\d+),'
+      - file: backend/AGENTS.md
+        pattern: 'Prisma (\d+) and the local SQLite command gateway'
+  - name: next-major
+    type: integer
+    canonical:
+      file: frontend/package.json
+      pattern: '"next"\s*:\s*"[~^]?(\d+)\.'
+    copies:
+      - file: AGENTS.md
+        pattern: '(?m)^- Public: frontend/, Next\.js (\d+)'
+      - file: docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md
+        pattern: '(?m)^\| Customer \| `frontend/` Next\.js (\d+)'
+  - name: react-public-major
+    type: integer
+    canonical:
+      file: frontend/package.json
+      pattern: '"react"\s*:\s*"[~^]?(\d+)\.'
+    copies:
+      - file: docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md
+        pattern: '(?m)^\| Customer \| `frontend/` Next\.js \d+/React (\d+)'
+  - name: engineering-checkout
+    canonical:
+      file: AGENTS.md
+      pattern: '(?m)^- Canonical checkout: ([^,]+),'
+    copies:
+      - file: docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md
+        pattern: 'Use the canonical checkout `([^`]+)`'
+  - name: release-runtime-root
+    canonical:
+      file: AGENTS.md
+      pattern: '(/srv/[^ ]+) is the canonical VM build/runtime workspace'
+    copies:
+      - file: docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md
+        pattern: 'Source and release root `([^`]+)` are separate'
+  - name: research-platform-mode
+    type: string
+    canonical:
+      file: docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md
+      pattern: 'NEXI is a ([^.]+)\.'
+    copies:
+      - file: AGENTS.md
+        pattern: 'NEXI is a ([^.]+)\.'
+      - file: docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md
+        pattern: 'NEXI is a ([^.]+)\.'
+      - file: docs/admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md
+        pattern: 'NEXI is a ([^.]+)\.'
+  - name: active-admin-roles
+    type: string
+    canonical:
+      file: docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md
+      pattern: 'Active Admin authority is exactly ([^,]+),'
+    copies:
+      - file: backend/AGENTS.md
+        pattern: 'Active Admin authority is exactly ([^,]+),'
+      - file: Admin/AGENTS.md
+        pattern: 'Active Admin authority is exactly ([^,]+),'
+  - name: deposit-wallet-role
+    type: string
+    canonical:
+      file: docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md
+      pattern: 'only ([A-Z_]+) has deposit_wallet\.edit'
+    copies:
+      - file: backend/AGENTS.md
+        pattern: 'only ([A-Z_]+) has deposit_wallet\.edit'
+      - file: Admin/AGENTS.md
+        pattern: 'only ([A-Z_]+) has deposit_wallet\.edit'
+  - name: backend-build-root
+    type: string
+    canonical:
+      file: AGENTS.md
+      pattern: '\| Backend \| backend/ \| ([^ ]+?)/ \|'
+    copies:
+      - file: backend/AGENTS.md
+        pattern: 'canonical synchronized build root: ([^;]+?)/;'
+      - file: deploy/vps/nexi-api.service
+        pattern: '(?m)^WorkingDirectory=(\S+)$'
+  - name: backend-build-output
+    type: string
+    canonical:
+      file: AGENTS.md
+      pattern: '\| Backend \| backend/ \| /srv/nexi/backend/ \| ([^ ]+?)/ \|'
+    copies:
+      - file: backend/AGENTS.md
+        pattern: 'output: ([^;]+?)/;'
+      - file: docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md
+        pattern: '\| API \| [^|]+ \| \x60([^\x60]+)\x60 / \x60nexi-api\.service\x60'
+  - name: public-build-root
+    type: string
+    canonical:
+      file: AGENTS.md
+      pattern: '\| Public \| frontend/ \| ([^ ]+?)/ \|'
+    copies:
+      - file: frontend/AGENTS.md
+        pattern: 'canonical synchronized build/runtime root: ([^;]+?)/;'
+      - file: docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md
+        pattern: '\| Customer \| [^|]+ \| \x60([^\x60]+)\x60 / \x60nexi-public\.service\x60'
+  - name: admin-build-root
+    type: string
+    canonical:
+      file: AGENTS.md
+      pattern: '\| Admin \| Admin/ \| ([^ ]+?)/ \|'
+    copies:
+      - file: Admin/AGENTS.md
+        pattern: 'canonical synchronized build/runtime root: ([^;]+?)/;'
+      - file: docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md
+        pattern: '\| Operator \| [^|]+ \| \x60([^\x60]+)\x60 / \x60nexi-admin\.service\x60'
+  - name: public-touch-target
+    type: integer
+    canonical:
+      file: frontend/DESIGN.md
+      pattern: '(\d+)px is the NEXI product touch target'
+    copies:
+      - file: docs/quality/NEXI_PRODUCT_ACCEPTANCE.md
+        pattern: 'reachable (\d+)px actions'
+  - name: public-text-zoom
+    type: integer
+    canonical:
+      file: frontend/DESIGN.md
+      pattern: 'At (\d+)% zoom, required content should not overlap'
+    copies:
+      - file: docs/quality/NEXI_PRODUCT_ACCEPTANCE.md
+        pattern: 'At (\d+)% zoom ensure legibility'
+      - file: docs/quality/NEXI_PRODUCT_ACCEPTANCE.md
+        pattern: 'and text (\d+)% / reflow'
+  - name: public-reflow-zoom
+    type: integer
+    canonical:
+      file: frontend/DESIGN.md
+      pattern: 'At (\d+)% zoom, reflow should avoid'
+    copies:
+      - file: docs/quality/NEXI_PRODUCT_ACCEPTANCE.md
+        pattern: 'at (\d+)% consider reflow'
+      - file: docs/quality/NEXI_PRODUCT_ACCEPTANCE.md
+        pattern: '/ reflow (\d+)%; approved compact labels'
+  - name: lightweight-charts-contract-version
+    type: semver
+    canonical:
+      file: frontend/package.json
+      pattern: '"lightweight-charts"\s*:\s*"[~^]?([\d.]+)"'
+    copies:
+      - file: frontend/DESIGN.md
+        pattern: 'Version authority: installed Lightweight Charts ([\d.]+) declarations'

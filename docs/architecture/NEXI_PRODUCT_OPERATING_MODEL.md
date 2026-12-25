@@ -8,7 +8,11 @@ Active Admin authority is exactly ADMIN and SUPER_ADMIN, derived from the authen
 
 ## Product identity and authority
 
+**21 December decision boundary (open source work):** Follow the [active repair queue](../../tasks/todo.md#21-december--active-codex-repair-batch-source-first) for updated Wallet visibility and amounts, safe Deposit/Withdrawal presentation, and the two Options Admin controls. Showing an asset does not grant financial eligibility. Simplifying the two research forms does not change market settlement or unrelated Admin controls. Older implementation descriptions are not new requirements.
+
 NEXI is a single-environment research and educational reconstruction of DEXI. Client, customer, user, deposit, withdrawal and trading are product-model terms; production-style describes engineering and presentation quality, not a commercial customer platform. The same Backend, Public, Admin, SQLite and Ledger architecture supports the research workflows. Do not introduce a second deployment environment, database, Ledger engine, Admin application or settlement engine.
+
+**26 December evidence boundary:** Approved product semantics are unchanged. The historical private runner isolated research evidence only; retirement neither changes the one-wallet research model nor invalidates prior exact receipts. Margin debt preview means the approved collateral/leverage-derived estimate, not an invented independent borrowing cap. Convert must disclose spread/no separate commission; Options monitors accepted expiry inline under DESIGN and displays accepted terms at review and result. See canonical Product Acceptance for remaining proof and the current task queue for defects.
 
 ## Shared interaction and command rules
 
@@ -46,7 +50,7 @@ Current same-owner Transfer presentation (`31cfbe7`): `GET /financial/wallet-tra
 
 Account Binary Mode and position-level research controls are integrated in Clients and Trading, not a standalone Sandbox destination. Binary Settings owns dynamic global duration, payout, stake minimum/maximum and enabled state, plus supported pair-specific availability. Public consumes current effective terms; each accepted position retains its exact accepted version and terms. The recorded configuration is 30/60/180/280/420 seconds, payout 40/55/65/75/85%, stake bounds respectively 100–1000, 1000–10000, 10000–100000, 20000–200000, 50000–500000 USDT; these are historical configured values, not fixed product constants.
 
-**Research scope and safeguards.** NEXI models Options using one canonical BINARY Ledger account. Research outcome controls are restricted to explicitly disclosed, non-real-value simulation. Permission, immutable accepted terms, version fencing, actor/reason audit, original intent, exactly-once accounting and truthful outcome/price provenance remain mandatory. Genuine provider-backed settlement and actual-value balances must not be manipulated. The historical funding-origin fields are not part of the current product contract. Migration 0023 retains its original guarded retirement procedure; release applicability and proof belong to current state and acceptance, not this feature specification.
+**Research scope and safeguards.** NEXI models Options using one canonical BINARY Ledger account. Research outcome controls are restricted to non-real-value simulation, with authoritative provenance in Backend, Admin and durable records. Permission, immutable accepted terms, version fencing, audit of actor/target/before/after, original intent, exactly-once accounting and truthful outcome/price provenance remain mandatory. The 21 December approved UI/contract target removes operator-entered reason and typed UUID confirmation for these two controls only; unrelated audit and confirmation requirements are unchanged. Genuine provider-backed settlement and actual-value balances must not be manipulated. The historical funding-origin fields are not part of the current product contract. Migration 0023 retains its original guarded retirement procedure; release applicability and proof belong to current state and acceptance, not this feature specification.
 
 ## D06 Spot
 

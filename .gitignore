@@ -57,3 +57,11 @@ ruvector.db
 
 # Per-owner centralized test dependency links (local only)
 /tests/**/node_modules
+
+# Retired QA: only sanitized criterion record and retention policy may be published.
+/tasks/evidence/NEXI_QA_RECONCILIATION_20261221/*
+!/tasks/evidence/NEXI_QA_RECONCILIATION_20261221/README.md
+!/tasks/evidence/NEXI_QA_RECONCILIATION_20261221/PHASE1_CRITERION_RECONCILIATION_20261226.json
+/tasks/evidence/NEXI_BROWSER_ACCEPTANCE_20261221.md
+# Never publish authenticated network captures.
+*.har
