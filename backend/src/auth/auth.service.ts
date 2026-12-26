@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, Optional, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Optional, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -108,142 +108,114 @@ export class AuthService {
 
   async changeSecurityPassword(userId: string, currentSecurityPassword: string | undefined, newSecurityPassword: string) {
     const rotated = await this.usersService.changeSecurityPassword(userId, currentSecurityPassword, newSecurityPassword);
-    if (rotated && this.authSessionService) {
-      await this.authSessionService.revokeAll(userId, 'PUBLIC');
+    if (rotated) {
+      this.securityEvents?.emit({ type: 'LOGOUT_ALL', occurredAt: new Date(), userId, surface: 'PUBLIC', reason: 'LOGOUT_ALL' });
     }
     this.securityEvents?.emit({ type: 'SECURITY_PASSWORD_CHANGED', occurredAt: new Date(), userId });
   }
 
+  private mfaCodes(mfa: Record<string, unknown>): string[] {
+    if (typeof mfa.backupCodes !== 'string') return [];
+    try {
+      const codes: unknown = JSON.parse(mfa.backupCodes);
+      return Array.isArray(codes) && codes.every(c => typeof c === 'string') ? codes as string[] : [];
+    } catch { return []; }
+  }
+
+  private totpStep(userId: string, secret: string, token: string): string | null {
+    const totp = new TOTP({ issuer: 'NEXI', label: `user-${userId}`, algorithm: 'SHA1', digits: 6, period: 30, secret });
+    const timestamp = Date.now();
+    const delta = totp.validate({ token, window: 1, timestamp });
+    return delta === null ? null : new Date((totp.counter({ timestamp }) + delta) * totp.period * 1000).toISOString();
+  }
+
+  private async requireSecurityPassword(userId: string, password: string): Promise<string> {
+    const user = await this.usersService.findById(userId);
+    if (!user?.securityPasswordHash || !password || !await bcrypt.compare(password, user.securityPasswordHash)) throw new UnauthorizedException('Sensitive action confirmation failed');
+    return user.securityPasswordHash;
+  }
+
+  private async factorNext(userId: string, mfa: Record<string, unknown>, token: string) {
+    if (!mfa.enabled || typeof mfa.secret !== 'string' || !mfa.secret) throw new UnauthorizedException('MFA confirmation is unavailable');
+    const last = mfa.lastUsedAt;
+    const time = last == null ? -Infinity : typeof last === 'number' ? last : Date.parse(String(last));
+    if (last != null && !Number.isFinite(time)) throw new UnauthorizedException('MFA confirmation is unavailable');
+    const lastUsedAt = last == null ? null : new Date(time).toISOString();
+    const step = this.totpStep(userId, mfa.secret, token);
+    if (step !== null) {
+      if (Date.parse(step) <= time) throw new UnauthorizedException('Invalid MFA token');
+      return { enabled: true, secret: mfa.secret, backupCodes: typeof mfa.backupCodes === 'string' ? mfa.backupCodes : null, lastUsedAt: step };
+    }
+    const codes = this.mfaCodes(mfa);
+    for (let i = 0; i < codes.length; i++) {
+      if (await bcrypt.compare(token, codes[i])) {
+        codes.splice(i, 1);
+        return { enabled: true, secret: mfa.secret, backupCodes: JSON.stringify(codes), lastUsedAt };
+      }
+    }
+    throw new UnauthorizedException('Invalid MFA token');
+  }
+
   async setupMfa(userId: string, label: string) {
     const existing = await this.usersService.getUserMfa(userId);
-    if (existing?.enabled)
-      throw new ConflictException('Disable the existing MFA factor before setting up another');
-    const totp = new TOTP({
-      issuer: 'NEXI',
-      label: label || `user-${userId}`,
-      algorithm: 'SHA1',
-      digits: 6,
-      period: 30,
-    });
-    const secret = totp.secret.base32;
-    const uri = totp.toString();
-    await this.usersService.updateUserMfa(userId, false, secret, null);
+    if (existing?.enabled) throw new ConflictException('Disable the existing MFA factor before setting up another');
+    const totp = new TOTP({ issuer: 'NEXI', label: label || `user-${userId}`, algorithm: 'SHA1', digits: 6, period: 30 });
+    const secret = totp.secret.base32, uri = totp.toString();
+    if (!await this.usersService.compareAndSetUserMfa(userId, existing, { enabled: false, secret, backupCodes: null, lastUsedAt: null })) throw new ConflictException('MFA setup changed; try again');
     return { secret, uri };
   }
 
   async verifyMfaSetup(userId: string, token: string) {
     const mfa = await this.usersService.getUserMfa(userId);
-    if (!mfa?.secret) throw new Error('MFA setup not initiated');
-    const totp = new TOTP({
-      issuer: 'NEXI',
-      label: `user-${userId}`,
-      algorithm: 'SHA1',
-      digits: 6,
-      period: 30,
-      secret: mfa.secret as string,
-    });
-    const delta = totp.validate({ token, window: 1 });
-    if (delta === null) throw new Error('Invalid MFA token');
-    await this.usersService.updateUserMfa(userId, true, mfa.secret as string, null);
+    if (!mfa || typeof mfa.secret !== 'string' || !mfa.secret) throw new BadRequestException('MFA setup not initiated');
+    if (mfa.enabled) throw new ConflictException('MFA is already enabled');
+    const step = this.totpStep(userId, mfa.secret, token);
+    if (step === null) throw new UnauthorizedException('Invalid MFA token');
+    if (!await this.usersService.compareAndSetUserMfa(userId, mfa, { enabled: true, secret: mfa.secret, backupCodes: null, lastUsedAt: step })) throw new ConflictException('MFA setup changed; try again');
     this.securityEvents?.emit({ type: 'MFA_ENABLED', occurredAt: new Date(), userId });
     return { enabled: true };
   }
 
   async generateBackupCodes(userId: string, securityPassword: string, mfaToken: string) {
+    const passwordHash = await this.requireSecurityPassword(userId, securityPassword);
     const mfa = await this.usersService.getUserMfa(userId);
-    if (!mfa || !mfa.enabled) throw new ConflictException('MFA is not enabled');
-    // Recovery-code rotation is a sensitive action: a stolen Public JWT
-    // alone must never replace the user's remaining recovery factors.
-    await this.verifySensitiveAction(userId, securityPassword, mfaToken);
-    const rawCodes: string[] = [];
-    for (let i = 0; i < 10; i++) {
-      rawCodes.push(randomBytes(8).toString('hex').slice(0, 10).toUpperCase());
-    }
-    const hashedCodes = await Promise.all(rawCodes.map((code) => bcrypt.hash(code, 10)));
-    await this.usersService.updateUserMfa(userId, true, mfa.secret as string, JSON.stringify(hashedCodes));
+    if (!mfa?.enabled) throw new ConflictException('MFA is not enabled');
+    const next = await this.factorNext(userId, mfa, mfaToken);
+    const rawCodes = Array.from({ length: 10 }, () => randomBytes(8).toString('hex').slice(0, 10).toUpperCase());
+    const hashedCodes = await Promise.all(rawCodes.map(code => bcrypt.hash(code, 10)));
+    if (!await this.usersService.compareAndSetUserMfa(userId, mfa, { ...next, backupCodes: JSON.stringify(hashedCodes) }, passwordHash)) throw new ConflictException('MFA state changed; try again');
     return { codes: rawCodes };
   }
 
-  async consumeBackupCode(userId: string, code: string): Promise<boolean> {
-    const mfa = await this.usersService.getUserMfa(userId);
-    if (!mfa?.backupCodes) return false;
-    const codes: string[] = JSON.parse(mfa.backupCodes as string);
-    for (let i = 0; i < codes.length; i++) {
-      if (await bcrypt.compare(code, codes[i])) {
-        codes.splice(i, 1);
-        await this.usersService.updateUserMfa(userId, true, mfa.secret as string, JSON.stringify(codes));
-        return true;
-      }
-    }
-    return false;
-  }
-
   async disableMfa(userId: string, securityPassword: string, token?: string) {
-    await this.verifySecurityPassword(userId, securityPassword);
+    const passwordHash = await this.requireSecurityPassword(userId, securityPassword);
     const mfa = await this.usersService.getUserMfa(userId);
-    if (mfa?.enabled && typeof mfa.secret === 'string') {
-      if (!token) throw new Error('MFA token is required to disable');
-      await this.validateMfaToken(userId, token, mfa.secret, true);
+    if (!mfa) return { enabled: false };
+    if (mfa.enabled) {
+      if (!token) throw new UnauthorizedException('MFA token is required');
+      await this.factorNext(userId, mfa, token);
     }
-    await this.usersService.updateUserMfa(userId, false, null, null);
+    if (!await this.usersService.compareAndSetUserMfa(userId, mfa, { enabled: false, secret: null, backupCodes: null, lastUsedAt: null }, passwordHash)) throw new ConflictException('MFA state changed; try again');
     this.securityEvents?.emit({ type: 'MFA_DISABLED', occurredAt: new Date(), userId });
     return { enabled: false };
   }
 
-  private async verifySecurityPassword(userId: string, securityPassword: string) {
-    const user = await this.usersService.findById(userId);
-    if (!user?.securityPasswordHash) throw new UnauthorizedException('Security password is not set');
-    const passwordValid = await bcrypt.compare(securityPassword, user.securityPasswordHash);
-    if (!passwordValid) throw new UnauthorizedException('Security password is incorrect');
-  }
-
-  private async validateMfaToken(userId: string, token: string, secret: string, allowBackup = false) {
-    const totp = new TOTP({
-      issuer: 'NEXI',
-      label: `user-${userId}`,
-      algorithm: 'SHA1',
-      digits: 6,
-      period: 30,
-      secret,
-    });
-    const delta = totp.validate({ token, window: 1 });
-    if (delta === null) {
-      if (allowBackup && (await this.consumeBackupCode(userId, token))) return;
-      throw new Error('Invalid MFA token');
-    }
-  }
-
   async verifySensitiveAction(userId: string, securityPassword: string, mfaToken?: string): Promise<void> {
-    const user = await this.usersService.findById(userId);
-    if (!user?.securityPasswordHash || typeof securityPassword !== 'string' || securityPassword.length === 0) {
-      throw new UnauthorizedException('Sensitive action confirmation failed');
-    }
-    if (!await bcrypt.compare(securityPassword, user.securityPasswordHash)) {
-      throw new UnauthorizedException('Sensitive action confirmation failed');
-    }
-
+    const passwordHash = await this.requireSecurityPassword(userId, securityPassword);
     const mfa = await this.usersService.getUserMfa(userId);
     if (!mfa?.enabled) return;
-    if (typeof mfaToken !== 'string' || mfaToken.length === 0) {
-      throw new UnauthorizedException('MFA token is required');
-    }
-    if (typeof mfa.secret !== 'string' || mfa.secret.length === 0) {
-      throw new UnauthorizedException('MFA confirmation is unavailable');
-    }
-    try {
-      await this.validateMfaToken(userId, mfaToken, mfa.secret, true);
-    } catch {
-      throw new UnauthorizedException('Invalid MFA token');
-    }
+    if (!mfaToken) throw new UnauthorizedException('MFA token is required');
+    const next = await this.factorNext(userId, mfa, mfaToken);
+    if (!await this.usersService.compareAndSetUserMfa(userId, mfa, next, passwordHash)) throw new UnauthorizedException('Invalid MFA token');
   }
 
   async getMfaState(userId: string) {
     const mfa = await this.usersService.getUserMfa(userId);
-    if (!mfa) return { enabled: false };
+    if (!mfa) return { enabled: false, hasSecret: false, hasBackupCodes: false };
     return {
       enabled: Boolean(mfa.enabled),
       hasSecret: Boolean(mfa.secret),
-      hasBackupCodes: Boolean(mfa.backupCodes),
+      hasBackupCodes: this.mfaCodes(mfa).length > 0,
     };
   }
 
@@ -254,7 +226,7 @@ export class AuthService {
       mfa: {
         enabled: Boolean(mfa?.enabled),
         hasSecret: Boolean(mfa?.secret),
-        hasBackupCodes: Boolean(mfa?.backupCodes),
+        hasBackupCodes: Boolean(mfa && this.mfaCodes(mfa).length),
       },
     };
   }

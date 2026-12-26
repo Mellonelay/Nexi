@@ -5,15 +5,18 @@ import { randomUUID } from 'node:crypto';
 import { RedisService } from '../redis/redis.service';
 import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import { MarginService } from './margin.service';
+import { SpotService } from './spot.service';
 
 @Injectable()
 export class MarginRecoveryScheduler {
   private readonly logger = new Logger(MarginRecoveryScheduler.name);
   private readonly closeCursor = { filled: '', working: '' };
+  private spotMarketCursor = '';
   constructor(
     private readonly margin: MarginService,
     private readonly gateway: SqliteFinancialCommandGateway,
     private readonly redis: RedisService,
+    private readonly spot: SpotService,
     @Optional() private readonly config: ConfigService = new ConfigService(),
   ) {}
 
@@ -67,6 +70,48 @@ export class MarginRecoveryScheduler {
         if (pending.length < 25) this.closeCursor[phase] = '';
       }
       return { processed, failed };
+    } finally {
+      clearInterval(heartbeat);
+      if (renewal) await renewal;
+      await this.redis.releaseLock(key, owner);
+    }
+  }
+
+  // A committed MARKET reservation must close even if the originating client
+  // disconnects. Match using its stored terms and release only its remainder.
+  @Cron(CronExpression.EVERY_10_SECONDS, { waitForCompletion: true })
+  async recoverSpotMarkets(): Promise<void> {
+    if (this.config.get<string>('NEXI_SCHEDULER_ENABLED') !== 'true') return;
+    const owner = randomUUID();
+    const key = 'nexi:scheduler:spot-market-recovery';
+    if (!await this.redis.tryAcquireLock(key, owner, 9)) return;
+    let leaseLost = false;
+    let renewal: Promise<void> | undefined;
+    const renew = () => {
+      if (leaseLost) return Promise.resolve();
+      if (!renewal) {
+        renewal = this.redis.renewLock(key, owner, 9)
+          .then(owned => { if (!owned) leaseLost = true; })
+          .catch(() => { leaseLost = true; })
+          .finally(() => { renewal = undefined; });
+      }
+      return renewal;
+    };
+    const heartbeat = setInterval(() => { void renew(); }, 3000);
+    heartbeat.unref?.();
+    try {
+      const rows = await this.gateway.listPendingSpotMarketOrders(this.spotMarketCursor);
+      for (const row of rows) {
+        await renew();
+        if (leaseLost) return;
+        try {
+          await this.spot.recoverAcceptedMarketOrder(row.userId, row.idempotencyKey);
+        } catch (error) {
+          this.logger.warn(`Spot Market recovery deferred for ${row.id}: ${error instanceof Error ? error.message : 'unknown error'}`);
+        }
+        this.spotMarketCursor = row.id;
+      }
+      if (rows.length < 25) this.spotMarketCursor = '';
     } finally {
       clearInterval(heartbeat);
       if (renewal) await renewal;

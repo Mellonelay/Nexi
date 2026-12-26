@@ -73,11 +73,11 @@ function LimitedSettings({ canNavigate, canFlags }: { canNavigate: boolean; canF
 
 function Inner() {
   const session = useAdminSession();
-  const routesQ = useAdminQuery('listPublicRoutes', (p) => p.listPublicRoutes());
-  const catsQ = useAdminQuery('listQuotesCategories', (p) => p.listQuotesCategories());
-  const bannersQ = useAdminQuery('listBanners', (p) => p.listBanners());
-  const incidentsQ = useAdminQuery('listIncidents', (p) => p.listIncidents());
-  const supportQ = useAdminQuery('listSupportEntryPoints', (p) => p.listSupportEntryPoints());
+  const routesQ = useAdminQuery("listPublicRoutes", (p) => p.listPublicRoutes());
+  const catsQ = useAdminQuery("listQuotesCategories", (p) => p.listQuotesCategories());
+  const bannersQ = useAdminQuery("listBanners", (p) => p.listBanners());
+  const incidentsQ = useAdminQuery("listIncidents", (p) => p.listIncidents());
+  const supportQ = useAdminQuery("listSupportEntryPoints", (p) => p.listSupportEntryPoints());
   const routes = routesQ.data ?? [];
   const cats = catsQ.data ?? [];
   const banners = bannersQ.data ?? [];
@@ -227,7 +227,11 @@ function PublicRoutesPanel({ routes, refresh }: { routes: PublicRoute[]; refresh
         reason: `Reordered ${id} ${dir === -1 ? "up" : "down"}`,
       });
       const saved = await provider.listPublicRoutes();
-      if (!Object.entries(orderMap).every(([key, order]) => saved.some((route) => route.id === key && route.order === order))) {
+      if (
+        !Object.entries(orderMap).every(([key, order]) =>
+          saved.some((route) => route.id === key && route.order === order),
+        )
+      ) {
         throw new Error("Route list order could not be confirmed");
       }
       toast.success("Route list order saved");
@@ -279,7 +283,8 @@ function PublicRoutesPanel({ routes, refresh }: { routes: PublicRoute[]; refresh
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        The arrows reorder this Admin list. To change the Public dock or drawer, edit Navigation below.
+        The arrows reorder this Admin list. To change the Public dock or drawer, edit Navigation
+        below.
       </p>
       <DataTable
         data={sorted}
@@ -396,8 +401,11 @@ function PublicRouteStateForm({
       </div>
       {needsMessage ? (
         <div className="flex flex-col gap-1.5">
-          <Label className="text-xs">Unavailable message</Label>
+          <Label htmlFor="route-message" className="text-xs">
+            Unavailable message
+          </Label>
           <Input
+            id="route-message"
             data-testid="route-message"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -483,6 +491,7 @@ function QuotesPanel({ cats }: { cats: QuotesCategory[] }) {
             <Button
               variant="ghost"
               size="icon"
+              aria-label={`Move category ${c.id} up`}
               data-testid={`cat-up-${c.id}`}
               disabled={!canEdit || sorted[0]?.id === c.id}
               onClick={() => move(c.id, -1)}
@@ -492,6 +501,7 @@ function QuotesPanel({ cats }: { cats: QuotesCategory[] }) {
             <Button
               variant="ghost"
               size="icon"
+              aria-label={`Move category ${c.id} down`}
               data-testid={`cat-down-${c.id}`}
               disabled={!canEdit || sorted[sorted.length - 1]?.id === c.id}
               onClick={() => move(c.id, 1)}

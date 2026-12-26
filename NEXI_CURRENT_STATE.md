@@ -1,6 +1,16 @@
 # NEXI — current engineering frontier
 
-## 26 December 2026 — Final DEV source review closure
+## 26 December — Final corrective DEV batch (owner authorization 10:20 Myanmar)
+
+Baseline main `bc3953fcc6e97274b07fd7b29c664bf9c69c4e67`. The 136-row source audit identified concrete remaining source defects; all historical acceptance dispositions remain unchanged. Owner clarified that actual Options defects must be repaired while preserving approved account model, controls, terms, payouts, settlement and UI behavior. No change to the LIVE release, actual balances, historical receipts, database schema, services or retired test files.
+
+- Source integrated: isolated exact decimal arithmetic and original-key receipt conflicts; atomic MFA/recovery-code and password/session transitions; Market accepted-order recovery through same key plus bounded existing scheduler, unsupported STOP rejected before reserve; uncapped complete Admin review queues, exact statuses and observed Deposit single confirmation/credit; Wallet freshness, trading availability and visible side, Admin accessible controls.
+- Options: serialize existing audit payload as SQLite TEXT; show accepted version-specific payout rate on the existing result dialog. No new payout, settlement or operator policies.
+- CI: remove execution of owner-retired suites, retain actual source and contract quality gates, label retired suites NOT RUN.
+- [x] Final corrective source and consumer review; Backend, Public and Admin no-emit pass, Public ESLint zero errors and Admin ESLint zero errors/warnings on changed paths; additive generated API, Oasdiff zero breaking, SSOT 17/17, Actionlint pass; native financial arithmetic and SQLite query qualification. Exact receipt: `tasks/evidence/NEXI_PHASE2_DEV_SOURCE_FRONTIER_20261226.json` (final_corrective_review_20261226).
+- [ ] Separate release/build/runtime acceptance, Sentry attribution, full semantic Graphify label freshness; no deployment, product acceptance or zero-defect guarantee.
+
+## 26 December 2026 — Final DEV source review closure (historical candidate, superseded by owner-authorized corrective batch)
 Current 56 application paths, exact diff SHA-256 `c446e08df0213946964a8842ba5d7fd736588b8908928040d6f2ef5515e88f49`; main `46805bc6aa84de5f984c2f1a2ba0386d90a99a7a`. Independent review corrected original message recovery, Mining original reserve/reward/release receipt provenance and per-asset exact readback, owned legacy Finance directional transfers/visibility, React ref lint and Spot cleared draft. All 48 historical gaps source-reviewed with per-row authority and upstream applicability: 23 supported, 20 corrected, 1 conditional collateral/manual review authority, 3 frozen Options, 1 runtime-only. Final no-emit Backend PID85960, Public PID86206, Admin PID85335 exit0 stable on applicable source/shared contracts. Public ESLint 24 files exit0, 0 errors/29 warnings; OpenAPI declarations generated/checked PID85335, Oasdiff zero breaking, SSOT 17/17 and four SQL SELECTs parsed on empty model schema. MCP five qualified operations, 51/51 record matches and all specialist workstream method records matched; principal verification required, not runtime acceptance. 239 owner test deletions untouched, 21 Options hashes and LIVE graph unchanged. No deployment, app build/test, financial mutation, migration, stage/commit or service restart.
 
 ## 26 December 2026 — Earlier extended DEV source assurance (historical cohort)

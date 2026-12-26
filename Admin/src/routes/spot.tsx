@@ -56,12 +56,18 @@ function Inner() {
 
   const pairs = pairsQ.data ?? [];
   const orders = ordersQ.data ?? [];
-  const openOrders = orders.filter((o) => o.status === "open" || o.status === "partially_filled").length;
+  const openOrders = orders.filter(
+    (o) => o.status === "open" || o.status === "partially_filled",
+  ).length;
   const unknownOrders = orders.filter((o) => o.status === "unknown").length;
   const maintenance = pairs.filter((p) => p.maintenance).length;
 
   return (
-    <Shell total={pairs.length} maintenance={maintenance} openOrders={ordersQ.error ? undefined : openOrders}>
+    <Shell
+      total={pairs.length}
+      maintenance={maintenance}
+      openOrders={ordersQ.error ? undefined : openOrders}
+    >
       <p className="text-xs text-muted-foreground">
         Spot and isolated margin are canonical. Futures, perpetuals, cross margin and portfolio
         margin are not exposed.
@@ -85,14 +91,21 @@ function Inner() {
           <PairsPanel pairs={pairs} />
         </TabsContent>
         <TabsContent value="orders">
-          {ordersQ.loading
-            ? <LoadingSkeleton rows={5} />
-            : ordersQ.error
-              ? <ErrorState title="Could not load orders" description={ordersQ.error.message} />
-            : <>
-                {unknownOrders > 0 && <p role="alert" className="mb-3 text-sm text-destructive">{unknownOrders} order record(s) have an unrecognized Backend status. They are excluded from open-order counts and cancellation until reconciled.</p>}
-                <OrdersPanel orders={orders} />
-              </>}
+          {ordersQ.loading ? (
+            <LoadingSkeleton rows={5} />
+          ) : ordersQ.error ? (
+            <ErrorState title="Could not load orders" description={ordersQ.error.message} />
+          ) : (
+            <>
+              {unknownOrders > 0 && (
+                <p role="alert" className="mb-3 text-sm text-destructive">
+                  {unknownOrders} order record(s) have an unrecognized Backend status. They are
+                  excluded from open-order counts and cancellation until reconciled.
+                </p>
+              )}
+              <OrdersPanel orders={orders} />
+            </>
+          )}
         </TabsContent>
         <TabsContent value="margin">
           <MarginConfigurationPanel />
@@ -183,67 +196,69 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
         </StatusBadge>
       ),
     },
-    ...((hasEditablePairPolicy ? [
-    {
-      key: "sides",
-      header: "Buy / Sell",
-      cell: (p) => (
-        <div className="flex gap-1">
-          <StatusBadge tone={p.buy ? "success" : "neutral"} dot={false}>
-            {p.buy ? "buy" : "no buy"}
-          </StatusBadge>
-          <StatusBadge tone={p.sell ? "success" : "neutral"} dot={false}>
-            {p.sell ? "sell" : "no sell"}
-          </StatusBadge>
-        </div>
-      ),
-    },
-    {
-      key: "types",
-      header: "Types",
-      cell: (p) => (
-        <div className="flex flex-wrap gap-1">
-          {p.supports.map((t) => (
-            <StatusBadge key={t} tone="info" dot={false}>
-              {t}
-            </StatusBadge>
-          ))}
-          {p.tpSl ? (
-            <StatusBadge tone="primary" dot={false}>
-              tp/sl
-            </StatusBadge>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      key: "prec",
-      header: "Precision",
-      align: "right",
-      cell: (p) => (
-        <span className="mono text-xs">
-          {p.pricePrecision}p · {p.sizePrecision}s
-        </span>
-      ),
-    },
-    {
-      key: "notional",
-      header: "Notional",
-      align: "right",
-      cell: (p) => (
-        <span className="mono text-xs">
-          {p.minNotional} – {p.maxNotional}
-        </span>
-      ),
-    },
-    {
-      key: "fee",
-      header: "Fee (bps)",
-      align: "right",
-      sortValue: (p) => p.feeBps,
-      cell: (p) => <span className="mono text-xs">{p.feeBps}</span>,
-    },
-    ] : []) satisfies DataTableColumn<SpotPair>[]),
+    ...((hasEditablePairPolicy
+      ? [
+          {
+            key: "sides",
+            header: "Buy / Sell",
+            cell: (p) => (
+              <div className="flex gap-1">
+                <StatusBadge tone={p.buy ? "success" : "neutral"} dot={false}>
+                  {p.buy ? "buy" : "no buy"}
+                </StatusBadge>
+                <StatusBadge tone={p.sell ? "success" : "neutral"} dot={false}>
+                  {p.sell ? "sell" : "no sell"}
+                </StatusBadge>
+              </div>
+            ),
+          },
+          {
+            key: "types",
+            header: "Types",
+            cell: (p) => (
+              <div className="flex flex-wrap gap-1">
+                {p.supports.map((t) => (
+                  <StatusBadge key={t} tone="info" dot={false}>
+                    {t}
+                  </StatusBadge>
+                ))}
+                {p.tpSl ? (
+                  <StatusBadge tone="primary" dot={false}>
+                    tp/sl
+                  </StatusBadge>
+                ) : null}
+              </div>
+            ),
+          },
+          {
+            key: "prec",
+            header: "Precision",
+            align: "right",
+            cell: (p) => (
+              <span className="mono text-xs">
+                {p.pricePrecision}p · {p.sizePrecision}s
+              </span>
+            ),
+          },
+          {
+            key: "notional",
+            header: "Notional",
+            align: "right",
+            cell: (p) => (
+              <span className="mono text-xs">
+                {p.minNotional} – {p.maxNotional}
+              </span>
+            ),
+          },
+          {
+            key: "fee",
+            header: "Fee (bps)",
+            align: "right",
+            sortValue: (p) => p.feeBps,
+            cell: (p) => <span className="mono text-xs">{p.feeBps}</span>,
+          },
+        ]
+      : []) satisfies DataTableColumn<SpotPair>[]),
     {
       key: "provider",
       header: "Provider",
@@ -325,7 +340,11 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
           if (!o) setSelectedId(null);
         }}
         title={selected ? <span className="mono text-primary">{selected.symbol}</span> : ""}
-        subtitle={selected ? `${selected.base} / ${selected.quote} · ${selected.id}${hasEditablePairPolicy ? "" : " · Pair availability only; execution fees and rules are set by the trading service."}` : undefined}
+        subtitle={
+          selected
+            ? `${selected.base} / ${selected.quote} · ${selected.id}${hasEditablePairPolicy ? "" : " · Pair availability only; execution fees and rules are set by the trading service."}`
+            : undefined
+        }
         badges={
           selected ? (
             <>
@@ -346,46 +365,54 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
                     { label: "Base", value: selected.base, mono: true },
                     { label: "Quote", value: selected.quote, mono: true },
                     { label: "Provider", value: selected.provider, mono: true },
-                    ...(hasEditablePairPolicy ? [
-                      { label: "Fee (bps)", value: String(selected.feeBps), mono: true },
-                      { label: "TP/SL", value: selected.tpSl ? "yes" : "no" },
-                    ] : []),
+                    ...(hasEditablePairPolicy
+                      ? [
+                          { label: "Fee (bps)", value: String(selected.feeBps), mono: true },
+                          { label: "TP/SL", value: selected.tpSl ? "yes" : "no" },
+                        ]
+                      : []),
                   ],
                 },
-                ...(hasEditablePairPolicy ? [
-                {
-                  id: "limits",
-                  title: "Precision & limits",
-                  fields: [
-                    {
-                      label: "Price precision",
-                      value: String(selected.pricePrecision),
-                      mono: true,
-                    },
-                    { label: "Size precision", value: String(selected.sizePrecision), mono: true },
-                    { label: "Min notional", value: selected.minNotional, mono: true },
-                    { label: "Max notional", value: selected.maxNotional, mono: true },
-                    { label: "Buy", value: selected.buy ? "yes" : "no" },
-                    { label: "Sell", value: selected.sell ? "yes" : "no" },
-                  ],
-                },
-                {
-                  id: "types",
-                  title: "Order types",
-                  content: (
-                    <div className="flex flex-wrap gap-1.5">
-                      {selected.supports.map((t) => (
-                        <StatusBadge key={t} tone="info" dot={false}>
-                          {t}
-                        </StatusBadge>
-                      ))}
-                      {selected.supports.length === 0 ? (
-                        <span className="text-xs text-muted-foreground">None enabled.</span>
-                      ) : null}
-                    </div>
-                  ),
-                },
-                ] : []),
+                ...(hasEditablePairPolicy
+                  ? [
+                      {
+                        id: "limits",
+                        title: "Precision & limits",
+                        fields: [
+                          {
+                            label: "Price precision",
+                            value: String(selected.pricePrecision),
+                            mono: true,
+                          },
+                          {
+                            label: "Size precision",
+                            value: String(selected.sizePrecision),
+                            mono: true,
+                          },
+                          { label: "Min notional", value: selected.minNotional, mono: true },
+                          { label: "Max notional", value: selected.maxNotional, mono: true },
+                          { label: "Buy", value: selected.buy ? "yes" : "no" },
+                          { label: "Sell", value: selected.sell ? "yes" : "no" },
+                        ],
+                      },
+                      {
+                        id: "types",
+                        title: "Order types",
+                        content: (
+                          <div className="flex flex-wrap gap-1.5">
+                            {selected.supports.map((t) => (
+                              <StatusBadge key={t} tone="info" dot={false}>
+                                {t}
+                              </StatusBadge>
+                            ))}
+                            {selected.supports.length === 0 ? (
+                              <span className="text-xs text-muted-foreground">None enabled.</span>
+                            ) : null}
+                          </div>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   id: "audit",
                   title: "Audit timeline",
@@ -533,8 +560,9 @@ function MarginConfigurationPanel() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <Label>Allowed leverages</Label>
+          <Label htmlFor="margin-leverages">Allowed leverages</Label>
           <Input
+            id="margin-leverages"
             value={leverages}
             onChange={(e) => setLeverages(e.target.value)}
             placeholder="2,3,5"
@@ -544,8 +572,9 @@ function MarginConfigurationPanel() {
           </p>
         </div>
         <div>
-          <Label>Maintenance ratio</Label>
+          <Label htmlFor="margin-maintenance-ratio">Maintenance ratio</Label>
           <Input
+            id="margin-maintenance-ratio"
             type="number"
             step="0.01"
             min="0.01"
@@ -556,8 +585,9 @@ function MarginConfigurationPanel() {
         </div>
       </div>
       <div>
-        <Label>Reason (auditable, ≥ 6 chars)</Label>
+        <Label htmlFor="margin-config-reason">Reason (auditable, ≥ 6 chars)</Label>
         <textarea
+          id="margin-config-reason"
           value={reason}
           aria-label="Reason for margin configuration change"
           onChange={(e) => setReason(e.target.value)}
@@ -574,20 +604,22 @@ function MarginConfigurationPanel() {
         disabled={!valid || !session.can("spot.edit")}
         onClick={async () => {
           setMessage(null);
-          setMessage(await marginConfigurationSaveMessage(() =>
-            provider.updateMarginConfiguration(
-              {
-                maintenanceRatio: parsedRatio,
-                leverages: [...new Set(parsedLeverages)].sort((a, b) => a - b),
-              },
-              {
-                actor: session.actorName,
-                role: session.roleId,
-                environment: session.environment,
-                reason: reason.trim(),
-              },
+          setMessage(
+            await marginConfigurationSaveMessage(() =>
+              provider.updateMarginConfiguration(
+                {
+                  maintenanceRatio: parsedRatio,
+                  leverages: [...new Set(parsedLeverages)].sort((a, b) => a - b),
+                },
+                {
+                  actor: session.actorName,
+                  role: session.roleId,
+                  environment: session.environment,
+                  reason: reason.trim(),
+                },
+              ),
             ),
-          ));
+          );
         }}
       >
         Save margin configuration
@@ -622,7 +654,21 @@ function OrdersPanel({ orders }: { orders: SpotOrder[] }) {
     },
     { key: "user", header: "User", cell: (o) => <span className="mono text-xs">{o.userId}</span> },
     { key: "pair", header: "Pair", cell: (o) => <span className="mono text-sm">{o.pair}</span> },
-    { key: "scope", header: "Scope", cell: (o) => <span className="text-xs">{o.reserveScope === "MARGIN" ? "Margin" : o.reserveScope === "SPOT" ? "Spot" : o.reserveScope === "MAIN" ? "Funding" : "Unknown"}</span> },
+    {
+      key: "scope",
+      header: "Scope",
+      cell: (o) => (
+        <span className="text-xs">
+          {o.reserveScope === "MARGIN"
+            ? "Margin"
+            : o.reserveScope === "SPOT"
+              ? "Spot"
+              : o.reserveScope === "MAIN"
+                ? "Funding"
+                : "Unknown"}
+        </span>
+      ),
+    },
     {
       key: "side",
       header: "Side",
@@ -677,8 +723,16 @@ function OrdersPanel({ orders }: { orders: SpotOrder[] }) {
             size="sm"
             data-testid={`order-cancel-${o.id}`}
             disabled={!canCancel || (o.reserveScope !== "MAIN" && o.reserveScope !== "SPOT")}
-            title={o.reserveScope === "MARGIN" ? "Manage Margin orders through their owning position" : !o.reserveScope || o.reserveScope === "UNKNOWN" ? "Order scope is unavailable" : undefined}
-            onClick={() => { if (o.reserveScope === "MAIN" || o.reserveScope === "SPOT") setPending(o); }}
+            title={
+              o.reserveScope === "MARGIN"
+                ? "Manage Margin orders through their owning position"
+                : !o.reserveScope || o.reserveScope === "UNKNOWN"
+                  ? "Order scope is unavailable"
+                  : undefined
+            }
+            onClick={() => {
+              if (o.reserveScope === "MAIN" || o.reserveScope === "SPOT") setPending(o);
+            }}
           >
             <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
           </Button>

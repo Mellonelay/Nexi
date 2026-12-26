@@ -35,7 +35,7 @@ function Page() {
 function CustomerNotifications() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery('listNotifications', (p) => p.listNotifications());
+  const q = useAdminQuery("listNotifications", (p) => p.listNotifications());
   const [userId, setUserId] = useState("");
   const [type, setType] = useState("info");
   const [title, setTitle] = useState("");
@@ -136,37 +136,51 @@ function CustomerNotifications() {
           className="grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-2"
           aria-label="Notification send controls"
         >
-          <Input
-            value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-            placeholder="Recipient user UUID"
-            disabled={!canSend || busy}
-          />
-          <Input
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            placeholder="Type"
-            disabled={!canSend || busy}
-          />
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title"
-            disabled={!canSend || busy}
-          />
-          <Input
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Audit reason"
-            disabled={!canSend || busy}
-          />
-          <Textarea
-            className="md:col-span-2"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Notification body"
-            disabled={!canSend || busy}
-          />
+          <label className="flex flex-col gap-1.5 text-xs">
+            Recipient user UUID
+            <Input
+              value={userId}
+              onChange={(e) => setUserId(e.target.value)}
+              placeholder="Recipient user UUID"
+              disabled={!canSend || busy}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs">
+            Notification type
+            <Input
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              placeholder="Type"
+              disabled={!canSend || busy}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs">
+            Notification title
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Title"
+              disabled={!canSend || busy}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs">
+            Audit reason
+            <Input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Audit reason"
+              disabled={!canSend || busy}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
+            Notification body
+            <Textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Notification body"
+              disabled={!canSend || busy}
+            />
+          </label>
           <div className="md:col-span-2">
             <Button onClick={() => void send()} disabled={!canSend || busy}>
               Send notification
@@ -192,7 +206,7 @@ function CustomerNotifications() {
 
 function OperatorAlerts() {
   const provider = useAdminData();
-  const q = useAdminQuery('listOperatorAlerts', (p) =>
+  const q = useAdminQuery("listOperatorAlerts", (p) =>
     p.listOperatorAlerts
       ? p.listOperatorAlerts()
       : Promise.reject(new Error("Operator alerts are unavailable")),
@@ -207,7 +221,8 @@ function OperatorAlerts() {
   // worker restarts, or temporary network loss.
   useEffect(() => {
     const poll = () => {
-      if (typeof document === 'undefined' || document.visibilityState === 'visible') refreshAlerts();
+      if (typeof document === "undefined" || document.visibilityState === "visible")
+        refreshAlerts();
     };
     const timer = window.setInterval(poll, 15_000);
     return () => window.clearInterval(timer);

@@ -664,6 +664,7 @@ function useSpotOrderState({
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const orderSubmissionLock = useRef(false);
+  const orderRecoveryLock = useRef(false);
   const priceInitializedOrTouched = useRef(false);
   const setPriceFromUser: typeof setPrice = (value) => { priceInitializedOrTouched.current = true; setPrice(value); };
   const pendingSpotIntent = useRef<PendingIntentKey | null>(null);
@@ -674,6 +675,7 @@ function useSpotOrderState({
 
   useEffect(() => {
     orderSubmissionLock.current = false;
+    orderRecoveryLock.current = false;
     priceInitializedOrTouched.current = false;
     setIntentOwner({ userId, generation: sessionGeneration });
     setPrice('');
@@ -695,7 +697,7 @@ function useSpotOrderState({
   }, [currentPrice, userId, sessionGeneration]);
 
   // The backend requires an approved live quote even for LIMIT/STOP reserves.
-  const ready = ownerReady && executionPairReady && !unknownSpotIntentKey && currentPrice !== null && spotOrderReady({
+  const ready = orderType !== 'STOP' && ownerReady && executionPairReady && !unknownSpotIntentKey && currentPrice !== null && spotOrderReady({
     authenticated: Boolean(userId),
     backendConfigured,
     amount,
@@ -706,26 +708,30 @@ function useSpotOrderState({
   const executionPrice = orderType === 'MARKET' ? currentPrice : positiveNumber(price) === null ? null : price;
   const total = !executionPairReady || executionPrice === null || positiveNumber(amount) === null ? null : estimateDecimalProduct(amount, executionPrice);
 
+  const reviewUnavailableReason = orderType === 'STOP' ? 'Stop-limit orders are currently unavailable.'
+    : !backendConfigured ? 'Trading is not available right now.'
+    : !executionPairReady ? 'Spot trading pair details are unavailable or disabled.'
+    : currentPrice === null || !referenceFreshUntil ? 'A fresh market quote is required before any Spot order can be submitted.'
+    : !userId ? 'Sign in to submit an order.' : null;
+
   const openReview = () => {
     setFeedback(null);
     if (ready && referenceFreshUntil && Date.parse(referenceFreshUntil) > Date.now()) {
       setConfirmationOpen(true);
       return;
     }
-    setFeedback(!backendConfigured
-      ? 'Trading is not available right now.'
-      : !executionPairReady ? 'Spot trading pair details are unavailable or disabled.'
-      : currentPrice === null
-        ? 'A fresh market quote is required before any Spot order can be submitted.'
-      : !userId
-        ? 'Sign in to submit an order.'
-        : 'Enter valid order values.');
+    setFeedback(reviewUnavailableReason ?? 'Enter valid order values.');
   };
 
   const recheckUnknownSpotOrder = async (key: string) => {
-    if (!userId || !isCurrentSpotSession() || pendingSpotIntent.current?.key !== key) return;
+    if (!userId || !isCurrentSpotSession() || pendingSpotIntent.current?.key !== key || orderRecoveryLock.current) return;
+    orderRecoveryLock.current = true;
     try {
-      const response = await api.get<{ id?: string; idempotencyKey?: string; status?: unknown } | null>('/spot/orders/by-intent', { params: { idempotencyKey: key } });
+      let response = await api.get<{ id?: string; idempotencyKey?: string; status?: unknown; type?: string } | null>('/spot/orders/by-intent', { params: { idempotencyKey: key } });
+      if (!isCurrentSpotSession() || pendingSpotIntent.current?.key !== key) return;
+      if (response.data?.idempotencyKey === key && response.data.type === 'MARKET' && ['OPEN', 'PARTIALLY_FILLED'].includes(String(response.data.status))) {
+        response = await api.post('/spot/orders/recover', { idempotencyKey: key });
+      }
       if (!isCurrentSpotSession() || pendingSpotIntent.current?.key !== key) return;
       if (!response.data || response.data.idempotencyKey !== key || typeof response.data.id !== 'string') {
         setFeedback('Spot order outcome remains unknown. Do not submit another order until account history confirms the result.');
@@ -743,6 +749,8 @@ function useSpotOrderState({
       onOrderChanged();
     } catch {
       if (isCurrentSpotSession() && pendingSpotIntent.current?.key === key) setFeedback('We couldn’t confirm your Spot order. Check Order History before submitting another order.');
+    } finally {
+      if (isCurrentSpotSession()) orderRecoveryLock.current = false;
     }
   };
 
@@ -845,7 +853,7 @@ function useSpotOrderState({
   return {
     side, setSide, orderType, setOrderType, ...privateView, setPrice: setPriceFromUser, setStopPrice, setAmount,
     confirmationOpen: ownerReady && confirmationOpen, setConfirmationOpen,
-    reviewReady: ready, ready, openReview, recheckUnknownSpotOrder, submitOrder,
+    reviewReady: ready, ready, reviewUnavailableReason, openReview, recheckUnknownSpotOrder, submitOrder,
   };
 }
 
@@ -1463,7 +1471,7 @@ function SpotPageBody({
   const {
     side, setSide, orderType, setOrderType, price, setPrice,
     stopPrice, setStopPrice, amount, setAmount, orderState,
-    confirmationOpen, setConfirmationOpen, feedback, total, reviewReady, ready, openReview,
+    confirmationOpen, setConfirmationOpen, feedback, total, reviewReady, ready, reviewUnavailableReason, openReview,
     unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder,
   } = useSpotOrderState({ normalizedSymbol, currentPrice, userId, sessionGeneration: orderSessionGeneration, backendConfigured, executionPairReady, referenceFreshUntil: market?.freshUntil, displayPair, onOrderChanged: () => {
     if (sessionPrincipalId() !== userId || getSessionGeneration() !== orderSessionGeneration) return;
@@ -1649,7 +1657,7 @@ function SpotPageBody({
         side={side} setSide={setSide} orderType={orderType} setOrderType={setOrderType} price={price} stopPrice={stopPrice}
         setStopPrice={setStopPrice} amount={amount} setAmount={setAmount} baseSymbol={executionBase} quoteSymbol={executionQuote}
         total={total} orderState={orderState}
-        feedback={feedback ?? (!executionPairReady ? 'Spot trading pair details are unavailable or disabled.' : null)} reviewReady={reviewReady} ready={ready} openReview={openReview}
+        feedback={unknownSpotIntentKey ? feedback : reviewUnavailableReason ?? feedback} reviewReady={reviewReady} ready={ready} openReview={openReview}
         unknownSpotIntentKey={unknownSpotIntentKey} recheckUnknownSpotOrder={recheckUnknownSpotOrder}
       />}
 

@@ -1,3 +1,4 @@
+import { financialDecimal } from '../financial/exact-financial-decimal';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BinarySide, Gate2BinaryState, Prisma } from '../prisma/sqlite-client';
@@ -146,7 +147,7 @@ export class BinaryService {
     state: 'WIN' | 'LOSS';
     adminAudit?: SqliteBinarySettleCommand['adminAudit'];
   }) {
-    const payout = this.payoutFor(context.state, new Prisma.Decimal(String(context.raw.stake)), context.configuration);
+    const payout = this.payoutFor(context.state, financialDecimal(String(context.raw.stake)), context.configuration);
     const simulated = Boolean(context.sandbox);
     const settled: any = await this.d1.settleBinaryPositionAtomic({
       positionId: String(context.raw.id),
@@ -162,7 +163,7 @@ export class BinaryService {
       expiryObservedAt: simulated ? context.expiresAt.toISOString() : context.quote.observedAt,
       expiryReceivedAt: simulated ? new Date().toISOString() : context.quote.receivedAt,
       expirySequence: simulated ? String(context.raw.entrySequence) : String(context.quote.sequence),
-      realizedProfit: payout.sub(new Prisma.Decimal(String(context.raw.stake))).toString(),
+      realizedProfit: payout.sub(financialDecimal(String(context.raw.stake))).toString(),
       idempotencyKey: String(context.raw.idempotencyKey),
       correlationId: String(context.raw.correlationId),
       expectedResearchControlVersion: Number(context.raw.researchControlVersion ?? 0),
@@ -443,7 +444,7 @@ export class BinaryService {
   private payoutFor(state: 'WIN' | 'LOSS', stake: Prisma.Decimal, configuration: any): Prisma.Decimal {
     if (state === Gate2BinaryState.WIN) return stake.add(decimalProduct(stake, configuration.payoutRate));
     if (state === Gate2BinaryState.LOSS) return decimalProduct(stake, configuration.lossRate);
-    return new Prisma.Decimal(0);
+    return financialDecimal(0);
   }
 
   private async resolvePair(input: string) {

@@ -2337,7 +2337,7 @@ export class AdminService {
           adminId,
           action,
           target: pair.id,
-          details: { symbol: pair.symbol, enabled, reason, idempotencyKey },
+          details: JSON.stringify({ symbol: pair.symbol, enabled, reason, idempotencyKey }),
         },
       });
       await tx.eventOutbox.create({
@@ -2401,8 +2401,7 @@ export class AdminService {
     const observed = this.d1?.isEnabled()
       ? await this.d1.listAdminDeposits()
       : await this.prisma.gate2Deposit.findMany({
-          orderBy: { createdAt: "desc" },
-          take: 500,
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         });
     const claims = await this.financialOperations.getAdminDepositClaims();
     const rows = [
@@ -2421,18 +2420,17 @@ export class AdminService {
         confirmations: 0,
         requiredConfirmations: 0,
         state: claim.state,
+        createdAt: claim.submittedAt,
         observedAt: claim.submittedAt,
         creditedAt: claim.state === "CREDITED" ? claim.reviewedAt : null,
         hasProof: typeof claim.proofObjectKey === "string" && claim.proofObjectKey.length > 0,
         manualClaim: true,
       })),
     ];
-    return rows
-      .sort(
-        (a: any, b: any) =>
-          new Date(b.observedAt).getTime() - new Date(a.observedAt).getTime(),
-      )
-      .slice(0, 500);
+    return rows.sort((a: any, b: any) =>
+      new Date(b.observedAt).getTime() - new Date(a.observedAt).getTime() ||
+      String(a.id).localeCompare(String(b.id)),
+    );
   }
 
   async getAdminDepositClaims() {
@@ -2484,8 +2482,7 @@ export class AdminService {
   async getAdminWithdrawals() {
     if (this.d1?.isEnabled()) return this.d1.listAdminWithdrawals();
     return this.prisma.gate2Withdrawal.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 500,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     });
   }
 

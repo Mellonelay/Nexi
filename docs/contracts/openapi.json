@@ -129,6 +129,10 @@
                         "type": "string",
                         "nullable": true
                       },
+                      "freshUntil": {
+                        "type": "string",
+                        "nullable": true
+                      },
                       "receivedAt": {
                         "type": "string",
                         "nullable": true
@@ -161,10 +165,6 @@
                       },
                       "reason": {
                         "type": "string"
-                      },
-                      "freshUntil": {
-                        "type": "string",
-                        "nullable": true
                       }
                     },
                     "additionalProperties": true
@@ -7798,6 +7798,163 @@
         "responses": {
           "200": {
             "description": "Owned Spot order for the exact original request key; HTTP 200 has an empty body when no matching order has materialized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "userId",
+                    "pair",
+                    "baseAsset",
+                    "quoteAsset",
+                    "side",
+                    "type",
+                    "status",
+                    "amount",
+                    "filled",
+                    "remaining",
+                    "price",
+                    "stopPrice",
+                    "triggeredAt",
+                    "triggerQuoteId",
+                    "triggerProvider",
+                    "triggerSource",
+                    "triggerObservedAt",
+                    "triggerSequence",
+                    "reserveAsset",
+                    "reserveScope",
+                    "reservedAmount",
+                    "feeRate",
+                    "idempotencyKey",
+                    "correlationId",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    },
+                    "pair": {
+                      "type": "string"
+                    },
+                    "baseAsset": {
+                      "type": "string"
+                    },
+                    "quoteAsset": {
+                      "type": "string"
+                    },
+                    "side": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string"
+                    },
+                    "filled": {
+                      "type": "string"
+                    },
+                    "remaining": {
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "stopPrice": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "triggeredAt": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "triggerQuoteId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "triggerProvider": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "triggerSource": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "triggerObservedAt": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "triggerSequence": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reserveAsset": {
+                      "type": "string"
+                    },
+                    "reserveScope": {
+                      "type": "string"
+                    },
+                    "reservedAmount": {
+                      "type": "string"
+                    },
+                    "feeRate": {
+                      "type": "string"
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Spot Trading"
+        ]
+      }
+    },
+    "/spot/orders/recover": {
+      "post": {
+        "operationId": "SpotController_recoverAcceptedMarketOrder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoverSpotOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resume the exact accepted Market order without a new reservation.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17601,6 +17758,69 @@
         ]
       }
     },
+    "/admin/deposits/monthly-totals": {
+      "get": {
+        "operationId": "AdminController_getDepositMonthlyTotals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "monthStart",
+                    "monthEndExclusive",
+                    "totals",
+                    "unverifiedCount"
+                  ],
+                  "properties": {
+                    "monthStart": {
+                      "type": "string"
+                    },
+                    "monthEndExclusive": {
+                      "type": "string"
+                    },
+                    "totals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "asset",
+                          "amount"
+                        ],
+                        "properties": {
+                          "asset": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "unverifiedCount": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Admin Control Plane"
+        ]
+      }
+    },
     "/admin/deposits": {
       "get": {
         "operationId": "AdminController_getAdminDeposits",
@@ -18598,6 +18818,69 @@
                       "additionalProperties": true
                     }
                   ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Admin Control Plane"
+        ]
+      }
+    },
+    "/admin/withdrawals/monthly-totals": {
+      "get": {
+        "operationId": "AdminController_getWithdrawalMonthlyTotals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "monthStart",
+                    "monthEndExclusive",
+                    "totals",
+                    "unverifiedCount"
+                  ],
+                  "properties": {
+                    "monthStart": {
+                      "type": "string"
+                    },
+                    "monthEndExclusive": {
+                      "type": "string"
+                    },
+                    "totals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "asset",
+                          "amount"
+                        ],
+                        "properties": {
+                          "asset": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "unverifiedCount": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": true
                 }
               }
             }
@@ -25237,132 +25520,6 @@
           "Profile"
         ]
       }
-    },
-    "/admin/deposits/monthly-totals": {
-      "get": {
-        "operationId": "AdminController_getDepositMonthlyTotals",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "monthStart",
-                    "monthEndExclusive",
-                    "totals",
-                    "unverifiedCount"
-                  ],
-                  "properties": {
-                    "monthStart": {
-                      "type": "string"
-                    },
-                    "monthEndExclusive": {
-                      "type": "string"
-                    },
-                    "totals": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "required": [
-                          "asset",
-                          "amount"
-                        ],
-                        "properties": {
-                          "asset": {
-                            "type": "string"
-                          },
-                          "amount": {
-                            "type": "string"
-                          }
-                        },
-                        "additionalProperties": true
-                      }
-                    },
-                    "unverifiedCount": {
-                      "type": "integer"
-                    }
-                  },
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Admin Control Plane"
-        ]
-      }
-    },
-    "/admin/withdrawals/monthly-totals": {
-      "get": {
-        "operationId": "AdminController_getWithdrawalMonthlyTotals",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "monthStart",
-                    "monthEndExclusive",
-                    "totals",
-                    "unverifiedCount"
-                  ],
-                  "properties": {
-                    "monthStart": {
-                      "type": "string"
-                    },
-                    "monthEndExclusive": {
-                      "type": "string"
-                    },
-                    "totals": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "required": [
-                          "asset",
-                          "amount"
-                        ],
-                        "properties": {
-                          "asset": {
-                            "type": "string"
-                          },
-                          "amount": {
-                            "type": "string"
-                          }
-                        },
-                        "additionalProperties": true
-                      }
-                    },
-                    "unverifiedCount": {
-                      "type": "integer"
-                    }
-                  },
-                  "additionalProperties": true
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "tags": [
-          "Admin Control Plane"
-        ]
-      }
     }
   },
   "info": {
@@ -26978,6 +27135,19 @@
         },
         "required": [
           "orderId"
+        ]
+      },
+      "RecoverSpotOrderDto": {
+        "type": "object",
+        "properties": {
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "idempotencyKey"
         ]
       },
       "OpenMarginPositionDto": {

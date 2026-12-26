@@ -457,7 +457,9 @@ export function mapBinaryPositionStatus(state: string): BinaryPosition["status"]
 
 /** NEXI persists CALL/PUT. Public and Admin customer labels are long/short. */
 export function mapBinaryPublicDirection(side: unknown): "long" | "short" {
-  const normalized = String(side ?? "").trim().toUpperCase();
+  const normalized = String(side ?? "")
+    .trim()
+    .toUpperCase();
   if (normalized === "CALL" || normalized === "UP" || normalized === "LONG") return "long";
   if (normalized === "PUT" || normalized === "DOWN" || normalized === "SHORT") return "short";
   throw new Error("Binary position has an unrecognized persisted side");
@@ -593,11 +595,23 @@ export function mapLedgerPosting(value: unknown): LedgerEntry | undefined {
     domain,
     asset: row.asset,
     amount: row.amount,
-    type: row.referenceType === "GATE2_SPOT_FILL_BUYER_FEE" || row.referenceType === "GATE2_SPOT_FILL_SELLER_FEE" ? "fee" : row.kind === "SETTLEMENT" ? "settlement" : "posting",
+    type:
+      row.referenceType === "GATE2_SPOT_FILL_BUYER_FEE" ||
+      row.referenceType === "GATE2_SPOT_FILL_SELLER_FEE"
+        ? "fee"
+        : row.kind === "SETTLEMENT"
+          ? "settlement"
+          : "posting",
     refId: row.referenceId,
-    note: domain === "margin" && row.kind === "RESERVE" && row.referenceType === "GATE2_SPOT_ORDER_RESERVE" && row.referenceId.startsWith("margin:entry:")
-      ? "RESERVE · MARGIN_ENTRY_SPOT_ORDER"
-      : typeof row.referenceType === "string" ? `${row.kind} · ${row.referenceType}` : row.kind,
+    note:
+      domain === "margin" &&
+      row.kind === "RESERVE" &&
+      row.referenceType === "GATE2_SPOT_ORDER_RESERVE" &&
+      row.referenceId.startsWith("margin:entry:")
+        ? "RESERVE · MARGIN_ENTRY_SPOT_ORDER"
+        : typeof row.referenceType === "string"
+          ? `${row.kind} · ${row.referenceType}`
+          : row.kind,
     debit: row.kind === "DEBIT" ? row.amount : undefined,
     credit: row.kind === "CREDIT" ? row.amount : undefined,
     availableDelta: typeof row.availableDelta === "string" ? row.availableDelta : undefined,
@@ -607,7 +621,7 @@ export function mapLedgerPosting(value: unknown): LedgerEntry | undefined {
 }
 
 export type DepositStatus =
-  "detected" | "confirming" | "confirmed" | "credited" | "failed" | "orphaned";
+  "detected" | "confirming" | "confirmed" | "credited" | "failed" | "orphaned" | "unavailable";
 
 export interface Deposit {
   id: string;
@@ -805,7 +819,16 @@ export interface TranslationKey {
 }
 
 export type SettlementState =
-  "open" | "settling" | "win" | "loss" | "draw" | "refund" | "failed" | "cancelled" | "error" | "unavailable";
+  | "open"
+  | "settling"
+  | "win"
+  | "loss"
+  | "draw"
+  | "refund"
+  | "failed"
+  | "cancelled"
+  | "error"
+  | "unavailable";
 
 export interface SettlementRecord {
   id: string;

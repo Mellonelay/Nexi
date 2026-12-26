@@ -1,3 +1,4 @@
+import { financialDecimal } from '../financial/exact-financial-decimal';
 import { BadRequestException, ConflictException, HttpException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from '../prisma/sqlite-client';
 import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
@@ -17,7 +18,7 @@ export interface PlaceSpotOrderInput {
 
 @Injectable()
 export class SpotService {
-  private readonly defaultFeeRate = new Prisma.Decimal('0.001');
+  private readonly defaultFeeRate = financialDecimal('0.001');
   private readonly logger = new Logger(SpotService.name);
 
   constructor(
@@ -37,21 +38,27 @@ export class SpotService {
         requested === undefined || requested === null || requested === ''
           ? stored === null || stored === undefined
           : stored !== null && stored !== undefined &&
-            new Prisma.Decimal(String(stored)).eq(new Prisma.Decimal(requested));
+            financialDecimal(String(stored)).eq(financialDecimal(requested));
       const normalizedPair = input.pair.trim().toUpperCase().replaceAll('/', '');
       const sameTerms =
         String(replay.pair).toUpperCase().replaceAll('/', '') === normalizedPair &&
         String(replay.side) === input.side &&
         String(replay.type) === input.type &&
-        new Prisma.Decimal(String(replay.amount)).eq(amount) &&
+        financialDecimal(String(replay.amount)).eq(amount) &&
         String(replay.reserveScope ?? LedgerAccountScope.SPOT) === accountScope &&
         (input.type === Gate2SpotOrderType.MARKET || sameOptionalDecimal(replay.price, input.price)) &&
         sameOptionalDecimal(replay.stopPrice, input.stopPrice);
       if (!sameTerms) {
         throw new ConflictException('Spot order idempotency key was reused with different parameters');
       }
+      if (input.type === Gate2SpotOrderType.MARKET && ['OPEN', 'PARTIALLY_FILLED'].includes(String(replay.status))) {
+        const recovered = await this.finishAcceptedOrder(userId, replay);
+        await this.broadcastOrderBook(String(replay.pair));
+        return recovered;
+      }
       return replay;
     }
+    if (input.type === Gate2SpotOrderType.STOP) throw new BadRequestException({ code: 'SPOT_STOP_UNSUPPORTED', message: 'Stop orders are not currently supported. Use Market or Limit orders.' });
     const order = await this.placeOrderOnSqlite(userId, input, amount, accountScope);
     await this.broadcastOrderBook(input.pair);
     return order;
@@ -113,7 +120,7 @@ export class SpotService {
       executedBase: execution?.base.toString() ?? '0',
       executedQuote: execution?.quote.toString() ?? '0',
       averageExecutionPrice: execution && execution.base.gt(0)
-        ? execution.quote.div(execution.base).toString()
+        ? execution.quote.div(execution.base).toSignificantDigits(20).toString()
         : null,
       ...this.feeReadback(order, execution),
     }));
@@ -160,12 +167,12 @@ export class SpotService {
       orders.set(orderId, order);
       if (executionTradeId === null || executionTradeId === undefined) continue;
 
-      const quantity = new Prisma.Decimal(String(executionAmount));
-      const quote = quantity.mul(new Prisma.Decimal(String(executionPrice)));
+      const quantity = financialDecimal(String(executionAmount));
+      const quote = quantity.mul(financialDecimal(String(executionPrice)));
       const previous = executions.get(orderId) ?? {
-        base: new Prisma.Decimal(0),
-        quote: new Prisma.Decimal(0),
-        fee: new Prisma.Decimal(0),
+        base: financialDecimal(0),
+        quote: financialDecimal(0),
+        fee: financialDecimal(0),
         feeAvailable: true,
       };
       const feeAvailable = executionFee !== null && executionFee !== undefined;
@@ -173,7 +180,7 @@ export class SpotService {
         base: previous.base.add(quantity),
         quote: previous.quote.add(quote),
         fee: feeAvailable
-          ? previous.fee.add(new Prisma.Decimal(String(executionFee)))
+          ? previous.fee.add(financialDecimal(String(executionFee)))
           : previous.fee,
         feeAvailable: previous.feeAvailable && feeAvailable,
       });
@@ -196,7 +203,7 @@ export class SpotService {
     let filled: Prisma.Decimal | null = null;
     if (filledValue !== null && filledValue !== undefined) {
       try {
-        filled = new Prisma.Decimal(String(filledValue));
+        filled = financialDecimal(String(filledValue));
       } catch {
         filled = null;
       }
@@ -247,7 +254,7 @@ export class SpotService {
     // Rounding before reservation can underfund an otherwise valid fill.
     const reserveNotional = input.side === OrderSide.BUY ? amount.mul(price!) : amount;
     const reservedAmount = input.side === OrderSide.BUY
-      ? reserveNotional.mul(new Prisma.Decimal(1).add(feeRate))
+      ? reserveNotional.mul(financialDecimal(1).add(feeRate))
       : amount;
     const order = await this.d1.reserveSpotOrder({
       userId,
@@ -266,16 +273,43 @@ export class SpotService {
       idempotencyKey: input.idempotencyKey,
       correlationId: input.idempotencyKey,
     });
-    // Reservation has already committed. A later client-status exception
-    // must not be interpreted as a rejected economic intent.
+    return this.finishAcceptedOrder(userId, order);
+  }
+
+  // Resume only a previously accepted order. Never recalculate a quote or reserve again.
+  async recoverAcceptedMarketOrder(userId: string, idempotencyKey: string) {
+    this.assertIdempotencyKey(idempotencyKey);
+    const order = await this.d1.getSpotOrderByIntent(userId, idempotencyKey);
+    if (!order || String(order.type) !== Gate2SpotOrderType.MARKET || String(order.reserveScope) !== LedgerAccountScope.SPOT) {
+      throw new ConflictException({ code: 'SPOT_ORDER_READBACK_REQUIRED', message: 'No matching accepted Market order' });
+    }
+    const recovered = await this.finishAcceptedOrder(userId, order);
+    await this.broadcastOrderBook(String(order.pair));
+    return recovered;
+  }
+
+  private async finishAcceptedOrder(userId: string, order: Record<string, unknown>) {
+    const orderId = String(order.id);
+    const market = String(order.type) === Gate2SpotOrderType.MARKET;
     try {
-      await this.matchAvailableOrders(pair.symbol);
-      const current = await this.d1.getSpotOrder(userId, String(order.id));
-      if (input.type === Gate2SpotOrderType.MARKET && current && ['OPEN', 'PARTIALLY_FILLED'].includes(String(current.status))) {
-        await this.d1.cancelSpotOrder(userId, String(order.id));
+      const before = await this.d1.getSpotOrder(userId, orderId);
+      if (!before) throw new ConflictException({ code: 'SPOT_ORDER_READBACK_REQUIRED', message: 'Accepted order readback is unavailable' });
+      if (market && ['FILLED', 'CANCELED'].includes(String(before.status))) return before;
+      await this.matchAvailableOrders(String(before.pair));
+      const current = await this.d1.getSpotOrder(userId, orderId);
+      if (market && current && ['OPEN', 'PARTIALLY_FILLED'].includes(String(current.status))) {
+        await this.d1.cancelSpotOrder(userId, orderId);
       }
-      return (await this.d1.getSpotOrder(userId, String(order.id))) ?? order;
+      const final = await this.d1.getSpotOrder(userId, orderId);
+      if (!final || (market && !['FILLED', 'CANCELED'].includes(String(final.status)))) {
+        throw new ConflictException({ code: 'SPOT_ORDER_READBACK_REQUIRED', message: 'Accepted order requires readback' });
+      }
+      return final;
     } catch (error) {
+      if (market) {
+        const terminal = await this.d1.getSpotOrder(userId, orderId).catch(() => null);
+        if (terminal && ['FILLED', 'CANCELED'].includes(String(terminal.status))) return terminal;
+      }
       if (error instanceof HttpException && [400, 401, 403, 404, 422].includes(error.getStatus())) {
         throw new ConflictException({ code: 'SPOT_ORDER_READBACK_REQUIRED', message: error.message });
       }
@@ -285,12 +319,12 @@ export class SpotService {
 
   private async protectedMarketPrice(side: OrderSide, quotePrice: string): Promise<Prisma.Decimal> {
     const protectionValue = await this.d1.getSystemConfigValue('gate2.spot.marketProtectionRate');
-    const protection = protectionValue === null ? new Prisma.Decimal('0.02') : assertNonNegativeDecimal(protectionValue);
+    const protection = protectionValue === null ? financialDecimal('0.02') : assertNonNegativeDecimal(protectionValue);
     if (protection.gte(1)) throw new BadRequestException('Market protection configuration is invalid');
-    const livePrice = new Prisma.Decimal(quotePrice);
+    const livePrice = financialDecimal(quotePrice);
     return side === OrderSide.BUY
-      ? livePrice.mul(new Prisma.Decimal(1).add(protection))
-      : livePrice.mul(new Prisma.Decimal(1).sub(protection));
+      ? livePrice.mul(financialDecimal(1).add(protection))
+      : livePrice.mul(financialDecimal(1).sub(protection));
   }
 
   private async matchAvailableOrders(pair: string): Promise<void> {

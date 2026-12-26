@@ -40,7 +40,7 @@ jobs:
             printf 'backend=true\nfrontend=true\nadmin=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # The existing regression files assert contracts across all three surfaces.
+          # Source and contract changes are qualified across all three surfaces.
           if grep -Eq '^(backend/|tests/backend/|tests/contracts/backend/|tests/integration/backend/|tests/operations/|frontend/|Admin/|tests/|scripts/(link-test-dependencies|run-node-regression)\.mjs|\.github/|\.fallowrc\.jsonc$|docs/contracts/|shared/)' /tmp/nexi-changed-paths; then
             printf 'backend=true\nfrontend=true\nadmin=true\n' >> "$GITHUB_OUTPUT"
           else
@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        surface: [backend, frontend, Admin, tests]
+        surface: [backend, frontend, Admin]
     permissions:
       contents: read
     steps:
@@ -172,49 +172,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - run: npx --no-install prisma generate
-      - name: Canonical Backend regression (isolated SQLite)
-        env:
-          NEXI_TEST_EVIDENCE_DIR: ${{ runner.temp }}/nexi-backend-tests
-        run: |
-          export NEXI_NODE_BIN="$(command -v node)"
-          npm run test:all
-      - name: Isolated Valkey and SQLite asynchronous integration
-        shell: bash
-        env:
-          NEXI_TEST_EVIDENCE_DIR: ${{ runner.temp }}/nexi-backend-tests
-        run: |
-          set -euo pipefail
-          dir="$(mktemp -d "${RUNNER_TEMP}/nexi-valkey.XXXXXX")"
-          container="nexi-ci-valkey-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          mkdir -p "$NEXI_TEST_EVIDENCE_DIR"
-          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
-          docker run -d --name "$container" --network none \
-            --user "$(id -u):$(id -g)" -v "$dir:/run/nexi" \
-            valkey/valkey:8.0.1@sha256:c5d4f082b76d433a38274ebb38a43cff19829a062928bdcc45611135ef54e608 \
-            valkey-server --port 0 --unixsocket /run/nexi/valkey.sock --unixsocketperm 700 --save "" --appendonly no
-          for i in {1..40}; do
-            if docker exec "$container" valkey-cli -s /run/nexi/valkey.sock ping | grep -qx PONG; then break; fi
-            sleep 1
-          done
-          docker exec "$container" valkey-cli -s /run/nexi/valkey.sock ping | grep -qx PONG
-          export NEXI_TEST_VALKEY_SOCKET="$dir/valkey.sock"
-          npm run test:local-async 2>&1 | tee "$NEXI_TEST_EVIDENCE_DIR/async.log"
-      - name: Publish Backend regression evidence
-        if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
-        with:
-          name: nexi-backend-regression
-          path: ${{ runner.temp }}/nexi-backend-tests/
-          if-no-files-found: warn
-          retention-days: 14
       - name: Verify OpenAPI snapshot from current NestJS source
         run: |
           NEXI_LOCAL_SQLITE_PATH=/tmp/nexi-openapi-ci-preview.sqlite npm run generate:openapi
           git diff --exit-code -- ../docs/contracts/openapi.json
-      - name: Verify generated consumer contracts and Postman subset
-        run: |
-          npm run check:client-types
-          npm run test:postman-contract
+      - name: Verify generated consumer contracts
+        run: npm run check:client-types
       - name: Source and dependency contracts
         run: |
           node -e "const p=require('./package.json'); if(p.dependencies['@prisma/adapter-d1'])process.exit(1)"
@@ -253,20 +216,6 @@ jobs:
         with:
           name: nexi-frontend-quality-baseline
           path: ${{ runner.temp }}/nexi-quality-frontend/
-          if-no-files-found: warn
-          retention-days: 14
-      - name: Public regression
-        shell: bash
-        run: |
-          node ../scripts/run-node-regression.mjs public | tee "${RUNNER_TEMP}/nexi-frontend-tests.tap"
-          grep -qx '# skipped 0' "${RUNNER_TEMP}/nexi-frontend-tests.tap"
-          grep -qx '# todo 0' "${RUNNER_TEMP}/nexi-frontend-tests.tap"
-      - name: Publish Public regression evidence
-        if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
-        with:
-          name: nexi-frontend-regression
-          path: ${{ runner.temp }}/nexi-frontend-tests.tap
           if-no-files-found: warn
           retention-days: 14
       - run: npm run typecheck
@@ -308,20 +257,6 @@ jobs:
           path: ${{ runner.temp }}/nexi-quality-Admin/
           if-no-files-found: warn
           retention-days: 14
-      - name: Admin regression
-        shell: bash
-        run: |
-          node ../scripts/run-node-regression.mjs admin | tee "${RUNNER_TEMP}/nexi-admin-tests.tap"
-          grep -qx '# skipped 0' "${RUNNER_TEMP}/nexi-admin-tests.tap"
-          grep -qx '# todo 0' "${RUNNER_TEMP}/nexi-admin-tests.tap"
-      - name: Publish Admin regression evidence
-        if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
-        with:
-          name: nexi-admin-regression
-          path: ${{ runner.temp }}/nexi-admin-tests.tap
-          if-no-files-found: warn
-          retention-days: 14
       - run: pnpm run typecheck
       - run: pnpm run build
       - name: Enforce diagnostic report integrity
@@ -338,7 +273,7 @@ jobs:
     env:
       RESULTS: ${{ toJSON(needs) }}
     steps:
-      - name: Verify required job outcomes
+      - name: Verify required source qualification outcomes (not product acceptance)
         shell: bash
         run: |
           python3 - <<'PY'
@@ -354,3 +289,4 @@ jobs:
               expected = "success" if needed else "skipped"
               assert jobs[name]["result"] == expected, (name, expected, jobs[name]["result"])
           PY
+          printf '%s\n' '### Qualification scope' 'Owner-retired regression suites: RETIRED / NOT RUN; no test pass is claimed.' 'Source checks and CI build results do not establish runtime product acceptance.' >> "$GITHUB_STEP_SUMMARY"

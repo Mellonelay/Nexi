@@ -15,7 +15,7 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { AuthSurfaceGuard } from "../auth/auth-surface.guard";
 import { RequireAuthSurface } from "../auth/auth-surface.decorator";
 import { SpotService } from "./spot.service";
-import { CancelOrderDto, PlaceOrderDto, spotOrderResponseSchema} from "./spot.dto";
+import { CancelOrderDto, PlaceOrderDto, RecoverSpotOrderDto, spotOrderResponseSchema} from "./spot.dto";
 
 @ApiTags("Spot Trading")
 @Controller("spot")
@@ -93,6 +93,15 @@ export class SpotController {
   @RequireAuthSurface("PUBLIC")
   getOrderByIntent(@Req() request: AuthenticatedRequest, @Query("idempotencyKey") idempotencyKey: string) {
     return this.spotService.getOrderByIntent(request.user.userId, idempotencyKey);
+  }
+
+  @ApiBearerAuth()
+  @Post("orders/recover")
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
+  @RequireAuthSurface("PUBLIC")
+  @ApiCreatedResponse({ description: "Resume the exact accepted Market order without a new reservation.", schema: spotOrderResponseSchema })
+  recoverAcceptedMarketOrder(@Req() request: AuthenticatedRequest, @Body() body: RecoverSpotOrderDto) {
+    return this.spotService.recoverAcceptedMarketOrder(request.user.userId, body.idempotencyKey);
   }
 
   @ApiBearerAuth()

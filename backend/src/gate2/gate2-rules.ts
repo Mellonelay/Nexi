@@ -1,3 +1,4 @@
+import { financialDecimal } from '../financial/exact-financial-decimal';
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '../prisma/sqlite-client';
 
@@ -8,11 +9,11 @@ export function assertPositiveDecimal(value: string | number | Prisma.Decimal): 
 }
 
 function parseDecimal(value: string | number | Prisma.Decimal, allowZero: boolean): Prisma.Decimal {
-  const raw = value instanceof Prisma.Decimal ? value.toString() : typeof value === 'number' ? String(value) : value;
+  const raw = Prisma.Decimal.isDecimal(value) ? (value as Prisma.Decimal).toFixed() : typeof value === 'number' ? String(value) : value;
   if (typeof raw !== 'string' || !DECIMAL_PATTERN.test(raw)) {
     throw new BadRequestException('Financial value must be a finite decimal with at most 18 fractional digits');
   }
-  const decimal = new Prisma.Decimal(raw);
+  const decimal = financialDecimal(raw);
   if (!decimal.isFinite() || decimal.isNegative() || (!allowZero && decimal.isZero())) {
     throw new BadRequestException(allowZero ? 'Financial value must be non-negative' : 'Financial value must be positive');
   }

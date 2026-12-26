@@ -1,3 +1,4 @@
+import { financialDecimal } from './exact-financial-decimal';
 import { validNetworkAddress, validTransactionReference } from './network-input-format';
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Gate2ConversionQuoteState, Gate2DepositState, Prisma } from '../prisma/sqlite-client';
@@ -46,9 +47,9 @@ export class FinancialOperationsService {
       asset: String(row.asset),
       network: String(row.network),
       networkName: String(row.networkName ?? row.network),
-      minWithdrawal: new Prisma.Decimal(String(row.minWithdrawal)).toFixed(),
-      maxWithdrawal: new Prisma.Decimal(String(row.maxWithdrawal)).toFixed(),
-      withdrawalFee: new Prisma.Decimal(String(row.withdrawalFee)).toFixed(),
+      minWithdrawal: financialDecimal(String(row.minWithdrawal)).toFixed(),
+      maxWithdrawal: financialDecimal(String(row.maxWithdrawal)).toFixed(),
+      withdrawalFee: financialDecimal(String(row.withdrawalFee)).toFixed(),
     }));
   }
 
@@ -72,10 +73,10 @@ export class FinancialOperationsService {
   private async configuredWithdrawalTerms(asset: string, network: string, amount: ReturnType<typeof assertPositiveDecimal>) {
     const config = await this.d1.getWalletAssetNetworkConfig(asset, network);
     this.assertWithdrawalCapability(config);
-    const minimum = assertPositiveDecimal(new Prisma.Decimal(String(config.minWithdrawal)).toFixed());
-    const maximum = assertPositiveDecimal(new Prisma.Decimal(String(config.maxWithdrawal)).toFixed());
+    const minimum = assertPositiveDecimal(financialDecimal(String(config.minWithdrawal)).toFixed());
+    const maximum = assertPositiveDecimal(financialDecimal(String(config.maxWithdrawal)).toFixed());
     this.assertWithdrawalAmountWithinLimits(amount, minimum, maximum);
-    return { fee: assertNonNegativeDecimal(new Prisma.Decimal(String(config.withdrawalFee)).toFixed()), configuration: { minWithdrawal: String(config.minWithdrawal), maxWithdrawal: String(config.maxWithdrawal), withdrawalFee: String(config.withdrawalFee) } };
+    return { fee: assertNonNegativeDecimal(financialDecimal(String(config.withdrawalFee)).toFixed()), configuration: { minWithdrawal: String(config.minWithdrawal), maxWithdrawal: String(config.maxWithdrawal), withdrawalFee: String(config.withdrawalFee) } };
   }
 
   async requestWithdrawal(userId: string, input: WithdrawalInput): Promise<any> {
@@ -84,16 +85,17 @@ export class FinancialOperationsService {
     const existing = await this.d1.getWithdrawal(input.idempotencyKey);
     if (existing) {
       if (String(existing.userId) !== userId) throw new BadRequestException('Withdrawal ownership mismatch');
-      const storedAmount = assertPositiveDecimal(new Prisma.Decimal(String(existing.amount)).toFixed());
-      const storedFee = assertNonNegativeDecimal(new Prisma.Decimal(String(existing.fee)).toFixed());
+      const storedAmount = assertPositiveDecimal(financialDecimal(String(existing.amount)).toFixed());
+      const storedFee = assertNonNegativeDecimal(financialDecimal(String(existing.fee)).toFixed());
       if (String(existing.asset).toUpperCase() !== input.asset.trim().toUpperCase()
         || String(existing.network).toUpperCase() !== input.network.trim().toUpperCase()
         || String(existing.address) !== input.address || !storedAmount.eq(amount)
-        || (input.reviewedFee !== undefined && !storedFee.eq(assertNonNegativeDecimal(input.reviewedFee)))
-        || !assertPositiveDecimal(new Prisma.Decimal(String(existing.reservedAmount)).toFixed()).eq(storedAmount.add(storedFee)))
+        || (input.reviewedFee !== undefined && !storedFee.eq(assertNonNegativeDecimal(input.reviewedFee))))
         throw new BadRequestException('Withdrawal idempotency key was reused with different parameters');
+      if (!financialDecimal(String(existing.reservedAmount)).eq(storedAmount.add(storedFee)))
+        throw new ConflictException({ code: 'WITHDRAWAL_RECEIPT_RECONCILIATION_REQUIRED', message: 'The original withdrawal reserve requires reconciliation; do not submit another withdrawal.' });
       // The accepted original fee/network terms remain authoritative on replay.
-      return { withdrawal: existing, replayed: true };
+      return { withdrawal: { ...existing, amount: storedAmount.toFixed(), fee: storedFee.toFixed(), reservedAmount: financialDecimal(String(existing.reservedAmount)).toFixed() }, replayed: true };
     }
     const { fee, configuration } = await this.configuredWithdrawalTerms(input.asset, input.network, amount);
     if (!validNetworkAddress(input.network, input.address)) throw new BadRequestException("Invalid destination address for the selected network");
@@ -158,7 +160,7 @@ export class FinancialOperationsService {
   private async legacyFinanceTransferAssets(userId: string) {
     const [accounts, loans] = await Promise.all([this.d1.listLedgerAccounts(userId), this.d1.listLoanApplications(userId)]);
     const outward = new Set(accounts.filter(account => account.scope === 'FINANCE' && account.status === 'ACTIVE' &&
-      (new Prisma.Decimal(account.available).gt(0) || new Prisma.Decimal(account.locked).gt(0))).map(account => account.asset));
+      (financialDecimal(account.available).gt(0) || financialDecimal(account.locked).gt(0))).map(account => account.asset));
     const inward = new Set(loans.filter(loan => ['ACTIVE', 'OVERDUE'].includes(String(loan.status))).map(loan => String(loan.currency)));
     return { outward, inward };
   }
@@ -226,9 +228,9 @@ export class FinancialOperationsService {
       this.d1.getBalance(creditAccountId),
     ]);
     const withTotal = (balance: { available: string; locked: string }) => ({
-      available: new Prisma.Decimal(balance.available).toFixed(),
-      locked: new Prisma.Decimal(balance.locked).toFixed(),
-      total: new Prisma.Decimal(balance.available).plus(balance.locked).toFixed(),
+      available: financialDecimal(balance.available).toFixed(),
+      locked: financialDecimal(balance.locked).toFixed(),
+      total: financialDecimal(balance.available).plus(balance.locked).toFixed(),
     });
     return {
       transfer: { idempotencyKey: input.idempotencyKey, asset, amount: amount.toFixed(), sourceScope, destinationScope, sourceAccountId: debitAccountId, destinationAccountId: creditAccountId },
@@ -263,9 +265,9 @@ export class FinancialOperationsService {
       }
       if (!recipientId || recipientId !== String(existing.toUserId) ||
           String(existing.asset).toUpperCase() !== input.asset.trim().toUpperCase() ||
-          !new Prisma.Decimal(String(existing.amount)).eq(amount))
+          !financialDecimal(String(existing.amount)).eq(amount))
         throw new BadRequestException('Transfer idempotency key was reused with different parameters');
-      return { transfer: { ...existing, amount: new Prisma.Decimal(String(existing.amount)).toFixed() }, replayed: true };
+      return { transfer: { ...existing, amount: financialDecimal(String(existing.amount)).toFixed() }, replayed: true };
     }
     const toUserId = input.toUserId?.trim() ?? (input.toUserCode === undefined ? undefined : String((await this.d1.getUserByUserCode(input.toUserCode))?.id ?? ''));
     if (!toUserId) throw new NotFoundException('Transfer recipient not found');
@@ -276,11 +278,11 @@ export class FinancialOperationsService {
     const postings = await this.d1.pairedTransfer({ debitAccountId: debit.id, creditAccountId: credit.id, asset: input.asset, amount: amount.toFixed(), referenceType: 'GATE2_INTERNAL_TRANSFER', referenceId: input.idempotencyKey, idempotencyKey: input.idempotencyKey, correlationId: input.idempotencyKey, economicGroup: input.idempotencyKey, internalTransfer: { transferId: randomUUID(), fromUserId: userId, toUserId } });
     const transfer = await this.d1.getInternalTransfer(input.idempotencyKey);
     if (!transfer) throw new ServiceUnavailableException('D1 transfer record was not materialized');
-    return { transfer: { ...transfer, amount: new Prisma.Decimal(String(transfer.amount)).toFixed() }, postings, replayed: postings.replayed };
+    return { transfer: { ...transfer, amount: financialDecimal(String(transfer.amount)).toFixed() }, postings, replayed: postings.replayed };
   }
 
   private conversionQuoteReadback(quote: Record<string, unknown>) {
-    return { ...quote, inputAmount: new Prisma.Decimal(String(quote.inputAmount)).toFixed(), outputAmount: new Prisma.Decimal(String(quote.outputAmount)).toFixed(), rate: new Prisma.Decimal(String(quote.rate)).toFixed() };
+    return { ...quote, inputAmount: financialDecimal(String(quote.inputAmount)).toFixed(), outputAmount: financialDecimal(String(quote.outputAmount)).toFixed(), rate: financialDecimal(String(quote.rate)).toFixed() };
   }
 
   async createConversionQuote(userId: string, input: ConversionQuoteInput) {
@@ -293,7 +295,7 @@ export class FinancialOperationsService {
     const existing = await this.d1.getConversionQuoteByKey(input.quoteKey);
     if (existing) {
       if (String(existing.userId) !== userId) throw new BadRequestException('Conversion quote ownership mismatch');
-      if (String(existing.fromAsset).toUpperCase() !== fromAsset || String(existing.toAsset).toUpperCase() !== toAsset || !new Prisma.Decimal(String(existing.inputAmount)).eq(amount) || this.conversionAccountScope(existing.accountScope) !== accountScope) throw new BadRequestException('Conversion quote key was reused with different parameters');
+      if (String(existing.fromAsset).toUpperCase() !== fromAsset || String(existing.toAsset).toUpperCase() !== toAsset || !financialDecimal(String(existing.inputAmount)).eq(amount) || this.conversionAccountScope(existing.accountScope) !== accountScope) throw new BadRequestException('Conversion quote key was reused with different parameters');
       return { quote: this.conversionQuoteReadback(existing), replayed: true };
     }
     const eligibleAssets = new Set(await this.conversionEligibleAssets());
@@ -342,8 +344,8 @@ export class FinancialOperationsService {
           this.conversionAccountScope(committed.accountScope) === accountScope &&
           String(committed.fromAsset) === String(quote.fromAsset) &&
           String(committed.toAsset) === String(quote.toAsset) &&
-          new Prisma.Decimal(String(committed.inputAmount)).eq(new Prisma.Decimal(String(quote.inputAmount))) &&
-          new Prisma.Decimal(String(committed.outputAmount)).eq(new Prisma.Decimal(String(quote.outputAmount))))
+          financialDecimal(String(committed.inputAmount)).eq(financialDecimal(String(quote.inputAmount))) &&
+          financialDecimal(String(committed.outputAmount)).eq(financialDecimal(String(quote.outputAmount))))
         return { quote: this.conversionQuoteReadback(committed), replayed: true };
       throw error;
     }
@@ -398,7 +400,7 @@ export class FinancialOperationsService {
       const configuredKey = `${from}:${to}`;
       if (configured.has(configuredKey)) {
         try {
-          assertPositiveDecimal(configured.get(configuredKey)!);
+          assertPositiveDecimal(financialDecimal(configured.get(configuredKey)!).toFixed());
           eligible.push({ from, to, source: 'CONFIGURED' });
         } catch {
           // A present but invalid configured rate blocks the market fallback exactly as quote creation does.
@@ -441,7 +443,7 @@ export class FinancialOperationsService {
   }
 
   private depositClaimReadback(claim: Record<string, unknown>) {
-    return { ...claim, claimedAmount: new Prisma.Decimal(String(claim.claimedAmount)).toFixed() };
+    return { ...claim, claimedAmount: financialDecimal(String(claim.claimedAmount)).toFixed() };
   }
   async getDepositClaims(userId: string, idempotencyKey?: string) { if (idempotencyKey !== undefined) this.assertIdempotencyKey(idempotencyKey); return (await this.d1.listDepositClaims(userId, idempotencyKey)).map((claim) => this.depositClaimReadback(claim)); }
   async getAdminDepositClaims() { return (await this.d1.listDepositClaims()).map((claim) => this.depositClaimReadback(claim)); }
@@ -459,24 +461,27 @@ export class FinancialOperationsService {
   getDeposits(userId: string) { return this.d1.listDeposits(userId); }
   async getWithdrawals(userId: string, requestKey?: string) {
     if (requestKey !== undefined) this.assertIdempotencyKey(requestKey);
-    return (await this.d1.listWithdrawals(userId, requestKey)).map(row => ({ ...row, amount: new Prisma.Decimal(String(row.amount)).toFixed(), fee: new Prisma.Decimal(String(row.fee)).toFixed(), reservedAmount: new Prisma.Decimal(String(row.reservedAmount)).toFixed() }));
+    return (await this.d1.listWithdrawals(userId, requestKey)).map(row => ({ ...row, amount: financialDecimal(String(row.amount)).toFixed(), fee: financialDecimal(String(row.fee)).toFixed(), reservedAmount: financialDecimal(String(row.reservedAmount)).toFixed() }));
   }
   getTransfers(userId: string, idempotencyKey?: string) { if (idempotencyKey !== undefined) this.assertIdempotencyKey(idempotencyKey); return this.d1.listInternalTransfers(userId, idempotencyKey); }
 
   async convertExactAmount(input: { fromAsset: string; toAsset: string; amount: string }) {
     const fromAsset = input.fromAsset.trim().toUpperCase();
     const toAsset = input.toAsset.trim().toUpperCase();
-    const amount = assertPositiveDecimal(input.amount);
+    // Internal earned amounts are not external DTOs: preserve their exact
+    // accepted representation through referral/VIP conversions.
+    const amount = financialDecimal(input.amount);
+    if (amount.isNegative()) throw new BadRequestException('Conversion amount must be non-negative');
     if (!/^[A-Z0-9]{1,20}$/.test(fromAsset) || !/^[A-Z0-9]{1,20}$/.test(toAsset)) {
       throw new BadRequestException('Conversion asset is invalid');
     }
-    if (fromAsset === toAsset) return { amount: amount.toString(), rate: '1', source: 'same-asset' };
+    if (fromAsset === toAsset) return { amount: amount.toFixed(), rate: '1', source: 'same-asset' };
     const source = await this.resolveConversionRate({
       fromAsset,
       toAsset,
       rateKey: `conversion:${fromAsset}:${toAsset}`,
     });
-    return { amount: amount.mul(source.rate).toString(), rate: source.rate.toString(), source: source.source };
+    return { amount: financialDecimal(amount.mul(source.rate)).toFixed(), rate: source.rate.toFixed(), source: source.source };
   }
 
   async applyAdminFinancialCorrection(input: {
@@ -501,7 +506,8 @@ export class FinancialOperationsService {
     amount: string;
   }) {
     const asset = input.asset.trim().toUpperCase();
-    const amount = assertPositiveDecimal(input.amount);
+    const amount = financialDecimal(input.amount);
+    if (!amount.gt(0)) throw new BadRequestException('Referral reward must be positive');
     if (!/^[A-Z0-9]{1,20}$/.test(asset)) throw new BadRequestException('Referral reward asset is invalid');
     const account = await this.d1.getAccountForUser(input.referrerUserId, asset);
     return this.d1.credit({
@@ -521,7 +527,7 @@ export class FinancialOperationsService {
     const configuredRate = await this.d1.getSystemConfigValue(request.rateKey);
     if (configuredRate !== null) {
       return {
-        rate: assertPositiveDecimal(configuredRate),
+        rate: assertPositiveDecimal(financialDecimal(configuredRate).toFixed()),
         provider: 'backend-config',
         source: request.rateKey,
         evidenceId: request.rateKey,
@@ -578,9 +584,9 @@ export class FinancialOperationsService {
   }
 
   private normalizeConversionMarketRate(input: ConversionMarketRate): Prisma.Decimal {
-    const marketRate = assertPositiveDecimal(input.price);
+    const marketRate = assertPositiveDecimal(financialDecimal(input.price).toFixed());
     if (!input.inverted) return marketRate;
-    return assertPositiveDecimal(new Prisma.Decimal(1).div(marketRate).toDecimalPlaces(18, Prisma.Decimal.ROUND_DOWN).toFixed());
+    return assertPositiveDecimal(financialDecimal(1).div(marketRate).toDecimalPlaces(18, Prisma.Decimal.ROUND_DOWN).toFixed());
   }
 
   private async conversionEligibleAssets(): Promise<string[]> {

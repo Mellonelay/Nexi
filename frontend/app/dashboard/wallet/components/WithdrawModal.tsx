@@ -28,6 +28,13 @@ interface WithdrawModalProps {
 }
 
 type SecurityState = { passwordSet: boolean; mfa: { enabled: boolean } };
+type WithdrawalReceipt = { requestKey?: string; amount?: string; fee?: string; reservedAmount?: string };
+
+function withdrawalReceiptConsistent(row: WithdrawalReceipt): boolean {
+  if (typeof row.amount !== 'string' || typeof row.fee !== 'string' || typeof row.reservedAmount !== 'string') return false;
+  const expected = addUnsignedDecimals(row.amount, row.fee);
+  return expected !== null && decimalLessThanOrEqual(expected, row.reservedAmount) && decimalLessThanOrEqual(row.reservedAmount, expected);
+}
 type WithdrawalCapability = {
   asset: string; network: string; networkName: string;
   minWithdrawal: string; maxWithdrawal: string; withdrawalFee: string;
@@ -142,10 +149,16 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
     if (!principal || pendingIntent.current?.key !== key) return;
     const generation = getSessionGeneration();
     try {
-      const response = await api.get<Array<{ requestKey?: string }>>('/financial/withdrawals', { params: { requestKey: key } });
+      const response = await api.get<WithdrawalReceipt[]>('/financial/withdrawals', { params: { requestKey: key } });
       if (getSessionGeneration() !== generation || sessionPrincipalId() !== principal || pendingIntent.current?.key !== key) return;
-      if (!Array.isArray(response.data) || !response.data.some((item) => item?.requestKey === key)) {
+      const receipt = Array.isArray(response.data) ? response.data.find(item => item?.requestKey === key) : undefined;
+      if (!receipt) {
         toast.warning('Withdrawal outcome remains unconfirmed. Check withdrawal history or contact Support; do not submit another request.');
+        return;
+      }
+      if (!withdrawalReceiptConsistent(receipt)) {
+        setUnknownIntentKey(key);
+        toast.error('The original withdrawal reserve requires reconciliation. Contact Support; do not submit another withdrawal.');
         return;
       }
       if (!clearPendingEconomicIntent('withdrawal', principal, key)) {
@@ -184,7 +197,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
     submissionLock.current = true;
     setBusy(true);
     try {
-      const accepted = await api.post<{ withdrawal?: { requestKey?: string } }>('/financial/withdrawals', {
+      const accepted = await api.post<{ withdrawal?: WithdrawalReceipt }>('/financial/withdrawals', {
         asset: selectedCurrency,
         network: network.trim(),
         address: address.trim(),
@@ -199,6 +212,11 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         setUnknownIntentKey(intent.key);
         toast.warning('We couldn’t confirm your withdrawal status. Check Wallet activity before submitting another request.');
         void recheckUnknownWithdrawal(intent.key);
+        return;
+      }
+      if (!withdrawalReceiptConsistent(accepted.data.withdrawal)) {
+        setUnknownIntentKey(intent.key);
+        toast.error('The original withdrawal reserve requires reconciliation. Contact Support; do not submit another withdrawal.');
         return;
       }
       if (!clearPendingEconomicIntent('withdrawal', principal, intent.key)) {
@@ -221,6 +239,13 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
       const termsChanged = status === 409 && response?.data?.code === 'WITHDRAWAL_TERMS_CHANGED';
       // A 5xx, timeout or conflict does not establish that the reserve was rolled back.
       if (getSessionGeneration() !== generation || sessionPrincipalId() !== principal) return;
+      if (status === 409 && response?.data?.code === 'WITHDRAWAL_RECEIPT_RECONCILIATION_REQUIRED') {
+        setUnknownIntentKey(intent.key);
+        setSecurityPassword('');
+        setMfaToken('');
+        toast.error('The original withdrawal reserve requires reconciliation. Contact Support; do not submit another withdrawal.');
+        return;
+      }
       if (termsChanged || [400, 401, 403, 404, 422].includes(status ?? -1)) {
         if (!clearPendingEconomicIntent('withdrawal', principal, intent.key)) {
           setUnknownIntentKey(intent.key);
@@ -295,7 +320,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         </label>
         {security?.passwordSet && !securityPassword.trim() && <p className="text-xs text-[var(--nexi-text-secondary)]">Enter your security password to review the withdrawal.</p>}
         {security?.mfa.enabled && <label className="block text-xs text-[#C3BBD0]">TOTP or recovery code
-          <input className="nexi-input mt-1 w-full" inputMode="numeric" maxLength={64} value={mfaToken} onChange={(event) => { setReviewOpen(false); setMfaToken(event.target.value); }} required />
+          <input className="nexi-input mt-1 w-full" inputMode="text" autoCapitalize="characters" autoComplete="one-time-code" maxLength={64} value={mfaToken} onChange={(event) => { setReviewOpen(false); setMfaToken(event.target.value); }} required />
         </label>}
         {selectedCapability && available === undefined && <p role="status" className="text-xs text-amber-200">Funding balance could not be confirmed. Refresh Wallet before reviewing.</p>}
         {insufficient && <p role="alert" className="text-xs text-amber-200">Your Funding balance does not cover the amount and fee.</p>}

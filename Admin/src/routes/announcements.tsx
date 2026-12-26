@@ -9,7 +9,11 @@ import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { DataTable, type DataTableColumn } from "@/admin/components/DataTable";
 import { useAdminData } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
-import { adminQueryScope, adminScopedQueryKey, type AdminQueryScope } from "@/admin/data/query-keys";
+import {
+  adminQueryScope,
+  adminScopedQueryKey,
+  type AdminQueryScope,
+} from "@/admin/data/query-keys";
 import type { Announcement } from "@/admin/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -181,7 +185,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     {
       key: "pinned",
       header: "Pinned",
-      cell: (a) => a.pinned ? `Yes · ${a.pinOrder}` : "No",
+      cell: (a) => (a.pinned ? `Yes · ${a.pinOrder}` : "No"),
     },
   ];
   return (
@@ -201,25 +205,33 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
           className="grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-2"
           aria-label="Announcement lifecycle controls"
         >
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title"
-            disabled={!canPublish || busy}
-          />
-          <Input
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Audit reason"
-            disabled={!canPublish || busy}
-          />
-          <Textarea
-            className="md:col-span-2"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Announcement body"
-            disabled={!canPublish || busy}
-          />
+          <label className="flex flex-col gap-1.5 text-xs">
+            Announcement title
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Title"
+              disabled={!canPublish || busy}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs">
+            Audit reason
+            <Input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Audit reason"
+              disabled={!canPublish || busy}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
+            Announcement body
+            <Textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Announcement body"
+              disabled={!canPublish || busy}
+            />
+          </label>
           <Input
             type="datetime-local"
             value={startsAt}
@@ -234,25 +246,41 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
             aria-label="Announcement ends at"
             disabled={!canPublish || busy}
           />
-          <Textarea
-            className="md:col-span-2"
-            value={targeting}
-            onChange={(e) => setTargeting(e.target.value)}
-            placeholder='Optional targeting JSON, for example {"roles":["VIP"]}'
-            disabled={!canPublish || busy}
-          />
-          <Textarea
-            className="md:col-span-2"
-            value={localizations}
-            onChange={(e) => setLocalizations(e.target.value)}
-            placeholder='Localized content JSON, for example {"my":{"title":"…","body":"…"}}'
-            disabled={!canPublish || busy}
-          />
+          <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
+            Targeting JSON
+            <Textarea
+              value={targeting}
+              onChange={(e) => setTargeting(e.target.value)}
+              placeholder='Optional targeting JSON, for example {"roles":["VIP"]}'
+              disabled={!canPublish || busy}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
+            Localized content JSON
+            <Textarea
+              value={localizations}
+              onChange={(e) => setLocalizations(e.target.value)}
+              placeholder='Localized content JSON, for example {"my":{"title":"…","body":"…"}}'
+              disabled={!canPublish || busy}
+            />
+          </label>
           <label className="flex min-h-10 items-center gap-2 text-sm">
-            <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} disabled={!canPublish || busy} />
+            <input
+              type="checkbox"
+              checked={pinned}
+              onChange={(e) => setPinned(e.target.checked)}
+              disabled={!canPublish || busy}
+            />
             Pin announcement
           </label>
-          <Input type="number" min="0" value={pinOrder} onChange={(e) => setPinOrder(e.target.value)} aria-label="Announcement pin order" disabled={!canPublish || busy} />
+          <Input
+            type="number"
+            min="0"
+            value={pinOrder}
+            onChange={(e) => setPinOrder(e.target.value)}
+            aria-label="Announcement pin order"
+            disabled={!canPublish || busy}
+          />
           <div className="flex gap-2 md:col-span-2">
             <Button onClick={() => void save()} disabled={!canPublish || busy}>
               {editId ? "Save update" : "Create draft"}
@@ -287,7 +315,11 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
                   setBody(a.body ?? "");
                   setStartsAt(a.scheduledAt ? a.scheduledAt.slice(0, 16) : "");
                   setEndsAt(a.endsAt ? a.endsAt.slice(0, 16) : "");
-                  setTargeting(a.targeting === undefined || a.targeting === null ? "" : JSON.stringify(a.targeting));
+                  setTargeting(
+                    a.targeting === undefined || a.targeting === null
+                      ? ""
+                      : JSON.stringify(a.targeting),
+                  );
                   setLocalizations(a.localizations ? JSON.stringify(a.localizations, null, 2) : "");
                   setPinned(a.pinned);
                   setPinOrder(String(a.pinOrder));

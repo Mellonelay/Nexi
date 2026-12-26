@@ -48,7 +48,7 @@ function MarketNetworkControls() {
 function MarketNetworkControlsInner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery('listMarketNetworks', (p) => p.listMarketNetworks());
+  const q = useAdminQuery("listMarketNetworks", (p) => p.listMarketNetworks());
   const [pending, setPending] = useState<MarketNetworkAdmin | null>(null);
   const networks = q.data ?? [];
   const canEdit =
@@ -175,7 +175,7 @@ function MarketNetworkControlsInner() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery('listAssets', (p) => p.listAssets());
+  const q = useAdminQuery("listAssets", (p) => p.listAssets());
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Asset | null>(null);
@@ -343,6 +343,7 @@ function Inner() {
               variant="ghost"
               size="icon"
               disabled={!canReorder || sorted[0]?.id === a.id}
+              aria-label={`Move asset ${a.id} up`}
               data-testid={`asset-up-${a.id}`}
               onClick={() => move(a.id, -1)}
             >
@@ -352,6 +353,7 @@ function Inner() {
               variant="ghost"
               size="icon"
               disabled={!canReorder || sorted[sorted.length - 1]?.id === a.id}
+              aria-label={`Move asset ${a.id} down`}
               data-testid={`asset-down-${a.id}`}
               onClick={() => move(a.id, 1)}
             >

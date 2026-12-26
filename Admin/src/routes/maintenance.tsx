@@ -9,7 +9,11 @@ import { StatusBadge } from "@/admin/components/StatusBadge";
 import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { useAdminData } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
-import { adminQueryScope, adminScopedQueryKey, type AdminQueryScope } from "@/admin/data/query-keys";
+import {
+  adminQueryScope,
+  adminScopedQueryKey,
+  type AdminQueryScope,
+} from "@/admin/data/query-keys";
 import type { MaintenanceScope, MaintenanceWindow } from "@/admin/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -112,12 +116,18 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
           </select>
         </div>
         <div>
-          <Label>Target</Label>
-          <Input className="mt-1" value={target} onChange={(e) => setTarget(e.target.value)} />
+          <Label htmlFor="maintenance-target">Target</Label>
+          <Input
+            id="maintenance-target"
+            className="mt-1"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+          />
         </div>
         <div>
-          <Label>Start</Label>
+          <Label htmlFor="maintenance-start">Start</Label>
           <Input
+            id="maintenance-start"
             className="mt-1"
             type="datetime-local"
             value={scheduledAt}
@@ -125,8 +135,9 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
           />
         </div>
         <div>
-          <Label>End</Label>
+          <Label htmlFor="maintenance-end">End</Label>
           <Input
+            id="maintenance-end"
             className="mt-1"
             type="datetime-local"
             value={endsAt}

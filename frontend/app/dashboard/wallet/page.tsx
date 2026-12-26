@@ -12,7 +12,7 @@ import { readPendingEconomicIntent } from '../../lib/pending-economic-intent';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { invalidateWalletAuthority, walletOverviewQueryOptions, walletQueryKeys } from '../../lib/wallet-queries';
 import { walletConversionPairsQueryOptions, walletDepositDestinationsQueryOptions } from '../../lib/wallet-reference-queries';
-import { useMarketData } from '../../hooks/useMarketData';
+import { useFreshMarketData } from '../../hooks/useMarketData';
 import { authoritativeValue } from '../../lib/product-states';
 import { sumVerifiedWalletBalances } from '../../lib/verified-wallet-balance';
 import { displaySpendableAmount } from './components/wallet-display-amount';
@@ -167,7 +167,7 @@ function readAssets(payload: unknown, selectedTab: Tab): WalletAsset[] {
   });
 }
 type PortfolioValuation = { available: string; locked: string; total: string; state: 'LIVE' | 'STALE' | 'UNAVAILABLE'; unpriced: number };
-type WalletQuote = ReturnType<typeof useMarketData>['marketPairs'][number];
+type WalletQuote = ReturnType<typeof useFreshMarketData>['marketPairs'][number];
 type DepositDestination = { asset?: unknown; network?: unknown; networkName?: unknown; depositAddressId?: unknown; address?: unknown };
 
 // The overview endpoint lists every LedgerAccount for the principal (no paging).
@@ -1152,7 +1152,7 @@ export default function WalletPage() {
   }, [refreshWalletRecoveries]);
   const closeWalletAction = () => { setAction(null); setOptionsFundingDraft(false); refreshWalletRecoveries(); };
   const refreshWalletAfterOperation = async () => { await loadWallet(); refreshWalletRecoveries(); };
-  const { marketPairs, metal, shares, forex } = useMarketData();
+  const { marketPairs, metal, shares, forex } = useFreshMarketData();
   const [action, setAction] = useState<Action | null>(null);
   const [currency, setCurrency] = useState('');
   const [optionsReturn, setOptionsReturn] = useState<string | null>(null);

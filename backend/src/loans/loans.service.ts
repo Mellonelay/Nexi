@@ -1,3 +1,4 @@
+import { financialDecimal } from '../financial/exact-financial-decimal';
 import {
   BadRequestException,
   Injectable,
@@ -37,7 +38,7 @@ export class LoanService {
   private decimal(value: string, label: string): Prisma.Decimal {
     let amount: Prisma.Decimal;
     try {
-      amount = new Prisma.Decimal(value);
+      amount = financialDecimal(value);
     } catch {
       throw new BadRequestException(`${label} must be a decimal`);
     }
@@ -84,7 +85,7 @@ export class LoanService {
         ? JSON.parse(prior.productSnapshot) as { planId?: string }
         : prior.productSnapshot as { planId?: string } | null;
       if (snapshot?.planId !== planId ||
-          !new Prisma.Decimal(String(prior.amountDecimal ?? prior.amount)).eq(amount) ||
+          !financialDecimal(String(prior.amountDecimal ?? prior.amount)).eq(amount) ||
           Number(prior.durationDays) !== durationDays ||
           String(prior.collateral ?? "") !== collateral ||
           String(prior.collateralImg ?? "") !== collateralImg)
@@ -106,9 +107,9 @@ export class LoanService {
       throw new BadRequestException(
         "Duration does not match the selected loan plan",
       );
-    const interestRate = new Prisma.Decimal(String(plan.interestRate));
-    const minAmount = new Prisma.Decimal(String(plan.minAmount));
-    const maxAmount = new Prisma.Decimal(String(plan.maxAmount));
+    const interestRate = financialDecimal(String(plan.interestRate));
+    const minAmount = financialDecimal(String(plan.minAmount));
+    const maxAmount = financialDecimal(String(plan.maxAmount));
     // Active plan rows are trusted configuration, not an exemption from the
     // financial invariant: corrupted/legacy terms cannot mint invalid debt.
     if (!interestRate.isFinite() || interestRate.isNegative() ||

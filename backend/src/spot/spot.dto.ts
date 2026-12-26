@@ -33,6 +33,12 @@ export class PlaceOrderDto {
   idempotencyKey!: string;
 }
 
+export class RecoverSpotOrderDto {
+  @IsString()
+  @Length(8, 160)
+  idempotencyKey!: string;
+}
+
 export class CancelOrderDto {
   @IsString()
   @Length(1, 128)

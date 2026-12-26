@@ -1,3 +1,4 @@
+import { financialDecimal, ExactFinancialDecimal } from '../financial/exact-financial-decimal';
 export type { SqliteDepositObservationCommand } from "./deposit-commands";
 import {
   type DepositClaimSubmission,
@@ -2112,7 +2113,7 @@ export class SqliteFinancialCommandGateway {
             AND a."userId"=? AND a."scope"='MARGIN'`,
         [account.id, command.debtAsset, command.closeOrderId, command.userId],
       );
-      let owned = new Prisma.Decimal(0);
+      let owned = financialDecimal(0);
       for (const hold of holds.results) {
         const value = this.decimal(hold.amount);
         if (!new Prisma.Decimal(hold.availableDelta).eq(value.negated()) || !this.decimal(hold.lockedDelta).eq(value) || !this.decimal(hold.tradeAmount).eq(value))
@@ -4050,7 +4051,7 @@ export class SqliteFinancialCommandGateway {
         sum.plus(
           this.nonNegativeOrSignedDecimal(String(row.amountDecimal ?? "0")),
         ),
-      new Prisma.Decimal(0),
+      financialDecimal(0),
     );
     const outstanding = this.nonNegativeOrSignedDecimal(
       String(loan.totalRepaymentDecimal),
@@ -4776,7 +4777,7 @@ export class SqliteFinancialCommandGateway {
   async listAdminDeposits(): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Gate2Deposit" ORDER BY "createdAt" DESC LIMIT 500`,
+      `SELECT * FROM "Gate2Deposit" ORDER BY "createdAt" DESC,"id" ASC`,
       [],
     );
     return result.results;
@@ -4790,7 +4791,7 @@ export class SqliteFinancialCommandGateway {
            WHERE p."referenceId"=w."id"
              AND p."referenceType"='GATE2_WITHDRAWAL_APPROVAL'
              AND p."kind"='SETTLEMENT') AS "approvalPostingExists"
-       FROM "Gate2Withdrawal" w ORDER BY w."createdAt" DESC LIMIT 500`,
+       FROM "Gate2Withdrawal" w ORDER BY w."createdAt" DESC,w."id" ASC`,
       [],
     );
     return result.results.map((row) => ({
@@ -5515,6 +5516,10 @@ export class SqliteFinancialCommandGateway {
         sql: `UPDATE "User" SET "securityPasswordHash"=?, "updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "securityPasswordHash" IS ?`,
         params: [securityPasswordHash, userId, expectedHash],
       },
+      ...(expectedHash === null ? [] : [{
+        sql: `UPDATE "AuthSession" SET "revokedAt"=?,"revokeReason"='LOGOUT_ALL' WHERE "userId"=? AND "surface"='PUBLIC' AND "revokedAt" IS NULL AND changes()=1`,
+        params: [new Date().toISOString(), userId],
+      }]),
     ]);
     this.requireChanges(result, 0, "D1 security password update");
     const row = await this.getUserById(userId);
@@ -5525,24 +5530,26 @@ export class SqliteFinancialCommandGateway {
     return row;
   }
 
-  async upsertUserMfa(
+  async compareAndSetUserMfa(
     userId: string,
-    enabled: boolean,
-    secret: string | null,
-    backupCodes: string | null,
-  ): Promise<Record<string, unknown>> {
+    expected: Record<string, unknown> | null,
+    next: { enabled: boolean; secret: string | null; backupCodes: string | null; lastUsedAt: string | null },
+    expectedPasswordHash?: string,
+  ): Promise<boolean> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    const id = randomUUID();
-    const result = await this.bridge.batch([
-      {
-        sql: `INSERT INTO "UserMfa" ("id","userId","enabled","secret","backupCodes","createdAt","updatedAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT("userId") DO UPDATE SET "enabled"=excluded."enabled","secret"=excluded."secret","backupCodes"=excluded."backupCodes","updatedAt"=CURRENT_TIMESTAMP`,
-        params: [id, userId, enabled ? 1 : 0, secret, backupCodes],
-      },
-    ]);
-    this.requireChanges(result, 0, "D1 MFA upsert");
-    const row = await this.getUserMfa(userId);
-    if (!row) throw new BadRequestException("D1 user MFA was not materialized");
-    return row;
+    const passwordGuard = expectedPasswordHash === undefined ? '' : ' AND EXISTS (SELECT 1 FROM "User" WHERE "id"=? AND "securityPasswordHash" IS ?)';
+    const passwordParams = expectedPasswordHash === undefined ? [] : [userId, expectedPasswordHash];
+    const previousLast = expected?.lastUsedAt;
+    if (previousLast != null && typeof previousLast !== 'string' && typeof previousLast !== 'number') return false;
+    const last: string | number | null = typeof previousLast === 'string' || typeof previousLast === 'number' ? previousLast : null;
+    const result = await this.bridge.batch([expected ? {
+      sql: `UPDATE "UserMfa" SET "enabled"=?,"secret"=?,"backupCodes"=?,"lastUsedAt"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "userId"=? AND "enabled"=? AND "secret" IS ? AND "backupCodes" IS ? AND "lastUsedAt" IS ?${passwordGuard}`,
+      params: [next.enabled ? 1 : 0, next.secret, next.backupCodes, next.lastUsedAt, userId, expected.enabled ? 1 : 0, typeof expected.secret === 'string' ? expected.secret : null, typeof expected.backupCodes === 'string' ? expected.backupCodes : null, last ?? null, ...passwordParams],
+    } : {
+      sql: `INSERT INTO "UserMfa" ("id","userId","enabled","secret","backupCodes","lastUsedAt","createdAt","updatedAt") SELECT ?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE 1=1${passwordGuard} ON CONFLICT("userId") DO NOTHING`,
+      params: [randomUUID(), userId, next.enabled ? 1 : 0, next.secret, next.backupCodes, next.lastUsedAt, ...passwordParams],
+    }]);
+    return Number((result.results[0] as BatchResult | undefined)?.meta?.changes ?? 0) === 1;
   }
 
   async getUserMfa(userId: string): Promise<Record<string, unknown> | null> {
@@ -8715,7 +8722,7 @@ export class SqliteFinancialCommandGateway {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const where = [userId ? '"userId"=?' : null, idempotencyKey ? '"idempotencyKey"=?' : null].filter(Boolean);
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "DepositClaim"${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY "submittedAt" DESC LIMIT 500`,
+      `SELECT * FROM "DepositClaim"${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY "submittedAt" DESC,"id" ASC${userId || idempotencyKey ? " LIMIT 500" : ""}`,
       [...(userId ? [userId] : []), ...(idempotencyKey ? [idempotencyKey] : [])],
     );
     return result.results;
@@ -10029,7 +10036,7 @@ export class SqliteFinancialCommandGateway {
       return null;
     }
     const amount = this.decimal(original.amount);
-    let applied = new Prisma.Decimal(0), returned = new Prisma.Decimal(0), released = new Prisma.Decimal(0);
+    let applied = financialDecimal(0), returned = financialDecimal(0), released = financialDecimal(0);
     if (!this.decimal(original.lockedDelta).eq(amount) || !new Prisma.Decimal(original.availableDelta).eq(amount.negated())) throw new ConflictException("Short collateral opening hold is inconsistent");
     for (const row of rows.results) {
       if (row === original) continue;
@@ -10138,12 +10145,12 @@ export class SqliteFinancialCommandGateway {
     }
     const borrowAmount = borrow
       ? this.decimal(borrow.amount)
-      : new Prisma.Decimal(0);
+      : financialDecimal(0);
     const reserved = this.decimal(command.reservedAmount);
     const close = command.marginClose;
     const collateral = command.shortCollateral;
     let collateralStatements: SqliteBridgeBatchStatement[] = [];
-    let applied = new Prisma.Decimal(0);
+    let applied = financialDecimal(0);
     let closeSnapshot: Record<string, unknown> | null = null;
     if (collateral) {
       if (!borrow || close || command.side !== "SELL" || command.reserveScope !== "MARGIN" || command.quoteAsset !== "USDT" || command.reserveAsset === "USDT" ||
@@ -10166,7 +10173,7 @@ export class SqliteFinancialCommandGateway {
         const hold = await this.shortCollateralHold(command.userId, close.openingKey);
         if (hold) {
           if (hold.accountId !== account.id || command.reserveAsset !== "USDT") throw new ConflictException("Short close collateral account mismatch");
-          applied = Prisma.Decimal.min(hold.remaining, Prisma.Decimal.max(0, reserved.minus(this.nonNegativeDecimal(current.available))));
+          applied = ExactFinancialDecimal.min(hold.remaining, ExactFinancialDecimal.max(0, reserved.minus(this.nonNegativeDecimal(current.available))));
           if (applied.gt(0)) {
             collateralStatements = this.buildLedgerMutationStatements({
               accountId: account.id, asset: "USDT", amount: applied.toString(),
@@ -10719,7 +10726,7 @@ export class SqliteFinancialCommandGateway {
     }
     if (!buy || !sell) return null;
 
-    const amount = Prisma.Decimal.min(
+    const amount = ExactFinancialDecimal.min(
       this.decimal(String(buy.remaining)),
       this.decimal(String(sell.remaining)),
     );
@@ -10742,7 +10749,7 @@ export class SqliteFinancialCommandGateway {
     // Keep only this order's remaining limit-price reserve. On terminal fill
     // the remainder is zero and every unused unit of its reserve is released.
     const buyerNextReserve = buyerRemaining.mul(price(buy)).mul(
-      new Prisma.Decimal(1).add(this.nonNegativeDecimal(String(buy.feeRate))),
+      financialDecimal(1).add(this.nonNegativeDecimal(String(buy.feeRate))),
     );
     const buyerReserveChunk = buyerOwnedReserve.sub(buyerNextReserve);
     const buyerUsed = tradeNotional.add(buyerFee);
@@ -10801,7 +10808,7 @@ export class SqliteFinancialCommandGateway {
       : null;
     const shortHold = shortClose ? await this.shortCollateralHold(String(buy.userId), shortClose.openIdempotencyKey) : null;
     if (shortHold && shortHold.accountId !== buyerQuoteRow.id) throw new ConflictException("Short close collateral account mismatch");
-    const holdRefund = shortHold ? Prisma.Decimal.min(buyerRelease, shortHold.applied.minus(shortHold.returned)) : new Prisma.Decimal(0);
+    const holdRefund = shortHold ? ExactFinancialDecimal.min(buyerRelease, shortHold.applied.minus(shortHold.returned)) : financialDecimal(0);
     const buyerQuoteNext = {
       available: this.nonNegativeDecimal(buyerQuoteRow.available).plus(
         buyerRelease,
@@ -10842,7 +10849,7 @@ export class SqliteFinancialCommandGateway {
         asset: String(buy.reserveAsset).toUpperCase(),
         kind: "SETTLEMENT",
         amount: tradeNotional,
-        availableDelta: new Prisma.Decimal(0),
+        availableDelta: financialDecimal(0),
         lockedDelta: tradeNotional.negated(),
         ref: "GATE2_SPOT_FILL_BUYER",
         meta: { side: "BUY", orderId: buy.id, fillKey },
@@ -10853,7 +10860,7 @@ export class SqliteFinancialCommandGateway {
         asset: String(buy.reserveAsset).toUpperCase(),
         kind: "SETTLEMENT",
         amount: buyerFee,
-        availableDelta: new Prisma.Decimal(0),
+        availableDelta: financialDecimal(0),
         lockedDelta: buyerFee.negated(),
         ref: "GATE2_SPOT_FILL_BUYER_FEE",
         meta: { side: "BUY", orderId: buy.id, fillKey, feeDisposition },
@@ -10886,7 +10893,7 @@ export class SqliteFinancialCommandGateway {
         kind: "CREDIT",
         amount,
         availableDelta: amount,
-        lockedDelta: new Prisma.Decimal(0),
+        lockedDelta: financialDecimal(0),
         ref: "GATE2_SPOT_FILL_BUYER_CREDIT",
         meta: { orderId: buy.id, fillKey },
       },
@@ -10902,7 +10909,7 @@ export class SqliteFinancialCommandGateway {
         asset: String(sell.reserveAsset).toUpperCase(),
         kind: "SETTLEMENT",
         amount,
-        availableDelta: new Prisma.Decimal(0),
+        availableDelta: financialDecimal(0),
         lockedDelta: amount.negated(),
         ref: "GATE2_SPOT_FILL_SELLER",
         meta: { orderId: sell.id, fillKey },
@@ -10914,7 +10921,7 @@ export class SqliteFinancialCommandGateway {
         kind: "CREDIT",
         amount: tradeNotional,
         availableDelta: tradeNotional,
-        lockedDelta: new Prisma.Decimal(0),
+        lockedDelta: financialDecimal(0),
         ref: "GATE2_SPOT_FILL_SELLER_CREDIT",
         meta: { side: "SELL", orderId: sell.id, fillKey },
       },
@@ -10925,7 +10932,7 @@ export class SqliteFinancialCommandGateway {
         kind: "DEBIT",
         amount: sellerFee,
         availableDelta: sellerFee.negated(),
-        lockedDelta: new Prisma.Decimal(0),
+        lockedDelta: financialDecimal(0),
         ref: "GATE2_SPOT_FILL_SELLER_FEE",
         meta: { side: "SELL", orderId: sell.id, fillKey, feeDisposition },
       }] : []),
@@ -11325,7 +11332,7 @@ export class SqliteFinancialCommandGateway {
         : currentEntryPrice
             .mul(currentQuantity)
             .plus(tradePrice.mul(amount))
-            .div(nextQuantity);
+            .div(nextQuantity).toSignificantDigits(20);
       const status = order.status === "FILLED" ? "OPEN" : "PENDING";
       const positionId = String(position.id);
       const userId = String(position.marginUserId);
@@ -11521,6 +11528,17 @@ export class SqliteFinancialCommandGateway {
     }));
   }
 
+  async listPendingSpotMarketOrders(afterId = "", take = 25): Promise<{ id: string; userId: string; idempotencyKey: string }[]> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const result = await this.bridge.select<{ id: string; userId: string; idempotencyKey: string }>(
+      `SELECT "id","userId","idempotencyKey" FROM "Gate2SpotOrder"
+       WHERE "type"='MARKET' AND "reserveScope"='SPOT' AND "status" IN ('OPEN','PARTIALLY_FILLED')
+         AND "id">? AND julianday("updatedAt") <= julianday('now','-10 seconds')
+       ORDER BY "id" LIMIT ?`, [afterId, Math.max(1, Math.min(25, take))],
+    );
+    return result.results;
+  }
+
   async getSpotOrderExecutionPrice(orderId: string): Promise<string> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const trades = await this.bridge.select<{ price: string; amount: string }>(
@@ -11528,8 +11546,8 @@ export class SqliteFinancialCommandGateway {
         WHERE "buyerOrderId"=? OR "sellerOrderId"=? ORDER BY "createdAt","id"`,
       [orderId, orderId],
     );
-    let total = new Prisma.Decimal(0);
-    let notional = new Prisma.Decimal(0);
+    let total = financialDecimal(0);
+    let notional = financialDecimal(0);
     for (const trade of trades.results) {
       const amount = this.decimal(trade.amount);
       total = total.plus(amount);
@@ -11537,7 +11555,7 @@ export class SqliteFinancialCommandGateway {
     }
     if (total.isZero())
       throw new BadRequestException("Spot order has no executed trades");
-    return notional.div(total).toString();
+    return notional.div(total).toSignificantDigits(20).toString();
   }
 
   async getSpotOrder(
@@ -11689,7 +11707,7 @@ export class SqliteFinancialCommandGateway {
           this.nonNegativeOrSignedDecimal(posting.lockedDelta),
         ),
       }),
-      { available: new Prisma.Decimal(0), locked: new Prisma.Decimal(0) },
+      { available: financialDecimal(0), locked: financialDecimal(0) },
     );
     const current = {
       available: this.nonNegativeDecimal(account.available),
@@ -13068,11 +13086,11 @@ export class SqliteFinancialCommandGateway {
   private resolveDelta(kind: string, amount: Prisma.Decimal): Prisma.Decimal {
     if (kind === "amount") return amount;
     if (kind === "-amount") return amount.negated();
-    return new Prisma.Decimal(0);
+    return financialDecimal(0);
   }
 
   private decimal(value: string): Prisma.Decimal {
-    const amount = new Prisma.Decimal(value);
+    const amount = financialDecimal(value);
     if (!amount.isFinite() || amount.isNegative() || amount.isZero()) {
       throw new BadRequestException("Ledger amount must be a positive decimal");
     }
@@ -13080,7 +13098,7 @@ export class SqliteFinancialCommandGateway {
   }
 
   private nonNegativeDecimal(value: string): Prisma.Decimal {
-    const amount = new Prisma.Decimal(value);
+    const amount = financialDecimal(value);
     if (!amount.isFinite() || amount.isNegative()) {
       throw new BadRequestException("Ledger balance is invalid");
     }
@@ -13088,7 +13106,7 @@ export class SqliteFinancialCommandGateway {
   }
 
   private nonNegativeOrSignedDecimal(value: string): Prisma.Decimal {
-    const amount = new Prisma.Decimal(value);
+    const amount = financialDecimal(value);
     if (!amount.isFinite())
       throw new BadRequestException("Ledger posting amount is invalid");
     return amount;

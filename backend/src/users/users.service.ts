@@ -96,7 +96,7 @@ export class UsersService {
     return this.d1.getUserMfa(userId);
   }
 
-  async updateUserMfa(userId: string, enabled: boolean, secret: string | null, backupCodes: string | null): Promise<Record<string, unknown>> {
-    return this.d1.upsertUserMfa(userId, enabled, secret, backupCodes);
+  async compareAndSetUserMfa(userId: string, expected: Record<string, unknown> | null, next: { enabled: boolean; secret: string | null; backupCodes: string | null; lastUsedAt: string | null }, expectedPasswordHash?: string): Promise<boolean> {
+    return this.d1.compareAndSetUserMfa(userId, expected, next, expectedPasswordHash);
   }
 }

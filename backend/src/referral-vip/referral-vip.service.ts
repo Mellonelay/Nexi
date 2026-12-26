@@ -1,3 +1,4 @@
+import { financialDecimal } from '../financial/exact-financial-decimal';
 import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '../prisma/sqlite-client';
@@ -94,7 +95,7 @@ export class ReferralVipService {
     const row = result.results[0];
     if (!row) throw new NotFoundException('Referral identity not found');
     const rewards = await this.d1.select<{ amount: string }>('SELECT "amount" FROM "ReferralRewardEvent" WHERE "referrerUserId"=? AND "status"=\'COMPLETED\'', [userId]);
-    const totalEarnings = rewards.results.reduce((sum, reward) => sum.plus(new Prisma.Decimal(reward.amount)), new Prisma.Decimal(0));
+    const totalEarnings = rewards.results.reduce((sum, reward) => sum.plus(financialDecimal(reward.amount)), financialDecimal(0));
     return { referralCode: row.referralCode, referralCount: Number(row.referralCount ?? 0), totalEarnings: totalEarnings.toString(), referredByUserCode: row.referredByUserCode ?? null };
   }
 
@@ -198,10 +199,10 @@ export class ReferralVipService {
     const result = await this.d1.select<Record<string, unknown>>(`SELECT s."userId",u."userCode",wi."address" AS "walletAddress",v."level",v."name",s."progress",v."threshold",v."benefits",s."evaluatedAt",s."qualifiedAt",s."manualOverride",s."overrideAdminId",s."overrideReason",s."overrideAt",d."status" AS "firstDepositStatus",d."decisionReason" AS "firstDepositReason",d."depositRef" AS "firstDepositRef",d."rewardAmount" AS "firstDepositRewardAmount",d."rewardAsset" AS "firstDepositRewardAsset",ru."userCode" AS "firstDepositReferrerUserCode" FROM "UserVipState" s JOIN "VipLevel" v ON v."id"=s."vipLevelId" JOIN "User" u ON u."id"=s."userId" LEFT JOIN "WalletIdentity" wi ON wi."userId"=s."userId" LEFT JOIN "ReferralFirstDepositDecision" d ON d."referredUserId"=s."userId" LEFT JOIN "User" ru ON ru."id"=d."referrerUserId" ${filter} ORDER BY v."level" DESC,s."progress" DESC LIMIT ?`, params);
     const [policy, levels] = await Promise.all([this.getVipPolicy(), this.listAllVipLevels()]);
     return result.results.map((row) => {
-      const progress = new Prisma.Decimal(String(row.progress ?? '0'));
+      const progress = financialDecimal(String(row.progress ?? '0'));
       const next = levels
         .filter((level) => level.enabled && level.level > Number(row.level))
-        .find((level) => new Prisma.Decimal(level.threshold).gt(progress));
+        .find((level) => financialDecimal(level.threshold).gt(progress));
       const firstDepositStatus = row.firstDepositStatus == null ? null : String(row.firstDepositStatus);
       return {
         ...row,
@@ -212,7 +213,7 @@ export class ReferralVipService {
           level: next.level,
           name: next.name,
           threshold: next.threshold,
-          remaining: new Prisma.Decimal(next.threshold).minus(progress).toString(),
+          remaining: financialDecimal(next.threshold).minus(progress).toString(),
         } : null,
         firstDepositReferral: firstDepositStatus ? {
           status: firstDepositStatus,
@@ -229,7 +230,7 @@ export class ReferralVipService {
   async adminUpsertVipLevel(adminId: string, input: UpdateVipLevelDto) {
     this.assertSqlite();
     if (!/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(input.threshold)) throw new BadRequestException('VIP threshold must be an exact non-negative decimal');
-    const threshold = new Prisma.Decimal(input.threshold);
+    const threshold = financialDecimal(input.threshold);
     if (!threshold.isFinite() || threshold.lt(0)) throw new BadRequestException('VIP threshold must be an exact non-negative decimal');
     const existing = await this.d1.select<Record<string, unknown>>(`SELECT "id" FROM "VipLevel" WHERE "level"=? LIMIT 1`, [input.level]);
     const levelId = String(existing.results[0]?.id ?? `vip-level-${input.level}`);
@@ -346,8 +347,8 @@ export class ReferralVipService {
     if (input.enabled && (!valueText || !minimumText || !asset || !vipPolicy?.baseAsset)) {
       throw new BadRequestException('Configure a base asset, reward value, reward asset, and minimum first deposit before enabling rewards');
     }
-    const value = valueText ? new Prisma.Decimal(valueText) : null;
-    const minimumFirstDeposit = minimumText ? new Prisma.Decimal(minimumText) : null;
+    const value = valueText ? financialDecimal(valueText) : null;
+    const minimumFirstDeposit = minimumText ? financialDecimal(minimumText) : null;
     if ((asset && !/^[A-Z0-9]{2,20}$/.test(asset)) || (value && (!value.isFinite() || value.lte(0)))
       || (minimumFirstDeposit && (!minimumFirstDeposit.isFinite() || minimumFirstDeposit.lt(0)))
       || (input.enabled && mode === 'PERCENT' && value!.gt(100))) {
@@ -386,9 +387,9 @@ export class ReferralVipService {
         await this.d1.batch([{ sql: 'INSERT OR IGNORE INTO "VipDepositQualification" ("id","depositRef","sourceType","sourceId","userId","asset","amount","baseAsset","baseAmount","rate","rateSource","status","creditedAt","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,?,\'ACTIVE\',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)', params: [randomUUID(), depositRef, sourceType, sourceId, source.userId, source.asset, source.amount, vipPolicy.baseAsset, converted.amount, converted.rate, converted.source, source.creditedAt] }]);
       }
       const contributions = await this.d1.select<{ baseAmount: string }>('SELECT "baseAmount" FROM "VipDepositQualification" WHERE "userId"=? AND "baseAsset"=? AND "status"=\'ACTIVE\'', [source.userId, vipPolicy.baseAsset]);
-      const total = contributions.results.reduce((sum, row) => sum.plus(new Prisma.Decimal(row.baseAmount)), new Prisma.Decimal(0));
+      const total = contributions.results.reduce((sum, row) => sum.plus(financialDecimal(row.baseAmount)), financialDecimal(0));
       const levelRows = (await this.d1.select<{ id: string; level: number; threshold: string }>('SELECT "id","level","threshold" FROM "VipLevel" WHERE "enabled"=1 ORDER BY "level" ASC')).results;
-      const eligible = levelRows.filter(row => new Prisma.Decimal(row.threshold).lte(total));
+      const eligible = levelRows.filter(row => financialDecimal(row.threshold).lte(total));
       const target = eligible.at(-1);
       const current = (await this.d1.select<{ manualOverride: number; level: number }>('SELECT s."manualOverride",v."level" FROM "UserVipState" s JOIN "VipLevel" v ON v."id"=s."vipLevelId" WHERE s."userId"=? LIMIT 1', [source.userId])).results[0];
       if (target && current?.manualOverride !== 1 && target.level >= Number(current?.level ?? 0)) {
@@ -431,19 +432,19 @@ export class ReferralVipService {
           status = 'POLICY_UNCONFIGURED'; decisionReason = 'Reward and base-asset policy were not configured at first credited deposit';
         } else if (!rewardPolicy.enabled) {
           status = 'DISABLED'; decisionReason = 'Referral rewards were disabled at first credited deposit';
-        } else if (new Prisma.Decimal(converted.amount).lt(rewardPolicy.minimumFirstDeposit)) {
+        } else if (financialDecimal(converted.amount).lt(rewardPolicy.minimumFirstDeposit)) {
           status = 'BELOW_MINIMUM'; decisionReason = 'The first credited external deposit was below the configured minimum';
         } else {
           rewardAsset = rewardPolicy.asset;
           const baseReward = rewardPolicy.mode === 'FIXED'
-            ? new Prisma.Decimal(rewardPolicy.value)
-            : new Prisma.Decimal(converted.amount).mul(rewardPolicy.value).div(100);
+            ? financialDecimal(rewardPolicy.value)
+            : financialDecimal(converted.amount).mul(rewardPolicy.value).div(100);
           const payout = rewardPolicy.mode === 'FIXED'
-            ? { amount: baseReward.toString() }
-            : await this.financial.convertExactAmount({ fromAsset: rewardPolicy.baseAsset, toAsset: rewardPolicy.asset, amount: baseReward.toString() });
+            ? { amount: baseReward.toFixed() }
+            : await this.financial.convertExactAmount({ fromAsset: rewardPolicy.baseAsset, toAsset: rewardPolicy.asset, amount: baseReward.toFixed() });
           rewardAmount = payout.amount;
           policySnapshot = JSON.stringify({ ...rewardPolicy, depositRef, depositBaseAmount: converted.amount, depositBaseAsset: baseAsset });
-          status = new Prisma.Decimal(rewardAmount).gt(0) ? 'REWARD_PENDING' : 'ZERO_REWARD';
+          status = financialDecimal(rewardAmount).gt(0) ? 'REWARD_PENDING' : 'ZERO_REWARD';
           decisionReason = status === 'REWARD_PENDING' ? 'First credited external deposit met configured policy' : 'Configured policy calculated a zero reward';
         }
       }
@@ -587,11 +588,11 @@ export class ReferralVipService {
       `SELECT "baseAmount" FROM "VipDepositQualification" WHERE "userId"=? AND "baseAsset"=? AND "status"='ACTIVE'`,
       [userId, baseAsset],
     );
-    const total = totalRows.results.reduce((sum, row) => sum.plus(new Prisma.Decimal(row.baseAmount)), new Prisma.Decimal(0));
+    const total = totalRows.results.reduce((sum, row) => sum.plus(financialDecimal(row.baseAmount)), financialDecimal(0));
     const levels = (await this.d1.select<{ id: string; level: number; threshold: string }>(
       `SELECT "id","level","threshold" FROM "VipLevel" WHERE "enabled"=1 ORDER BY "level" ASC`,
     )).results;
-    const eligible = levels.filter((level) => new Prisma.Decimal(level.threshold).lte(total));
+    const eligible = levels.filter((level) => financialDecimal(level.threshold).lte(total));
     const target = eligible.at(-1) ?? (await this.d1.select<{ id: string; level: number }>(
       `SELECT "id","level" FROM "VipLevel" WHERE "level"=0 LIMIT 1`,
     )).results[0];

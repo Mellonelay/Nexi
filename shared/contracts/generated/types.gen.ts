@@ -467,6 +467,10 @@ export type CancelOrderDto = {
     orderId: string;
 };
 
+export type RecoverSpotOrderDto = {
+    idempotencyKey: string;
+};
+
 export type OpenMarginPositionDto = {
     pair: string;
     direction: 'LONG' | 'SHORT';
@@ -1115,6 +1119,7 @@ export type AppControllerGetAllPricesResponses = {
         providerInstrument: string | null;
         priceType: string | null;
         observedAt: string | null;
+        freshUntil?: string | null;
         receivedAt: string | null;
         sequence: string | null;
         symbol: string;
@@ -1124,7 +1129,6 @@ export type AppControllerGetAllPricesResponses = {
         dataState: string;
         sparkline: Array<number> | null;
         reason?: string;
-        freshUntil?: string | null;
         [key: string]: unknown;
     }>;
 };
@@ -3801,6 +3805,51 @@ export type SpotControllerGetOrderByIntentResponses = {
 };
 
 export type SpotControllerGetOrderByIntentResponse = SpotControllerGetOrderByIntentResponses[keyof SpotControllerGetOrderByIntentResponses];
+
+export type SpotControllerRecoverAcceptedMarketOrderData = {
+    body: RecoverSpotOrderDto;
+    path?: never;
+    query?: never;
+    url: '/spot/orders/recover';
+};
+
+export type SpotControllerRecoverAcceptedMarketOrderResponses = {
+    /**
+     * Resume the exact accepted Market order without a new reservation.
+     */
+    201: {
+        id: string;
+        userId: string;
+        pair: string;
+        baseAsset: string;
+        quoteAsset: string;
+        side: string;
+        type: string;
+        status: string;
+        amount: string;
+        filled: string;
+        remaining: string;
+        price: string | null;
+        stopPrice: string | null;
+        triggeredAt: string | null;
+        triggerQuoteId: string | null;
+        triggerProvider: string | null;
+        triggerSource: string | null;
+        triggerObservedAt: string | null;
+        triggerSequence: string | null;
+        reserveAsset: string;
+        reserveScope: string;
+        reservedAmount: string;
+        feeRate: string;
+        idempotencyKey: string;
+        correlationId: string;
+        createdAt: string;
+        updatedAt: string;
+        [key: string]: unknown;
+    };
+};
+
+export type SpotControllerRecoverAcceptedMarketOrderResponse = SpotControllerRecoverAcceptedMarketOrderResponses[keyof SpotControllerRecoverAcceptedMarketOrderResponses];
 
 export type SpotControllerGetOpenOrdersData = {
     body?: never;
@@ -6930,6 +6979,29 @@ export type AdminControllerGetAdminDepositProofResponses = {
 
 export type AdminControllerGetAdminDepositProofResponse = AdminControllerGetAdminDepositProofResponses[keyof AdminControllerGetAdminDepositProofResponses];
 
+export type AdminControllerGetDepositMonthlyTotalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/deposits/monthly-totals';
+};
+
+export type AdminControllerGetDepositMonthlyTotalsResponses = {
+    200: {
+        monthStart: string;
+        monthEndExclusive: string;
+        totals: Array<{
+            asset: string;
+            amount: string;
+            [key: string]: unknown;
+        }>;
+        unverifiedCount: number;
+        [key: string]: unknown;
+    };
+};
+
+export type AdminControllerGetDepositMonthlyTotalsResponse = AdminControllerGetDepositMonthlyTotalsResponses[keyof AdminControllerGetDepositMonthlyTotalsResponses];
+
 export type AdminControllerGetAdminDepositsData = {
     body?: never;
     path?: never;
@@ -7241,6 +7313,29 @@ export type AdminControllerFailAdminDepositResponses = {
 };
 
 export type AdminControllerFailAdminDepositResponse = AdminControllerFailAdminDepositResponses[keyof AdminControllerFailAdminDepositResponses];
+
+export type AdminControllerGetWithdrawalMonthlyTotalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/withdrawals/monthly-totals';
+};
+
+export type AdminControllerGetWithdrawalMonthlyTotalsResponses = {
+    200: {
+        monthStart: string;
+        monthEndExclusive: string;
+        totals: Array<{
+            asset: string;
+            amount: string;
+            [key: string]: unknown;
+        }>;
+        unverifiedCount: number;
+        [key: string]: unknown;
+    };
+};
+
+export type AdminControllerGetWithdrawalMonthlyTotalsResponse = AdminControllerGetWithdrawalMonthlyTotalsResponses[keyof AdminControllerGetWithdrawalMonthlyTotalsResponses];
 
 export type AdminControllerGetAdminWithdrawalsData = {
     body?: never;
@@ -9425,49 +9520,3 @@ export type ProfileControllerUpdatePreferencesResponses = {
 };
 
 export type ProfileControllerUpdatePreferencesResponse = ProfileControllerUpdatePreferencesResponses[keyof ProfileControllerUpdatePreferencesResponses];
-
-export type AdminControllerGetDepositMonthlyTotalsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/admin/deposits/monthly-totals';
-};
-
-export type AdminControllerGetDepositMonthlyTotalsResponses = {
-    200: {
-        monthStart: string;
-        monthEndExclusive: string;
-        totals: Array<{
-            asset: string;
-            amount: string;
-            [key: string]: unknown;
-        }>;
-        unverifiedCount: number;
-        [key: string]: unknown;
-    };
-};
-
-export type AdminControllerGetDepositMonthlyTotalsResponse = AdminControllerGetDepositMonthlyTotalsResponses[keyof AdminControllerGetDepositMonthlyTotalsResponses];
-
-export type AdminControllerGetWithdrawalMonthlyTotalsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/admin/withdrawals/monthly-totals';
-};
-
-export type AdminControllerGetWithdrawalMonthlyTotalsResponses = {
-    200: {
-        monthStart: string;
-        monthEndExclusive: string;
-        totals: Array<{
-            asset: string;
-            amount: string;
-            [key: string]: unknown;
-        }>;
-        unverifiedCount: number;
-        [key: string]: unknown;
-    };
-};
-
-export type AdminControllerGetWithdrawalMonthlyTotalsResponse = AdminControllerGetWithdrawalMonthlyTotalsResponses[keyof AdminControllerGetWithdrawalMonthlyTotalsResponses];

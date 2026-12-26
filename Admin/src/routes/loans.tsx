@@ -35,9 +35,9 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const query = useAdminQuery('listLoanPlans', (p) => p.listLoanPlans());
-  const applicationsQuery = useAdminQuery('listLoanApplications', (p) => p.listLoanApplications());
-  const loanAssetsQuery = useAdminQuery('listLoanAssets', (p) => p.listLoanAssets());
+  const query = useAdminQuery("listLoanPlans", (p) => p.listLoanPlans());
+  const applicationsQuery = useAdminQuery("listLoanApplications", (p) => p.listLoanApplications());
+  const loanAssetsQuery = useAdminQuery("listLoanAssets", (p) => p.listLoanAssets());
   const reference = useRouterState({
     select: (state) => {
       const value = (state.location.search as { reference?: unknown }).reference;
@@ -167,7 +167,8 @@ function Inner() {
                 <div>
                   <h2 className="font-semibold">{plan.name}</h2>
                   <p className="text-xs text-muted-foreground">
-                    {plan.currency} · {plan.durationDays} days · term interest {plan.interestRate} (fraction; 0.10 = 10%)
+                    {plan.currency} · {plan.durationDays} days · term interest {plan.interestRate}{" "}
+                    (fraction; 0.10 = 10%)
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -203,7 +204,8 @@ function Inner() {
               <div>
                 <h2 className="font-semibold">Loan applications</h2>
                 <p className="text-xs text-muted-foreground">
-                  Review the submitted collateral details and document reference before approving disbursement.
+                  Review the submitted collateral details and document reference before approving
+                  disbursement.
                 </p>
               </div>
               <StatusBadge tone="info">Governed review</StatusBadge>
@@ -236,7 +238,9 @@ function Inner() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-medium">{application.userEmail || "Customer"}</p>
-                    <p className="break-all font-mono text-xs text-muted-foreground">User ID: {application.userId || "unavailable"}</p>
+                    <p className="break-all font-mono text-xs text-muted-foreground">
+                      User ID: {application.userId || "unavailable"}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {application.amount} {application.currency} · {application.durationDays} days
                       · total repayment {application.totalRepayment} · repaid{" "}
@@ -313,18 +317,24 @@ function Inner() {
               ))}
             </select>
           </label>
-          <Input
-            placeholder="Plan name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            disabled={!canEdit}
-          />
-          <Input
-            placeholder="Duration days"
-            value={days}
-            onChange={(event) => setDays(event.target.value)}
-            disabled={!canEdit}
-          />
+          <label className="flex flex-col gap-1.5 text-xs">
+            Plan name
+            <Input
+              placeholder="Plan name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              disabled={!canEdit}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs">
+            Duration days
+            <Input
+              placeholder="Duration days"
+              value={days}
+              onChange={(event) => setDays(event.target.value)}
+              disabled={!canEdit}
+            />
+          </label>
           <label className="flex flex-col gap-1.5 text-xs">
             Interest per plan term (fraction; 0.10 = 10%)
             <Input
@@ -334,20 +344,31 @@ function Inner() {
               disabled={!canEdit}
             />
           </label>
-          <Input
-            placeholder="Minimum amount"
-            value={min}
-            onChange={(event) => setMin(event.target.value)}
-            disabled={!canEdit}
-          />
-          <Input
-            placeholder="Maximum amount"
-            value={max}
-            onChange={(event) => setMax(event.target.value)}
-            disabled={!canEdit}
-          />
+          <label className="flex flex-col gap-1.5 text-xs">
+            Minimum amount
+            <Input
+              placeholder="Minimum amount"
+              value={min}
+              onChange={(event) => setMin(event.target.value)}
+              disabled={!canEdit}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs">
+            Maximum amount
+            <Input
+              placeholder="Maximum amount"
+              value={max}
+              onChange={(event) => setMax(event.target.value)}
+              disabled={!canEdit}
+            />
+          </label>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} disabled={!canEdit} />
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(event) => setIsActive(event.target.checked)}
+              disabled={!canEdit}
+            />
             Plan enabled
           </label>
           <div className="flex gap-2">

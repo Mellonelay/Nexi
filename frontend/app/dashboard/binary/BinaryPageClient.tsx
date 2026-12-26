@@ -1227,6 +1227,8 @@ function PositionList({ positions, now, empty, onSelect }: { positions: BinaryPo
 
 function ResultDialog({ position, now, onClose }: { position: BinaryPosition; now: number; onClose: () => void }) {
   const publicResult = ['WIN', 'LOSS'].includes(position.status);
+  const acceptedRate = acceptedPayoutRateForPosition(position, normalizePair);
+  const acceptedPayoutPercent = acceptedRate === null ? null : binaryPayoutPercent(acceptedRate);
   const resultTone = position.status === 'WIN'
     ? 'border-emerald-300/25 bg-emerald-300/10 text-emerald-100'
     : position.status === 'LOSS'
@@ -1244,6 +1246,7 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
       <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-3 border-b border-violet-300/10 px-1 pb-3 text-sm">
         <SummaryValue label="Stake" value={position.amount === null ? '—' : `${position.amount} USDT`} />
         <SummaryValue label="Original duration" value={position.duration === null ? '—' : `${position.duration}s`} />
+        <SummaryValue label="Accepted payout rate" value={acceptedPayoutPercent === null ? 'Unavailable' : `${acceptedPayoutPercent}%`} />
         <SummaryValue label="Realized P/L" value={publicResult ? (position.realizedProfit === null ? '—' : position.realizedProfit + ' USDT') : 'Not settled'} prominent />
         <SummaryValue label="Gross return" value={publicResult ? (position.payout === null ? '—' : `${position.payout} USDT`) : 'Not settled'} />
       </dl>

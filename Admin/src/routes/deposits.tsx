@@ -37,7 +37,7 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery('listDeposits', (p, signal) => p.listDeposits(signal));
+  const q = useAdminQuery("listDeposits", (p, signal) => p.listDeposits(signal));
   const reference = useRouterState({
     select: (state) => {
       const value = (state.location.search as { reference?: unknown }).reference;
@@ -70,7 +70,8 @@ function Inner() {
     let cancelled = false;
     let objectUrl: string | null = null;
     setProofLoading(true);
-    void provider.getDepositProof(selected.id)
+    void provider
+      .getDepositProof(selected.id)
       .then((blob) => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
@@ -78,7 +79,8 @@ function Inner() {
         setProofForId(selected.id);
       })
       .catch((error: unknown) => {
-        if (!cancelled) setProofError(error instanceof Error ? error.message : "Could not load deposit proof");
+        if (!cancelled)
+          setProofError(error instanceof Error ? error.message : "Could not load deposit proof");
       })
       .finally(() => {
         if (!cancelled) setProofLoading(false);
@@ -109,6 +111,7 @@ function Inner() {
     confirmed: rows.filter((r) => r.status === "confirmed").length,
     credited: rows.filter((r) => r.status === "credited").length,
     failed: rows.filter((r) => r.status === "failed" || r.status === "orphaned").length,
+    unavailable: rows.filter((r) => r.status === "unavailable").length,
   };
 
   const columns: DataTableColumn<Deposit>[] = [
@@ -189,7 +192,15 @@ function Inner() {
       key: "status",
       label: "state",
       options: (
-        ["detected", "confirming", "confirmed", "credited", "failed", "orphaned"] as DepositStatus[]
+        [
+          "detected",
+          "confirming",
+          "confirmed",
+          "credited",
+          "failed",
+          "orphaned",
+          "unavailable",
+        ] as DepositStatus[]
       ).map((s) => ({ value: s, label: s.toUpperCase() })),
       match: (d, v) => d.status === v,
     },
@@ -232,7 +243,7 @@ function Inner() {
             >
               Inspect
             </Button>
-            {d.status === "detected" || d.status === "confirming" ? (
+            {d.status === "detected" || d.status === "confirming" || d.status === "unavailable" ? (
               <Button
                 size="sm"
                 variant="outline"
@@ -316,15 +327,27 @@ function Inner() {
                       content: (
                         <div className="space-y-2">
                           {!selected.hasProof ? (
-                            <p className="text-sm text-muted-foreground">No proof attachment is recorded for this claim.</p>
+                            <p className="text-sm text-muted-foreground">
+                              No proof attachment is recorded for this claim.
+                            </p>
                           ) : proofLoading ? (
-                            <p role="status" className="text-sm text-muted-foreground">Loading private proof…</p>
+                            <p role="status" className="text-sm text-muted-foreground">
+                              Loading private proof…
+                            </p>
                           ) : proofError ? (
-                            <p role="alert" className="text-sm text-destructive">{proofError}</p>
+                            <p role="alert" className="text-sm text-destructive">
+                              {proofError}
+                            </p>
                           ) : proofUrl && proofForId === selected.id ? (
-                            <img src={proofUrl} alt="Customer submitted deposit proof" className="max-h-80 max-w-full rounded-md border object-contain" />
+                            <img
+                              src={proofUrl}
+                              alt="Customer submitted deposit proof"
+                              className="max-h-80 max-w-full rounded-md border object-contain"
+                            />
                           ) : !provider.getDepositProof ? (
-                            <p className="text-sm text-muted-foreground">Proof preview is unavailable in this Admin provider.</p>
+                            <p className="text-sm text-muted-foreground">
+                              Proof preview is unavailable in this Admin provider.
+                            </p>
                           ) : null}
                         </div>
                       ),
@@ -352,7 +375,9 @@ function Inner() {
         actions={
           selected ? (
             <>
-              {selected.status === "detected" || selected.status === "confirming" ? (
+              {selected.status === "detected" ||
+              selected.status === "confirming" ||
+              selected.status === "unavailable" ? (
                 <Button
                   size="sm"
                   variant="outline"
@@ -375,6 +400,7 @@ function Inner() {
               ) : null}
               {selected.status === "detected" ||
               selected.status === "confirming" ||
+              selected.status === "unavailable" ||
               selected.status === "confirmed" ? (
                 <Button
                   size="sm"
@@ -423,6 +449,8 @@ function Inner() {
               reason,
             };
             try {
+              if (!pending.row.manualClaim)
+                return await provider.confirmDeposit(pending.row.id, ctx);
               if (provider.acceptDeposit) return await provider.acceptDeposit(pending.row.id, ctx);
               await provider.confirmDeposit(pending.row.id, ctx);
               return await provider.creditDeposit(pending.row.id, ctx);
@@ -520,6 +548,7 @@ function Shell({
     confirmed: number;
     credited: number;
     failed: number;
+    unavailable: number;
   };
 }) {
   return (
@@ -555,6 +584,11 @@ function Shell({
                 {counts.credited} credited
               </StatusBadge>
             ) : null}
+            {counts?.unavailable ? (
+              <StatusBadge tone="warning" dot={false}>
+                {counts.unavailable} unavailable
+              </StatusBadge>
+            ) : null}
             {counts?.failed ? (
               <StatusBadge tone="destructive" dot={false}>
                 {counts.failed} failed
@@ -582,6 +616,8 @@ function depTone(s: DepositStatus) {
       return "destructive" as const;
     case "orphaned":
       return "destructive" as const;
+    case "unavailable":
+      return "warning" as const;
   }
 }
 function confClass(d: Deposit) {
