@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { MetricCard } from "@/admin/components/MetricCard";
 import { StatusBadge } from "@/admin/components/StatusBadge";
 import { ProviderBadge } from "@/admin/components/ProviderBadge";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { useAdminQuery } from "@/admin/data/context";
+import type { MonthlyLedgerTotals } from "@/admin/data/provider";
 import { DataTable, type DataTableColumn } from "@/admin/components/DataTable";
 import { useAdminSession } from "@/admin/session/session";
 import { buildOverviewWorkItems, type OverviewWorkItem } from "@/admin/data/overview-work-items";
@@ -33,6 +34,13 @@ function Inner() {
   const canBinary = session.can("binary.view");
   const canKyc = session.can("kyc.view");
   const canAudit = session.can("audit.view");
+  const [utcMonth, setUtcMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  useEffect(() => {
+    const updateMonth = () => setUtcMonth(new Date().toISOString().slice(0, 7));
+    const timer = window.setInterval(updateMonth, 60_000);
+    window.addEventListener("focus", updateMonth);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", updateMonth); };
+  }, []);
   const users = useAdminQuery("listUsers", (p, signal) => (canUsers ? p.listUsers(signal) : Promise.resolve([])), [canUsers]);
   const sessions = useAdminQuery(
     "listSessions", (p, signal) => (canSessions ? p.listSessions(signal) : Promise.resolve([])),
@@ -46,6 +54,8 @@ function Inner() {
     "listDeposits", (p) => (canDeposits ? p.listDeposits() : Promise.resolve([])),
     [canDeposits],
   );
+  const monthlyDeposits = useAdminQuery("monthlyDepositTotals", (p, signal) => canDeposits ? p.monthlyDepositTotals(signal) : Promise.resolve(null), [canDeposits, utcMonth]);
+  const monthlyWithdrawals = useAdminQuery("monthlyWithdrawalTotals", (p, signal) => canWithdrawals ? p.monthlyWithdrawalTotals(signal) : Promise.resolve(null), [canWithdrawals, utcMonth]);
   const binary = useAdminQuery(
     "listBinaryPositions", (p, signal) => (canBinary ? p.listBinaryPositions(signal) : Promise.resolve([])),
     [canBinary],
@@ -146,17 +156,9 @@ function Inner() {
             <MetricCard
               label="Deposits this month"
               value={
-                deposits.error ? (
-                  "Unavailable"
-                ) : (
-                  <MonthlyAmounts
-                    rows={deposits.data ?? []}
-                    dateOf={(row) => row.creditedAt}
-                    include={(row) => row.status === "credited"}
-                  />
-                )
+                monthlyDeposits.error ? "Unavailable" : <MonthlyAmounts data={monthlyDeposits.data} />
               }
-              hint="Per asset · credited this UTC month · latest 500 API records"
+              hint="Per asset · ledger-confirmed credits this UTC month"
               icon={<ArrowDownLeft className="h-4 w-4" />}
               tone="success"
             />
@@ -165,17 +167,9 @@ function Inner() {
             <MetricCard
               label="Withdrawals this month"
               value={
-                withdrawals.error ? (
-                  "Unavailable"
-                ) : (
-                  <MonthlyAmounts
-                    rows={withdrawals.data ?? []}
-                    dateOf={(row) => row.createdAt}
-                    include={(row) => row.status === "confirmed"}
-                  />
-                )
+                monthlyWithdrawals.error ? "Unavailable" : <MonthlyAmounts data={monthlyWithdrawals.data} />
               }
-              hint="Per asset · settled requests created this UTC month · latest 500 API records"
+              hint="Per asset · internally finalized principal this UTC month, excluding fees"
               icon={<ArrowUpRight className="h-4 w-4" />}
               tone="info"
             />
@@ -295,45 +289,13 @@ function Inner() {
   );
 }
 
-function MonthlyAmounts<T extends { asset: string; amount: string }>({
-  rows,
-  dateOf,
-  include,
-}: {
-  rows: T[];
-  dateOf: (row: T) => string | undefined;
-  include: (row: T) => boolean;
-}) {
-  const now = new Date();
-  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
-  const nextMonth = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
-  const totals = new Map<string, bigint>();
-
-  for (const row of rows) {
-    const timestamp = dateOf(row);
-    if (!include(row) || !timestamp) continue;
-    const time = Date.parse(timestamp);
-    const match = /^(\d+)(?:\.(\d{1,18}))?$/.exec(row.amount);
-    if (!Number.isFinite(time) || time < monthStart || time >= nextMonth || !match) continue;
-    const amount = BigInt(match[1]) * 10n ** 18n + BigInt((match[2] ?? "").padEnd(18, "0") || "0");
-    totals.set(row.asset, (totals.get(row.asset) ?? 0n) + amount);
-  }
-
-  const entries = [...totals].sort(([left], [right]) => left.localeCompare(right));
-  if (entries.length === 0) return <span>0</span>;
-
+function MonthlyAmounts({ data }: { data?: MonthlyLedgerTotals | null }) {
+  if (!data) return <span>Loading…</span>;
   return (
     <span className="flex flex-col gap-1 text-base">
-      {entries.map(([asset, amount]) => {
-        const whole = amount / 10n ** 18n;
-        const fraction = (amount % 10n ** 18n).toString().padStart(18, "0").replace(/0+$/, "");
-        return (
-          <span key={asset}>
-            {asset} {whole}
-            {fraction ? `.${fraction}` : ""}
-          </span>
-        );
-      })}
+      {data.totals.length ? data.totals.map(({ asset, amount }) => <span key={asset}>{asset} {amount}</span>) : <span>{data.unverifiedCount ? "Unavailable" : "0"}</span>}
+      <span className="text-xs text-muted-foreground">{data.monthStart.slice(0, 7)} UTC · posted evidence only</span>
+      {data.unverifiedCount > 0 ? <span className="text-xs text-muted-foreground">{data.unverifiedCount} unverified postings excluded</span> : null}
     </span>
   );
 }

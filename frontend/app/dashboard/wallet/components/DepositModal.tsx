@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import LocalDateTime from '../../../components/LocalDateTime';
 import WalletChoiceSheet, { walletNetworkName } from './WalletChoiceSheet';
 import { displaySpendableAmount, displayWalletAmount } from './wallet-display-amount';
 import ModalSurface from '../../../components/ModalSurface';
@@ -26,6 +28,7 @@ interface DepositModalProps {
   selectedCurrency: string;
   onSelectCurrency: (symbol: string) => void;
   onCompleted?: () => void | Promise<void>;
+  concealed?: boolean;
 }
 
 type Destination = {
@@ -45,10 +48,11 @@ type Destination = {
   decimals?: number;
 };
 
-type Step = 'asset' | 'details';
+type Step = 'asset' | 'details' | 'history';
+type DepositHistoryClaim = { id: string; userId: string; asset: string; network: string; claimedAmount: string; state: string; submittedAt: string };
 function normalized(value: string) { return value.trim().toUpperCase(); }
 
-export default function DepositModal({ isOpen, onClose, selectedCurrency, onSelectCurrency, onCompleted }: DepositModalProps) {
+export default function DepositModal({ isOpen, onClose, selectedCurrency, onSelectCurrency, onCompleted, concealed = false }: DepositModalProps) {
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [step, setStep] = useState<Step>('asset');
   const [network, setNetwork] = useState('');
@@ -67,6 +71,19 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   const [retryNonce, setRetryNonce] = useState(0);
   const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
   const previousGeneration = useRef(-1);
+  const principal = sessionPrincipalId();
+  const claimHistory = useQuery({
+    queryKey: ['wallet', 'deposit-claims', principal, sessionGeneration],
+    enabled: isOpen && step === 'history' && Boolean(principal) && sessionGeneration === getSessionGeneration(),
+    queryFn: async ({ signal }) => {
+      const response = await api.get<DepositHistoryClaim[]>('/financial/deposit-claims', { signal });
+      if (!principal || principal !== sessionPrincipalId() || sessionGeneration !== getSessionGeneration()) throw new Error('Wallet session changed');
+      if (!Array.isArray(response.data) || response.data.some(claim => !claim || claim.userId !== principal || typeof claim.id !== 'string')) throw new Error('Invalid deposit history response');
+      return response.data;
+    },
+    staleTime: 0,
+    retry: false,
+  });
 
   useEffect(() => {
     const restore = () => {
@@ -95,7 +112,10 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
     let cancelled = false;
     const current = () => !cancelled && getSessionGeneration() === sessionGeneration;
     // Keep an unresolved claim key across modal close/reopen.
-    if (!unknownClaimKey) pendingClaim.current = null;
+    const owner = sessionPrincipalId();
+    const unresolved = owner ? readPendingEconomicIntent('deposit-claim', owner) : null;
+    setUnknownClaimKey(unresolved?.intent.key ?? null);
+    if (!unresolved) pendingClaim.current = null;
     setStep('asset');
     setAmount('');
     setTxHash('');
@@ -140,7 +160,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
 
   const destination = assetDestinations.find((item) => item.network === network) ?? assetDestinations[0];
   const destinationEnabled = Boolean(destination?.address && destination.depositAddressId);
-  const usableAddress = Boolean(destination && !/test[ _-]*only/i.test(destination.label ?? '') &&
+  const usableAddress = Boolean(destination &&
     validNetworkAddress(destination.network, destination.address));
   const referenceValid = !txHash.trim() || Boolean(destination && validTransactionReference(destination.network, txHash));
   const copyIdentity = isOpen && step === 'details' && destination
@@ -208,6 +228,8 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
       pendingClaim.current = null;
       setUnknownClaimKey(null);
       toast.success('The deposit claim was found in account history.');
+      setStep('history');
+      void claimHistory.refetch();
       try { await onCompleted?.(); }
       catch { if (current()) toast.warning('Deposit claim was found, but Wallet did not refresh. Check Deposit History for the latest status.'); }
     } catch {
@@ -314,14 +336,14 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   return (
     <ModalSurface open={isOpen} onClose={onClose} title="Deposit to Funding"><section className="relative flex w-full max-w-lg flex-col rounded-t-3xl border border-violet-300/20 nexi-raised-panel shadow-2xl sm:rounded-3xl">
           <div className="flex items-center gap-3 border-b border-violet-300/10 px-4 py-4 sm:px-5">
-            {step === 'details' && (
+            {step !== 'asset' && (
               <button type="button" onClick={() => setStep('asset')} aria-label="Back to deposit assets" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2B2037] bg-[#171022] text-[#C3BBD0]">
                 <ArrowLeft size={19} />
               </button>
             )}
             <div className="min-w-0 flex-1">
-              <h2 id="deposit-title" className="break-words text-lg font-semibold text-white sm:text-xl">{step === 'asset' ? 'Deposit to Funding' : `Deposit ${selectedCurrency} to Funding`}</h2>
-              <p className="mt-0.5 break-words text-xs leading-5 text-[#8C8299]">{step === 'asset' ? 'Select an asset to deposit' : (destination ? walletNetworkName(destination.networkName, destination.network) : 'Select a configured network')}</p>
+              <h2 id="deposit-title" className="break-words text-lg font-semibold text-white sm:text-xl">{step === 'history' ? 'Deposit History' : step === 'asset' ? 'Deposit to Funding' : `Deposit ${selectedCurrency} to Funding`}</h2>
+              <p className="mt-0.5 break-words text-xs leading-5 text-[#8C8299]">{step === 'history' ? 'Review your submitted deposit claims' : step === 'asset' ? 'Select an asset to deposit' : (destination ? walletNetworkName(destination.networkName, destination.network) : 'Select a configured network')}</p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close deposit dialog" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#C3BBD0] hover:bg-white/5"><X size={21} /></button>
           </div>
@@ -331,7 +353,15 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
               Your deposit claim is still being confirmed. New submissions are unavailable until its status is clear.
               <button type="button" onClick={() => void recheckUnknownClaim(unknownClaimKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck deposit claim</button>
             </div>}
-            {step === 'asset' ? (
+            {step !== 'history' && <button type="button" onClick={() => setStep('history')} className="mb-3 min-h-11 w-full rounded-xl border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Deposit History</button>}
+            {step === 'history' ? (
+              <div className="space-y-3">
+                {claimHistory.isPending && <p role="status">Loading deposit claims…</p>}
+                {claimHistory.isError && <div role="alert" className="text-sm text-amber-100">Deposit History could not be loaded. <button type="button" onClick={() => void claimHistory.refetch()} className="min-h-11 underline">Retry</button></div>}
+                {claimHistory.isSuccess && claimHistory.data.length === 0 && <p>No deposit claims recorded.</p>}
+                {claimHistory.isSuccess && sessionGeneration === getSessionGeneration() && principal === sessionPrincipalId() && claimHistory.data.map(claim => <article key={claim.id} className="rounded-xl border border-violet-300/15 bg-[#151020] p-3 text-sm"><p className="font-semibold break-words">{concealed ? '••••••' : displayWalletAmount(claim.claimedAmount)} {claim.asset}</p><p className="text-xs text-[#C3BBD0]">{walletNetworkName(undefined, claim.network)} · {claim.state.replaceAll('_', ' ')}</p><p className="text-xs text-[#A99DB8]"><LocalDateTime value={claim.submittedAt} dateStyle="medium" timeStyle="short" /></p></article>)}
+              </div>
+            ) : step === 'asset' ? (
               <div className="space-y-3">
                 {loading && <p className="rounded-2xl border border-[#2B2037] bg-[#171022] p-4 text-sm text-[#8C8299]">Loading deposit options…</p>}
                 {!loading && loadFailed && (

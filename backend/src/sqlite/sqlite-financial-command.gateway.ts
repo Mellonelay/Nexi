@@ -34,6 +34,9 @@ import {
 } from "./sqlite-bridge.service";
 
 const MAX_MINING_PLAN_COUNT = 7;
+const MINING_COMPLETED_TERM_POLICY = "completed-term-days-v1";
+const MINING_DAY_MS = 86_400_000;
+const MINING_ACCRUAL_BATCH = 32;
 
 // The same receipt establishes a posted reward for workflow recovery, history and totals.
 const MINING_POSTED_REWARD_JOINS = `
@@ -43,12 +46,21 @@ const MINING_POSTED_REWARD_JOINS = `
     AND posting."idempotencyKey"=reward."idempotencyKey"
     AND posting."kind"='CREDIT'
     AND posting."amount"=reward."amount" AND posting."asset"=reward."currency"
+    AND posting."availableDelta"=reward."amount" AND posting."lockedDelta"='0'
+    AND posting."correlationId"=reward."idempotencyKey"
   JOIN "LedgerAccount" AS account ON account."id"=posting."accountId"
     AND account."userId"=reward."userId" AND account."scope"='FINANCE'
+    AND account."asset"=reward."currency"
+  JOIN "LedgerIdempotency" AS idem ON idem."idempotencyKey"=reward."idempotencyKey"
+    AND idem."operation"='CREDIT' AND idem."accountId"=account."id"
+    AND idem."debitPostingId"=posting."id"
   JOIN "Activity" AS activity ON activity."id"=reward."activityId"
     AND activity."ledgerPostingId"=posting."id" AND activity."userId"=reward."userId"
-    AND activity."referenceType"='MINING_REWARD'
+    AND activity."type"='MINING_REWARD' AND activity."referenceType"='MINING_REWARD'
     AND activity."referenceId"=reward."subscriptionId"
+    AND activity."asset"=reward."currency" AND activity."amount"=reward."amount"
+    AND activity."idempotencyKey"=reward."idempotencyKey"
+    AND activity."ledgerCorrelationId"=reward."idempotencyKey"
     AND activity."status"='COMPLETED'`;
 
 type SqliteAdminCurrencyCommand = {
@@ -161,6 +173,8 @@ export interface SqliteSpotOrderCommand {
   idempotencyKey: string;
   correlationId: string;
   borrow?: LedgerPostingCommand;
+  shortCollateral?: LedgerPostingCommand;
+  marginClose?: { positionId: string; accountId: string; openingKey: string; activityId: string; requestKey: string; liquidation: boolean };
 }
 
 export interface SqliteSpotMatchCommand {
@@ -773,7 +787,7 @@ export class SqliteFinancialCommandGateway {
       String(quote.userId) !== command.userId ||
       this.normalizeAsset(String(quote.fromAsset)) !== this.normalizeAsset(command.fromAsset) ||
       this.normalizeAsset(String(quote.toAsset)) !== this.normalizeAsset(command.toAsset) ||
-      String(quote.inputAmount) !== command.inputAmount ||
+      !this.decimal(String(quote.inputAmount)).eq(this.decimal(command.inputAmount)) ||
       String(quote.accountScope ?? "MAIN") !== command.accountScope ||
       String(quote.quoteKey) !== command.quoteKey
     ) {
@@ -1494,6 +1508,11 @@ export class SqliteFinancialCommandGateway {
         [`margin:borrow:${openIdempotencyKey}`, userId],
       ),
     ]);
+    if (positions.results[0]?.direction === "SHORT" || orders.results[0]?.side === "SELL") {
+      // Missing original holds on legacy openings remain exempt; a marked new
+      // opening must retain its original durable collateral provenance.
+      await this.shortCollateralHold(userId, openIdempotencyKey);
+    }
     return {
       position: positions.results[0] ?? null,
       order: orders.results[0] ?? null,
@@ -1554,6 +1573,7 @@ export class SqliteFinancialCommandGateway {
     entryOrderId: string;
     pair: string;
     positionAsset: string;
+    collateralAsset: string;
     activityId: string;
     positionEventId: string;
   }): Promise<Record<string, unknown>> {
@@ -1581,6 +1601,11 @@ export class SqliteFinancialCommandGateway {
     if (replay) {
       assertSameOpen(replay);
       return replay;
+    }
+    if (command.direction === "SHORT") {
+      const hold = await this.shortCollateralHold(command.userId, command.openIdempotencyKey);
+      if (hold && (!hold.amount.eq(this.decimal(command.collateral)) || !hold.remaining.eq(hold.amount)))
+        throw new ConflictException("Short opening collateral differs from its original hold");
     }
     await this.batchWithRequiredProjections([
       {
@@ -1656,7 +1681,7 @@ export class SqliteFinancialCommandGateway {
           command.positionId,
           `margin:position-open:${command.openIdempotencyKey}`,
           command.openIdempotencyKey,
-          command.positionAsset,
+          command.collateralAsset,
           command.collateral,
           JSON.stringify({
             pair: command.pair,
@@ -2006,7 +2031,21 @@ export class SqliteFinancialCommandGateway {
       ],
     );
     if (rows.results.length !== 1) return null;
-    return { ...rows.results[0], positionId, state, replayed: true };
+    const position = rows.results[0];
+    if (position.direction === "SHORT") {
+      const hold = await this.shortCollateralHold(userId, String(position.openIdempotencyKey));
+      if (hold) {
+        if (!hold.remaining.isZero()) return null;
+        const repaymentRelease = await this.bridge.select<{ amount: string }>(
+          `SELECT p."amount" FROM "LedgerPosting" p JOIN "LedgerAccount" a ON a."id"=p."accountId"
+            WHERE p."idempotencyKey"=? AND p."referenceType"='SPOT_MARGIN_SHORT_REPAYMENT_RELEASE' AND p."kind"='RELEASE'
+              AND p."referenceId"=? AND a."userId"=? AND a."scope"='MARGIN' AND p."asset"=? LIMIT 1`,
+          [`margin:short:repayment-release:${String(position.closeOrderId)}`, String(position.closeOrderId), userId, String(position.debtAsset)],
+        );
+        if (!repaymentRelease.results[0] || !this.decimal(repaymentRelease.results[0].amount).eq(this.decimal(String(position.debtPrincipal)).plus(this.nonNegativeDecimal(String(position.interestAccrued))))) return null;
+      }
+    }
+    return { ...position, positionId, state, replayed: true };
   }
 
   async settleMarginClose(command: {
@@ -2039,6 +2078,10 @@ export class SqliteFinancialCommandGateway {
     if (!position || String(position.status) !== "CLOSING" ||
         String(position.closeOrderId ?? "") !== command.closeOrderId)
       throw new BadRequestException("Margin position is not settleable with this closing order");
+    const shortHold = position.direction === "SHORT" ? await this.shortCollateralHold(command.userId, String(position.openIdempotencyKey)) : null;
+    const collateralRelease = position.direction === "SHORT"
+      ? await this.shortCollateralReleaseStatements(command.userId, String(position.openIdempotencyKey), command.correlationId)
+      : { statements: [] as SqliteBridgeBatchStatement[], amount: String(position.collateral), postingId: null };
     const account = await this.getAccountForUser(
       command.userId,
       command.debtAsset,
@@ -2047,8 +2090,50 @@ export class SqliteFinancialCommandGateway {
     const current = await this.findAccount(account.id);
     const repayment = this.decimal(command.repayment);
     const available = this.nonNegativeDecimal(current.available);
-    if (available.lt(repayment))
+    const locked = this.nonNegativeDecimal(current.locked);
+    if (String(position.debtAsset) !== command.debtAsset ||
+        !this.decimal(String(position.debtPrincipal)).plus(this.nonNegativeDecimal(String(position.interestAccrued))).eq(repayment))
+      throw new ConflictException("Margin repayment differs from the accepted liability");
+    let repaymentHoldCount = 0;
+    let repaymentRelease: SqliteBridgeBatchStatement[] = [];
+    let expectedAvailable = current.available, expectedLocked = current.locked;
+    if (shortHold) {
+      const order = await this.getSpotOrder(command.userId, command.closeOrderId);
+      if (!order || order.status !== "FILLED" || order.side !== "BUY" || order.reserveScope !== "MARGIN" ||
+          order.baseAsset !== command.debtAsset || !this.decimal(String(order.amount)).eq(repayment) ||
+          !this.decimal(String(order.filled)).eq(repayment) || !this.nonNegativeDecimal(String(order.remaining)).isZero())
+        throw new ConflictException("Short repayment order does not establish the full liability");
+      const holds = await this.bridge.select<{ amount: string; availableDelta: string; lockedDelta: string; tradeAmount: string }>(
+        `SELECT p."amount",p."availableDelta",p."lockedDelta",t."amount" AS "tradeAmount" FROM "LedgerPosting" p
+          JOIN "LedgerAccount" a ON a."id"=p."accountId"
+          JOIN "Gate2SpotTrade" t ON t."idempotencyKey"=p."correlationId" AND t."buyerOrderId"=p."referenceId"
+          WHERE p."accountId"=? AND p."asset"=? AND p."kind"='RESERVE'
+            AND p."referenceType"='SPOT_MARGIN_SHORT_REPAYMENT_HOLD' AND p."referenceId"=?
+            AND a."userId"=? AND a."scope"='MARGIN'`,
+        [account.id, command.debtAsset, command.closeOrderId, command.userId],
+      );
+      let owned = new Prisma.Decimal(0);
+      for (const hold of holds.results) {
+        const value = this.decimal(hold.amount);
+        if (!new Prisma.Decimal(hold.availableDelta).eq(value.negated()) || !this.decimal(hold.lockedDelta).eq(value) || !this.decimal(hold.tradeAmount).eq(value))
+          throw new ConflictException("Short repayment hold receipt is inconsistent");
+        owned = owned.plus(value);
+      }
+      repaymentHoldCount = holds.results.length;
+      if (!owned.eq(repayment) || locked.lt(owned)) throw new ConflictException("Short close lacks its complete owned repayment reserve");
+      repaymentRelease = this.buildLedgerMutationStatements({
+        accountId: account.id, asset: command.debtAsset, amount: repayment.toString(),
+        referenceType: "SPOT_MARGIN_SHORT_REPAYMENT_RELEASE", referenceId: command.closeOrderId,
+        idempotencyKey: `margin:short:repayment-release:${command.closeOrderId}`, correlationId: command.correlationId,
+        metadata: { positionId: command.positionId, openingKey: shortHold.openingKey },
+      }, "RELEASE", { availableDelta: "amount", lockedDelta: "-amount" }, current, repayment, randomUUID(), randomUUID()).statements;
+      repaymentRelease[0].sql += ` AND EXISTS (SELECT 1 FROM "SpotMarginPosition" p JOIN "SpotMarginAccount" m ON m."id"=p."accountId" WHERE p."id"=? AND p."status"='CLOSING' AND p."closeOrderId"=? AND m."userId"=?)`;
+      repaymentRelease[0].params = [...(repaymentRelease[0].params ?? []), command.positionId, command.closeOrderId, command.userId];
+      expectedAvailable = available.plus(repayment).toString();
+      expectedLocked = locked.minus(repayment).toString();
+    } else if (available.lt(repayment)) {
       throw new BadRequestException("Insufficient margin funds for repayment");
+    }
     const receipt = `margin:${command.state.toLowerCase()}:${command.positionId}:${command.idempotencyKey}`;
     const idemId = randomUUID();
     const postingId = randomUUID();
@@ -2076,8 +2161,8 @@ export class SqliteFinancialCommandGateway {
           `${receipt}:debit`,
           account.id,
           command.debtAsset,
-          current.available,
-          current.locked,
+          expectedAvailable,
+          expectedLocked,
           command.state === "LIQUIDATED" ? "LIQUIDATION" : "CLOSE",
           command.idempotencyKey,
           command.positionId,
@@ -2086,25 +2171,27 @@ export class SqliteFinancialCommandGateway {
         ],
       },
       {
-        sql: `UPDATE "LedgerAccount" SET "available"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "scope"='MARGIN' AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId" IS NULL)`,
+        sql: `UPDATE "LedgerAccount" SET "available"=?,"locked"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "scope"='MARGIN' AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId" IS NULL)`,
         params: [
-          available.minus(repayment).toString(),
+          shortHold ? available.toString() : available.minus(repayment).toString(),
+          expectedLocked,
           account.id,
           command.debtAsset,
-          current.available,
-          current.locked,
+          expectedAvailable,
+          expectedLocked,
           idemId,
         ],
       },
       this.rollbackIfNoChanges(`${receipt}:debit`, "MARGIN_CLOSE_DEBIT"),
       {
-        sql: `INSERT INTO "LedgerPosting" ("id","accountId","asset","kind","amount","availableDelta","lockedDelta","referenceType","referenceId","idempotencyKey","correlationId","economicGroup","createdAt","metadata") SELECT ?,?,?, 'DEBIT',?,?, '0',?,?,?,?,?,CURRENT_TIMESTAMP,? WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId" IS NULL)`,
+        sql: `INSERT INTO "LedgerPosting" ("id","accountId","asset","kind","amount","availableDelta","lockedDelta","referenceType","referenceId","idempotencyKey","correlationId","economicGroup","createdAt","metadata") SELECT ?,?,?, 'DEBIT',?,?,?, ?,?,?,?, ?,CURRENT_TIMESTAMP,? WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId" IS NULL)`,
         params: [
           postingId,
           account.id,
           command.debtAsset,
           repayment.toString(),
           repayment.negated().toString(),
+          "0",
           `SPOT_MARGIN_${eventType}`,
           command.positionId,
           `${receipt}:debit`,
@@ -2164,9 +2251,9 @@ export class SqliteFinancialCommandGateway {
           command.positionId,
           "COLLATERAL_RELEASE",
           String(position.accountQuoteAsset ?? ""),
-          String(position.collateral),
+          collateralRelease.amount,
           `margin:event:${eventType.toLowerCase()}-release:${command.idempotencyKey}`,
-          JSON.stringify({ closeOrderId: command.closeOrderId }),
+          JSON.stringify({ closeOrderId: command.closeOrderId, ...(position.direction === "SHORT" ? { collateralPostingId: collateralRelease.postingId } : {}) }),
         ],
       },
       {
@@ -2225,6 +2312,11 @@ export class SqliteFinancialCommandGateway {
         },
       }),
     ];
+    if (shortHold) {
+      const guard = this.shortCollateralGuard(shortHold);
+      statements[0].sql += " AND " + guard.sql + ` AND (SELECT COUNT(*) FROM "LedgerPosting" WHERE "accountId"=? AND "asset"=? AND "referenceType"='SPOT_MARGIN_SHORT_REPAYMENT_HOLD' AND "referenceId"=? AND "kind"='RESERVE')=?`;
+      statements[0].params = [...(statements[0].params ?? []), ...guard.params, account.id, command.debtAsset, command.closeOrderId, repaymentHoldCount];
+    }
     // Every required projection is part of the transaction. Checking changes
     // only after COMMIT cannot undo a partial business-state transition.
     const required = new Map<number, string>([
@@ -2234,13 +2326,18 @@ export class SqliteFinancialCommandGateway {
       [9, "MARGIN_CLOSE_DOMAIN_ACTIVITY"], [10, "MARGIN_CLOSE_ACTIVITY"],
       [11, "MARGIN_CLOSE_OUTBOX"],
     ]);
+    const releaseOffset = statements.length;
+    statements.push(...collateralRelease.statements);
+    if (collateralRelease.statements.length) for (const i of [3, 4, 5, 6]) required.set(releaseOffset + i, "MARGIN_SHORT_COLLATERAL_RELEASE");
     try {
-      await this.bridge.batch(statements.flatMap((statement, index) => {
+      const prefix = repaymentRelease.flatMap((statement, index) => [3,4,5,6].includes(index)
+        ? [statement, this.rollbackIfNoChanges(receipt, "MARGIN_SHORT_REPAYMENT_RELEASE")] : [statement]);
+      await this.bridge.batch([...prefix, ...statements.flatMap((statement, index) => {
         const operation = required.get(index);
         return operation
           ? [statement, this.rollbackIfNoChanges(receipt, operation)]
           : [statement];
-      }));
+      })]);
     } catch (error) {
       // A competing recovery worker may have committed the same original
       // intent first. Only its fully materialized receipt proves replay.
@@ -2459,6 +2556,11 @@ export class SqliteFinancialCommandGateway {
   ): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const payload = this.miningPlanPayload(command);
+    if (payload.currency !== "USDT") {
+      const prior = await this.findAdminMiningPlanReplay("MINING_PLAN_CREATED", command, payload);
+      if (prior) return prior;
+      throw new BadRequestException("New Finance mining plans must use USDT");
+    }
     const result = await this.bridge.batch([
       {
         sql: `INSERT OR IGNORE INTO "MiningPlan" ("id","name","currency","lockupPeriod","dailyYield","dailyYieldDecimal","minDeposit","minDepositDecimal","maxDeposit","maxDepositDecimal","isActive","createdAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "action"='MINING_PLAN_CREATED' AND json_extract("details",'$.idempotencyKey')=?) AND (SELECT COUNT(*) FROM "MiningPlan") < ${MAX_MINING_PLAN_COUNT}`,
@@ -2576,6 +2678,7 @@ export class SqliteFinancialCommandGateway {
       planCurrency: currency,
       planDailyYieldDecimal: dailyYield,
       planLockupPeriod: Number(duration),
+      planAccrualPolicy: snapshot.accrualPolicy === MINING_COMPLETED_TERM_POLICY ? MINING_COMPLETED_TERM_POLICY : null,
       planName: typeof snapshot.name === 'string' && snapshot.name.trim()
         ? snapshot.name : row.planName,
     };
@@ -2631,7 +2734,7 @@ export class SqliteFinancialCommandGateway {
   > {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "id","userId","status","endDate" FROM "MiningSubscription" WHERE "status"='ACTIVE' AND ("lastRewardPaid" IS NULL OR "lastRewardPaid" < CURRENT_DATE) ORDER BY "createdAt" ASC`,
+      `SELECT "id","userId","status","endDate" FROM "MiningSubscription" WHERE "status"='ACTIVE' AND (CASE WHEN json_valid("planSnapshot") THEN json_extract("planSnapshot",'$.accrualPolicy') ELSE NULL END='completed-term-days-v1' OR "lastRewardPaid" IS NULL OR "lastRewardPaid" < CURRENT_DATE) ORDER BY "createdAt" ASC`,
     );
     return result.results;
   }
@@ -2677,6 +2780,13 @@ export class SqliteFinancialCommandGateway {
     if (!plan || !plan.isActive)
       throw new NotFoundException("Mining plan not found");
     const locked = command.planSnapshot;
+    // Exact accepted start and end share a single instant, unlike legacy
+    // CURRENT_TIMESTAMP plus an independently computed service timestamp.
+    const startDate = new Date();
+    const termDays = Number(locked.lockupPeriod);
+    const endDate = new Date(startDate.getTime() + termDays * MINING_DAY_MS);
+    if (locked.accrualPolicy !== MINING_COMPLETED_TERM_POLICY || !Number.isSafeInteger(termDays) || termDays < 1 || !Number.isFinite(endDate.getTime()))
+      throw new BadRequestException("Invalid accepted mining reward schedule");
     // The operator may edit a plan after Public displayed its terms.
     // A new economic reserve must not capture those stale original terms.
     if (String(locked.currency) !== String(plan.currency) ||
@@ -2692,6 +2802,10 @@ export class SqliteFinancialCommandGateway {
     );
     const current = await this.findAccount(account.id);
     const amount = this.decimal(command.amount);
+    const Exact = this.miningExactContext(command.amount, current.available, current.locked, String(locked.dailyYield), String(termDays));
+    const acceptedReward = new Exact(amount.toFixed()).times(String(locked.dailyYield));
+    // Reject unrepresentable accepted term totals before locking principal.
+    this.miningExactContext(acceptedReward.toFixed(), acceptedReward.times(termDays).toFixed());
     if (this.nonNegativeDecimal(current.available).lt(amount))
       throw new BadRequestException("Insufficient available Finance balance for mining subscription");
     const idem = `mining-reserve:${command.subscriptionId}`;
@@ -2722,8 +2836,8 @@ export class SqliteFinancialCommandGateway {
       {
         sql: `UPDATE "LedgerAccount" SET "available"=? ,"locked"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId" IS NULL)`,
         params: [
-          this.nonNegativeDecimal(current.available).minus(amount).toString(),
-          this.nonNegativeDecimal(current.locked).plus(amount).toString(),
+          new Exact(current.available).minus(amount.toFixed()).toFixed(),
+          new Exact(current.locked).plus(amount.toFixed()).toFixed(),
           account.id,
           current.available,
           current.locked,
@@ -2778,14 +2892,15 @@ export class SqliteFinancialCommandGateway {
         ],
       },
       {
-        sql: `INSERT OR IGNORE INTO "MiningSubscription" ("id","userId","planId","amount","amountDecimal","status","startDate","endDate","totalRewards","totalRewardsDecimal","planSnapshot","createdAt","updatedAt") SELECT ?,?,?,?,?,'ACTIVE',CURRENT_TIMESTAMP,?,'0','0',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId"=?)`,
+        sql: `INSERT OR IGNORE INTO "MiningSubscription" ("id","userId","planId","amount","amountDecimal","status","startDate","endDate","totalRewards","totalRewardsDecimal","planSnapshot","createdAt","updatedAt") SELECT ?,?,?,?,?,'ACTIVE',?,?,'0','0',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId"=?)`,
         params: [
           command.subscriptionId,
           command.userId,
           command.planId,
           amount.toString(),
           amount.toString(),
-          command.endDate,
+          startDate.toISOString(),
+          endDate.toISOString(),
           JSON.stringify(command.planSnapshot),
           ledgerId,
           postingId,
@@ -2801,6 +2916,7 @@ export class SqliteFinancialCommandGateway {
           userId: command.userId,
           planId: command.planId,
           amount: amount.toString(),
+          currency: String(locked.currency),
         },
       }),
     ], idem, [3,4,5,6,7,8]);
@@ -2817,6 +2933,90 @@ export class SqliteFinancialCommandGateway {
         "D1 mining subscription was not materialized",
       );
     return row;
+  }
+
+  private miningExactContext(...values: string[]) {
+    const precision = Math.max(40, 16 + values.reduce((sum, value) => {
+      const decimal = new Prisma.Decimal(value);
+      const expanded = Math.max(1, decimal.e + 1) + decimal.decimalPlaces() + 2;
+      // Accepted input fields are at most 64 characters; prevent compressed
+      // exponents from requesting enormous plain-string allocations.
+      if (!decimal.isFinite() || !Number.isFinite(expanded) || expanded > 512)
+        throw new BadRequestException("Mining decimal representation is too large");
+      return sum + expanded;
+    }, 0));
+    return Prisma.Decimal.clone({ precision });
+  }
+
+  private async miningEarnedScheduleFor(subscription: Record<string, unknown>, throughAt?: string) {
+    if (subscription.planAccrualPolicy !== MINING_COMPLETED_TERM_POLICY) return null;
+    const start = Date.parse(String(subscription.startDate)), end = Date.parse(String(subscription.endDate));
+    const term = Number(subscription.planLockupPeriod);
+    const now = Date.now();
+    const cutoff = throughAt === undefined ? now : Date.parse(throughAt);
+    if (!Number.isSafeInteger(term) || term < 1 || !Number.isFinite(start) || !Number.isFinite(end) ||
+        end - start !== term * MINING_DAY_MS || !Number.isFinite(cutoff) || cutoff > now)
+      throw new ConflictException("Mining accepted reward schedule is invalid");
+    const completed = Math.min(term, Math.max(0, Math.floor((Math.min(now, end) - start) / MINING_DAY_MS)));
+    const due = Math.min(completed, Math.max(0, Math.floor((Math.min(cutoff, end) - start) / MINING_DAY_MS)));
+    const rate = this.nonNegativeDecimal(String(subscription.planDailyYieldDecimal));
+    const Exact = this.miningExactContext(String(subscription.amountDecimal), rate.toFixed(), String(term));
+    const reward = new Exact(this.decimal(String(subscription.amountDecimal)).toFixed()).times(rate.toFixed());
+    const getDay = (ordinal: number) => new Date(start + ordinal * MINING_DAY_MS).toISOString().slice(0, 10);
+    const prefix = `mining-reward:${String(subscription.id)}:`;
+    const rows = await this.bridge.select<{
+      projectedTotal: string; snapshot: string; rawId: string | null;
+      validKey: string | null; amount: string | null; currency: string | null; userId: string | null;
+    }>(
+      `SELECT s."totalRewardsDecimal" AS "projectedTotal",s."planSnapshot" AS "snapshot",r."id" AS "rawId",
+             v."idempotencyKey" AS "validKey",v."amount",v."currency",v."userId"
+      FROM "MiningSubscription" s LEFT JOIN "MiningRewardAccrual" r ON r."subscriptionId"=s."id"
+      LEFT JOIN (
+        SELECT reward."id",reward."idempotencyKey",reward."amount",reward."currency",reward."userId"
+        FROM "MiningRewardAccrual" AS reward ${MINING_POSTED_REWARD_JOINS} WHERE reward."subscriptionId"=?
+      ) v ON v."id"=r."id" WHERE s."id"=?`,
+      [String(subscription.id), String(subscription.id)],
+    );
+    if (!rows.results.length || rows.results[0].snapshot !== subscription.planSnapshot)
+      throw new ConflictException("Mining accrual snapshot changed");
+    const posted = rows.results.filter(row => row.rawId !== null);
+    if (posted.some(row => row.validKey === null))
+      throw new ConflictException("Mining accrual receipt provenance is incomplete");
+    const postedDays = new Set<string>();
+    const startDay = Date.parse(new Date(start).toISOString().slice(0, 10));
+    let postedThroughCutoff = 0;
+    for (const receipt of posted) {
+      const key = String(receipt.validKey);
+      const day = key.slice(prefix.length);
+      const ordinal = (Date.parse(day) - startDay) / MINING_DAY_MS;
+      if (!key.startsWith(prefix) || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+          !Number.isInteger(ordinal) || ordinal < 1 || ordinal > completed || getDay(ordinal) !== day ||
+          postedDays.has(day) || receipt.userId !== String(subscription.userId) || receipt.currency !== String(subscription.planCurrency) ||
+          !this.decimal(String(receipt.amount)).eq(reward))
+        throw new ConflictException("Mining accrual receipt differs from its accepted term");
+      postedDays.add(day);
+      if (ordinal <= due) postedThroughCutoff += 1;
+    }
+    if (!this.nonNegativeDecimal(String(rows.results[0].projectedTotal ?? "0")).eq(reward.times(postedDays.size)))
+      throw new ConflictException("Mining reward total differs from its immutable accrual receipts");
+    const pending = reward.isZero() ? 0 : due - postedThroughCutoff;
+    const missing: Array<{ day: string; dueAt: string }> = [];
+    if (pending > 0) {
+      for (let ordinal = 1; ordinal <= due && missing.length < MINING_ACCRUAL_BATCH; ordinal++) {
+        const day = getDay(ordinal);
+        if (!postedDays.has(day)) missing.push({ day, dueAt: new Date(start + ordinal * MINING_DAY_MS).toISOString() });
+      }
+    }
+    const nextRunAt = pending > 0 || now >= end ? new Date(now).toISOString()
+      : new Date(reward.isZero() ? end : Math.min(end, start + (due + 1) * MINING_DAY_MS)).toISOString();
+    return { throughAt: new Date(cutoff).toISOString(), start, end, term, due, completed, pending,
+      postedDays: [...postedDays], rewardCount: postedDays.size, missing, nextRunAt, zeroYield: reward.isZero() };
+  }
+
+  async getMiningEarnedSchedule(subscriptionId: string, throughAt?: string) {
+    const subscription = await this.getMiningSubscription(subscriptionId);
+    if (!subscription) throw new NotFoundException("Mining subscription not found");
+    return this.miningEarnedScheduleFor(subscription, throughAt);
   }
 
   async releaseMiningSubscription(
@@ -2836,13 +3036,33 @@ export class SqliteFinancialCommandGateway {
     if (String(subscription.status) !== "ACTIVE") {
       if (String(subscription.status) !== status)
         throw new BadRequestException("Mining subscription already has a different terminal state");
-      const receipt = await this.bridge.select<{ id: string }>(
-        `SELECT "id" FROM "Activity" WHERE "userId"=? AND "referenceId"=?
-           AND "type"='MINING_REDEMPTION' AND "idempotencyKey"=? LIMIT 1`,
-        [userId, subscriptionId, idem],
+      const receipt = await this.bridge.select<{ amount: string; availableDelta: string; lockedDelta: string; asset: string; reserveAmount: string; reserveAvailableDelta: string; reserveLockedDelta: string }>(
+        `SELECT p."amount",p."availableDelta",p."lockedDelta",p."asset",
+                original."amount" AS "reserveAmount",original."availableDelta" AS "reserveAvailableDelta",original."lockedDelta" AS "reserveLockedDelta"
+           FROM "Activity" a JOIN "LedgerPosting" p ON p."id"=a."ledgerPostingId"
+           JOIN "LedgerAccount" account ON account."id"=p."accountId" AND account."userId"=a."userId" AND account."scope"='FINANCE' AND account."asset"=p."asset"
+           JOIN "LedgerIdempotency" i ON i."idempotencyKey"=p."idempotencyKey" AND i."operation"='RELEASE' AND i."accountId"=p."accountId" AND i."debitPostingId"=p."id"
+           JOIN "LedgerIdempotency" reserve ON reserve."idempotencyKey"=? AND reserve."operation"='RESERVE' AND reserve."accountId"=p."accountId"
+           JOIN "LedgerPosting" original ON original."id"=reserve."debitPostingId" AND original."accountId"=p."accountId" AND original."asset"=p."asset"
+             AND original."idempotencyKey"=reserve."idempotencyKey" AND original."kind"='RESERVE'
+             AND original."referenceType"='MINING_SUBSCRIPTION' AND original."referenceId"=a."referenceId"
+           WHERE a."userId"=? AND a."referenceId"=? AND a."status"='COMPLETED'
+             AND a."type"='MINING_REDEMPTION' AND a."referenceType"='MINING_REDEMPTION'
+             AND a."idempotencyKey"=? AND a."ledgerCorrelationId"=a."idempotencyKey"
+             AND p."idempotencyKey"=a."idempotencyKey" AND p."referenceType"=a."referenceType" AND p."referenceId"=a."referenceId"
+             AND p."kind"='RELEASE' AND p."amount"=a."amount" AND p."asset"=a."asset" LIMIT 2`,
+        ["mining-reserve:" + subscriptionId, userId, subscriptionId, idem],
       );
-      if (!receipt.results[0])
-        throw new BadRequestException("Mining subscription already closed under a different request");
+      const original = receipt.results[0];
+      const expected = this.decimal(String(subscription.amountDecimal));
+      if (receipt.results.length !== 1 || !original || (Boolean(subscription.planSnapshot) && original.asset !== String(subscription.planCurrency)) ||
+          !this.nonNegativeOrSignedDecimal(original.amount).eq(expected) ||
+          !this.nonNegativeOrSignedDecimal(original.availableDelta).eq(expected) ||
+          !this.nonNegativeOrSignedDecimal(original.lockedDelta).eq(expected.negated()) ||
+          !this.nonNegativeOrSignedDecimal(original.reserveAmount).eq(expected) ||
+          !this.nonNegativeOrSignedDecimal(original.reserveAvailableDelta).eq(expected.negated()) ||
+          !this.nonNegativeOrSignedDecimal(original.reserveLockedDelta).eq(expected))
+        throw new ConflictException("Original Mining redemption receipt could not be verified");
       return { ...subscription, replayed: true };
     }
     // Preserve the accepted Finance lockup; neither a direct gateway call
@@ -2850,6 +3070,9 @@ export class SqliteFinancialCommandGateway {
     const maturity = Date.parse(String(subscription.endDate ?? ""));
     if (!Number.isFinite(maturity) || maturity > Date.now())
       throw new BadRequestException("Mining principal is locked until maturity");
+    const schedule = await this.miningEarnedScheduleFor(subscription);
+    if (schedule && (status !== "COMPLETED" || schedule.due !== schedule.term || schedule.pending !== 0))
+      throw new ConflictException({ code: "MINING_REWARDS_RECOVERY_REQUIRED", message: "Earned rewards must be reconciled before maturity redemption" });
     const amount = this.decimal(String(subscription.amountDecimal));
     // A total locked balance cannot establish that this subscription owns the
     // lock. Bind redemption to its original durable reserve; a legacy MAIN
@@ -2882,12 +3105,14 @@ export class SqliteFinancialCommandGateway {
     const current = account;
     const available = this.nonNegativeDecimal(current.available);
     const locked = this.nonNegativeDecimal(current.locked);
+    const Exact = this.miningExactContext(amount.toFixed(), current.available, current.locked);
     if (locked.lt(amount)) throw new BadRequestException("Insufficient locked mining principal for release");
     const ledgerId = randomUUID();
     const postingId = randomUUID();
     const result = await this.batchWithRequiredProjections([
       {
-        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RELEASE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "MiningSubscription" WHERE "id"=? AND "userId"=? AND "status"='ACTIVE') AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "locked"=? )`,
+        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RELEASE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "MiningSubscription" WHERE "id"=? AND "userId"=? AND "status"='ACTIVE') AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "locked"=? )
+          ${schedule ? 'AND EXISTS (SELECT 1 FROM "MiningSubscription" WHERE "id"=? AND "userId"=? AND "status"=\'ACTIVE\' AND "startDate"=? AND "endDate"=? AND "planSnapshot"=? AND "totalRewardsDecimal"=? AND julianday("endDate")<=julianday(\'now\')) AND (SELECT COUNT(*) FROM "MiningRewardAccrual" WHERE "subscriptionId"=?)=?' : ''}`,
         params: [
           ledgerId,
           idem,
@@ -2897,13 +3122,15 @@ export class SqliteFinancialCommandGateway {
           userId,
           account.id,
           current.locked,
+          ...(schedule ? [subscriptionId, userId, String(subscription.startDate), String(subscription.endDate), String(subscription.planSnapshot),
+            String(subscription.totalRewardsDecimal), subscriptionId, schedule.rewardCount] : []),
         ],
       },
       {
         sql: `UPDATE "LedgerAccount" SET "available"=? ,"locked"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId" IS NULL)`,
         params: [
-          available.plus(amount).toString(),
-          locked.minus(amount).toString(),
+          schedule ? new Exact(current.available).plus(amount.toFixed()).toFixed() : available.plus(amount).toString(),
+          schedule ? new Exact(current.locked).minus(amount.toFixed()).toFixed() : locked.minus(amount).toString(),
           account.id,
           current.available,
           current.locked,
@@ -3020,11 +3247,18 @@ export class SqliteFinancialCommandGateway {
 
   async accrueMiningReward(
     subscriptionId: string,
+    earnedDay?: string,
   ): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const subscription: any = await this.getMiningSubscription(subscriptionId);
     if (!subscription || String(subscription.status) !== "ACTIVE")
       throw new NotFoundException("Active mining subscription not found");
+    const schedule = await this.miningEarnedScheduleFor(subscription);
+    if (!schedule && earnedDay !== undefined) throw new BadRequestException("Legacy mining reward schedule cannot be backfilled");
+    if (schedule && earnedDay && schedule.postedDays.includes(earnedDay)) return { ...subscription, replayed: true };
+    const earned = schedule?.missing.find(day => day.day === earnedDay);
+    if (schedule && !earned && !schedule.zeroYield)
+      throw new ConflictException("Mining reward day has not been earned or is not next due");
     const principal = this.decimal(String(subscription.amountDecimal));
     const rate = this.nonNegativeDecimal(
       String(subscription.planDailyYieldDecimal),
@@ -3036,21 +3270,32 @@ export class SqliteFinancialCommandGateway {
         skipped: true,
         reason: "zero-yield",
       };
-    const reward = principal.times(rate);
+    const RewardExact = this.miningExactContext(principal.toFixed(), rate.toFixed());
+    const reward = schedule ? new RewardExact(principal.toFixed()).times(rate.toFixed()) : principal.times(rate);
+    const rewardAmount = schedule ? reward.toFixed() : reward.toString();
     const account = await this.getAccountForUser(
       String(subscription.userId),
       String(subscription.planCurrency),
       "FINANCE",
     );
     const current = await this.findAccount(account.id);
-    const key = `mining-reward:${subscription.id}:${new Date().toISOString().slice(0, 10)}`;
+    const Exact = this.miningExactContext(rewardAmount, current.available, String(subscription.totalRewards ?? "0"), String(subscription.totalRewardsDecimal ?? "0"));
+    const key = `mining-reward:${subscription.id}:${earned?.day ?? new Date().toISOString().slice(0, 10)}`;
     const idemId = randomUUID();
     const postingId = randomUUID();
     const activityId = randomUUID();
     const accrualId = randomUUID();
-    const result = await this.batchWithRequiredProjections([
+    // Both marker and subscription transition enforce the accepted due instant.
+    const temporalGuard = earned
+      ? '"startDate"=? AND "endDate"=? AND "planSnapshot"=? AND julianday(?)<=julianday(\'now\') AND julianday(?)<=julianday("endDate")'
+      : '("endDate" IS NULL OR julianday("endDate") > julianday(\'now\'))';
+    const temporalParams = earned
+      ? [String(subscription.startDate), String(subscription.endDate), String(subscription.planSnapshot), earned.dueAt, earned.dueAt] : [];
+    let result: SqliteBridgeBatchResult;
+    try {
+      result = await this.batchWithRequiredProjections([
       {
-        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'CREDIT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?) AND EXISTS (SELECT 1 FROM "MiningSubscription" WHERE "id"=? AND "userId"=? AND "status"='ACTIVE' AND "planId"=? AND "amountDecimal"=? AND "totalRewardsDecimal"=? AND "planSnapshot" IS ? AND (COALESCE("planSnapshot",'')<>'' OR EXISTS (SELECT 1 FROM "MiningPlan" p WHERE p."id"="MiningSubscription"."planId" AND p."currency"=? AND p."dailyYieldDecimal"=?)) AND ("endDate" IS NULL OR julianday("endDate") > julianday('now')))`,
+        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'CREDIT',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?) AND EXISTS (SELECT 1 FROM "MiningSubscription" WHERE "id"=? AND "userId"=? AND "status"='ACTIVE' AND "planId"=? AND "amountDecimal"=? AND "totalRewardsDecimal"=? AND "planSnapshot" IS ? AND (COALESCE("planSnapshot",'')<>'' OR EXISTS (SELECT 1 FROM "MiningPlan" p WHERE p."id"="MiningSubscription"."planId" AND p."currency"=? AND p."dailyYieldDecimal"=?)) AND (${temporalGuard}))`,
         params: [
           idemId,
           key,
@@ -3068,12 +3313,13 @@ export class SqliteFinancialCommandGateway {
           subscription.planSnapshot ?? null,
           String(subscription.planCurrency),
           String(subscription.planDailyYieldDecimal),
+          ...temporalParams,
         ],
       },
       {
         sql: `UPDATE "LedgerAccount" SET "available"=? ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "asset"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id"=? AND "debitPostingId" IS NULL)`,
         params: [
-          this.nonNegativeDecimal(current.available).plus(reward).toString(),
+          schedule ? new Exact(current.available).plus(rewardAmount).toFixed() : this.nonNegativeDecimal(current.available).plus(reward).toString(),
           account.id,
           String(subscription.planCurrency),
           current.available,
@@ -3088,14 +3334,14 @@ export class SqliteFinancialCommandGateway {
           postingId,
           account.id,
           String(subscription.planCurrency),
-          reward.toString(),
-          reward.toString(),
+          rewardAmount,
+          rewardAmount,
           "0",
           subscription.id,
           key,
           key,
           subscription.id,
-          JSON.stringify({ subscriptionId: subscription.id }),
+          JSON.stringify({ subscriptionId: subscription.id, ...(earned ? { earnedDay: earned.day, dueAt: earned.dueAt } : {}) }),
           idemId,
         ],
       },
@@ -3122,8 +3368,8 @@ export class SqliteFinancialCommandGateway {
           key,
           postingId,
           String(subscription.planCurrency),
-          reward.toString(),
-          JSON.stringify({ subscriptionId: subscription.id }),
+          rewardAmount,
+          JSON.stringify({ subscriptionId: subscription.id, ...(earned ? { earnedDay: earned.day, dueAt: earned.dueAt } : {}) }),
           idemId,
           postingId,
         ],
@@ -3137,26 +3383,21 @@ export class SqliteFinancialCommandGateway {
           postingId,
           activityId,
           key,
-          reward.toString(),
+          rewardAmount,
           String(subscription.planCurrency),
           idemId,
           postingId,
         ],
       },
       {
-        sql: `UPDATE "MiningSubscription" SET "totalRewards"=? ,"totalRewardsDecimal"=? ,"lastRewardPaid"=CURRENT_TIMESTAMP ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='ACTIVE' AND "amountDecimal"=? AND "totalRewardsDecimal"=? AND ("endDate" IS NULL OR julianday("endDate") > julianday('now')) AND NOT EXISTS (SELECT 1 FROM "MiningRewardAccrual" WHERE "idempotencyKey"=? AND "id"<>?)`,
+        sql: `UPDATE "MiningSubscription" SET "totalRewards"=? ,"totalRewardsDecimal"=? ,"lastRewardPaid"=CURRENT_TIMESTAMP ,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status"='ACTIVE' AND "amountDecimal"=? AND "totalRewardsDecimal"=? AND (${temporalGuard}) AND NOT EXISTS (SELECT 1 FROM "MiningRewardAccrual" WHERE "idempotencyKey"=? AND "id"<>?)`,
         params: [
-          this.nonNegativeDecimal(String(subscription.totalRewards ?? "0"))
-            .plus(reward)
-            .toString(),
-          this.nonNegativeDecimal(
-            String(subscription.totalRewardsDecimal ?? "0"),
-          )
-            .plus(reward)
-            .toString(),
+          schedule ? new Exact(String(subscription.totalRewards ?? "0")).plus(rewardAmount).toFixed() : this.nonNegativeDecimal(String(subscription.totalRewards ?? "0")).plus(reward).toString(),
+          schedule ? new Exact(String(subscription.totalRewardsDecimal ?? "0")).plus(rewardAmount).toFixed() : this.nonNegativeDecimal(String(subscription.totalRewardsDecimal ?? "0")).plus(reward).toString(),
           subscription.id,
           String(subscription.amountDecimal),
           String(subscription.totalRewardsDecimal ?? "0"),
+          ...temporalParams,
           key,
           accrualId,
         ],
@@ -3172,11 +3413,22 @@ export class SqliteFinancialCommandGateway {
         correlationId: key,
         payload: {
           userId: String(subscription.userId),
-          amount: reward.toString(),
+          amount: rewardAmount,
           currency: String(subscription.planCurrency),
+          ...(earned ? { earnedDay: earned.day } : {}),
         },
       }),
     ], key, [3,4,5,6,7,10]);
+    } catch (error) {
+      if (earned) {
+        const current = await this.getMiningEarnedSchedule(subscriptionId);
+        if (current?.postedDays.includes(earned.day)) {
+          const committed = await this.getMiningSubscription(subscriptionId, String(subscription.userId));
+          if (committed) return { ...committed, replayed: true };
+        }
+      }
+      throw error;
+    }
     this.requireChanges(result, 1, "D1 mining reward account transition");
     this.requireChanges(result, 3, "D1 mining reward posting");
     const row = await this.getMiningSubscription(
@@ -3199,46 +3451,104 @@ export class SqliteFinancialCommandGateway {
     return result.results;
   }
 
-  async getMiningSummary(userId: string): Promise<{
-    activeSubscriptions: number;
-    totalSubscriptions: number;
-    lockedPrincipal: string;
-    accruedRewards: string;
-    postedRewards: string;
-  }> {
+  async getMiningSummary(userId: string) {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    const subscriptions = await this.bridge.select<any>(
-      `SELECT "status","amountDecimal","totalRewardsDecimal" FROM "MiningSubscription" WHERE "userId"=?`,
-      [userId],
+    const subscriptions = await this.listMiningSubscriptions(userId);
+    const reserveRows = await this.bridge.select<{
+      subscriptionId: string; asset: string; amount: string; availableDelta: string; lockedDelta: string; released: number;
+    }>(
+      `SELECT s."id" AS "subscriptionId",p."asset",p."amount",p."availableDelta",p."lockedDelta",
+              EXISTS(SELECT 1 FROM "LedgerPosting" release WHERE release."accountId"=p."accountId" AND release."referenceType"='MINING_REDEMPTION' AND release."referenceId"=s."id" AND release."kind"='RELEASE') AS "released"
+       FROM "MiningSubscription" s JOIN "LedgerIdempotency" i ON i."idempotencyKey"='mining-reserve:'||s."id" AND i."operation"='RESERVE'
+       JOIN "LedgerPosting" p ON p."id"=i."debitPostingId" AND p."accountId"=i."accountId"
+         AND p."idempotencyKey"=i."idempotencyKey" AND p."kind"='RESERVE' AND p."referenceType"='MINING_SUBSCRIPTION' AND p."referenceId"=s."id"
+       JOIN "LedgerAccount" account ON account."id"=p."accountId" AND account."userId"=s."userId" AND account."asset"=p."asset" AND account."scope"='FINANCE'
+       WHERE s."userId"=?`, [userId],
     );
-    const rewards = await this.bridge.select<any>(
-      `SELECT reward."amount" FROM "MiningRewardAccrual" AS reward ${MINING_POSTED_REWARD_JOINS}
-       WHERE reward."userId"=?`,
-      [userId],
+    const rewards = await this.bridge.select<{ id: string; validId: string | null; amount: string; currency: string; subscriptionId: string }>(
+      `SELECT raw."id",qualified."id" AS "validId",raw."amount",raw."currency",raw."subscriptionId"
+       FROM "MiningRewardAccrual" raw LEFT JOIN (
+         SELECT reward."id" FROM "MiningRewardAccrual" reward ${MINING_POSTED_REWARD_JOINS} WHERE reward."userId"=?
+       ) qualified ON qualified."id"=raw."id" WHERE raw."userId"=?`, [userId, userId],
     );
-    const sum = (rows: any[], field: string) =>
-      rows
-        .reduce(
-          (total, row) =>
-            total.plus(
-              this.nonNegativeOrSignedDecimal(String(row[field] ?? "0")),
-            ),
-          new Prisma.Decimal(0),
-        )
-        .toString();
+    type AssetBucket = { locked: string[]; posted: string[] };
+    const buckets = new Map<string, AssetBucket>();
+    const bucket = (asset: string) => {
+      const existing = buckets.get(asset);
+      if (existing) return existing;
+      const created: AssetBucket = { locked: [], posted: [] };
+      buckets.set(asset, created);
+      return created;
+    };
+    const reserves = new Map(reserveRows.results.map(row => [row.subscriptionId, row]));
+    let unverifiedPrincipalCount = 0;
+    for (const subscription of subscriptions) {
+      const original = reserves.get(String(subscription.id));
+      const amount = this.decimal(String(subscription.amountDecimal));
+      const qualifies = original && (!subscription.planSnapshot || original.asset === subscription.planCurrency) &&
+        this.nonNegativeOrSignedDecimal(original.amount).eq(amount) &&
+        this.nonNegativeOrSignedDecimal(original.availableDelta).eq(amount.negated()) &&
+        this.nonNegativeOrSignedDecimal(original.lockedDelta).eq(amount);
+      if (!qualifies || !original) {
+        if (subscription.status === "ACTIVE") unverifiedPrincipalCount++;
+        continue;
+      }
+      const current = bucket(original.asset);
+      if (subscription.status === "ACTIVE") {
+        if (Number(original.released) === 0) current.locked.push(amount.toFixed());
+        else unverifiedPrincipalCount++;
+      }
+    }
+    let unverifiedRewardCount = 0;
+    const postedBySubscription = new Map<string, Array<{ currency: string; amount: string }>>();
+    for (const reward of rewards.results) {
+      if (reward.validId !== reward.id) { unverifiedRewardCount++; continue; }
+      const amount = this.nonNegativeDecimal(reward.amount).toFixed();
+      bucket(reward.currency).posted.push(amount);
+      const posted = postedBySubscription.get(reward.subscriptionId) ?? [];
+      posted.push({ currency: reward.currency, amount });
+      postedBySubscription.set(reward.subscriptionId, posted);
+    }
+    const sum = (values: string[]) => {
+      let whole = 1, fraction = 0;
+      for (const value of values) {
+        const decimal = new Prisma.Decimal(value);
+        const digits = Math.max(1, decimal.e + 1) + decimal.decimalPlaces();
+        if (!decimal.isFinite() || !Number.isFinite(digits) || digits > 512) throw new ConflictException("Mining amount cannot be represented safely");
+        whole = Math.max(whole, decimal.e + 1);
+        fraction = Math.max(fraction, decimal.decimalPlaces());
+      }
+      const Exact = Prisma.Decimal.clone({ precision: Math.max(40, whole + fraction + String(values.length).length + 4) });
+      let total = new Exact(0);
+      for (const value of values) total = total.plus(value);
+      return total.toFixed();
+    };
+    // A historic projected reward amount is not a new receipt. Compare only
+    // one-currency qualified accruals; surface discrepancies without assigning
+    // currency to a mixed or unproven projection.
+    for (const subscription of subscriptions) {
+      const posted = postedBySubscription.get(String(subscription.id)) ?? [];
+      const acceptedAsset = reserves.get(String(subscription.id))?.asset;
+      const projected = this.nonNegativeDecimal(String(subscription.totalRewardsDecimal ?? "0"));
+      if (posted.some(row => row.currency !== acceptedAsset) ||
+          !projected.eq(sum(posted.map(row => row.amount)))) unverifiedRewardCount++;
+    }
+    if (!buckets.size && !unverifiedPrincipalCount && !unverifiedRewardCount) bucket("USDT");
+    const assetTotals = [...buckets.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([asset, totals]) => ({
+      asset, lockedPrincipal: sum(totals.locked), accruedRewards: sum(totals.posted), postedRewards: sum(totals.posted),
+    }));
+    // Keep the string-valued legacy fields denominated in one explicit asset.
+    // When assets differ, the compatibility subtotal is USDT; use assetTotals for all holdings.
+    const summaryCurrency = assetTotals.length === 1 ? assetTotals[0].asset : "USDT";
+    const subtotal = assetTotals.find(row => row.asset === summaryCurrency);
     return {
-      activeSubscriptions: subscriptions.results.filter(
-        (row: any) => String(row.status) === "ACTIVE",
-      ).length,
-      totalSubscriptions: subscriptions.results.length,
-      lockedPrincipal: sum(
-        subscriptions.results.filter(
-          (row: any) => String(row.status) === "ACTIVE",
-        ),
-        "amountDecimal",
-      ),
-      accruedRewards: sum(subscriptions.results, "totalRewardsDecimal"),
-      postedRewards: sum(rewards.results, "amount"),
+      activeSubscriptions: subscriptions.filter(row => row.status === "ACTIVE").length,
+      totalSubscriptions: subscriptions.length,
+      summaryCurrency,
+      lockedPrincipal: subtotal?.lockedPrincipal ?? "0",
+      accruedRewards: subtotal?.accruedRewards ?? "0",
+      postedRewards: subtotal?.postedRewards ?? "0",
+      assetTotals, unverifiedPrincipalCount, unverifiedRewardCount,
     };
   }
 
@@ -3307,11 +3617,13 @@ export class SqliteFinancialCommandGateway {
     collateral?: string;
     collateralImg?: string;
     productSnapshot: Record<string, unknown>;
+    acceptedPlan: { id: string; name: string; currency: string; durationDays: number; interestRate: string; minAmount: string; maxAmount: string };
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.batch([
       {
-        sql: `INSERT OR IGNORE INTO "LoanApplication" ("id","userId","amount","amountDecimal","currency","term","durationDays","interestRate","interestRateDecimal","totalRepayment","totalRepaymentDecimal","collateral","collateralImg","status","productSnapshot","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'PENDING',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+        sql: `INSERT OR IGNORE INTO "LoanApplication" ("id","userId","amount","amountDecimal","currency","term","durationDays","interestRate","interestRateDecimal","totalRepayment","totalRepaymentDecimal","collateral","collateralImg","status","productSnapshot","createdAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'PENDING',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
+          WHERE EXISTS (SELECT 1 FROM "LoanPlan" WHERE "id"=? AND "name"=? AND "currency"=? AND "durationDays"=? AND "interestRate"=? AND "minAmount"=? AND "maxAmount"=? AND "isActive"=1)`,
         params: [
           command.id,
           command.userId,
@@ -3327,6 +3639,8 @@ export class SqliteFinancialCommandGateway {
           command.collateral ?? null,
           command.collateralImg ?? null,
           JSON.stringify(command.productSnapshot),
+          command.acceptedPlan.id, command.acceptedPlan.name, command.acceptedPlan.currency, command.acceptedPlan.durationDays,
+          command.acceptedPlan.interestRate, command.acceptedPlan.minAmount, command.acceptedPlan.maxAmount,
         ],
       },
       this.eventOutboxStatement({
@@ -3351,7 +3665,7 @@ export class SqliteFinancialCommandGateway {
       );
     const row = await this.getLoanApplication(command.id, command.userId);
     if (!row)
-      throw new BadRequestException("D1 loan application was not materialized");
+      throw new ConflictException({ code: "LOAN_TERMS_CHANGED", message: "Loan plan changed or is no longer available; review current terms" });
     const storedSnapshot = typeof row.productSnapshot === "string"
       ? JSON.parse(String(row.productSnapshot)) as Record<string, unknown>
       : row.productSnapshot as Record<string, unknown> | null;
@@ -3363,8 +3677,8 @@ export class SqliteFinancialCommandGateway {
       String(row.currency) !== this.normalizeAsset(command.currency) ||
       Number(row.term) !== command.term ||
       Number(row.durationDays) !== command.durationDays ||
-      this.decimal(String(row.interestRateDecimal)).comparedTo(
-        this.decimal(command.interestRate),
+      this.nonNegativeDecimal(String(row.interestRateDecimal)).comparedTo(
+        this.nonNegativeDecimal(command.interestRate),
       ) !== 0 ||
       this.decimal(String(row.totalRepaymentDecimal)).comparedTo(
         this.decimal(command.totalRepayment),
@@ -4397,6 +4711,68 @@ export class SqliteFinancialCommandGateway {
     return result.results;
   }
 
+  // Financial metrics are read from posted effects, not capped request lists.
+  async monthlyLedgerTotals(kind: "deposit" | "withdrawal") {
+    if (!this.isEnabled()) throw new ServiceUnavailableException("SQLite ledger authority unavailable");
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+    const monthEndExclusive = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
+    const rows = kind === "deposit"
+      ? await this.bridge.select<Record<string, unknown>>(
+          `SELECT p."id",p."asset",p."kind",p."amount",p."availableDelta",p."lockedDelta",p."referenceType",a."scope",
+            CASE WHEN p."referenceType"='GATE2_DEPOSIT_CREDIT' THEN d."amount" ELSE c."claimedAmount" END AS "expectedAmount",
+            CASE WHEN p."referenceType"='GATE2_DEPOSIT_CREDIT' THEN d."state" ELSE c."state" END AS "requestState",
+            CASE WHEN p."referenceType"='GATE2_DEPOSIT_CREDIT' THEN d."userId" ELSE c."userId" END AS "requestUserId",
+            CASE WHEN p."referenceType"='GATE2_DEPOSIT_CREDIT' THEN d."asset" ELSE c."asset" END AS "requestAsset",
+            a."userId" AS "accountUserId",a."asset" AS "accountAsset"
+           FROM "LedgerPosting" p LEFT JOIN "LedgerAccount" a ON a."id"=p."accountId"
+           LEFT JOIN "Gate2Deposit" d ON p."referenceType"='GATE2_DEPOSIT_CREDIT' AND d."id"=p."referenceId" AND d."creditPostingId"=p."id"
+           LEFT JOIN "DepositClaim" c ON p."referenceType"='MANUAL_DEPOSIT_CLAIM_CREDIT' AND c."id"=p."referenceId" AND c."creditedLedgerPostingId"=p."id"
+           WHERE p."referenceType" IN ('GATE2_DEPOSIT_CREDIT','MANUAL_DEPOSIT_CLAIM_CREDIT')
+             AND julianday(p."createdAt")>=julianday(?) AND julianday(p."createdAt")<julianday(?)`,
+          [monthStart, monthEndExclusive],
+        )
+      : await this.bridge.select<Record<string, unknown>>(
+          `SELECT p."id",p."asset",p."kind",p."amount",p."availableDelta",p."lockedDelta",p."referenceType",a."scope",
+            w."reservedAmount" AS "expectedAmount",w."amount" AS "principal",w."fee",w."state" AS "requestState",
+            w."userId" AS "requestUserId",w."asset" AS "requestAsset",a."userId" AS "accountUserId",a."asset" AS "accountAsset",
+            (SELECT COUNT(*) FROM "LedgerPosting" q WHERE q."referenceId"=p."referenceId" AND q."referenceType" IN ('GATE2_WITHDRAWAL_APPROVAL','GATE2_WITHDRAWAL_SETTLEMENT')) AS "finalPostingCount",
+            EXISTS(SELECT 1 FROM "LedgerIdempotency" i WHERE i."debitPostingId"=p."id" AND i."accountId"=p."accountId" AND i."idempotencyKey"=p."idempotencyKey") AS "keyProven"
+           FROM "LedgerPosting" p LEFT JOIN "LedgerAccount" a ON a."id"=p."accountId"
+           LEFT JOIN "Gate2Withdrawal" w ON w."id"=p."referenceId"
+           WHERE p."referenceType" IN ('GATE2_WITHDRAWAL_APPROVAL','GATE2_WITHDRAWAL_SETTLEMENT')
+             AND julianday(p."createdAt")>=julianday(?) AND julianday(p."createdAt")<julianday(?)`,
+          [monthStart, monthEndExclusive],
+        );
+    const Exact = Prisma.Decimal.clone({ precision: 1024 });
+    const parse = (value: unknown) => {
+      if (typeof value !== "string" || value.length > 512 || !/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value)) return null;
+      const amount = new Exact(value);
+      return amount.isFinite() && Math.max(1, amount.e + 1) + amount.decimalPlaces() <= 512 ? amount : null;
+    };
+    const totals = new Map<string, Prisma.Decimal>();
+    let unverifiedCount = 0;
+    for (const row of rows.results) {
+      const amount = parse(row.amount), expected = parse(row.expectedAmount);
+      const available = parse(row.availableDelta), locked = parse(row.lockedDelta);
+      const sameOwner = typeof row.requestUserId === "string" && row.requestUserId === row.accountUserId && row.scope === "MAIN"
+        && typeof row.asset === "string" && row.asset === row.requestAsset && row.asset === row.accountAsset;
+      let qualified: Prisma.Decimal | null = null;
+      if (sameOwner && amount && amount.gt(0) && expected && amount.eq(expected) && available && locked) {
+        if (kind === "deposit" && row.requestState === "CREDITED" && row.kind === "CREDIT" && available.eq(amount) && locked.isZero()) qualified = amount;
+        if (kind === "withdrawal") {
+          const principal = parse(row.principal), fee = parse(row.fee);
+          if ((row.requestState === "APPROVED" || row.requestState === "SETTLED") && row.kind === "SETTLEMENT"
+              && Number(row.finalPostingCount) === 1 && Number(row.keyProven) === 1 && available.isZero() && locked.eq(amount.negated())
+              && principal && principal.gt(0) && fee && fee.gte(0) && principal.add(fee).eq(amount)) qualified = principal;
+        }
+      }
+      if (!qualified || typeof row.asset !== "string") { unverifiedCount += 1; continue; }
+      totals.set(row.asset, (totals.get(row.asset) ?? new Exact(0)).add(qualified));
+    }
+    return { monthStart, monthEndExclusive, totals: [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([asset, amount]) => ({ asset, amount: amount.toFixed() })), unverifiedCount };
+  }
+
   async listAdminDeposits(): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
@@ -4983,7 +5359,7 @@ export class SqliteFinancialCommandGateway {
   async listAdminMaintenance(query: { status?: string; environment?: string; limit?: number } = {}) {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `WITH windows AS (
+      `SELECT * FROM (
         SELECT "id", LOWER("scope") AS "scope", "target", "scheduledAt", "endsAt",
           "reason", "environment", "createdBy", "createdAt", "cancelledAt",
           "cancelledBy", "cancelReason", "correlationId",
@@ -4995,8 +5371,7 @@ export class SqliteFinancialCommandGateway {
           END AS "status"
         FROM "AdminMaintenanceWindow"
         WHERE (? IS NULL OR "environment" = ?)
-      )
-      SELECT * FROM windows WHERE (? IS NULL OR "status" = ?)
+      ) windows WHERE (? IS NULL OR "status" = ?)
       ORDER BY julianday("scheduledAt") DESC, "id" LIMIT ?`,
       [query.environment ?? null, query.environment ?? null,
         query.status ?? null, query.status ?? null, Math.min(Math.max(query.limit ?? 100, 1), 100)],
@@ -8290,8 +8665,7 @@ export class SqliteFinancialCommandGateway {
         String(existing.network).toUpperCase() !==
           command.network.trim().toUpperCase() ||
         String(existing.depositAddressId) !== command.depositAddressId ||
-        String(existing.claimedAmount) !==
-          this.decimal(command.claimedAmount).toString() ||
+        !this.decimal(String(existing.claimedAmount)).eq(this.decimal(command.claimedAmount)) ||
         String(existing.proofObjectKey) !== command.proofObjectKey ||
         String(existing.txHash ?? "") !== String(command.txHash ?? "")
       )
@@ -9631,6 +10005,71 @@ export class SqliteFinancialCommandGateway {
     return { ...row, replayed: false, ...(adminAuditId ? { adminAuditId } : {}) };
   }
 
+  // Isolated SHORT collateral is evidenced by its original ledger hold,
+  // not inferred from the position's historical collateral display value.
+  private async shortCollateralHold(userId: string, openingKey: string) {
+    const rows = await this.bridge.select<{ accountId: string; amount: string; availableDelta: string; lockedDelta: string; referenceType: string; idempotencyKey: string; kind: string }>(
+      `SELECT p."accountId",p."amount",p."availableDelta",p."lockedDelta",p."referenceType",p."idempotencyKey",p."kind"
+        FROM "LedgerPosting" p JOIN "LedgerAccount" a ON a."id"=p."accountId"
+        WHERE a."userId"=? AND a."scope"='MARGIN' AND a."asset"='USDT'
+          AND p."asset"='USDT' AND p."referenceId"=?
+          AND p."referenceType" IN ('SPOT_MARGIN_SHORT_COLLATERAL','SPOT_MARGIN_SHORT_COLLATERAL_APPLIED','SPOT_MARGIN_SHORT_COLLATERAL_RETURN','SPOT_MARGIN_SHORT_COLLATERAL_RELEASE')`,
+      [userId, openingKey],
+    );
+    const original = rows.results.find(p => p.referenceType === "SPOT_MARGIN_SHORT_COLLATERAL" && p.idempotencyKey === `margin:collateral:${openingKey}` && p.kind === "RESERVE");
+    if (!original) {
+      const tracked = await this.bridge.select<{ id: string }>(
+        `SELECT p."id" FROM "LedgerPosting" p JOIN "LedgerAccount" a ON a."id"=p."accountId"
+          WHERE a."userId"=? AND a."scope"='MARGIN' AND p."referenceType"='SPOT_MARGIN_BORROW'
+            AND p."idempotencyKey"=? AND p."kind"='CREDIT'
+            AND CASE WHEN json_valid(p."metadata") THEN json_extract(p."metadata",'$.shortCollateralVersion') ELSE NULL END=1 LIMIT 1`,
+        [userId, `margin:borrow:${openingKey}`],
+      );
+      if (rows.results.length || tracked.results.length) throw new ConflictException("Short collateral provenance is incomplete");
+      return null;
+    }
+    const amount = this.decimal(original.amount);
+    let applied = new Prisma.Decimal(0), returned = new Prisma.Decimal(0), released = new Prisma.Decimal(0);
+    if (!this.decimal(original.lockedDelta).eq(amount) || !new Prisma.Decimal(original.availableDelta).eq(amount.negated())) throw new ConflictException("Short collateral opening hold is inconsistent");
+    for (const row of rows.results) {
+      if (row === original) continue;
+      if (row.accountId !== original.accountId) throw new ConflictException("Short collateral account mismatch");
+      const value = this.decimal(row.amount);
+      const debit = row.referenceType !== "SPOT_MARGIN_SHORT_COLLATERAL_RETURN";
+      if (row.kind !== (debit ? "RELEASE" : "RESERVE") || !new Prisma.Decimal(row.lockedDelta).eq(debit ? value.negated() : value) || !new Prisma.Decimal(row.availableDelta).eq(debit ? value : value.negated())) throw new ConflictException("Short collateral receipt is inconsistent");
+      if (row.referenceType === "SPOT_MARGIN_SHORT_COLLATERAL_APPLIED") applied = applied.plus(value);
+      else if (row.referenceType === "SPOT_MARGIN_SHORT_COLLATERAL_RETURN") returned = returned.plus(value);
+      else if (row.referenceType === "SPOT_MARGIN_SHORT_COLLATERAL_RELEASE") released = released.plus(value);
+      else throw new ConflictException("Duplicate short collateral opening hold");
+    }
+    const remaining = amount.minus(applied).plus(returned).minus(released);
+    if (remaining.isNegative() || returned.gt(applied)) throw new ConflictException("Short collateral balance is inconsistent");
+    return { accountId: original.accountId, openingKey, amount, remaining, applied, returned, count: rows.results.length };
+  }
+
+  private shortCollateralGuard(hold: { accountId: string; openingKey: string; count: number }) {
+    return {
+      sql: `(SELECT COUNT(*) FROM "LedgerPosting" WHERE "accountId"=? AND "asset"='USDT' AND "referenceId"=? AND "referenceType" IN ('SPOT_MARGIN_SHORT_COLLATERAL','SPOT_MARGIN_SHORT_COLLATERAL_APPLIED','SPOT_MARGIN_SHORT_COLLATERAL_RETURN','SPOT_MARGIN_SHORT_COLLATERAL_RELEASE'))=?`,
+      params: [hold.accountId, hold.openingKey, hold.count],
+    };
+  }
+
+  private async shortCollateralReleaseStatements(userId: string, openingKey: string, correlationId: string) {
+    const hold = await this.shortCollateralHold(userId, openingKey);
+    if (!hold || hold.remaining.isZero()) return { statements: [] as SqliteBridgeBatchStatement[], amount: "0", postingId: null };
+    const account = await this.findAccount(hold.accountId);
+    const command: LedgerPostingCommand = {
+      accountId: hold.accountId, asset: "USDT", amount: hold.remaining.toString(),
+      referenceType: "SPOT_MARGIN_SHORT_COLLATERAL_RELEASE", referenceId: openingKey,
+      idempotencyKey: `margin:collateral:release:${openingKey}`, correlationId,
+    };
+    const result = this.buildLedgerMutationStatements(command, "RELEASE", { availableDelta: "amount", lockedDelta: "-amount" }, account, hold.remaining, randomUUID(), randomUUID());
+    const guard = this.shortCollateralGuard(hold);
+    result.statements[0].sql += " AND " + guard.sql;
+    result.statements[0].params = [...(result.statements[0].params ?? []), ...guard.params];
+    return { ...result, amount: hold.remaining.toString() };
+  }
+
   async reserveSpotOrder(command: SqliteSpotOrderCommand): Promise<any> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const existing = await this.bridge.select<Record<string, unknown>>(
@@ -9639,10 +10078,17 @@ export class SqliteFinancialCommandGateway {
     );
     if (existing.results[0]) {
       const row = existing.results[0];
+      const originalReserve = await this.bridge.select<{ amount: string }>(
+        `SELECT p."amount" FROM "LedgerPosting" p JOIN "LedgerIdempotency" i ON i."debitPostingId"=p."id" AND i."accountId"=p."accountId"
+          JOIN "LedgerAccount" a ON a."id"=p."accountId"
+          WHERE i."idempotencyKey"=? AND i."operation"='RESERVE' AND p."kind"='RESERVE'
+            AND p."idempotencyKey"=i."idempotencyKey" AND a."userId"=? AND a."scope"=? AND a."asset"=? LIMIT 1`,
+        [command.idempotencyKey, command.userId, command.reserveScope, command.reserveAsset.toUpperCase()],
+      );
       const sameDecimal = (stored: unknown, requested: string | null) =>
         requested === null
           ? stored === null || stored === undefined
-          : this.decimal(String(stored)).eq(this.decimal(requested));
+          : this.nonNegativeDecimal(String(stored)).eq(this.nonNegativeDecimal(requested));
       if (
         String(row.pair).toUpperCase() !== command.pair.toUpperCase() ||
         String(row.baseAsset).toUpperCase() !==
@@ -9658,13 +10104,18 @@ export class SqliteFinancialCommandGateway {
           command.reserveAsset.toUpperCase() ||
         String(row.reserveScope ?? "MAIN").toUpperCase() !==
           command.reserveScope.toUpperCase() ||
-        !sameDecimal(row.reservedAmount, command.reservedAmount) ||
+        !originalReserve.results[0] || !sameDecimal(originalReserve.results[0].amount, command.reservedAmount) ||
         !sameDecimal(row.feeRate, command.feeRate) ||
         String(row.correlationId) !== command.correlationId
       )
         throw new ConflictException(
           "Spot order idempotency key was reused with different parameters",
         );
+      if (command.marginClose) {
+        const prior = await this.getMarginCloseRequest(command.marginClose.positionId, command.userId);
+        if (!prior || prior.closeOrderId !== String(row.id) || prior.idempotencyKey !== command.marginClose.requestKey || prior.liquidation !== command.marginClose.liquidation)
+          throw new ConflictException("Margin close reservation lacks its original position receipt");
+      }
       return row;
     }
 
@@ -9688,11 +10139,52 @@ export class SqliteFinancialCommandGateway {
     const borrowAmount = borrow
       ? this.decimal(borrow.amount)
       : new Prisma.Decimal(0);
-    const available = this.nonNegativeDecimal(current.available).plus(
-      borrowAmount,
-    );
-    const locked = this.nonNegativeDecimal(current.locked);
     const reserved = this.decimal(command.reservedAmount);
+    const close = command.marginClose;
+    const collateral = command.shortCollateral;
+    let collateralStatements: SqliteBridgeBatchStatement[] = [];
+    let applied = new Prisma.Decimal(0);
+    let closeSnapshot: Record<string, unknown> | null = null;
+    if (collateral) {
+      if (!borrow || close || command.side !== "SELL" || command.reserveScope !== "MARGIN" || command.quoteAsset !== "USDT" || command.reserveAsset === "USDT" ||
+          collateral.asset !== "USDT" || collateral.referenceType !== "SPOT_MARGIN_SHORT_COLLATERAL" || command.idempotencyKey !== `margin:entry:${collateral.referenceId}` || collateral.idempotencyKey !== `margin:collateral:${collateral.referenceId}`)
+        throw new BadRequestException("Invalid isolated short collateral reservation");
+      const quoteAccount = await this.getAccountForUser(command.userId, "USDT", "MARGIN");
+      if (quoteAccount.id !== collateral.accountId) throw new BadRequestException("Short collateral account mismatch");
+      collateralStatements = this.buildLedgerMutationStatements(collateral, "RESERVE", { availableDelta: "-amount", lockedDelta: "amount" }, await this.findAccount(quoteAccount.id), this.decimal(collateral.amount), randomUUID(), randomUUID()).statements;
+    }
+    if (close) {
+      const position = await this.getMarginPosition(close.positionId, command.userId);
+      if (borrow || collateral || command.reserveScope !== "MARGIN" || !position || position.status !== "OPEN" ||
+          String(position.accountId) !== close.accountId || String(position.openIdempotencyKey) !== close.openingKey ||
+          String(position.accountPair) !== command.pair ||
+          !this.decimal(String(position.direction === "SHORT" ? this.decimal(String(position.debtPrincipal)).plus(this.nonNegativeDecimal(String(position.interestAccrued))).toString() : position.quantity)).eq(this.decimal(command.amount)) ||
+          command.side !== (position.direction === "SHORT" ? "BUY" : "SELL"))
+        throw new ConflictException("Margin close no longer owns the open position");
+      closeSnapshot = position;
+      if (position.direction === "SHORT") {
+        const hold = await this.shortCollateralHold(command.userId, close.openingKey);
+        if (hold) {
+          if (hold.accountId !== account.id || command.reserveAsset !== "USDT") throw new ConflictException("Short close collateral account mismatch");
+          applied = Prisma.Decimal.min(hold.remaining, Prisma.Decimal.max(0, reserved.minus(this.nonNegativeDecimal(current.available))));
+          if (applied.gt(0)) {
+            collateralStatements = this.buildLedgerMutationStatements({
+              accountId: account.id, asset: "USDT", amount: applied.toString(),
+              referenceType: "SPOT_MARGIN_SHORT_COLLATERAL_APPLIED", referenceId: close.openingKey,
+              idempotencyKey: `margin:collateral:apply:${close.openingKey}`, correlationId: close.requestKey,
+              metadata: { positionId: close.positionId, closeRequestKey: close.requestKey },
+            }, "RELEASE", { availableDelta: "amount", lockedDelta: "-amount" }, current, applied, randomUUID(), randomUUID()).statements;
+            const guard = this.shortCollateralGuard(hold);
+            collateralStatements[0].sql += " AND " + guard.sql;
+            collateralStatements[0].params = [...(collateralStatements[0].params ?? []), ...guard.params];
+          }
+        }
+      }
+    }
+    const available = this.nonNegativeDecimal(current.available).plus(borrowAmount).plus(applied);
+    const locked = this.nonNegativeDecimal(current.locked).minus(applied);
+    const expectedAvailable = borrow || applied.gt(0) ? available.toString() : current.available;
+    const expectedLocked = borrow || applied.gt(0) ? locked.toString() : current.locked;
     const reserveReferenceType = command.reserveScope.toUpperCase() === "MARGIN"
       ? "SPOT_MARGIN_ORDER_RESERVE"
       : "GATE2_SPOT_ORDER_RESERVE";
@@ -9716,8 +10208,8 @@ export class SqliteFinancialCommandGateway {
           account.id,
           command.reserveAsset.toUpperCase(),
           command.reserveScope,
-          available.toString(),
-          current.locked,
+          expectedAvailable,
+          expectedLocked,
         ],
       },
       {
@@ -9730,8 +10222,8 @@ export class SqliteFinancialCommandGateway {
           account.id,
           command.reserveAsset.toUpperCase(),
           command.reserveScope,
-          available.toString(),
-          current.locked,
+          expectedAvailable,
+          expectedLocked,
           idempotencyId,
           command.idempotencyKey,
         ],
@@ -9854,13 +10346,28 @@ export class SqliteFinancialCommandGateway {
           randomUUID(),
         )
       : { statements: [], postingId: "" };
-    const offset = borrowStatements.statements.length;
-    const allStatements = [...borrowStatements.statements, ...statements];
+    const collateralOffset = borrowStatements.statements.length;
+    const offset = collateralOffset + collateralStatements.length;
+    if (close) {
+      statements.push(
+        {
+          sql: `UPDATE "SpotMarginPosition" SET "status"='CLOSING',"closeOrderId"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "accountId"=? AND "openIdempotencyKey"=? AND "status"='OPEN' AND "direction"=? AND "quantity"=? AND "debtPrincipal"=? AND "interestAccrued"=? AND EXISTS (SELECT 1 FROM "SpotMarginAccount" m WHERE m."id"="SpotMarginPosition"."accountId" AND m."userId"=?)`,
+          params: [orderId, close.positionId, close.accountId, close.openingKey, String(closeSnapshot!.direction), String(closeSnapshot!.quantity), String(closeSnapshot!.debtPrincipal), String(closeSnapshot!.interestAccrued), command.userId],
+        },
+        {
+          sql: `INSERT INTO "SpotMarginActivity" ("id","userId","accountId","positionId","type","status","idempotencyKey","details","createdAt") VALUES (?,?,?,?,?,'ACCEPTED',?,?,CURRENT_TIMESTAMP)`,
+          params: [close.activityId, command.userId, close.accountId, close.positionId, close.liquidation ? "LIQUIDATION" : "CLOSE", close.requestKey, JSON.stringify({ state: "CLOSING", orderId })],
+        },
+      );
+    }
+    const allStatements = [...borrowStatements.statements, ...collateralStatements, ...statements];
     // A successful reserve requires both the Ledger and the actual Spot order
     // to materialize in the same SQLite transaction. Preserve existing
     // account guards and legacy per-statement receipt indexes.
     const required = [
       ...(borrow ? [3, 4, 5, 6] : []),
+      ...(collateralStatements.length ? [3, 4, 5, 6].map(i => collateralOffset + i) : []),
+      ...(close ? [offset + 9, offset + 10] : []),
       offset + 3, offset + 4, offset + 5, offset + 6,
       offset + 7, offset + 8,
     ];
@@ -10221,24 +10728,29 @@ export class SqliteFinancialCommandGateway {
       (String(buy.createdAt).localeCompare(String(sell.createdAt)) ||
         String(buy.id).localeCompare(String(sell.id))) <= 0;
     const tradePrice = price(buyRestedFirst ? buy : sell);
-    const buyerFee = amount
-      .mul(tradePrice)
+    const tradeNotional = amount.mul(tradePrice);
+    const buyerFee = tradeNotional
       .mul(this.nonNegativeDecimal(String(buy.feeRate)))
       .toDecimalPlaces(18, Prisma.Decimal.ROUND_DOWN);
-    const sellerFee = amount
-      .mul(tradePrice)
+    const sellerFee = tradeNotional
       .mul(this.nonNegativeDecimal(String(sell.feeRate)))
       .toDecimalPlaces(18, Prisma.Decimal.ROUND_DOWN);
-    const buyerReserveChunk = amount
-      .mul(price(buy))
-      .mul(
-        new Prisma.Decimal(1).add(this.nonNegativeDecimal(String(buy.feeRate))),
-      );
-    const buyerUsed = amount.mul(tradePrice).add(buyerFee);
+    const buyerRemaining = this.decimal(String(buy.remaining)).sub(amount);
+    const sellerRemaining = this.decimal(String(sell.remaining)).sub(amount);
+    const buyerOwnedReserve = this.nonNegativeDecimal(String(buy.reservedAmount));
+    const sellerOwnedReserve = this.nonNegativeDecimal(String(sell.reservedAmount));
+    // Keep only this order's remaining limit-price reserve. On terminal fill
+    // the remainder is zero and every unused unit of its reserve is released.
+    const buyerNextReserve = buyerRemaining.mul(price(buy)).mul(
+      new Prisma.Decimal(1).add(this.nonNegativeDecimal(String(buy.feeRate))),
+    );
+    const buyerReserveChunk = buyerOwnedReserve.sub(buyerNextReserve);
+    const buyerUsed = tradeNotional.add(buyerFee);
     const buyerRelease = buyerReserveChunk.sub(buyerUsed);
-    if (buyerRelease.isNegative())
-      throw new BadRequestException("D1 Spot buyer reserve is inconsistent");
-    const sellerProceeds = amount.mul(tradePrice).sub(sellerFee);
+    if (buyerReserveChunk.isNegative() || buyerRelease.isNegative() || !sellerOwnedReserve.eq(this.decimal(String(sell.remaining))))
+      throw new BadRequestException("D1 Spot order reserve is inconsistent");
+    const sellerProceeds = tradeNotional.sub(sellerFee);
+    if (sellerProceeds.isNegative()) throw new BadRequestException("D1 Spot seller fee exceeds execution proceeds");
     const fillKey = `gate2:spot:fill:${buy.id}:${sell.id}:${buy.filled}:${sell.filled}:${amount.toString()}`;
     const existing = await this.bridge.select<Record<string, unknown>>(
       `SELECT * FROM "Gate2SpotTrade" WHERE "idempotencyKey" = ? LIMIT 1`,
@@ -10283,19 +10795,26 @@ export class SqliteFinancialCommandGateway {
     const sellerBaseLocked = this.nonNegativeDecimal(sellerBaseRow.locked);
     if (buyerQuoteLocked.lt(buyerReserveChunk) || sellerBaseLocked.lt(amount))
       throw new BadRequestException("D1 Spot reserved balance is inconsistent");
+    const shortClose = String(buy.reserveScope) === "MARGIN" && (String(buy.idempotencyKey).startsWith("margin:close:") || String(buy.idempotencyKey).startsWith("margin:liquidation:"))
+      ? (await this.bridge.select<{ id: string; openIdempotencyKey: string }>(
+          `SELECT p."id",p."openIdempotencyKey" FROM "SpotMarginPosition" p JOIN "SpotMarginAccount" a ON a."id"=p."accountId" WHERE p."closeOrderId"=? AND p."direction"='SHORT' AND p."status"='CLOSING' AND a."userId"=? LIMIT 1`, [String(buy.id), String(buy.userId)])).results[0]
+      : null;
+    const shortHold = shortClose ? await this.shortCollateralHold(String(buy.userId), shortClose.openIdempotencyKey) : null;
+    if (shortHold && shortHold.accountId !== buyerQuoteRow.id) throw new ConflictException("Short close collateral account mismatch");
+    const holdRefund = shortHold ? Prisma.Decimal.min(buyerRelease, shortHold.applied.minus(shortHold.returned)) : new Prisma.Decimal(0);
     const buyerQuoteNext = {
       available: this.nonNegativeDecimal(buyerQuoteRow.available).plus(
         buyerRelease,
-      ),
-      locked: buyerQuoteLocked.sub(buyerReserveChunk),
+      ).minus(holdRefund),
+      locked: buyerQuoteLocked.sub(buyerReserveChunk).plus(holdRefund),
     };
     const sellerBaseNext = {
       available: this.nonNegativeDecimal(sellerBaseRow.available),
       locked: sellerBaseLocked.sub(amount),
     };
     const buyerBaseNext = {
-      available: this.nonNegativeDecimal(buyerBaseRow.available).plus(amount),
-      locked: this.nonNegativeDecimal(buyerBaseRow.locked),
+      available: this.nonNegativeDecimal(buyerBaseRow.available).plus(shortHold ? 0 : amount),
+      locked: this.nonNegativeDecimal(buyerBaseRow.locked).plus(shortHold ? amount : 0),
     };
     const sellerQuoteNext = {
       available: this.nonNegativeDecimal(sellerQuoteRow.available).plus(
@@ -10303,25 +10822,42 @@ export class SqliteFinancialCommandGateway {
       ),
       locked: this.nonNegativeDecimal(sellerQuoteRow.locked),
     };
-    const buyerRemaining = this.decimal(String(buy.remaining)).sub(amount);
-    const sellerRemaining = this.decimal(String(sell.remaining)).sub(amount);
     const buyerStatus = buyerRemaining.isZero() ? "FILLED" : "PARTIALLY_FILLED";
     const sellerStatus = sellerRemaining.isZero()
       ? "FILLED"
       : "PARTIALLY_FILLED";
     const idemId = randomUUID();
+    const buyerGrossPostingId = randomUUID();
+    const sellerGrossPostingId = randomUUID();
+    const buyerFeePostingId = buyerFee.gt(0) ? randomUUID() : null;
+    const sellerFeePostingId = sellerFee.gt(0) ? randomUUID() : null;
+    // Research-ledger policy: execution fees leave circulation. The two
+    // gross notional postings balance; explicit fee postings record the
+    // only quote-asset reduction, in the same atomic fill.
+    const feeDisposition = "REMOVED_FROM_CIRCULATION";
     const postingRows = [
       {
-        id: randomUUID(),
+        id: buyerGrossPostingId,
         account: buyerQuoteRow,
         asset: String(buy.reserveAsset).toUpperCase(),
         kind: "SETTLEMENT",
-        amount: buyerUsed,
+        amount: tradeNotional,
         availableDelta: new Prisma.Decimal(0),
-        lockedDelta: buyerUsed.negated(),
+        lockedDelta: tradeNotional.negated(),
         ref: "GATE2_SPOT_FILL_BUYER",
         meta: { side: "BUY", orderId: buy.id, fillKey },
       },
+      ...(buyerFeePostingId ? [{
+        id: buyerFeePostingId,
+        account: buyerQuoteRow,
+        asset: String(buy.reserveAsset).toUpperCase(),
+        kind: "SETTLEMENT",
+        amount: buyerFee,
+        availableDelta: new Prisma.Decimal(0),
+        lockedDelta: buyerFee.negated(),
+        ref: "GATE2_SPOT_FILL_BUYER_FEE",
+        meta: { side: "BUY", orderId: buy.id, fillKey, feeDisposition },
+      }] : []),
       ...(buyerRelease.gt(0)
         ? [
             {
@@ -10337,6 +10873,12 @@ export class SqliteFinancialCommandGateway {
             },
           ]
         : []),
+      ...(shortHold && holdRefund.gt(0) ? [{
+        id: randomUUID(), account: buyerQuoteRow, asset: "USDT", kind: "RESERVE",
+        amount: holdRefund, availableDelta: holdRefund.negated(), lockedDelta: holdRefund,
+        ref: "SPOT_MARGIN_SHORT_COLLATERAL_RETURN",
+        meta: { orderId: buy.id, fillKey, openingKey: shortHold.openingKey },
+      }] : []),
       {
         id: randomUUID(),
         account: buyerBaseRow,
@@ -10348,6 +10890,12 @@ export class SqliteFinancialCommandGateway {
         ref: "GATE2_SPOT_FILL_BUYER_CREDIT",
         meta: { orderId: buy.id, fillKey },
       },
+      ...(shortHold ? [{
+        id: randomUUID(), account: buyerBaseRow, asset: String(buy.baseAsset).toUpperCase(), kind: "RESERVE",
+        amount, availableDelta: amount.negated(), lockedDelta: amount,
+        ref: "SPOT_MARGIN_SHORT_REPAYMENT_HOLD",
+        meta: { orderId: buy.id, fillKey, openingKey: shortHold.openingKey, positionId: shortClose!.id },
+      }] : []),
       {
         id: randomUUID(),
         account: sellerBaseRow,
@@ -10360,17 +10908,57 @@ export class SqliteFinancialCommandGateway {
         meta: { orderId: sell.id, fillKey },
       },
       {
-        id: randomUUID(),
+        id: sellerGrossPostingId,
         account: sellerQuoteRow,
         asset: String(sell.quoteAsset).toUpperCase(),
         kind: "CREDIT",
-        amount: sellerProceeds,
-        availableDelta: sellerProceeds,
+        amount: tradeNotional,
+        availableDelta: tradeNotional,
         lockedDelta: new Prisma.Decimal(0),
         ref: "GATE2_SPOT_FILL_SELLER_CREDIT",
-        meta: { orderId: sell.id, fillKey },
+        meta: { side: "SELL", orderId: sell.id, fillKey },
       },
+      ...(sellerFeePostingId ? [{
+        id: sellerFeePostingId,
+        account: sellerQuoteRow,
+        asset: String(sell.quoteAsset).toUpperCase(),
+        kind: "DEBIT",
+        amount: sellerFee,
+        availableDelta: sellerFee.negated(),
+        lockedDelta: new Prisma.Decimal(0),
+        ref: "GATE2_SPOT_FILL_SELLER_FEE",
+        meta: { side: "SELL", orderId: sell.id, fillKey, feeDisposition },
+      }] : []),
     ];
+    // Reconcile stored decimal strings, not rounded JavaScript numbers.
+    // Do not silently commit if the installed Decimal working precision
+    // would make the account transition disagree with its component postings.
+    const transitions = [
+      { row: buyerQuoteRow, next: buyerQuoteNext },
+      { row: buyerBaseRow, next: buyerBaseNext },
+      { row: sellerBaseRow, next: sellerBaseNext },
+      { row: sellerQuoteRow, next: sellerQuoteNext },
+    ];
+    const values = [
+      ...transitions.flatMap(({ row, next }) => [row.available, row.locked, next.available.toString(), next.locked.toString()]),
+      ...postingRows.flatMap((posting) => [posting.availableDelta.toString(), posting.lockedDelta.toString()]),
+    ];
+    const precision = Math.max(40, 16 + values.reduce((sum, value) => {
+      const decimal = new Prisma.Decimal(value);
+      const expanded = Math.max(1, decimal.e + 1) + decimal.decimalPlaces() + 2;
+      if (!decimal.isFinite() || !Number.isFinite(expanded) || expanded > 512)
+        throw new ConflictException("Spot fill decimal representation cannot be reconciled");
+      return sum + expanded;
+    }, 0));
+    const Exact = Prisma.Decimal.clone({ precision });
+    for (const { row, next } of transitions) {
+      const postings = postingRows.filter((posting) => posting.account.id === row.id);
+      const availableDelta = postings.reduce((sum, posting) => sum.add(posting.availableDelta.toString()), new Exact(0));
+      const lockedDelta = postings.reduce((sum, posting) => sum.add(posting.lockedDelta.toString()), new Exact(0));
+      if (!new Exact(row.available).add(availableDelta).eq(next.available.toString()) ||
+          !new Exact(row.locked).add(lockedDelta).eq(next.locked.toString()))
+        throw new ConflictException("Spot fill account and posting amounts do not reconcile");
+    }
     const markerParams: SqliteBridgeParameter[] = [
       idemId,
       fillKey,
@@ -10506,7 +11094,7 @@ export class SqliteFinancialCommandGateway {
           p.availableDelta.toString(),
           p.lockedDelta.toString(),
           p.ref,
-          fillKey,
+          p.ref === "SPOT_MARGIN_SHORT_COLLATERAL_RETURN" ? shortHold!.openingKey : p.ref === "SPOT_MARGIN_SHORT_REPAYMENT_HOLD" ? String(buy.id) : fillKey,
           `${fillKey}:${p.kind}:${p.id}`,
           fillKey,
           fillKey,
@@ -10516,8 +11104,8 @@ export class SqliteFinancialCommandGateway {
       {
         sql: `UPDATE "LedgerIdempotency" SET "debitPostingId"=?,"creditPostingId"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "idempotencyKey"=? AND "debitPostingId" IS NULL`,
         params: [
-          postingRows[0].id,
-          postingRows[postingRows.length - 1].id,
+          buyerGrossPostingId,
+          sellerGrossPostingId,
           idemId,
           fillKey,
         ],
@@ -10531,7 +11119,7 @@ export class SqliteFinancialCommandGateway {
           `${p.kind}_POSTED`,
           `${fillKey}:${p.kind}`,
           fillKey,
-          JSON.stringify({ referenceType: p.ref, referenceId: fillKey }),
+          JSON.stringify({ referenceType: p.ref, referenceId: p.ref === "SPOT_MARGIN_SHORT_COLLATERAL_RETURN" ? shortHold!.openingKey : p.ref === "SPOT_MARGIN_SHORT_REPAYMENT_HOLD" ? String(buy.id) : fillKey }),
         ]),
       },
       {
@@ -10549,7 +11137,7 @@ export class SqliteFinancialCommandGateway {
           sellerFee.toString(),
           fillKey,
           idemId,
-          postingRows[0].id,
+          buyerGrossPostingId,
         ] as SqliteBridgeParameter[],
       },
       {
@@ -10560,30 +11148,30 @@ export class SqliteFinancialCommandGateway {
           String(buy.id),
           `${fillKey}:buyer`,
           fillKey,
-          postingRows[0].id,
+          buyerGrossPostingId,
           String(buy.quoteAsset),
           buyerUsed.toString(),
-          JSON.stringify({ orderId: buy.id, tradeId: fillKey }),
+          JSON.stringify({ orderId: buy.id, tradeId: fillKey, grossNotional: tradeNotional.toString(), feeAmount: buyerFee.toString(), feeAsset: String(buy.quoteAsset), feeDisposition, feePostingId: buyerFeePostingId }),
           randomUUID(),
           String(sell.userId),
           String(sell.id),
           `${fillKey}:seller`,
           fillKey,
-          postingRows[postingRows.length - 1].id,
+          sellerGrossPostingId,
           String(sell.quoteAsset),
           sellerProceeds.toString(),
-          JSON.stringify({ orderId: sell.id, tradeId: fillKey }),
+          JSON.stringify({ orderId: sell.id, tradeId: fillKey, grossNotional: tradeNotional.toString(), feeAmount: sellerFee.toString(), feeAsset: String(sell.quoteAsset), feeDisposition, feePostingId: sellerFeePostingId }),
         ] as SqliteBridgeParameter[],
       },
       {
         sql: `UPDATE "Gate2SpotOrder" SET "filled"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"remaining"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"reservedAmount"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"status"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"updatedAt"=CURRENT_TIMESTAMP WHERE "id" IN (?,?) AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId"=?) AND (SELECT COUNT(*) FROM "Gate2SpotOrder" WHERE ("id"=? AND "status"=? AND "filled"=? AND "remaining"=? AND "reservedAmount"=?) OR ("id"=? AND "status"=? AND "filled"=? AND "remaining"=? AND "reservedAmount"=?))=2`,
         params: [
           String(buy.id),
-          buyerRemaining
+          amount
             .add(this.nonNegativeDecimal(String(buy.filled)))
             .toString(),
           String(sell.id),
-          sellerRemaining
+          amount
             .add(this.nonNegativeDecimal(String(sell.filled)))
             .toString(),
           String(buy.id),
@@ -10591,13 +11179,9 @@ export class SqliteFinancialCommandGateway {
           String(sell.id),
           sellerRemaining.toString(),
           String(buy.id),
-          this.nonNegativeDecimal(String(buy.reservedAmount))
-            .sub(buyerReserveChunk)
-            .toString(),
+          buyerNextReserve.toString(),
           String(sell.id),
-          this.nonNegativeDecimal(String(sell.reservedAmount))
-            .sub(amount)
-            .toString(),
+          sellerRemaining.toString(),
           String(buy.id),
           buyerStatus,
           String(sell.id),
@@ -10605,7 +11189,7 @@ export class SqliteFinancialCommandGateway {
           String(buy.id),
           String(sell.id),
           fillKey,
-          postingRows[0].id,
+          buyerGrossPostingId,
           String(buy.id),
           String(buy.status),
           String(buy.filled),
@@ -10639,6 +11223,11 @@ export class SqliteFinancialCommandGateway {
         },
       }),
     ];
+    if (shortHold && shortClose) {
+      const guard = this.shortCollateralGuard(shortHold);
+      statements[0].sql += " AND " + guard.sql + ` AND EXISTS (SELECT 1 FROM "SpotMarginPosition" WHERE "id"=? AND "status"='CLOSING' AND "closeOrderId"=?)`;
+      statements[0].params = [...(statements[0].params ?? []), ...guard.params, shortClose.id, String(buy.id)];
+    }
     const { statements: marginEntryStatements, unlinkedEntryOrders } = await this.buildMarginEntryFillStatements(
       [
         { id: String(buy.id), status: buyerStatus, isMarginEntry: String(buy.idempotencyKey).startsWith("margin:entry:") },
@@ -10896,7 +11485,7 @@ export class SqliteFinancialCommandGateway {
       : null;
   }
 
-  async listPendingMarginCloses(take = 25): Promise<
+  async listPendingMarginCloses(take = 25, phase: "filled" | "working" = "filled", afterPositionId = ""): Promise<
     Array<{
       positionId: string;
       userId: string;
@@ -10917,10 +11506,11 @@ export class SqliteFinancialCommandGateway {
            AND a."userId"=m."userId"
            AND json_extract(a."details",'$.orderId')=p."closeOrderId"
        JOIN "Gate2SpotOrder" o ON o."id"=p."closeOrderId"
-           AND o."userId"=m."userId" AND o."status"='FILLED'
-       WHERE p."status"='CLOSING'
-       ORDER BY p."updatedAt" ASC LIMIT ?`,
-      [Math.max(1, Math.min(25, Math.trunc(take)))],
+           AND o."userId"=m."userId" AND o."reserveScope"='MARGIN'
+           AND ((?='filled' AND o."status"='FILLED') OR (?='working' AND o."status" IN ('OPEN','PARTIALLY_FILLED')))
+       WHERE p."status"='CLOSING' AND p."id">?
+       ORDER BY p."id" ASC LIMIT ?`,
+      [phase, phase, afterPositionId, Math.max(1, Math.min(25, Math.trunc(take)))],
     );
     return result.results.map((row) => ({
       positionId: String(row.positionId),
@@ -11190,8 +11780,11 @@ export class SqliteFinancialCommandGateway {
         `SELECT "id" FROM "SpotMarginPositionEvent" WHERE "positionId"=? AND "idempotencyKey"=? LIMIT 1`,
         [positionId, eventKey],
       );
-      if (prior.results.length)
+      if (prior.results.length) {
+        const hold = await this.shortCollateralHold(userId, String(position.openIdempotencyKey));
+        if (hold && !hold.remaining.isZero()) throw new ConflictException("Pending cancellation collateral release is incomplete");
         return { positionId, state: "CLOSED", replayed: true };
+      }
     }
     if (
       String(position.status) !== "PENDING" ||
@@ -11289,6 +11882,7 @@ export class SqliteFinancialCommandGateway {
         },
       },
     );
+    const collateralRelease = await this.shortCollateralReleaseStatements(userId, openingKey, idempotencyKey);
     const update = await this.batchWithRequiredProjections([
       {
         sql: `UPDATE "SpotMarginPosition" SET "status"='CLOSED',"closedAt"=CURRENT_TIMESTAMP,
@@ -11364,7 +11958,8 @@ export class SqliteFinancialCommandGateway {
           params: [positionId, eventKey],
         },
       }),
-    ], eventKey, [2, 3, 4, 5]);
+      ...collateralRelease.statements,
+    ], eventKey, [2, 3, 4, 5, ...(collateralRelease.statements.length ? [9, 10, 11, 12] : [])]);
     this.requireChanges(update, 0, "D1 pending Margin cancellation");
     this.requireChanges(update, 5, "D1 pending Margin cancellation outbox");
     return { positionId, state: "CLOSED", replayed: false, repayment };
@@ -11418,9 +12013,9 @@ export class SqliteFinancialCommandGateway {
     const amount = this.decimal(row.amount);
     const details = { openIdempotencyKey: key, asset: row.asset, amount: amount.toFixed() };
     if (row.repaymentIntent !== null) {
-      return row.repaymentAmount !== null && this.decimal(row.repaymentAmount).eq(amount)
-        ? { ...details, status: "REPAID" }
-        : unresolved;
+      if (row.repaymentAmount === null || !this.decimal(row.repaymentAmount).eq(amount)) return unresolved;
+      const hold = await this.shortCollateralHold(userId, key);
+      return { ...details, status: hold && !hold.remaining.isZero() ? "REPAYABLE" : "REPAID" };
     }
     // This snapshot is only a review hint. The existing repayment command
     // repeats its ownership/race/balance guards atomically with the debit.
@@ -11532,7 +12127,7 @@ export class SqliteFinancialCommandGateway {
         userId,
       ],
     };
-    return this.execute(
+    const repaid = await this.execute(
       command,
       "DEBIT",
       { availableDelta: "-amount", lockedDelta: "zero" },
@@ -11550,6 +12145,18 @@ export class SqliteFinancialCommandGateway {
         },
       },
     );
+    const release = await this.shortCollateralReleaseStatements(userId, openingKey, borrow.correlationId);
+    if (release.statements.length) {
+      release.statements[0].sql += " AND " + guard.sql + ` AND EXISTS (SELECT 1 FROM "LedgerPosting" WHERE "idempotencyKey"=? AND "accountId"=? AND "kind"='DEBIT' AND "referenceType"='SPOT_MARGIN_ORPHAN_REPAYMENT' AND "referenceId"=?)`;
+      release.statements[0].params = [...(release.statements[0].params ?? []), ...guard.params, repaymentKey, borrow.accountId, openingKey];
+      try {
+        await this.batchWithRequiredProjections(release.statements, `margin:collateral:release:${openingKey}`, [3, 4, 5, 6]);
+      } catch (error) {
+        const hold = await this.shortCollateralHold(userId, openingKey);
+        if (!hold || !hold.remaining.isZero()) throw error;
+      }
+    }
+    return repaid;
   }
 
   async compensate(

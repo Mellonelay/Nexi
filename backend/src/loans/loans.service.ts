@@ -129,6 +129,10 @@ export class LoanService {
       totalRepayment: total.toString(),
       collateral,
       collateralImg,
+      acceptedPlan: {
+        id: String(plan.id), name: String(plan.name), currency: String(plan.currency), durationDays: effectiveDuration,
+        interestRate: String(plan.interestRate), minAmount: String(plan.minAmount), maxAmount: String(plan.maxAmount),
+      },
       productSnapshot: {
         planId: plan.id,
         name: plan.name,

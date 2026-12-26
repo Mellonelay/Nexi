@@ -39,7 +39,7 @@ export class SqliteCommunicationsCommandGateway {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.batch([
       {
-        sql: `UPDATE "PersistentMessage" SET "readAt"=COALESCE("readAt",CURRENT_TIMESTAMP) WHERE "id"=? AND "recipientId"=?`,
+        sql: `UPDATE "PersistentMessage" SET "readAt"=COALESCE("readAt",CURRENT_TIMESTAMP),"deliveryState"='DELIVERED' WHERE "id"=? AND "recipientId"=?`,
         params: [messageId, userId],
       },
       this.eventOutboxStatement(

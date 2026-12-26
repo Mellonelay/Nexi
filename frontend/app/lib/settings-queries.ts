@@ -1,5 +1,5 @@
 import { getSessionGeneration } from './auth-session';
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import api from './api';
 import { sessionPrincipalId } from './wallet-auth';
 
@@ -28,10 +28,32 @@ export const settingsQueryKeys = {
   all: ['settings'] as const,
   principal: (principalId: string | null | undefined) => ['settings', 'private', principalId ?? ''] as const,
   account: (principalId: string | null | undefined) => [...settingsQueryKeys.principal(principalId), 'account', getSessionGeneration()] as const,
+  preferences: (principalId: string | null | undefined) => [...settingsQueryKeys.principal(principalId), 'preferences', getSessionGeneration()] as const,
   referralHistory: (principalId: string | null | undefined) => [...settingsQueryKeys.principal(principalId), 'referral-history', getSessionGeneration()] as const,
 };
 
-export function settingsAccountQueryOptions(principalId: string | null, enabled: boolean) {
+export function validPreferenceTimeZone(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.trim() || value.length > 64) return false;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: value }); return true; } catch { return false; }
+}
+
+export function preferencesQueryOptions(principalId: string | null) {
+  const generation = getSessionGeneration();
+  return queryOptions({
+    queryKey: settingsQueryKeys.preferences(principalId),
+    queryFn: async ({ signal }) => {
+      if (!principalId || generation !== getSessionGeneration() || sessionPrincipalId() !== principalId) throw new Error('Wallet session changed before preferences read');
+      const { data } = await api.get<Preferences>('/auth/preferences', { signal });
+      if (signal.aborted || generation !== getSessionGeneration() || sessionPrincipalId() !== principalId) throw new Error('Wallet session changed during preferences read');
+      return data;
+    },
+    enabled: Boolean(principalId),
+    staleTime: 15_000,
+    retry: false,
+  });
+}
+
+export function settingsAccountQueryOptions(principalId: string | null, enabled: boolean, queryClient: QueryClient) {
   const generation = getSessionGeneration();
   return queryOptions({
     queryKey: settingsQueryKeys.account(principalId),
@@ -40,7 +62,7 @@ export function settingsAccountQueryOptions(principalId: string | null, enabled:
       if (!principalId || sessionPrincipalId() !== principalId) throw new Error('An authenticated account session is required.');
       const [profile, preferences, kyc, sessions, security] = await Promise.all([
         api.get<SettingsRead['profile']>('/auth/me', { signal }).then((response) => response.data),
-        api.get<Preferences>('/auth/preferences', { signal }).then((response) => response.data),
+        queryClient.fetchQuery(preferencesQueryOptions(principalId)),
         api.get<Record<string, unknown> | null>('/kyc/status', { signal }).then((response) => response.data),
         api.get<SettingsSession[]>('/auth/sessions', { signal }).then((response) => response.data),
         api.get<SettingsSecurity>('/auth/security/status', { signal }).then((response) => response.data),

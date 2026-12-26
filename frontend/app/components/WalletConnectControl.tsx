@@ -36,7 +36,7 @@ function truncateAddress(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
 const PROVIDER_RECOVERY_MESSAGES = new Map<number, string>([
-  [4001, "Wallet request canceled. Retry when you’re ready."],
+  [4001, "Wallet request canceled. If your wallet is on a different network, switch to Ethereum mainnet before retrying."],
   [4100, "Allow NEXI to access your account in the wallet, then retry."],
   [4900, "Your wallet disconnected. Open or unlock it, then retry."],
   [4901, "Switch the wallet to Ethereum mainnet and retry."],
@@ -79,7 +79,7 @@ function walletErrorMessage(error: unknown) {
   if (/tab is not active|not active/i.test(message))
     return "Open the wallet, approve the request, then retry.";
   if (/user rejected|rejected the request|denied|request rejected/i.test(message))
-    return "Wallet request was canceled. Your wallet stays connected; retry verification when ready.";
+    return "Wallet request was canceled. To verify, use Ethereum mainnet and retry when ready. Your wallet stays connected.";
   if (/account or network changed|account changed|chain changed|network changed|session readback did not match/i.test(message))
     return "The wallet account or network changed during verification. Reopen the chooser and retry with the current account on Ethereum mainnet.";
   if (

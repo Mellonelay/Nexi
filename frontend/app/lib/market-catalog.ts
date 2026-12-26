@@ -20,6 +20,7 @@ export interface MarketPair {
   source?: 'fallback' | 'tick' | 'external';
   provider?: string;
   observedAt?: string;
+  freshUntil?: string;
   dataState?: 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'ERROR';
   sessionState?: 'OPEN' | 'CLOSED';
   reason?: string;
@@ -153,6 +154,7 @@ const pairFromPriceRow = (row: unknown, responseState: MarketPair['dataState'] |
     reason: typeof row.reason === 'string' ? row.reason : undefined,
     sequence: marketSequence(row.sequence),
     observedAt: typeof row.observedAt === 'string' ? row.observedAt : undefined,
+    freshUntil: typeof row.freshUntil === 'string' ? row.freshUntil : undefined,
     sparkline: sparklineFor(row),
   };
 };
@@ -207,6 +209,7 @@ const mergeMarketTick = (previous: MarketPair, tick: Record<string, unknown>, pr
   ...marketVolume(tick.vol === undefined ? tick.volume : tick.vol, previous),
   provider: stringOr(tick.provider, previous.provider),
   observedAt: tickObservedAt(tick, previous.observedAt),
+  freshUntil: typeof tick.freshUntil === 'string' ? tick.freshUntil : undefined,
   source: 'tick',
   dataState: tickState(tick.state),
   sessionState: typeof tick.sessionState === 'string' ? (tick.sessionState.toUpperCase() === 'CLOSED' ? 'CLOSED' : 'OPEN') : previous.sessionState,

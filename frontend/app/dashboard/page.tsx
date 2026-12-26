@@ -12,7 +12,7 @@ import {
   Star,
 } from "lucide-react";
 import { LazyMotion, domAnimation, m } from "framer-motion";
-import { MarketPair, useMarketData } from "../hooks/useMarketData";
+import { MarketPair, useFreshMarketData } from "../hooks/useMarketData";
 import { useFavoriteAssets } from "../hooks/useFavoriteAssets";
 import { nexiTransition } from "../lib/nexi-motion";
 import { marketChangeDisplay } from "../lib/market-change-display";
@@ -90,7 +90,7 @@ export default function Dashboard() {
     forex,
     loading,
     error: marketError,
-  } = useMarketData();
+  } = useFreshMarketData();
 
   const allMarketPairs = useMemo(
     () => [...marketPairs, ...metal, ...shares, ...forex],

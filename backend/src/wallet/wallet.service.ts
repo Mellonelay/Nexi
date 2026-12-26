@@ -1,5 +1,5 @@
 import { BadRequestException, GoneException, Injectable, Optional } from "@nestjs/common";
-import { LedgerType } from "../prisma/sqlite-client";
+import { LedgerType, Prisma } from "../prisma/sqlite-client";
 import { LedgerAuthorityService } from "../ledger/ledger-authority.service";
 import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
 import { SqliteFinancialCommandGateway, type LedgerAccountProjection } from "../sqlite/sqlite-financial-command.gateway";
@@ -108,8 +108,10 @@ export class WalletService {
   }
 
   private balanceSummary(account: LedgerAccountProjection) {
-    const available = account.available;
-    const locked = account.locked;
+    // Decimal.js may serialize tiny nonzero quantities in exponent form.
+    // Normalize at the Wallet read boundary before exact integer addition.
+    const available = new Prisma.Decimal(account.available).toFixed();
+    const locked = new Prisma.Decimal(account.locked).toFixed();
     const summary = {
       available,
       locked,
@@ -304,7 +306,10 @@ export class WalletService {
       ledgerPostingId: activity.ledgerPostingId,
       relatedLedgerPostings,
       asset: activity.asset,
-      amount: activity.amount == null ? null : String(activity.amount),
+      amount: activity.amount == null ? null :
+        /BINARY|OPTION/i.test(String(activity.type) + ":" + String(activity.referenceType))
+          ? String(activity.amount)
+          : new Prisma.Decimal(String(activity.amount)).toFixed(),
       details: activity.details,
       createdAt: activity.createdAt,
     };

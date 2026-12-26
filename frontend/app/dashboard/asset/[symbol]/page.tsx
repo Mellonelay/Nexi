@@ -21,7 +21,7 @@ const RealtimeTradingChart = dynamic(() => import('../../../components/RealtimeT
 });
 import { assetDetailsQueryOptions, assetTradingCapabilitiesQueryOptions, type AssetDetails } from '../../../lib/public-reference-queries';
 import { useActiveInstrument } from '../../../state/ActivePairProvider';
-import { useMarketData } from '../../../hooks/useMarketData';
+import { useFreshMarketData } from '../../../hooks/useMarketData';
 import { useFavoriteAssets } from '../../../hooks/useFavoriteAssets';
 import { instrumentFromMarketPair, normalizePair } from '../../../state/active-instrument';
 import { findAsset } from '../../../lib/asset-registry';
@@ -153,7 +153,7 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
   );
 }
 
-type MarketItem = ReturnType<typeof useMarketData>['marketPairs'][number];
+type MarketItem = ReturnType<typeof useFreshMarketData>['marketPairs'][number];
 type DetailState = 'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE';
 const detailText = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value.trim() : null;
 const detailList = (value: unknown): string | null => Array.isArray(value) ? Array.from(new Set(value.filter((item): item is string => typeof item === 'string').map(item => item.trim()).filter(Boolean))).join(', ') || null : null;
@@ -290,7 +290,7 @@ export default function AssetDetailPage() {
   const params = useParams<{ symbol: string }>();
   const routeSymbol = decodeURIComponent(params.symbol ?? 'BTCUSDT');
   const { setActiveInstrument } = useActiveInstrument();
-  const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketError } = useMarketData();
+  const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketError } = useFreshMarketData();
   const [timeframe, setTimeframe] = useState('1h');
   const matchedItem = [...marketPairs, ...metal, ...shares, ...forex].find((item) => normalizePair(item.symbol) === normalizePair(routeSymbol));
 

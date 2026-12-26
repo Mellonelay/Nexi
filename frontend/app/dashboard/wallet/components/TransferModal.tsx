@@ -173,7 +173,9 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       const rows = response.data;
       if (!Array.isArray(rows) || rows.length !== walletScopes.length
         || !walletScopes.every(({ value }) => rows.filter(row => row?.scope === value
-          && Array.isArray(row.assets) && row.assets.every(asset => typeof asset === 'string')).length === 1)) {
+          && Array.isArray(row.assets) && row.assets.every(asset => typeof asset === 'string')
+          && (row.sourceAssets === undefined || (Array.isArray(row.sourceAssets) && row.sourceAssets.every(asset => typeof asset === 'string')))
+          && (row.destinationAssets === undefined || (Array.isArray(row.destinationAssets) && row.destinationAssets.every(asset => typeof asset === 'string')))).length === 1)) {
         throw new Error('Transfer availability is unavailable');
       }
       return rows;
@@ -182,8 +184,11 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
   const walletAsset = internalAsset.toUpperCase();
   const spendable = availableByScope[sourceScope]?.[walletAsset] ?? null;
   const requiresUsdt = [sourceScope, destinationScope].some(scope => scope === 'MARGIN' || scope === 'BINARY');
-  const eligibleIn = (scope: WalletScope, asset: string) => eligibility.data?.find(row => row.scope === scope)?.assets.includes(asset);
-  const routeUnsupported = (asset: string) => eligibleIn(sourceScope, asset) === false || eligibleIn(destinationScope, asset) === false;
+  const eligibleIn = (scope: WalletScope, asset: string, direction: 'source' | 'destination') => {
+    const row = eligibility.data?.find(item => item.scope === scope);
+    return (direction === 'source' ? row?.sourceAssets ?? row?.assets : row?.destinationAssets ?? row?.assets)?.includes(asset);
+  };
+  const routeUnsupported = (asset: string) => eligibleIn(sourceScope, asset, 'source') === false || eligibleIn(destinationScope, asset, 'destination') === false;
   const wrongAsset = (requiresUsdt && walletAsset !== 'USDT') || routeUnsupported(walletAsset);
   const eligibilityReady = eligibility.isSuccess && !eligibility.isFetching;
   const exceedsBalance = spendable !== null && validAmount(amount) && !decimalLessThanOrEqual(amount, spendable);

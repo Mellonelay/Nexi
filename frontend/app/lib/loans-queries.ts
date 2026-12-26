@@ -52,6 +52,8 @@ export function loanPlansQueryOptions() {
       return response.data as LoanPlanRead[];
     },
     staleTime: 30_000,
+    refetchInterval: 20_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
 }

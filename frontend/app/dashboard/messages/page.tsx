@@ -6,7 +6,7 @@ import { io } from 'socket.io-client';
 import { bindPublicSocketSessionRecovery } from '../../lib/socket-session-recovery';
 import Image from 'next/image';
 import api, { apiBaseUrl } from '../../lib/api';
-import { getAccessToken } from '../../lib/auth-session';
+import { getAccessToken, getSessionGeneration } from '../../lib/auth-session';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../lib/pending-economic-intent';
 import LocalDateTime from '../../components/LocalDateTime';
@@ -20,6 +20,7 @@ type SupportMessage = {
   id: string;
   body: string;
   senderId: string;
+  recipientId: string;
   createdAt: string;
   readAt?: string | null;
   deliveryState?: string | null;
@@ -64,9 +65,12 @@ export default function MessagesPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const userIdRef = useRef<string | null>(null);
+  const sessionGenerationRef = useRef(-1);
+  const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
   const loadGeneration = useRef(0);
   const sessionController = useRef<AbortController | null>(null);
   const readInFlight = useRef(new Set<string>());
+  const readAttemptAt = useRef(new Map<string, number>());
   const conversationIdRef = useRef<string | null>(null);
   const draftRef = useRef('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -84,6 +88,9 @@ export default function MessagesPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [pendingMessageKey, setPendingMessageKey] = useState<string | null>(null);
   const [unknownMessageKey, setUnknownMessageKey] = useState<string | null>(null);
+  const [retryableMessageKey, setRetryableMessageKey] = useState<string | null>(null);
+  const sendLock = useRef(false);
+  const retryPayload = useRef<{ key: string; principal: string; conversation: string; body: string; attachmentIds: string[] } | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const emojiReturnToComposer = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -91,7 +98,10 @@ export default function MessagesPage() {
   useEffect(() => {
     const sync = () => {
       const nextUserId = sessionPrincipalId();
-      if (userIdRef.current !== nextUserId) {
+      const nextGeneration = getSessionGeneration();
+      if (userIdRef.current !== nextUserId || sessionGenerationRef.current !== nextGeneration) {
+        sessionGenerationRef.current = nextGeneration;
+        setSessionGeneration(nextGeneration);
         sessionController.current?.abort();
         sessionController.current = nextUserId ? new AbortController() : null;
         userIdRef.current = nextUserId;
@@ -105,6 +115,9 @@ export default function MessagesPage() {
         setAttachments([]);
         setUploading(false);
         setSending(false);
+        sendLock.current = false;
+        retryPayload.current = null;
+        setRetryableMessageKey(null);
         const original = nextUserId ? readPendingEconomicIntent('support-message', nextUserId) : null;
         setPendingMessageKey(original?.intent.key ?? null);
         setUnknownMessageKey(original?.intent.key ?? null);
@@ -124,7 +137,7 @@ export default function MessagesPage() {
   }, []);
 
   const load = useCallback(async () => {
-    if (!sessionChecked) return;
+    if (!sessionChecked || sessionGeneration !== getSessionGeneration()) return;
     if (!userId) {
       setMessages([]);
       setConversationId(null);
@@ -153,39 +166,20 @@ export default function MessagesPage() {
         if (page.messages.length < PAGE_SIZE || unseen.length === 0) break;
       }
       if (generation !== loadGeneration.current || requestUserId !== userIdRef.current) return;
-      for (const message of loaded) {
-        if (message.senderId === requestUserId || message.readAt) continue;
-        const readKey = `${requestUserId}:${message.id}`;
-        if (readInFlight.current.has(readKey)) continue;
-        if (signal.aborted || generation !== loadGeneration.current || requestUserId !== userIdRef.current) return;
-        readInFlight.current.add(readKey);
-        try {
-          const response = await api.post<unknown>(`/communications/messages/${encodeURIComponent(message.id)}/read`, {}, { signal });
-          if (signal.aborted || requestUserId !== userIdRef.current) return;
-          const readAt = readReceipt(response.data, message.id);
-          const index = loaded.findIndex((item) => item.id === message.id);
-          if (index >= 0) loaded[index] = { ...loaded[index], readAt };
-          setMessages((current) => requestUserId === userIdRef.current
-            ? current.map((item) => item.id === message.id ? { ...item, readAt } : item)
-            : current);
-        } catch {
-          if (!signal.aborted && generation === loadGeneration.current && requestUserId === userIdRef.current) {
-            setFeedback('Some support messages may still be unread.');
-          }
-        } finally {
-          readInFlight.current.delete(readKey);
-        }
-        if (signal.aborted || generation !== loadGeneration.current || requestUserId !== userIdRef.current) return;
-      }
       conversationIdRef.current = stableConversationId;
       setConversationId(stableConversationId);
-      setMessages(loaded.sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt)));
+      setMessages(current => {
+        const prior = new Map(current.map(message => [message.id, message]));
+        return loaded.map(message => !message.readAt && prior.get(message.id)?.readAt
+          ? { ...message, readAt: prior.get(message.id)!.readAt } : message)
+          .sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
+      });
       setState('READY');
     } catch {
       if (generation !== loadGeneration.current || requestUserId !== userIdRef.current) return;
       setState('ERROR');
     }
-  }, [sessionChecked, userId]);
+  }, [sessionChecked, userId, sessionGeneration]);
 
   useEffect(() => {
     let active = true;
@@ -206,11 +200,11 @@ export default function MessagesPage() {
       reconnectionDelayMax: 8_000,
     });
     const unbindSocketSession = bindPublicSocketSessionRecovery(socket, userId);
-    let connectedOnce = false;
     const onConnect = () => {
       setConnection('CONNECTED');
-      if (connectedOnce) void load();
-      connectedOnce = true;
+      // The first REST snapshot can precede the authenticated room join.
+      // Reconcile on every join, including the first.
+      void load();
     };
     const onDisconnect = () => setConnection('DISCONNECTED');
     const onConnectError = () => setConnection('DISCONNECTED');
@@ -233,6 +227,96 @@ export default function MessagesPage() {
     };
   }, [load, userId]);
 
+  // Receiving a REST page is not reading its messages. Only an incoming
+  // rendered bubble in this active conversation can acknowledge Seen.
+  useEffect(() => {
+    const list = messageListRef.current;
+    const principal = userId;
+    const controller = sessionController.current;
+    if (!list || !principal || !controller || state !== 'READY' || !conversationId || historyOpen || emojiOpen) return;
+    const { signal } = controller;
+    let active = true;
+    const unread = new Map(messages.filter(message => !message.readAt &&
+      message.recipientId === principal && message.senderId !== principal).map(message => [message.id, message]));
+    const nodes = Array.from(list.querySelectorAll<HTMLElement>('[data-message-id]'))
+      .filter(node => unread.has(node.dataset.messageId ?? ''));
+    if (!nodes.length) return;
+    const isCurrent = () => active && !signal.aborted && userIdRef.current === principal &&
+      conversationIdRef.current === conversationId;
+    const markVisible = async (entry: IntersectionObserverEntry) => {
+      if (!isCurrent() || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+      const node = entry.target as HTMLElement;
+      if (!entry.isIntersecting || !node.isConnected || !list.contains(node) ||
+          entry.intersectionRect.height < Math.min(32, entry.boundingClientRect.height / 2) ||
+          entry.intersectionRect.width <= 0 || entry.intersectionRect.height <= 0) return;
+      // Observer entries are asynchronous; recompute the actual current clipped geometry.
+      const rect = node.getBoundingClientRect();
+      const panel = list.getBoundingClientRect();
+      const left = Math.max(rect.left, panel.left, 0);
+      const right = Math.min(rect.right, panel.right, document.documentElement.clientWidth);
+      const top = Math.max(rect.top, panel.top, 0);
+      const bottom = Math.min(rect.bottom, panel.bottom, document.documentElement.clientHeight);
+      if (right <= left || bottom <= top || bottom - top < Math.min(32, rect.height / 2)) return;
+      const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+      if (!hit || !node.contains(hit)) return;
+      const id = node.dataset.messageId ?? '';
+      const key = `${principal}:${id}`;
+      const now = Date.now();
+      if (!unread.has(id) || readInFlight.current.has(key) ||
+          now - (readAttemptAt.current.get(key) ?? 0) < 15_000) return;
+      readInFlight.current.add(key);
+      readAttemptAt.current.set(key, now);
+      try {
+        const response = await api.post<unknown>(`/communications/messages/${encodeURIComponent(id)}/read`, {}, { signal });
+        const readAt = readReceipt(response.data, id);
+        if (isCurrent()) {
+          unread.delete(id);
+          setMessages(current => current.map(message => message.id === id ? { ...message, readAt } : message));
+        }
+      } catch {
+        if (isCurrent()) setFeedback('Some support messages may still be unread.');
+      } finally {
+        readInFlight.current.delete(key);
+      }
+    };
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) void markVisible(entry);
+    }, { threshold: [0, 0.01, 0.05, 0.1, 0.25, 0.5, 1] });
+    const observeVisible = () => {
+      observer.disconnect();
+      if (isCurrent() && document.visibilityState === 'visible' && document.hasFocus())
+        for (const node of nodes) if (unread.has(node.dataset.messageId ?? '')) observer.observe(node);
+    };
+    observeVisible();
+    document.addEventListener('visibilitychange', observeVisible);
+    window.addEventListener('focus', observeVisible);
+    window.addEventListener('blur', observeVisible);
+    const timer = window.setInterval(observeVisible, 15_000);
+    return () => {
+      active = false;
+      observer.disconnect();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', observeVisible);
+      window.removeEventListener('focus', observeVisible);
+      window.removeEventListener('blur', observeVisible);
+    };
+  }, [messages, userId, conversationId, state, historyOpen, emojiOpen]);
+
+  const awaitingSeen = messages.some(message => message.senderId === userId && !message.readAt &&
+    (message.deliveryState === 'SENT' || message.deliveryState === 'DELIVERED'));
+  useEffect(() => {
+    if (!userId) return;
+    const refreshVisible = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', refreshVisible);
+    window.addEventListener('focus', refreshVisible);
+    const timer = awaitingSeen ? window.setInterval(refreshVisible, 15_000) : undefined;
+    return () => {
+      document.removeEventListener('visibilitychange', refreshVisible);
+      window.removeEventListener('focus', refreshVisible);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [load, userId, awaitingSeen]);
+
   useEffect(() => {
     const list = messageListRef.current;
     if (list && !historyOpen && followLatest.current) list.scrollTop = list.scrollHeight;
@@ -242,35 +326,57 @@ export default function MessagesPage() {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     const requestUserId = userId;
-    if (!files.length || !requestUserId) return;
+    if (!files.length || !requestUserId || sendLock.current || unknownMessageKey) return;
+    const requestSession = sessionController.current;
+    const currentSession = () => requestSession !== null && !requestSession.signal.aborted && requestSession === sessionController.current && requestUserId === userIdRef.current;
+    if (!currentSession() || sessionPrincipalId() !== requestUserId) return;
     setUploading(true);
     setFeedback(null);
     try {
       for (const file of files) {
+        if (!currentSession() || sessionPrincipalId() !== requestUserId) return;
         const data = new FormData();
         data.append('file', file);
-        const response = await api.post<unknown>('/communications/support/attachments', data);
-        if (requestUserId !== userIdRef.current) return;
+        const response = await api.post<unknown>('/communications/support/attachments', data, { signal: requestSession?.signal });
+        if (!currentSession()) return;
         const uploaded = attachmentReference(response.data);
         setAttachments((current) => [...current, uploaded]);
         setPendingMessageKey(null);
       }
     } catch {
-      if (requestUserId === userIdRef.current) setFeedback('An attachment could not be uploaded. Try again with a supported file.');
+      if (currentSession()) setFeedback('An attachment could not be uploaded. Try again with a supported file.');
     } finally {
-      if (requestUserId === userIdRef.current) setUploading(false);
+      if (currentSession()) setUploading(false);
     }
   };
 
-  const recheckUnknownMessage = async (key: string) => {
+  const recheckUnknownMessage = async (key: string, continueWithNew = false) => {
     const principal = sessionPrincipalId();
-    if (!principal || principal !== userIdRef.current || unknownMessageKey !== key) return;
+    const requestSession = sessionController.current;
+    const currentSession = () => requestSession !== null && !requestSession.signal.aborted && requestSession === sessionController.current && principal === userIdRef.current;
+    if (!principal || !currentSession() || unknownMessageKey !== key || sendLock.current) return;
+    sendLock.current = true;
+    setSending(true);
     try {
-      const response = await api.get<SupportMessage & { conversationId?: string } | null>(
+      const response = await api.get<(SupportMessage & { conversationId?: string }) | null | ''>(
         '/communications/support/messages/by-intent', { params: { idempotencyKey: key } },
       );
-      if (principal !== userIdRef.current || unknownMessageKey !== key) return;
+      if (!currentSession() || unknownMessageKey !== key) return;
       const confirmed = response.data;
+      if ((confirmed === null || confirmed === '') && continueWithNew) {
+        if (!window.confirm('The original message is not currently confirmed and may still arrive. Continue with a new message without resending the original automatically?')) return;
+        if (!currentSession() || unknownMessageKey !== key ||
+            !clearPendingEconomicIntent('support-message', principal, key)) return;
+        setUnknownMessageKey(null);
+        setPendingMessageKey(null);
+        setRetryableMessageKey(null);
+        retryPayload.current = null;
+        draftRef.current = '';
+        setDraft('');
+        setAttachments([]);
+        setFeedback('You can write a new message. The earlier message may still appear in your conversation.');
+        return;
+      }
       if (!confirmed || typeof confirmed.id !== 'string' || confirmed.senderId !== principal
         || confirmed.conversationId !== conversationIdRef.current) {
         setFeedback('We couldn’t confirm your message yet. Check your conversation before sending another.');
@@ -282,6 +388,8 @@ export default function MessagesPage() {
       }
       setUnknownMessageKey(null);
       setPendingMessageKey(null);
+      setRetryableMessageKey(null);
+      retryPayload.current = null;
       if (draftRef.current.trim() === confirmed.body.trim()) {
         draftRef.current = '';
         setDraft('');
@@ -290,20 +398,33 @@ export default function MessagesPage() {
       setFeedback('Your message is confirmed in your conversation.');
       await load();
     } catch {
-      if (principal === userIdRef.current && unknownMessageKey === key)
+      if (currentSession() && unknownMessageKey === key)
         setFeedback('We couldn’t confirm your message status. Check your conversation before sending another.');
+    } finally {
+      if (currentSession()) { sendLock.current = false; setSending(false); }
     }
   };
 
-  const send = async (event?: FormEvent) => {
+  const send = async (event?: FormEvent, retryKey?: string) => {
     event?.preventDefault();
     const body = draft.trim();
-    if ((!body && attachments.length === 0) || !userId || !conversationId || sending || uploading || unknownMessageKey) return;
+    if ((!body && attachments.length === 0) || !userId || !conversationId || sending || uploading || sendLock.current ||
+        (unknownMessageKey && (retryKey !== unknownMessageKey || retryableMessageKey !== retryKey))) return;
+    if (sessionPrincipalId() !== userId || userIdRef.current !== userId || conversationIdRef.current !== conversationId) return;
     const requestUserId = userId;
     const requestConversationId = conversationId;
     const requestAttachments = attachments;
-    const idempotencyKey = pendingMessageKey ?? globalThis.crypto?.randomUUID?.() ?? `support-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    if (!persistPendingEconomicIntent('support-message', {
+    const requestSession = sessionController.current;
+    const currentSession = () => requestSession !== null && !requestSession.signal.aborted && requestSession === sessionController.current && requestUserId === userIdRef.current;
+    const idempotencyKey = retryKey ?? pendingMessageKey ?? globalThis.crypto?.randomUUID?.() ?? `support-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const stored = readPendingEconomicIntent('support-message', requestUserId);
+    const original = retryPayload.current;
+    const ids = requestAttachments.map(item => item.id);
+    const exactRetry = Boolean(retryKey && retryKey === idempotencyKey && stored?.intent.key === retryKey && stored.context.conversationId === requestConversationId &&
+      original?.key === retryKey && original.principal === requestUserId && original.conversation === requestConversationId && original.body === body &&
+      original.attachmentIds.length === ids.length && original.attachmentIds.every((id, index) => id === ids[index]));
+    if (retryKey && !exactRetry) { setFeedback('The exact original draft is no longer available. Recheck the message before continuing.'); return; }
+    if (!exactRetry && !persistPendingEconomicIntent('support-message', {
       principal: requestUserId,
       intent: { key: idempotencyKey, fingerprint: 'redacted' },
       context: { conversationId: requestConversationId },
@@ -319,6 +440,9 @@ export default function MessagesPage() {
       return;
     }
     setPendingMessageKey(idempotencyKey);
+    setRetryableMessageKey(idempotencyKey);
+    retryPayload.current = { key: idempotencyKey, principal: requestUserId, conversation: requestConversationId, body, attachmentIds: ids };
+    sendLock.current = true;
     setSending(true);
     setFeedback(null);
     try {
@@ -327,7 +451,7 @@ export default function MessagesPage() {
         idempotencyKey,
         ...(requestAttachments.length ? { attachmentIds: requestAttachments.map((item) => item.id) } : {}),
       });
-      if (requestUserId !== userIdRef.current || requestConversationId !== conversationIdRef.current) return;
+      if (!currentSession() || requestConversationId !== conversationIdRef.current) return;
       if (!accepted.data || typeof accepted.data.id !== 'string' || accepted.data.senderId !== requestUserId
         || accepted.data.conversationId !== requestConversationId || accepted.data.body !== body) {
         setUnknownMessageKey(idempotencyKey);
@@ -341,6 +465,8 @@ export default function MessagesPage() {
       }
       setUnknownMessageKey(null);
       setPendingMessageKey(null);
+      setRetryableMessageKey(null);
+      retryPayload.current = null;
       if (draftRef.current.trim() === body) {
         draftRef.current = '';
         setDraft('');
@@ -350,12 +476,12 @@ export default function MessagesPage() {
       }
       await load();
     } catch {
-      if (requestUserId === userIdRef.current && requestConversationId === conversationIdRef.current) {
+      if (currentSession() && requestConversationId === conversationIdRef.current) {
         setUnknownMessageKey(idempotencyKey);
         setFeedback('Message outcome is unknown. Your draft is preserved. Recheck the original message before sending another.');
       }
     } finally {
-      if (requestUserId === userIdRef.current) setSending(false);
+      if (currentSession()) { sendLock.current = false; setSending(false); }
     }
   };
 
@@ -416,11 +542,15 @@ export default function MessagesPage() {
           {attachments.map((item) => <li key={item.id} className="flex max-w-full items-center gap-2 rounded-lg border border-[#49335E] bg-[#171022] px-3 py-2 text-xs text-[#C3BBD0]">
             {item.mimeType.startsWith('image/') ? <ImageIcon size={15} aria-hidden="true" /> : <FileText size={15} aria-hidden="true" />}
             <span className="max-w-48 truncate">{item.name}</span>
-            <button type="button" aria-label={`Remove ${item.name}`} onClick={() => { setAttachments((current) => current.filter((attachment) => attachment.id !== item.id)); setPendingMessageKey(null); }} disabled={Boolean(unknownMessageKey)} className="grid h-11 w-11 shrink-0 place-items-center rounded hover:bg-white/5"><X size={14} /></button>
+            <button type="button" aria-label={`Remove ${item.name}`} onClick={() => { if (sendLock.current || unknownMessageKey || uploading) return; setAttachments((current) => current.filter((attachment) => attachment.id !== item.id)); setPendingMessageKey(null); }} disabled={sending || uploading || Boolean(unknownMessageKey)} className="grid h-11 w-11 shrink-0 place-items-center rounded hover:bg-white/5"><X size={14} /></button>
           </li>)}
         </ul>}
         {feedback && <p className="mb-2 px-1 text-xs text-[#C9B7FF]" role="status">{feedback}</p>}
-        {unknownMessageKey && <button type="button" onClick={() => void recheckUnknownMessage(unknownMessageKey)} className="mb-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck original support message</button>}
+        {unknownMessageKey && <div className="mb-3 flex flex-wrap gap-2">
+          <button type="button" disabled={sending} onClick={() => void recheckUnknownMessage(unknownMessageKey)} className="min-h-11 flex-1 rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck original support message</button>
+          {retryableMessageKey === unknownMessageKey && <button type="button" disabled={sending} onClick={() => void send(undefined, unknownMessageKey)} className="min-h-11 rounded-lg border border-violet-300/40 px-3 text-sm text-violet-100">Retry original</button>}
+          <button type="button" disabled={sending} onClick={() => void recheckUnknownMessage(unknownMessageKey, true)} className="min-h-11 rounded-lg px-3 text-sm text-amber-100">Start a new message</button>
+        </div>}
         <div className="flex min-w-0 items-end gap-1 sm:gap-2">
           <input ref={fileInputRef} type="file" multiple className="sr-only" onChange={(event) => void onFiles(event)} aria-label="Choose message attachments" />
           <button type="button" aria-label="Attach a file or image" onClick={() => fileInputRef.current?.click()} disabled={!userId || uploading || sending || Boolean(unknownMessageKey)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[#C3BBD0] hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF] disabled:opacity-40"><Paperclip size={19} /></button>
@@ -467,13 +597,14 @@ export default function MessagesPage() {
 }
 
 function MessageBubble({ message, own }: { message: SupportMessage; own: boolean }) {
-  return <article data-message-id={message.id} className={`flex ${own ? 'justify-end' : 'justify-start'}`}>
-    <div className={`min-w-0 max-w-[92%] rounded-2xl px-3 py-2.5 sm:max-w-[78%] sm:px-4 sm:py-3 ${own ? 'rounded-br-md border border-violet-300/30 bg-[#38245A]' : 'rounded-bl-md border border-[#2B2037] bg-[#171022]'}`}>
+  const deliveryLabel = message.readAt ? 'Seen' : message.deliveryState === 'SENT' || message.deliveryState === 'DELIVERED' ? 'Sent' : 'Status unavailable';
+  return <article className={`flex ${own ? 'justify-end' : 'justify-start'}`}>
+    <div data-message-id={message.id} className={`min-w-0 max-w-[92%] rounded-2xl px-3 py-2.5 sm:max-w-[78%] sm:px-4 sm:py-3 ${own ? 'rounded-br-md border border-violet-300/30 bg-[#38245A]' : 'rounded-bl-md border border-[#2B2037] bg-[#171022]'}`}>
       <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#F5F7FB]">{message.body}</p>
       {Array.isArray(message.attachments) && message.attachments.map((attachment) => <AttachmentLink key={attachment.id} attachment={attachment} />)}
       <div className={`mt-2 flex items-center gap-2 text-[11px] ${own ? 'justify-end text-[#D8CCF4]' : 'text-[#93A4BD]'}`}>
         <span><LocalDateTime value={message.createdAt} timeStyle="short" /></span>
-        {own && <span className="inline-flex items-center gap-1" aria-label={message.readAt ? 'Read' : 'Sent'}>{message.readAt ? <CheckCheck size={13} /> : <Check size={13} />}{message.readAt ? 'Read' : message.deliveryState || 'Sent'}</span>}
+        {own && <span className="inline-flex items-center gap-1" aria-label={deliveryLabel}>{message.readAt ? <CheckCheck size={13} /> : deliveryLabel === 'Sent' ? <Check size={13} /> : null}{deliveryLabel}</span>}
       </div>
     </div>
   </article>;

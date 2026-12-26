@@ -57,6 +57,7 @@ export interface MarketQuoteEvent {
     canonicalAssetId: string | null;
     assetClass: string | null;
     observedAt: string | null;
+    freshUntil?: string | null;
     receivedAt: string;
     sessionState?: 'OPEN' | 'CLOSED';
     reason?: string;
@@ -232,6 +233,7 @@ export class MarketAuthorityService implements OnModuleInit {
         providerInstrument: providerEnabled ? resolveProviderInstrument(pair.symbol, latest?.provider ?? '') ?? pair.symbol : null,
         priceType: providerEnabled ? lineage.priceType : null,
         observedAt: providerEnabled ? latest?.observedAt?.toISOString() ?? null : null,
+        freshUntil: state === MarketQuoteState.LIVE ? this.quoteFreshUntil(latest?.observedAt) : null,
         receivedAt: providerEnabled ? latest?.receivedAt?.toISOString() ?? null : null,
         sequence: providerEnabled ? latest?.sequence?.toString() ?? null : null,
         sparkline: sparkline && sparkline.length > 1 ? sparkline : null,
@@ -946,6 +948,7 @@ export class MarketAuthorityService implements OnModuleInit {
       canonicalAssetId: policy?.canonicalAssetId ?? null,
       assetClass: policy?.assetClass ?? null,
       observedAt: latest.observedAt?.toISOString() ?? null,
+      freshUntil: !this.isClosedSession(latest) && this.effectiveState(latest) === MarketQuoteState.LIVE ? this.quoteFreshUntil(latest.observedAt) : null,
       receivedAt: latest.receivedAt.toISOString(),
       sessionState: this.isClosedSession(latest) ? 'CLOSED' : 'OPEN',
       reason: this.isClosedSession(latest) ? 'MARKET_CLOSED' : undefined,
@@ -968,6 +971,13 @@ export class MarketAuthorityService implements OnModuleInit {
   private isRuntimeProviderEnabled(provider?: string | null): boolean {
     return process.env.MARKET_PROVIDER_ENABLED === 'true'
       && this.providerRouter.isProviderEnabled(provider);
+  }
+
+  private quoteFreshUntil(observedAt?: Date | null): string | null {
+    const epoch = observedAt?.getTime();
+    if (epoch === undefined || !Number.isFinite(epoch)) return null;
+    const deadline = new Date(epoch + this.staleAfterMs);
+    return Number.isFinite(deadline.getTime()) ? deadline.toISOString() : null;
   }
 
   private readStaleAfterMs(): number {

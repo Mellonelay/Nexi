@@ -447,7 +447,7 @@ export class ReferralVipService {
           decisionReason = status === 'REWARD_PENDING' ? 'First credited external deposit met configured policy' : 'Configured policy calculated a zero reward';
         }
       }
-      await this.d1.batch([{ sql: 'INSERT OR IGNORE INTO "ReferralFirstDepositDecision" ("id","referredUserId","referrerUserId","depositRef","depositBaseAsset","depositBaseAmount","status","decisionReason","rewardAsset","rewardAmount","policySnapshot","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)', params: [randomUUID(), source.userId, attribution?.referredBy ?? null, depositRef, baseAsset, converted.amount, status, decisionReason, rewardAsset, rewardAmount, policySnapshot] }]);
+      await this.d1.batch([{ sql: 'INSERT OR IGNORE INTO "ReferralFirstDepositDecision" ("id","referredUserId","referrerUserId","depositRef","depositBaseAsset","depositBaseAmount","status","decisionReason","rewardAsset","rewardAmount","policySnapshot","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)', params: [randomUUID(), source.userId, attribution?.referredBy ?? null, depositRef, baseAsset, converted.amount, status, decisionReason, rewardAsset, rewardAmount, policySnapshot] }]);
       decision = (await this.d1.select<Record<string, unknown>>('SELECT * FROM "ReferralFirstDepositDecision" WHERE "referredUserId"=? LIMIT 1', [source.userId])).results[0];
     }
     if ((decision?.status === 'REWARD_PENDING' || decision?.status === 'REWARD_POSTING') && decision.referrerUserId && decision.rewardAsset && decision.rewardAmount) {

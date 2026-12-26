@@ -93,13 +93,21 @@ export class MiningService {
     const d1 = this.requireSqliteFinancialAuthority();
     const amount = this.decimal(amountText, 'amount');
     const subscriptionId = this.idempotentId(`mining:${userId}:${planId}`, idempotencyKey);
+    const fixedTerm = (value: unknown) => {
+      const decimal = new Prisma.Decimal(String(value));
+      const expanded = Math.max(1, decimal.e + 1) + decimal.decimalPlaces() + 2;
+      if (!decimal.isFinite() || !Number.isFinite(expanded) || expanded > 512)
+        throw new ServiceUnavailableException('Mining plan terms exceed supported exact representation');
+      return decimal.toFixed();
+    };
     const planSnapshot = (current: any) => ({
       name: current.name,
       currency: current.currency,
       lockupPeriod: current.lockupPeriod,
-      dailyYield: String(current.dailyYieldDecimal),
-      minDeposit: new Prisma.Decimal(String(current.minDepositDecimal)).toString(),
-      maxDeposit: new Prisma.Decimal(String(current.maxDepositDecimal)).toString(),
+      dailyYield: fixedTerm(current.dailyYieldDecimal),
+      accrualPolicy: "completed-term-days-v1",
+      minDeposit: fixedTerm(current.minDepositDecimal),
+      maxDeposit: fixedTerm(current.maxDepositDecimal),
     });
     const prior = await d1.getMiningSubscriptionForIntent(userId, idempotencyKey);
     if (prior) {
@@ -135,7 +143,7 @@ export class MiningService {
     return d1.subscribeMining({ subscriptionId, userId, planId, amount: amount.toString(), endDate: endDate.toISOString(), idempotencyKey, planSnapshot: planSnapshot(plan) });
   }
 
-  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT, { timeZone: "UTC" })
   @SentryCron('nexi-mining-daily-rewards', {
     schedule: { type: 'crontab', value: '0 0 * * *' },
     checkinMargin: 5,
@@ -177,10 +185,29 @@ export class MiningService {
     return String(lastRewardPaid ?? '').slice(0, 10) >= new Date().toISOString().slice(0, 10);
   }
 
-  async accrue(subscriptionId: string) {
+  private async recoverEarnedDays(subscriptionId: string, throughAt?: string) {
+    const initial = await this.d1.getMiningEarnedSchedule(subscriptionId, throughAt);
+    if (!initial) return null;
+    for (const day of initial.missing) {
+      const result = await this.d1.accrueMiningReward(subscriptionId, day.day);
+      if (!result.replayed) void this.publish('MINING_REWARD_POSTED', subscriptionId, { earnedDay: day.day });
+    }
+    return this.d1.getMiningEarnedSchedule(subscriptionId, throughAt);
+  }
+
+  async accrue(subscriptionId: string, throughAt?: string) {
     const d1 = this.requireSqliteFinancialAuthority();
     const subscription: any = await d1.getMiningSubscription(subscriptionId);
     if (!subscription || String(subscription.status) !== 'ACTIVE') throw new NotFoundException('Active mining subscription not found');
+    if (subscription.planAccrualPolicy === 'completed-term-days-v1') {
+      const schedule = await this.recoverEarnedDays(subscriptionId, throughAt);
+      if (!schedule) throw new ServiceUnavailableException('Accepted mining schedule is unavailable');
+      if (schedule.due === schedule.term && schedule.pending === 0) {
+        return d1.releaseMiningSubscription(subscriptionId, String(subscription.userId), `mature:${subscriptionId}`, 'COMPLETED');
+      }
+      const current = await d1.getMiningSubscription(subscriptionId);
+      return { ...current, nextRunAt: schedule.nextRunAt, remainingEarnedDays: schedule.pending };
+    }
     if (subscription.endDate && new Date(String(subscription.endDate)) <= new Date()) return d1.releaseMiningSubscription(subscriptionId, String(subscription.userId), `mature:${subscriptionId}`, 'COMPLETED');
     if (this.alreadyRewardedToday(subscription.lastRewardPaid)) {
       // A mutable subscription watermark is not proof of the economic credit.
@@ -205,6 +232,11 @@ export class MiningService {
     const subscription: any = await d1.getMiningSubscription(subscriptionId);
     if (!subscription) throw new NotFoundException('Mining subscription not found');
     if (!matured && subscription.endDate && new Date(String(subscription.endDate)) > new Date()) throw new BadRequestException('Mining subscription has not matured');
+    if (String(subscription.status) === 'ACTIVE' && subscription.planAccrualPolicy === 'completed-term-days-v1') {
+      const schedule = await this.recoverEarnedDays(subscriptionId);
+      if (!schedule || schedule.pending > 0)
+        throw new ServiceUnavailableException('Earned mining rewards are being reconciled; retry the original redemption later');
+    }
     const result = await d1.releaseMiningSubscription(subscriptionId, String(subscription.userId), idempotencyKey?.trim() || `redeem:${subscriptionId}`, 'COMPLETED');
     if (!result.replayed) void this.publish('MINING_REDEEMED', subscriptionId, {});
     return result;

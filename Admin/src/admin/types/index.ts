@@ -374,6 +374,7 @@ export interface SpotOrder {
   size: string;
   filled: string;
   status: "open" | "partially_filled" | "filled" | "cancelled" | "rejected" | "unknown";
+  reserveScope?: "MAIN" | "SPOT" | "MARGIN" | "UNKNOWN";
   createdAt: string;
 }
 
@@ -592,7 +593,7 @@ export function mapLedgerPosting(value: unknown): LedgerEntry | undefined {
     domain,
     asset: row.asset,
     amount: row.amount,
-    type: row.kind === "SETTLEMENT" ? "settlement" : "posting",
+    type: row.referenceType === "GATE2_SPOT_FILL_BUYER_FEE" || row.referenceType === "GATE2_SPOT_FILL_SELLER_FEE" ? "fee" : row.kind === "SETTLEMENT" ? "settlement" : "posting",
     refId: row.referenceId,
     note: domain === "margin" && row.kind === "RESERVE" && row.referenceType === "GATE2_SPOT_ORDER_RESERVE" && row.referenceId.startsWith("margin:entry:")
       ? "RESERVE · MARGIN_ENTRY_SPOT_ORDER"

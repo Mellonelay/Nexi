@@ -1917,10 +1917,20 @@ export class AdminService {
   }
 
   async getSpotOrders() {
-    return this.prisma.gate2SpotOrder.findMany({
-      orderBy: { createdAt: "desc" },
+    // The operator surface is an open-order queue. Preserve terminal
+    // readbacks within the existing bound only after active rows.
+    const active = await this.prisma.gate2SpotOrder.findMany({
+      where: { status: { in: ["OPEN", "PARTIALLY_FILLED"] } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 500,
     });
+    if (active.length === 500) return active;
+    const terminal = await this.prisma.gate2SpotOrder.findMany({
+      where: { status: { notIn: ["OPEN", "PARTIALLY_FILLED"] }, id: { notIn: active.map(order => order.id) } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 500 - active.length,
+    });
+    return [...active, ...terminal];
   }
 
   async getBinaryPositions() {
@@ -2380,6 +2390,11 @@ export class AdminService {
       orderBy: { createdAt: "desc" },
       take: 500,
     });
+  }
+
+  getMonthlyLedgerTotals(kind: "deposit" | "withdrawal") {
+    if (!this.d1?.isEnabled()) throw new ServiceUnavailableException("SQLite ledger authority unavailable");
+    return this.d1.monthlyLedgerTotals(kind);
   }
 
   async getAdminDeposits() {
@@ -2905,6 +2920,7 @@ export class AdminService {
     };
     if (!context) {
       return this.prisma.$transaction(async (tx) => {
+        if (String(data.currency ?? "USDT").trim().toUpperCase() !== "USDT") throw new BadRequestException("New Finance mining plans must use USDT");
         const count = await tx.miningPlan.count();
         if (count >= MAX_MINING_PLAN_COUNT) throw new ConflictException(`Mining plans are limited to ${MAX_MINING_PLAN_COUNT} total, including disabled plans`);
         return tx.miningPlan.create({ data: values });
@@ -2920,6 +2936,7 @@ export class AdminService {
         payload: values,
       },
       async (tx) => {
+        if (String(data.currency ?? "USDT").trim().toUpperCase() !== "USDT") throw new BadRequestException("New Finance mining plans must use USDT");
         const count = await tx.miningPlan.count();
         if (count >= MAX_MINING_PLAN_COUNT) throw new ConflictException(`Mining plans are limited to ${MAX_MINING_PLAN_COUNT} total, including disabled plans`);
         return tx.miningPlan.create({ data: values });
@@ -2974,6 +2991,7 @@ export class AdminService {
   async getLoanAssets() {
     return this.marketDatabase().marketAsset.findMany({
       where: {
+        symbol: "USDT",
         status: "ACTIVE",
         capabilities: {
           some: { capabilityKey: { endsWith: ":loans" }, status: "ACTIVE" },
@@ -3012,7 +3030,6 @@ export class AdminService {
     const currency = String(data.currency ?? "")
       .trim()
       .toUpperCase();
-    await this.assertLoanCurrency(currency);
     const planData = {
       ...data,
       currency,
@@ -3043,6 +3060,8 @@ export class AdminService {
           return { ...existing, ok: true, auditId: prior.id, replayed: true };
         }
       }
+      if (currency !== "USDT") throw new BadRequestException("New Finance loan plans must use USDT");
+      await this.assertLoanCurrency(currency);
       const plan = await tx.loanPlan.create({ data: planData });
       if (!context) return plan;
       const audit = await tx.adminAuditLog.create({

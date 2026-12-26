@@ -5,7 +5,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { instrumentPickerGeometry } from '../lib/instrument-picker-geometry';
 import { visibleDockClearance } from '../lib/viewport-obstruction';
-import { useMarketData, MarketPair } from '../hooks/useMarketData';
+import { useFreshMarketData, MarketPair } from '../hooks/useMarketData';
 import AssetIcon from './AssetIcon';
 import { findAsset, type AssetCategory } from '../lib/asset-registry';
 import { normalizePair } from '../state/active-instrument';
@@ -15,9 +15,10 @@ interface SymbolSelectorProps {
   readonly onSelect: (symbol: string) => void;
   readonly cryptoOnly?: boolean;
   readonly compact?: boolean;
+  readonly freshnessAware?: boolean;
 }
 
-export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = false, compact = false }: SymbolSelectorProps) {
+export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = false, compact = false, freshnessAware = false }: SymbolSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [menuGeometry, setMenuGeometry] = useState({ top: 72, left: 12, width: 296, maxHeight: 320, sheet: false });
   const [query, setQuery] = useState('');
@@ -27,7 +28,7 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
   const dropdownRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const { marketPairs, metal, shares, forex, loading, error } = useMarketData();
+  const { marketPairs, metal, shares, forex, loading, error } = useFreshMarketData(freshnessAware);
   const normalizedCurrent = normalizePair(currentSymbol);
   const currentAsset = findAsset(currentSymbol);
 

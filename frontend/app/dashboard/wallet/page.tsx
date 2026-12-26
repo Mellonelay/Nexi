@@ -19,6 +19,7 @@ import { displaySpendableAmount } from './components/wallet-display-amount';
 import { ASSET_REGISTRY, findAsset, type AssetCategory } from '../../lib/asset-registry';
 import AssetIcon from '../../components/AssetIcon';
 import LocalDateTime from '../../components/LocalDateTime';
+import { useLocale } from '../../state/LocaleProvider';
 import WalletConnectControl from '../../components/WalletConnectControl';
 import ModalSurface from '../../components/ModalSurface';
 import DepositModal from './components/DepositModal';
@@ -447,6 +448,10 @@ function activityTypeLabel(value: unknown, referenceType?: string) {
     SPOT_MARGIN_INTEREST: 'Margin interest',
     SPOT_MARGIN_ORPHAN_REPAYMENT: 'Margin borrow repayment',
     SPOT_MARGIN_PENDING_CANCEL_REPAYMENT: 'Margin canceled entry repayment',
+    SPOT_MARGIN_SHORT_COLLATERAL: 'Short collateral held',
+    SPOT_MARGIN_SHORT_COLLATERAL_APPLIED: 'Short collateral applied',
+    SPOT_MARGIN_SHORT_COLLATERAL_RETURN: 'Short collateral returned to hold',
+    SPOT_MARGIN_SHORT_COLLATERAL_RELEASE: 'Short collateral released',
     SPOT_MARGIN_REPAYMENT: 'Margin close repayment',
     SPOT_MARGIN_LIQUIDATION: 'Margin liquidation',
   };
@@ -491,6 +496,10 @@ const activityTypeFilters = [
   ['SPOT_MARGIN_INTEREST', 'Margin interest'],
   ['SPOT_MARGIN_ORPHAN_REPAYMENT', 'Margin borrow repayment'],
   ['SPOT_MARGIN_PENDING_CANCEL_REPAYMENT', 'Margin canceled entry repayment'],
+  ['SPOT_MARGIN_SHORT_COLLATERAL', 'Short collateral held'],
+  ['SPOT_MARGIN_SHORT_COLLATERAL_APPLIED', 'Short collateral applied'],
+  ['SPOT_MARGIN_SHORT_COLLATERAL_RETURN', 'Short collateral returned to hold'],
+  ['SPOT_MARGIN_SHORT_COLLATERAL_RELEASE', 'Short collateral released'],
   ['SPOT_MARGIN_REPAYMENT', 'Margin close repayment'],
   ['SPOT_MARGIN_LIQUIDATION', 'Margin liquidation'],
   ['MINING_SUBSCRIPTION', 'Mining subscription'],
@@ -567,6 +576,7 @@ function WalletLegacySettlementReceipt({ item, concealed }: { item: Activity; co
 }
 
 function WalletActivityReceipt({ item, concealed }: { item: Activity; concealed: boolean }) {
+  const { timezone } = useLocale();
   const timestamp = activityTimestamp(item.createdAt);
   return (
     <details className="mt-1 text-xs text-[#B9A6FF]">
@@ -576,7 +586,7 @@ function WalletActivityReceipt({ item, concealed }: { item: Activity; concealed:
         <div><dt className="inline font-semibold">Status: </dt><dd className="inline">{text(item.status)}</dd></div>
         <WithdrawalApprovalReceipt item={item} concealed={concealed} />
         <WalletLegacySettlementReceipt item={item} concealed={concealed} />
-        {timestamp && <div><dt className="inline font-semibold">Time: </dt><dd className="inline"><time dateTime={timestamp}><LocalDateTime value={timestamp} format="activity" /></time></dd></div>}
+        {timestamp && <div><dt className="inline font-semibold">Time: </dt><dd className="inline"><time dateTime={timestamp}><LocalDateTime value={timestamp} format="activity" timeZone={timezone} /></time></dd></div>}
         {item.transferScopes?.sourceScope && item.transferScopes.destinationScope && <div><dt className="inline font-semibold">Account scopes: </dt><dd className="inline">{walletScopeName(item.transferScopes.sourceScope)} → {walletScopeName(item.transferScopes.destinationScope)}</dd></div>}
       </dl>
     </details>
@@ -622,6 +632,7 @@ function WalletActivityHistory({
   loadMoreError: boolean;
   concealed: boolean;
 }) {
+  const { timezone } = useLocale();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilters = [typeFilter, assetFilter, statusFilter, referenceFilter].filter(Boolean).length;
   return (
@@ -690,7 +701,7 @@ function WalletActivityHistory({
                         {status && <StatusBadge state={status} />}
                       </div>
                       {item.conversion && !receivedConversion && <div className="mt-1 min-w-0 break-words text-xs text-[#C3BBD0]">Received <WalletQuantity value={item.conversion.outputAmount} unit={item.conversion.toAsset} fieldLabel="Received" concealed={concealed} />{item.conversion.accountScope && <span> · {item.conversion.accountScope === 'MAIN' ? 'Funding' : 'Spot'}</span>}</div>}
-                      <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#A99DB8]"><LocalDateTime value={timestamp} format="activity" /></time>
+                      <time dateTime={timestamp ?? undefined} className="mt-1 block text-xs text-[#A99DB8]"><LocalDateTime value={timestamp} format="activity" timeZone={timezone} /></time>
                       {transferDirection && <p className="mt-1 text-xs font-semibold text-[#C3BBD0]">{transferDirection}</p>}
                       {item.withdrawalSettlement && <p className="mt-1 break-words text-xs font-semibold text-[#C3BBD0]">{withdrawalSettlementLabel(item.withdrawalSettlement)}</p>}
                       <WalletActivityReceipt item={item} concealed={concealed} />
@@ -774,7 +785,7 @@ function useWalletAuthority(filters: { type: string; asset: string; status: stri
     : !userId
       ? 'UNAVAILABLE'
       : walletDenied ? 'ERROR' : wallet.data !== undefined
-        ? wallet.isError ? 'STALE' : 'LIVE'
+        ? wallet.isError || wallet.isStale ? 'STALE' : 'LIVE'
         : wallet.isPending
           ? 'LOADING'
           : 'ERROR';
@@ -1197,7 +1208,8 @@ export default function WalletPage() {
       return mergeDepositAssets(walletScopedAssets.filter((asset) => configured.has(asset.name)), depositDestinations);
     }
     if (tab === 'Overview' || tab === 'Spot') return mergeMarketAssets(walletScopedAssets, tab, state === 'LIVE' ? payload : null);
-    if (tab === 'Binary' || tab === 'Finance') return walletScopedAssets.filter((asset) => asset.name === 'USDT');
+    if (tab === 'Binary') return walletScopedAssets.filter((asset) => asset.name === 'USDT');
+    if (tab === 'Finance') return walletScopedAssets.filter((asset) => asset.name === 'USDT' || asset.accountExists);
     return walletScopedAssets;
   }, [walletScopedAssets, tab, depositDestinations, payload, state]);
   const categories: Category[] = ['All', ...new Set(assets.flatMap((asset) => asset.category ? [asset.category] : []))];
@@ -1217,7 +1229,11 @@ export default function WalletPage() {
   const authenticated = Boolean(userId);
   const currencies = useMemo(() => walletScopedAssets.map((asset) => ({ symbol: asset.name })), [walletScopedAssets]);
   const fundingCurrencies = useMemo(() => readAssets(payload, 'Funding').map((asset) => ({ symbol: asset.name })), [payload]);
-  const transferCurrencies = useMemo(() => Array.isArray(root.currencies) ? root.currencies.map((symbol) => ({ symbol: String(symbol).toUpperCase() })) : currencies, [root.currencies, currencies]);
+  const transferCurrencies = useMemo(() => {
+    const catalog = Array.isArray(root.currencies) ? root.currencies.map(symbol => String(symbol).toUpperCase()) : currencies.map(item => item.symbol);
+    const ownedFinance = readAssets(payload, 'Finance').filter(asset => asset.accountExists).map(asset => asset.name);
+    return [...new Set([...catalog, ...ownedFinance])].map(symbol => ({ symbol }));
+  }, [root.currencies, currencies, payload]);
   const [conversionRefreshKey, setConversionRefreshKey] = useState(0);
   const conversionPairsQuery = useQuery(walletConversionPairsQueryOptions(
     userId,
@@ -1319,7 +1335,7 @@ export default function WalletPage() {
         </Panel> : <WalletAssets tab={tab} category={assetCategory} categories={categories} onCategoryChange={setCategory} state={holdingsState} denied={Boolean(walletDenied)} onRetry={() => { void loadWallet(); if (tab === 'Funding') void depositDestinationsQuery.refetch(); }} visibleAssets={visibleAssets} search={assetSearch} onSearchChange={setAssetSearch} hideZero={hideZero} onHideZeroChange={setHideZero} concealed={walletAmountsHidden} onOpenAsset={openAsset} />}
         <WalletActivityHistory state={activityState} activityScope={activityScope} activities={activities} typeFilter={activityTypeFilter} assetFilter={focusedAsset ?? activityAssetFilter} focusedAsset={focusedAsset} statusFilter={activityStatusFilter} referenceFilter={activityReferenceFilter} onTypeFilter={setActivityTypeFilter} onAssetFilter={setActivityAssetFilter} onStatusFilter={setActivityStatusFilter} onReferenceFilter={(value) => { setActivityTypeFilter(''); setActivityAssetFilter(''); setActivityStatusFilter(''); setActivityReferenceFilter(value); }} concealed={walletAmountsHidden} onRetry={retryActivity} onLoadMore={loadMoreActivity} hasMore={activityHasMore} loadingMore={loadingMoreActivity} loadMoreError={activityNextPageError} />
       </div></section>
-      <DepositModal isOpen={action === 'Deposit'} onClose={closeWalletAction} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} />
+      <DepositModal isOpen={action === 'Deposit'} onClose={closeWalletAction} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} concealed={walletAmountsHidden} />
       <WithdrawModal isOpen={action === 'Withdraw'} availableByAsset={transferBalances.MAIN} onClose={closeWalletAction} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} />
       <TransferModal isOpen={action === 'Transfer'} onClose={closeWalletAction} currencies={transferCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} availableByScope={transferBalances} walletReadReady={actionsReady} initialSourceScope={activityScope === 'SPOT' || activityScope === 'MARGIN' || activityScope === 'BINARY' || activityScope === 'FINANCE' ? activityScope : 'MAIN'} onViewReceipt={showTransferReceipt} onViewHistory={showTransferHistory} concealed={walletAmountsHidden} initialDestinationScope={optionsFundingDraft ? 'BINARY' : undefined} onCompleted={refreshWalletAfterOperation} />
       <ConvertModal isOpen={action === 'Convert'} onClose={closeWalletAction} eligiblePairs={conversionPairs} balancesByScope={conversionBalancesByScope} walletReadState={actionsReady ? 'LIVE' : state === 'LIVE' || state === 'STALE' ? 'ERROR' : state} eligibilityStatus={conversionPairState} onRetryEligibility={() => setConversionRefreshKey((current) => current + 1)} selectedCurrency={currency} initialScope={activityScope === 'SPOT' ? 'SPOT' : 'MAIN'} concealed={walletAmountsHidden} onCompleted={refreshWalletAfterOperation} />

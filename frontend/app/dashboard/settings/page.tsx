@@ -14,7 +14,7 @@ import { SUPPORTED_LOCALES, type LocaleCode } from '../../state/locale';
 import { useLocale } from '../../state/LocaleProvider';
 import { type VipProfile, type WalletProfile, clearWalletSession, sessionPrincipalId } from '../../lib/wallet-auth';
 import { recoverPublicSession } from '../../lib/api';
-import { referralHistoryQueryOptions, settingsAccountQueryOptions, settingsQueryKeys, type Preferences, type ReferralHistoryResponse, type SettingsRead, type SettingsSession as Session, type SettingsSecurity } from '../../lib/settings-queries';
+import { referralHistoryQueryOptions, settingsAccountQueryOptions, settingsQueryKeys, validPreferenceTimeZone, type Preferences, type ReferralHistoryResponse, type SettingsRead, type SettingsSession as Session, type SettingsSecurity } from '../../lib/settings-queries';
 import { DataStatePanel, Field, inputClass, PageHeader, PageShell, Panel, PanelHeading, PrimaryButton, SegmentedButton } from '../../components/PagePrimitives';
 import SafeBackButton from '../../components/SafeBackButton';
 import WalletConnectControl from '../../components/WalletConnectControl';
@@ -316,11 +316,12 @@ export default function SettingsPage() {
   const queryClient = useQueryClient();
   const principalId = sessionPrincipalId();
   const [sessionChecked, setSessionChecked] = useState(false);
-  const settingsQuery = useQuery(settingsAccountQueryOptions(principalId, sessionChecked && Boolean(principalId)));
+  const settingsQuery = useQuery(settingsAccountQueryOptions(principalId, sessionChecked && Boolean(principalId), queryClient));
   const [profile, setProfile] = useState<WalletProfile | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [preferences, setPreferences] = useState<Preferences | null>(null);
+  const [timezoneDraft, setTimezoneDraft] = useState('');
   const [sessions, setSessions] = useState<Session[]>([]);
   const [security, setSecurity] = useState<SecurityState | null>(null);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -361,7 +362,10 @@ export default function SettingsPage() {
   }, [principalId, settingsQuery.data?.profile, settingsQuery.error]);
 
   useEffect(() => {
-    if (settingsQuery.data?.preferences) setPreferences(settingsQuery.data.preferences);
+    if (settingsQuery.data?.preferences) {
+      setPreferences(settingsQuery.data.preferences);
+      setTimezoneDraft(settingsQuery.data.preferences.timezone);
+    }
   }, [settingsQuery.data?.preferences]);
 
   useEffect(() => {
@@ -457,10 +461,20 @@ export default function SettingsPage() {
         draft = { frontFile: frontDocument, backFile: backDocument, fingerprint, idempotencyKey: crypto.randomUUID() };
         kycEvidenceDraftRef.current = draft;
       }
-      if (!draft.frontEvidenceId) draft.frontEvidenceId = await upload(frontDocument);
+      if (!draft.frontEvidenceId) {
+        const frontEvidenceId = await upload(frontDocument);
+        if (operationGeneration !== getSessionGeneration() || sessionPrincipalId() !== principalId || kycEvidenceDraftRef.current !== draft) return;
+        draft = { ...draft, frontEvidenceId };
+        kycEvidenceDraftRef.current = draft;
+      }
       if (operationGeneration !== getSessionGeneration()) return;
-      if (backDocument && !draft.backEvidenceId) draft.backEvidenceId = await upload(backDocument);
-      if (operationGeneration !== getSessionGeneration()) return;
+      if (backDocument && !draft.backEvidenceId) {
+        const backEvidenceId = await upload(backDocument);
+        if (operationGeneration !== getSessionGeneration() || sessionPrincipalId() !== principalId || kycEvidenceDraftRef.current !== draft) return;
+        draft = { ...draft, backEvidenceId };
+        kycEvidenceDraftRef.current = draft;
+      }
+      if (operationGeneration !== getSessionGeneration() || sessionPrincipalId() !== principalId || kycEvidenceDraftRef.current !== draft) return;
       const response = await api.post('/kyc/submit', {
         firstName, lastName, dob, country, documentType,
         frontEvidenceId: draft.frontEvidenceId,
@@ -478,7 +492,9 @@ export default function SettingsPage() {
       }
       toast.success('KYC submitted for review.');
     } catch {
-      if (operationGeneration !== getSessionGeneration()) return; toast.error('KYC submission could not be accepted.');
+      if (operationGeneration !== getSessionGeneration()) return;
+      await load(principalId).catch(() => undefined);
+      if (operationGeneration === getSessionGeneration()) toast.error('KYC submission could not be confirmed. Review your current verification status before retrying.');
     } finally {
       if (operationGeneration === getSessionGeneration()) { setBusy(false); }
     }
@@ -487,8 +503,14 @@ export default function SettingsPage() {
     const operationGeneration = sessionGeneration;
     if (operationGeneration !== getSessionGeneration()) return;
     setBusy(true);
-    try { const response = await api.patch<Preferences>('/auth/preferences', patch);
-      if (operationGeneration !== getSessionGeneration()) return; if (sessionPrincipalId() === principalId) { setPreferences(response.data); updateSettings({ preferences: response.data }); if (response.data.locale) setLocale(response.data.locale as LocaleCode); } toast.success('Preference saved.'); }
+    try {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: settingsQueryKeys.preferences(principalId), exact: true }),
+        queryClient.cancelQueries({ queryKey: settingsQueryKeys.account(principalId), exact: true }),
+      ]);
+      if (operationGeneration !== getSessionGeneration() || sessionPrincipalId() !== principalId) return;
+      const response = await api.patch<Preferences>('/auth/preferences', patch);
+      if (operationGeneration !== getSessionGeneration()) return; if (sessionPrincipalId() === principalId) { setPreferences(response.data); setTimezoneDraft(response.data.timezone); queryClient.setQueryData(settingsQueryKeys.preferences(principalId), response.data); updateSettings({ preferences: response.data }); if (response.data.locale) setLocale(response.data.locale as LocaleCode); } toast.success('Preference saved.'); }
     catch {
       if (operationGeneration !== getSessionGeneration()) return; toast.error('Preference could not be saved.'); } finally {
       if (operationGeneration === getSessionGeneration()) { setBusy(false);
@@ -507,12 +529,17 @@ export default function SettingsPage() {
       if (operationGeneration !== getSessionGeneration()) return;
       setCurrentPassword(''); setNewPassword(''); setSecurity((value) => value ? { ...value, passwordSet: true } : value);
       if (initialSetup) {
+        if (security && sessionPrincipalId() === principalId) updateSettings({ security: { ...security, passwordSet: true } });
+        await load(principalId).catch(() => undefined);
+        if (operationGeneration !== getSessionGeneration()) return;
         toast.success('Security password saved. Your wallet session remains verified.');
       } else {
         clearWalletSession(); toast.success('Security password changed. Please verify your wallet again.'); router.replace('/login');
       }
     } catch {
-      if (operationGeneration !== getSessionGeneration()) return; toast.error('Security password could not be saved.'); } finally {
+      if (operationGeneration !== getSessionGeneration()) return;
+      await load(principalId).catch(() => undefined);
+      if (operationGeneration === getSessionGeneration()) toast.error('Could not confirm the security password was saved. Review your security status before retrying.'); } finally {
       if (operationGeneration === getSessionGeneration()) { setBusy(false);
       }
 }
@@ -576,11 +603,19 @@ export default function SettingsPage() {
       if (operationGeneration !== getSessionGeneration()) return; toast.error('Session could not be revoked.'); } };
   const logoutAll = async () => {
     const operationGeneration = sessionGeneration;
-    if (operationGeneration !== getSessionGeneration()) return; try { await api.post('/auth/logout-all');
-      if (operationGeneration !== getSessionGeneration()) return; } finally {
-      if (operationGeneration === getSessionGeneration()) { clearWalletSession(); router.replace('/');
-      }
-} };
+    if (operationGeneration !== getSessionGeneration()) return;
+    try {
+      await api.post('/auth/logout-all');
+      if (operationGeneration !== getSessionGeneration()) return;
+      clearWalletSession();
+      toast.success('All sessions revoked.');
+      router.replace('/');
+    } catch {
+      if (operationGeneration !== getSessionGeneration()) return;
+      await load(principalId).catch(() => undefined);
+      if (operationGeneration === getSessionGeneration()) toast.error('Could not confirm that all sessions were revoked. Review your sessions before retrying.');
+    }
+  };
 
   const kycStatus = typeof kyc?.status === 'string' ? kyc.status : 'UNAVAILABLE';
   if (state === 'LOADING') return <PageShell><DataStatePanel state="LOADING" title="Loading account settings" /></PageShell>;
@@ -588,7 +623,7 @@ export default function SettingsPage() {
   if (state !== 'LIVE' || !profile || !preferences || !security) return <PageShell><DataStatePanel state={state} title="Account settings unavailable" /></PageShell>;
 
   return <PageShell><div className="mb-4"><SafeBackButton fallback="/dashboard" label="Back to Dashboard" /></div><PageHeader eyebrow="Account" title="Settings" description="Manage profile, identity verification, sessions, notifications, locale and appearance." /><section className="mx-auto min-w-0 max-w-7xl"><div className="mb-4 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 pb-1 [&>button]:min-w-0 [&>button]:whitespace-normal" role="group" aria-label="Settings sections">{tabs.map((item)=><SegmentedButton key={item} active={tab===item} onClick={()=>setTab(item)}>{item[0].toUpperCase()+item.slice(1)}</SegmentedButton>)}</div>
-  {tab==='profile'&&<div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-4"><Panel><PanelHeading title="Connected wallet" /><div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3"><div className="min-w-0 rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm"><p>Address</p>{profile.walletAddress ? <><div className="mt-1 flex min-w-0 items-center gap-2"><span className="min-w-0 break-all font-mono text-xs" title={profile.walletAddress}>{profile.walletAddress.slice(0, 6)}…{profile.walletAddress.slice(-4)}</span><button type="button" onClick={() => void copyWalletAddress(profile.walletAddress!)} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-[#2B2037] text-[#C3BBD0] hover:bg-[#2A1742] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A78BFA]" aria-label="Copy wallet address"><Copy size={16} /></button></div><details className="mt-1"><summary className="min-h-11 cursor-pointer content-center text-xs text-[#A78BFA]">View full address</summary><p className="max-w-full overflow-x-auto whitespace-nowrap font-mono text-xs text-[#C3BBD0]">{profile.walletAddress}</p></details></> : <span className="text-xs text-[#8C8299]">Not connected</span>}</div><p className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm">Network<br/><span>{profile.chainId===1?'Ethereum Mainnet':'—'}</span></p><p className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm">KYC<br/><span>{kycStatusLabel(kycStatus)}</span></p></div></Panel><Panel><PanelHeading title="Preferences" action={<Globe2 size={18}/>} /><p className="mb-2 text-xs text-[#8C8299]">Language</p><div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Language">{SUPPORTED_LOCALES.map((item)=><button type="button" key={item.code} aria-pressed={locale===item.code} onClick={()=>void patchPreferences({locale:item.code})} className={`min-h-11 rounded-xl border px-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] ${locale===item.code?'border-[#6D41FF] bg-[#6D41FF]/15 text-white':'border-[#2B2037] bg-[#171022]'}`}><span className="font-semibold">{item.label}</span><span className="ml-2 text-xs text-[#8C8299]">{item.code}</span></button>)}</div><p className="mb-2 mt-4 text-xs text-[#8C8299]">Appearance</p><div className="flex gap-2"><button type="button" aria-pressed={preferences.theme==='dark'} onClick={()=>void patchPreferences({theme:'dark'})} className={`min-h-11 rounded-xl border px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] ${preferences.theme==='dark'?'border-[#6D41FF] bg-[#6D41FF]/15 text-white':'border-[#2B2037]'}`}>Dark</button><button type="button" aria-pressed={preferences.theme==='system'} onClick={()=>void patchPreferences({theme:'system'})} className={`min-h-11 rounded-xl border px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] ${preferences.theme==='system'?'border-[#6D41FF] bg-[#6D41FF]/15 text-white':'border-[#2B2037]'}`}>System</button></div></Panel><Panel><PanelHeading title="Profile" action={<UserRound size={18}/>} /><form onSubmit={saveProfile} className="space-y-3"><Field label="Display name"><input className={inputClass} value={displayName} onChange={(e)=>setDisplayName(e.target.value)} /></Field><Field label="Email"><input className={inputClass} type="email" value={email} onChange={(e)=>setEmail(e.target.value)} /></Field><PrimaryButton type="submit" disabled={busy}>Save profile</PrimaryButton></form></Panel><Panel><PanelHeading title="Identity verification" action={<ShieldCheck size={18}/>} /><p className="mb-4 text-sm text-[#C3BBD0]">Status: <strong>{kycStatusLabel(kycStatus)}</strong></p>{kycStatus==='MORE_INFO_REQUESTED'&&typeof kyc?.requestedInformation==='string'&&<p role="status" className="mb-4 rounded-xl border border-amber-300/25 bg-amber-300/5 p-3 text-sm text-amber-100">Additional information requested: {kyc.requestedInformation}</p>}{(kycStatus==='NOT_SUBMITTED'||kycStatus==='REJECTED'||kycStatus==='MORE_INFO_REQUESTED')&&<form onSubmit={submitKyc} className="space-y-3"><Field label="First name"><input className={inputClass} value={firstName} onChange={(e)=>setFirstName(e.target.value)} required /></Field><Field label="Last name"><input className={inputClass} value={lastName} onChange={(e)=>setLastName(e.target.value)} required /></Field><Field label="Date of birth"><input className={inputClass} type="date" value={dob} onChange={(e)=>setDob(e.target.value)} required /></Field><Field label="Country"><input className={inputClass} value={country} onChange={(e)=>setCountry(e.target.value)} required /></Field><Field label="Document type"><select className={inputClass} value={documentType} onChange={(e)=>setDocumentType(e.target.value)}><option>PASSPORT</option><option>ID_CARD</option><option>DRIVERS_LICENSE</option></select></Field><Field label="Identity document front"><input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e)=>{setFrontDocument(e.target.files?.[0] ?? null);kycEvidenceDraftRef.current=null;}} required /></Field><Field label="Identity document back (optional)"><input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e)=>{setBackDocument(e.target.files?.[0] ?? null);kycEvidenceDraftRef.current=null;}} /></Field><p className="text-xs text-[#C3BBD0]">Private upload. JPEG, PNG, WebP or PDF up to 5 MiB per file.</p><PrimaryButton type="submit" disabled={busy}>{kycStatus==='MORE_INFO_REQUESTED'?'Resubmit requested information':'Submit for verification'}</PrimaryButton></form>}</Panel><VipMembershipPanel vip={profile.vip} /><ReferralMembershipPanel referral={profile.referral} /><ReferralHistoryPanel principalId={principalId} /></div>}
+  {tab==='profile'&&<div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-4"><Panel><PanelHeading title="Connected wallet" /><div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3"><div className="min-w-0 rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm"><p>Address</p>{profile.walletAddress ? <><div className="mt-1 flex min-w-0 items-center gap-2"><span className="min-w-0 break-all font-mono text-xs" title={profile.walletAddress}>{profile.walletAddress.slice(0, 6)}…{profile.walletAddress.slice(-4)}</span><button type="button" onClick={() => void copyWalletAddress(profile.walletAddress!)} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-[#2B2037] text-[#C3BBD0] hover:bg-[#2A1742] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A78BFA]" aria-label="Copy wallet address"><Copy size={16} /></button></div><details className="mt-1"><summary className="min-h-11 cursor-pointer content-center text-xs text-[#A78BFA]">View full address</summary><p className="max-w-full overflow-x-auto whitespace-nowrap font-mono text-xs text-[#C3BBD0]">{profile.walletAddress}</p></details></> : <span className="text-xs text-[#8C8299]">Not connected</span>}</div><p className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm">Network<br/><span>{profile.chainId===1?'Ethereum Mainnet':'—'}</span></p><p className="rounded-xl border border-[#2B2037] bg-[#171022] p-3 text-sm">KYC<br/><span>{kycStatusLabel(kycStatus)}</span></p></div></Panel><Panel><PanelHeading title="Preferences" action={<Globe2 size={18}/>} /><p className="mb-2 text-xs text-[#8C8299]">Language</p><div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Language">{SUPPORTED_LOCALES.map((item)=><button type="button" key={item.code} aria-pressed={locale===item.code} onClick={()=>void patchPreferences({locale:item.code})} className={`min-h-11 rounded-xl border px-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] ${locale===item.code?'border-[#6D41FF] bg-[#6D41FF]/15 text-white':'border-[#2B2037] bg-[#171022]'}`}><span className="font-semibold">{item.label}</span><span className="ml-2 text-xs text-[#8C8299]">{item.code}</span></button>)}</div><div className="mt-4 grid gap-2"><Field label="Time zone" hint="Enter an IANA time zone, for example Asia/Yangon or UTC."><input className={inputClass} value={timezoneDraft} maxLength={64} onChange={(e)=>setTimezoneDraft(e.target.value)} list="nexi-timezones" /></Field><datalist id="nexi-timezones">{[...new Set(["UTC", preferences.timezone, ...(typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [])])].map(zone=><option key={zone} value={zone}/>)}</datalist><button type="button" disabled={busy || !validPreferenceTimeZone(timezoneDraft) || timezoneDraft===preferences.timezone} onClick={()=>void patchPreferences({timezone:timezoneDraft})} className="min-h-11 rounded-xl border border-[#2B2037] px-3 text-sm disabled:opacity-50">Save time zone</button></div><p className="mb-2 mt-4 text-xs text-[#8C8299]">Appearance</p><div className="flex gap-2"><button type="button" aria-pressed={preferences.theme==='dark'} onClick={()=>void patchPreferences({theme:'dark'})} className={`min-h-11 rounded-xl border px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] ${preferences.theme==='dark'?'border-[#6D41FF] bg-[#6D41FF]/15 text-white':'border-[#2B2037]'}`}>Dark</button><button type="button" aria-pressed={preferences.theme==='system'} onClick={()=>void patchPreferences({theme:'system'})} className={`min-h-11 rounded-xl border px-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] ${preferences.theme==='system'?'border-[#6D41FF] bg-[#6D41FF]/15 text-white':'border-[#2B2037]'}`}>System</button></div></Panel><Panel><PanelHeading title="Profile" action={<UserRound size={18}/>} /><form onSubmit={saveProfile} className="space-y-3"><Field label="Display name"><input className={inputClass} value={displayName} onChange={(e)=>setDisplayName(e.target.value)} /></Field><Field label="Email"><input className={inputClass} type="email" value={email} onChange={(e)=>setEmail(e.target.value)} /></Field><PrimaryButton type="submit" disabled={busy}>Save profile</PrimaryButton></form></Panel><Panel><PanelHeading title="Identity verification" action={<ShieldCheck size={18}/>} /><p className="mb-4 text-sm text-[#C3BBD0]">Status: <strong>{kycStatusLabel(kycStatus)}</strong></p>{kycStatus==='MORE_INFO_REQUESTED'&&typeof kyc?.requestedInformation==='string'&&<p role="status" className="mb-4 rounded-xl border border-amber-300/25 bg-amber-300/5 p-3 text-sm text-amber-100">Additional information requested: {kyc.requestedInformation}</p>}{(kycStatus==='NOT_SUBMITTED'||kycStatus==='REJECTED'||kycStatus==='MORE_INFO_REQUESTED')&&<form onSubmit={submitKyc} className="space-y-3"><Field label="First name"><input className={inputClass} value={firstName} onChange={(e)=>setFirstName(e.target.value)} required /></Field><Field label="Last name"><input className={inputClass} value={lastName} onChange={(e)=>setLastName(e.target.value)} required /></Field><Field label="Date of birth"><input className={inputClass} type="date" value={dob} onChange={(e)=>setDob(e.target.value)} required /></Field><Field label="Country"><input className={inputClass} value={country} onChange={(e)=>setCountry(e.target.value)} required /></Field><Field label="Document type"><select className={inputClass} value={documentType} onChange={(e)=>setDocumentType(e.target.value)}><option>PASSPORT</option><option>ID_CARD</option><option>DRIVERS_LICENSE</option></select></Field><Field label="Identity document front"><input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e)=>{setFrontDocument(e.target.files?.[0] ?? null);kycEvidenceDraftRef.current=null;}} required /></Field><Field label="Identity document back (optional)"><input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e)=>{setBackDocument(e.target.files?.[0] ?? null);kycEvidenceDraftRef.current=null;}} /></Field><p className="text-xs text-[#C3BBD0]">Private upload. JPEG, PNG, WebP or PDF up to 5 MiB per file.</p><PrimaryButton type="submit" disabled={busy}>{kycStatus==='MORE_INFO_REQUESTED'?'Resubmit requested information':'Submit for verification'}</PrimaryButton></form>}</Panel><VipMembershipPanel vip={profile.vip} /><ReferralMembershipPanel referral={profile.referral} /><ReferralHistoryPanel principalId={principalId} /></div>}
   {tab==='security'&&<div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-4"><SessionsPanel sessions={sessions} onRevoke={(id)=>void revokeSession(id)} onLogoutAll={()=>void logoutAll()} /><Panel><PanelHeading title="Security password" action={<ShieldCheck size={18}/>} /><p className="mb-4 text-sm text-[#C3BBD0]">This password protects sensitive account actions. It is not a public login credential; Sign in with your connected Ethereum wallet to access your account.</p><form onSubmit={saveSecurityPassword} className="space-y-3">{security.passwordSet&&<Field label="Current password"><input className={inputClass} type="password" value={currentPassword} onChange={(e)=>setCurrentPassword(e.target.value)} required /></Field>}<Field label={security.passwordSet?'New security password':'Set security password'}><input className={inputClass} type="password" minLength={12} value={newPassword} onChange={(e)=>setNewPassword(e.target.value)} required /></Field><PrimaryButton type="submit" disabled={busy}>{security.passwordSet?'Change password':'Set password'}</PrimaryButton></form></Panel><Panel><PanelHeading title="Authenticator MFA" action={<ShieldCheck size={18}/>} /><p className="mb-4 text-sm text-[#C3BBD0]">TOTP and one-time recovery codes are managed here for sensitive actions.</p>{!security.mfa.enabled&&!mfaSetup&&<div className="space-y-3"><Field label="Authenticator label"><input className={inputClass} value={mfaLabel} onChange={(e)=>setMfaLabel(e.target.value)} /></Field><PrimaryButton type="button" onClick={()=>void setupMfa()} disabled={busy}>Set up MFA</PrimaryButton></div>}{mfaSetup&&<div className="space-y-3"><p className="break-all rounded-xl border border-[#2B2037] bg-[#171022] p-3 font-mono text-xs">Secret: {mfaSetup.secret}<br />URI: {mfaSetup.uri}</p><Field label="Authenticator code"><input className={inputClass} inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={mfaToken} onChange={(e)=>setMfaToken(e.target.value)} /></Field><PrimaryButton type="button" onClick={()=>void verifyMfa()} disabled={busy}>Verify and enable MFA</PrimaryButton></div>}{security.mfa.enabled&&<div className="space-y-3"><p className="text-sm text-emerald-300">MFA is enabled.</p><button type="button" onClick={()=>void generateBackupCodes()} disabled={busy||!mfaPassword.trim()||!mfaToken.trim()} className="min-h-11 rounded-xl border border-[#2B2037] px-4 text-sm">Generate recovery codes</button><Field label="Security password"><input className={inputClass} type="password" value={mfaPassword} onChange={(e)=>setMfaPassword(e.target.value)} /></Field><Field label="TOTP or recovery code"><input className={inputClass} inputMode="numeric" value={mfaToken} onChange={(e)=>setMfaToken(e.target.value)} /></Field><button type="button" onClick={()=>void disableMfa()} disabled={busy} className="min-h-11 rounded-xl border border-[#FF748A]/40 px-4 text-sm text-[#FFB6C2]">Disable MFA</button></div>}{backupCodes.length>0&&<div className="mt-4 rounded-xl border border-amber-300/30 bg-amber-300/5 p-3"><p className="text-xs text-amber-200">Store these recovery codes securely. They are shown once.</p><p className="mt-2 break-all font-mono text-xs">{backupCodes.join(' · ')}</p></div>}</Panel></div>}
   {tab==='notifications'&&<Panel><PanelHeading title="Notifications" action={<Bell size={18}/>} /><div className="space-y-3">{notificationKeys.map((key)=><label key={key} className="flex min-h-12 items-center justify-between rounded-xl border border-[#2B2037] bg-[#171022] p-3"><span>{notificationLabels[key]}</span><input type="checkbox" disabled={busy} checked={preferences.notificationSettings?.[key] !== false} onChange={(e)=>void patchPreferences({ notificationSettings: { ...(preferences.notificationSettings??{}), [key]:e.target.checked } })} /></label>)}</div></Panel>}
 

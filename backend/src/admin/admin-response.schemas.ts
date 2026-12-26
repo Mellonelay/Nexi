@@ -1,6 +1,12 @@
 import { wireArray, wireBoolean, wireInteger, wireNullableInteger, wireNullableString, wireObject, wireSqliteBoolean, wireString } from "../common/response-schema";
 import { spotOrderResponseSchema } from "../spot/spot.dto";
 
+export const monthlyLedgerTotalsSchema = wireObject({
+  monthStart: wireString, monthEndExclusive: wireString,
+  totals: wireArray(wireObject({ asset: wireString, amount: wireString })),
+  unverifiedCount: wireInteger,
+});
+
 const setBinaryResearchDefaultSchema = wireObject({ ok: wireBoolean, auditId: wireString, replayed: wireBoolean });
 
 const approvalsItemSchema = wireObject({ id: wireString, commandId: wireString, approverId: wireString, decision: wireString, reason: wireString, createdAt: wireString });

@@ -17,7 +17,7 @@ import SymbolSelector from '../../components/SymbolSelector';
 import { displaySpendableAmount } from '../wallet/components/wallet-display-amount';
 import { marketChangeDisplay } from '../../lib/market-change-display';
 import { formatMarketDecimal } from '../../lib/format-market-decimal';
-import { useMarketData } from '../../hooks/useMarketData';
+import { useFreshMarketData } from '../../hooks/useMarketData';
 import { useActivePair } from '../../state/ActivePairProvider';
 import { normalizePair } from '../../state/active-instrument';
 import { findAsset } from '../../lib/asset-registry';
@@ -29,6 +29,7 @@ import { getSessionGeneration, hasAuthSession } from '../../lib/auth-session';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { invalidateWalletAuthority, walletOverviewQueryOptions } from '../../lib/wallet-queries';
 import { authorizationFailure } from '../../lib/query-error-state';
+import { spotExecutionPairsQueryOptions } from '../../lib/public-reference-queries';
 import {
   closeMarginPosition,
   cancelPendingMarginPosition,
@@ -181,38 +182,35 @@ const compareTradesNewestFirst = (left: MarketTradeRow, right: MarketTradeRow) =
 };
 
 function useSpotHistory(userId: string | null, historyTab: HistoryTab, refreshRevision: number, sessionGeneration: number) {
-  const [rows, setRows] = useState<SpotHistoryRow[]>([]);
-  const [status, setStatus] = useState<'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR' | 'CONNECTION_LOST'>('UNAVAILABLE');
-
-  const [readKey, setReadKey] = useState("");
-  const requestKey = JSON.stringify([userId, sessionGeneration, historyTab]);
+  const queryClient = useQueryClient();
+  const previousRevision = useRef(refreshRevision);
+  const query = useQuery({
+    queryKey: ['wallet', 'spot-history', userId, sessionGeneration, historyTab],
+    enabled: Boolean(userId) && hasAuthSession() && sessionGeneration === getSessionGeneration(),
+    queryFn: async ({ signal }) => {
+      const endpoint = historyTab === 'OPEN' ? '/spot/orders/open' : historyTab === 'ORDERS' ? '/spot/orders/history' : '/spot/trades/history';
+      const response = await api.get(endpoint, { timeout: 15_000, signal });
+      if (signal.aborted || getSessionGeneration() !== sessionGeneration || sessionPrincipalId() !== userId) throw new Error('Wallet session changed');
+      if (!Array.isArray(response.data)) throw new Error('Invalid Spot history response');
+      return response.data.filter((row: unknown): row is SpotHistoryRow => Boolean(row && typeof row === 'object'));
+    },
+    staleTime: 15_000,
+    refetchInterval: 12_000,
+    refetchIntervalInBackground: false,
+    retry: false,
+  });
   useEffect(() => {
-    let cancelled = false;
-    if (!userId || !hasAuthSession()) {
-      setRows([]);
-      setStatus('UNAVAILABLE');
-      return () => { cancelled = true; };
+    if (previousRevision.current === refreshRevision) return;
+    previousRevision.current = refreshRevision;
+    if (userId && sessionPrincipalId() === userId && getSessionGeneration() === sessionGeneration) {
+      void queryClient.invalidateQueries({ queryKey: ['wallet', 'spot-history', userId, sessionGeneration] });
     }
-    const endpoint = historyTab === 'OPEN' ? '/spot/orders/open' : historyTab === 'ORDERS' ? '/spot/orders/history' : '/spot/trades/history';
-    setStatus('LOADING');
-    api.get(endpoint, { timeout: 15_000 })
-      .then((response) => {
-        if (cancelled || getSessionGeneration() !== sessionGeneration || sessionPrincipalId() !== userId) return;
-        const nextRows = Array.isArray(response.data) ? response.data.filter((row): row is SpotHistoryRow => Boolean(row && typeof row === 'object')) : [];
-        setReadKey(requestKey);
-        setRows(nextRows);
-        setStatus(nextRows.length > 0 ? 'LIVE' : 'UNAVAILABLE');
-      })
-      .catch(() => {
-        if (cancelled || getSessionGeneration() !== sessionGeneration || sessionPrincipalId() !== userId) return;
-        setReadKey(requestKey);
-        setRows([]);
-        setStatus('ERROR');
-      });
-    return () => { cancelled = true; };
-  }, [historyTab, userId, refreshRevision, sessionGeneration, requestKey]);
+  }, [queryClient, refreshRevision, sessionGeneration, userId]);
 
-  return readKey === requestKey ? { rows, status } : { rows: [], status: userId ? 'LOADING' as const : 'UNAVAILABLE' as const };
+  if (!userId || !hasAuthSession() || sessionGeneration !== getSessionGeneration() || sessionPrincipalId() !== userId) return { rows: [], status: 'UNAVAILABLE' as const };
+  if (query.isError) return { rows: [], status: 'ERROR' as const };
+  if (query.isPending || query.isStale && query.isFetching) return { rows: [], status: 'LOADING' as const };
+  return { rows: query.data ?? [], status: query.data?.length ? 'LIVE' as const : 'UNAVAILABLE' as const };
 }
 
 function useSpotMarketFeed({
@@ -487,7 +485,7 @@ function MarginPositionsPanel({ marginPositions, marginPositionsState, refreshMa
               <div className="min-w-0"><dt className="text-[#8C8299]">Accrued interest</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.interestAccrued ?? '—'} {position.debtAsset || ''}</dd></div>
               <div className="min-w-0"><dt className="text-[#8C8299]">Entry / mark price</dt><dd className="mt-1 break-words font-mono font-semibold tabular-nums">{position.entryPrice} / {position.markPrice ?? '—'}</dd></div>
             </dl><p className="mt-2 text-xs leading-5 text-[#AFA4BC]">Borrowed principal and interest are liabilities, not transferable available balance.</p><div className="mt-2 flex flex-wrap gap-2">{position.status === 'OPEN' && <button type="button" disabled={marginSubmitting} onClick={() => void handleMarkMargin(position.id)} className="min-h-11 min-w-11 rounded border border-cyan-300/20 px-3 py-2 text-[#48C0CC] disabled:opacity-50">Mark</button>} {position.status === 'OPEN' && <button type="button" disabled={marginSubmitting} onClick={() => void handleCloseMargin(position.id)} className="min-h-11 rounded border border-rose-300/20 px-3 py-2 text-[#FF9CB0] disabled:opacity-50">Close</button>}
-{position.status === 'PENDING' && /^0+(?:\.0+)?$/.test(position.quantity) && <button type="button" disabled={marginSubmitting} onClick={() => void handleCancelPendingMargin(position.id)} className="min-h-11 rounded border border-amber-300/25 px-3 py-2 text-amber-100 disabled:opacity-50">Cancel pending entry</button>}</div></article>)}</div>}
+{position.status === 'PENDING' && !/^0+(?:\.0+)?$/.test(position.quantity) && <p role="status" className="text-xs text-amber-100">Partially filled entry. The executed portion and its debt remain recorded; only completely unfilled entries can be canceled. Refresh positions for execution updates.</p>}{position.status === 'PENDING' && /^0+(?:\.0+)?$/.test(position.quantity) && <button type="button" disabled={marginSubmitting} onClick={() => void handleCancelPendingMargin(position.id)} className="min-h-11 rounded border border-amber-300/25 px-3 py-2 text-amber-100 disabled:opacity-50">Cancel pending entry</button>}</div></article>)}</div>}
           </div>
   );
 }
@@ -552,7 +550,9 @@ function MarginWorkspace({
               {marginQuote?.price != null && <div><dt className="text-[#8C8299]">Mark price</dt><dd className="mt-1 font-mono">{marginQuote.price}</dd></div>}
               {marginQuote?.maintenanceRatio != null && <div><dt className="text-[#8C8299]">Maintenance ratio</dt><dd className="mt-1 font-mono">{marginQuote.maintenanceRatio}</dd></div>}
             </dl>
-            <button type="button" onClick={handleOpenMargin} disabled={!marginReady} className="min-h-11 w-full rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:from-[#21152F] disabled:to-[#21152F] disabled:text-[#766D82]">Open {marginDirection} {effectiveMarginLeverage}x</button>
+            {positiveNumber(marginCollateral) !== null && effectiveMarginLeverage > 0 && marginQuote?.state === 'LIVE' && <p className="text-xs text-[#C3BBD0]">Estimated borrowed value: {estimateDecimalProduct(marginCollateral, String(marginDirection === 'LONG' ? effectiveMarginLeverage - 1 : effectiveMarginLeverage)) ?? '—'} USDT. Actual debt is confirmed by the accepted position.</p>}
+             {!marginReady && <p role="status" className="text-xs text-[#C3BBD0]">{!userId ? 'Verify your wallet to open a position.' : marginUnknownIntentKey ? 'Recheck the original opening before submitting another.' : marginSubmitting ? 'Your opening request is processing.' : marginQuote?.state !== 'LIVE' ? 'Wait for a current margin quote.' : effectiveMarginLeverage === 0 ? 'No eligible leverage is currently available.' : 'Enter positive collateral to continue.'}</p>}
+             <button type="button" onClick={handleOpenMargin} disabled={!marginReady} className="min-h-11 w-full rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:from-[#21152F] disabled:to-[#21152F] disabled:text-[#766D82]">Open {marginDirection} {effectiveMarginLeverage}x</button>
           </div>
           <MarginPositionsPanel marginPositions={marginPositions} marginPositionsState={marginPositionsState} refreshMarginPositions={refreshMarginPositions} userId={userId} marginSubmitting={marginSubmitting} handleMarkMargin={handleMarkMargin} handleCloseMargin={handleCloseMargin} handleCancelPendingMargin={handleCancelPendingMargin} />
         </div>
@@ -592,10 +592,10 @@ function SpotWorkspace(props: SpotWorkspaceProps) {
 }
 
 function SpotOrderReview({
-  displayPair, side, orderType, amount, baseSymbol, price, stopPrice, total, ready, currentPrice,
+  displayPair, side, orderType, amount, baseSymbol, quoteSymbol, price, stopPrice, total, ready, currentPrice,
   onClose, submitOrder, orderState,
 }: {
-  displayPair: string; side: 'BUY' | 'SELL'; orderType: OrderType; amount: string; baseSymbol: string;
+  displayPair: string; side: 'BUY' | 'SELL'; orderType: OrderType; amount: string; baseSymbol: string; quoteSymbol: string;
   price: string; stopPrice: string; total: string | null; ready: boolean; currentPrice: number | null;
   onClose: () => void; submitOrder: () => void | Promise<void>; orderState: SpotOrderState;
 }) {
@@ -607,10 +607,10 @@ function SpotOrderReview({
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Pair</dt><dd className="min-w-0 break-words text-right">{displayPair}</dd></div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Side / type</dt><dd className="min-w-0 break-words text-right">{side} · {orderType === 'STOP' ? 'STOP LIMIT' : orderType}</dd></div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Amount</dt><dd className="min-w-0 break-words text-right font-mono">{amount} {baseSymbol}</dd></div>
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Price</dt><dd className="min-w-0 break-words text-right font-mono">{orderType === 'MARKET' ? currentPrice === null ? 'Market reference unavailable' : 'Market reference ' + formatInstrumentReferencePrice(currentPrice, displayPair) + ' USDT' : `${price} USDT`}</dd></div>
-            {orderType === 'STOP' && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Stop price</dt><dd className="min-w-0 break-words text-right font-mono">{stopPrice} USDT</dd></div>}
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#C3BBD0]">Estimated order value</dt><dd className="min-w-0 [overflow-wrap:anywhere] text-right tabular-nums">{total === null ? 'Unavailable' : formatMarketDecimal(total) + ' USDT'}</dd></div>
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#C3BBD0]">Estimated debit before fees</dt><dd className="min-w-0 [overflow-wrap:anywhere] text-right tabular-nums">{side === 'SELL' ? amount + ' ' + baseSymbol : total === null ? 'Unavailable' : formatMarketDecimal(total) + ' USDT'}</dd></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Price</dt><dd className="min-w-0 break-words text-right font-mono">{orderType === 'MARKET' ? currentPrice === null ? 'Market reference unavailable' : 'Market reference ' + formatInstrumentReferencePrice(currentPrice, displayPair) + ' ' + quoteSymbol : `${price} ${quoteSymbol}`}</dd></div>
+            {orderType === 'STOP' && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Stop price</dt><dd className="min-w-0 break-words text-right font-mono">{stopPrice} {quoteSymbol}</dd></div>}
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#C3BBD0]">Estimated order value</dt><dd className="min-w-0 [overflow-wrap:anywhere] text-right tabular-nums">{total === null ? 'Unavailable' : formatMarketDecimal(total) + ' ' + quoteSymbol}</dd></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#C3BBD0]">Estimated debit before fees</dt><dd className="min-w-0 [overflow-wrap:anywhere] text-right tabular-nums">{side === 'SELL' ? amount + ' ' + baseSymbol : total === null ? 'Unavailable' : formatMarketDecimal(total) + ' ' + quoteSymbol}</dd></div>
             <div className="flex flex-wrap justify-between gap-2"><dt className="text-[#C3BBD0]">Execution fee</dt><dd>Not confirmed</dd></div>
           </dl>
           <p className="mt-3 text-xs leading-5 text-[#C3BBD0]">Estimates exclude fees. Actual reserve, execution and fee amounts come from order and fill records.{orderType === 'MARKET' ? ' Market execution prices may change.' : ''}</p>
@@ -639,6 +639,8 @@ function useSpotOrderState({
   userId,
   sessionGeneration,
   backendConfigured,
+  executionPairReady,
+  referenceFreshUntil,
   displayPair,
   onOrderChanged,
 }: {
@@ -647,6 +649,8 @@ function useSpotOrderState({
   userId: string | null;
   sessionGeneration: number;
   backendConfigured: boolean;
+  executionPairReady: boolean;
+  referenceFreshUntil?: string;
   displayPair: string;
   onOrderChanged: () => void;
 }) {
@@ -660,6 +664,8 @@ function useSpotOrderState({
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const orderSubmissionLock = useRef(false);
+  const priceInitializedOrTouched = useRef(false);
+  const setPriceFromUser: typeof setPrice = (value) => { priceInitializedOrTouched.current = true; setPrice(value); };
   const pendingSpotIntent = useRef<PendingIntentKey | null>(null);
   const [intentOwner, setIntentOwner] = useState<{ userId: string | null; generation: number } | null>(null);
   const ownerReady = intentOwner?.userId === userId && intentOwner.generation === sessionGeneration;
@@ -668,6 +674,7 @@ function useSpotOrderState({
 
   useEffect(() => {
     orderSubmissionLock.current = false;
+    priceInitializedOrTouched.current = false;
     setIntentOwner({ userId, generation: sessionGeneration });
     setPrice('');
     setStopPrice('');
@@ -681,11 +688,14 @@ function useSpotOrderState({
   }, [userId, sessionGeneration]);
 
   useEffect(() => {
-    if (currentPrice !== null) setPrice((current) => current || String(currentPrice));
+    if (currentPrice !== null && !priceInitializedOrTouched.current) {
+      priceInitializedOrTouched.current = true;
+      setPrice((current) => current || String(currentPrice));
+    }
   }, [currentPrice, userId, sessionGeneration]);
 
   // The backend requires an approved live quote even for LIMIT/STOP reserves.
-  const ready = ownerReady && !unknownSpotIntentKey && currentPrice !== null && spotOrderReady({
+  const ready = ownerReady && executionPairReady && !unknownSpotIntentKey && currentPrice !== null && spotOrderReady({
     authenticated: Boolean(userId),
     backendConfigured,
     amount,
@@ -694,16 +704,17 @@ function useSpotOrderState({
     stopPrice,
   });
   const executionPrice = orderType === 'MARKET' ? currentPrice : positiveNumber(price) === null ? null : price;
-  const total = executionPrice === null || positiveNumber(amount) === null ? null : estimateDecimalProduct(amount, executionPrice);
+  const total = !executionPairReady || executionPrice === null || positiveNumber(amount) === null ? null : estimateDecimalProduct(amount, executionPrice);
 
   const openReview = () => {
     setFeedback(null);
-    if (ready) {
+    if (ready && referenceFreshUntil && Date.parse(referenceFreshUntil) > Date.now()) {
       setConfirmationOpen(true);
       return;
     }
     setFeedback(!backendConfigured
       ? 'Trading is not available right now.'
+      : !executionPairReady ? 'Spot trading pair details are unavailable or disabled.'
       : currentPrice === null
         ? 'A fresh market quote is required before any Spot order can be submitted.'
       : !userId
@@ -811,6 +822,7 @@ function useSpotOrderState({
 
   const submitOrder = async () => {
     if (orderSubmissionLock.current || unknownSpotIntentKey || !ready || !userId || !isCurrentSpotSession()) return;
+    if (!referenceFreshUntil || !(Date.parse(referenceFreshUntil) > Date.now())) { setFeedback('A fresh market quote is required before submitting.'); setConfirmationOpen(false); return; }
     orderSubmissionLock.current = true;
     setOrderState('SUBMITTING');
     setFeedback(null);
@@ -831,7 +843,7 @@ function useSpotOrderState({
     : { price: '', stopPrice: '', amount: '', orderState: 'DRAFT' as const, feedback: null, total: null, unknownSpotIntentKey: null };
 
   return {
-    side, setSide, orderType, setOrderType, ...privateView, setPrice, setStopPrice, setAmount,
+    side, setSide, orderType, setOrderType, ...privateView, setPrice: setPriceFromUser, setStopPrice, setAmount,
     confirmationOpen: ownerReady && confirmationOpen, setConfirmationOpen,
     reviewReady: ready, ready, openReview, recheckUnknownSpotOrder, submitOrder,
   };
@@ -1153,7 +1165,9 @@ function useMarginTradingState({
       setMarginUnknownIntentKey(null);
       setMarginCollateral('');
       setMarginFeedback(`${marginDirection} ${effectiveMarginLeverage}x position submitted.`);
-      await refreshMarginPositions(userId);
+      await Promise.all([refreshMarginPositions(userId), invalidateWalletAuthority(queryClient, userId)]).catch(() => {
+        if (isCurrentMarginSnapshot()) setMarginFeedback('Margin opening was recorded. Refresh positions and Wallet to confirm the latest state.');
+      });
     } catch (error) {
       if (!isCurrentMarginSnapshot()) return;
       const status = (error as { response?: { status?: number } } | null)?.response?.status;
@@ -1165,7 +1179,7 @@ function useMarginTradingState({
         }
         pendingMarginIntent.current = null;
         setMarginUnknownIntentKey(null);
-        setMarginFeedback('The margin opening was rejected. Review the account and order inputs.');
+        setMarginFeedback(financialRejectionMessage('margin', error));
       } else if (pendingMarginIntent.current) {
         const key = pendingMarginIntent.current.key;
         setMarginUnknownIntentKey(key);
@@ -1338,7 +1352,7 @@ function SpotHeader({
     <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-1 sm:px-4">
       <div className="nexi-market-heading nexi-narrow-trading-heading flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <div className="nexi-trading-header-identity min-w-0 flex-[1_1_7.5rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
+        <div className="nexi-trading-header-identity min-w-0 flex-[1_1_7.5rem]"><SymbolSelector compact freshnessAware currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
         <button type="button" aria-expanded={chartExpanded} onClick={onExpandChart} className="min-h-11 rounded-lg px-2 text-xs font-semibold text-violet-200">{chartExpanded ? "Compact chart" : "Expand chart"}</button>
         {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
           <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatMarketDecimal(String(currentPrice), false, referencePriceFormat?.precision ?? 0)}</p>
@@ -1413,14 +1427,18 @@ function SpotPageBody({
   onSelectSymbol: (symbol: string) => void;
 }) {
 
-  const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketRequestError, retryQuotes } = useMarketData();
+  const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketRequestError, retryQuotes } = useFreshMarketData();
   const market = [...marketPairs, metal, shares, forex].flat().find((row) => normalizePair(row.symbol) === normalizedSymbol);
   const currentPrice = market?.dataState === 'LIVE' ? market.price : null;
-  const pairParts = displayPair.split('/');
-  const quoteSymbol = (pairParts.length > 1 ? pairParts.at(-1) : normalizedSymbol.slice(baseSymbol.length))?.trim().toUpperCase() || '—';
+  const executionPairs = useQuery(spotExecutionPairsQueryOptions(backendConfigured));
+  const executionPair = executionPairs.isSuccess && !executionPairs.isStale ? executionPairs.data.find((row) => row.symbol === normalizedSymbol) : undefined;
+  const executionPairReady = executionPair?.spotAvailable === true;
+  const executionBase = executionPair?.baseAsset ?? '—';
+  const executionQuote = executionPair?.quoteAsset ?? '—';
   const marketChange = market?.dataState === 'LIVE' ? market.change : null;
 
   const [userId, setUserId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const walletOverviewQuery = useQuery(walletOverviewQueryOptions(userId));
   const walletOverview = useMemo<WalletOverviewRead>(() => {
     if (!userId) return { state: 'UNAUTHENTICATED', scopes: {} };
@@ -1447,7 +1465,11 @@ function SpotPageBody({
     stopPrice, setStopPrice, amount, setAmount, orderState,
     confirmationOpen, setConfirmationOpen, feedback, total, reviewReady, ready, openReview,
     unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder,
-  } = useSpotOrderState({ normalizedSymbol, currentPrice, userId, sessionGeneration: orderSessionGeneration, backendConfigured, displayPair, onOrderChanged: () => setHistoryRevision((value) => value + 1) });
+  } = useSpotOrderState({ normalizedSymbol, currentPrice, userId, sessionGeneration: orderSessionGeneration, backendConfigured, executionPairReady, referenceFreshUntil: market?.freshUntil, displayPair, onOrderChanged: () => {
+    if (sessionPrincipalId() !== userId || getSessionGeneration() !== orderSessionGeneration) return;
+    setHistoryRevision((value) => value + 1);
+    void invalidateWalletAuthority(queryClient, userId);
+  } });
   const {
     marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
     marginCollateral, setMarginCollateral, marginQuote, marginReady, marginPositions, marginPositionsState, refreshMarginPositions, marginSubmitting,
@@ -1462,14 +1484,19 @@ function SpotPageBody({
     };
     sync();
     window.addEventListener('nexi:wallet-session', sync);
-    return () => window.removeEventListener('nexi:wallet-session', sync);
+    const refreshHistory = () => setHistoryRevision((value) => value + 1);
+    window.addEventListener('nexi:wallet-authority-changed', refreshHistory);
+    return () => {
+      window.removeEventListener('nexi:wallet-session', sync);
+      window.removeEventListener('nexi:wallet-authority-changed', refreshHistory);
+    };
   }, []);
 
   const priceStatus = resolvePriceStatus(marketLoading, market, currentPrice, backendConfigured, marketRequestError);
   const spotBalances = walletOverview.scopes.SPOT ?? {};
   const marginUsdtBalance = walletOverview.scopes.MARGIN?.USDT;
-  const spotSpendAsset = side === 'BUY' ? 'USDT' : baseSymbol.toUpperCase();
-  const spotAvailableBalance = walletBalancePresentation(walletOverview.state, spotBalances[spotSpendAsset], spotSpendAsset);
+  const spotSpendAsset = executionPair ? (side === 'BUY' ? executionPair.quoteAsset : executionPair.baseAsset) : null;
+  const spotAvailableBalance = spotSpendAsset ? walletBalancePresentation(walletOverview.state, spotBalances[spotSpendAsset], spotSpendAsset) : { label: 'Trading pair details unavailable', exact: null };
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
   const [cancelFeedback, setCancelFeedback] = useState<string | null>(null);
   const [unknownSpotCancelOrderId, setUnknownSpotCancelOrderId] = useState<string | null>(null);
@@ -1524,7 +1551,7 @@ function SpotPageBody({
         ? 'Your order cancellation is confirmed.'
         : 'Order reached a terminal state before cancellation could be confirmed.');
       setHistoryRevision((value) => value + 1);
-      void walletOverviewQuery.refetch();
+      void invalidateWalletAuthority(queryClient, userId);
     } catch {
       if (sessionPrincipalId() === userId && generation === getSessionGeneration()) setCancelFeedback('We couldn’t confirm your cancellation. Check Order History before trying again.');
     }
@@ -1566,7 +1593,7 @@ function SpotPageBody({
       }
       setUnknownSpotCancelOrderId(null);
       setCancelFeedback('Order cancellation confirmed.');
-      void walletOverviewQuery.refetch();
+      void invalidateWalletAuthority(queryClient, userId);
     } catch {
       if (stillCurrent()) {
         setCancelFeedback('Cancellation outcome is unknown. Recheck the persisted order before submitting another request.');
@@ -1620,9 +1647,9 @@ function SpotPageBody({
         onCancelOrder={openCancelReview} cancellingOrderId={cancellingOrderId} cancelFeedback={cancelFeedback}
         unknownSpotCancelOrderId={unknownSpotCancelOrderId} recheckSpotCancel={recheckSpotCancel}
         side={side} setSide={setSide} orderType={orderType} setOrderType={setOrderType} price={price} stopPrice={stopPrice}
-        setStopPrice={setStopPrice} amount={amount} setAmount={setAmount} baseSymbol={baseSymbol} quoteSymbol={quoteSymbol}
+        setStopPrice={setStopPrice} amount={amount} setAmount={setAmount} baseSymbol={executionBase} quoteSymbol={executionQuote}
         total={total} orderState={orderState}
-        feedback={feedback} reviewReady={reviewReady} ready={ready} openReview={openReview}
+        feedback={feedback ?? (!executionPairReady ? 'Spot trading pair details are unavailable or disabled.' : null)} reviewReady={reviewReady} ready={ready} openReview={openReview}
         unknownSpotIntentKey={unknownSpotIntentKey} recheckUnknownSpotOrder={recheckUnknownSpotOrder}
       />}
 
@@ -1643,7 +1670,7 @@ function SpotPageBody({
       )}
 
       {confirmationOpen && <SpotOrderReview
-        displayPair={displayPair} side={side} orderType={orderType} amount={amount} baseSymbol={baseSymbol} price={price}
+        displayPair={displayPair} side={side} orderType={orderType} amount={amount} baseSymbol={executionBase} quoteSymbol={executionQuote} price={price}
         stopPrice={stopPrice} total={total} ready={ready} currentPrice={currentPrice} onClose={() => setConfirmationOpen(false)}
         submitOrder={submitOrder} orderState={orderState}
       />}

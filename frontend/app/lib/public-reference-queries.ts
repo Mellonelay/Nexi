@@ -76,3 +76,30 @@ export function assetDetailsQueryOptions(symbol: string) {
     retry: false,
   });
 }
+
+export type SpotExecutionPair = { symbol: string; baseAsset: string; quoteAsset: string; spotAvailable: boolean };
+
+export function spotExecutionPairsQueryOptions(enabled: boolean) {
+  return queryOptions({
+    queryKey: ['public', 'market', 'spot-execution-pairs'] as const,
+    enabled,
+    staleTime: 30_000,
+    refetchInterval: 15_000,
+    retry: false,
+    queryFn: async ({ signal }): Promise<SpotExecutionPair[]> => {
+      const { data } = await api.get<unknown>('/market/assets', { signal });
+      if (!Array.isArray(data)) throw new Error('Spot trading pairs unavailable');
+      const keys = new Set<string>();
+      const token = (value: unknown) => typeof value === 'string' && /^[A-Z0-9._-]{1,32}$/i.test(value.trim()) ? value.trim().toUpperCase() : null;
+      return data.map((value) => {
+        if (!value || typeof value !== 'object') throw new Error('Invalid Spot pair');
+        const row = value as Record<string, unknown>;
+        const rawSymbol = token(row.symbol), baseAsset = token(row.baseAsset), quoteAsset = token(row.quoteAsset);
+        const symbol = rawSymbol ? normalizePair(rawSymbol) : null;
+        if (!symbol || !baseAsset || !quoteAsset || typeof row.spotAvailable !== 'boolean' || keys.has(symbol)) throw new Error('Invalid Spot pair details');
+        keys.add(symbol);
+        return { symbol, baseAsset, quoteAsset, spotAvailable: row.spotAvailable };
+      });
+    },
+  });
+}

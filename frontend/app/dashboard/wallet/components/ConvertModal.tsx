@@ -60,7 +60,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const submissionLock = useRef(false);
   const pendingQuoteIntent = useRef<PendingIntentKey | null>(null);
   const pendingAcceptIntent = useRef<PendingIntentKey | null>(null);
@@ -377,7 +377,8 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
             <p className="break-all font-mono tabular-nums">{displayWalletAmount(quote.rate)} {quote.toAsset} per {quote.fromAsset}</p>
           </details>
         </div>
-        {quoteExpired && <p role="status" className="text-sm text-amber-200">Quote expired. Request another quote to continue.</p>}
+        <p className="break-words text-xs text-[var(--nexi-text-secondary)]">The quoted rate includes any applicable spread. No separate conversion commission is charged.</p>
+                  {quoteExpired && <p role="status" className="text-sm text-amber-200">Quote expired. Request another quote to continue.</p>}
         <button type="button" disabled={busy || quoteExpired || Boolean(unknownAcceptKey)} onClick={() => void accept()} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Converting…' : quoteExpired ? 'Quote expired' : 'Accept quote'}</button>
         <button type="button" disabled={busy || Boolean(unknownAcceptKey)} onClick={() => { pendingQuoteIntent.current = null; pendingAcceptIntent.current = null; setQuote(null); setFeedback(null); }} className="min-h-11 w-full rounded-xl border border-[#2B2037] text-[#C3BBD0] disabled:opacity-50">Request another quote</button>
       </div> : <form onSubmit={requestQuote} className="min-w-0 shrink-0 space-y-3  p-3 sm:space-y-4 sm:p-6">

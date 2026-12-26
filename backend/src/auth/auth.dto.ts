@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsISO8601, IsInt, IsObject, IsOptional, IsString, IsUUID, Length, Matches, MaxLength, Min, MinLength } from 'class-validator';
+import { IsEmail, IsISO8601, IsInt, IsObject, IsOptional, IsString, IsTimeZone, IsUUID, Length, Matches, MaxLength, Min, MinLength } from 'class-validator';
 
 const normalizeEmail = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
@@ -109,6 +109,7 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @IsString()
   @Length(1, 64)
+  @IsTimeZone()
   timezone?: string;
 
   @IsOptional()

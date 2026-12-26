@@ -1,6 +1,7 @@
 import type { AdminControllerGetBinaryGlobalConfigurationResponse, AdminControllerGetBinaryConfigurationResponse, AdminAuthControllerLogoutResponse, AdminAuthControllerLogoutAllResponse, CommunicationsControllerUpdateOperatorAlertPreferencesResponse } from "../../../../shared/contracts/generated";
 import type {
   AdminDataProvider,
+  MonthlyLedgerTotals,
   AdminIdentity,
   ConsequentialContext,
   MutationResult,
@@ -1660,10 +1661,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         const side = stringValue(row.side).toLowerCase();
         const type = stringValue(row.type).toLowerCase();
         const status = stringValue(row.status).toLowerCase();
+        const reserveScope = stringValue(row.reserveScope).toUpperCase();
         return {
           id: stringValue(row.id),
           userId: stringValue(row.userId),
           pair: stringValue(row.pair),
+          reserveScope: reserveScope === "MAIN" || reserveScope === "SPOT" || reserveScope === "MARGIN" ? reserveScope : "UNKNOWN",
           side: side === "sell" ? "sell" : "buy",
           type: type === "market" ? "market" : type === "stop" ? "stop_limit" : "limit",
           price: typeof row.price === "string" ? row.price : undefined,
@@ -1927,6 +1930,21 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   confirmDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
     return this.requestMutation(`/admin/deposits/${encodeURIComponent(id)}/confirm`, ctx, {}, [id]);
   }
+  private async monthlyLedgerTotals(path: string, signal?: AbortSignal): Promise<MonthlyLedgerTotals> {
+    const data = await this.request<MonthlyLedgerTotals>(path, { signal });
+    if (!data || !Number.isFinite(Date.parse(data.monthStart)) || !Number.isFinite(Date.parse(data.monthEndExclusive))
+        || !Number.isSafeInteger(data.unverifiedCount) || data.unverifiedCount < 0 || !Array.isArray(data.totals)
+        || data.totals.some((row) => !row || typeof row.asset !== "string" || typeof row.amount !== "string" || !/^\d+(?:\.\d+)?$/.test(row.amount)))
+      throw new NexiAdminApiError(502, "Monthly ledger totals unavailable");
+    return data;
+  }
+  monthlyDepositTotals(signal?: AbortSignal): Promise<MonthlyLedgerTotals> {
+    return this.monthlyLedgerTotals("/admin/deposits/monthly-totals", signal);
+  }
+  monthlyWithdrawalTotals(signal?: AbortSignal): Promise<MonthlyLedgerTotals> {
+    return this.monthlyLedgerTotals("/admin/withdrawals/monthly-totals", signal);
+  }
+
   listWithdrawals(signal?: AbortSignal): Promise<Withdrawal[]> {
     return this.request<unknown[]>("/admin/withdrawals", { signal }).then((rows) =>
       rows.map((value) => {

@@ -95,6 +95,9 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   const [attachments, setAttachments] = useState<Array<{ id: string; name: string; mimeType: string; size: number }>>([]);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messageListRef = useRef<HTMLDivElement>(null);
+  const readInFlight = useRef(new Set<string>());
+  const readAttemptAt = useRef(new Map<string, number>());
   const [pendingMessageKey, setPendingMessageKey] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -136,7 +139,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     }
   };
 
-  const threadMessages = (messages.data ?? [])
+  const threadMessages = useMemo(() => (messages.data ?? [])
     .filter(
       (message) => {
         if (!recipientId || !session.actorId) return false;
@@ -149,13 +152,10 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
           );
         }
         if (selectedConversationId) return message.conversationId === selectedConversationId;
-        return (
-          (message.senderId === session.actorId && message.recipientId === recipientId) ||
-          (message.recipientId === session.actorId && message.senderId === recipientId)
-        );
+        return message.supportCustomerId === recipientId;
       },
     )
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [messages.data, recipientId, selectedConversationId, session.actorId]);
 
   const conversations = useMemo(
     () => groupAdminMessageConversations(messages.data ?? [], session.actorId ?? ""),
@@ -163,7 +163,10 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   );
   const visibleUsers =
     canViewUsers && !isAdminAuthorizationError(users.error) ? (users.data ?? []) : [];
-  const selectedConversation = conversations.find((item) => item.conversationId === selectedConversationId);
+  const selectedConversation = selectedConversationId
+    ? conversations.find((item) => item.conversationId === selectedConversationId)
+    : conversations.find((item) => item.clientId === recipientId && item.support);
+  const legacyThread = Boolean(selectedConversationId && !selectedConversation?.support);
   const visibleConversations = conversations.filter((conversation) => {
     if (conversationStatus === "unread" && conversation.unreadCount === 0) return false;
     const client = visibleUsers.find((user) => user.id === conversation.clientId);
@@ -178,35 +181,92 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   const selectedClient = visibleUsers.find((user) => user.id === recipientId);
   const selectedClientLabel = selectedClient?.displayName || selectedClient?.email || recipientId;
 
-  const openThread = useCallback(async (id: string, conversationId?: string) => {
+  const openThread = (id: string, conversationId?: string) => {
+    const next = conversationId ?? conversations.find((item) => item.clientId === id && item.support)?.conversationId ?? "";
+    if (id === recipientId && next === (selectedConversationId || selectedConversation?.conversationId || "")) return;
+    if (sending || uploading || pendingMessageKey) {
+      setFeedback("Finish the current message or retry its original send before switching conversations.");
+      return;
+    }
+    if ((draft.trim() || attachments.length) && !window.confirm("Discard the unsent message and attachments before switching conversations?")) return;
+    setDraft("");
+    setAttachments([]);
     setRecipientId(id);
-    setSelectedConversationId(conversationId ?? "");
-    if (!session.actorId || !id) return;
-    const conversation = conversations.find((item) => item.conversationId === conversationId);
-    const unread = (messages.data ?? []).filter(
-      (message) =>
-        !message.readAt && (conversation?.support
-          ? message.conversationId === conversation.conversationId && message.recipientId === "support:nexi"
-          : message.recipientId === session.actorId && message.senderId === id),
-    );
-    if (!unread.length) return;
-    try {
-      await Promise.all(unread.map((message) => provider.markAdminMessageRead(message.id)));
-    } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "Could not mark messages as read.");
-    } finally {
-      refreshMessages();
-    }
-  }, [conversations, messages.data, provider, refreshMessages, session.actorId]);
+    setSelectedConversationId(next);
+  };
 
+  // A conversation is opened only by the operator. Loaded previews and
+  // offscreen messages are not read receipts.
   useEffect(() => {
-    if (!recipientId && conversations.length) {
-      void openThread(conversations[0].clientId, conversations[0].conversationId);
-    }
-  }, [conversations, openThread, recipientId]);
+    const list = messageListRef.current;
+    if (!list || !canViewMessages || !session.actorId || !recipientId ||
+        isAdminAuthorizationError(messages.error)) return;
+    let active = true;
+    const unread = new Map(threadMessages.filter(message => !message.readAt &&
+      (selectedConversation?.support
+        ? message.conversationId === selectedConversation.conversationId && message.recipientId === "support:nexi"
+        : message.recipientId === session.actorId && message.senderId === recipientId))
+      .map(message => [message.id, message]));
+    const nodes = Array.from(list.querySelectorAll<HTMLElement>('[data-message-id]'))
+      .filter(node => unread.has(node.dataset.messageId ?? ''));
+    if (!nodes.length) return;
+    const markVisible = async (entry: IntersectionObserverEntry) => {
+      if (!active || document.visibilityState !== "visible" || !document.hasFocus()) return;
+      const node = entry.target as HTMLElement;
+      if (!entry.isIntersecting || !node.isConnected || !list.contains(node) ||
+          entry.intersectionRect.height < Math.min(32, entry.boundingClientRect.height / 2) ||
+          entry.intersectionRect.width <= 0 || entry.intersectionRect.height <= 0) return;
+      // Observer entries are asynchronous; recompute the actual current clipped geometry.
+      const rect = node.getBoundingClientRect();
+      const panel = list.getBoundingClientRect();
+      const left = Math.max(rect.left, panel.left, 0);
+      const right = Math.min(rect.right, panel.right, document.documentElement.clientWidth);
+      const top = Math.max(rect.top, panel.top, 0);
+      const bottom = Math.min(rect.bottom, panel.bottom, document.documentElement.clientHeight);
+      if (right <= left || bottom <= top || bottom - top < Math.min(32, rect.height / 2)) return;
+      const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+      if (!hit || !node.contains(hit)) return;
+      const id = node.dataset.messageId ?? '';
+      const now = Date.now();
+      if (!unread.has(id) || readInFlight.current.has(id) ||
+          now - (readAttemptAt.current.get(id) ?? 0) < 15_000) return;
+      readInFlight.current.add(id);
+      readAttemptAt.current.set(id, now);
+      try {
+        await provider.markAdminMessageRead(id);
+        if (active) { unread.delete(id); refreshMessages(); }
+      } catch {
+        if (active) setFeedback("Some messages could not be marked as seen.");
+      } finally {
+        readInFlight.current.delete(id);
+      }
+    };
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) void markVisible(entry);
+    }, { threshold: [0, 0.01, 0.05, 0.1, 0.25, 0.5, 1] });
+    const observeVisible = () => {
+      observer.disconnect();
+      if (active && document.visibilityState === "visible" && document.hasFocus())
+        for (const node of nodes) if (unread.has(node.dataset.messageId ?? '')) observer.observe(node);
+    };
+    observeVisible();
+    document.addEventListener("visibilitychange", observeVisible);
+    window.addEventListener("focus", observeVisible);
+    window.addEventListener("blur", observeVisible);
+    const timer = window.setInterval(observeVisible, 15_000);
+    return () => {
+      active = false;
+      observer.disconnect();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", observeVisible);
+      window.removeEventListener("focus", observeVisible);
+      window.removeEventListener("blur", observeVisible);
+    };
+  }, [threadMessages, canViewMessages, session.actorId, recipientId, selectedConversation?.support,
+    selectedConversation?.conversationId, messages.error, messages.dataUpdatedAt, provider, refreshMessages]);
 
   const sendMessage = async () => {
-    if (!session.can("messages.send") || !recipientId || (!draft.trim() && !attachments.length) || !reason.trim()) {
+    if (legacyThread || !session.can("messages.send") || !recipientId || (!draft.trim() && !attachments.length) || !reason.trim()) {
       setFeedback("Choose a client, enter a message, and provide an audit reason.");
       return;
     }
@@ -230,7 +290,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
       setFeedback("Message sent.");
     } catch (error) {
       refreshMessages();
-      setFeedback(error instanceof Error ? error.message : "Message could not be sent.");
+      setFeedback(`Message outcome could not be confirmed. Retry the original message without changing its details. ${error instanceof Error ? error.message : ""}`.trim());
     } finally {
       setSending(false);
     }
@@ -331,7 +391,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     {
       key: "state",
       header: "Delivery",
-      cell: (m) => <StatusBadge tone="info">{m.deliveryState}</StatusBadge>,
+      cell: (m) => <StatusBadge tone="info">{m.readAt ? "Seen" : m.deliveryState === "SENT" || m.deliveryState === "DELIVERED" ? "Sent" : "Status unavailable"}</StatusBadge>,
     },
     { key: "body", header: "Message", cell: (m) => <span className="line-clamp-2">{m.body}</span> },
   ];
@@ -386,11 +446,10 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
             name="messages-audit-reason"
             value={reason}
             onChange={(event) => {
-              setReason(event.target.value);
-              setPendingMessageKey(null);
+              if (!pendingMessageKey) setReason(event.target.value);
             }}
             placeholder="Enter the reason for this action"
-            disabled={busy || sending}
+            disabled={busy || sending || Boolean(pendingMessageKey)}
           />
         </label>
         {feedback && (
@@ -445,11 +504,8 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
                     <button
                       type="button"
                       aria-current={selected ? "true" : undefined}
-                      onClick={() => {
-                        setPendingMessageKey(null);
-                        void openThread(conversation.clientId, conversation.conversationId);
-                      }}
-                      disabled={sending}
+                      onClick={() => openThread(conversation.clientId, conversation.conversationId)}
+                      disabled={sending || uploading}
                       className={`flex w-full items-start justify-between gap-3 rounded-md border-b border-border/50 p-3 text-left hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? "bg-primary/10" : ""}`}
                     >
                       <span className="min-w-0">
@@ -491,12 +547,8 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
                 name="message-client"
                 aria-label="Message client"
                 value={recipientId}
-                onChange={(event) => {
-                  setPendingMessageKey(null);
-                  setSelectedConversationId("");
-                  void openThread(event.target.value);
-                }}
-                disabled={sending || !session.can("messages.send") || !canViewUsers || isAdminAuthorizationError(users.error)}
+                onChange={(event) => openThread(event.target.value)}
+                disabled={sending || uploading || !session.can("messages.send") || !canViewUsers || isAdminAuthorizationError(users.error)}
                 className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
               >
                 <option value="">Choose a client</option>
@@ -525,9 +577,9 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               {recipientId ? `Conversation · ${selectedClientLabel}` : "Select a conversation"}
             </h2>
             <p className="mt-1 border-b border-border/50 pb-3 text-xs text-muted-foreground">
-              Client identity · message history · delivery status
+              {legacyThread ? "Historical conversation · read only. Select the client to open their NEXI Support thread." : "Client identity · message history · delivery status"}
             </p>
-            <div className="my-3 min-h-32 flex-1 space-y-2 overflow-y-auto" aria-live="polite">
+            <div ref={messageListRef} className="my-3 min-h-32 flex-1 space-y-2 overflow-y-auto" aria-live="polite">
               {!session.actorId ? (
                 <p className="text-sm text-muted-foreground">Admin identity is unavailable.</p>
               ) : null}
@@ -539,12 +591,13 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               {threadMessages.map((message) => (
                 <article
                   key={message.id}
+                  data-message-id={message.id}
                   className={`max-w-[92%] rounded-md border border-border/50 p-3 text-sm ${message.senderId === session.actorId ? "ml-auto bg-primary/10" : "bg-muted/30"}`}
                 >
                   <p className="mb-1 text-[11px] text-muted-foreground">
                     {message.senderId === session.actorId ? "You" : message.senderId === "support:nexi" ? "NEXI Support" : "Client"} ·{" "}
                     {new Date(message.createdAt).toLocaleString()}
-                    {` · ${message.deliveryState}`}
+                    {" · " + (message.readAt ? "Seen" : message.deliveryState === "SENT" || message.deliveryState === "DELIVERED" ? "Sent" : "Status unavailable")}
                     {(message.recipientId === session.actorId || (message.supportCustomerId && message.recipientId === "support:nexi")) && !message.readAt ? " · Unread" : ""}
                   </p>
                   <p className="whitespace-pre-wrap">{message.body}</p>
@@ -565,7 +618,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
                   {attachments.map((item) => (
                     <li key={item.id} className="flex max-w-full items-center gap-2 rounded-md border border-border px-2 py-1 text-xs">
                       <span className="max-w-48 truncate">{item.name}</span>
-                      <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${item.name}`} onClick={() => { setAttachments((current) => current.filter((attachment) => attachment.id !== item.id)); setPendingMessageKey(null); }}>Remove</Button>
+                      <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${item.name}`} disabled={sending || uploading || Boolean(pendingMessageKey)} onClick={() => { setAttachments((current) => current.filter((attachment) => attachment.id !== item.id)); setPendingMessageKey(null); }}>Remove</Button>
                     </li>
                   ))}
                 </ul>
@@ -583,10 +636,10 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
                 maxLength={10000}
                 className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
                 placeholder="Write a message"
-                disabled={!session.can("messages.send") || sending}
+                disabled={!session.can("messages.send") || legacyThread || sending || Boolean(pendingMessageKey)}
               />
               <input ref={fileInputRef} type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf" onChange={(event) => void uploadAttachments(event)} className="sr-only" aria-label="Choose message attachments" />
-              <Button type="button" variant="outline" className="self-start" disabled={!session.can("messages.send") || !selectedConversation?.support || uploading || sending} onClick={() => fileInputRef.current?.click()}>
+              <Button type="button" variant="outline" className="self-start" disabled={!session.can("messages.send") || !selectedConversation?.support || legacyThread || uploading || sending || Boolean(pendingMessageKey)} onClick={() => fileInputRef.current?.click()}>
                 {uploading ? "Uploading…" : "Attach files"}
               </Button>
               <Button
@@ -594,6 +647,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
                 disabled={
                   !session.can("messages.send") ||
                   !recipientId ||
+                  legacyThread ||
                   (!draft.trim() && !attachments.length) ||
                   uploading ||
                   !reason.trim() ||

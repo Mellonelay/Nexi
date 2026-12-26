@@ -426,6 +426,7 @@ export interface AdminDataProvider {
   rejectLoanApplication(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
 
   listDeposits(signal?: AbortSignal): Promise<Deposit[]>;
+  monthlyDepositTotals(signal?: AbortSignal): Promise<MonthlyLedgerTotals>;
   getDepositProof?(id: string): Promise<Blob>;
   acceptDeposit?(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   confirmDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
@@ -433,6 +434,7 @@ export interface AdminDataProvider {
   failDeposit(id: string, reason: string, ctx: ConsequentialContext): Promise<MutationResult>;
 
   listWithdrawals(signal?: AbortSignal): Promise<Withdrawal[]>;
+  monthlyWithdrawalTotals(signal?: AbortSignal): Promise<MonthlyLedgerTotals>;
   decideWithdrawal(
     id: string,
     decision: "approved" | "rejected",
@@ -679,3 +681,10 @@ export class NotConnectedError extends Error {
     this.name = "NotConnectedError";
   }
 }
+
+export type MonthlyLedgerTotals = {
+  monthStart: string;
+  monthEndExclusive: string;
+  totals: { asset: string; amount: string }[];
+  unverifiedCount: number;
+};

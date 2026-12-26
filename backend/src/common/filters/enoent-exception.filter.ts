@@ -1,5 +1,6 @@
-import { ArgumentsHost, Catch, ExceptionFilter } from "@nestjs/common";
-import { Response } from "express";
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from "@nestjs/common";
+import { BaseExceptionFilter } from "@nestjs/core";
+import type { Request, Response } from "express";
 
 /**
  * Intercepts Node.js ENOENT (file-not-found) errors thrown by ServeStaticModule
@@ -8,7 +9,7 @@ import { Response } from "express";
  * to Sentry as unhandled exceptions.
  */
 @Catch()
-export class EnoentExceptionFilter implements ExceptionFilter {
+export class EnoentExceptionFilter extends BaseExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     if (
       exception instanceof Error &&
@@ -19,7 +20,21 @@ export class EnoentExceptionFilter implements ExceptionFilter {
       response.status(404).json({ statusCode: 404, message: "Not Found" });
       return;
     }
-    // Re-throw anything that isn't an ENOENT so the next filter (SentryGlobalFilter) handles it.
+    // Nest selects one exception filter rather than chaining catch blocks.
+    // Use its native JSON response for Spot/Margin HTTP errors; Options is frozen.
+    if (host.getType() === 'http' && exception instanceof HttpException && /^\/(?:api\/)?spot(?:\/|$)/.test(host.switchToHttp().getRequest<Request>().path)) {
+      super.catch(exception, host);
+      return;
+    }
+    if (host.getType() === 'http' && exception instanceof HttpException &&
+        /^\/(?:api\/)?loans\/apply\/?$/.test(host.switchToHttp().getRequest<Request>().path)) {
+      const payload = exception.getResponse();
+      if (typeof payload === "object" && payload !== null && "code" in payload && payload.code === "LOAN_TERMS_CHANGED") {
+        super.catch(exception, host);
+        return;
+      }
+    }
+    // Other existing surfaces remain outside the present source repair.
     throw exception;
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, createElement, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, createElement, useContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { io } from 'socket.io-client';
 import { apiBaseUrl } from '../lib/api';
 import { applyMarketSnapshot, applyMarketTick, marketCatalog } from '../lib/market-catalog';
@@ -24,6 +24,9 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState(false);
   // REST is the authoritative recovery path after a missed market socket interval.
   const refreshMarketRef = useRef<(() => void) | null>(null);
+  const [retryRevision, setRetryRevision] = useState(0);
+  const retryQuotes = useCallback(() => { setRetryRevision(revision => revision + 1); }, []);
+  useEffect(() => { if (retryRevision > 0) refreshMarketRef.current?.(); }, [retryRevision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,8 +104,8 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
     metal: prices.filter((item) => item.category === 'Metals'),
     shares: prices.filter((item) => item.category === 'Stocks'),
     forex: prices.filter((item) => item.category === 'Forex'),
-    loading, error, retryQuotes: () => refreshMarketRef.current?.(),
-  }), [prices, loading, error]);
+    loading, error, retryQuotes,
+  }), [prices, loading, error, retryQuotes]);
 
   return createElement(MarketDataContext.Provider, { value }, children);
 }
@@ -111,4 +114,34 @@ export function useMarketData() {
   const value = useContext(MarketDataContext);
   if (!value) throw new Error('useMarketData must be used inside MarketDataProvider');
   return value;
+}
+
+// Additive reference expiry for opted-in non-Options surfaces. The original
+// useMarketData contract and Binary consumers retain their existing behavior.
+export function useFreshMarketData(enabled = true) {
+  const value = useMarketData();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!enabled) return;
+    const update = () => setNow(Date.now());
+    const timer = window.setInterval(update, 500);
+    window.addEventListener('focus', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [enabled]);
+  return useMemo(() => {
+    if (!enabled) return value;
+    const project = (rows: MarketDataValue['marketPairs']) => rows.map((row) => {
+      if (row.dataState !== 'LIVE') return row;
+      const expires = row.freshUntil ? Date.parse(row.freshUntil) : NaN;
+      const observed = row.observedAt ? Date.parse(row.observedAt) : NaN;
+      return Number.isFinite(observed) && observed > 0 && observed <= now + 5_000 &&
+        Number.isFinite(expires) && expires >= observed && expires > now ? row : { ...row, dataState: 'STALE' as const };
+    });
+    return { ...value, marketPairs: project(value.marketPairs), metal: project(value.metal), shares: project(value.shares), forex: project(value.forex) };
+  }, [value, now, enabled]);
 }

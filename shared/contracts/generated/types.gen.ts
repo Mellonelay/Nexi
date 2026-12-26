@@ -1124,6 +1124,7 @@ export type AppControllerGetAllPricesResponses = {
         dataState: string;
         sparkline: Array<number> | null;
         reason?: string;
+        freshUntil?: string | null;
         [key: string]: unknown;
     }>;
 };
@@ -4533,6 +4534,15 @@ export type MiningControllerGetSummaryResponses = {
         lockedPrincipal: string;
         accruedRewards: string;
         postedRewards: string;
+        summaryCurrency?: string;
+        unverifiedPrincipalCount?: number;
+        unverifiedRewardCount?: number;
+        assetTotals?: Array<{
+            asset: string;
+            lockedPrincipal: string;
+            accruedRewards: string;
+            postedRewards: string;
+        }>;
     };
 };
 
@@ -9021,6 +9031,8 @@ export type FinancialOperationsControllerWalletTransferCapabilitiesResponses = {
     200: Array<{
         scope: 'MAIN' | 'SPOT' | 'MARGIN' | 'BINARY' | 'FINANCE';
         assets: Array<string>;
+        sourceAssets?: Array<string>;
+        destinationAssets?: Array<string>;
     }>;
 };
 
@@ -9413,3 +9425,49 @@ export type ProfileControllerUpdatePreferencesResponses = {
 };
 
 export type ProfileControllerUpdatePreferencesResponse = ProfileControllerUpdatePreferencesResponses[keyof ProfileControllerUpdatePreferencesResponses];
+
+export type AdminControllerGetDepositMonthlyTotalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/deposits/monthly-totals';
+};
+
+export type AdminControllerGetDepositMonthlyTotalsResponses = {
+    200: {
+        monthStart: string;
+        monthEndExclusive: string;
+        totals: Array<{
+            asset: string;
+            amount: string;
+            [key: string]: unknown;
+        }>;
+        unverifiedCount: number;
+        [key: string]: unknown;
+    };
+};
+
+export type AdminControllerGetDepositMonthlyTotalsResponse = AdminControllerGetDepositMonthlyTotalsResponses[keyof AdminControllerGetDepositMonthlyTotalsResponses];
+
+export type AdminControllerGetWithdrawalMonthlyTotalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/withdrawals/monthly-totals';
+};
+
+export type AdminControllerGetWithdrawalMonthlyTotalsResponses = {
+    200: {
+        monthStart: string;
+        monthEndExclusive: string;
+        totals: Array<{
+            asset: string;
+            amount: string;
+            [key: string]: unknown;
+        }>;
+        unverifiedCount: number;
+        [key: string]: unknown;
+    };
+};
+
+export type AdminControllerGetWithdrawalMonthlyTotalsResponse = AdminControllerGetWithdrawalMonthlyTotalsResponses[keyof AdminControllerGetWithdrawalMonthlyTotalsResponses];

@@ -9,7 +9,7 @@ import { isLiquidatable, marginPnl, simpleInterest } from './margin.calculations
 type MarginOpenContext = {
   userId: string;
   input: OpenMarginPositionDto;
-  pair: { id: string; symbol: string; baseAsset: string; quoteAsset: string };
+  pair: { id?: string; symbol: string; baseAsset: string; quoteAsset: string };
   collateral: Prisma.Decimal;
   leverage: number;
   debtAsset: string;
@@ -66,23 +66,29 @@ export class MarginService {
   }
 
   async openPosition(userId: string, input: OpenMarginPositionDto) {
-    const pair = await this.requirePair(input.pair);
     const collateral = this.decimal(input.collateral);
     const leverage = Number(input.leverage);
-    const debtAsset = input.direction === MarginPositionDirection.LONG ? pair.quoteAsset : pair.baseAsset;
-    const context: MarginOpenContext = { userId, input, pair, collateral, leverage, debtAsset };
+    const requestedPair = input.pair.trim().toUpperCase();
+    const pairKey = (value: string) => value.trim().toUpperCase().replaceAll('/', '').replaceAll('.', '');
     const prior = await this.d1.getMarginOpeningIntent(userId, input.idempotencyKey);
     if (prior.position) {
-      this.assertSameMarginOpening(prior.position, context);
+      this.assertSameMarginOpening(prior.position, requestedPair, input.direction, leverage, collateral);
       return prior.position;
     }
-
-    const account = await this.d1.ensureMarginAccount({
+    const pair = prior.order
+      ? { symbol: String(prior.order.pair), baseAsset: String(prior.order.baseAsset), quoteAsset: String(prior.order.quoteAsset) }
+      : await this.requirePair(requestedPair);
+    if (pairKey(pair.symbol) !== pairKey(requestedPair)) throw new ConflictException('Margin opening intent belongs to a different pair');
+    const debtAsset = input.direction === MarginPositionDirection.LONG ? pair.quoteAsset : pair.baseAsset;
+    const context: MarginOpenContext = { userId, input, pair, collateral, leverage, debtAsset };
+    const account = prior.order ? await this.d1.getMarginAccount(userId, pair.symbol) : await this.d1.ensureMarginAccount({
       userId, pair: pair.symbol, baseAsset: pair.baseAsset, quoteAsset: pair.quoteAsset,
     });
+    if (!account || typeof account.id !== 'string' || !account.id) throw new ConflictException('Original Margin account is unavailable');
+    const accountId = account.id;
     const reservation = prior.order
       ? await this.recoverMarginOpening(context, prior.order, prior.borrow)
-      : await this.reserveNewMarginOpening(context, account.id);
+      : await this.reserveNewMarginOpening(context, accountId);
     // The borrow and entry reserve are durable at this boundary. Preserve
     // the original opening key if matching or position readback fails.
     try {
@@ -106,13 +112,13 @@ export class MarginService {
             ? await this.d1.getSpotOrderExecutionPrice(String(reservation.order.id))
             : String(filled?.price ?? reservation.order.price);
           return await this.d1.createMarginPosition({
-            positionId: crypto.randomUUID(), accountId: account.id, userId,
+            positionId: crypto.randomUUID(), accountId, userId,
             direction: input.direction, leverage, collateral: collateral.toString(),
             quantity: String(filled?.filled ?? '0'), entryPrice, markPrice: entryPrice,
             status: filled?.status === 'FILLED' ? SpotMarginPositionStatus.OPEN : SpotMarginPositionStatus.PENDING,
             debtAsset, debtPrincipal: reservation.debtPrincipal.toString(),
             openIdempotencyKey: input.idempotencyKey, entryOrderId: String(reservation.order.id),
-            pair: pair.symbol, positionAsset: pair.baseAsset,
+            pair: pair.symbol, positionAsset: pair.baseAsset, collateralAsset: pair.quoteAsset,
             activityId: crypto.randomUUID(), positionEventId: crypto.randomUUID(),
           });
         } catch (error) {
@@ -129,10 +135,9 @@ export class MarginService {
     }
   }
 
-  private assertSameMarginOpening(position: Record<string, unknown>, context: MarginOpenContext) {
-    const { pair, input, leverage, collateral } = context;
-    const direction = input.direction;
-    const same = String(position.accountPair).toUpperCase() === pair.symbol.toUpperCase()
+  private assertSameMarginOpening(position: Record<string, unknown>, pair: string, direction: MarginPositionDirection, leverage: number, collateral: Prisma.Decimal) {
+    const pairKey = (value: string) => value.trim().toUpperCase().replaceAll('/', '').replaceAll('.', '');
+    const same = pairKey(String(position.accountPair)) === pairKey(pair)
       && String(position.direction) === direction
       && Number(position.leverage) === leverage
       && new Prisma.Decimal(String(position.collateral)).eq(collateral);
@@ -185,13 +190,18 @@ export class MarginService {
   private async reserveNewMarginOpening(context: MarginOpenContext, accountId: string) {
     const { userId, input, pair, leverage, collateral, debtAsset } = context;
     await this.assertConfiguredLeverage(leverage);
+    if (!pair.id) throw new ConflictException('A new Margin opening requires the current market pair');
     const quote = await this.requireQuote(pair.id, pair.symbol);
     const quantity = collateral.mul(leverage).div(new Prisma.Decimal(quote.price))
       .toDecimalPlaces(18, Prisma.Decimal.ROUND_DOWN);
     const debtPrincipal = input.direction === MarginPositionDirection.LONG ? collateral.mul(leverage - 1) : quantity;
     const borrowed = await this.d1.getAccountForUser(userId, debtAsset, 'MARGIN');
+    const short = input.direction === MarginPositionDirection.SHORT;
+    if (short && (pair.quoteAsset !== 'USDT' || pair.baseAsset === 'USDT')) throw new BadRequestException('Isolated short collateral requires a USDT quote pair');
+    const collateralAccount = short ? await this.d1.getAccountForUser(userId, 'USDT', 'MARGIN') : null;
     const feeValue = await this.d1.getSystemConfigValue('gate2.spot.feeRate');
     const feeRate = feeValue === null ? new Prisma.Decimal('0.001') : assertNonNegativeDecimal(feeValue);
+    if (feeRate.gt(1)) throw new BadRequestException('Spot fee configuration is invalid');
     const reservedAmount = input.direction === MarginPositionDirection.LONG
       ? quantity.mul(new Prisma.Decimal(quote.price)).mul(new Prisma.Decimal(1).add(feeRate))
       : quantity;
@@ -202,12 +212,18 @@ export class MarginService {
       stopPrice: null, reserveAsset: debtAsset, reserveScope: LedgerAccountScope.MARGIN,
       reservedAmount: reservedAmount.toString(), feeRate: feeRate.toString(),
       idempotencyKey: `margin:entry:${input.idempotencyKey}`, correlationId: input.idempotencyKey,
+      ...(collateralAccount ? { shortCollateral: {
+        accountId: collateralAccount.id, asset: 'USDT', amount: collateral.toString(),
+        referenceType: 'SPOT_MARGIN_SHORT_COLLATERAL', referenceId: input.idempotencyKey,
+        idempotencyKey: `margin:collateral:${input.idempotencyKey}`, correlationId: input.idempotencyKey,
+        economicGroup: accountId, metadata: { pair: pair.symbol, direction: input.direction },
+      } } : {}),
       borrow: {
         accountId: borrowed.id, asset: debtAsset, amount: debtPrincipal.toString(),
         referenceType: 'SPOT_MARGIN_BORROW', referenceId: input.idempotencyKey,
         idempotencyKey: `margin:borrow:${input.idempotencyKey}`,
         correlationId: input.idempotencyKey, economicGroup: accountId,
-        metadata: { pair: pair.symbol, direction: input.direction, leverage, collateral: collateral.toString() },
+        metadata: { pair: pair.symbol, direction: input.direction, leverage, collateral: collateral.toString(), ...(short ? { shortCollateralVersion: 1 } : {}) },
       },
     });
     return { order: order as Record<string, unknown>, debtPrincipal };
@@ -292,29 +308,57 @@ export class MarginService {
     if (!position || !['OPEN', 'CLOSING'].includes(String(position.status))) throw new NotFoundException('Open margin position not found');
     const closing = String(position.status) === 'CLOSING';
     if (closing) {
-      await this.assertMarginCloseReplay(positionId, userId, String(position.closeOrderId ?? ''), idempotencyKey, liquidation);
+      try {
+        await this.assertMarginCloseReplay(positionId, userId, String(position.closeOrderId ?? ''), idempotencyKey, liquidation);
+      } catch (error) {
+        // Another worker may have settled between the position and request reads.
+        // Only the original committed receipt can turn that race into success.
+        const committed = await this.d1.getCommittedMarginClose(positionId, userId, idempotencyKey, liquidation);
+        if (committed) return committed;
+        throw error;
+      }
     }
     const ratio = liquidation && !closing ? await this.resolveMaintenanceRatio() : null;
-    if (liquidation && !closing && !isLiquidatable(new Prisma.Decimal(String(position.collateral)), new Prisma.Decimal(String(position.unrealizedPnl)), new Prisma.Decimal(String(position.interestAccrued)), ratio!)) throw new BadRequestException('Margin position is above the liquidation threshold');
     const pair = closing ? null : await this.requirePair(String(position.accountPair));
     const quote = closing ? null : await this.requireQuote(pair!.id, pair!.symbol);
+    if (liquidation && !closing) {
+      const mark = new Prisma.Decimal(String(quote!.price));
+      const pnl = marginPnl(String(position.direction) as MarginPositionDirection, new Prisma.Decimal(String(position.quantity)), new Prisma.Decimal(String(position.entryPrice)), mark);
+      const accrued = new Prisma.Decimal(String(position.interestAccrued));
+      const interestQuote = position.direction === 'SHORT' ? accrued.mul(mark) : accrued;
+      if (!isLiquidatable(new Prisma.Decimal(String(position.collateral)), pnl, interestQuote, ratio!))
+        throw new BadRequestException('Margin position is above the liquidation threshold');
+    }
     const side = String(position.direction) === MarginPositionDirection.LONG ? OrderSide.SELL : OrderSide.BUY;
+    const repayment = new Prisma.Decimal(String(position.debtPrincipal)).add(new Prisma.Decimal(String(position.interestAccrued ?? '0')));
+    const closeQuantity = side === OrderSide.BUY ? repayment : new Prisma.Decimal(String(position.quantity));
     // An existing close owns its reserved order; never reserve a second order on retry.
     const order = closing
       ? { id: String(position.closeOrderId ?? '') }
-      : await this.d1.reserveSpotOrder({ userId, pair: pair!.symbol, baseAsset: pair!.baseAsset, quoteAsset: pair!.quoteAsset, side, type: Gate2SpotOrderType.LIMIT, amount: String(position.quantity), price: quote!.price, stopPrice: null, reserveAsset: side === OrderSide.BUY ? pair!.quoteAsset : pair!.baseAsset, reserveScope: LedgerAccountScope.MARGIN, reservedAmount: side === OrderSide.BUY ? new Prisma.Decimal(String(position.quantity)).mul(new Prisma.Decimal(quote!.price)).toString() : String(position.quantity), feeRate: '0', idempotencyKey: `margin:${liquidation ? 'liquidation' : 'close'}:${idempotencyKey}`, correlationId: idempotencyKey });
+      : await this.d1.reserveSpotOrder({ userId, pair: pair!.symbol, baseAsset: pair!.baseAsset, quoteAsset: pair!.quoteAsset, side, type: Gate2SpotOrderType.LIMIT, amount: closeQuantity.toFixed(), price: quote!.price, stopPrice: null, reserveAsset: side === OrderSide.BUY ? pair!.quoteAsset : pair!.baseAsset, reserveScope: LedgerAccountScope.MARGIN, reservedAmount: side === OrderSide.BUY ? closeQuantity.mul(new Prisma.Decimal(quote!.price)).toFixed() : closeQuantity.toFixed(), feeRate: '0', idempotencyKey: `margin:${liquidation ? 'liquidation' : 'close'}:${idempotencyKey}`, correlationId: idempotencyKey, marginClose: { positionId, accountId: String(position.accountId), openingKey: String(position.openIdempotencyKey), activityId: crypto.randomUUID(), requestKey: idempotencyKey, liquidation } });
     if (!order.id) throw new BadRequestException('Margin closing order is missing');
-    if (!closing) await this.d1.markMarginClosing(positionId, userId, String(position.accountId), crypto.randomUUID(), String(order.id), idempotencyKey, liquidation);
-    if (!closing) {
-      for (let attempt = 0; attempt < 128; attempt += 1) {
-        if (!await this.d1.matchSpotOrder({ pair: pair!.symbol })) break;
-      }
+    // Recover the already accepted order, including after a crash before matching.
+    // No new quote, order, reservation, or request key is created on CLOSING replay.
+    let filled = await this.d1.getSpotOrder(userId, String(order.id));
+    if (!filled || filled.reserveScope !== LedgerAccountScope.MARGIN ||
+        filled.idempotencyKey !== `margin:${liquidation ? 'liquidation' : 'close'}:${idempotencyKey}` ||
+        filled.side !== side || filled.pair !== position.accountPair ||
+        !['OPEN', 'PARTIALLY_FILLED', 'FILLED'].includes(String(filled.status))) {
+      throw new ConflictException('Accepted Margin closing order is not recoverable');
     }
-    const filled: any = await this.d1.getSpotOrder(userId, String(order.id));
-    if (!filled || String(filled.status) !== 'FILLED') return { positionId, closeOrderId: order.id, state: 'CLOSING', replayed: closing };
+    const acceptedPair = String(filled.pair);
+    for (let attempt = 0; attempt < 128 && ['OPEN', 'PARTIALLY_FILLED'].includes(String(filled.status)); attempt += 1) {
+      if (!await this.d1.matchSpotOrder({ pair: acceptedPair })) break;
+      filled = await this.d1.getSpotOrder(userId, String(order.id));
+      if (!filled) throw new ConflictException('Accepted Margin closing order was not found');
+    }
+    // A different matching request may have advanced the same order meanwhile.
+    filled = await this.d1.getSpotOrder(userId, String(order.id));
+    if (!filled || !['OPEN', 'PARTIALLY_FILLED', 'FILLED'].includes(String(filled.status)))
+      throw new ConflictException('Accepted Margin closing order is not recoverable');
+    if (String(filled.status) !== 'FILLED') return { positionId, closeOrderId: order.id, state: 'CLOSING', replayed: closing };
     const closePrice = new Prisma.Decimal(await this.d1.getSpotOrderExecutionPrice(String(order.id)));
     const pnl = marginPnl(String(position.direction) as MarginPositionDirection, new Prisma.Decimal(String(position.quantity)), new Prisma.Decimal(String(position.entryPrice)), closePrice);
-    const repayment = new Prisma.Decimal(String(position.debtPrincipal)).add(new Prisma.Decimal(String(position.interestAccrued ?? '0')));
     return this.d1.settleMarginClose({ positionId, userId, closeOrderId: String(filled.id), state: liquidation ? 'LIQUIDATED' : 'CLOSED', markPrice: closePrice.toString(), realizedPnl: pnl.toString(), repayment: repayment.toString(), debtAsset: String(position.debtAsset), activityId: crypto.randomUUID(), idempotencyKey, correlationId: idempotencyKey, maintenanceRatio: ratio?.toString() });
   }
 

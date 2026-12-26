@@ -761,11 +761,44 @@ export class CommunicationsService {
       select: { id: true },
     });
     if (!recipient) throw new NotFoundException("Client not found");
-    const { senderId, attachments } = await this.resolveAdminMessageRoute(adminId, input);
+    if (!body && !input.attachmentIds?.length) throw new BadRequestException("Message body or attachment is required");
+    // Historical direct messages remain historical. Recover the original
+    // operator receipt rather than rerouting an old key into Support.
+    const auditId = this.id(`admin-message-audit:${adminId}:${input.recipientId}`, input.idempotencyKey);
+    const oldMessageId = this.id(`message:${adminId}:${input.recipientId}`, input.idempotencyKey);
+    const oldAudit = await this.database.adminAuditLog.findUnique({ where: { id: auditId } });
+    const oldDetails = JSON.stringify({ messageId: oldMessageId, reason, idempotencyKey: input.idempotencyKey });
+    if (oldAudit && oldAudit.details === oldDetails) {
+      if (input.conversationId || input.attachmentIds?.length || oldAudit.adminId !== adminId ||
+          oldAudit.action !== "ADMIN_MESSAGE_SENT" || oldAudit.target !== input.recipientId)
+        throw new ConflictException("Original Admin message key belongs to a different request");
+      const oldMessage = await this.database.persistentMessage.findUnique({ where: { id: oldMessageId } });
+      if (!oldMessage) throw new ConflictException("Original Admin message receipt is unavailable");
+      this.assertMessageMatches(oldMessage, { conversationId: this.conversationIdentity(adminId, input.recipientId).conversationId, senderId: adminId, recipientId: input.recipientId, body, attachments: null });
+      return { ...oldMessage, auditId };
+    }
+    const supportMessageId = this.id(`message:${NEXI_SUPPORT_CHANNEL_ID}:${input.recipientId}`, input.idempotencyKey);
+    if (oldAudit && (oldAudit.adminId !== adminId || oldAudit.action !== "ADMIN_MESSAGE_SENT" || oldAudit.target !== input.recipientId ||
+        oldAudit.details !== JSON.stringify({ messageId: supportMessageId, reason, idempotencyKey: input.idempotencyKey })))
+      throw new ConflictException("Original Admin message key belongs to a different request");
+    if (oldAudit) {
+      const original = await this.database.persistentMessage.findUnique({ where: { id: supportMessageId } });
+      const identity = this.supportConversationIdentity(input.recipientId);
+      const expectedIds = input.attachmentIds ?? [];
+      const originalAttachments = parseSupportAttachments(original?.attachments);
+      if (!original || (input.conversationId && input.conversationId !== identity.conversationId) ||
+          original.conversationId !== identity.conversationId || original.senderId !== NEXI_SUPPORT_CHANNEL_ID ||
+          original.recipientId !== input.recipientId || original.body !== body ||
+          originalAttachments.length !== expectedIds.length ||
+          !originalAttachments.every((attachment, index) => attachment.id === expectedIds[index]))
+        throw new ConflictException("Original Admin message receipt differs from this request");
+      return { ...original, auditId };
+    }
+    const { senderId, attachments } = await this.resolveAdminMessageRoute(input);
     if (!body && !attachments?.length) throw new BadRequestException("Message body or attachment is required");
     const messageId = this.id(`message:${senderId}:${input.recipientId}`, input.idempotencyKey);
     const audit = {
-      id: this.id(`admin-message-audit:${adminId}:${input.recipientId}`, input.idempotencyKey),
+      id: auditId,
       adminId, target: input.recipientId,
       details: JSON.stringify({ messageId, reason, idempotencyKey: input.idempotencyKey }),
     };
@@ -774,15 +807,10 @@ export class CommunicationsService {
     );
   }
 
-  private async resolveAdminMessageRoute(adminId: string, input: { recipientId: string; conversationId?: string; attachmentIds?: string[] }) {
-    if (!input.conversationId) {
-      if (input.attachmentIds?.length) throw new BadRequestException("Attachments are available only in support conversations");
-      return { senderId: adminId, attachments: undefined };
-    }
+  private async resolveAdminMessageRoute(input: { recipientId: string; conversationId?: string; attachmentIds?: string[] }) {
     const identity = this.supportConversationIdentity(input.recipientId);
-    if (input.conversationId !== identity.conversationId) throw new ForbiddenException("Admin reply does not match the customer's support conversation");
-    const conversation = await this.database.messageConversation.findUnique({ where: { id: identity.conversationId } });
-    if (!conversation || conversation.state !== "ACTIVE") throw new NotFoundException("Support conversation not found");
+    if (input.conversationId && input.conversationId !== identity.conversationId) throw new ForbiddenException("Admin reply does not match the customer's support conversation");
+    await this.supportConversation(input.recipientId, true);
     const attachments = input.attachmentIds?.length
       ? await this.attachmentStorage.resolve(input.recipientId, input.attachmentIds)
       : [];

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { User, Prisma } from '../prisma/sqlite-client';
 import * as bcrypt from 'bcrypt';
 import { SignupDto } from '../auth/auth.dto';
@@ -23,8 +23,8 @@ export class UsersService {
     return { ...user, kyc: user.kycStatus ? { status: user.kycStatus } : null } as unknown as UserWithKyc;
   }
   
-  async findById(id: string): Promise<User | null> {
-      return (await this.d1.getUserById(id)) as unknown as User | null;
+  async findById(id: string): Promise<(User & { kycStatus?: string | null }) | null> {
+      return (await this.d1.getUserById(id)) as unknown as (User & { kycStatus?: string | null }) | null;
   }
 
   async findByUserCode(userCode: number): Promise<Record<string, unknown> | null> {
@@ -83,9 +83,9 @@ export class UsersService {
     const user = await this.findById(userId);
     if (!user) throw new Error('User is not available');
     if (user.securityPasswordHash) {
-      if (!currentSecurityPassword) throw new Error('Current security password is required');
+      if (!currentSecurityPassword) throw new BadRequestException('Current security password is required');
       const matches = await bcrypt.compare(currentSecurityPassword, user.securityPasswordHash);
-      if (!matches) throw new Error('Current security password is incorrect');
+      if (!matches) throw new BadRequestException('Current security password is incorrect');
     }
     const hashed = await bcrypt.hash(newSecurityPassword, PASSWORD_HASH_ROUNDS);
     await this.d1.updateUserSecurityPassword(userId, hashed, user.securityPasswordHash ?? null);

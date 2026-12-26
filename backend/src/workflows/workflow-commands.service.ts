@@ -93,6 +93,29 @@ export class WorkflowCommandsService {
     );
     if (!subscription)
       throw new NotFoundException("Mining subscription not found");
+    if (String(subscription.planAccrualPolicy) === "completed-term-days-v1") {
+      const done = String(subscription.status) !== "ACTIVE";
+      if (done) return { done: true, state: subscription.status };
+      if (input.action === "plan" || input.action === "accrual-checkpoint") {
+        const schedule = await this.d1.getMiningEarnedSchedule(input.entityId);
+        if (!schedule) throw new BadRequestException("Mining earned schedule unavailable");
+        return { done: false, state: subscription.status, nextRunAt: schedule.nextRunAt,
+          accrualCheckpoint: { subscriptionId: input.entityId, throughAt: schedule.throughAt, policy: "completed-term-days-v1" } };
+      }
+      if (input.action === "accrue") {
+        const checkpoint = payload.accrualCheckpoint as Record<string, unknown> | undefined;
+        if (!checkpoint || checkpoint.subscriptionId !== input.entityId || checkpoint.policy !== "completed-term-days-v1" ||
+            typeof checkpoint.throughAt !== "string" || !Number.isFinite(Date.parse(checkpoint.throughAt)) ||
+            Date.parse(checkpoint.throughAt) > Date.now()) throw new BadRequestException("Invalid mining earned schedule checkpoint");
+        const result = await this.mining.accrue(input.entityId, checkpoint.throughAt);
+        const current = await this.d1.getMiningSubscription(input.entityId);
+        if (!current) throw new NotFoundException("Mining subscription not found");
+        const done = String(current.status) !== "ACTIVE";
+        const schedule = done ? null : await this.d1.getMiningEarnedSchedule(input.entityId);
+        return { done, state: current.status, nextRunAt: schedule?.nextRunAt ?? new Date().toISOString(), result };
+      }
+      throw new BadRequestException("Unsupported mining workflow action");
+    }
     if (input.action === "plan") {
       const end = subscription.endDate
         ? new Date(String(subscription.endDate)).getTime()

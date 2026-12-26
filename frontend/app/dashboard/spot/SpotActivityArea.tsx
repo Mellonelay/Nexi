@@ -25,7 +25,7 @@ export function SpotActivityArea({historyTab, setHistoryTab, historyRows, histor
                   const id = String(row.id ?? row.orderId ?? [historyTab, row.pair, row.side, row.amount ?? row.quantity, row.price, row.createdAt ?? row.executedAt].map((value) => String(value ?? '')).join(':'));
                   const pair = String(row.pair ?? displayPair);
                   const statusCode = String(row.status ?? row.state ?? '').toUpperCase();
-                  const status = ({ OPEN: 'Open', PARTIALLY_FILLED: 'Partially filled', FILLED: 'Filled', CANCELED: 'Canceled', CANCELLED: 'Canceled', REJECTED: 'Rejected', PENDING: 'Processing', PENDING_REVIEW: 'In review', SUBMITTING: 'Processing' } as Record<string, string>)[statusCode] ?? 'Status unavailable';
+                  const status = historyTab === 'TRADES' ? 'Executed' : ({ OPEN: 'Open', PARTIALLY_FILLED: 'Partially filled', FILLED: 'Filled', CANCELED: 'Canceled', CANCELLED: 'Canceled', REJECTED: 'Rejected', PENDING: 'Processing', PENDING_REVIEW: 'In review', SUBMITTING: 'Processing' } as Record<string, string>)[statusCode] ?? 'Status unavailable';
                   const rowSide = row.side ? String(row.side) : '';
                   const rowAmount = String(row.amount ?? row.quantity ?? row.filled ?? '—');
                   const rowPrice = String(row.price ?? row.entryPrice ?? '—');

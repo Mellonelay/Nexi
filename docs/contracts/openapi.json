@@ -161,6 +161,10 @@
                       },
                       "reason": {
                         "type": "string"
+                      },
+                      "freshUntil": {
+                        "type": "string",
+                        "nullable": true
                       }
                     },
                     "additionalProperties": true
@@ -10011,6 +10015,41 @@
                     },
                     "postedRewards": {
                       "type": "string"
+                    },
+                    "summaryCurrency": {
+                      "type": "string"
+                    },
+                    "unverifiedPrincipalCount": {
+                      "type": "integer"
+                    },
+                    "unverifiedRewardCount": {
+                      "type": "integer"
+                    },
+                    "assetTotals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "asset",
+                          "lockedPrincipal",
+                          "accruedRewards",
+                          "postedRewards"
+                        ],
+                        "properties": {
+                          "asset": {
+                            "type": "string"
+                          },
+                          "lockedPrincipal": {
+                            "type": "string"
+                          },
+                          "accruedRewards": {
+                            "type": "string"
+                          },
+                          "postedRewards": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -24293,6 +24332,18 @@
                         "items": {
                           "type": "string"
                         }
+                      },
+                      "sourceAssets": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "destinationAssets": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
                       }
                     }
                   }
@@ -25184,6 +25235,132 @@
         "summary": "Update public account preferences.",
         "tags": [
           "Profile"
+        ]
+      }
+    },
+    "/admin/deposits/monthly-totals": {
+      "get": {
+        "operationId": "AdminController_getDepositMonthlyTotals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "monthStart",
+                    "monthEndExclusive",
+                    "totals",
+                    "unverifiedCount"
+                  ],
+                  "properties": {
+                    "monthStart": {
+                      "type": "string"
+                    },
+                    "monthEndExclusive": {
+                      "type": "string"
+                    },
+                    "totals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "asset",
+                          "amount"
+                        ],
+                        "properties": {
+                          "asset": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "unverifiedCount": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Admin Control Plane"
+        ]
+      }
+    },
+    "/admin/withdrawals/monthly-totals": {
+      "get": {
+        "operationId": "AdminController_getWithdrawalMonthlyTotals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "monthStart",
+                    "monthEndExclusive",
+                    "totals",
+                    "unverifiedCount"
+                  ],
+                  "properties": {
+                    "monthStart": {
+                      "type": "string"
+                    },
+                    "monthEndExclusive": {
+                      "type": "string"
+                    },
+                    "totals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "asset",
+                          "amount"
+                        ],
+                        "properties": {
+                          "asset": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "unverifiedCount": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Admin Control Plane"
         ]
       }
     }

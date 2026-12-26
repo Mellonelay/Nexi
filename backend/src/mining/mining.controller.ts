@@ -50,6 +50,11 @@ export class MiningController {
         lockedPrincipal: { type: "string" },
         accruedRewards: { type: "string" },
         postedRewards: { type: "string" },
+        summaryCurrency: { type: "string" },
+        unverifiedPrincipalCount: { type: "integer" },
+        unverifiedRewardCount: { type: "integer" },
+        assetTotals: { type: "array", items: { type: "object", required: ["asset", "lockedPrincipal", "accruedRewards", "postedRewards"],
+          properties: { asset: { type: "string" }, lockedPrincipal: { type: "string" }, accruedRewards: { type: "string" }, postedRewards: { type: "string" } } } },
       },
     },
   })

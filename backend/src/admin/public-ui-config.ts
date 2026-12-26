@@ -33,7 +33,7 @@ function validTelegramTarget(value: unknown): value is string {
 
 function validSupportEmail(value: unknown): value is string {
   return typeof value === "string" && value.length <= 254 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(value);
 }
 
 export function normalizePublicSupportContacts(value: unknown): PublicSupportContacts {

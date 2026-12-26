@@ -477,10 +477,12 @@ export class FinancialOperationsController {
     schema: { type: "array", items: { type: "object", required: ["scope", "assets"], properties: {
       scope: { type: "string", enum: ["MAIN", "SPOT", "MARGIN", "BINARY", "FINANCE"] },
       assets: { type: "array", items: { type: "string" } },
+      sourceAssets: { type: "array", items: { type: "string" } },
+      destinationAssets: { type: "array", items: { type: "string" } },
     } } },
   })
-  walletTransferCapabilities() {
-    return this.financial.getWalletTransferCapabilities();
+  walletTransferCapabilities(@Req() request: AuthenticatedRequest) {
+    return this.financial.getWalletTransferCapabilities(request.user.userId);
   }
 
   @ApiBearerAuth()

@@ -9,6 +9,7 @@ import { MarginService } from './margin.service';
 @Injectable()
 export class MarginRecoveryScheduler {
   private readonly logger = new Logger(MarginRecoveryScheduler.name);
+  private readonly closeCursor = { filled: '', working: '' };
   constructor(
     private readonly margin: MarginService,
     private readonly gateway: SqliteFinancialCommandGateway,
@@ -43,21 +44,27 @@ export class MarginRecoveryScheduler {
     let processed = 0;
     let failed = 0;
     try {
-      const pending = await this.gateway.listPendingMarginCloses(25);
-      for (const row of pending) {
+      // Settle completed orders first; also resume accepted live close orders.
+      // Separate bounded keyset passes prevent an unmatched oldest order from
+      // permanently starving later positions, without changing financial state.
+      for (const phase of ['filled', 'working'] as const) {
+        const pending = await this.gateway.listPendingMarginCloses(25, phase, this.closeCursor[phase]);
+        if (!pending.length) { this.closeCursor[phase] = ''; continue; }
+        for (const row of pending) {
         await renew();
         if (leaseLost) return { processed, failed, skipped: 'lease-lost' };
         try {
-          if (row.liquidation) {
-            await this.margin.liquidatePosition(row.userId, row.positionId, row.idempotencyKey);
-          } else {
-            await this.margin.closePosition(row.userId, row.positionId, row.idempotencyKey);
-          }
-          processed += 1;
+          const result = row.liquidation
+            ? await this.margin.liquidatePosition(row.userId, row.positionId, row.idempotencyKey)
+            : await this.margin.closePosition(row.userId, row.positionId, row.idempotencyKey);
+          if (result.state === 'CLOSED' || result.state === 'LIQUIDATED') processed += 1;
         } catch (error) {
           failed += 1;
           this.logger.warn(`Margin close recovery deferred for ${row.positionId}: ${error instanceof Error ? error.message : 'unknown error'}`);
         }
+        this.closeCursor[phase] = row.positionId;
+        }
+        if (pending.length < 25) this.closeCursor[phase] = '';
       }
       return { processed, failed };
     } finally {

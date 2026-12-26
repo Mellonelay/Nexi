@@ -87,7 +87,7 @@ export class AuthService {
     return {
       access_token: this.jwtService.sign(payload),
       refresh_token: rotated.refreshToken,
-      user: { id: user.userCode.toString(), email: user.email, role: user.role, kycStatus: 'NOT_SUBMITTED' },
+      user: { id: user.userCode.toString(), email: user.email, role: user.role, kycStatus: user.kycStatus ?? 'NOT_SUBMITTED' },
     };
   }
 

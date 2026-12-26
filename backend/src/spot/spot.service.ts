@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, HttpException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from '../prisma/sqlite-client';
 import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
-import { assertNonNegativeDecimal, assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
+import { assertNonNegativeDecimal, assertPositiveDecimal } from '../gate2/gate2-rules';
 import { SpotGateway } from './spot.gateway';
 
 export interface PlaceSpotOrderInput {
@@ -228,6 +228,7 @@ export class SpotService {
     if (!pair) throw new BadRequestException('Pair is unavailable or under maintenance');
     const configuredFee = await this.d1.getSystemConfigValue('gate2.spot.feeRate');
     const feeRate = configuredFee === null ? this.defaultFeeRate : assertNonNegativeDecimal(configuredFee);
+    if (feeRate.gt(1)) throw new BadRequestException('Spot fee configuration is invalid');
     let price = input.price ? assertPositiveDecimal(input.price) : null;
     const stopPrice = input.stopPrice ? assertPositiveDecimal(input.stopPrice) : null;
     if ((input.type === Gate2SpotOrderType.LIMIT || input.type === Gate2SpotOrderType.STOP) && !price) {
@@ -242,7 +243,9 @@ export class SpotService {
       price = await this.protectedMarketPrice(input.side, quote.price);
     }
     const reserveAsset = input.side === OrderSide.BUY ? pair.quoteAsset : pair.baseAsset;
-    const reserveNotional = input.side === OrderSide.BUY ? decimalProduct(amount, price!) : amount;
+    // Reserve the same full price × quantity notional used by the matcher.
+    // Rounding before reservation can underfund an otherwise valid fill.
+    const reserveNotional = input.side === OrderSide.BUY ? amount.mul(price!) : amount;
     const reservedAmount = input.side === OrderSide.BUY
       ? reserveNotional.mul(new Prisma.Decimal(1).add(feeRate))
       : amount;

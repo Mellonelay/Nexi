@@ -1,6 +1,6 @@
 // Only present known customer-safe rejection reasons; never raw internal errors.
 export function financialRejectionMessage(
-  kind: 'transfer' | 'spot' | 'withdrawal',
+  kind: 'transfer' | 'spot' | 'withdrawal' | 'margin',
   error: unknown,
 ): string {
   const response = (error as { response?: { status?: number; data?: { message?: unknown } } } | null)?.response;
@@ -22,6 +22,12 @@ export function financialRejectionMessage(
   }
   if (response?.status === 401) return 'Your session has expired. Sign in again before retrying.';
   if (response?.status === 403) return 'This action is not permitted for your account.';
+  if (kind === 'margin') {
+    if (message === 'Insufficient available funds' || message === 'Insufficient available balance') return 'Insufficient available Margin balance for collateral and applicable fees.';
+    if (message === 'Margin leverage is not supported') return 'The selected leverage is no longer available. Refresh the terms.';
+    if (message === 'Pair is unavailable or under maintenance') return 'This Margin pair is currently unavailable.';
+    return 'The margin opening was rejected. Review the account and order inputs.';
+  }
   if (message === 'Insufficient available funds') {
     return kind === 'transfer'
       ? 'Insufficient available balance in the source account.'

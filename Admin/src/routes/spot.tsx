@@ -622,6 +622,7 @@ function OrdersPanel({ orders }: { orders: SpotOrder[] }) {
     },
     { key: "user", header: "User", cell: (o) => <span className="mono text-xs">{o.userId}</span> },
     { key: "pair", header: "Pair", cell: (o) => <span className="mono text-sm">{o.pair}</span> },
+    { key: "scope", header: "Scope", cell: (o) => <span className="text-xs">{o.reserveScope === "MARGIN" ? "Margin" : o.reserveScope === "SPOT" ? "Spot" : o.reserveScope === "MAIN" ? "Funding" : "Unknown"}</span> },
     {
       key: "side",
       header: "Side",
@@ -675,8 +676,9 @@ function OrdersPanel({ orders }: { orders: SpotOrder[] }) {
             variant="destructive"
             size="sm"
             data-testid={`order-cancel-${o.id}`}
-            disabled={!canCancel}
-            onClick={() => setPending(o)}
+            disabled={!canCancel || (o.reserveScope !== "MAIN" && o.reserveScope !== "SPOT")}
+            title={o.reserveScope === "MARGIN" ? "Manage Margin orders through their owning position" : !o.reserveScope || o.reserveScope === "UNKNOWN" ? "Order scope is unavailable" : undefined}
+            onClick={() => { if (o.reserveScope === "MAIN" || o.reserveScope === "SPOT") setPending(o); }}
           >
             <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
           </Button>

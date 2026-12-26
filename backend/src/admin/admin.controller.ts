@@ -1,4 +1,4 @@
-import { adminResponseSchemas } from "./admin-response.schemas";
+import { adminResponseSchemas, monthlyLedgerTotalsSchema } from "./admin-response.schemas";
 import { miningPlanResponseSchema, miningSubscriptionResponseSchema } from "../mining/mining.dto";
 import { binaryConfigurationListSchema, binaryGlobalConfigurationSchema, binaryGlobalConfigurationUpdateSchema, binaryConfigurationUpdateSchema } from "../binary/binary-configuration.schemas";
 import {
@@ -1044,6 +1044,13 @@ export class AdminController {
     });
   }
 
+  @Get("deposits/monthly-totals")
+  @RequireAdminPermission("deposits.view")
+  @ApiOkResponse({ schema: monthlyLedgerTotalsSchema })
+  getDepositMonthlyTotals() {
+    return this.adminService.getMonthlyLedgerTotals("deposit");
+  }
+
   @Get("deposits")
   @RequireAdminPermission("deposits.view")
   @ApiOkResponse({ schema: adminResponseSchemas.getAdminDeposits })
@@ -1182,6 +1189,13 @@ export class AdminController {
       body.reason,
       body.idempotencyKey,
     );
+  }
+
+  @Get("withdrawals/monthly-totals")
+  @RequireAdminPermission("withdrawals.view")
+  @ApiOkResponse({ schema: monthlyLedgerTotalsSchema })
+  getWithdrawalMonthlyTotals() {
+    return this.adminService.getMonthlyLedgerTotals("withdrawal");
   }
 
   @Get("withdrawals")

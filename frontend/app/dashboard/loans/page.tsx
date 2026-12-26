@@ -137,7 +137,7 @@ export default function LoansPage() {
   const plansQuery = useQuery(loanPlansQueryOptions());
   const loansQuery = useQuery(loanRecordsQueryOptions(userId, sessionChecked && backendConfigured && Boolean(userId)));
   const loansDenied = sessionGeneration !== getSessionGeneration() || Boolean(authorizationFailure(loansQuery.error));
-  const plansState = loanReadState(plansQuery.data, plansQuery.isPending, plansQuery.isError, plansQuery.isFetching, plansQuery.isStale);
+  const plansState = loanReadState(plansQuery.data, plansQuery.isPending, plansQuery.isError, false, plansQuery.isStale);
   const state: LoadState = !sessionChecked ? 'LOADING' : !backendConfigured || !userId ? 'UNAVAILABLE' : loansDenied ? 'ERROR' : loanReadState(loansQuery.data, loansQuery.isPending, loansQuery.isError, loansQuery.isFetching, loansQuery.isStale);
   const plans = plansState === 'LIVE' ? plansQuery.data ?? [] : [];
   const loans = !loansDenied && state === 'LIVE' ? loansQuery.data ?? [] : [];
@@ -280,8 +280,10 @@ export default function LoansPage() {
     } catch (error) {
       if (operationGeneration !== getSessionGeneration()) return;
       if (sessionPrincipalId() !== userId) return;
-      const status = (error as { response?: { status?: number; data?: { message?: unknown } } })?.response?.status;
-      if ([400, 401, 403, 404, 422].includes(status ?? -1) && pendingApplication.current) {
+      const response = (error as { response?: { status?: number; data?: { message?: unknown; code?: unknown } } })?.response;
+      const status = response?.status;
+      const termsChanged = status === 409 && response?.data?.code === 'LOAN_TERMS_CHANGED';
+      if ((termsChanged || [400, 401, 403, 404, 422].includes(status ?? -1)) && pendingApplication.current) {
         if (!clearPendingEconomicIntent('loan-application', userId, pendingApplication.current.key)) {
           setUnknownApplicationKey(pendingApplication.current.key);
           setMessage('Your application was rejected, but its status needs confirmation. Recheck it before applying again.');
@@ -289,7 +291,13 @@ export default function LoansPage() {
         }
         pendingApplication.current = null;
         setUnknownApplicationKey(null);
-        setMessage('Loan application was rejected. Review eligibility before retrying.');
+        if (termsChanged) {
+          setSelectedPlanId('');
+          void queryClient.invalidateQueries({ queryKey: loanQueryKeys.plans(), exact: true });
+          setMessage('Loan plan terms changed. Review the updated plan before applying again.');
+        } else {
+          setMessage('Loan application was rejected. Review eligibility before retrying.');
+        }
       } else {
         setMessage('We couldn’t confirm your application status. Check Loan History before applying again.');
       }

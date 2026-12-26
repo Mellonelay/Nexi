@@ -259,6 +259,11 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
         title = 'Identity verification submitted'; body = 'Your identity verification is awaiting review.'; break;
       case 'KYC_DECISION': {
         const decision = field('decision');
+        if (decision === 'MORE_INFO_REQUESTED') {
+          title = 'Identity verification: more information requested';
+          body = 'More information is required. Review your verification status.';
+          break;
+        }
         if (decision !== 'APPROVED' && decision !== 'REJECTED') throw new Error('Invalid KYC decision notification event');
         title = `Identity verification ${decision.toLowerCase()}`;
         body = decision === 'APPROVED' ? 'Your identity verification was approved.' : 'Your identity verification was rejected. Review your verification status.';
@@ -272,8 +277,18 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
         title = 'Margin position liquidated'; body = 'Your Margin position was liquidated. Review Activity for settlement details.'; break;
       case 'MARGIN_INTEREST_ACCRUED':
         title = 'Margin interest accrued'; body = `${field('amount')} ${field('asset')} interest accrued on your Margin position.`; break;
-      case 'MINING_SUBSCRIPTION_OPENED':
-        title = 'Earn allocation opened'; body = `${field('amount')} allocated to your Earn product.`; break;
+      case 'MINING_SUBSCRIPTION_OPENED': {
+        // Older committed outbox records omitted the accepted currency.
+        // Recover it from the original Activity, never today's plan.
+        const currency = typeof payload.currency === 'string' && payload.currency.trim()
+          ? payload.currency
+          : (await this.bridge.select<{ asset: string }>(
+              `SELECT "asset" FROM "Activity" WHERE "userId"=? AND "type"='MINING_SUBSCRIPTION' AND "referenceId"=? AND "idempotencyKey"=? LIMIT 1`,
+              [field('userId'), event.aggregateId ?? '', event.correlationId],
+            )).results[0]?.asset;
+        if (typeof currency !== 'string' || !currency.trim()) throw new Error('Earn allocation currency unavailable in original receipt');
+        title = 'Earn allocation opened'; body = `${field('amount')} ${currency} allocated to your Earn product.`; break;
+      }
       case 'MINING_REDEEMED':
         title = 'Earn allocation redeemed'; body = 'Your Earn allocation matured and the committed funds were released.'; break;
       case 'MINING_CANCELLED':
