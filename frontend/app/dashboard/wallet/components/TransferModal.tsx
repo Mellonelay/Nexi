@@ -44,6 +44,7 @@ const walletScopes: Array<{ value: WalletScope; label: string }> = [
   { value: 'FINANCE', label: 'Finance' },
 ];
 const validAmount = positiveDecimalAmount;
+const validRecipientCode = (value: string) => /^[1-9]\d{5}$/.test(value);
 const sameAmount = (left: unknown, right: unknown) =>
   positiveDecimalAmount(left) && positiveDecimalAmount(right)
   && decimalLessThanOrEqual(left, right) && decimalLessThanOrEqual(right, left);
@@ -63,7 +64,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
   const pendingMode = useRef<'WALLETS' | 'USER' | null>(null);
   const pendingPrincipal = useRef<string | null>(null);
   const [receipt, setReceipt] = useState<{ reference: string; message: string } | null>(null);
-  const close = () => { if (!unknownIntentKey) pendingIntent.current = null; onClose(); };
+  const close = () => { if (submissionLock.current && !receipt) return; if (!unknownIntentKey) pendingIntent.current = null; onClose(); };
 
   useEffect(() => {
     const restore = () => {
@@ -193,6 +194,10 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
   const eligibilityReady = eligibility.isSuccess && !eligibility.isFetching;
   const exceedsBalance = spendable !== null && validAmount(amount) && !decimalLessThanOrEqual(amount, spendable);
   const canMove = Boolean(walletAsset) && eligibilityReady && !wrongAsset && walletReadReady && spendable !== null && !exceedsBalance && sourceScope !== destinationScope;
+  const userAsset = selectedCurrency.toUpperCase();
+  const userSpendable = availableByScope.MAIN?.[userAsset] ?? null;
+  const userExceedsBalance = userSpendable !== null && validAmount(amount) && !decimalLessThanOrEqual(amount, userSpendable);
+  const canTransferToUser = Boolean(userAsset) && validRecipientCode(recipientCode) && walletReadReady && userSpendable !== null && !userExceedsBalance;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -214,8 +219,14 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         return;
       }
     } else {
-      const toUserCode = Number(recipientCode);
-      if (!Number.isInteger(toUserCode) || toUserCode < 100000 || toUserCode > 999999) return;
+      if (!validRecipientCode(recipientCode)) {
+        toast.error('Enter a six-digit NEXI user code beginning with 1–9.');
+        return;
+      }
+      if (!canTransferToUser) {
+        toast.error(!walletReadReady || userSpendable === null ? 'Funding balance is not confirmed. Refresh Wallet and try again.' : 'Amount exceeds the available Funding balance.');
+        return;
+      }
     }
 
     const intent = getIntentKey(pendingIntent.current, JSON.stringify([principal, mode, sourceScope, destinationScope, asset, mode === 'USER' ? Number(recipientCode) : null, amount]), mode === 'WALLETS' ? 'wallet-account-transfer' : 'transfer');
@@ -276,7 +287,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       // The committed reply already proves this receipt. Don't hold it behind
       // the independent balance and Activity refresh.
       if (mode === 'WALLETS') setReceipt({ reference: intent.key, message: confirmation });
-      else { toast.success(concealed ? "Transfer completed." : confirmation); close(); }
+      else { toast.success(concealed ? "Transfer completed." : confirmation); onClose(); }
       try { await onCompleted?.(); }
       catch { if (current()) toast.warning('Transfer completed, but balances could not be refreshed.'); }
     } catch (error) {
@@ -320,7 +331,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
     hapticFeedback('selection');
   };
 
-  return <ModalSurface open={isOpen} onClose={close} title="Transfer"><section className="relative flex min-h-0 w-full max-w-md flex-col rounded-2xl border border-violet-300/20 nexi-execution-surface shadow-2xl"><div className="flex items-center justify-between border-b border-violet-300/10 p-5"><div><h2 id="transfer-title" className="text-xl font-bold text-white">Transfer</h2><p className="mt-1 text-xs text-[#8C8299]">Choose where the funds should go.</p></div><div className="flex items-center gap-2"><button type="button" className="min-h-11 px-2 text-sm font-semibold text-[var(--nexi-text)]" disabled={busy} onClick={() => { onViewHistory(); close(); }}>History</button><button type="button" onClick={close} aria-label="Close transfer dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22}/></button></div></div><div className="grid grid-cols-2 gap-2 p-4 pb-0" role="group" aria-label="Transfer type"><button type="button" disabled={busy || Boolean(unknownIntentKey) || Boolean(receipt)} aria-pressed={mode === 'WALLETS'} onClick={() => { setMode('WALLETS'); setAmount(''); }} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${mode === 'WALLETS' ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>Between My Wallets</button><button type="button" disabled={busy || Boolean(unknownIntentKey) || Boolean(receipt)} aria-pressed={mode === 'USER'} onClick={() => { setMode('USER'); setAmount(''); }} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${mode === 'USER' ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>To Another NEXI User</button></div><form onSubmit={submit} className="min-w-0 shrink-0 space-y-3  p-3 pb-4 sm:space-y-4 sm:p-5">
+  return <ModalSurface open={isOpen} onClose={close} title="Transfer"><section className="relative flex min-h-0 w-full max-w-md flex-col rounded-2xl border border-violet-300/20 nexi-execution-surface shadow-2xl"><div className="flex items-center justify-between border-b border-violet-300/10 p-5"><div><h2 id="transfer-title" className="text-xl font-bold text-white">Transfer</h2><p className="mt-1 text-xs text-[#8C8299]">Choose where the funds should go.</p></div><div className="flex items-center gap-2"><button type="button" className="min-h-11 px-2 text-sm font-semibold text-[var(--nexi-text)]" disabled={busy} onClick={() => { onViewHistory(); close(); }}>History</button><button type="button" onClick={close} disabled={busy && !receipt} aria-label="Close transfer dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22}/></button></div></div><div className="grid grid-cols-2 gap-2 p-4 pb-0" role="group" aria-label="Transfer type"><button type="button" disabled={busy || Boolean(unknownIntentKey) || Boolean(receipt)} aria-pressed={mode === 'WALLETS'} onClick={() => { setMode('WALLETS'); setAmount(''); }} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${mode === 'WALLETS' ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>Between My Wallets</button><button type="button" disabled={busy || Boolean(unknownIntentKey) || Boolean(receipt)} aria-pressed={mode === 'USER'} onClick={() => { setMode('USER'); setAmount(''); }} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${mode === 'USER' ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>To Another NEXI User</button></div><form onSubmit={submit} className="min-w-0 shrink-0 space-y-3  p-3 pb-4 sm:space-y-4 sm:p-5">
     {receipt ? <div className="space-y-3"><p role="status" className="text-sm text-[#F5F7FB]">{concealed ? "Transfer completed." : receipt.message}</p><button type="button" className="min-h-11 rounded-lg px-3 text-sm font-semibold text-violet-200 underline" onClick={() => { onViewReceipt(receipt.reference); close(); }}>View transfer receipt</button></div> : <>
     {mode === 'WALLETS' ? <>
       <div className="space-y-1 rounded-2xl border border-violet-300/15 bg-[#151020] p-2">
@@ -340,7 +351,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
           const name = asset?.name ?? (symbol === 'USDT' ? 'Tether' : symbol);
           return { value: symbol, label: symbol, description: name === symbol ? undefined : name,
             icon: <AssetIcon item={{ assetId: asset?.id ?? symbol, symbol, displaySymbol: symbol, name }} />,
-            detail: balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displaySpendableAmount(balance, symbol)}</bdi> <span>{symbol}</span></>,
+            detail: !walletReadReady || balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displaySpendableAmount(balance, symbol)}</bdi> <span>{symbol}</span></>,
             disabledReason: requiresUsdt && symbol !== 'USDT' ? 'This route supports USDT only.' : routeUnsupported(symbol) ? 'Not supported by both accounts.' : undefined };
         })} />
       {wrongAsset && <p role="status" className="text-sm text-amber-100">{requiresUsdt && walletAsset !== 'USDT' ? 'This route supports USDT only. Choose USDT or a different account.' : 'This asset is not supported by both accounts.'}</p>}
@@ -348,33 +359,43 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       <div>
         <label htmlFor="transfer-amount" className="block text-xs text-[#C3BBD0]">Amount ({walletAsset})</label>
         <div className="relative mt-1">
-          <input id="transfer-amount" name="amount" aria-describedby="transfer-available" aria-invalid={exceedsBalance} className="nexi-input min-h-12 w-full pr-16 !text-base" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" required />
-          <button type="button" disabled={busy || !eligibilityReady || concealed || wrongAsset || !validAmount(spendable)} onClick={() => { if (spendable !== null) setAmount(spendable); }} className="absolute inset-y-0 right-1 rounded-lg px-3 text-sm font-semibold text-violet-200 disabled:opacity-50">Max</button>
+          <input id="transfer-amount" name="amount" aria-describedby="transfer-available" aria-invalid={exceedsBalance} className="nexi-input min-h-12 w-full pr-16 !text-base" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy || Boolean(unknownIntentKey)} placeholder="0.00" required />
+          <button type="button" disabled={busy || Boolean(unknownIntentKey) || !walletReadReady || !eligibilityReady || concealed || wrongAsset || !validAmount(spendable)} onClick={() => { if (spendable !== null) setAmount(spendable); }} className="absolute inset-y-0 right-1 rounded-lg px-3 text-sm font-semibold text-violet-200 disabled:opacity-50">Max</button>
         </div>
         <p id="transfer-available" className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm text-[var(--nexi-text)]">
           <span>Available in {accountName(sourceScope)}:</span>
-          {spendable === null ? <span>not confirmed</span> : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : (
+          {!walletReadReady || spendable === null ? <span>not confirmed</span> : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : (
             <bdi className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{displaySpendableAmount(spendable, walletAsset)}{'\u00a0'}{walletAsset}</bdi>
           )}
         </p>
-        {!concealed && spendable !== null && displaySpendableAmount(spendable, walletAsset) !== displayWalletAmount(spendable) &&
-          <details className="text-xs"><summary className="cursor-pointer">Exact available</summary>
-            <p className="break-all font-mono tabular-nums">{displayWalletAmount(spendable)} {walletAsset}</p>
+        {walletReadReady && !concealed && spendable !== null && displaySpendableAmount(spendable, walletAsset) !== displayWalletAmount(spendable) &&
+          <details className="text-xs"><summary className="inline-flex min-h-11 cursor-pointer items-center">Exact available</summary>
+            <p className="break-words [overflow-wrap:anywhere] font-mono tabular-nums">{displayWalletAmount(spendable)} {walletAsset}</p>
           </details>}
 
       </div>
       {!walletReadReady && spendable !== null && <p role="status" className="text-sm text-[#C3BBD0]">Refreshing the Wallet balance before confirmation…</p>}
       {exceedsBalance && <p className="text-sm text-amber-100">Amount exceeds the available balance.</p>}
     </> : <>
-      <div className="flex gap-2 overflow-x-auto">{currencies.map((currency) => <button key={currency.symbol} type="button" aria-pressed={selectedCurrency === currency.symbol} data-haptic="selection" onClick={() => onSelectCurrency(currency.symbol)} className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold ${selectedCurrency === currency.symbol ? 'border-[#A995FF] bg-[#2A1742] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>{currency.symbol}</button>)}</div>
-      <label className="block text-xs text-[#C3BBD0]">Recipient code<input className="nexi-input mt-1 w-full font-mono" inputMode="numeric" pattern="[0-9]{6}" value={recipientCode} onChange={(event) => setRecipientCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="123456" required /></label>
-      <label className="block text-xs text-[#C3BBD0]">Amount<input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" required /></label>
+      <p className="text-sm text-[var(--nexi-text)]">From: <strong>Funding wallet</strong></p>
+      <WalletChoiceSheet label="Asset" value={selectedCurrency} searchable disabled={busy || Boolean(unknownIntentKey)} context="Funding wallet" detailLabel="Available in Funding" onSelect={(next) => { hapticFeedback('selection'); onSelectCurrency(next); setAmount(''); }} choices={currencies.map(({ symbol }) => {
+        const asset = findAsset(symbol);
+        const balance = availableByScope.MAIN?.[symbol];
+        const name = asset?.name ?? (symbol === 'USDT' ? 'Tether' : symbol);
+        return { value: symbol, label: symbol, description: name === symbol ? undefined : name, icon: <AssetIcon item={{ assetId: asset?.id ?? symbol, symbol, displaySymbol: symbol, name }} />, detail: !walletReadReady || balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displaySpendableAmount(balance, symbol)}</bdi> <span>{symbol}</span></> };
+      })} />
+      <label className="block text-xs text-[#C3BBD0]">Recipient code<input className="nexi-input mt-1 min-h-12 w-full font-mono !text-base" inputMode="numeric" pattern="[1-9][0-9]{5}" aria-describedby="transfer-recipient-help" aria-invalid={recipientCode.length === 6 && !validRecipientCode(recipientCode)} value={recipientCode} onChange={(event) => setRecipientCode(event.target.value.replace(/\D/g, '').slice(0, 6))} disabled={busy || Boolean(unknownIntentKey)} placeholder="123456" required /></label>
+      <p id="transfer-recipient-help" className="text-xs text-[var(--nexi-text-secondary)]">Enter the recipient’s six-digit NEXI user code (first digit 1–9).</p>
+      <label className="block text-xs text-[#C3BBD0]">Amount ({userAsset})<input className="nexi-input mt-1 min-h-12 w-full !text-base" inputMode="decimal" aria-describedby="user-transfer-available" aria-invalid={userExceedsBalance} value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy || Boolean(unknownIntentKey)} placeholder="0.00" required /></label>
+      <p id="user-transfer-available" className="flex flex-wrap gap-x-2 text-sm text-[var(--nexi-text)]" role="status"><span>Available in Funding:</span>{!walletReadReady || userSpendable === null ? <span>not confirmed</span> : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : <bdi className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{displaySpendableAmount(userSpendable, userAsset)}{'\u00a0'}{userAsset}</bdi>}</p>
+      {walletReadReady && !concealed && userSpendable !== null && displaySpendableAmount(userSpendable, userAsset) !== displayWalletAmount(userSpendable) && <details className="text-xs"><summary className="inline-flex min-h-11 cursor-pointer items-center">Exact available</summary><p className="break-words [overflow-wrap:anywhere] font-mono tabular-nums">{displayWalletAmount(userSpendable)} {userAsset}</p></details>}
+      {walletReadReady && userExceedsBalance && <p className="text-sm text-amber-100">Amount exceeds the available Funding balance.</p>}
     </>}
     {unknownIntentKey && <div role="alert" className="rounded-lg border border-amber-300/25 p-3 text-sm text-amber-100">
       Transfer outcome is unresolved. Do not submit another transfer.
       <button type="button" onClick={() => void recheckUnknownTransfer(unknownIntentKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck transfer</button>
     </div>}
-    <button type="submit" disabled={busy || Boolean(unknownIntentKey) || !validAmount(amount) || (mode === 'WALLETS' ? !canMove : recipientCode.length !== 6)} className="min-h-11 w-full rounded-xl bg-[var(--nexi-cal-violet-bright)] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Sending…' : mode === 'WALLETS' ? 'Confirm wallet transfer' : 'Transfer to user'}</button>
+    <button type="submit" disabled={busy || Boolean(unknownIntentKey) || !validAmount(amount) || (mode === 'WALLETS' ? !canMove : !canTransferToUser)} className="min-h-11 w-full rounded-xl bg-[var(--nexi-cal-violet-bright)] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Sending…' : mode === 'WALLETS' ? 'Confirm wallet transfer' : 'Transfer to user'}</button>
     </>}
   </form></section></ModalSurface>;
 }

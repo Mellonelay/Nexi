@@ -416,8 +416,8 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
           Available: {!scopeReady ? 'Unavailable' : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : `${displaySpendableAmount(selectedAvailable, fromAsset)} ${fromAsset}`}
         </p>
         {scopeReady && !concealed && displaySpendableAmount(selectedAvailable, fromAsset) !== displayWalletAmount(selectedAvailable) &&
-          <details className="text-xs"><summary className="cursor-pointer">Exact available</summary>
-            <p className="break-all font-mono tabular-nums">{displayWalletAmount(selectedAvailable)} {fromAsset}</p>
+          <details className="text-xs"><summary className="inline-flex min-h-11 cursor-pointer items-center">Exact available</summary>
+            <p className="break-words [overflow-wrap:anywhere] font-mono tabular-nums">{displayWalletAmount(selectedAvailable)} {fromAsset}</p>
           </details>}
 
         <div className="flex items-end gap-2">

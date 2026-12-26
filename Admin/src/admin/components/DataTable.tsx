@@ -193,6 +193,13 @@ export function DataTable<T>({
                 {columns.map((c) => (
                   <TableHead
                     key={c.key}
+                    aria-sort={
+                      !remote && sortKey === c.key
+                        ? sortDir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : undefined
+                    }
                     className={cn(
                       "text-[11px] uppercase tracking-wider text-muted-foreground",
                       c.align === "right" && "text-right",
@@ -209,12 +216,12 @@ export function DataTable<T>({
                         {c.header}
                         {sortKey === c.key ? (
                           sortDir === "asc" ? (
-                            <ChevronUp className="h-3 w-3" />
+                            <ChevronUp aria-hidden="true" className="h-3 w-3" />
                           ) : (
-                            <ChevronDown className="h-3 w-3" />
+                            <ChevronDown aria-hidden="true" className="h-3 w-3" />
                           )
                         ) : (
-                          <ChevronsUpDown className="h-3 w-3 opacity-50" />
+                          <ChevronsUpDown aria-hidden="true" className="h-3 w-3 opacity-50" />
                         )}
                       </button>
                     ) : (

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -79,12 +79,12 @@ export function ConsequentialActionDialog({
   const [reason, setReason] = useState("");
   const [typedConfirm, setTypedConfirm] = useState("");
   const [pending, setPending] = useState(false);
+  const inFlight = useRef(false);
 
   useEffect(() => {
-    if (open) {
+    if (open && !inFlight.current) {
       setReason("");
       setTypedConfirm("");
-      setPending(false);
     }
   }, [open]);
 
@@ -99,7 +99,8 @@ export function ConsequentialActionDialog({
   const roleLabel = session.roleLabel;
 
   async function submit() {
-    if (!canSubmit) return;
+    if (!canSubmit || inFlight.current) return;
+    inFlight.current = true;
     setPending(true);
     try {
       const result = await onConfirm(reason.trim());
@@ -119,14 +120,27 @@ export function ConsequentialActionDialog({
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
+      inFlight.current = false;
       setPending(false);
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !inFlight.current) onOpenChange(next);
+      }}
+    >
       <DialogContent
         data-testid="consequential-dialog"
+        closeDisabled={pending}
+        onEscapeKeyDown={(event) => {
+          if (inFlight.current) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          if (inFlight.current) event.preventDefault();
+        }}
         className="max-h-[calc(100dvh-2rem)] max-w-lg gap-4 overflow-y-auto border-border/60 p-0"
       >
         <DialogHeader className="border-b border-border/60 px-5 py-4 text-left">
@@ -147,19 +161,25 @@ export function ConsequentialActionDialog({
 
         <div className="flex flex-col gap-4 px-5 pb-2">
           <div className="grid grid-cols-2 gap-3 text-xs">
-            {!simplified && <><Field label="Actor" value={session.actorName} />
-            <Field label="Role" value={roleLabel} />
-            <Field label="Environment" value={<EnvironmentBadge env={session.environment} />} />
-            <Field
-              label="Action"
-              value={<span className="mono text-[11px] text-primary">{action}</span>}
-            /></>}
+            {!simplified && (
+              <>
+                <Field label="Actor" value={session.actorName} />
+                <Field label="Role" value={roleLabel} />
+                <Field label="Environment" value={<EnvironmentBadge env={session.environment} />} />
+                <Field
+                  label="Action"
+                  value={<span className="mono text-[11px] text-primary">{action}</span>}
+                />
+              </>
+            )}
             <Field label="Target" value={target} className="col-span-2" />
-            {!simplified && <Field
-              label="Target ID"
-              value={<span className="mono text-[11px]">{targetId}</span>}
-              className="col-span-2"
-            />}
+            {!simplified && (
+              <Field
+                label="Target ID"
+                value={<span className="mono text-[11px]">{targetId}</span>}
+                className="col-span-2"
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-2 rounded-md border border-border/60 bg-background/40 p-3 sm:grid-cols-2">
@@ -179,34 +199,42 @@ export function ConsequentialActionDialog({
             </div>
           </div>
 
-          {children ? <div className="flex flex-col gap-3">{children}</div> : null}
+          {children ? (
+            <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
+              {children}
+            </fieldset>
+          ) : null}
 
           {!authorized ? (
             <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               <ShieldAlert className="mt-0.5 h-3.5 w-3.5" />
               <div>
-                Not authorized. Requires <span className="mono">{permission}</span>. Switch role to
-                proceed.
+                Your signed-in account does not have permission to perform this action. Requires{" "}
+                <span className="mono">{permission}</span>.
               </div>
             </div>
           ) : null}
 
-          {!simplified ? <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reason" className="text-xs">
-              Reason{" "}
-              <span className="text-muted-foreground">(auditable, ≥ {minReasonLength} chars)</span>
-            </Label>
-            <Textarea
-              id="reason"
-              data-testid="consequential-reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={reasonPlaceholder}
-              rows={3}
-              disabled={!authorized || pending}
-              className="text-sm"
-            />
-          </div> : null}
+          {!simplified ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="reason" className="text-xs">
+                Reason{" "}
+                <span className="text-muted-foreground">
+                  (auditable, ≥ {minReasonLength} chars)
+                </span>
+              </Label>
+              <Textarea
+                id="reason"
+                data-testid="consequential-reason"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={reasonPlaceholder}
+                rows={3}
+                disabled={!authorized || pending}
+                className="text-sm"
+              />
+            </div>
+          ) : null}
 
           {isProduction && !simplified ? (
             <div className="flex flex-col gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-3">
@@ -234,7 +262,9 @@ export function ConsequentialActionDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={() => {
+              if (!inFlight.current) onOpenChange(false);
+            }}
             disabled={pending}
             data-testid="consequential-cancel"
           >

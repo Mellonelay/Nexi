@@ -4863,5 +4863,325 @@
       "No rendered/device/runtime acceptance; build/deploy not authorized.",
       "Public targeted lint warnings remain, no errors."
     ]
+  },
+  "holistic_ui_source_review_20261226": {
+    "baseline": "d2465eb46606f3d4d10eed325d70b5b225c1c5a1",
+    "review_context": "sxc_V47309J5 rev2",
+    "scope": "Source-only independent critique and audit, actual shared owner integration; no rendered acceptance, no new screenshot snapshot (exact candidate not served; broad delegated source-only scopes), no tests/build/deploy/financial operations/LIVE changes or push. Prior 136 historical dispositions and owner-deleted tests remain unchanged.",
+    "method": {
+      "impeccable": "Installed plugin 4.13.8 (Operate, critique, critique-rubric, audit, adapt, layout, typeset, clarify, harden, craft-floor); contextual design review separate from standalone engine 0.1.43, no hooks, no unrelated all-24 command ceremony.",
+      "assessment_a": {
+        "public": {
+          "native_pid": 115659,
+          "targets": 17,
+          "scope": "Wallet, transfer, Spot/Margin/Options component and primary mobile interactions, source only",
+          "nielsen_provisional": [
+            3,
+            2,
+            3,
+            3,
+            2,
+            3,
+            3,
+            null,
+            3,
+            2
+          ],
+          "strengths": [
+            "Authoritative native units and privacy/exact disclosure",
+            "Chart/ticket separation with progressive market depth",
+            "Original-intent/recovery and distinct zero/unknown states"
+          ],
+          "personas": [
+            "Interrupted phone-wallet research participant",
+            "Low-vision/keyboard user",
+            "Financial boundary and error stress tester"
+          ]
+        },
+        "admin": {
+          "native_pids": [
+            115535,
+            115601,
+            115669,
+            115816,
+            116347,
+            116436
+          ],
+          "scope": "Shared operator dialog, drawer, table, queue, overview, message composer and auth gate; desktop source only",
+          "nielsen_provisional": [
+            3,
+            3,
+            2,
+            3,
+            2,
+            3,
+            3,
+            3,
+            2,
+            3
+          ],
+          "strengths": [
+            "Role-based truth and manual approval vs external payment distinction",
+            "New authoritative filtered queue counts and exact lookup",
+            "Visibility-based read receipts and explicit conversation selection"
+          ],
+          "personas": [
+            "Regular Admin older pending lookup",
+            "Super Admin editing controlled configuration",
+            "Support agent recovering original message"
+          ]
+        },
+        "limitations": "Provisional heuristic judgments are not rendered scores; no total score or P0/P1 actual device assessment. Current candidate not available in browser without authorized build; no browser overlay/live server launched."
+      },
+      "assessment_b": {
+        "native_pid": 116422,
+        "engine": "0.1.43+engine",
+        "public": {
+          "targets": 72,
+          "exit": 0,
+          "raw": [],
+          "path_list_sha_prefix": "6b3dad54"
+        },
+        "admin": {
+          "targets": 63,
+          "exit": 0,
+          "raw": [],
+          "path_list_sha_prefix": "f34dfb55"
+        },
+        "total": 135,
+        "scope": "All tracked TSX source, isolated from A. Final changed 10 TSX rerun separately.",
+        "additional_admin_layout": {
+          "pid": 116712,
+          "targets": 59,
+          "exit": 0,
+          "raw": []
+        }
+      },
+      "native_graph": {
+        "baseline_source_entries": 224,
+        "ast_matching": 224,
+        "semantic_matching": 157,
+        "semantic_empty": 67,
+        "source_owner_gate": "Direct code and graph community adjacency Seed: dialog/drawer/DataTable/messages, ModalSurface/SymbolSelector/pending intent.",
+        "fallow_job": "script_job_4e3a15ff6a19448d9394dbeeafae5ca9",
+        "fallow_trace_calls": 8,
+        "codescene_same_job": 8,
+        "consumers": {
+          "ConsequentialActionDialog": 14,
+          "FormDrawer": 7,
+          "DataTable": 19,
+          "ModalSurface": 10,
+          "SymbolSelector": 2,
+          "pending-economic-intent": 10
+        },
+        "knowledge_job": "script_job_ef5e27f23d264fde8fba93aec0493d0f",
+        "knowledge_passages": [
+          "89680f732733f17215cdb9a2",
+          "3affbcbac388918d1a4211df22972192",
+          "e90af8de0a25343e9aa83046",
+          "ac6a2bb317e2d88fa652cd65",
+          "9ac2b68a817c5a2e5a199d94"
+        ],
+        "verified_original_hashes": 5
+      },
+      "vibe": [
+        "ownership-invariant-map",
+        "accessibility-audit",
+        "accessibility-polish"
+      ],
+      "upstream": [
+        {
+          "url": "https://github.com/pbakaus/impeccable",
+          "decision": "24 specialist workflows, detector not design critique; installed version remains authority."
+        },
+        {
+          "url": "https://www.radix-ui.com/primitives/docs/components/dialog",
+          "decision": "Controlled open and dismissal, programmatic close after async; installed 1.3.1 d.ts inspected."
+        },
+        {
+          "url": "https://react.dev/reference/react/useRef",
+          "decision": "Synchronous ref guard in event handler; state derived visual pending. Installed React 19.3.0; Context7 returned current official docs with exact version equivalence unconfirmed."
+        },
+        {
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/",
+          "decision": "aria-sort on sorted header only, decorative icon hidden."
+        }
+      ]
+    },
+    "findings": [
+      {
+        "id": "UX01",
+        "severity": "P1",
+        "owner": "Admin/src/admin/components/ConsequentialActionDialog.tsx and FormDrawer.tsx + Radix Dialog/Sheet wrappers",
+        "trigger": "Escape, outside or X during pending before state flush; second submit/fresh reopened form",
+        "expected": "retain in-flight operation; no duplicate UI dispatch; success closes normally",
+        "corrected": "synchronous ref fences; controlled close guard; disable primitive close; fieldsets; form error alert",
+        "consumers": "14 consequential dialogue and 7 drawer direct consumers traced"
+      },
+      {
+        "id": "UX02",
+        "severity": "P1",
+        "owner": "Admin/src/routes/messages.tsx",
+        "trigger": "hidden native file input remained focusable and enabled during unresolved original send",
+        "expected": "original recipient/body/reason/attachments key immutable and no overlapping upload/send",
+        "corrected": "disable and remove tab stop; shared synchronous compose lock; immutable input guards, original retry label, permanent FAILED distinguished, text wrapping"
+      },
+      {
+        "id": "UX03",
+        "severity": "P2",
+        "owner": "Admin/src/admin/components/DataTable.tsx + ConsequentialActionDialog.tsx",
+        "trigger": "local sort only visual and misleading role switch instruction",
+        "expected": "sorted header announced; fail-closed signed-in account policy",
+        "corrected": "aria-sort on current local header, icons hidden, permission copy; remote chronology unchanged"
+      },
+      {
+        "id": "UX04",
+        "severity": "P1",
+        "owner": "frontend/app/dashboard/wallet/components/TransferModal.tsx",
+        "trigger": "recipient code 000000 enables silent no-op, source wallet/available missing, stale/unknown draft mutation and dismissal while in flight",
+        "expected": "six digit 100000–999999; Funding exact available before submit; no pending draft mutation; verified receipt remains dismissible",
+        "corrected": "same regex in native/handler/button; existing shared searchable asset picker + Funding native available/exact disclosure, stale/unknown guard; close honors confirmed receipt; no backend transfer policy change"
+      },
+      {
+        "id": "UX05",
+        "severity": "P2",
+        "owner": "frontend/app/dashboard/binary/BinaryPageClient.tsx and TransferModal.tsx/ConvertModal.tsx",
+        "trigger": "long valid exact payout labels may overflow 44px cells; exact disclosure controls lack min touch area",
+        "expected": "safe wrap and adequate targets without changing terms",
+        "corrected": "adaptive 4.5rem min columns and wrapping; minimum 44px exact-disclosure controls; actual rendered geometry not observed"
+      },
+      {
+        "id": "UX06",
+        "severity": "P2",
+        "owner": "frontend/app/dashboard/spot/SpotOrderTicket.tsx",
+        "trigger": "unsupported STOP visually marked but can be selected and create unavailable draft",
+        "expected": "unavailable control not interactive or submitted",
+        "corrected": "native disabled control retained with explicit unavailable label; supported MARKET/LIMIT unchanged"
+      }
+    ],
+    "rejected_hypothesis": "Potential indefinite Margin closing was contradicted: backend/src/spot/margin-recovery.scheduler.ts registered SpotModule, ScheduleModule, every 10s, filled/working keyset passes, exact owner and original accepted keys; source legitimately waits for eligible counterparty. Runtime scheduler configuration/availability not newly tested; no changes.",
+    "source_hashes": {
+      "Admin/src/components/ui/dialog.tsx": "e919f817532f977f4aadd07b161a574c28ada17eec4b872927fdda0945aada89",
+      "Admin/src/components/ui/sheet.tsx": "1499078d096d76a54af9cd8b2c017b64aea357e80a1817eeffacef4c55dbddcd",
+      "Admin/src/admin/components/ConsequentialActionDialog.tsx": "ce3fa29b31f49652cbe8e626884ecc18ff8e1881f07bfdeb91961add2a510c9f",
+      "Admin/src/admin/components/FormDrawer.tsx": "6225c2f7f211be88bc188f18ef761b9ec8f6e85b46a6dc79bc4f798244e26897",
+      "Admin/src/admin/components/DataTable.tsx": "1a62ee2346de3f923f93428d45fc43248399e051a769af668c2796e428f9d901",
+      "Admin/src/routes/messages.tsx": "a42ffe14229acb41dacc6311f96425abdc991e59f9bf820a0f54280feef6ff6a",
+      "frontend/app/dashboard/wallet/components/TransferModal.tsx": "e54c6315d047a3ddf9783a0665eb87506c41ada983b84ca887a0f721c703d668",
+      "frontend/app/dashboard/wallet/components/ConvertModal.tsx": "657fc7c24f0bcb4acdc50821c08bde91cb05f5b7028ca6b4a67285b4fa9b8c1a",
+      "frontend/app/dashboard/binary/BinaryPageClient.tsx": "c748c2aeb07a3097200545d67d43f5a9a69d26b11d47243ecd5762c978583ba5",
+      "frontend/app/dashboard/spot/SpotOrderTicket.tsx": "b88ac75a9ac9532e7e4b057525b0180efbe6c832171254ab459efc2c17c28848"
+    },
+    "qualification": {
+      "first_job": "job_47f6257f648a",
+      "first": "Both tsc passed, Public lint 0 errors15 warnings, Admin 375 formatting-only findings. Corrected with Prettier on six already modified Admin owners, TypeScript emitted AST equivalent, successful PID118092; no unrelated formatting-only files.",
+      "integration_pid": 117528,
+      "refinement_pid": 118092,
+      "final_job": "job_6bcf4a31e22d",
+      "final_results": [
+        {
+          "name": "Admin lint",
+          "exit": 0,
+          "result": {
+            "errors": 0,
+            "warnings": 0,
+            "error_details": []
+          },
+          "stderr": ""
+        },
+        {
+          "name": "frontend lint",
+          "exit": 0,
+          "result": {
+            "errors": 0,
+            "warnings": 15,
+            "error_details": []
+          },
+          "stderr": ""
+        },
+        {
+          "name": "Admin noemit",
+          "exit": 0,
+          "result": {
+            "out": ""
+          },
+          "stderr": ""
+        },
+        {
+          "name": "Admin detector",
+          "exit": 0,
+          "result": {
+            "findings": 0,
+            "raw": []
+          },
+          "stderr": ""
+        },
+        {
+          "name": "frontend noemit",
+          "exit": 0,
+          "result": {
+            "out": ""
+          },
+          "stderr": ""
+        },
+        {
+          "name": "frontend detector",
+          "exit": 0,
+          "result": {
+            "findings": 0,
+            "raw": []
+          },
+          "stderr": ""
+        },
+        {
+          "name": "Trivy secret",
+          "exit": 0,
+          "result": {
+            "secrets": 0
+          },
+          "stderr": "2026-12-26T06:29:43Z\tINFO\t[secret] Secret scanning is enabled\n2026-12-26T06:29:43Z\tINFO\t[secret] Please see https://trivy.dev/docs/v0.77/guide/scanner/secret#recommendation for faster secret detection\n2026-12-26T06:29:43Z\tINFO\tNumber of language-specific files\tnum=0\n"
+        },
+        {
+          "name": "Context Drift",
+          "exit": 0,
+          "result": {
+            "out": "SSOT CHECK — 2026-12-26\n\nIN SYNC (17): nestjs-major, prisma-major, next-major, react-public-major, engineering-checkout, release-runtime-root, research-platform-mode, active-admin-roles, deposit-wallet-role, backend-build-root, backend-build-output, public-build-root, admin-build-root, public-touch-target, public-text-zoom, public-reflow-zoom, lightweight-charts-contract-version\n\n17 facts checked, all in sync.\n"
+          },
+          "stderr": ""
+        },
+        {
+          "stable": true,
+          "all_exits": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "hashes": {
+            "Admin/src/components/ui/dialog.tsx": "e919f817532f977f4aadd07b161a574c28ada17eec4b872927fdda0945aada89",
+            "Admin/src/components/ui/sheet.tsx": "1499078d096d76a54af9cd8b2c017b64aea357e80a1817eeffacef4c55dbddcd",
+            "Admin/src/admin/components/ConsequentialActionDialog.tsx": "ce3fa29b31f49652cbe8e626884ecc18ff8e1881f07bfdeb91961add2a510c9f",
+            "Admin/src/admin/components/FormDrawer.tsx": "6225c2f7f211be88bc188f18ef761b9ec8f6e85b46a6dc79bc4f798244e26897",
+            "Admin/src/admin/components/DataTable.tsx": "1a62ee2346de3f923f93428d45fc43248399e051a769af668c2796e428f9d901",
+            "Admin/src/routes/messages.tsx": "a42ffe14229acb41dacc6311f96425abdc991e59f9bf820a0f54280feef6ff6a",
+            "frontend/app/dashboard/wallet/components/TransferModal.tsx": "e54c6315d047a3ddf9783a0665eb87506c41ada983b84ca887a0f721c703d668",
+            "frontend/app/dashboard/wallet/components/ConvertModal.tsx": "657fc7c24f0bcb4acdc50821c08bde91cb05f5b7028ca6b4a67285b4fa9b8c1a",
+            "frontend/app/dashboard/binary/BinaryPageClient.tsx": "c748c2aeb07a3097200545d67d43f5a9a69d26b11d47243ecd5762c978583ba5",
+            "frontend/app/dashboard/spot/SpotOrderTicket.tsx": "b88ac75a9ac9532e7e4b057525b0180efbe6c832171254ab459efc2c17c28848"
+          }
+        }
+      ],
+      "independent_review": "Three read-only specialist lanes re-reviewed exact diff; identified Transfer confirmed receipt dismissal and unresolved Max/attachment-upload reason state; corrected final and readback. No backend/API/generated contract changes; prior Backend noemit and contracts proof remains applicable.",
+      "runtime": "not exercised: rendered mobile/desktop, browser/keyboard/actual interaction, contrast, computed geometry, visual polish; no app build or live test.",
+      "final_all_path_secret_findings": 0
+    },
+    "remaining": [
+      "Rendered critique B browser evidence and final polish require separately authorized exact candidate build/release, no pretending source score is acceptance.",
+      "Global DEV semantic labels not fully fresh; watcher source match verified separately."
+    ]
   }
 }
