@@ -4496,239 +4496,372 @@
     }
   },
   "final_corrective_review_20261226": {
-  "baseline": "bc3953fcc6e97274b07fd7b29c664bf9c69c4e67",
-  "owner_authorization": "2026-12-26 10:20 Myanmar: repair Options defects while preserving approved behavior; all confirmed source defects",
-  "historical_acceptance": {
-    "total": 136,
-    "preserved": true,
-    "retained": 10,
-    "scoped_pass": 44,
-    "historical_fail": 32,
-    "unverified": 48,
-    "blocked": 1,
-    "manual_only": 1
+    "baseline": "bc3953fcc6e97274b07fd7b29c664bf9c69c4e67",
+    "owner_authorization": "2026-12-26 10:20 Myanmar: repair Options defects while preserving approved behavior; all confirmed source defects",
+    "historical_acceptance": {
+      "total": 136,
+      "preserved": true,
+      "retained": 10,
+      "scoped_pass": 44,
+      "historical_fail": 32,
+      "unverified": 48,
+      "blocked": 1,
+      "manual_only": 1
+    },
+    "source_hashes": {
+      "Admin/src/admin/data/nexi-api-provider.ts": "2bbe12614bf55c35ad253744763fa26dbc6cd9b774b222e35744c587bf2a0820",
+      "Admin/src/admin/types/index.ts": "1c46b2d50f49a21ab212b2cd2e173b166a541f297b11763f0f96bd2ecfe6869a",
+      "Admin/src/routes/announcements.tsx": "9049362caa9b4b1bcfca131dcb29a2c0170acd7baffca3b796300dfc0911aac3",
+      "Admin/src/routes/assets.tsx": "3fcf83867643440e402d2cf9ec4af32b1e560de5708bee9f82473b7e54b40279",
+      "Admin/src/routes/deposits.tsx": "66bc9d799d040a4e560d09fc168d4ca26acaf5ee141e3f9975b8408ede11ea74",
+      "Admin/src/routes/frontend-control.tsx": "07c288e5462300ec5d0ed8ad9b271d06302377aa1f2a4befc1da80454f39ac32",
+      "Admin/src/routes/learn.tsx": "dbb7dc1aea0bd4d7852eaac2a527ef53dc6c8a7930770e71443fb05d7dd703f7",
+      "Admin/src/routes/loans.tsx": "1e1c1e81e41cd07f5ca5b7da12ca73b49d968360cf666e21c5d74a63373764a3",
+      "Admin/src/routes/maintenance.tsx": "36cdd55c16dd2adea544f8388d16a0a70916dd937d50134518ab40e329fada34",
+      "Admin/src/routes/notifications.tsx": "af590919f583b85331f7a17d38b4ef7b025770b0cc7f4829897249931a66f834",
+      "Admin/src/routes/spot.tsx": "9b9b46796a78198d8e92904c1b125a4b0d677da1fe9cf7919d317731ffef3bcf",
+      "backend/src/admin/admin.service.ts": "26f273b26900389995c032a67f881998b1a3a63242abfac391f0af6c3d7ce432",
+      "backend/src/auth/auth.service.ts": "5083c5539b6e5ff7be6df187f5b4aa19252ec192c8f7aac536cb27bf506ec784",
+      "backend/src/binary/binary.service.ts": "de796f99575815f66e9a5237133a61a0af10328171d0abd4b03697d70bc36064",
+      "backend/src/financial/financial-operations.service.ts": "f85abe563cfa9a220a53c93fc585c05e8518c4165f4852a051de4d212b4fe26a",
+      "backend/src/gate2/gate2-rules.ts": "5e5360cf2633440efac5ba02ba64072467fc6a9b169def167c6107e1f193f866",
+      "backend/src/loans/loans.service.ts": "54e10c920098e6332144fc5b9f6b9b21c0f5884e0bd12d4fcd64d1eebf053349",
+      "backend/src/referral-vip/referral-vip.service.ts": "451ed1b136cf53c6e47c4ad13627ffdfb71ecdbfe0dd0e192187449eacab3640",
+      "backend/src/spot/margin-recovery.scheduler.ts": "6cdd7ac2fb7e203db00494f93324956d184dd9855a252aaaf8cdb87ed1b3a6d9",
+      "backend/src/spot/margin.service.ts": "46d7c66f6cd70e334503d0d1a46c7bb4a1e84c857d18fe6780c97eff174879fb",
+      "backend/src/spot/spot.controller.ts": "01909d71968be691fab7cad081f8978be96eda5d33c33e1090323f6d752542b6",
+      "backend/src/spot/spot.dto.ts": "122dd6cd13058f5d4211aa8d66e81834d51a94eab88b6d32ed5f46bb5f85ab1d",
+      "backend/src/spot/spot.service.ts": "9f78bdcf78a62cf1c027208af1baa0bd6771c0550b5b3ef162317b4a772390f9",
+      "backend/src/sqlite/sqlite-financial-command.gateway.ts": "1ef8aef82c40e73a7fd11143a34c623952774b9ad1cc14e8140456fc64fe38bd",
+      "backend/src/users/users.service.ts": "b54a9afa0fa34e031c027fb061ec223b92293a125118cafdf31ea683770ab456",
+      "frontend/app/dashboard/binary/BinaryPageClient.tsx": "df15044e5686a1680cffa562793f8524ee018d6eddf7cde996ae12f55eb370bf",
+      "frontend/app/dashboard/settings/page.tsx": "c02e6439b63f61c942d5ee6277e4fd583824a6f99294a13248c26ffc455dbc7e",
+      "frontend/app/dashboard/spot/SpotMarketPanels.tsx": "ee9abaad5c4bbacf032f4debe8153d366d2d5f08f0133f0dd5625e4a7a63f06f",
+      "frontend/app/dashboard/spot/SpotOrderTicket.tsx": "4676ad69b69aae2dc9aaa0c167e87a30aa09eacfc47c0184fbc959dde17415e0",
+      "frontend/app/dashboard/spot/SpotPageClient.tsx": "ef931d4f0ceca28e7a24190a03c09c2bce530e79d15e0f18e15a228b3a98be56",
+      "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": "3bb844b884dc10a0cd3d19bc01e5885b90962711779d779fe064082acfac853b",
+      "frontend/app/dashboard/wallet/page.tsx": "c30fa45ad3253524eab6daad56afa39a2368e43ac84ff7adede80657b992db55",
+      "shared/contracts/generated/index.ts": "3d561259e24146a56ea59eb6347c30b26df0d3ccb3906a1b76677af3bfd3686f",
+      "shared/contracts/generated/types.gen.ts": "e8af2beb909baae639306a7da8f95895f4e9e30beaf180da9fd08857e154e98a",
+      "backend/src/financial/exact-financial-decimal.ts": "2a563ae5e79bc794097ad730312d4795c5d004c58c7d577e45d84bc116c0c2ed"
+    },
+    "corrections": [
+      {
+        "id": "F01",
+        "status": "source_implemented_independent_review",
+        "receipts": [
+          "94515",
+          "95398",
+          "98739",
+          "98823"
+        ],
+        "proof": "isolated precision2048 vs default20, 100000 - 1e-18=99999.999999999999999999; credit1e-18 conserved; internal earnings exact; no historical economic edits"
+      },
+      {
+        "id": "F02",
+        "status": "source_implemented_independent_review",
+        "receipts": [
+          "94484",
+          "94964",
+          "94805",
+          "94862",
+          "94933",
+          "98823"
+        ],
+        "proof": "single immediate SQLite transaction and exact MFA state CAS, OTPAuth counter delta, no schema change, atomic password+session revocation; four SQL statements statically compiled"
+      },
+      {
+        "id": "F03",
+        "status": "source_implemented_independent_review",
+        "receipts": [
+          "94643",
+          "95153",
+          "98778",
+          "98823"
+        ],
+        "proof": "owned exact SPOT MARKET key, bounded scheduler with separate lease; no new reserve/repricing; new STOP rejected before economic action"
+      },
+      {
+        "id": "F04",
+        "status": "source_implemented_independent_review",
+        "receipts": [
+          "94413",
+          "95398",
+          "99270",
+          "99412"
+        ],
+        "proof": "no arbitrary Admin deposit/withdrawal truncation, correct status projection and same observed credit; scoped Public unchanged"
+      },
+      {
+        "id": "F05",
+        "status": "source_implemented_independent_review",
+        "receipts": [
+          "94643",
+          "94706",
+          "95092",
+          "99231",
+          "98823",
+          "99412"
+        ],
+        "proof": "Wallet expiry, visible direction, actionable review/STOP, durable receipt check, persistent labels; native Impeccable 16 changed TSX zero findings; runtime layout unproved"
+      },
+      {
+        "id": "F06",
+        "status": "source_implemented_independent_review",
+        "receipts": [
+          "94304",
+          "94515",
+          "98823"
+        ],
+        "proof": "SQLite audit JSON string, version-specific accepted payout rate display, financial arithmetic exact while preserving payout/settlement design"
+      },
+      {
+        "id": "F07",
+        "status": "source_implemented_static_qualified",
+        "receipts": [
+          "94381",
+          "94730",
+          "96308"
+        ],
+        "proof": "retired suite excluded from required CI, explicit retired/not run, existing source/contract/CI build gates preserved, actionlint pass"
+      }
+    ],
+    "checks": {
+      "backend_tsc": {
+        "pid": 98823,
+        "exit": 0
+      },
+      "public_tsc": {
+        "pid": 98823,
+        "exit": 0
+      },
+      "public_lint": {
+        "full_changed_cohort_pid": 96308,
+        "errors": 0,
+        "warnings": 36,
+        "latest_changed_pair_pid": 98823,
+        "errors_latest": 0,
+        "warnings_latest": 11
+      },
+      "admin_tsc": {
+        "pid": 99270,
+        "exit": 0,
+        "last_single_line_format_only": true
+      },
+      "admin_lint": {
+        "pid": 99412,
+        "errors": 0,
+        "warnings": 0,
+        "exit": 0
+      },
+      "admin_format": {
+        "pid": 99136,
+        "loans_pid": 99231,
+        "proof": "TypeScript emitted AST equivalent; loans adjacent JSX text concatenation unchanged"
+      },
+      "openapi": {
+        "pid": 96308,
+        "generate": 0,
+        "check": 0,
+        "oasdiff_breaking": 0
+      },
+      "ssot": {
+        "facts": 17,
+        "copies": 32,
+        "drifted": 0
+      },
+      "actionlint": {
+        "pid": 96308,
+        "exit": 0
+      },
+      "trivy": {
+        "job": "job_336d9e90dc61",
+        "files": 41,
+        "secret_findings": 0,
+        "scope": "secret only; final formatting had no semantic changes"
+      },
+      "react_doctor": {
+        "pid": 95087,
+        "public_files": 143,
+        "public_warnings": 134,
+        "admin_files": 91,
+        "admin_warnings": 93,
+        "error_level_findings": "two manually corroborated false positives; full checks before final equivalent formatting and minor final refinements"
+      },
+      "nest_doctor": {
+        "pid": 95087,
+        "endpoints": 284,
+        "errors": 0,
+        "warnings": 255,
+        "info": 120,
+        "trace_limits": 2
+      },
+      "fallow": {
+        "source_delta": 33,
+        "architecture_violations": 0,
+        "inner_dependency_calls": 4,
+        "scope": "current delta before final refinement, known exclusions"
+      },
+      "codescene": {
+        "pid": 95429,
+        "status": "timeout 210s; no delta clearance"
+      },
+      "graphify": {
+        "prior_readonly_pid": 95287,
+        "current_precommit_hash": "a1acd2a220a1b705548e370d3e6b8ef8544935d2cde97fdd5156c0c938a4651f",
+        "matching": 34,
+        "inputs": 35,
+        "pending_path": [
+          "Admin/src/admin/data/nexi-api-provider.ts"
+        ],
+        "live_sha": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb",
+        "semantic_pending": true,
+        "labels_pending": 331,
+        "advanced": "God Nodes, communities, cross-surface bridges, dangling and duplicate checks; watcher structural refresh maintained; final commit readback separate"
+      },
+      "engineering_mcp": {
+        "status": "STRUCTURALLY_VALID, 7 qualified source operations, method roles matched, F08 remaining whole semantic label qualification; principal evidence required"
+      }
+    },
+    "limits": [
+      "No runtime product acceptance or zero defect guarantee",
+      "No app tests, builds, deployments, migrations or LIVE financial mutation",
+      "No paid inference; full global semantic graph labels remain pending",
+      "Sentry release attribution requires separately authorized release",
+      "Historical acceptance outcomes unchanged; no test restoration"
+    ]
   },
-  "source_hashes": {
-    "Admin/src/admin/data/nexi-api-provider.ts": "2bbe12614bf55c35ad253744763fa26dbc6cd9b774b222e35744c587bf2a0820",
-    "Admin/src/admin/types/index.ts": "1c46b2d50f49a21ab212b2cd2e173b166a541f297b11763f0f96bd2ecfe6869a",
-    "Admin/src/routes/announcements.tsx": "9049362caa9b4b1bcfca131dcb29a2c0170acd7baffca3b796300dfc0911aac3",
-    "Admin/src/routes/assets.tsx": "3fcf83867643440e402d2cf9ec4af32b1e560de5708bee9f82473b7e54b40279",
-    "Admin/src/routes/deposits.tsx": "66bc9d799d040a4e560d09fc168d4ca26acaf5ee141e3f9975b8408ede11ea74",
-    "Admin/src/routes/frontend-control.tsx": "07c288e5462300ec5d0ed8ad9b271d06302377aa1f2a4befc1da80454f39ac32",
-    "Admin/src/routes/learn.tsx": "dbb7dc1aea0bd4d7852eaac2a527ef53dc6c8a7930770e71443fb05d7dd703f7",
-    "Admin/src/routes/loans.tsx": "1e1c1e81e41cd07f5ca5b7da12ca73b49d968360cf666e21c5d74a63373764a3",
-    "Admin/src/routes/maintenance.tsx": "36cdd55c16dd2adea544f8388d16a0a70916dd937d50134518ab40e329fada34",
-    "Admin/src/routes/notifications.tsx": "af590919f583b85331f7a17d38b4ef7b025770b0cc7f4829897249931a66f834",
-    "Admin/src/routes/spot.tsx": "9b9b46796a78198d8e92904c1b125a4b0d677da1fe9cf7919d317731ffef3bcf",
-    "backend/src/admin/admin.service.ts": "26f273b26900389995c032a67f881998b1a3a63242abfac391f0af6c3d7ce432",
-    "backend/src/auth/auth.service.ts": "5083c5539b6e5ff7be6df187f5b4aa19252ec192c8f7aac536cb27bf506ec784",
-    "backend/src/binary/binary.service.ts": "de796f99575815f66e9a5237133a61a0af10328171d0abd4b03697d70bc36064",
-    "backend/src/financial/financial-operations.service.ts": "f85abe563cfa9a220a53c93fc585c05e8518c4165f4852a051de4d212b4fe26a",
-    "backend/src/gate2/gate2-rules.ts": "5e5360cf2633440efac5ba02ba64072467fc6a9b169def167c6107e1f193f866",
-    "backend/src/loans/loans.service.ts": "54e10c920098e6332144fc5b9f6b9b21c0f5884e0bd12d4fcd64d1eebf053349",
-    "backend/src/referral-vip/referral-vip.service.ts": "451ed1b136cf53c6e47c4ad13627ffdfb71ecdbfe0dd0e192187449eacab3640",
-    "backend/src/spot/margin-recovery.scheduler.ts": "6cdd7ac2fb7e203db00494f93324956d184dd9855a252aaaf8cdb87ed1b3a6d9",
-    "backend/src/spot/margin.service.ts": "46d7c66f6cd70e334503d0d1a46c7bb4a1e84c857d18fe6780c97eff174879fb",
-    "backend/src/spot/spot.controller.ts": "01909d71968be691fab7cad081f8978be96eda5d33c33e1090323f6d752542b6",
-    "backend/src/spot/spot.dto.ts": "122dd6cd13058f5d4211aa8d66e81834d51a94eab88b6d32ed5f46bb5f85ab1d",
-    "backend/src/spot/spot.service.ts": "9f78bdcf78a62cf1c027208af1baa0bd6771c0550b5b3ef162317b4a772390f9",
-    "backend/src/sqlite/sqlite-financial-command.gateway.ts": "1ef8aef82c40e73a7fd11143a34c623952774b9ad1cc14e8140456fc64fe38bd",
-    "backend/src/users/users.service.ts": "b54a9afa0fa34e031c027fb061ec223b92293a125118cafdf31ea683770ab456",
-    "frontend/app/dashboard/binary/BinaryPageClient.tsx": "df15044e5686a1680cffa562793f8524ee018d6eddf7cde996ae12f55eb370bf",
-    "frontend/app/dashboard/settings/page.tsx": "c02e6439b63f61c942d5ee6277e4fd583824a6f99294a13248c26ffc455dbc7e",
-    "frontend/app/dashboard/spot/SpotMarketPanels.tsx": "ee9abaad5c4bbacf032f4debe8153d366d2d5f08f0133f0dd5625e4a7a63f06f",
-    "frontend/app/dashboard/spot/SpotOrderTicket.tsx": "4676ad69b69aae2dc9aaa0c167e87a30aa09eacfc47c0184fbc959dde17415e0",
-    "frontend/app/dashboard/spot/SpotPageClient.tsx": "ef931d4f0ceca28e7a24190a03c09c2bce530e79d15e0f18e15a228b3a98be56",
-    "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": "3bb844b884dc10a0cd3d19bc01e5885b90962711779d779fe064082acfac853b",
-    "frontend/app/dashboard/wallet/page.tsx": "c30fa45ad3253524eab6daad56afa39a2368e43ac84ff7adede80657b992db55",
-    "shared/contracts/generated/index.ts": "3d561259e24146a56ea59eb6347c30b26df0d3ccb3906a1b76677af3bfd3686f",
-    "shared/contracts/generated/types.gen.ts": "e8af2beb909baae639306a7da8f95895f4e9e30beaf180da9fd08857e154e98a",
-    "backend/src/financial/exact-financial-decimal.ts": "2a563ae5e79bc794097ad730312d4795c5d004c58c7d577e45d84bc116c0c2ed"
-  },
-  "corrections": [
-    {
-      "id": "F01",
-      "status": "source_implemented_independent_review",
-      "receipts": [
-        "94515",
-        "95398",
-        "98739",
-        "98823"
+  "independent_handoff_corrective_review_20261226": {
+    "baseline": "ebc9ce4cb9ed9d72e8a0333c52d0eac48ac86966",
+    "review_context": "sxc_QTX3QE4X rev1",
+    "parent_context": "sxc_FSAR2DT6 rev15",
+    "source_hashes": {
+      "Admin/src/admin/components/DataTable.tsx": "9b7f25183332c7983ffba4e9f3b6d60ecead0c6d9fe5ea19897b36c60d2e7379",
+      "Admin/src/admin/data/nexi-api-provider.ts": "d89157c579c9754b57585f8947308a15e02c90d8aa1fbad21d8bf201c2c66873",
+      "Admin/src/admin/data/provider.ts": "833d3cbcd554216cb4d6397e1a48f9b29cbec6b5b5caed68c43fdb82c1f718d9",
+      "Admin/src/routes/binary.tsx": "6eb9f09f111564e5bbaa7561a7dcb4c0ecbdc7a0d1a701b3918863bbf07a498c",
+      "Admin/src/routes/deposits.tsx": "ccfff72d5e07bc62b317731c2646839f5374c52b4087f73fc7eaefd1e52f81c7",
+      "Admin/src/routes/overview.tsx": "13d47b0217cbbaa382552c84ee6aec6b7fbf5634e785485d40627a11dbfa9717",
+      "Admin/src/routes/withdrawals.tsx": "54d31b11bad5f140b67948b95b3a667b09e6398ce4c9a61c8ba849fccdf43ee4",
+      "backend/src/admin/admin-response.schemas.ts": "d656138c57837df95e2bdd2edc7f1b9d505c5b1f61fed0b33f9304f4bc17ba06",
+      "backend/src/admin/admin.controller.ts": "539c5cea9a208a57e54bef99e3b02eeb17a37ef08f3537ef6b43e79fa9f45cf5",
+      "backend/src/admin/admin.dto.ts": "c94ea3fc8a6fc1293c2149c05e5bdd15281235ea11c0664d10f7a613b7e4cbd1",
+      "backend/src/admin/admin.service.ts": "da78953fecbb63ca9ca745fd56ab427cb953c22c92bfd495936b94f3e5d25066",
+      "backend/src/binary/binary.service.ts": "10489b7018d86a480da8b7fcbc03e9194ca03f8b31b289e56a147ad132cd4712",
+      "backend/src/gate2/gate2-rules.ts": "23f354e2900ff99a32c6fa1fe2f8b8ba2d05b0dca90db5317ba854a46b6b37ff",
+      "backend/src/spot/margin.calculations.ts": "b2f045128f222bc160adc35ee287ce76c3ec6d76d26b6503eb98d4c471670050",
+      "backend/src/spot/margin.service.ts": "26e9ee435b3322ab1b721d9c7ef808e99ae5c1d5fe377adf182b0f2bf744440d",
+      "backend/src/sqlite/sqlite-financial-command.gateway.ts": "7b6491dc3136433b82963ca6937585b0ba3e6ec04ceae3712e335746c10bdf4c",
+      "frontend/app/dashboard/binary/BinaryPageClient.tsx": "b920e19bdaa18389b10d423fbce66929b4cfb99b06000fcc9dd40c3e745dc423",
+      "frontend/app/dashboard/binary/options-live-status.ts": "1db9af7b2a44c1e5548e34b932a5abdf60aee1374f357acf1473eb3a1fd97ed6",
+      "frontend/app/dashboard/wallet/page.tsx": "f12c08e0b0720deee9043a05377c6e0c39a2ae273ac8f64c861558255b7b7cae",
+      "frontend/app/lib/binary-payout.ts": "48a15f01ad40c4296a1334b685f793e6d1cc4be7d93cbd1d73cda60eae79f76c",
+      "shared/contracts/generated/index.ts": "6e7a7c2df205b4d5b1d355110f5df56ce73d6e33b8538c73099d275e8ea090be",
+      "shared/contracts/generated/types.gen.ts": "ef522776a73e043a2fcfac8ac3040ad413afc0f0d63fc8b4e84fc9a4bb083333",
+      "Admin/src/admin/data/financial-queue.ts": "6b1cde16fbc08d3d661cada10cf48075d390c92c6d13739d2b04de2c29b5ad55",
+      "backend/src/sqlite/admin-financial-queue-query.ts": "24e9fc8e513ad3eb094150a77cf9b3445c4923866e5596f0d493a773c3dd927a"
+    },
+    "scope": "DEV source only; no app tests/builds/deployment/migrations/financial operations/service changes, no push; earlier 136 criteria historical dispositions unchanged",
+    "outcomes": {
+      "queue": "Guarded additive server-side cursor pages, filter and exact global pending counts, all current Admin consumers migrated; legacy arrays compatibility only. Synthetic in-memory 504 rows per queue: pending2, filtered2, two older pending rows returned in order; exact reference, terminal null, deposit tiny quantity retained, no storage key.",
+      "margin": "Exact original fill notionals for open/mark/close and liquidation; no change to approved collateral, repayment, interest and original-key recovery. Actual previous rounded weighted mark 9e-18 vs exact 4e-18; independent arithmetic verified LONG and SHORT. Per-fill accepted fee 18-place truncation and weighted display unchanged.",
+      "options": "Valid scientific terms canonicalized; accepted terms immutable; configured per-duration stake bounds authoritative; legacy audit lookup uses parameterized SQLite JSON TEXT and duplicate guard. No payout policy, settlement or account model change.",
+      "wallet": "Nonzero estimate under 0.01 displayed <0.01; native quantity unchanged."
+    },
+    "qualification": {
+      "backend_tsc": {
+        "exit": 0,
+        "pid": 114159,
+        "stable": true
+      },
+      "public_admin_tsc": {
+        "exit": 0,
+        "pid": 113676
+      },
+      "public_eslint": {
+        "exit": 0,
+        "errors": 0,
+        "warnings": 16,
+        "pid": 113676
+      },
+      "admin_eslint": {
+        "exit": 0,
+        "errors": 0,
+        "warnings": 0,
+        "pid": 114801
+      },
+      "generated_contract": {
+        "exit": 0,
+        "pid": 113676
+      },
+      "oasdiff": {
+        "breaking": 0
+      },
+      "context_drift": {
+        "facts": 17,
+        "copies": 32,
+        "problems": 0
+      },
+      "impeccable": {
+        "job": "job_0a05549d0724",
+        "targets": 7,
+        "findings": 0
+      },
+      "pure_arithmetic_and_queue": "Native actual source functions and in-memory SQLite only; no deployment or product acceptance.",
+      "protected": "JSON Workbench protected hash comparison zero differences; prior MFA, Spot and Mining/communications sources unchanged; LIVE hash unchanged.",
+      "graph": "Previous observed dirty snapshot 23/24 changed paths indexed, one final provider formatting edit lag; 0 dangling edges; semantic label freshness incomplete. Final watcher readback after commit separately recorded.",
+      "fallow": "4/4 targeted trace pid113074 exit0",
+      "codescene": "6/6 prior candidate deltas pid110686; 4/4 current targeted file analysis pid113395 exit0",
+      "native_receipts": [
+        111862,
+        111988,
+        112535,
+        112650,
+        112838,
+        112927,
+        112997,
+        113074,
+        113150,
+        113395,
+        113534,
+        113622,
+        113676,
+        113806,
+        114159,
+        114801
       ],
-      "proof": "isolated precision2048 vs default20, 100000 - 1e-18=99999.999999999999999999; credit1e-18 conserved; internal earnings exact; no historical economic edits"
+      "trivy_changed_file_secret_findings": 0
     },
-    {
-      "id": "F02",
-      "status": "source_implemented_independent_review",
-      "receipts": [
-        "94484",
-        "94964",
-        "94805",
-        "94862",
-        "94933",
-        "98823"
-      ],
-      "proof": "single immediate SQLite transaction and exact MFA state CAS, OTPAuth counter delta, no schema change, atomic password+session revocation; four SQL statements statically compiled"
-    },
-    {
-      "id": "F03",
-      "status": "source_implemented_independent_review",
-      "receipts": [
-        "94643",
-        "95153",
-        "98778",
-        "98823"
-      ],
-      "proof": "owned exact SPOT MARKET key, bounded scheduler with separate lease; no new reserve/repricing; new STOP rejected before economic action"
-    },
-    {
-      "id": "F04",
-      "status": "source_implemented_independent_review",
-      "receipts": [
-        "94413",
-        "95398",
-        "99270",
-        "99412"
-      ],
-      "proof": "no arbitrary Admin deposit/withdrawal truncation, correct status projection and same observed credit; scoped Public unchanged"
-    },
-    {
-      "id": "F05",
-      "status": "source_implemented_independent_review",
-      "receipts": [
-        "94643",
-        "94706",
-        "95092",
-        "99231",
-        "98823",
-        "99412"
-      ],
-      "proof": "Wallet expiry, visible direction, actionable review/STOP, durable receipt check, persistent labels; native Impeccable 16 changed TSX zero findings; runtime layout unproved"
-    },
-    {
-      "id": "F06",
-      "status": "source_implemented_independent_review",
-      "receipts": [
-        "94304",
-        "94515",
-        "98823"
-      ],
-      "proof": "SQLite audit JSON string, version-specific accepted payout rate display, financial arithmetic exact while preserving payout/settlement design"
-    },
-    {
-      "id": "F07",
-      "status": "source_implemented_static_qualified",
-      "receipts": [
-        "94381",
-        "94730",
-        "96308"
-      ],
-      "proof": "retired suite excluded from required CI, explicit retired/not run, existing source/contract/CI build gates preserved, actionlint pass"
-    }
-  ],
-  "checks": {
-    "backend_tsc": {
-      "pid": 98823,
-      "exit": 0
-    },
-    "public_tsc": {
-      "pid": 98823,
-      "exit": 0
-    },
-    "public_lint": {
-      "full_changed_cohort_pid": 96308,
-      "errors": 0,
-      "warnings": 36,
-      "latest_changed_pair_pid": 98823,
-      "errors_latest": 0,
-      "warnings_latest": 11
-    },
-    "admin_tsc": {
-      "pid": 99270,
-      "exit": 0,
-      "last_single_line_format_only": true
-    },
-    "admin_lint": {
-      "pid": 99412,
-      "errors": 0,
-      "warnings": 0,
-      "exit": 0
-    },
-    "admin_format": {
-      "pid": 99136,
-      "loans_pid": 99231,
-      "proof": "TypeScript emitted AST equivalent; loans adjacent JSX text concatenation unchanged"
-    },
-    "openapi": {
-      "pid": 96308,
-      "generate": 0,
-      "check": 0,
-      "oasdiff_breaking": 0
-    },
-    "ssot": {
-      "facts": 17,
-      "copies": 32,
-      "drifted": 0
-    },
-    "actionlint": {
-      "pid": 96308,
-      "exit": 0
-    },
-    "trivy": {
-      "job": "job_336d9e90dc61",
-      "files": 41,
-      "secret_findings": 0,
-      "scope": "secret only; final formatting had no semantic changes"
-    },
-    "react_doctor": {
-      "pid": 95087,
-      "public_files": 143,
-      "public_warnings": 134,
-      "admin_files": 91,
-      "admin_warnings": 93,
-      "error_level_findings": "two manually corroborated false positives; full checks before final equivalent formatting and minor final refinements"
-    },
-    "nest_doctor": {
-      "pid": 95087,
-      "endpoints": 284,
-      "errors": 0,
-      "warnings": 255,
-      "info": 120,
-      "trace_limits": 2
-    },
-    "fallow": {
-      "source_delta": 33,
-      "architecture_violations": 0,
-      "inner_dependency_calls": 4,
-      "scope": "current delta before final refinement, known exclusions"
-    },
-    "codescene": {
-      "pid": 95429,
-      "status": "timeout 210s; no delta clearance"
-    },
-    "graphify": {
-      "prior_readonly_pid": 95287,
-      "current_precommit_hash": "a1acd2a220a1b705548e370d3e6b8ef8544935d2cde97fdd5156c0c938a4651f",
-      "matching": 34,
-      "inputs": 35,
-      "pending_path": [
-        "Admin/src/admin/data/nexi-api-provider.ts"
-      ],
-      "live_sha": "c0b9c8e9100792b7ed448a49f545554eaca6befde8b16e838f6fb3b8a5c6aceb",
-      "semantic_pending": true,
-      "labels_pending": 331,
-      "advanced": "God Nodes, communities, cross-surface bridges, dangling and duplicate checks; watcher structural refresh maintained; final commit readback separate"
-    },
-    "engineering_mcp": {
-      "status": "STRUCTURALLY_VALID, 7 qualified source operations, method roles matched, F08 remaining whole semantic label qualification; principal evidence required"
-    }
-  },
-  "limits": [
-    "No runtime product acceptance or zero defect guarantee",
-    "No app tests, builds, deployments, migrations or LIVE financial mutation",
-    "No paid inference; full global semantic graph labels remain pending",
-    "Sentry release attribution requires separately authorized release",
-    "Historical acceptance outcomes unchanged; no test restoration"
-  ]
-}
+    "references": [
+      {
+        "url": "https://www.sqlite.org/lang_select.html",
+        "contract": "Filter and order before page limit, single read snapshot."
+      },
+      {
+        "url": "https://sqlite.org/rowvalue.html",
+        "contract": "Stable keyset pagination."
+      },
+      {
+        "url": "https://tanstack.com/query/latest/docs/framework/react/guides/paginated-queries",
+        "contract": "Version-compatible conceptual page query ownership; installed implementation rechecked."
+      },
+      {
+        "url": "https://mikemcl.github.io/decimal.js/#precision",
+        "contract": "Exact rational operation-local precision; no global Decimal change."
+      },
+      {
+        "url": "https://www.prisma.io/docs/orm/v7/prisma-client/special-fields-and-types#working-with-decimal",
+        "contract": "Actual installed Prisma Decimal behavior verified."
+      },
+      {
+        "url": "https://tc39.es/ecma262/2024/multipage/ecmascript-data-types-and-values.html#sec-numeric-types-number-tostring",
+        "contract": "Trusted numeric serialization can use scientific notation; accepted decimal rate canonicalization."
+      }
+    ],
+    "remaining": [
+      "Global semantic graph labeling pending; structural hash readback separately verified after commit.",
+      "No rendered/device/runtime acceptance; build/deploy not authorized.",
+      "Public targeted lint warnings remain, no errors."
+    ]
+  }
 }

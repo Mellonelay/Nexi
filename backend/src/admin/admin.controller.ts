@@ -1,4 +1,4 @@
-import { adminResponseSchemas, monthlyLedgerTotalsSchema } from "./admin-response.schemas";
+import { adminResponseSchemas, monthlyLedgerTotalsSchema, adminDepositPageSchema, adminWithdrawalPageSchema } from "./admin-response.schemas";
 import { miningPlanResponseSchema, miningSubscriptionResponseSchema } from "../mining/mining.dto";
 import { binaryConfigurationListSchema, binaryGlobalConfigurationSchema, binaryGlobalConfigurationUpdateSchema, binaryConfigurationUpdateSchema } from "../binary/binary-configuration.schemas";
 import {
@@ -49,6 +49,7 @@ import { RolesGuard } from "../auth/roles.guard";
 import { AuthSurfaceGuard } from "../auth/auth-surface.guard";
 import { RequireAuthSurface } from "../auth/auth-surface.decorator";
 import {
+  AdminFinancialQueueQueryDto,
   CreateCurrencyDto,
   CreateDepositAddressDto,
   CreateWalletNetworkDto,
@@ -1051,6 +1052,13 @@ export class AdminController {
     return this.adminService.getMonthlyLedgerTotals("deposit");
   }
 
+  @Get("deposits/page")
+  @RequireAdminPermission("deposits.view")
+  @ApiOkResponse({schema:adminDepositPageSchema})
+  getAdminDepositPage(@Query() query:AdminFinancialQueueQueryDto) {
+    return this.adminService.getAdminDepositPage(query);
+  }
+
   @Get("deposits")
   @RequireAdminPermission("deposits.view")
   @ApiOkResponse({ schema: adminResponseSchemas.getAdminDeposits })
@@ -1196,6 +1204,13 @@ export class AdminController {
   @ApiOkResponse({ schema: monthlyLedgerTotalsSchema })
   getWithdrawalMonthlyTotals() {
     return this.adminService.getMonthlyLedgerTotals("withdrawal");
+  }
+
+  @Get("withdrawals/page")
+  @RequireAdminPermission("withdrawals.view")
+  @ApiOkResponse({schema:adminWithdrawalPageSchema})
+  getAdminWithdrawalPage(@Query() query:AdminFinancialQueueQueryDto) {
+    return this.adminService.getAdminWithdrawalPage(query);
   }
 
   @Get("withdrawals")

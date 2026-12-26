@@ -12,7 +12,8 @@ import {
 import { DetailDrawer } from "@/admin/components/DetailDrawer";
 import { ConsequentialActionDialog } from "@/admin/components/ConsequentialActionDialog";
 import { AuditTimeline } from "@/admin/components/AuditTimeline";
-import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
+import { ErrorState } from "@/admin/components/states";
+import { useFinancialQueueControls } from "@/admin/data/financial-queue";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,12 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery("listDeposits", (p, signal) => p.listDeposits(signal));
+  const controls = useFinancialQueueControls();
+  const q = useAdminQuery(
+    "depositQueuePage",
+    (p, signal) => p.listDepositPage(controls.query, signal),
+    [controls.query],
+  );
   const reference = useRouterState({
     select: (state) => {
       const value = (state.location.search as { reference?: unknown }).reference;
@@ -50,11 +56,22 @@ function Inner() {
   }, [reference]);
   const [pending, setPending] = useState<PendingAction | null>(null);
 
-  const rows = useMemo(() => q.data ?? [], [q.data]);
-  const selected = useMemo(
-    () => (selectedId ? (rows.find((r) => r.id === selectedId) ?? null) : null),
-    [rows, selectedId],
+  const rows = useMemo(() => (q.error ? [] : (q.data?.rows ?? [])), [q.data, q.error]);
+  const exact = useAdminQuery(
+    "depositQueueDetail",
+    (p, signal) =>
+      selectedId
+        ? p.listDepositPage({ reference: selectedId, limit: 2 }, signal)
+        : Promise.resolve(null),
+    [selectedId],
   );
+  const selected =
+    selectedId &&
+    !exact.error &&
+    exact.data?.rows.length === 1 &&
+    exact.data.rows[0].id === selectedId
+      ? exact.data.rows[0]
+      : null;
   const [proofUrl, setProofUrl] = useState<string | null>(null);
   const [proofForId, setProofForId] = useState<string | null>(null);
   const [proofLoading, setProofLoading] = useState(false);
@@ -91,28 +108,18 @@ function Inner() {
     };
   }, [provider, selected?.id, selected?.manualClaim, selected?.hasProof]);
 
-  if (q.loading)
-    return (
-      <Shell>
-        <LoadingSkeleton rows={5} />
-      </Shell>
-    );
-  if (q.error)
-    return (
-      <Shell>
-        <ErrorState title="Could not load deposits" description={q.error.message} />
-      </Shell>
-    );
-
   const canConfirm = session.can("deposits.confirm");
-  const counts = {
-    detected: rows.filter((r) => r.status === "detected").length,
-    confirming: rows.filter((r) => r.status === "confirming").length,
-    confirmed: rows.filter((r) => r.status === "confirmed").length,
-    credited: rows.filter((r) => r.status === "credited").length,
-    failed: rows.filter((r) => r.status === "failed" || r.status === "orphaned").length,
-    unavailable: rows.filter((r) => r.status === "unavailable").length,
-  };
+  const counts =
+    q.error || !q.data
+      ? undefined
+      : {
+          detected: q.data.counts.detected,
+          confirming: q.data.counts.confirming,
+          confirmed: q.data.counts.confirmed,
+          credited: q.data.counts.credited,
+          failed: q.data.counts.failed,
+          unavailable: q.data.counts.unavailable,
+        };
 
   const columns: DataTableColumn<Deposit>[] = [
     {
@@ -192,40 +199,63 @@ function Inner() {
       key: "status",
       label: "state",
       options: (
-        [
-          "detected",
-          "confirming",
-          "confirmed",
-          "credited",
-          "failed",
-          "orphaned",
-          "unavailable",
-        ] as DepositStatus[]
-      ).map((s) => ({ value: s, label: s.toUpperCase() })),
+        ["detected", "confirming", "confirmed", "credited", "failed", "unavailable"] as string[]
+      )
+        .map((s) => ({ value: s, label: s.toUpperCase() }))
+        .concat([{ value: "pending", label: "ALL PENDING" }]),
       match: (d, v) => d.status === v,
     },
     {
       key: "asset",
       label: "asset",
-      options: Array.from(new Set(rows.map((r) => r.asset))).map((a) => ({ value: a, label: a })),
+      options: Array.from(
+        new Set([
+          ...(q.data?.assets ?? []),
+          ...(controls.filters.asset && controls.filters.asset !== "__all"
+            ? [controls.filters.asset]
+            : []),
+        ]),
+      ).map((a) => ({ value: a, label: a })),
       match: (d, v) => d.asset === v,
     },
     {
       key: "network",
       label: "network",
-      options: Array.from(new Set(rows.map((r) => r.network))).map((n) => ({ value: n, label: n })),
+      options: Array.from(
+        new Set([
+          ...(q.data?.networks ?? []),
+          ...(controls.filters.network && controls.filters.network !== "__all"
+            ? [controls.filters.network]
+            : []),
+        ]),
+      ).map((n) => ({ value: n, label: n })),
       match: (d, v) => d.network === v,
     },
   ];
 
   return (
-    <Shell counts={counts} total={rows.length}>
-      {reference && selectedId === reference && !selected && (
-        <p role="status" className="text-sm text-muted-foreground">
-          The referenced record is not in the loaded results.
+    <Shell counts={counts} total={q.error ? undefined : q.data?.total}>
+      {q.error && (
+        <ErrorState
+          title="Could not load deposits"
+          description={q.error.message}
+          onRetry={q.refresh}
+        />
+      )}
+      {selectedId && !selected && (
+        <p role="status">
+          {exact.loading
+            ? "Loading referenced record…"
+            : exact.error
+              ? "Referenced record unavailable."
+              : exact.data?.rows.length === 0
+                ? "Referenced record not found."
+                : "Reference could not be uniquely resolved."}
         </p>
       )}
       <DataTable
+        remote={controls.remote(q.error ? undefined : q.data, q.loading)}
+        emptyTitle={q.loading ? "Loading queue…" : q.error ? "Queue unavailable" : "No results"}
         data={rows}
         columns={columns}
         filters={filters}

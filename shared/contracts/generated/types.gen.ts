@@ -7002,6 +7002,56 @@ export type AdminControllerGetDepositMonthlyTotalsResponses = {
 
 export type AdminControllerGetDepositMonthlyTotalsResponse = AdminControllerGetDepositMonthlyTotalsResponses[keyof AdminControllerGetDepositMonthlyTotalsResponses];
 
+export type AdminControllerGetAdminDepositPageData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+        cursor?: string;
+        status?: string;
+        asset?: string;
+        network?: string;
+        search?: string;
+        reference?: string;
+    };
+    url: '/admin/deposits/page';
+};
+
+export type AdminControllerGetAdminDepositPageResponses = {
+    200: {
+        rows: Array<{
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            address: string;
+            txHash: string | null;
+            amount: string;
+            confirmations: number;
+            requiredConfirmations: number;
+            state: string;
+            createdAt: string;
+            observedAt: string;
+            creditedAt: string | null;
+            manualClaim: boolean;
+            hasProof: boolean;
+            [key: string]: unknown;
+        }>;
+        counts: {
+            [key: string]: number;
+        };
+        total: number;
+        pending: number;
+        filteredCount: number;
+        nextCursor: string | null;
+        assets: Array<string>;
+        networks: Array<string>;
+        [key: string]: unknown;
+    };
+};
+
+export type AdminControllerGetAdminDepositPageResponse = AdminControllerGetAdminDepositPageResponses[keyof AdminControllerGetAdminDepositPageResponses];
+
 export type AdminControllerGetAdminDepositsData = {
     body?: never;
     path?: never;
@@ -7336,6 +7386,55 @@ export type AdminControllerGetWithdrawalMonthlyTotalsResponses = {
 };
 
 export type AdminControllerGetWithdrawalMonthlyTotalsResponse = AdminControllerGetWithdrawalMonthlyTotalsResponses[keyof AdminControllerGetWithdrawalMonthlyTotalsResponses];
+
+export type AdminControllerGetAdminWithdrawalPageData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+        cursor?: string;
+        status?: string;
+        asset?: string;
+        network?: string;
+        search?: string;
+        reference?: string;
+    };
+    url: '/admin/withdrawals/page';
+};
+
+export type AdminControllerGetAdminWithdrawalPageResponses = {
+    200: {
+        rows: Array<{
+            id: string;
+            userId: string;
+            asset: string;
+            network: string;
+            address: string;
+            txHash: string | null;
+            amount: string;
+            fee: string;
+            reservedAmount: string;
+            state: string;
+            createdAt: string;
+            reviewReason: string | null;
+            providerState: string | null;
+            approvalPostingExists: boolean;
+            [key: string]: unknown;
+        }>;
+        counts: {
+            [key: string]: number;
+        };
+        total: number;
+        pending: number;
+        filteredCount: number;
+        nextCursor: string | null;
+        assets: Array<string>;
+        networks: Array<string>;
+        [key: string]: unknown;
+    };
+};
+
+export type AdminControllerGetAdminWithdrawalPageResponse = AdminControllerGetAdminWithdrawalPageResponses[keyof AdminControllerGetAdminWithdrawalPageResponses];
 
 export type AdminControllerGetAdminWithdrawalsData = {
     body?: never;

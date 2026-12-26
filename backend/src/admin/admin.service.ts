@@ -19,12 +19,14 @@ import {
   Gate2BinaryState,
 } from "../prisma/sqlite-client";
 import { LedgerAuthorityService } from "../ledger/ledger-authority.service";
+import { canonicalBinaryConfigurationRate, canonicalBinaryStakeBound } from "../gate2/gate2-rules";
 import { SpotService } from "../spot/spot.service";
 import { BinaryService } from "../binary/binary.service";
 import { FinancialOperationsService } from "../financial/financial-operations.service";
 import { SandboxExecutionService } from "../sandbox/sandbox-execution.service";
 import { ADMIN_ROLE_DEFINITIONS, isActiveAdminRole } from "./admin-rbac";
 import { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-command.gateway";
+import type { AdminFinancialQueueInput } from "../sqlite/admin-financial-queue-query";
 import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
 import { executeAdminMutation } from "./admin-mutation-replay";
 import { AuthSecurityEventsService } from "../auth/auth-security-events.service";
@@ -2397,6 +2399,16 @@ export class AdminService {
     return this.d1.monthlyLedgerTotals(kind);
   }
 
+  getAdminDepositPage(query: AdminFinancialQueueInput) {
+    if (!this.d1?.isEnabled()) throw new ServiceUnavailableException("SQLite queue authority unavailable");
+    return this.d1.adminFinancialQueue("deposit",query);
+  }
+
+  getAdminWithdrawalPage(query: AdminFinancialQueueInput) {
+    if (!this.d1?.isEnabled()) throw new ServiceUnavailableException("SQLite queue authority unavailable");
+    return this.d1.adminFinancialQueue("withdrawal",query);
+  }
+
   async getAdminDeposits() {
     const observed = this.d1?.isEnabled()
       ? await this.d1.listAdminDeposits()
@@ -3374,11 +3386,13 @@ export class AdminService {
       );
       const globalPolicy = storedGlobal
         ? (JSON.parse(storedGlobal) as {
-            minStake: string;
-            maxStake: string;
+            minStake?: string;
+            maxStake?: string;
             durations: Array<{
               durationSeconds: number;
               payoutRate: number;
+              minStake?: string;
+              maxStake?: string;
               enabled: boolean;
             }>;
           })
@@ -3395,10 +3409,10 @@ export class AdminService {
         input.payoutRate ??
         Number(current.payoutRate);
       const minStake = globalPolicy
-        ? globalPolicy.minStake
+        ? (globalDuration?.minStake ?? globalPolicy.minStake ?? String(current.minStake))
         : (input.minStake ?? String(current.minStake));
       const maxStake = globalPolicy
-        ? globalPolicy.maxStake
+        ? (globalDuration?.maxStake ?? globalPolicy.maxStake ?? String(current.maxStake))
         : (input.maxStake ?? String(current.maxStake));
       let minStakeDecimal: Prisma.Decimal;
       let maxStakeDecimal: Prisma.Decimal;
@@ -3447,15 +3461,14 @@ export class AdminService {
       );
     return this.prisma.$transaction(
       async (tx) => {
-        const replay = await tx.adminAuditLog.findUnique({
-          where: { id: auditId },
-        }) ?? await tx.adminAuditLog.findFirst({
-          where: {
-            action,
-            details: { path: ["idempotencyKey"], equals: input.idempotencyKey },
-          },
-          orderBy: { createdAt: "asc" },
-        });
+        const canonicalReplay = await tx.adminAuditLog.findUnique({ where: { id: auditId } });
+        const legacyReplays = canonicalReplay ? [] : await tx.$queryRaw<Array<{id:string;adminId:string;action:string;target:string|null;details:string|null}>>`
+          SELECT "id","adminId","action","target","details" FROM "AdminAuditLog"
+          WHERE "action"=${action} AND CASE WHEN json_valid("details") THEN json_extract("details",'$.idempotencyKey') END=${input.idempotencyKey}
+          ORDER BY "createdAt" ASC LIMIT 2`;
+        if (legacyReplays.length > 1)
+          throw new ConflictException("Original Binary configuration audit receipt is ambiguous");
+        const replay = canonicalReplay ?? legacyReplays[0];
         if (replay) {
           let details: Record<string, unknown>;
           try {
@@ -3488,17 +3501,10 @@ export class AdminService {
         });
         if (!current)
           throw new NotFoundException("Active Binary configuration not found");
-        const payoutRate = input.payoutRate ?? Number(current.payoutRate);
-        const minStake = input.minStake ?? Number(current.minStake);
-        const maxStake = input.maxStake ?? Number(current.maxStake);
-        if (
-          !Number.isFinite(payoutRate) ||
-          payoutRate <= 0 ||
-          !Number.isFinite(minStake) ||
-          minStake <= 0 ||
-          !Number.isFinite(maxStake) ||
-          maxStake < minStake
-        ) {
+        const payoutRate = canonicalBinaryConfigurationRate(input.payoutRate ?? String(current.payoutRate));
+        const minStake = canonicalBinaryStakeBound(input.minStake ?? String(current.minStake));
+        const maxStake = canonicalBinaryStakeBound(input.maxStake ?? String(current.maxStake));
+        if (new Prisma.Decimal(maxStake).lt(new Prisma.Decimal(minStake))) {
           throw new BadRequestException(
             "Binary payout and stake limits are invalid",
           );
@@ -3530,7 +3536,7 @@ export class AdminService {
             adminId,
             action,
             target,
-            details: {
+            details: JSON.stringify({
               reason: input.reason.trim(),
               version: next.version,
               idempotencyKey: input.idempotencyKey,
@@ -3544,7 +3550,7 @@ export class AdminService {
                 enabled: next.enabled,
                 version: next.version,
               },
-            },
+            }),
           },
         });
         return { ...next, auditId: audit.id, replayed: false };

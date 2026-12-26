@@ -21,6 +21,17 @@ import {
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 
+export class AdminFinancialQueueQueryDto {
+  @ApiPropertyOptional({ type:"integer", minimum:1, maximum:100, default:10 })
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit = 10;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1,1024) cursor?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @IsIn(["all","pending","detected","confirming","confirmed","credited","failed","unavailable","pending_review","approved","rejected"]) status?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1,64) asset?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1,64) network?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1,256) search?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1,128) reference?: string;
+}
+
 export class UpdateSystemConfigDto {
   @IsString()
   @Length(1, 128)

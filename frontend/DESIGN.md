@@ -22,7 +22,7 @@ When this document conflicts with a newer explicit owner correction, the newer o
 
 **19 December application alignment:** `31cfbe7` is the reviewed Workspace source for the updated Wallet, Transfer, Spot and Options presentation; acceptance remains separate. This update supersedes conflicting R2-era component recipes without overwriting original R2 evidence or changing product policy.
 
-**21 December scoped visual corrections (open):** Use the [current repair queue](../tasks/todo.md#21-december--active-codex-repair-batch-source-first) for asset-scope and decimal display, shared picker layout, 320px pair identity, short landscape usable height, Quotes accessible search and recovery. Preserve approved tokens; display formatting must never alter exact financial inputs. Do not treat yesterday's source scan or layout receipt as a device pass.
+**21 December scoped visual corrections (open):** Use the [current repair queue](../tasks/todo.md#21-december--active-codex-repair-batch-source-first) for asset-scope and decimal display, shared picker layout, 320px pair identity, short landscape usable height, Quotes accessible search and recovery. Preserve approved tokens; display formatting must never alter exact financial inputs. Do not treat yesterday's source scan or layout receipt as a device pass. 26 December DEV follow-up: Wallet holdings retain exact native-value disclosure; nonzero estimates below 0.01 visibly retain a less-than marker; approved Options immutable rates and trusted stake bounds normalize equivalent decimal notation without rounding. These are source corrections, not a claim of rendered/mobile closure.
 
 ## 2. Visual authority order
 

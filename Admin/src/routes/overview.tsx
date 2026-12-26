@@ -39,35 +39,59 @@ function Inner() {
     const updateMonth = () => setUtcMonth(new Date().toISOString().slice(0, 7));
     const timer = window.setInterval(updateMonth, 60_000);
     window.addEventListener("focus", updateMonth);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", updateMonth); };
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", updateMonth);
+    };
   }, []);
-  const users = useAdminQuery("listUsers", (p, signal) => (canUsers ? p.listUsers(signal) : Promise.resolve([])), [canUsers]);
+  const users = useAdminQuery(
+    "listUsers",
+    (p, signal) => (canUsers ? p.listUsers(signal) : Promise.resolve([])),
+    [canUsers],
+  );
   const sessions = useAdminQuery(
-    "listSessions", (p, signal) => (canSessions ? p.listSessions(signal) : Promise.resolve([])),
+    "listSessions",
+    (p, signal) => (canSessions ? p.listSessions(signal) : Promise.resolve([])),
     [canSessions],
   );
   const withdrawals = useAdminQuery(
-    "listWithdrawals", (p) => (canWithdrawals ? p.listWithdrawals() : Promise.resolve([])),
+    "withdrawalQueuePreview",
+    (p, signal) =>
+      canWithdrawals
+        ? p.listWithdrawalPage({ status: "pending", limit: 25 }, signal)
+        : Promise.resolve(null),
     [canWithdrawals],
   );
-  const deposits = useAdminQuery(
-    "listDeposits", (p) => (canDeposits ? p.listDeposits() : Promise.resolve([])),
-    [canDeposits],
+  const monthlyDeposits = useAdminQuery(
+    "monthlyDepositTotals",
+    (p, signal) => (canDeposits ? p.monthlyDepositTotals(signal) : Promise.resolve(null)),
+    [canDeposits, utcMonth],
   );
-  const monthlyDeposits = useAdminQuery("monthlyDepositTotals", (p, signal) => canDeposits ? p.monthlyDepositTotals(signal) : Promise.resolve(null), [canDeposits, utcMonth]);
-  const monthlyWithdrawals = useAdminQuery("monthlyWithdrawalTotals", (p, signal) => canWithdrawals ? p.monthlyWithdrawalTotals(signal) : Promise.resolve(null), [canWithdrawals, utcMonth]);
+  const monthlyWithdrawals = useAdminQuery(
+    "monthlyWithdrawalTotals",
+    (p, signal) => (canWithdrawals ? p.monthlyWithdrawalTotals(signal) : Promise.resolve(null)),
+    [canWithdrawals, utcMonth],
+  );
   const binary = useAdminQuery(
-    "listBinaryPositions", (p, signal) => (canBinary ? p.listBinaryPositions(signal) : Promise.resolve([])),
+    "listBinaryPositions",
+    (p, signal) => (canBinary ? p.listBinaryPositions(signal) : Promise.resolve([])),
     [canBinary],
   );
-  const kyc = useAdminQuery("listKyc", (p, signal) => (canKyc ? p.listKyc(signal) : Promise.resolve([])), [canKyc]);
-  const audit = useAdminQuery("listAudit", (p) => (canAudit ? p.listAudit() : Promise.resolve([])), [canAudit]);
+  const kyc = useAdminQuery(
+    "listKyc",
+    (p, signal) => (canKyc ? p.listKyc(signal) : Promise.resolve([])),
+    [canKyc],
+  );
+  const audit = useAdminQuery(
+    "listAudit",
+    (p) => (canAudit ? p.listAudit() : Promise.resolve([])),
+    [canAudit],
+  );
 
   const loading = [
     canUsers && users.loading,
     canSessions && sessions.loading,
     canWithdrawals && withdrawals.loading,
-    canDeposits && deposits.loading,
     canBinary && binary.loading,
     canKyc && kyc.loading,
     canAudit && audit.loading,
@@ -78,7 +102,7 @@ function Inner() {
   ].filter(Boolean);
   const workItems = buildOverviewWorkItems({
     kyc: kyc.data ?? [],
-    withdrawals: withdrawals.data ?? [],
+    withdrawals: withdrawals.error ? [] : (withdrawals.data?.rows ?? []),
     access: { kyc: canKyc, withdrawals: canWithdrawals },
   });
   const selected = workItems.find((item) => item.id === selectedId) ?? workItems[0] ?? null;
@@ -143,11 +167,7 @@ function Inner() {
           {canWithdrawals && (
             <MetricCard
               label="Pending withdrawals"
-              value={
-                withdrawals.error
-                  ? "Unavailable"
-                  : (withdrawals.data?.filter((w) => w.status === "pending").length ?? 0)
-              }
+              value={withdrawals.error ? "Unavailable" : (withdrawals.data?.pending ?? "—")}
               icon={<Wallet className="h-4 w-4" />}
               tone="warning"
             />
@@ -156,7 +176,11 @@ function Inner() {
             <MetricCard
               label="Deposits this month"
               value={
-                monthlyDeposits.error ? "Unavailable" : <MonthlyAmounts data={monthlyDeposits.data} />
+                monthlyDeposits.error ? (
+                  "Unavailable"
+                ) : (
+                  <MonthlyAmounts data={monthlyDeposits.data} />
+                )
               }
               hint="Per asset · ledger-confirmed credits this UTC month"
               icon={<ArrowDownLeft className="h-4 w-4" />}
@@ -167,7 +191,11 @@ function Inner() {
             <MetricCard
               label="Withdrawals this month"
               value={
-                monthlyWithdrawals.error ? "Unavailable" : <MonthlyAmounts data={monthlyWithdrawals.data} />
+                monthlyWithdrawals.error ? (
+                  "Unavailable"
+                ) : (
+                  <MonthlyAmounts data={monthlyWithdrawals.data} />
+                )
               }
               hint="Per asset · internally finalized principal this UTC month, excluding fees"
               icon={<ArrowUpRight className="h-4 w-4" />}
@@ -197,7 +225,7 @@ function Inner() {
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-foreground">Operations queue</h2>
             <span className="mono text-xs text-muted-foreground">
-              {queueErrors.length ? "—" : `${workItems.length} items`}
+              {queueErrors.length ? "—" : `${workItems.length} shown`}
             </span>
           </div>
           {loading ? (
@@ -209,6 +237,18 @@ function Inner() {
                   Some work queues are unavailable: {queueErrors.join(", ")}.
                 </p>
               ) : null}
+              {withdrawals.data &&
+                !withdrawals.error &&
+                withdrawals.data.pending > withdrawals.data.rows.length && (
+                  <p className="mb-2 text-xs text-muted-foreground">
+                    Showing the newest {withdrawals.data.rows.length} of {withdrawals.data.pending}{" "}
+                    pending withdrawals.{" "}
+                    <Link to="/withdrawals" className="text-primary underline">
+                      View all withdrawals
+                    </Link>
+                    .
+                  </p>
+                )}
               <DataTable
                 data={workItems}
                 columns={workColumns}
@@ -216,7 +256,7 @@ function Inner() {
                 selectedKey={selected?.id}
                 onRowClick={(item) => setSelectedId(item.id)}
                 searchable={(item) => `${item.label} ${item.category} ${item.status}`}
-                searchPlaceholder="Search operations"
+                searchPlaceholder="Search shown operations"
                 emptyTitle={queueErrors.length ? "Queue data unavailable" : "No actionable work"}
                 emptyDescription={
                   queueErrors.length
@@ -293,9 +333,23 @@ function MonthlyAmounts({ data }: { data?: MonthlyLedgerTotals | null }) {
   if (!data) return <span>Loading…</span>;
   return (
     <span className="flex flex-col gap-1 text-base">
-      {data.totals.length ? data.totals.map(({ asset, amount }) => <span key={asset}>{asset} {amount}</span>) : <span>{data.unverifiedCount ? "Unavailable" : "0"}</span>}
-      <span className="text-xs text-muted-foreground">{data.monthStart.slice(0, 7)} UTC · posted evidence only</span>
-      {data.unverifiedCount > 0 ? <span className="text-xs text-muted-foreground">{data.unverifiedCount} unverified postings excluded</span> : null}
+      {data.totals.length ? (
+        data.totals.map(({ asset, amount }) => (
+          <span key={asset}>
+            {asset} {amount}
+          </span>
+        ))
+      ) : (
+        <span>{data.unverifiedCount ? "Unavailable" : "0"}</span>
+      )}
+      <span className="text-xs text-muted-foreground">
+        {data.monthStart.slice(0, 7)} UTC · posted evidence only
+      </span>
+      {data.unverifiedCount > 0 ? (
+        <span className="text-xs text-muted-foreground">
+          {data.unverifiedCount} unverified postings excluded
+        </span>
+      ) : null}
     </span>
   );
 }

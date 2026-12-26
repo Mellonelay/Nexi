@@ -137,6 +137,26 @@ export interface AdminIdentity {
   roleMappingStatus: "ASSIGNED" | "UNASSIGNED_ADMIN_REQUIRES_ROLE_ASSIGNMENT" | string;
 }
 
+export interface AdminFinancialQueueQuery {
+  limit?: number;
+  cursor?: string;
+  status?: string;
+  asset?: string;
+  network?: string;
+  search?: string;
+  reference?: string;
+}
+export interface AdminFinancialQueuePage<T> {
+  rows: T[];
+  counts: Record<string, number>;
+  total: number;
+  pending: number;
+  filteredCount: number;
+  nextCursor: string | null;
+  assets: string[];
+  networks: string[];
+}
+
 export interface AdminDataProvider {
   /** Reports whether an optional Admin operation has a canonical live authority. */
   supports?(operation: keyof AdminDataProvider): boolean;
@@ -425,6 +445,10 @@ export interface AdminDataProvider {
   approveLoanApplication(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   rejectLoanApplication(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
 
+  listDepositPage(
+    query: AdminFinancialQueueQuery,
+    signal?: AbortSignal,
+  ): Promise<AdminFinancialQueuePage<Deposit>>;
   listDeposits(signal?: AbortSignal): Promise<Deposit[]>;
   monthlyDepositTotals(signal?: AbortSignal): Promise<MonthlyLedgerTotals>;
   getDepositProof?(id: string): Promise<Blob>;
@@ -433,6 +457,10 @@ export interface AdminDataProvider {
   creditDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
   failDeposit(id: string, reason: string, ctx: ConsequentialContext): Promise<MutationResult>;
 
+  listWithdrawalPage(
+    query: AdminFinancialQueueQuery,
+    signal?: AbortSignal,
+  ): Promise<AdminFinancialQueuePage<Withdrawal>>;
   listWithdrawals(signal?: AbortSignal): Promise<Withdrawal[]>;
   monthlyWithdrawalTotals(signal?: AbortSignal): Promise<MonthlyLedgerTotals>;
   decideWithdrawal(
@@ -440,7 +468,6 @@ export interface AdminDataProvider {
     decision: "approved" | "rejected",
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
-
 
   listReconciliation(): Promise<ReconciliationItem[]>;
   assignReconciliationOwner(
@@ -463,7 +490,13 @@ export interface AdminDataProvider {
   listAdmins(signal?: AbortSignal): Promise<AdminUser[]>;
   /** Optional read-only detail projection for live Admin providers. */
   getAdminDetail?(id: string): Promise<AdminUser>;
-  listAudit(filters?: { target?: string; targetExact?: string; action?: string; actionPrefix?: string; limit?: number }): Promise<AuditEvent[]>;
+  listAudit(filters?: {
+    target?: string;
+    targetExact?: string;
+    action?: string;
+    actionPrefix?: string;
+    limit?: number;
+  }): Promise<AuditEvent[]>;
   listFlags(): Promise<FeatureFlag[]>;
   toggleFlag(key: string, ctx: ConsequentialContext): Promise<MutationResult>;
   updateFlag(
@@ -618,7 +651,13 @@ export interface AdminDataProvider {
     idempotencyKey: string;
   }): Promise<MutationResult>;
   /** Active configured asset/scope pairs already held by a customer. */
-  getFinancialCorrectionOptions?(userId: string): Promise<Array<{ asset: string; name: string; scopes: Array<"MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE"> }>>;
+  getFinancialCorrectionOptions?(userId: string): Promise<
+    Array<{
+      asset: string;
+      name: string;
+      scopes: Array<"MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE">;
+    }>
+  >;
   /** Direct role-gated and audited ledger adjustment; no governance request is created. */
   applyFinancialCorrection?(input: {
     userId: string;

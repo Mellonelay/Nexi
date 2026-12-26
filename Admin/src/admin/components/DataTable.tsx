@@ -45,6 +45,19 @@ export interface DataTableProps<T> {
   emptyDescription?: string;
   toolbarLeft?: ReactNode;
   toolbarRight?: ReactNode;
+  remote?: {
+    query: string;
+    filterValues: Record<string, string>;
+    onQuery: (v: string) => void;
+    onFilter: (key: string, v: string) => void;
+    pageIndex: number;
+    onPrev: () => void;
+    onNext: () => void;
+    hasNext: boolean;
+    total?: number;
+    filteredCount?: number;
+    loading: boolean;
+  };
   initialFilterValues?: Record<string, string>;
 }
 
@@ -63,6 +76,7 @@ export function DataTable<T>({
   emptyDescription = "Try adjusting your search or filters.",
   toolbarLeft,
   toolbarRight,
+  remote,
   initialFilterValues = {},
 }: DataTableProps<T>) {
   const filterId = useId();
@@ -73,6 +87,7 @@ export function DataTable<T>({
   const [page, setPage] = useState(0);
 
   const filtered = useMemo(() => {
+    if (remote) return data;
     let rows = data;
     if (searchable && query.trim()) {
       const q = query.toLowerCase();
@@ -96,11 +111,11 @@ export function DataTable<T>({
       }
     }
     return rows;
-  }, [data, query, filterValues, sortKey, sortDir, columns, filters, searchable]);
+  }, [data, query, filterValues, sortKey, sortDir, columns, filters, searchable, remote]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageSafe = Math.min(page, totalPages - 1);
-  const pageRows = filtered.slice(pageSafe * pageSize, (pageSafe + 1) * pageSize);
+  const pageRows = remote ? data : filtered.slice(pageSafe * pageSize, (pageSafe + 1) * pageSize);
 
   function toggleSort(key: string) {
     if (sortKey !== key) {
@@ -125,8 +140,12 @@ export function DataTable<T>({
               <Input
                 id={`${filterId}-search`}
                 name={`${filterId}-search`}
-                value={query}
+                value={remote?.query ?? query}
                 onChange={(e) => {
+                  if (remote) {
+                    remote.onQuery(e.target.value);
+                    return;
+                  }
                   setQuery(e.target.value);
                   setPage(0);
                 }}
@@ -142,8 +161,12 @@ export function DataTable<T>({
               id={`${filterId}-${f.key}`}
               name={`${filterId}-${f.key}`}
               aria-label={`${f.label} filter`}
-              value={filterValues[f.key] ?? "__all"}
+              value={(remote?.filterValues ?? filterValues)[f.key] ?? "__all"}
               onChange={(e) => {
+                if (remote) {
+                  remote.onFilter(f.key, e.target.value);
+                  return;
+                }
                 setFilterValues((v) => ({ ...v, [f.key]: e.target.value }));
                 setPage(0);
               }}
@@ -177,7 +200,7 @@ export function DataTable<T>({
                       c.headerClassName,
                     )}
                   >
-                    {c.sortValue ? (
+                    {c.sortValue && !remote ? (
                       <button
                         type="button"
                         onClick={() => toggleSort(c.key)}
@@ -267,39 +290,72 @@ export function DataTable<T>({
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>
-          Showing <span className="mono text-foreground">{pageRows.length}</span> of{" "}
-          <span className="mono text-foreground">{filtered.length}</span>
-          {filtered.length !== data.length ? (
-            <>
-              {" "}
-              (filtered from <span className="mono">{data.length}</span>)
-            </>
-          ) : null}
-        </span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pageSafe === 0}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-          >
-            Prev
-          </Button>
-          <span className="mono">
-            Page {pageSafe + 1} / {totalPages}
+      {remote ? (
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span aria-live="polite">
+            {remote.loading ? (
+              "Loading…"
+            ) : (
+              <>
+                Showing {data.length} of {remote.filteredCount ?? "—"} matching · newest first
+              </>
+            )}
           </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pageSafe >= totalPages - 1}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={remote.loading || remote.pageIndex === 0}
+              onClick={remote.onPrev}
+            >
+              Prev
+            </Button>
+            <span>Page {remote.pageIndex + 1}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={remote.loading || !remote.hasNext}
+              onClick={remote.onNext}
+            >
+              Next
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>
+            Showing <span className="mono text-foreground">{pageRows.length}</span> of{" "}
+            <span className="mono text-foreground">{filtered.length}</span>
+            {filtered.length !== data.length ? (
+              <>
+                {" "}
+                (filtered from <span className="mono">{data.length}</span>)
+              </>
+            ) : null}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pageSafe === 0}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+            >
+              Prev
+            </Button>
+            <span className="mono">
+              Page {pageSafe + 1} / {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pageSafe >= totalPages - 1}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

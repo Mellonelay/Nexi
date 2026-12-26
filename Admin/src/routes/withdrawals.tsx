@@ -11,23 +11,17 @@ import {
 import { DetailDrawer } from "@/admin/components/DetailDrawer";
 import { ConsequentialActionDialog } from "@/admin/components/ConsequentialActionDialog";
 import { AuditTimeline } from "@/admin/components/AuditTimeline";
-import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
+import { ErrorState } from "@/admin/components/states";
+import { useFinancialQueueControls } from "@/admin/data/financial-queue";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, ShieldX } from "lucide-react";
-import type {
-  Withdrawal,
-  WithdrawalApprovalState,
-  WithdrawalRiskState,
-} from "@/admin/types";
-
+import type { Withdrawal, WithdrawalApprovalState, WithdrawalRiskState } from "@/admin/types";
 
 export const Route = createFileRoute("/withdrawals")({ component: Page });
 
-type PendingAction =
-  | { kind: "approve"; row: Withdrawal }
-  | { kind: "reject"; row: Withdrawal };
+type PendingAction = { kind: "approve"; row: Withdrawal } | { kind: "reject"; row: Withdrawal };
 
 function Page() {
   return (
@@ -40,7 +34,12 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery('listWithdrawals', (p, signal) => p.listWithdrawals(signal));
+  const controls = useFinancialQueueControls();
+  const q = useAdminQuery(
+    "withdrawalQueuePage",
+    (p, signal) => p.listWithdrawalPage(controls.query, signal),
+    [controls.query],
+  );
   const reference = useRouterState({
     select: (state) => {
       const value = (state.location.search as { reference?: unknown }).reference;
@@ -53,30 +52,38 @@ function Inner() {
   }, [reference]);
   const [pending, setPending] = useState<PendingAction | null>(null);
 
-  const rows = useMemo(() => q.data ?? [], [q.data]);
-  useEffect(() => {
-    setPending((current) => isWithdrawalActionResolved(current, rows) ? null : current);
-  }, [rows]);
-  const selected = useMemo(
-    () => (selectedId ? (rows.find((r) => r.id === selectedId) ?? null) : null),
-    [rows, selectedId],
+  const rows = useMemo(() => (q.error ? [] : (q.data?.rows ?? [])), [q.data, q.error]);
+  const pendingRead = useAdminQuery(
+    "withdrawalActionReceipt",
+    (p, signal) =>
+      pending
+        ? p.listWithdrawalPage({ reference: pending.row.id, limit: 2 }, signal)
+        : Promise.resolve(null),
+    [pending?.row.id],
   );
-
-  if (q.loading)
-    return (
-      <Shell>
-        <LoadingSkeleton rows={5} />
-      </Shell>
-    );
-  if (q.error)
-    return (
-      <Shell>
-        <ErrorState title="Could not load withdrawals" description={q.error.message} onRetry={q.refresh} />
-      </Shell>
-    );
+  useEffect(() => {
+    const receipt = pendingRead.data?.rows;
+    if (!pendingRead.error && receipt?.length === 1)
+      setPending((current) => (isWithdrawalActionResolved(current, receipt) ? null : current));
+  }, [pendingRead.data, pendingRead.error]);
+  const exact = useAdminQuery(
+    "withdrawalQueueDetail",
+    (p, signal) =>
+      selectedId
+        ? p.listWithdrawalPage({ reference: selectedId, limit: 2 }, signal)
+        : Promise.resolve(null),
+    [selectedId],
+  );
+  const selected =
+    selectedId &&
+    !exact.error &&
+    exact.data?.rows.length === 1 &&
+    exact.data.rows[0].id === selectedId
+      ? exact.data.rows[0]
+      : null;
 
   const canApprove = session.can("withdrawals.approve");
-  const queueCount = rows.filter(isWithdrawalPendingReview).length;
+  const queueCount = q.error ? undefined : q.data?.pending;
 
   const columns: DataTableColumn<Withdrawal>[] = [
     {
@@ -131,7 +138,9 @@ function Inner() {
       header: "Approval",
       cell: (w) =>
         w.approvalState ? (
-          <StatusBadge tone={w.legacyState === "failed" ? "destructive" : approvalTone(w.approvalState)}>
+          <StatusBadge
+            tone={w.legacyState === "failed" ? "destructive" : approvalTone(w.approvalState)}
+          >
             {withdrawalApprovalLabel(w, w.approvalState)}
           </StatusBadge>
         ) : (
@@ -164,39 +173,64 @@ function Inner() {
 
   const filters: DataTableFilter<Withdrawal>[] = [
     {
-      key: "approval",
+      key: "status",
       label: "approval",
-      options: (
-        ["pending_review", "approved", "rejected"] as WithdrawalApprovalState[]
-      ).map((s) => ({ value: s, label: s.replace("_", " ") })),
+      options: (["pending_review", "approved", "rejected"] as WithdrawalApprovalState[]).map(
+        (s) => ({ value: s, label: s.replace("_", " ") }),
+      ),
       match: (w, v) => (w.approvalState ?? mapLegacyApproval(w.status)) === v,
-    },
-    {
-      key: "risk",
-      label: "risk",
-      options: (["clean", "review", "flagged", "blocked"] as WithdrawalRiskState[]).map((s) => ({
-        value: s,
-        label: s,
-      })),
-      match: (w, v) => w.riskState === v,
     },
     {
       key: "asset",
       label: "asset",
-      options: Array.from(new Set(rows.map((r) => r.asset))).map((a) => ({ value: a, label: a })),
+      options: Array.from(
+        new Set([
+          ...(q.data?.assets ?? []),
+          ...(controls.filters.asset && controls.filters.asset !== "__all"
+            ? [controls.filters.asset]
+            : []),
+        ]),
+      ).map((a) => ({ value: a, label: a })),
       match: (w, v) => w.asset === v,
     },
     {
       key: "network",
       label: "network",
-      options: Array.from(new Set(rows.map((r) => r.network))).map((n) => ({ value: n, label: n })),
+      options: Array.from(
+        new Set([
+          ...(q.data?.networks ?? []),
+          ...(controls.filters.network && controls.filters.network !== "__all"
+            ? [controls.filters.network]
+            : []),
+        ]),
+      ).map((n) => ({ value: n, label: n })),
       match: (w, v) => w.network === v,
     },
   ];
 
   return (
-    <Shell total={rows.length} pending={queueCount}>
+    <Shell total={q.error ? undefined : q.data?.total} pending={queueCount}>
+      {q.error && (
+        <ErrorState
+          title="Could not load withdrawals"
+          description={q.error.message}
+          onRetry={q.refresh}
+        />
+      )}
+      {selectedId && !selected && (
+        <p role="status">
+          {exact.loading
+            ? "Loading referenced record…"
+            : exact.error
+              ? "Referenced record unavailable."
+              : exact.data?.rows.length === 0
+                ? "Referenced record not found."
+                : "Reference could not be uniquely resolved."}
+        </p>
+      )}
       <DataTable
+        remote={controls.remote(q.error ? undefined : q.data, q.loading)}
+        emptyTitle={q.loading ? "Loading queue…" : q.error ? "Queue unavailable" : "No results"}
         data={rows}
         columns={columns}
         filters={filters}
@@ -238,12 +272,12 @@ function Inner() {
               <StatusBadge
                 tone={approvalTone(selected.approvalState ?? mapLegacyApproval(selected.status))}
               >
-                approval · {withdrawalApprovalLabel(
+                approval ·{" "}
+                {withdrawalApprovalLabel(
                   selected,
                   selected.approvalState ?? mapLegacyApproval(selected.status),
                 )}
               </StatusBadge>
-
             </>
           ) : null
         }
@@ -260,7 +294,13 @@ function Inner() {
                     { label: "Network", value: selected.network, mono: true },
                     { label: "Amount", value: selected.amount, mono: true },
                     { label: "Fee", value: selected.fee ?? "—", mono: true },
-                    { label: selected.approvalPostingExists ? "Total internal debit" : "Total reserved", value: selected.reservedAmount ?? "—", mono: true },
+                    {
+                      label: selected.approvalPostingExists
+                        ? "Total internal debit"
+                        : "Total reserved",
+                      value: selected.reservedAmount ?? "—",
+                      mono: true,
+                    },
                     { label: "Destination", value: selected.destination, mono: true },
                     {
                       label: "Requested at",
@@ -268,7 +308,15 @@ function Inner() {
                       mono: true,
                     },
                     { label: "Approver", value: selected.approver ?? "—" },
-                    ...(selected.txHash ? [{ label: "Legacy transaction reference", value: selected.txHash, mono: true }] : []),
+                    ...(selected.txHash
+                      ? [
+                          {
+                            label: "Legacy transaction reference",
+                            value: selected.txHash,
+                            mono: true,
+                          },
+                        ]
+                      : []),
                   ],
                 },
                 {
@@ -369,10 +417,19 @@ function DetailActions({
   if (!canApprove || !isWithdrawalPendingReview(row)) return null;
   return (
     <>
-      <Button variant="destructive" size="sm" data-testid="wd-detail-reject" onClick={() => onAct({ kind: "reject", row })}>
+      <Button
+        variant="destructive"
+        size="sm"
+        data-testid="wd-detail-reject"
+        onClick={() => onAct({ kind: "reject", row })}
+      >
         <ShieldX className="mr-1 h-3.5 w-3.5" /> Reject
       </Button>
-      <Button size="sm" data-testid="wd-detail-approve" onClick={() => onAct({ kind: "approve", row })}>
+      <Button
+        size="sm"
+        data-testid="wd-detail-approve"
+        onClick={() => onAct({ kind: "approve", row })}
+      >
         <ShieldCheck className="mr-1 h-3.5 w-3.5" /> Approve
       </Button>
     </>
@@ -398,17 +455,31 @@ function ActionDialog({
   return (
     <ConsequentialActionDialog
       open
-      onOpenChange={(open) => { if (!open) onClose(); }}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
       title={title}
-      description={approved
-        ? "Approving deducts the accepted withdrawal amount and configured fee from Funding. NEXI does not send an external blockchain payment."
-        : "Rejecting releases the original amount and configured fee reservation back to Funding."}
-      target={<span>{row.amount} {row.asset} · {row.network} · {shortAddr(row.destination)}</span>}
+      description={
+        approved
+          ? "Approving deducts the accepted withdrawal amount and configured fee from Funding. NEXI does not send an external blockchain payment."
+          : "Rejecting releases the original amount and configured fee reservation back to Funding."
+      }
+      target={
+        <span>
+          {row.amount} {row.asset} · {row.network} · {shortAddr(row.destination)}
+        </span>
+      }
       targetId={row.id}
       action={approved ? "withdrawals.approve" : "withdrawals.reject"}
       permission="withdrawals.approve"
-      currentState={<StatusBadge tone={approvalTone(currentApproval)}>{currentApproval.replaceAll("_", " ")}</StatusBadge>}
-      proposedState={<StatusBadge tone={approved ? "success" : "destructive"}>{decision}</StatusBadge>}
+      currentState={
+        <StatusBadge tone={approvalTone(currentApproval)}>
+          {currentApproval.replaceAll("_", " ")}
+        </StatusBadge>
+      }
+      proposedState={
+        <StatusBadge tone={approved ? "success" : "destructive"}>{decision}</StatusBadge>
+      }
       destructive={!approved}
       submitLabel={approved ? "Approve" : "Reject"}
       successMessage={approved ? "Withdrawal approved" : "Withdrawal rejected"}
@@ -417,11 +488,15 @@ function ActionDialog({
     >
       <div className="grid gap-2 rounded-md border border-border/60 p-3 text-xs">
         <p className="font-semibold">Accepted request</p>
-        <p>{row.amount} {row.asset} · fee {row.fee ?? "—"} {row.asset} · total reserved {row.reservedAmount ?? "—"} {row.asset}</p>
+        <p>
+          {row.amount} {row.asset} · fee {row.fee ?? "—"} {row.asset} · total reserved{" "}
+          {row.reservedAmount ?? "—"} {row.asset}
+        </p>
         <p>{row.network}</p>
         <p className="mono break-all">{row.destination}</p>
         <p className="text-muted-foreground">
-          Approval completes the internal balance deduction. It is not evidence of an external wallet payment.
+          Approval completes the internal balance deduction. It is not evidence of an external
+          wallet payment.
         </p>
       </div>
     </ConsequentialActionDialog>
@@ -463,7 +538,6 @@ function Shell({
                 {pending} pending review
               </StatusBadge>
             ) : null}
-
           </>
         }
       />

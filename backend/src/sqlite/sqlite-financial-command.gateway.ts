@@ -12,6 +12,7 @@ import {
   assertDepositClaimDestination,
 } from "./deposit-commands";
 import { findCommandByIdempotencyKey } from "./sqlite-command-queries";
+import { readAdminFinancialQueue, type AdminFinancialQueueInput } from "./admin-financial-queue-query";
 import {
   BadRequestException,
   ConflictException,
@@ -20,7 +21,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { Prisma } from "../prisma/sqlite-client";
-import { decimalProduct } from "../gate2/gate2-rules";
+import { decimalProduct, canonicalBinaryConfigurationRate, canonicalBinaryStakeBound } from "../gate2/gate2-rules";
 import { createHash, randomUUID } from "crypto";
 import {
   LedgerMutationResult,
@@ -4774,6 +4775,11 @@ export class SqliteFinancialCommandGateway {
     return { monthStart, monthEndExclusive, totals: [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([asset, amount]) => ({ asset, amount: amount.toFixed() })), unverifiedCount };
   }
 
+  adminFinancialQueue(kind: "deposit" | "withdrawal", query: AdminFinancialQueueInput) {
+    if (!this.isEnabled()) throw new ServiceUnavailableException("SQLite queue authority unavailable");
+    return readAdminFinancialQueue(this.bridge,kind,query);
+  }
+
   async listAdminDeposits(): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
@@ -7805,10 +7811,10 @@ export class SqliteFinancialCommandGateway {
           nextId,
           command.pair,
           command.durationSeconds,
-          command.payoutRate,
-          Number(current.lossRate ?? 0),
-          command.minStake,
-          command.maxStake,
+          canonicalBinaryConfigurationRate(command.payoutRate),
+          canonicalBinaryConfigurationRate(String(current.lossRate ?? "0"), true),
+          canonicalBinaryStakeBound(command.minStake),
+          canonicalBinaryStakeBound(command.maxStake),
           Number(current.settlementDelaySeconds ?? 0),
           nextVersion,
           command.enabled ? 1 : 0,
@@ -8040,8 +8046,8 @@ export class SqliteFinancialCommandGateway {
         return {
           id: randomUUID(), pair,
           durationSeconds: setting.durationSeconds,
-          payoutRate: String(setting.payoutRate),
-          lossRate: String(source.lossRate ?? "0"),
+          payoutRate: canonicalBinaryConfigurationRate(setting.payoutRate),
+          lossRate: canonicalBinaryConfigurationRate(String(source.lossRate ?? "0"), true),
           minStake: setting.minStake,
           maxStake: setting.maxStake,
           settlementDelaySeconds: Number(source.settlementDelaySeconds ?? 0),
@@ -9688,8 +9694,8 @@ export class SqliteFinancialCommandGateway {
     if (!acceptedConfiguration)
       throw new ConflictException("Accepted Binary configuration version is unavailable");
     const economicPayout = command.state === "WIN"
-      ? acceptedStake.plus(decimalProduct(acceptedStake, String(acceptedConfiguration.payoutRate)))
-      : decimalProduct(acceptedStake, String(acceptedConfiguration.lossRate));
+      ? acceptedStake.plus(decimalProduct(acceptedStake, canonicalBinaryConfigurationRate(String(acceptedConfiguration.payoutRate))))
+      : decimalProduct(acceptedStake, canonicalBinaryConfigurationRate(String(acceptedConfiguration.lossRate), true));
     if (!economicPayout.eq(this.nonNegativeDecimal(command.payout)) ||
         !economicPayout.minus(acceptedStake).eq(new Prisma.Decimal(command.realizedProfit)))
       throw new ConflictException("Binary settlement payout differs from accepted configuration");
@@ -11237,8 +11243,8 @@ export class SqliteFinancialCommandGateway {
     }
     const { statements: marginEntryStatements, unlinkedEntryOrders } = await this.buildMarginEntryFillStatements(
       [
-        { id: String(buy.id), status: buyerStatus, isMarginEntry: String(buy.idempotencyKey).startsWith("margin:entry:") },
-        { id: String(sell.id), status: sellerStatus, isMarginEntry: String(sell.idempotencyKey).startsWith("margin:entry:") },
+        { id: String(buy.id), status: buyerStatus, isMarginEntry: String(buy.idempotencyKey).startsWith("margin:entry:"), previousFilled: String(buy.filled), userId: String(buy.userId), pair: String(buy.pair), side: "BUY", baseAsset: String(buy.baseAsset), quoteAsset: String(buy.quoteAsset), scope: String(buy.reserveScope), acceptedKey: String(buy.idempotencyKey) },
+        { id: String(sell.id), status: sellerStatus, isMarginEntry: String(sell.idempotencyKey).startsWith("margin:entry:"), previousFilled: String(sell.filled), userId: String(sell.userId), pair: String(sell.pair), side: "SELL", baseAsset: String(sell.baseAsset), quoteAsset: String(sell.quoteAsset), scope: String(sell.reserveScope), acceptedKey: String(sell.idempotencyKey) },
       ],
       amount,
       tradePrice,
@@ -11301,7 +11307,7 @@ export class SqliteFinancialCommandGateway {
    * A failed CAS rolls the entire Spot fill back, including Ledger and Outbox.
    */
   private async buildMarginEntryFillStatements(
-    orders: Array<{ id: string; status: string; isMarginEntry: boolean }>,
+    orders: Array<{ id: string; status: string; isMarginEntry: boolean; previousFilled: string; userId: string; pair: string; side: "BUY" | "SELL"; baseAsset: string; quoteAsset: string; scope: string; acceptedKey: string }>,
     amount: Prisma.Decimal,
     tradePrice: Prisma.Decimal,
     fillKey: string,
@@ -11310,7 +11316,7 @@ export class SqliteFinancialCommandGateway {
     const unlinkedEntryOrders: string[] = [];
     for (const order of orders) {
       const matches = await this.bridge.select<Record<string, unknown>>(
-        `SELECT p.*,a."userId" AS "marginUserId",a."baseAsset" AS "marginBaseAsset"
+        `SELECT p.*,a."userId" AS "marginUserId",a."baseAsset" AS "marginBaseAsset",a."pair" AS "marginPair",a."quoteAsset" AS "marginQuoteAsset"
          FROM "SpotMarginPosition" p JOIN "SpotMarginAccount" a ON a."id"=p."accountId"
          WHERE p."entryOrderId"=? AND p."status" IN ('PENDING','OPEN') LIMIT 1`,
         [order.id],
@@ -11323,16 +11329,17 @@ export class SqliteFinancialCommandGateway {
       const currentQuantity = this.nonNegativeDecimal(
         String(position.quantity ?? "0"),
       );
+      if (!order.isMarginEntry || order.scope !== "MARGIN" || order.userId !== String(position.marginUserId) ||
+          order.pair !== String(position.marginPair) || order.baseAsset !== String(position.marginBaseAsset) ||
+          order.quoteAsset !== String(position.marginQuoteAsset) ||
+          !(position.direction === "LONG" ? order.side === "BUY" : position.direction === "SHORT" && order.side === "SELL") ||
+          order.acceptedKey !== `margin:entry:${String(position.openIdempotencyKey)}` || !currentQuantity.eq(this.nonNegativeDecimal(order.previousFilled)))
+        throw new ConflictException("Margin entry fill has inconsistent original position ownership or quantity");
+      const prior = await this.readMarginFillTotals(order, currentQuantity);
       const nextQuantity = currentQuantity.plus(amount);
-      const currentEntryPrice = this.nonNegativeDecimal(
-        String(position.entryPrice),
-      );
-      const averagePrice = currentQuantity.isZero()
-        ? tradePrice
-        : currentEntryPrice
-            .mul(currentQuantity)
-            .plus(tradePrice.mul(amount))
-            .div(nextQuantity).toSignificantDigits(20);
+      // Derive the display average from immutable committed fills plus this fill,
+      // never multiply a previously rounded average into the economic notional.
+      const averagePrice = currentQuantity.isZero() ? tradePrice : prior.notional.add(tradePrice.mul(amount)).div(nextQuantity).toSignificantDigits(20);
       const status = order.status === "FILLED" ? "OPEN" : "PENDING";
       const positionId = String(position.id);
       const userId = String(position.marginUserId);
@@ -11537,6 +11544,33 @@ export class SqliteFinancialCommandGateway {
        ORDER BY "id" LIMIT ?`, [afterId, Math.max(1, Math.min(25, take))],
     );
     return result.results;
+  }
+
+  private async readMarginFillTotals(order: { id: string; pair: string; side: string; baseAsset: string; quoteAsset: string }, expectedQuantity: Prisma.Decimal): Promise<{quantity: Prisma.Decimal; notional: Prisma.Decimal}> {
+    const rows = await this.bridge.select<{buyerOrderId:string; sellerOrderId:string; pair:string; baseAsset:string; quoteAsset:string; price:string; amount:string}>(
+      `SELECT "buyerOrderId","sellerOrderId","pair","baseAsset","quoteAsset","price","amount" FROM "Gate2SpotTrade" WHERE "buyerOrderId"=? OR "sellerOrderId"=? ORDER BY "createdAt","id"`, [order.id,order.id],
+    );
+    let quantity = financialDecimal(0), notional = financialDecimal(0);
+    for (const row of rows.results) {
+      if (row.pair !== order.pair || row.baseAsset !== order.baseAsset || row.quoteAsset !== order.quoteAsset ||
+          (order.side === "BUY" ? row.buyerOrderId : row.sellerOrderId) !== order.id || row.buyerOrderId === row.sellerOrderId)
+        throw new ConflictException("Original Margin fill identity is inconsistent");
+      const filled = this.decimal(row.amount);
+      quantity = quantity.add(filled);
+      notional = notional.add(filled.mul(this.decimal(row.price)));
+    }
+    if (!quantity.eq(expectedQuantity))
+      throw new ConflictException("Original Margin trades do not reconcile with executed quantity");
+    return {quantity, notional};
+  }
+
+  async getFilledMarginOrderTotals(userId: string, orderId: string, pair: string, side: "BUY" | "SELL", acceptedKey: string, quantity: Prisma.Decimal): Promise<{quantity: Prisma.Decimal; notional: Prisma.Decimal}> {
+    const order = await this.getSpotOrder(userId, orderId);
+    if (!order || order.reserveScope !== "MARGIN" || order.status !== "FILLED" || order.pair !== pair || order.side !== side ||
+        order.idempotencyKey !== acceptedKey || !quantity.gt(0) || !this.decimal(String(order.amount)).eq(quantity) ||
+        !this.nonNegativeDecimal(String(order.filled)).eq(quantity) || !this.nonNegativeDecimal(String(order.remaining)).isZero())
+      throw new ConflictException("Original filled Margin order does not establish the required execution quantity");
+    return this.readMarginFillTotals({id:orderId,pair,side,baseAsset:String(order.baseAsset),quoteAsset:String(order.quoteAsset)}, quantity);
   }
 
   async getSpotOrderExecutionPrice(orderId: string): Promise<string> {

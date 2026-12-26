@@ -1,3 +1,5 @@
+import { normalizeBinaryPayoutRate } from "../../lib/binary-payout";
+
 export type AcceptedBinaryTerms = Readonly<{
   pair: string;
   durationSeconds: number;
@@ -14,7 +16,7 @@ export function normalizeAcceptedTerms(v: unknown): AcceptedBinaryTerms | null {
   const r = v as Record<string, unknown>,
     d = Number(r.durationSeconds),
     ver = Number(r.configurationVersion),
-    rate = r.payoutRate == null ? "" : String(r.payoutRate);
+    rate = normalizeBinaryPayoutRate(r.payoutRate);
   if (
     typeof r.pair !== "string" ||
     !r.pair.trim() ||
@@ -22,8 +24,7 @@ export function normalizeAcceptedTerms(v: unknown): AcceptedBinaryTerms | null {
     d <= 0 ||
     !Number.isSafeInteger(ver) ||
     ver <= 0 ||
-    !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(rate) ||
-    !/[1-9]/.test(rate) ||
+    rate === null ||
     r.minStake == null ||
     r.maxStake == null
   )

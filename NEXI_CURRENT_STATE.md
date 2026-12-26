@@ -1,5 +1,15 @@
 # NEXI — current engineering frontier
 
+## 26 December — Independent handoff corrective DEV batch (12:23 Myanmar)
+
+Baseline main ebc9ce4cb9ed9d72e8a0333c52d0eac48ac86966. Owner's handoff sxc_QTX3QE4X revision 1 reconciled against parent sxc_FSAR2DT6 revision 15 and exact source. Preserve the 136 historical acceptance dispositions and 239 owner-intentional test removals.
+
+- Admin Deposit/Withdrawal: additive permission-protected server-side pages apply filters before the bounded stable cursor and return authoritative global pending/state counts, filtered count and facets in one SQLite read snapshot. Current dedicated routes and Overview no longer consume unbounded compatibility arrays; exact reference lookup is independent of the page. No new operator permission or financial action.
+- Margin: actual immutable linked entry/exit fill notionals govern mark, liquidation and realized P&L. Existing 18-place final truncation, fee policy, approved collateral/interest model and terminal receipt replay preserved. Weighted prices remain display projections. No historical repair/backfill.
+- Options: valid trusted scientific decimal rate/bound values canonicalized without changing approved economics, configuration versions, global per-duration limits, payout or loss policy. Legacy audit lookup uses parameterized JSON TEXT and exact receipt validation. Public accepted-term presentation and tiny estimated Wallet valuation corrected without changing financial truth.
+- [x] Final Backend/Public/Admin no-emit, generated contracts, focused Public/Admin lint, independent native arithmetic and bounded queue readback complete. Oasdiff zero breaking, SSOT 17/17, Impeccable 7 targets zero findings. Source-only proof: tasks/evidence/NEXI_PHASE2_DEV_SOURCE_FRONTIER_20261226.json (independent_handoff_corrective_review_20261226).
+- [ ] Full DEV semantic labeling and separate build/deploy/runtime/device acceptance remain unproved; no LIVE or financial mutations.
+
 ## 26 December — Final corrective DEV batch (owner authorization 10:20 Myanmar)
 
 Baseline main `bc3953fcc6e97274b07fd7b29c664bf9c69c4e67`. The 136-row source audit identified concrete remaining source defects; all historical acceptance dispositions remain unchanged. Owner clarified that actual Options defects must be repaired while preserving approved account model, controls, terms, payouts, settlement and UI behavior. No change to the LIVE release, actual balances, historical receipts, database schema, services or retired test files.

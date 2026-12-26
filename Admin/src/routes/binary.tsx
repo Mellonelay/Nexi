@@ -17,7 +17,11 @@ import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { useAdminData } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
 import { validBinaryStakeBounds } from "@/admin/data/binary-global-terms";
-import { adminQueryScope, adminScopedQueryKey, type AdminQueryScope } from "@/admin/data/query-keys";
+import {
+  adminQueryScope,
+  adminScopedQueryKey,
+  type AdminQueryScope,
+} from "@/admin/data/query-keys";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -114,11 +118,7 @@ function Inner() {
         <LoadingSkeleton rows={5} />
       </Shell>
     );
-  if (
-    authorizationError ||
-    (!pairsQ.data && pairsQ.error) ||
-    (!posQ.data && posQ.error)
-  )
+  if (authorizationError || (!pairsQ.data && pairsQ.error) || (!posQ.data && posQ.error))
     return (
       <Shell>
         <ErrorState
@@ -149,7 +149,10 @@ function Inner() {
       </div>
 
       {refreshError ? (
-        <p role="alert" className="rounded-md border border-warning/40 px-3 py-2 text-xs text-warning">
+        <p
+          role="alert"
+          className="rounded-md border border-warning/40 px-3 py-2 text-xs text-warning"
+        >
           Refresh failed; showing previously loaded Binary data. {refreshError.message}
         </p>
       ) : null}
@@ -275,8 +278,9 @@ function PairsPanel({
     <>
       <BinaryGlobalSettings queryScope={queryScope} />
       <div className="rounded-md border border-border/60 p-3 text-xs text-muted-foreground">
-        Global Options settings control duration, payout and stake bounds per term for eligible pairs.
-        Pair controls below preserve each pair's separate availability and maintenance settings.
+        Global Options settings control duration, payout and stake bounds per term for eligible
+        pairs. Pair controls below preserve each pair's separate availability and maintenance
+        settings.
       </div>
       <DataTable
         data={pairs}
@@ -427,10 +431,7 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
   const session = useAdminSession();
   const queryClient = useQueryClient();
   const canEdit = session.can("binary.edit");
-  const queryKey = useMemo(
-    () => binaryQueryKey("global-configuration", queryScope),
-    [queryScope],
-  );
+  const queryKey = useMemo(() => binaryQueryKey("global-configuration", queryScope), [queryScope]);
   const query = useQuery({
     queryKey,
     queryFn: ({ signal }) => provider.getBinaryGlobalConfiguration(signal),
@@ -457,7 +458,7 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
         Object.fromEntries(
           query.data.durations.map((item) => [
             item.durationSeconds,
-            item.payoutRate > 0 ? String(Number((item.payoutRate * 100).toFixed(8))) : "",
+            item.payoutRate > 0 ? (item.payoutRate * 100).toFixed(8).replace(/\.?0+$/, "") : "",
           ]),
         ),
       );
@@ -470,8 +471,12 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
     durations.length >= 1 &&
     durations.length <= 64 &&
     new Set(durations.map((item) => item.durationSeconds)).size === durations.length &&
-    durations.every((item) => Number.isSafeInteger(item.durationSeconds) &&
-      item.durationSeconds >= 1 && item.durationSeconds <= 86400) &&
+    durations.every(
+      (item) =>
+        Number.isSafeInteger(item.durationSeconds) &&
+        item.durationSeconds >= 1 &&
+        item.durationSeconds <= 86400,
+    ) &&
     durations.every(
       (item) =>
         /^(?:\d+)(?:\.\d{1,8})?$/.test(payoutInputs[item.durationSeconds] ?? "") &&
@@ -498,16 +503,34 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
   };
   const addDuration = () => {
     const seconds = Number(newDurationSeconds);
-    if (!canEdit || saving || !Number.isSafeInteger(seconds) ||
-        seconds < 1 || seconds > 86400 || durations.length >= 64 ||
-        durations.some((item) => item.durationSeconds === seconds)) return;
+    if (
+      !canEdit ||
+      saving ||
+      !Number.isSafeInteger(seconds) ||
+      seconds < 1 ||
+      seconds > 86400 ||
+      durations.length >= 64 ||
+      durations.some((item) => item.durationSeconds === seconds)
+    )
+      return;
     setDirty(true);
-    setDraft((current) => current ? {
-      ...current,
-      durations: [...current.durations, {
-        durationSeconds: seconds, payoutRate: 0, minStake: "", maxStake: "", enabled: false,
-      }].sort((a, b) => a.durationSeconds - b.durationSeconds),
-    } : current);
+    setDraft((current) =>
+      current
+        ? {
+            ...current,
+            durations: [
+              ...current.durations,
+              {
+                durationSeconds: seconds,
+                payoutRate: 0,
+                minStake: "",
+                maxStake: "",
+                enabled: false,
+              },
+            ].sort((a, b) => a.durationSeconds - b.durationSeconds),
+          }
+        : current,
+    );
     setPayoutInputs((current) => ({ ...current, [seconds]: "" }));
     setNewDurationSeconds("");
   };
@@ -549,13 +572,13 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
       <div>
         <h2 className="font-semibold">Global Binary Settings</h2>
         <p className="text-xs text-muted-foreground">
-          Configure duration, payout and stake limits independently for each Options term.
-          Changes apply to new positions only; already accepted positions preserve their terms.
+          Configure duration, payout and stake limits independently for each Options term. Changes
+          apply to new positions only; already accepted positions preserve their terms.
         </p>
         {draft?.version === 0 && (
           <p role="status" className="mt-2 text-sm text-warning">
-            No global policy is saved. Set each duration's seconds, payout and minimum/maximum stake,
-            then choose availability. Existing pair terms remain active until saved.
+            No global policy is saved. Set each duration's seconds, payout and minimum/maximum
+            stake, then choose availability. Existing pair terms remain active until saved.
           </p>
         )}
       </div>
@@ -572,27 +595,41 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
         <>
           {query.error ? (
             <p role="alert" className="text-xs text-warning">
-              Refresh failed; showing the last loaded settings. Saving is disabled until settings can
-              be confirmed. {query.error.message}
+              Refresh failed; showing the last loaded settings. Saving is disabled until settings
+              can be confirmed. {query.error.message}
             </p>
           ) : null}
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Add duration (seconds)">
               <Input
-                type="number" min={1} max={86400} step={1}
+                type="number"
+                min={1}
+                max={86400}
+                step={1}
                 value={newDurationSeconds}
                 disabled={!canEdit || saving || durations.length >= 64}
                 onChange={(event) => setNewDurationSeconds(event.target.value)}
               />
             </Field>
-            <Button type="button" variant="outline"
-              disabled={!canEdit || saving || durations.length >= 64 ||
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                !canEdit ||
+                saving ||
+                durations.length >= 64 ||
                 !Number.isSafeInteger(Number(newDurationSeconds)) ||
-                Number(newDurationSeconds) < 1 || Number(newDurationSeconds) > 86400 ||
-                durations.some((item) => item.durationSeconds === Number(newDurationSeconds))}
-              onClick={addDuration}>Add duration</Button>
+                Number(newDurationSeconds) < 1 ||
+                Number(newDurationSeconds) > 86400 ||
+                durations.some((item) => item.durationSeconds === Number(newDurationSeconds))
+              }
+              onClick={addDuration}
+            >
+              Add duration
+            </Button>
             <p className="text-xs text-muted-foreground">
-              Durations can be edited or removed. Accepted positions keep their original versioned terms.
+              Durations can be edited or removed. Accepted positions keep their original versioned
+              terms.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -602,32 +639,57 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
                 <div key={duration} className="space-y-3 rounded-md border border-border/60 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-medium">Options term {index + 1}</h3>
-                    <Button type="button" size="sm" variant="outline"
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
                       disabled={!canEdit || saving || durations.length <= 1}
                       onClick={() => {
                         setDirty(true);
-                        setDraft((current) => current ? {
-                          ...current,
-                          durations: current.durations.filter((_, i) => i !== index),
-                        } : current);
-                      }}>Remove</Button>
+                        setDraft((current) =>
+                          current
+                            ? {
+                                ...current,
+                                durations: current.durations.filter((_, i) => i !== index),
+                              }
+                            : current,
+                        );
+                      }}
+                    >
+                      Remove
+                    </Button>
                   </div>
                   {setting ? (
                     <>
                       <Field label="Duration (seconds)">
-                        <Input type="number" min={1} max={86400} step={1}
+                        <Input
+                          type="number"
+                          min={1}
+                          max={86400}
+                          step={1}
                           defaultValue={duration}
                           disabled={!canEdit || saving}
                           onBlur={(event) => {
                             const seconds = Number(event.target.value);
-                            if (Number.isSafeInteger(seconds) && seconds >= 1 && seconds <= 86400 &&
-                                !durations.some((term, i) => i !== index && term.durationSeconds === seconds)) {
+                            if (
+                              Number.isSafeInteger(seconds) &&
+                              seconds >= 1 &&
+                              seconds <= 86400 &&
+                              !durations.some(
+                                (term, i) => i !== index && term.durationSeconds === seconds,
+                              )
+                            ) {
                               setDirty(true);
-                              setDraft((current) => current ? {
-                                ...current,
-                                durations: current.durations.map((term, i) =>
-                                  i === index ? { ...term, durationSeconds: seconds } : term),
-                              } : current);
+                              setDraft((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      durations: current.durations.map((term, i) =>
+                                        i === index ? { ...term, durationSeconds: seconds } : term,
+                                      ),
+                                    }
+                                  : current,
+                              );
                               setPayoutInputs((current) => {
                                 const next = { ...current };
                                 next[seconds] = next[duration] ?? "";
@@ -636,20 +698,34 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
                               });
                             } else {
                               event.target.value = String(duration);
-                              setMessage("Duration must be unique and between 1 and 86400 seconds.");
+                              setMessage(
+                                "Duration must be unique and between 1 and 86400 seconds.",
+                              );
                             }
                           }}
                         />
                       </Field>
                       <Field label="Minimum stake">
-                        <Input type="text" inputMode="decimal" value={setting.minStake}
+                        <Input
+                          type="text"
+                          inputMode="decimal"
+                          value={setting.minStake}
                           disabled={!canEdit || saving}
-                          onChange={(event) => updateDuration(duration, { minStake: event.target.value })} />
+                          onChange={(event) =>
+                            updateDuration(duration, { minStake: event.target.value })
+                          }
+                        />
                       </Field>
                       <Field label="Maximum stake">
-                        <Input type="text" inputMode="decimal" value={setting.maxStake}
+                        <Input
+                          type="text"
+                          inputMode="decimal"
+                          value={setting.maxStake}
                           disabled={!canEdit || saving}
-                          onChange={(event) => updateDuration(duration, { maxStake: event.target.value })} />
+                          onChange={(event) =>
+                            updateDuration(duration, { maxStake: event.target.value })
+                          }
+                        />
                       </Field>
                       <Field label="Payout (%)">
                         <Input
@@ -660,7 +736,13 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
                           onChange={(e) => {
                             const value = e.target.value;
                             setPayoutInputs((current) => ({ ...current, [duration]: value }));
-                            updateDuration(duration, { payoutRate: Number(value) / 100 });
+                            const [whole, fraction = ""] = value.split(".");
+                            const padded = whole.padStart(3, "0");
+                            updateDuration(duration, {
+                              payoutRate: /^\d+(?:\.\d*)?$/.test(value)
+                                ? Number(padded.slice(0, -2) + "." + padded.slice(-2) + fraction)
+                                : Number.NaN,
+                            });
                           }}
                         />
                       </Field>
@@ -693,11 +775,7 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
             <Button
               type="submit"
               disabled={
-                !canEdit ||
-                !valid ||
-                reason.trim().length < 6 ||
-                saving ||
-                Boolean(query.error)
+                !canEdit || !valid || reason.trim().length < 6 || saving || Boolean(query.error)
               }
             >
               {saving
@@ -768,9 +846,21 @@ function PositionsPanel({
     {
       key: "id",
       header: "Position",
-      cell: (p) => <span className="mono text-xs text-muted-foreground" title={p.id}>{p.id.slice(0, 8)}</span>,
+      cell: (p) => (
+        <span className="mono text-xs text-muted-foreground" title={p.id}>
+          {p.id.slice(0, 8)}
+        </span>
+      ),
     },
-    { key: "user", header: "User", cell: (p) => <span className="mono text-xs" title={p.userId}>{p.userId.slice(0, 8)}</span> },
+    {
+      key: "user",
+      header: "User",
+      cell: (p) => (
+        <span className="mono text-xs" title={p.userId}>
+          {p.userId.slice(0, 8)}
+        </span>
+      ),
+    },
     { key: "pair", header: "Pair", cell: (p) => <span className="mono text-sm">{p.pair}</span> },
     {
       key: "direction",
@@ -812,7 +902,9 @@ function PositionsPanel({
     {
       key: "status",
       header: "Status",
-      cell: (p) => <StatusBadge tone={posTone(p.status)}>{binaryPositionStatusLabel(p.status)}</StatusBadge>,
+      cell: (p) => (
+        <StatusBadge tone={posTone(p.status)}>{binaryPositionStatusLabel(p.status)}</StatusBadge>
+      ),
     },
   ];
 
@@ -923,7 +1015,9 @@ function PositionActionDialogs({
   const provider = useAdminData();
   const session = useAdminSession();
   const researchRequest = useRef<{ fingerprint: string; key: string } | null>(null);
-  useEffect(() => { researchRequest.current = null; }, [pendingResearch]);
+  useEffect(() => {
+    researchRequest.current = null;
+  }, [pendingResearch]);
 
   return (
     <>
@@ -967,7 +1061,8 @@ function PositionActionDialogs({
           description="Available on any open Options position before expiry, regardless of funding origin. The choice is version-checked and audited."
           target={
             <span className="mono">
-              <span title={pendingResearch.id}>{pendingResearch.id.slice(0, 8)}</span> · {pendingResearch.pair}
+              <span title={pendingResearch.id}>{pendingResearch.id.slice(0, 8)}</span> ·{" "}
+              {pendingResearch.pair}
             </span>
           }
           targetId={pendingResearch.id}
@@ -978,13 +1073,20 @@ function PositionActionDialogs({
             <StatusBadge tone="info">{pendingResearch.researchOverride ?? "Default"}</StatusBadge>
           }
           proposedState={<StatusBadge tone="warning">{researchDraft}</StatusBadge>}
-          confirmationReady={pendingResearch.researchControlVersion !== undefined &&
-            pendingResearch.status === "open" && Date.parse(pendingResearch.expiresAt) > Date.now()}
+          confirmationReady={
+            pendingResearch.researchControlVersion !== undefined &&
+            pendingResearch.status === "open" &&
+            Date.parse(pendingResearch.expiresAt) > Date.now()
+          }
           submitLabel="Save setting"
           successMessage="Binary trade setting saved"
           onConfirm={() => {
             const version = pendingResearch.researchControlVersion;
-            if (version === undefined || pendingResearch.status !== "open" || !(Date.parse(pendingResearch.expiresAt) > Date.now()))
+            if (
+              version === undefined ||
+              pendingResearch.status !== "open" ||
+              !(Date.parse(pendingResearch.expiresAt) > Date.now())
+            )
               throw new Error("Position changed or expired. Refresh positions.");
             const fingerprint = JSON.stringify([pendingResearch.id, researchDraft, version]);
             if (researchRequest.current?.fingerprint !== fingerprint)
@@ -1057,7 +1159,9 @@ function PositionInspector({
               <p className="break-all font-mono">{position.id}</p>
             </details>
           </div>
-          <StatusBadge tone={posTone(position.status)}>{binaryPositionStatusLabel(position.status)}</StatusBadge>
+          <StatusBadge tone={posTone(position.status)}>
+            {binaryPositionStatusLabel(position.status)}
+          </StatusBadge>
         </header>
         <PositionFacts position={position} />
         <PositionResearchControl
@@ -1132,7 +1236,9 @@ function PositionResearchControl({
   // Do not present an expired position as eligible even when settlement is delayed.
   const expiryMs = Date.parse(position.expiresAt);
   if (!Number.isFinite(expiryMs) || expiryMs <= Date.now()) {
-    return <ResearchControlNotice message="This position has expired. Its outcome setting can no longer be changed." />;
+    return (
+      <ResearchControlNotice message="This position has expired. Its outcome setting can no longer be changed." />
+    );
   }
   return (
     <PositionResearchEditor
@@ -1232,7 +1338,11 @@ function PositionResearchInput({
       </label>
       <Button
         size="sm"
-        disabled={!canEdit || position.researchControlVersion === undefined || draft === (position.researchOverride ?? "DEFAULT")}
+        disabled={
+          !canEdit ||
+          position.researchControlVersion === undefined ||
+          draft === (position.researchOverride ?? "DEFAULT")
+        }
         onClick={onSave}
       >
         Save position setting

@@ -3,7 +3,7 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import { ConfigService } from '@nestjs/config';
 import { BinarySide, Gate2BinaryState, Prisma } from '../prisma/sqlite-client';
 import { SqlitePrismaService } from '../sqlite/sqlite-prisma.service';
-import { assertPositiveDecimal, decimalProduct } from '../gate2/gate2-rules';
+import { assertPositiveDecimal, decimalProduct, canonicalBinaryConfigurationRate } from '../gate2/gate2-rules';
 import { BinaryGateway } from './binary.gateway';
 import { SandboxScenarioService } from '../sandbox/sandbox-scenario.service';
 import { getMarketSourcePolicy, getProviderMapping, isDeterministicTestProvider, isSettlementApproved } from '../market/market-source-registry';
@@ -442,8 +442,8 @@ export class BinaryService {
   }
 
   private payoutFor(state: 'WIN' | 'LOSS', stake: Prisma.Decimal, configuration: any): Prisma.Decimal {
-    if (state === Gate2BinaryState.WIN) return stake.add(decimalProduct(stake, configuration.payoutRate));
-    if (state === Gate2BinaryState.LOSS) return decimalProduct(stake, configuration.lossRate);
+    if (state === Gate2BinaryState.WIN) return stake.add(decimalProduct(stake, canonicalBinaryConfigurationRate(String(configuration.payoutRate))));
+    if (state === Gate2BinaryState.LOSS) return decimalProduct(stake, canonicalBinaryConfigurationRate(String(configuration.lossRate), true));
     return financialDecimal(0);
   }
 

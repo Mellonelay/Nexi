@@ -29,7 +29,7 @@ import { getAccessToken, getSessionGeneration } from '../../lib/auth-session';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
 import { walletOverviewQueryOptions } from '../../lib/wallet-queries';
 import { binaryPositionQueryKeys, binaryPositionQueryOptions, updateBinaryPositionSnapshot, type BinaryPositionSnapshot } from '../../lib/binary-position-queries';
-import { binaryPotentialReturn, binaryPayoutPercent } from '../../lib/binary-payout';
+import { binaryPotentialReturn, binaryPayoutPercent, normalizeBinaryPayoutRate, normalizeBinaryPositiveDecimal } from '../../lib/binary-payout';
 import { normalizePair } from '../../state/active-instrument';
 import { findAsset } from '../../lib/asset-registry';
 import { finiteMarketNumber } from '../../lib/market-data';
@@ -683,10 +683,9 @@ export default function BinaryPage() {
       .map((item) => [item.durationSeconds, item] as const));
     return binaryDurations.filter((seconds) => configured.has(seconds)).map((seconds) => {
       const item = configured.get(seconds);
-      const rawRate = item?.payoutRate == null ? null : String(item.payoutRate);
-      const rate = rawRate && /^\d+(?:\.\d+)?$/.test(rawRate) && /[1-9]/.test(rawRate) ? rawRate : null;
-      const minimumAmount = item?.minStake == null ? null : String(item.minStake);
-      const maximumAmount = item?.maxStake == null ? null : String(item.maxStake);
+      const rate = normalizeBinaryPayoutRate(item?.payoutRate);
+      const minimumAmount = normalizeBinaryPositiveDecimal(item?.minStake, 512);
+      const maximumAmount = normalizeBinaryPositiveDecimal(item?.maxStake, 512);
       const validRange = decimalLessThanOrEqual(minimumAmount, maximumAmount);
       return { seconds, enabled: Boolean(item?.enabled && rate && validRange), rate, minimumAmount, maximumAmount };
     });

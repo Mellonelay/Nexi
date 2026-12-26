@@ -111,3 +111,15 @@ export const adminResponseSchemas = {
   creditAdminDeposit: confirmAdminDepositSchema,
   failAdminDeposit: { oneOf: [confirmAdminDepositVariant1Schema, wireObject({ deposit: depositSchema, replayed: wireBoolean, auditId: wireString })] },
 };
+
+// Additive queue wire contract; legacy array APIs remain compatible.
+const queueCountsSchema = { type:"object" as const, additionalProperties:wireInteger };
+const queueSummary = { counts:queueCountsSchema,total:wireInteger,pending:wireInteger,filteredCount:wireInteger,nextCursor:wireNullableString,assets:wireArray(wireString),networks:wireArray(wireString) };
+export const adminDepositPageSchema = wireObject({
+  rows:wireArray(wireObject({id:wireString,userId:wireString,asset:wireString,network:wireString,address:wireString,txHash:wireNullableString,amount:wireString,confirmations:wireInteger,requiredConfirmations:wireInteger,state:wireString,createdAt:wireString,observedAt:wireString,creditedAt:wireNullableString,manualClaim:wireBoolean,hasProof:wireBoolean})),
+  ...queueSummary,
+});
+export const adminWithdrawalPageSchema = wireObject({
+  rows:wireArray(wireObject({id:wireString,userId:wireString,asset:wireString,network:wireString,address:wireString,txHash:wireNullableString,amount:wireString,fee:wireString,reservedAmount:wireString,state:wireString,createdAt:wireString,reviewReason:wireNullableString,providerState:wireNullableString,approvalPostingExists:wireBoolean})),
+  ...queueSummary,
+});

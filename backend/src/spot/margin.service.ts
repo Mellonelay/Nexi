@@ -5,7 +5,7 @@ import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-comman
 import { assertNonNegativeDecimal } from '../gate2/gate2-rules';
 import { Gate2SpotOrderType, OrderSide } from '../prisma/sqlite-client';
 import { MarginPositionDirection, MarginTransferDirection, MarginTransferDto, OpenMarginPositionDto } from './margin.dto';
-import { isLiquidatable, marginPnl, simpleInterest } from './margin.calculations';
+import { isLiquidatable, marginPnlAtMark, marginPnlFromFills, simpleInterest } from './margin.calculations';
 
 type MarginOpenContext = {
   userId: string;
@@ -265,13 +265,24 @@ export class MarginService {
     return this.d1.listMarginActivities(userId, take);
   }
 
+  private async getMarginEntryTotals(userId: string, position: Record<string, unknown>) {
+    const orderId = position.entryOrderId;
+    const openingKey = position.openIdempotencyKey;
+    if (typeof orderId !== 'string' || !orderId || typeof openingKey !== 'string' || !openingKey ||
+        (position.direction !== 'LONG' && position.direction !== 'SHORT') || typeof position.accountPair !== 'string')
+      throw new ConflictException('Original Margin entry evidence is unavailable');
+    return this.d1.getFilledMarginOrderTotals(userId, orderId, position.accountPair,
+      position.direction === 'LONG' ? 'BUY' : 'SELL', `margin:entry:${openingKey}`, financialDecimal(String(position.quantity)));
+  }
+
   async markPosition(userId: string, positionId: string) {
     const position: any = await this.d1.getMarginPosition(positionId, userId);
     if (!position || position.status !== SpotMarginPositionStatus.OPEN) throw new NotFoundException('Open margin position not found');
     const pair = await this.d1.getActiveMarketPair(String(position.accountPair ?? position.pair ?? ''));
     const quote = pair ? await this.d1.getLiveMarketQuote(pair.id) : null;
     if (!pair || !quote) throw new ServiceUnavailableException(`Live market quote unavailable for ${position.pair ?? ''}`);
-    const pnl = marginPnl(String(position.direction) as MarginPositionDirection, financialDecimal(String(position.quantity)), financialDecimal(String(position.entryPrice)), financialDecimal(quote.price));
+    const entry = await this.getMarginEntryTotals(userId, position);
+    const pnl = marginPnlAtMark(String(position.direction) as MarginPositionDirection, entry.quantity, entry.notional, financialDecimal(quote.price));
     return this.d1.markMarginPosition(positionId, userId, quote.id, quote.price, pnl.toString());
   }
 
@@ -319,12 +330,13 @@ export class MarginService {
         throw error;
       }
     }
+    const entry = await this.getMarginEntryTotals(userId, position);
     const ratio = liquidation && !closing ? await this.resolveMaintenanceRatio() : null;
     const pair = closing ? null : await this.requirePair(String(position.accountPair));
     const quote = closing ? null : await this.requireQuote(pair!.id, pair!.symbol);
     if (liquidation && !closing) {
       const mark = financialDecimal(String(quote!.price));
-      const pnl = marginPnl(String(position.direction) as MarginPositionDirection, financialDecimal(String(position.quantity)), financialDecimal(String(position.entryPrice)), mark);
+      const pnl = marginPnlAtMark(String(position.direction) as MarginPositionDirection, entry.quantity, entry.notional, mark);
       const accrued = financialDecimal(String(position.interestAccrued));
       const interestQuote = position.direction === 'SHORT' ? accrued.mul(mark) : accrued;
       if (!isLiquidatable(financialDecimal(String(position.collateral)), pnl, interestQuote, ratio!))
@@ -358,8 +370,9 @@ export class MarginService {
     if (!filled || !['OPEN', 'PARTIALLY_FILLED', 'FILLED'].includes(String(filled.status)))
       throw new ConflictException('Accepted Margin closing order is not recoverable');
     if (String(filled.status) !== 'FILLED') return { positionId, closeOrderId: order.id, state: 'CLOSING', replayed: closing };
-    const closePrice = financialDecimal(await this.d1.getSpotOrderExecutionPrice(String(order.id)));
-    const pnl = marginPnl(String(position.direction) as MarginPositionDirection, financialDecimal(String(position.quantity)), financialDecimal(String(position.entryPrice)), closePrice);
+    const close = await this.d1.getFilledMarginOrderTotals(userId, String(order.id), acceptedPair, side, `margin:${liquidation ? 'liquidation' : 'close'}:${idempotencyKey}`, closeQuantity);
+    const closePrice = close.notional.div(close.quantity).toSignificantDigits(20);
+    const pnl = marginPnlFromFills(String(position.direction) as MarginPositionDirection, entry.quantity, entry.notional, close.notional, close.quantity);
     return this.d1.settleMarginClose({ positionId, userId, closeOrderId: String(filled.id), state: liquidation ? 'LIQUIDATED' : 'CLOSED', markPrice: closePrice.toString(), realizedPnl: pnl.toString(), repayment: repayment.toString(), debtAsset: String(position.debtAsset), activityId: crypto.randomUUID(), idempotencyKey, correlationId: idempotencyKey, maintenanceRatio: ratio?.toString() });
   }
 

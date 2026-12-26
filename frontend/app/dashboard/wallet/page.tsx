@@ -283,7 +283,7 @@ function estimatePortfolio(assets: WalletAsset[], currencies: unknown, quotes: W
     if (Number.isFinite(lockedAmount)) locked += lockedAmount * price;
     total += nativeTotal * price;
   }
-  const format = (amount: number) => amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const format = (amount: number) => amount > 0 && amount < 0.01 ? '<0.01' : amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const hasVerifiedAccount = assets.some((asset) => asset.accountExists && sumVerifiedWalletBalances([asset.available, asset.locked]) !== null);
   return { available: format(available), locked: format(locked), total: format(total), state: !hasVerifiedAccount || unpriced > 0 ? (stale ? 'STALE' : 'UNAVAILABLE') : 'LIVE', unpriced };
 }

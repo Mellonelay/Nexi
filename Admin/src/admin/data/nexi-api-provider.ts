@@ -7,6 +7,8 @@ import type {
 } from "../../../../shared/contracts/generated";
 import type {
   AdminDataProvider,
+  AdminFinancialQueueQuery,
+  AdminFinancialQueuePage,
   MonthlyLedgerTotals,
   AdminIdentity,
   ConsequentialContext,
@@ -1969,47 +1971,104 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       }),
     );
   }
+  private async financialQueuePage<T>(
+    path: string,
+    query: AdminFinancialQueueQuery,
+    mapper: (value: unknown) => T,
+    signal?: AbortSignal,
+  ): Promise<AdminFinancialQueuePage<T>> {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query))
+      if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
+    const raw = await this.request<unknown>(path + "?" + params.toString(), { signal });
+    const row = record(raw),
+      counts = record(row.counts);
+    const n = (v: unknown): v is number =>
+      typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+    const strings = (v: unknown): v is string[] =>
+      Array.isArray(v) && v.every((x) => typeof x === "string");
+    if (
+      !Array.isArray(row.rows) ||
+      row.rows.length > (query.limit ?? 10) ||
+      !n(row.total) ||
+      !n(row.pending) ||
+      !n(row.filteredCount) ||
+      row.pending > row.total ||
+      row.filteredCount > row.total ||
+      Object.values(counts).some((v) => !n(v)) ||
+      !(row.nextCursor === null || typeof row.nextCursor === "string") ||
+      !strings(row.assets) ||
+      !strings(row.networks)
+    )
+      throw new NexiAdminApiError(502, "Invalid queue response");
+    const normalizedCounts = counts as Record<string, number>;
+    if (Object.values(normalizedCounts).reduce((a, b) => a + b, 0) !== row.total)
+      throw new NexiAdminApiError(502, "Queue counts are inconsistent");
+    return {
+      rows: row.rows.map(mapper),
+      counts: normalizedCounts,
+      total: row.total,
+      pending: row.pending,
+      filteredCount: row.filteredCount,
+      nextCursor: row.nextCursor,
+      assets: row.assets,
+      networks: row.networks,
+    };
+  }
+
+  private mapDeposit(value: unknown): Deposit {
+    const row = record(value);
+    const state = stringValue(row.state).toLowerCase();
+    return {
+      id: stringValue(row.id),
+      userId: stringValue(row.userId),
+      asset: stringValue(row.asset),
+      network: stringValue(row.network),
+      amount: stringValue(row.amount),
+      txHash: stringValue(row.txHash),
+      confirmations: Number(row.confirmations ?? 0),
+      requiredConfirmations: Number(row.requiredConfirmations ?? 0),
+      status: (() => {
+        switch (state) {
+          case "observed":
+          case "pending_review":
+            return "detected";
+          case "confirming":
+            return "confirming";
+          case "approved":
+            return "confirmed";
+          case "credited":
+            return "credited";
+          case "rejected":
+          case "failed":
+            return "failed";
+          case "unavailable":
+            return "unavailable";
+          default:
+            throw new NexiAdminApiError(502, "Unrecognized deposit state from the API");
+        }
+      })(),
+      createdAt: stringValue(row.createdAt, new Date(0).toISOString()),
+      detectedAt: stringValue(row.observedAt, new Date(0).toISOString()),
+      creditedAt: typeof row.creditedAt === "string" ? row.creditedAt : undefined,
+      manualClaim: row.manualClaim === true,
+      hasProof: row.hasProof === true,
+    } as Deposit;
+  }
   listDeposits(signal?: AbortSignal): Promise<Deposit[]> {
     return this.request<unknown[]>("/admin/deposits", { signal }).then((rows) =>
-      rows.map((value) => {
-        const row = record(value);
-        const state = stringValue(row.state).toLowerCase();
-        return {
-          id: stringValue(row.id),
-          userId: stringValue(row.userId),
-          asset: stringValue(row.asset),
-          network: stringValue(row.network),
-          amount: stringValue(row.amount),
-          txHash: stringValue(row.txHash),
-          confirmations: Number(row.confirmations ?? 0),
-          requiredConfirmations: Number(row.requiredConfirmations ?? 0),
-          status: (() => {
-            switch (state) {
-              case "observed":
-              case "pending_review":
-                return "detected";
-              case "confirming":
-                return "confirming";
-              case "approved":
-                return "confirmed";
-              case "credited":
-                return "credited";
-              case "rejected":
-              case "failed":
-                return "failed";
-              case "unavailable":
-                return "unavailable";
-              default:
-                throw new NexiAdminApiError(502, "Unrecognized deposit state from the API");
-            }
-          })(),
-          createdAt: stringValue(row.createdAt, new Date(0).toISOString()),
-          detectedAt: stringValue(row.observedAt, new Date(0).toISOString()),
-          creditedAt: typeof row.creditedAt === "string" ? row.creditedAt : undefined,
-          manualClaim: row.manualClaim === true,
-          hasProof: row.hasProof === true,
-        } as Deposit;
-      }),
+      rows.map((value) => this.mapDeposit(value)),
+    );
+  }
+  listDepositPage(
+    query: AdminFinancialQueueQuery,
+    signal?: AbortSignal,
+  ): Promise<AdminFinancialQueuePage<Deposit>> {
+    return this.financialQueuePage(
+      "/admin/deposits/page",
+      query,
+      (value) => this.mapDeposit(value),
+      signal,
     );
   }
   async getDepositProof(id: string): Promise<Blob> {
@@ -2069,44 +2128,56 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return this.monthlyLedgerTotals("/admin/withdrawals/monthly-totals", signal);
   }
 
+  private mapWithdrawal(value: unknown): Withdrawal {
+    const row = record(value);
+    const state = stringValue(row.state).toLowerCase();
+    const legacyFields = withdrawalLegacyFields(state, row);
+    const outcomes = {
+      pending_review: { status: "pending", approvalState: "pending_review" },
+      additional_review: { status: "pending", approvalState: "pending_review" },
+      approved: { status: "approved", approvalState: "approved" },
+      settled: { status: "confirmed", approvalState: "approved" },
+      rejected: { status: "rejected", approvalState: "rejected" },
+      failed: { status: "approved", approvalState: "approved" },
+    } as const satisfies Record<
+      string,
+      Pick<Withdrawal, "status" | "approvalState" | "legacyState">
+    >;
+    if (!Object.prototype.hasOwnProperty.call(outcomes, state)) {
+      throw new NexiAdminApiError(502, "Unrecognized withdrawal state from the API");
+    }
+    return {
+      id: stringValue(row.id),
+      userId: stringValue(row.userId),
+      asset: stringValue(row.asset),
+      network: stringValue(row.network),
+      amount: stringValue(row.amount),
+      destination: stringValue(row.address),
+      ...outcomes[state as keyof typeof outcomes],
+      ...legacyFields,
+      createdAt: stringValue(row.createdAt, new Date(0).toISOString()),
+      fee: stringValue(row.fee),
+      approvalPostingExists: hasApprovalPosting(row.approvalPostingExists),
+      reservedAmount: typeof row.reservedAmount === "string" ? row.reservedAmount : undefined,
+      approver: typeof row.reviewedBy === "string" ? row.reviewedBy : undefined,
+      txHash: typeof row.txHash === "string" ? row.txHash : undefined,
+      reviewNote: typeof row.reviewReason === "string" ? row.reviewReason : undefined,
+    } as Withdrawal;
+  }
   listWithdrawals(signal?: AbortSignal): Promise<Withdrawal[]> {
     return this.request<unknown[]>("/admin/withdrawals", { signal }).then((rows) =>
-      rows.map((value) => {
-        const row = record(value);
-        const state = stringValue(row.state).toLowerCase();
-        const legacyFields = withdrawalLegacyFields(state, row);
-        const outcomes = {
-          pending_review: { status: "pending", approvalState: "pending_review" },
-          additional_review: { status: "pending", approvalState: "pending_review" },
-          approved: { status: "approved", approvalState: "approved" },
-          settled: { status: "confirmed", approvalState: "approved" },
-          rejected: { status: "rejected", approvalState: "rejected" },
-          failed: { status: "approved", approvalState: "approved" },
-        } as const satisfies Record<
-          string,
-          Pick<Withdrawal, "status" | "approvalState" | "legacyState">
-        >;
-        if (!Object.prototype.hasOwnProperty.call(outcomes, state)) {
-          throw new NexiAdminApiError(502, "Unrecognized withdrawal state from the API");
-        }
-        return {
-          id: stringValue(row.id),
-          userId: stringValue(row.userId),
-          asset: stringValue(row.asset),
-          network: stringValue(row.network),
-          amount: stringValue(row.amount),
-          destination: stringValue(row.address),
-          ...outcomes[state as keyof typeof outcomes],
-          ...legacyFields,
-          createdAt: stringValue(row.createdAt, new Date(0).toISOString()),
-          fee: stringValue(row.fee),
-          approvalPostingExists: hasApprovalPosting(row.approvalPostingExists),
-          reservedAmount: typeof row.reservedAmount === "string" ? row.reservedAmount : undefined,
-          approver: typeof row.reviewedBy === "string" ? row.reviewedBy : undefined,
-          txHash: typeof row.txHash === "string" ? row.txHash : undefined,
-          reviewNote: typeof row.reviewReason === "string" ? row.reviewReason : undefined,
-        } as Withdrawal;
-      }),
+      rows.map((value) => this.mapWithdrawal(value)),
+    );
+  }
+  listWithdrawalPage(
+    query: AdminFinancialQueueQuery,
+    signal?: AbortSignal,
+  ): Promise<AdminFinancialQueuePage<Withdrawal>> {
+    return this.financialQueuePage(
+      "/admin/withdrawals/page",
+      query,
+      (value) => this.mapWithdrawal(value),
+      signal,
     );
   }
   decideWithdrawal(
