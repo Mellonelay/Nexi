@@ -51,12 +51,17 @@ export default function OptionsLiveStatusTradingCard({
 }: OptionsLiveStatusTradingCardProps) {
   const quoteAsset = position.symbol.split("/")[1]?.trim();
   const statusTone = pendingSettlement
-    ? "border-amber-300/30 bg-amber-300/10 text-amber-100"
+    ? "border-cyan-300/25 bg-cyan-300/[0.06] text-cyan-100"
     : "border-violet-300/25 bg-violet-300/10 text-[#E3D8FF]";
   return (
     <article
       data-testid="options-live-status-card"
-      className="nexi-station-card min-w-0 rounded-2xl p-3 sm:p-4"
+      className={
+        "nexi-station-card min-w-0 rounded-2xl border p-3 sm:p-4 " +
+        (pendingSettlement
+          ? "border-cyan-300/25 bg-cyan-300/[0.025]"
+          : "border-violet-300/15")
+      }
       aria-label="Options live status"
     >
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-2">
@@ -94,18 +99,22 @@ export default function OptionsLiveStatusTradingCard({
         />
         <Metric
           label="Current reference"
-          value={currentReference ?? "Unavailable"}
+          value={currentReference ?? "—"}
         />
-        <Metric
-          label="Estimated gross return"
-          value={
-            pendingSettlement
-              ? "Not settled"
-              : estimatedGrossReturn === null
-                ? "Unavailable"
-                : `${estimatedGrossReturn} USDT`
-          }
-        />
+        <div
+          className="col-span-full min-w-0 rounded-xl border border-violet-300/10 bg-white/[0.02] px-3 py-2"
+        >
+          <Metric
+            label="Estimated gross return"
+            value={
+              pendingSettlement
+                ? "Not settled"
+                : estimatedGrossReturn === null
+                  ? "—"
+                  : `${estimatedGrossReturn} USDT`
+            }
+          />
+        </div>
       </dl>
       <div className="mt-2 flex min-w-0 flex-wrap items-start justify-between gap-x-3 border-t border-violet-300/10">
       <details className="min-w-0 grow open:basis-full">

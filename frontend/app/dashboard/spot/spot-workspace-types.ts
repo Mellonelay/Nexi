@@ -17,6 +17,7 @@ export type SpotWorkspaceProps = {
   mobileMarketPanel: MobileMarketPanel; setMobileMarketPanel: Dispatch<SetStateAction<MobileMarketPanel>>;
   bids: OrderBookRow[]; asks: OrderBookRow[]; bookStatus: MarketConnectionStatus;
   referencePriceFormat?: ReferencePriceFormat;
+  marketHigh: number | null; marketLow: number | null; marketVolume: number | null; marketVolumeDecimal?: string;
   setPrice: Dispatch<SetStateAction<string>>; marketTrades: MarketTradeRow[]; tradeStatus: MarketConnectionStatus;
   historyTab: HistoryTab; setHistoryTab: Dispatch<SetStateAction<HistoryTab>>;
   historyRows: SpotHistoryRow[]; historyStatus: MarketConnectionStatus;

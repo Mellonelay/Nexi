@@ -131,7 +131,6 @@ function MarginWalletAmount({ state, balance, kind }: { state: WalletReadState; 
 }
 
 const numberFormatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 10 });
-const compactVolumeFormatter = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 });
 const finiteRows = (value: unknown): OrderBookRow[] => {
   if (!Array.isArray(value)) return [];
   const rows = value.flatMap((row) => {
@@ -1401,33 +1400,20 @@ function SpotHeader({
   onSelectSymbol,
   referencePriceFormat,
   currentPrice,
-  lastReferencePrice,
   marketChange,
   priceStatus,
-  onRetryQuote,
-  high,
-  low,
-  volume, volumeDecimal, chartExpanded, onExpandChart,
+  chartExpanded, onExpandChart,
 }: {
   displayPair: string;
   onSelectSymbol: (symbol: string) => void;
   referencePriceFormat?: ReferencePriceFormat;
   currentPrice: number | null;
-  lastReferencePrice: number | null;
   marketChange: number | null;
   priceStatus: MarketDataStatus;
-  onRetryQuote: () => void;
-  high: number | null;
-  low: number | null;
-  volume: number | null;
-  volumeDecimal?: string;
   chartExpanded: boolean; onExpandChart: () => void;
 }) {
   const change = marketChangeDisplay(marketChange);
   const changeClass = change.tone === 'neutral' ? 'text-[var(--nexi-text-secondary)]' : change.tone === 'positive' ? 'text-[var(--nexi-positive)]' : 'text-[var(--nexi-negative)]';
-  const compactVolume = volume === null ? '—' : compactVolumeFormatter.format(volume);
-  const reportedVolume = volume === null ? '—' : formatMarketDecimal(volumeDecimal ?? String(volume));
-  const displayedVolume = compactVolume === '0' && reportedVolume !== '—' ? reportedVolume : compactVolume;
   return (
     <>
     <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-1 sm:px-4">
@@ -1439,29 +1425,10 @@ function SpotHeader({
           <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatMarketDecimal(String(currentPrice), false, referencePriceFormat?.precision ?? 0)}</p>
           {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{change.text} 24h</p>}
         </div>}
-        {(priceStatus === 'STALE' || priceStatus === 'CLOSED') && lastReferencePrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Last accepted reference price">
-          <p className="break-words [overflow-wrap:anywhere] font-mono text-sm tabular-nums text-[var(--nexi-text-secondary)]">{formatMarketDecimal(String(lastReferencePrice), false, referencePriceFormat?.precision ?? 0)}</p>
-          <p className="text-xs text-[var(--nexi-text-secondary)]">Last reference price</p>
-        </div>}
         {priceStatus === 'CLOSED' && <span className="ml-auto text-xs text-[var(--nexi-text-secondary)]">Market closed</span>}
-        {priceStatus !== 'LIVE' && priceStatus !== 'LOADING' && priceStatus !== 'CLOSED' &&
-          <button type="button" onClick={onRetryQuote} aria-label="Retry current price"
-            className="ml-auto min-h-11 rounded-md px-2 text-xs font-medium text-[var(--nexi-text-secondary)] focus-visible:outline focus-visible:outline-2">Retry price</button>}
       </div>
     </header>
-      {priceStatus === 'LIVE' && (high !== null || low !== null || volume !== null) && <details className="mx-3 mt-1 rounded-lg border border-violet-300/15 sm:mx-4">
-        <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs font-semibold text-[#C3BBD0]">24h market statistics</summary>
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 border-t border-white/5 p-3 text-xs leading-4">
-        <div className="min-w-0"><dt className="text-xs text-[#8C8299]">24h high</dt><dd className="font-mono tabular-nums text-[#C3BBD0]">{high === null ? '—' : formatMarketDecimal(String(high), false, referencePriceFormat?.precision ?? 0)}</dd></div>
-        <div className="min-w-0"><dt className="text-xs text-[#8C8299]">24h low</dt><dd className="font-mono tabular-nums text-[#C3BBD0]">{low === null ? '—' : formatMarketDecimal(String(low), false, referencePriceFormat?.precision ?? 0)}</dd></div>
-        <div className="min-w-0"><dt className="text-xs text-[#8C8299]">24h volume</dt><dd className="min-w-0 font-mono tabular-nums text-[#C3BBD0]">
-          <bdi className="[overflow-wrap:anywhere]">{displayedVolume}</bdi>
-          {reportedVolume !== '—' && displayedVolume !== reportedVolume && <details className="mt-1">
-            <summary className="flex min-h-11 cursor-pointer items-center text-xs text-[#CFC4FF] underline underline-offset-2">Full volume</summary>
-            <bdi className="block [overflow-wrap:anywhere]">{reportedVolume}</bdi>
-          </details>}
-        </dd></div>
-      </dl></details>}
+
     </>
   );
 }
@@ -1703,14 +1670,8 @@ function SpotPageBody({
         onExpandChart={onExpandChart}
         onSelectSymbol={onSelectSymbol}
         currentPrice={currentPrice}
-        lastReferencePrice={market?.source !== 'fallback' && (market?.dataState === 'STALE' || market?.sessionState === 'CLOSED') ? market.price : null}
         marketChange={marketChange}
         priceStatus={priceStatus}
-        onRetryQuote={retryQuotes}
-        high={market?.dataState === 'LIVE' ? market.high ?? null : null}
-        low={market?.dataState === 'LIVE' ? market.low ?? null : null}
-        volume={market?.dataState === 'LIVE' ? market.vol ?? null : null}
-        volumeDecimal={market?.dataState === 'LIVE' ? market.volumeDecimal : undefined}
       />
       <SpotProductTabs activeSurface={activeSurface} setActiveSurface={setActiveSurface} />
 
@@ -1727,11 +1688,16 @@ function SpotPageBody({
       />}
 
       {activeSurface === 'SPOT' && <SpotWorkspace
+        referencePriceFormat={referencePriceFormat}
+        marketHigh={market?.dataState === 'LIVE' ? market.high ?? null : null}
+        marketLow={market?.dataState === 'LIVE' ? market.low ?? null : null}
+        marketVolume={market?.dataState === 'LIVE' ? market.vol ?? null : null}
+        marketVolumeDecimal={market?.dataState === 'LIVE' ? market.volumeDecimal : undefined}
         availableBalance={spotAvailableBalance.label}
         exactAvailableBalance={spotAvailableBalance.exact}
         displayPair={displayPair} normalizedSymbol={normalizedSymbol} chartInterval={chartInterval} setChartInterval={setChartInterval} chartExpanded={chartExpanded} setChartExpanded={setChartExpanded}
         sessionClosed={market?.sessionState === 'CLOSED'} mobileMarketPanel={mobileMarketPanel} setMobileMarketPanel={setMobileMarketPanel}
-        bids={bids} asks={asks} bookStatus={bookStatus} referencePriceFormat={referencePriceFormat} setPrice={setPrice} marketTrades={marketTrades} tradeStatus={tradeStatus}
+        bids={bids} asks={asks} bookStatus={bookStatus} setPrice={setPrice} marketTrades={marketTrades} tradeStatus={tradeStatus}
         historyTab={historyTab} setHistoryTab={setHistoryTab} historyRows={historyRows} historyStatus={historyStatus}
         onCancelOrder={openCancelReview} cancellingOrderId={cancellingOrderId} cancelFeedback={cancelFeedback}
         unknownSpotCancelOrderId={unknownSpotCancelOrderId} recheckSpotCancel={recheckSpotCancel}

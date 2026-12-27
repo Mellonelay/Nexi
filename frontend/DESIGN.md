@@ -18,7 +18,19 @@ When this document conflicts with a newer explicit owner correction, the newer o
 
 **Source closure boundary — 14 December 2026.** R2 source implementation closed at 1f59f2c4c2bc31d543a45f568f6caaf0168843e4 with its recorded scoped checks. Preserve current measured shell, chart, typography, controls, lifecycle and financial presentation. Subsequent manual Withdrawal work affects Wallet request/receipt semantics within this design, not a new R2 assignment. Computed geometry, actual wallet-browser behavior and fresh acceptance remain separate evidence.
 
-**20 December Options refinement:** On narrow screens the Trade, Active and History workspace comes before the chart so trade entry and a selected live position are immediately reachable. A focusable Chart shortcut keeps the market canvas reachable without resetting the draft or remounting the chart. Duration controls carry their payout; the ticket summary prioritizes available balance and estimated gross return. Position references show a short excerpt with copy and full-ID access. The Options heading, instrument and quote share one compact header; chart expansion lives beside the chart. The chart plot and controls carry no branding or license UI; attribution and notice live on the public Open-source credits page. This does not change Options execution or settlement.
+**20 December Options refinement (historical, superseded 27 December):** The earlier ticket-first narrow-screen composition and its shortcut placement are no longer the current mobile direction. Keep the existing Trade, Active and History functions, chart interactions, draft state, position references, and Options execution and settlement semantics.
+
+**27 December owner-directed mobile composition:** On the Options mobile page, put the chart first, the existing selected active-position/status card next when present, and the existing New Order ticket after it. Keep the existing Trade, Active, and History functions and make the narrow wallet-browser layouts the primary source target. At wider container sizes, preserve a usable responsive reflow, but do not prioritize desktop refinements ahead of mobile source completion. On Spot, place the expandable 24-hour statistics disclosure directly beneath the chart so expanding it does not push the instrument header or product controls away.
+
+The Stitch mobile audit reported narrow bottom-navigation labels, Spot chart-value wrapping, Options selector touch height, Earn metric wrapping, and a follow-up review at 320px. Current source already has compact dock labels with complete accessible names, wrap-safe chart values and Earn metrics, and a 44px Options selector trigger. Treat those as source facts only. Do not call the eight phone layouts or the 320px state visually accepted without separate device evidence.
+
+Treat Stitch output as visual reference only. Current NEXI source, approved product behavior, data contracts, and bespoke Transfer and Convert flows remain authoritative. Preserve internal quote validation and execution guards, while avoiding routine stale, reconnecting, last-observed, or market-unavailable banners. Never label an old quote as current. Omit a current-price presentation when there is no usable current quote. A genuinely closed market may remain identified, and historical candles may remain in the chart timeline without a banner that contradicts the owner’s presentation direction.
+
+The owner-delegated Alt B direction calls for a restrained semantic distinction. Apply it with the existing status badge plus a subtle full-card border and tint for settlement progress. Avoid a one-sided edge rail, which looks decorative and can compete with dense values. Normal active/settling progress uses calm violet/cyan treatment and must not read as an alert. Reserve broad amber emphasis for a genuine attention-needed recovery. Preserve the compact amber icon on the existing reserved-withdrawal notice because the owner explicitly liked that cue, without expanding it into an amber warning surface.
+
+Keep the Options status card as one stable position component across active and settling states. Preserve its source-backed identity, direction, status, timer, accepted rate, stake, entry/current reference, return estimate, and expandable details. Settled positions remain available in History. Preserve the existing confirmation flow and accepted terms. Use transient toasts for brief acknowledgements only, keep durable position results in the position/History surfaces, and reserve the notification panel for meaningful cross-product events. Notifications remain tap/focus operable on mobile, with existing category, unread, and receipt behavior. Do not invent states or duplicate every position/timer update as a notification.
+
+The Public API already supplies notification history, unread count, and read acknowledgement, and Options current/history reads include position state and settlement evidence. Presentation changes should consume those existing contracts. A backend/API change is needed only when a required authoritative event or field is genuinely absent. The chart plot and controls retain the existing attribution approach, with notices on the public Open-source credits page.
 
 **19 December application alignment:** `31cfbe7` is the reviewed Workspace source for the updated Wallet, Transfer, Spot and Options presentation; acceptance remains separate. This update supersedes conflicting R2-era component recipes without overwriting original R2 evidence or changing product policy.
 
@@ -292,7 +304,7 @@ Market rows should optimize rapid comparison, not behave like large promotional 
 
 Changing category/filter does not silently reset Active Pair.
 
-All canonical assets remain discoverable even when a provider is stale/error/closed.
+Keep canonical asset discoverability independent of provider state. Provider freshness and errors remain internal to feed handling and execution guards. Public trading surfaces follow the current product authority and do not add routine stale, reconnecting, last-observed, or unavailable market-data labels. A genuinely closed market may be identified when authoritative.
 
 Do not display provider/exchange logos as asset identity.
 
@@ -559,25 +571,18 @@ Keep one scroll owner, a reachable close action, 44 CSS px touch targets, and fo
 
 ## 14. Market status and degraded state language
 
-Current public-facing market status vocabulary is:
-
-- `Live`
-- `Error`
-- `Closed`
-
-This newer owner/source decision supersedes old documents that exposed raw `STALE`, `UNAVAILABLE`, `CONNECTION_LOST`, or provider diagnostics directly to ordinary users.
-
-Internal state can remain detailed for recovery logic.
+Current public-facing market status is limited to `Live` or `Closed` when the source authoritatively confirms that state. Market-data recovery and provider failure do not add a visible public status vocabulary. The owner’s current direction supersedes old documents that exposed `Error`, `STALE`, `UNAVAILABLE`, `CONNECTION_LOST`, or provider diagnostics as market-data statuses. Internal state can remain detailed for recovery logic.
 
 Consumer UI should:
-- preserve last valid context where safe;
-- avoid pretending old data is live;
-- avoid dumping internal provider/debug vocabulary;
-- keep the instrument discoverable;
-- use `Closed` only when the session is actually closed;
-- use a concise local recovery label for Spot/Margin (below); elsewhere follow the relevant approved market status vocabulary.
+- preserve the chart and the user’s place in the research workspace where safe;
+- never represent an old quote as current;
+- omit the current-price value when no usable current quote exists;
+- keep historical candles visible as chart history without a market-data warning banner;
+- keep the instrument discoverable and the existing research controls available;
+- use `Closed` only when the market session is authoritatively closed;
+- keep quote freshness, provider, transport, and reconnect state internal to data and execution logic.
 
-For Spot/Margin, quote availability and chart history are independent. Keep a failed quote's recovery next to the price, not a red page-wide banner. The chart shows one local recovery state and an appropriately labeled Retry chart control; retry the authoritative baseline without navigating, and distinguish genuine closure from transient loss. Where available, keep only verified finalized same-symbol/same-interval history, marked non-live, and preserve inspection. Do not populate missing OHLC or permit price-dependent trading on invalid data. Separate initial/loading/empty/reconnecting/recovered states in rendered acceptance. Provider and transport detail stays in diagnostics.
+Do not show routine `Stale`, `Reconnecting`, `Last observed`, or `Market data unavailable` labels, banners, or pop-ups in the trading chart. These labels conflict with the owner’s current presentation direction. A genuine failure of a user-submitted action may still receive concise, local, actionable error feedback in that action’s own flow. Preserve internal quote validation, sequencing, and execution guards. Do not populate missing OHLC or let historical chart data stand in for a current executable quote. Historical candles remain research context and do not imply a live price.
 
 ## 15. Loading, empty, error, and recovery states
 

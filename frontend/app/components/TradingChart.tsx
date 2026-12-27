@@ -80,19 +80,11 @@ const formatMetric = (value: number | null | undefined, precision?: number) => {
   });
 };
 
-const marketStateCopy: Record<
-  Exclude<ReturnType<typeof marketChartDisplayStatus>, "LIVE">,
-  [string, string]
-> = {
-  LOADING: [
-    "Loading market data",
-    "The chart will appear shortly.",
-  ],
-  CLOSED: ["Closed", "Market data is unavailable."],
-  STALE: ["Market data unavailable", "Waiting for a current market update."],
-  CONNECTION_LOST: ["Reconnecting", "Waiting for the market connection to recover."],
+const marketStateCopy = {
+  LOADING: ["Loading market data", "The chart will appear shortly."],
+  CLOSED: ["Closed", "Market closed."],
   ERROR: ["Error", "The chart could not be loaded. Refresh the page to try again."],
-};
+} as const;
 
 function ChartMetricsRail({
   latest,
@@ -278,7 +270,8 @@ function ChartStatusOverlay({ blocksChart, stateCopy, onRetry }: {
     className="min-h-11 rounded-md px-2 font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2">Retry chart</button>;
   return <>
     {blocksChart && <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--nexi-surface-execution)] px-6 text-center"><div><div role="status"><p className="text-sm font-semibold text-white">{blocksChart[0]}</p><p className="mt-1 max-w-xs text-xs leading-5 text-[var(--nexi-text-secondary)]">{blocksChart[1]}</p></div>{retry}</div></div>}
-    {!blocksChart && stateCopy && !onRetry && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 rounded-lg border border-amber-300/25 bg-[#15101D]/95 px-3 py-2 text-xs text-amber-100" role="status"><span className="font-semibold">{stateCopy[0]}.</span> {stateCopy[1]}</div>}
+    {!blocksChart && stateCopy && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 rounded-lg border border-amber-300/25 bg-[#15101D]/95 px-3 py-2 text-xs text-amber-100" role="status"><span className="font-semibold">{stateCopy[0]}.</span> {stateCopy[1]}</div>}
+    {!blocksChart && onRetry && <button type="button" onClick={onRetry} className="absolute bottom-2 right-2 z-10 min-h-11 rounded-lg border border-violet-300/20 bg-[#100A18]/95 px-3 text-xs font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2">Refresh chart</button>}
   </>;
 }
 
@@ -744,20 +737,15 @@ export default function TradingChart({
   };
   const macdHistogram = metrics.macd?.histogram ?? null;
   const stateCopy: [string, string] | null = displayStatus === "LIVE"
-    ? chartCandles.length === 0 ? ["No market history available", "No verified candles are available for this interval."] : null
-    : chartCandles.length > 0 && hasHistoricalProvenance
-      ? [marketStateCopy[displayStatus][0], "Finalized historical candles only. Last observed "
-        + new Date(historicalObservedAt!).toISOString().replace("T", " ").slice(0, 19) + " UTC. No live quote."]
-      : marketStateCopy[displayStatus];
-  const spotRecoveryCopy: [string, string] | null = type === "spot" && displayStatus !== "LIVE"
-    ? displayStatus === "CLOSED"
-      ? ["Market closed", chartCandles.length ? "Showing last verified candles." : "No candles for this interval."]
-      : displayStatus === "LOADING"
-        ? ["Loading chart", ""]
-        : displayStatus === "CONNECTION_LOST"
-          ? ["Reconnecting…", chartCandles.length ? "Showing last verified candles." : "Waiting for chart data."]
-          : ["Chart not up to date", chartCandles.length ? "Showing last verified candles." : "Try loading this interval again."]
-    : null;
+    ? chartCandles.length === 0 ? ["No chart history", "No candles are available for this interval."] : null
+    : displayStatus === "LOADING"
+      ? [...marketStateCopy.LOADING]
+      : displayStatus === "CLOSED"
+        ? [...marketStateCopy.CLOSED]
+        : displayStatus === "ERROR"
+          ? [...marketStateCopy.ERROR]
+          : null;
+  const spotRecoveryCopy: [string, string] | null = null;
   const canRetry = onRetry && displayStatus !== "CLOSED" && displayStatus !== "LOADING"
     && (displayStatus !== "LIVE" || chartCandles.length === 0);
   const chartCopy = spotRecoveryCopy ?? stateCopy;
@@ -785,11 +773,15 @@ export default function TradingChart({
         }}
         aria-label={symbol + " " + interval + (type === "asset" ? " market area chart; use arrow keys to inspect history" : " candlestick chart; use arrow keys to inspect history")}
       />
-      <ChartStatusOverlay blocksChart={blocksChart} stateCopy={type === "spot" ? null : chartCopy} onRetry={canRetry ? onRetry : undefined} />
+      <ChartStatusOverlay
+        blocksChart={blocksChart}
+        stateCopy={type === "spot" ? null : chartCopy}
+        onRetry={canRetry && (type !== "spot" || Boolean(blocksChart)) ? onRetry : undefined}
+      />
       </div>
-      {type === "spot" && !blocksChart && chartCopy && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-white/10 px-3 py-1 text-xs text-[var(--nexi-text-secondary)]">
-        <p role="status"><span className="font-semibold">{chartCopy[0]}</span>{chartCopy[1] && " · " + chartCopy[1]}</p>
-        {canRetry && <button type="button" onClick={onRetry} className="min-h-11 rounded-md px-2 font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2">Retry chart</button>}
+      {type === "spot" && !blocksChart && (chartCopy || canRetry) && <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-white/10 px-3 py-1 text-xs text-[var(--nexi-text-secondary)]">
+        {chartCopy && <p role="status"><span className="font-semibold">{chartCopy[0]}</span>{chartCopy[1] && " · " + chartCopy[1]}</p>}
+        {canRetry && <button type="button" onClick={onRetry} className="min-h-11 rounded-md px-2 font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2">Refresh chart</button>}
       </div>}
       {((type === "asset" && latest) || (latest && (inspected || !live)) || (hasChartBars && historyViewKey === chartKey) || controlledExpanded === undefined || onExpandedChange) && <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
         {type === "asset" && latest && <span className="text-[#C3BBD0]">Close: <bdi className="tabular-nums">{formatMetric(latest.close, pricePrecision)}</bdi></span>}

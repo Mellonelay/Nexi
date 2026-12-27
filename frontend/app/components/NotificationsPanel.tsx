@@ -642,6 +642,9 @@ export function NotificationsPanel({
             {visibleNotifications.map((notif) => {
                 const cfg = TYPE_CONFIG[notif.type];
                 const source = notif.sourceType.toUpperCase();
+                const visual = source === "WITHDRAWAL_RESERVED"
+                  ? { color: "#FB9212", bg: "rgba(251,146,18,0.1)" }
+                  : cfg;
                 const Icon = notif.type === "warning" ? cfg.icon :
                   source.startsWith("DEPOSIT") ? ArrowDownToLine :
                   source.startsWith("WITHDRAWAL") ? ArrowUpFromLine :
@@ -664,9 +667,9 @@ export function NotificationsPanel({
                   >
                     <div
                       className="w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
-                      style={{ background: cfg.bg }}
+                      style={{ background: visual.bg }}
                     >
-                      <Icon size={24} aria-hidden="true" style={{ color: cfg.color }} />
+                      <Icon size={24} aria-hidden="true" style={{ color: visual.color }} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">

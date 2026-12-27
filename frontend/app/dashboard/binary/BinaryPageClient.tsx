@@ -1158,8 +1158,8 @@ export default function BinaryPage() {
         {currentPrice !== null && <div className="min-w-0 max-w-[9rem] text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-white">{OPTIONS_REFERENCE_NUMBER_FORMAT.format(currentPrice)}</p>{marketChange !== null && <p className={"mt-0.5 font-mono text-xs tabular-nums " + (change.tone === 'neutral' ? 'text-[var(--nexi-text-secondary)]' : change.tone === 'positive' ? 'text-[var(--nexi-positive)]' : 'text-[var(--nexi-negative)]')}>{change.text} 24h</p>}</div>}
       </header>
       <div className="nexi-trading-workspace nexi-options-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4">
-        {optionsTicketWorkspace}
         {optionsMarketWorkspace}
+        {optionsTicketWorkspace}
       </div>
 
       {fundingOpen && <ModalSurface open onClose={() => setFundingOpen(false)} title="Open or fund Options">

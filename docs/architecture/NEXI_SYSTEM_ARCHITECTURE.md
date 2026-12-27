@@ -351,7 +351,7 @@ Primary Admin API consumer: `Admin/src/admin/data/nexi-api-provider.ts` (backend
 | 08 `NEXI-08-01…07` | Mining/Earn plan subscription, entitlement; Loan application/repayment | `mining/`, `loans/`, Admin plans and Finance; rate units/liabilities |
 | 09 `NEXI-09-01…08` | Unread bell/panel, persisted notifications, reconnect | `events/`, `communications/`, Public notifications, Admin notifications; durable event ID |
 | 10 `NEXI-10-01…07` | Customer support conversation and Admin reply | `communications/`, Public Messages/Support, Admin Messages; scoped message ID/attachment |
-| 11 `NEXI-11-01…07` | 53 symbol catalog, Klines, chart intervals/indicators and stale state | `market/`, Public charts, Admin feeds; reference provenance, bounded queues |
+| 11 `NEXI-11-01…07` | 53 symbol catalog, Klines, chart intervals/indicators and internal freshness/recovery state | `market/`, Public charts, Admin feeds; reference provenance, bounded queues |
 | 12 `NEXI-12-01…06` | Profile, SIWE session/security, KYC, referrals/VIP | `profile/`, `auth/`, `kyc/`, `referral-vip/`; owner/reviewer controls |
 | 13 `NEXI-13-01…07` | Eight Admin workspaces, guarded config, Public propagation | `admin/`, `Admin/src/admin/data/nexi-api-provider.ts`, Public product consumers; audit/version |
 | 14 `NEXI-14-01…07` | 320–440px mobile Web3 use, keyboard, safe area, full values, recovery | [DESIGN](../../frontend/DESIGN.md), Public components and five-tab dock; rendered wallet browser |

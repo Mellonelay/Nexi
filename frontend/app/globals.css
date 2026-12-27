@@ -1362,7 +1362,7 @@ dialog.nexi-drawer {
   }
   .nexi-spot-ticket { order: 0; position: sticky; top: 1rem; }
   .nexi-options-workspace {
-    grid-template-columns: minmax(19rem, 24rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem);
   }
   .nexi-options-ticket {
     position: sticky;
