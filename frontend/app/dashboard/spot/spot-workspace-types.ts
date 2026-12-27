@@ -27,7 +27,7 @@ export type SpotWorkspaceProps = {
   orderType: OrderType; setOrderType: Dispatch<SetStateAction<OrderType>>;
   price: string; stopPrice: string; setStopPrice: Dispatch<SetStateAction<string>>;
   amount: string; setAmount: Dispatch<SetStateAction<string>>; baseSymbol: string; quoteSymbol: string;
-  total: string | null; orderState: SpotOrderState; feedback: string | null; reviewReady: boolean; ready: boolean;
+  total: string | null; orderState: SpotOrderState; feedback: string | null; reviewReady: boolean;
   unknownSpotIntentKey: string | null; recheckUnknownSpotOrder: (key: string) => void | Promise<void>;
   availableBalance: string; exactAvailableBalance: string | null; openReview: () => void;
 };

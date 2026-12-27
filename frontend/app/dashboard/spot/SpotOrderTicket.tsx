@@ -10,7 +10,7 @@ function SpotAvailableBalance({ availableBalance, exactAvailableBalance }: Pick<
   </>;
 }
 
-export function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPrice, stopPrice, setStopPrice, amount, setAmount, baseSymbol, quoteSymbol, total, orderState, feedback, reviewReady, ready, unknownSpotIntentKey, recheckUnknownSpotOrder, availableBalance, exactAvailableBalance, openReview}: Omit<SpotWorkspaceProps, 'displayPair' | 'normalizedSymbol' | 'chartInterval' | 'chartExpanded' | 'setChartExpanded' | 'setChartInterval' | 'sessionClosed' | 'mobileMarketPanel' | 'setMobileMarketPanel' | 'bids' | 'asks' | 'bookStatus' | 'referencePriceFormat' | 'marketTrades' | 'tradeStatus' | 'historyTab' | 'setHistoryTab' | 'historyRows' | 'historyStatus' | 'onCancelOrder' | 'cancellingOrderId' | 'cancelFeedback' | 'unknownSpotCancelOrderId' | 'recheckSpotCancel'>) {
+export function SpotOrderTicket({side, setSide, orderType, setOrderType, price, setPrice, stopPrice, setStopPrice, amount, setAmount, baseSymbol, quoteSymbol, total, orderState, feedback, reviewReady, unknownSpotIntentKey, recheckUnknownSpotOrder, availableBalance, exactAvailableBalance, openReview}: Omit<SpotWorkspaceProps, 'displayPair' | 'normalizedSymbol' | 'chartInterval' | 'chartExpanded' | 'setChartExpanded' | 'setChartInterval' | 'sessionClosed' | 'mobileMarketPanel' | 'setMobileMarketPanel' | 'bids' | 'asks' | 'bookStatus' | 'referencePriceFormat' | 'marketTrades' | 'tradeStatus' | 'historyTab' | 'setHistoryTab' | 'historyRows' | 'historyStatus' | 'onCancelOrder' | 'cancellingOrderId' | 'cancelFeedback' | 'unknownSpotCancelOrderId' | 'recheckSpotCancel'>) {
   return (
         <aside className="nexi-spot-ticket nexi-ticket-container nexi-station-card order-5 h-fit min-w-0 overflow-hidden rounded-xl p-3 sm:rounded-2xl sm:p-5" aria-labelledby="spot-ticket-heading">
           <div className="flex min-w-0 items-center justify-between gap-3">
@@ -50,7 +50,7 @@ export function SpotOrderTicket({side, setSide, orderType, setOrderType, price, 
           {feedback && <p role="status" className="mt-3 text-sm text-[#C3BBD0]">{feedback}</p>}
           {unknownSpotIntentKey && <button type="button" onClick={() => void recheckUnknownSpotOrder(unknownSpotIntentKey)} className="mt-3 min-h-11 w-full rounded-xl border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck original Spot order</button>}
           <button type="button" onClick={openReview} disabled={!reviewReady} data-testid="spot-submit-btn" className="nexi-interactive mt-1.5 min-h-11 w-full rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6] px-4 text-sm font-semibold shadow-[0_0_24px_rgba(109,40,217,.28)] disabled:cursor-not-allowed disabled:from-[#21152F] disabled:to-[#21152F] disabled:text-[#766D82] disabled:shadow-none sm:mt-3 sm:min-h-11">
-            {ready ? `Review ${side.toLowerCase()} order` : 'Enter valid order values'}
+            {`Review ${side.toLowerCase()} order`}
           </button>
         </aside>
   );

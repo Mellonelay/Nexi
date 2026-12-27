@@ -461,7 +461,7 @@ function useSpotMarketFeed({
 function MarginPositionsPanel({ marginPositions, marginPositionsState, refreshMarginPositions, userId, marginSubmitting, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin }: {
   marginPositions: MarginPositionReadback[];
   marginPositionsState: 'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE' | 'DENIED';
-  refreshMarginPositions: (userId: string) => void | Promise<void>;
+  refreshMarginPositions: (userId: string) => Promise<MarginPositionReadStatus>;
   userId: string | null; marginSubmitting: boolean;
   handleMarkMargin: (positionId: string) => void | Promise<void>;
   handleCloseMargin: (positionId: string) => void | Promise<void>;
@@ -492,7 +492,7 @@ function MarginPositionsPanel({ marginPositions, marginPositionsState, refreshMa
 function MarginWorkspace({
   displayPair, normalizedSymbol, chartInterval, setChartInterval, sessionClosed, chartExpanded, setChartExpanded,
   marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
-  marginCollateral, setMarginCollateral, marginQuote, handleOpenMargin, marginReady, requestMarginQuote, marginQuoteRefreshing, marginPositions, marginPositionsState, refreshMarginPositions,
+  marginCollateral, setMarginCollateral, marginQuote, handleOpenMargin, marginReady, requestMarginQuote, marginQuoteRefreshing, marginQuoteRefreshFailed, marginPositions, marginPositionsState, refreshMarginPositions,
   userId, marginSubmitting, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin, marginFeedback,
   marginUnknownIntentKey, recheckUnknownMarginOpening, marginBorrowRecovery, handleRepayUnmatchedBorrow, unknownMarginExit, recheckUnknownMarginExit, walletState, marginUsdtBalance,
 }: {
@@ -504,8 +504,8 @@ function MarginWorkspace({
   setMarginLeverage: React.Dispatch<React.SetStateAction<MarginLeverage>>;
   marginCollateral: string; setMarginCollateral: React.Dispatch<React.SetStateAction<string>>;
   marginQuote: MarginQuoteResponse | null; handleOpenMargin: () => void | Promise<void>; marginReady: boolean;
-  requestMarginQuote: () => void | Promise<void>; marginQuoteRefreshing: boolean;
-  marginPositions: MarginPositionReadback[]; marginPositionsState: 'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE' | 'DENIED'; refreshMarginPositions: (userId: string) => void | Promise<void>; userId: string | null; marginSubmitting: boolean;
+  requestMarginQuote: () => void | Promise<void>; marginQuoteRefreshing: boolean; marginQuoteRefreshFailed: boolean;
+  marginPositions: MarginPositionReadback[]; marginPositionsState: 'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE' | 'DENIED'; refreshMarginPositions: (userId: string) => Promise<MarginPositionReadStatus>; userId: string | null; marginSubmitting: boolean;
   handleMarkMargin: (positionId: string) => void | Promise<void>;
   handleCloseMargin: (positionId: string) => void | Promise<void>;
   handleCancelPendingMargin: (positionId: string) => void | Promise<void>; marginFeedback: string | null;
@@ -551,7 +551,7 @@ function MarginWorkspace({
               {marginQuote?.maintenanceRatio != null && <div><dt className="text-[#8C8299]">Maintenance ratio</dt><dd className="mt-1 font-mono">{marginQuote.maintenanceRatio}</dd></div>}
             </dl>
             {positiveNumber(marginCollateral) !== null && effectiveMarginLeverage > 0 && marginQuote?.state === 'LIVE' && <p className="text-xs text-[#C3BBD0]">Estimated borrowed value: {estimateDecimalProduct(marginCollateral, String(marginDirection === 'LONG' ? effectiveMarginLeverage - 1 : effectiveMarginLeverage)) ?? '—'} USDT. Actual debt is confirmed by the accepted position.</p>}
-             {userId && <button type="button" onClick={() => void requestMarginQuote()} disabled={marginSubmitting || marginQuoteRefreshing} className="min-h-11 w-full rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#C3BBD0] disabled:opacity-50">{marginQuoteRefreshing ? 'Refreshing quote…' : 'Refresh Margin quote'}</button>}
+             {userId && <button type="button" onClick={() => void requestMarginQuote()} disabled={marginSubmitting || marginQuoteRefreshing} className="min-h-11 w-full rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#C3BBD0] disabled:opacity-50"><span aria-live="polite">{marginQuoteRefreshing ? 'Refreshing quote…' : marginQuoteRefreshFailed ? 'Retry Margin quote' : 'Refresh Margin quote'}</span></button>}
              {!marginReady && (!userId || marginUnknownIntentKey || marginSubmitting || (!marginQuoteRefreshing && marginQuote?.state === 'LIVE' && (effectiveMarginLeverage === 0 || positiveNumber(marginCollateral) === null))) && <p role="status" className="text-xs text-[#C3BBD0]">{!userId ? 'Verify your wallet to open a position.' : marginUnknownIntentKey ? 'Recheck the original opening before submitting another.' : marginSubmitting ? 'Your opening request is processing.' : effectiveMarginLeverage === 0 ? 'No eligible leverage is currently available.' : positiveNumber(marginCollateral) === null ? 'Enter positive collateral to continue.' : null}</p>}
              <button type="button" onClick={handleOpenMargin} disabled={!marginReady} className="min-h-11 w-full rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:from-[#21152F] disabled:to-[#21152F] disabled:text-[#766D82]">Open {marginDirection} {effectiveMarginLeverage}x</button>
           </div>
@@ -714,13 +714,14 @@ function useSpotOrderState({
     : !userId ? 'Sign in to submit an order.' : null;
 
   const openReview = () => {
+    // Disabled drafts and superseded sessions cannot open a review or erase recovery feedback.
+    if (!ready || !isCurrentSpotSession()) return;
     setFeedback(null);
-    if (ready && referenceFreshUntil && Date.parse(referenceFreshUntil) > Date.now()) {
-      setConfirmationOpen(true);
+    if (!referenceFreshUntil || !(Date.parse(referenceFreshUntil) > Date.now())) {
+      setFeedback('No new order was submitted.');
       return;
     }
-    if (currentPrice === null || !referenceFreshUntil || Date.parse(referenceFreshUntil) <= Date.now()) return;
-    setFeedback(reviewUnavailableReason ?? 'Enter valid order values.');
+    setConfirmationOpen(true);
   };
 
   const recheckUnknownSpotOrder = async (key: string) => {
@@ -863,6 +864,10 @@ type MarginPositionReadback = MarginPositionResponse & {
   accountQuoteAsset?: string;
 };
 
+type MarginPositionReadStatus = 'READY' | 'FAILED' | 'SUPERSEDED';
+
+type MarginQuoteReadResult = { status: 'READY'; quote: MarginQuoteResponse } | { status: 'FAILED' | 'SUPERSEDED' };
+
 function useMarginReadback({
   userId,
   sessionGeneration,
@@ -879,6 +884,7 @@ function useMarginReadback({
   setMarginFeedback: (message: string | null) => void;
 }) {
   const [marginQuote, setMarginQuote] = useState<MarginQuoteResponse | null>(null);
+  const [marginQuoteRetryOwner, setMarginQuoteRetryOwner] = useState<{ userId: string; sessionGeneration: number; pair: string } | null>(null);
   const [marginPositions, setMarginPositions] = useState<MarginPositionReadback[]>([]);
   const initialPositionsState = userId ? 'LOADING' : 'DENIED';
   const [marginPositionsState, setMarginPositionsState] = useState<'LOADING' | 'READY' | 'STALE' | 'UNAVAILABLE' | 'DENIED'>(initialPositionsState);
@@ -894,6 +900,9 @@ function useMarginReadback({
   const currentMarginQuote = isMarginSnapshotOwnerCurrent
     && marginQuote && normalizePair(marginQuote.pair) === normalizedSymbol
     ? marginQuote : null;
+  const marginQuoteRefreshFailed = Boolean(marginQuoteRetryOwner && marginQuoteRetryOwner.userId === userId
+    && marginQuoteRetryOwner.sessionGeneration === sessionGeneration && marginQuoteRetryOwner.pair === displayPair
+    && currentMarginQuote === null);
   const currentMarginPositions = isMarginSnapshotOwnerCurrent ? marginPositions : [];
   const currentMarginPositionsState = isMarginSnapshotOwnerCurrent ? marginPositionsState : initialPositionsState;
   useEffect(() => {
@@ -909,6 +918,7 @@ function useMarginReadback({
       setMarginSnapshotOwner({ userId, sessionGeneration });
     }
     const hasPreviousPositions = sameOwner && marginPositions.length > 0;
+    setMarginQuoteRetryOwner(null);
     setMarginQuote(null);
     if (!sameOwner || !authorizedSession) setMarginPositions([]);
     setMarginPositionsState(authorizedSession
@@ -960,7 +970,7 @@ function useMarginReadback({
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [marginVisible, userId, hasPendingMarginPosition, displayPair, sessionGeneration, marginPositions]);
 
-  const refreshMarginPositions = async (requestUserId: string) => {
+  const refreshMarginPositions = async (requestUserId: string): Promise<MarginPositionReadStatus> => {
     const revision = ++marginPositionReadRevision.current;
     try {
       const positions = await listMarginPositions();
@@ -968,32 +978,39 @@ function useMarginReadback({
         ++marginPositionReadRevision.current;
         setMarginPositions(positions);
         setMarginPositionsState('READY');
+        return 'READY';
       }
     } catch (error) {
       if (requestUserId === userId && isCurrentMarginSnapshot() && revision === marginPositionReadRevision.current) {
         if (authorizationFailure(error)) { setMarginPositions([]); setMarginPositionsState('DENIED'); }
         else setMarginPositionsState(marginPositions.length ? 'STALE' : 'UNAVAILABLE');
         setMarginFeedback('Margin positions could not be refreshed.');
+        return 'FAILED';
       }
     }
+    return 'SUPERSEDED';
   };
 
-  const refreshMarginQuote = async () => {
-    if (!isCurrentMarginSnapshot()) return null;
+  const refreshMarginQuote = async (origin: 'MANUAL' | 'OPENING'): Promise<MarginQuoteReadResult> => {
+    if (!isCurrentMarginSnapshot()) return { status: 'SUPERSEDED' };
     const revision = ++marginQuoteReadRevision.current;
+    setMarginQuoteRetryOwner(null);
     try {
       const quote = await getMarginQuote(displayPair);
-      if (!isCurrentMarginSnapshot() || revision !== marginQuoteReadRevision.current) return null;
+      if (!isCurrentMarginSnapshot() || revision !== marginQuoteReadRevision.current) return { status: 'SUPERSEDED' };
       setMarginQuote(quote);
-      return quote;
+      setMarginQuoteRetryOwner(null);
+      return { status: 'READY', quote };
     } catch {
-      if (isCurrentMarginSnapshot() && revision === marginQuoteReadRevision.current) setMarginQuote(null);
-      return null;
+      if (!isCurrentMarginSnapshot() || revision !== marginQuoteReadRevision.current) return { status: 'SUPERSEDED' };
+      setMarginQuote(null);
+      setMarginQuoteRetryOwner(origin === 'MANUAL' && userId ? { userId, sessionGeneration, pair: displayPair } : null);
+      return { status: 'FAILED' };
     }
   };
 
   return {
-    isMarginSnapshotOwnerCurrent, isCurrentMarginSnapshot, refreshMarginQuote,
+    isMarginSnapshotOwnerCurrent, isCurrentMarginSnapshot, refreshMarginQuote, marginQuoteRefreshFailed,
     currentMarginQuote, currentMarginPositions, currentMarginPositionsState,
     beginMarginPositionRead: () => ++marginPositionReadRevision.current,
     claimMarginPositionRead: (revision: number) => {
@@ -1039,7 +1056,7 @@ function useMarginTradingState({
     isMarginSnapshotOwnerCurrent, isCurrentMarginSnapshot,
     currentMarginQuote, currentMarginPositions, currentMarginPositionsState,
     beginMarginPositionRead, claimMarginPositionRead, setMarginPositions, setMarginPositionsState,
-    refreshMarginPositions, refreshMarginQuote,
+    refreshMarginPositions, refreshMarginQuote, marginQuoteRefreshFailed,
   } = useMarginReadback({ userId, sessionGeneration, displayPair, normalizedSymbol, marginVisible, setMarginFeedback });
   const pendingMarginIntent = useRef<PendingIntentKey | null>(null);
   const [unknownMarginExit, setUnknownMarginExit] = useState<{ positionId: string; operation: 'close' | 'cancel-pending'; key: string } | null>(null);
@@ -1094,8 +1111,7 @@ function useMarginTradingState({
     marginQuoteRefreshLock.current = true;
     setMarginQuoteRefreshing(true);
     try {
-      await refreshMarginQuote();
-      if (isCurrentMarginSnapshot()) setMarginFeedback(null);
+      await refreshMarginQuote('MANUAL');
     } finally {
       if (isCurrentMarginSnapshot()) {
         marginQuoteRefreshLock.current = false;
@@ -1193,7 +1209,8 @@ function useMarginTradingState({
       const intent = { userId, pair: displayPair, direction: marginDirection, leverage: effectiveMarginLeverage, collateral: marginCollateral.trim() };
       // Margin has its own quote authority and currently no public expiry field.
       // A fresh read is required before persisting any new economic intent.
-      const latestQuote = await refreshMarginQuote();
+      const quoteRead = await refreshMarginQuote('OPENING');
+      const latestQuote = quoteRead.status === 'READY' ? quoteRead.quote : null;
       const owner = openingContext.current;
       if (!owner || owner.userId !== userId || owner.sessionGeneration !== sessionGeneration ||
           owner.pair !== intent.pair || !owner.visible || owner.direction !== intent.direction ||
@@ -1368,7 +1385,12 @@ function useMarginTradingState({
       await refreshMarginPositions(userId);
     } catch {
       if (!isCurrentMarginSnapshot()) return;
-      setMarginFeedback(null);
+      // A lost response is not proof that the mark was not applied. Read back without retrying the command.
+      setMarginFeedback('Check the position before trying again.');
+      const readback = await refreshMarginPositions(userId);
+      if (isCurrentMarginSnapshot() && readback === 'FAILED') {
+        setMarginFeedback('Position update is unconfirmed. Recheck before trying again.');
+      }
     } finally {
       if (isCurrentMarginSnapshot()) {
         marginSubmissionLock.current = false;
@@ -1380,7 +1402,7 @@ function useMarginTradingState({
   return {
     marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
     marginCollateral: isMarginSnapshotOwnerCurrent ? marginCollateral : '',
-    setMarginCollateral, marginQuote: referenceValid ? currentMarginQuote : null, marginReady, requestMarginQuote, marginQuoteRefreshing,
+    setMarginCollateral, marginQuote: referenceValid ? currentMarginQuote : null, marginReady, requestMarginQuote, marginQuoteRefreshing, marginQuoteRefreshFailed,
     marginPositions: currentMarginPositions, marginPositionsState: currentMarginPositionsState,
     refreshMarginPositions, marginSubmitting,
     handleOpenMargin, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin,
@@ -1525,7 +1547,7 @@ function SpotPageBody({
   } });
   const {
     marginDirection, setMarginDirection, marginLeverageOptions, effectiveMarginLeverage, setMarginLeverage,
-    marginCollateral, setMarginCollateral, marginQuote, marginReady, requestMarginQuote, marginQuoteRefreshing, marginPositions, marginPositionsState, refreshMarginPositions, marginSubmitting,
+    marginCollateral, setMarginCollateral, marginQuote, marginReady, requestMarginQuote, marginQuoteRefreshing, marginQuoteRefreshFailed, marginPositions, marginPositionsState, refreshMarginPositions, marginSubmitting,
     handleOpenMargin, handleMarkMargin, handleCloseMargin, handleCancelPendingMargin, marginFeedback,
     marginUnknownIntentKey, recheckUnknownMarginOpening, marginBorrowRecovery, handleRepayUnmatchedBorrow, unknownMarginExit, recheckUnknownMarginExit,
   } = useMarginTradingState({ userId, sessionGeneration: orderSessionGeneration, displayPair, normalizedSymbol, marginVisible: activeSurface === 'MARGIN', publicReferenceReady: currentPrice !== null, publicReferenceFreshUntil: market?.freshUntil });
@@ -1679,7 +1701,7 @@ function SpotPageBody({
         sessionClosed={market?.sessionState === 'CLOSED'} marginDirection={marginDirection} setMarginDirection={setMarginDirection}
         marginLeverageOptions={marginLeverageOptions} effectiveMarginLeverage={effectiveMarginLeverage} setMarginLeverage={setMarginLeverage}
         marginCollateral={marginCollateral} setMarginCollateral={setMarginCollateral} marginQuote={marginQuote}
-        requestMarginQuote={requestMarginQuote} marginQuoteRefreshing={marginQuoteRefreshing}
+        requestMarginQuote={requestMarginQuote} marginQuoteRefreshing={marginQuoteRefreshing} marginQuoteRefreshFailed={marginQuoteRefreshFailed}
         handleOpenMargin={handleOpenMargin} marginReady={marginReady} marginPositions={marginPositions} marginPositionsState={marginPositionsState} refreshMarginPositions={refreshMarginPositions} userId={userId}
         marginSubmitting={marginSubmitting} handleMarkMargin={handleMarkMargin} handleCloseMargin={handleCloseMargin} handleCancelPendingMargin={handleCancelPendingMargin}
         marginFeedback={marginFeedback} marginUnknownIntentKey={marginUnknownIntentKey}
@@ -1703,7 +1725,7 @@ function SpotPageBody({
         side={side} setSide={setSide} orderType={orderType} setOrderType={setOrderType} price={price} stopPrice={stopPrice}
         setStopPrice={setStopPrice} amount={amount} setAmount={setAmount} baseSymbol={executionBase} quoteSymbol={executionQuote}
         total={total} orderState={orderState}
-        feedback={unknownSpotIntentKey ? feedback : reviewUnavailableReason ?? feedback} reviewReady={reviewReady} ready={ready} openReview={openReview}
+        feedback={unknownSpotIntentKey ? feedback : reviewUnavailableReason ?? feedback} reviewReady={reviewReady} openReview={openReview}
         unknownSpotIntentKey={unknownSpotIntentKey} recheckUnknownSpotOrder={recheckUnknownSpotOrder}
       />}
 
