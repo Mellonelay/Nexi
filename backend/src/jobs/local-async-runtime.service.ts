@@ -376,7 +376,7 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
     for (const name of QUEUE_NAMES) {
       const worker = new Worker(name, async job => {
         if (typeof job.data?.journalId !== 'string') throw Error('Missing durable journal id');
-        await this.transport!.process(job.data.journalId);
+        await this.transport!.process(job.data.journalId, job.id);
       }, { connection: workerConnection, concurrency: 1, prefix });
       worker.on('error', () => this.logger.warn('Local queue worker error; durable retry remains available'));
       this.workers.push(worker);

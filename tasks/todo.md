@@ -1,5 +1,16 @@
 # NEXI — active engineering and release queue
 
+## 26 December — Corrective DEV source handoff (19:23 Myanmar authorization)
+
+Base main 3d869a70def1543bbe216de1f899e9903791cf51. Source changes remain uncommitted and unstaged; no release/runtime action.
+
+- [x] Admin balance correction: persist original actor-scoped request payload/key before dispatch; prevent edits/new-key submission while unknown, and serialize browser tabs. Recover committed receipt before current eligibility. A durable original-key rejection audit excludes the same key from future postings; only a matching terminal audit or committed posting/audit receipt releases the pending intent.
+- [x] Market refresh: retain accepted quotes and separate failure/freshness from data. Preserve newer socket observations through delayed REST failure and reject older sequences. Public Quotes, Asset Detail, opted-in picker and Spot header label stale references without using them for execution; Wallet valuation remains fresh-only and Options-specific files unchanged.
+- [x] Failed durable jobs: add permissioned Admin API listing and exact-generation replay with atomic history, reset and operator audit. An exact retry returns the recorded receipt; stale or conflicting actor/reason yields conflict. Disabled local runtime remains disabled.
+- [x] Durable dispatch: terminal retained transport wakeups no longer block pending journal rows; generation/attempt CAS fences obsolete jobs, auto-remove transport terminal jobs, and rotate bounded keyset pages. Domain attempt/lease/retry and original consumer identity remain authoritative.
+- Generated OpenAPI and shared types from the existing source-only metadata preview; only the correction contract and two added operator endpoints changed. No tests/build/type qualification, API invocation, queue replay, migration, service restart, deployment or LIVE changes. The 136 historical acceptance dispositions and intentional retired tests are unchanged.
+- [ ] Separately authorized qualification: Backend/Public/Admin type/lint and security review; read-only contract review; isolated failure-injection/receipt/permission tests only if authorized; rendered/browser and deployment/runtime acceptance separately. See evidence key `corrective_source_handoff_20261226_1923` in the existing source frontier register.
+
 ## 26 December — Independent handoff corrective DEV batch (12:23 Myanmar)
 
 Baseline main ebc9ce4cb9ed9d72e8a0333c52d0eac48ac86966. Owner's handoff sxc_QTX3QE4X revision 1 reconciled against parent sxc_FSAR2DT6 revision 15 and exact source. Preserve the 136 historical acceptance dispositions and 239 owner-intentional test removals.

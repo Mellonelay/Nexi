@@ -5183,5 +5183,220 @@
       "Rendered critique B browser evidence and final polish require separately authorized exact candidate build/release, no pretending source score is acceptance.",
       "Global DEV semantic labels not fully fresh; watcher source match verified separately."
     ]
+  },
+  "corrective_source_handoff_20261226_1923": {
+    "recorded": "2026-12-26T13:14:45.079902+00:00",
+    "base_head": "3d869a70def1543bbe216de1f899e9903791cf51",
+    "state": "SOURCE_IMPLEMENTED_UNCOMMITTED; TYPE_TEST_BUILD_RUNTIME_PRODUCT_UNPROVED",
+    "source_hashes": {
+      "Admin/src/admin/data/nexi-api-provider.ts": "0e5df3a94d2f58ab97c575bd9e3d32690397f3f2520790bfd08f76b028d48dc4",
+      "Admin/src/routes/users.tsx": "fa3f4af80e13c220faeb3ec35154d82285786743de26ac448b31f8c404d614f8",
+      "backend/src/admin/admin-durable-jobs.controller.ts": "83604a4b12c4a01229349f71d1d3bc104bc0080e5096661ba2906a48b7c3d3fd",
+      "backend/src/admin/admin-response.schemas.ts": "841f8a8af19d158521e8940144ae7f144702911b6b0995254f8279f6d04c8154",
+      "backend/src/admin/admin.controller.ts": "7aab58d211726f83ae641e5a7fbe3d9aa5804216f0aea0542b2957836100f844",
+      "backend/src/admin/admin.module.ts": "2a6f077227b7c7eb8c69581d55737b47cb7123ff1fcb3aa447e862a1b7dc0bb9",
+      "backend/src/admin/admin.service.ts": "4a7016e70c3696e0b7824fd99edaec9d2f6f8fa495b2acf0b4f80aa470110149",
+      "backend/src/common/filters/enoent-exception.filter.ts": "325ad4f9e62511d415bb1edd01bdd4bb2540f83b320efa5e8bc8f12528281837",
+      "backend/src/jobs/durable-queue.transport.ts": "c7bd58f5628b7d09fc2d3c21639c3e69502eff647afe18d6f5f8c86cc60aaafc",
+      "backend/src/jobs/local-async-runtime.service.ts": "9fe8a5d81fd8f6e4b80def6c3a55dade4d1a03e94981b0e805eb3923bc8622af",
+      "backend/src/jobs/local-durable-job.store.ts": "016d79a331c8f56fdc0e62a56254d05e5f52df9073f59c2b521f17e092d24d41",
+      "backend/src/sqlite/sqlite-financial-command.gateway.ts": "f73743a75fbf61697fd756f26682eae39a001c6637ea7071cbb3608936e6ad0d",
+      "docs/contracts/openapi.json": "aa23a0323886778ccbcf509a39d8f333a7323fdcb388fcdc63eae6298aae0707",
+      "frontend/app/components/SymbolSelector.tsx": "62b129139e91df5a45303963432e207779d4ccd94a4ab034baa4eb37ec27c659",
+      "frontend/app/dashboard/asset/[symbol]/page.tsx": "d16375366b651fb7e5f85cd82a59f8a7d06b424e0cbff02b3da7f1654f846fe5",
+      "frontend/app/dashboard/page.tsx": "f150c622aad850eebf8f1b34f6f3f17b81096cc99d922e655909e598bf4bf594",
+      "frontend/app/dashboard/spot/SpotPageClient.tsx": "5bff9fdf884d1315716f5b849c657592e42fab1eba540ac6685aebe90a3e21d1",
+      "frontend/app/hooks/useMarketData.ts": "7d27bc4bf813acc10cc6e39266e2d446f089e87f1782e6825b9fb1ce7e86518f",
+      "frontend/app/lib/market-catalog.ts": "4c371e0bc69b6bbdf44ebeb11f1f45086d5cce05114f0acebcc8d9c5d17f19b5",
+      "frontend/app/lib/market-data.ts": "ccd478272d86ee06f5ba8203059b8ecd9df5e858642030a71fc6813016ff217c",
+      "shared/contracts/generated/index.ts": "ee08388f1623cb8bbb6b5d66c43dc8bdcaf165a286390c3204ff3b42e7f1dbf5",
+      "shared/contracts/generated/types.gen.ts": "6a144c8218aa49deaa7edb9482fa76f2b1b9b7771a668dc34a547e9354e221f3"
+    },
+    "source_fingerprint_sha256": "cb67620d155948786d8515acddeff62784c7f82b1489a7ad22cf4eb0d2f22877",
+    "tracked_source_diff_sha256": "0fb72899933f319b3bc62ab6c391e455cf4dc3e010aa62a3192558faaf559bb1",
+    "new_source_paths": [
+      "backend/src/admin/admin-durable-jobs.controller.ts"
+    ],
+    "anchors": {
+      "Admin correction form": "Admin/src/routes/users.tsx:1381",
+      "Admin correction service": "backend/src/admin/admin.service.ts:1348",
+      "Admin correction receipt": "backend/src/sqlite/sqlite-financial-command.gateway.ts:7174",
+      "Admin correction rejection fence": "backend/src/sqlite/sqlite-financial-command.gateway.ts:7146",
+      "Market provider": "frontend/app/hooks/useMarketData.ts:21",
+      "Market snapshot merge": "frontend/app/lib/market-catalog.ts:179",
+      "Durable replay": "backend/src/jobs/local-durable-job.store.ts:86",
+      "Durable transport": "backend/src/jobs/durable-queue.transport.ts:29",
+      "Operator controller": "backend/src/admin/admin-durable-jobs.controller.ts:86"
+    },
+    "options_protected": {
+      "Admin/src/admin/data/binary-global-terms.ts": [
+        "7f6a2eaa8cb7ad6011279d64a525b28f1a1740ad81119e7af4a2b574c51c5363",
+        "7f6a2eaa8cb7ad6011279d64a525b28f1a1740ad81119e7af4a2b574c51c5363"
+      ],
+      "Admin/src/admin/data/binary-position-view.ts": [
+        "ce01fb0d2ed3467a7e3a0bddf5cbc5b88b19bb3b2126cd7a77d862a85224594f",
+        "ce01fb0d2ed3467a7e3a0bddf5cbc5b88b19bb3b2126cd7a77d862a85224594f"
+      ],
+      "Admin/src/routes/binary.tsx": [
+        "6eb9f09f111564e5bbaa7561a7dcb4c0ecbdc7a0d1a701b3918863bbf07a498c",
+        "6eb9f09f111564e5bbaa7561a7dcb4c0ecbdc7a0d1a701b3918863bbf07a498c"
+      ],
+      "backend/src/admin/binary-configuration.utils.ts": [
+        "1d4f7831fbbedf82859a81cb58f81e4cfdeb45dfbe35d85845bcba5d3ae63bfc",
+        "1d4f7831fbbedf82859a81cb58f81e4cfdeb45dfbe35d85845bcba5d3ae63bfc"
+      ],
+      "backend/src/binary/binary-configuration.schemas.ts": [
+        "675d215d67dc1add4e75ba5dcc2745cb979b531c3357a7c290e2944212429d81",
+        "675d215d67dc1add4e75ba5dcc2745cb979b531c3357a7c290e2944212429d81"
+      ],
+      "backend/src/binary/binary-settlement.scheduler.ts": [
+        "46e6f68c4d6587d6be7b61c3026c35410f3b3c8681adcb08caacc1e7ffbead4f",
+        "46e6f68c4d6587d6be7b61c3026c35410f3b3c8681adcb08caacc1e7ffbead4f"
+      ],
+      "backend/src/binary/binary.controller.ts": [
+        "072caea1cebcd8f7a96ee93c28c8e60a290b6187c7934aecd850017ec3618784",
+        "072caea1cebcd8f7a96ee93c28c8e60a290b6187c7934aecd850017ec3618784"
+      ],
+      "backend/src/binary/binary.dto.ts": [
+        "c38cc772db3c18003ea00b9f1060ebf43e3a28c62ca38f7c897007103e9f99b4",
+        "c38cc772db3c18003ea00b9f1060ebf43e3a28c62ca38f7c897007103e9f99b4"
+      ],
+      "backend/src/binary/binary.gateway.ts": [
+        "6728ec0679fa7dcda77fd7f7dafcb3495a22b9c7b61721763bad9c0e96451f6f",
+        "6728ec0679fa7dcda77fd7f7dafcb3495a22b9c7b61721763bad9c0e96451f6f"
+      ],
+      "backend/src/binary/binary.module.ts": [
+        "00b0a5e959715fad693321b1f19062530a6eaed36634987fb023c05cb68aa644",
+        "00b0a5e959715fad693321b1f19062530a6eaed36634987fb023c05cb68aa644"
+      ],
+      "backend/src/binary/binary.service.ts": [
+        "10489b7018d86a480da8b7fcbc03e9194ca03f8b31b289e56a147ad132cd4712",
+        "10489b7018d86a480da8b7fcbc03e9194ca03f8b31b289e56a147ad132cd4712"
+      ],
+      "frontend/app/api/binary/config/route.ts": [
+        "f5be3534617bd9a396483766af5ced2043566e0f91f6b1eae4eb456a9be1d74d",
+        "f5be3534617bd9a396483766af5ced2043566e0f91f6b1eae4eb456a9be1d74d"
+      ],
+      "frontend/app/dashboard/(trading)/binary/error.tsx": [
+        "fbc93ff61220a575c6cfeb7ba7c756bba7365908ecacf9010092ecb3fdc8ff68",
+        "fbc93ff61220a575c6cfeb7ba7c756bba7365908ecacf9010092ecb3fdc8ff68"
+      ],
+      "frontend/app/dashboard/(trading)/binary/loading.tsx": [
+        "66a090240ee377e5bb33ae76014f906e11370665be69f3f53bb39923aa3c6625",
+        "66a090240ee377e5bb33ae76014f906e11370665be69f3f53bb39923aa3c6625"
+      ],
+      "frontend/app/dashboard/(trading)/binary/page.tsx": [
+        "487eaae6124c9d45acd24be41acc0332f0cb121c62e43bef50543dc5b663688f",
+        "487eaae6124c9d45acd24be41acc0332f0cb121c62e43bef50543dc5b663688f"
+      ],
+      "frontend/app/dashboard/binary/BinaryPageClient.tsx": [
+        "c748c2aeb07a3097200545d67d43f5a9a69d26b11d47243ecd5762c978583ba5",
+        "c748c2aeb07a3097200545d67d43f5a9a69d26b11d47243ecd5762c978583ba5"
+      ],
+      "frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx": [
+        "0c8bdc4d31097e1b039a3cbe40e72886d3b5acc68160b31adce1bb0bd5112489",
+        "0c8bdc4d31097e1b039a3cbe40e72886d3b5acc68160b31adce1bb0bd5112489"
+      ],
+      "frontend/app/dashboard/binary/components/PositionReference.tsx": [
+        "e32c96f3d3e1e0864d369a6f4ec97ca260f439938a760c8009d8495e6765cff1",
+        "e32c96f3d3e1e0864d369a6f4ec97ca260f439938a760c8009d8495e6765cff1"
+      ],
+      "frontend/app/dashboard/binary/options-live-status.ts": [
+        "1db9af7b2a44c1e5548e34b932a5abdf60aee1374f357acf1473eb3a1fd97ed6",
+        "1db9af7b2a44c1e5548e34b932a5abdf60aee1374f357acf1473eb3a1fd97ed6"
+      ],
+      "frontend/app/lib/binary-payout.ts": [
+        "48a15f01ad40c4296a1334b685f793e6d1cc4be7d93cbd1d73cda60eae79f76c",
+        "48a15f01ad40c4296a1334b685f793e6d1cc4be7d93cbd1d73cda60eae79f76c"
+      ],
+      "frontend/app/lib/binary-position-queries.ts": [
+        "85b7ab756456d91addc89abe81ab9c0cad7c3623d4c42493811ad46c3f6ed606",
+        "85b7ab756456d91addc89abe81ab9c0cad7c3623d4c42493811ad46c3f6ed606"
+      ]
+    },
+    "historical_acceptance_136": "unchanged",
+    "retired_tests": "no test-path diff; intentional deletions preserved",
+    "staged_count": 0,
+    "structural_gate": {
+      "required_obligations": 4,
+      "ready_operations": [
+        "O1",
+        "O2",
+        "O3",
+        "O4"
+      ],
+      "status": "RECORDS_MATCHED_PRINCIPAL_REVIEW_REQUIRED",
+      "exit_code": 0,
+      "serialized_conflict_key": "source-integration",
+      "not_completion_proof": true
+    },
+    "methods": {
+      "RDC_read_pids": [
+        167117,
+        167133,
+        167109,
+        167123
+      ],
+      "native_DEV_graph": {
+        "head": "3d869a70def1543bbe216de1f899e9903791cf51",
+        "nodes": 15247,
+        "edges": 35237,
+        "communities": 1200,
+        "coverage": "83% extracted 17% inferred; bounded queries truncated; source readback used"
+      },
+      "Cloud_graph_baseline": {
+        "head": "3d869a70def1543bbe216de1f899e9903791cf51",
+        "nodes": 7320,
+        "edges": 20837,
+        "communities": 267,
+        "partial_callers": true
+      },
+      "Fallow_Code_Mode": "four trace_file results ok; exact consumers corroborated",
+      "CodeScene": "transport review 9.04; complexity warnings retained as maintainability observations, not proof",
+      "Knowledge": "passage::1b31bcde4e70c6355e0ff851 idempotency and economic identity",
+      "Context7": "BullMQ requested 6.3.15; returned 6.3.11; installed 6.3.15 queue/job JS and Lua duplicate check inspected",
+      "Exa": "MDN and W3C Web Locks ifAvailable, exclusive lock and secure context",
+      "NestJS": "existing module/permission/validation/filter and installed class-transformer 0.5.1 source; private NestJS router/HTTP/auth/data/production specialist guidance",
+      "Vibe": "patch-checking applied to exact source scope; no clean verified marker"
+    },
+    "contracts": {
+      "changed_paths": [
+        "/admin/durable-jobs/failed",
+        "/admin/durable-jobs/{id}/replay",
+        "/admin/financial-corrections"
+      ],
+      "openapi_sha256": "aa23a0323886778ccbcf509a39d8f333a7323fdcb388fcdc63eae6298aae0707",
+      "native_generation": "node scripts/generate-openapi.js (metadata preview, no app listen) and node scripts/generate-api-types.mjs; final both exit 0; initial job job_c0fc91a9497f superseded by final source generation",
+      "expected_generation_schema": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740990
+      }
+    },
+    "remaining": [
+      "separately authorized no-emit/lint/static/security review on exact candidate",
+      "isolated correction loss, original-key terminal rejection and competing actor/payload; durable replay stale generation and authorization; claim failure, transport duplicate, >10 row fairness and lease expiry; REST/socket ordering, no-data and stale labels",
+      "real rendered acceptance and release/runtime lifecycle separately authorized; no job replay or financial operation performed"
+    ],
+    "receipt_identity_review": "original ledger account owner/asset/scope without current ACTIVE condition; posting type/reference/idempotency/correlation/scope and exact actor/amount/reason confirmed against original audit",
+    "source_readback": {
+      "application_contract_hashes_matched": 22,
+      "options_hashes_matched": 21,
+      "git_diff_whitespace_exit": 0,
+      "git_diff_whitespace_output": "",
+      "no_tests_build_runtime": true
+    },
+    "native_source_edit_receipts": {
+      "fix_edit_market": "script_job_5c46c0c349994294a238f244a7657f59",
+      "fix_edit_admin": "script_job_43af06601d8c494c80ff4e6d54f72d98",
+      "fix_edit_transport": "script_job_09b782e6a9a5402b9e98223df9c926f4",
+      "fix_edit_operator": "script_job_708bb05901aa4d8daaa44f68b26ca2ec",
+      "fix_finalize_source": "script_job_4e10a383bd8f4dd6917775c7a040bf52",
+      "fix_display_edit": "script_job_1bdebe32fdf442df8914e49adc890951",
+      "fix_strict_dto": "script_job_7b442fe14eca47ffbc44787831327b5c",
+      "fix_contract_generation_final": "script_job_55795e9420e149ff86370f9b613bb140",
+      "fix_final_docs_receipt": "script_job_5a032832ba5b46e188e8d55e1b3996a3",
+      "fix_receipt_identity": "script_job_0c14ea4a9c37460c86a0e2deae7b4d46"
+    }
   }
 }

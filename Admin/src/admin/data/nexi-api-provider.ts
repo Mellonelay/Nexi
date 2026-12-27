@@ -3,6 +3,9 @@ import type {
   AdminControllerGetBinaryConfigurationResponse,
   AdminAuthControllerLogoutResponse,
   AdminAuthControllerLogoutAllResponse,
+  AdminDurableJobsControllerListFailedResponse,
+  AdminDurableJobsControllerReplayResponse,
+  DurableJobReplayDto,
   CommunicationsControllerUpdateOperatorAlertPreferencesResponse,
 } from "../../../../shared/contracts/generated";
 import type {
@@ -192,6 +195,8 @@ class NexiAdminApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly code?: string,
+    public readonly auditId?: string,
   ) {
     super(message);
     this.name = "NexiAdminApiError";
@@ -674,6 +679,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   private async fetchWithAuth(
     path: string,
     init: RequestInit = {},
+    expectedActorId?: string,
   ): Promise<{ response: Response; token: string }> {
     this.assertNotSigningOut();
     const url = `${this.config.baseUrl.replace(/\/$/, "")}${path}`;
@@ -690,6 +696,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       });
     const token = await this.config.getToken();
     if (!token.trim()) throw new NexiAdminApiError(401, "Admin session token is unavailable");
+    if (expectedActorId && jwtPrincipal(token) !== expectedActorId)
+      throw new NexiAdminApiError(401, "Admin principal changed before request");
     this.assertNotSigningOut();
     const response = await fetchWithToken(token);
     this.assertNotSigningOut();
@@ -732,14 +740,14 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     }
   }
 
-  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  private async request<T>(path: string, init: RequestInit = {}, expectedActorId?: string): Promise<T> {
     const method = (init.method ?? "GET").toUpperCase();
     const startedAt = Date.now();
     let status: number | null = null;
     let outcome: "success" | "http-error" | "network-error" | "response-error" = "success";
     let invalidate = method !== "GET" && method !== "HEAD";
     try {
-      const { response, token } = await this.fetchWithAuth(path, init);
+      const { response, token } = await this.fetchWithAuth(path, init, expectedActorId);
       status = response.status;
       if (!response.ok && response.status < 500) invalidate = false;
       const body = await response.text();
@@ -756,6 +764,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         throw new NexiAdminApiError(
           response.status,
           typeof detail === "string" ? detail : `Admin API request failed (${response.status})`,
+          typeof record(payload).code === "string" ? String(record(payload).code) : undefined,
+          typeof record(payload).auditId === "string" ? String(record(payload).auditId) : undefined,
         );
       }
       if (record(payload).ok === false) invalidate = false;
@@ -2892,6 +2902,49 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       [id, reason],
     );
   }
+  async listFailedDurableJobs(limit: number, actorId: string, signal?: AbortSignal): Promise<AdminDurableJobsControllerListFailedResponse> {
+    if (!actorId || !Number.isSafeInteger(limit) || limit < 1 || limit > 500)
+      throw new NexiAdminApiError(400, "Invalid failed-job list request");
+    const deadline = AbortSignal.timeout(12_000);
+    const payload = await this.request<unknown>(`/admin/durable-jobs/failed?limit=${limit}`, {signal:signal ? AbortSignal.any([signal,deadline]) : deadline}, actorId);
+    if (!Array.isArray(payload) || payload.length > limit)
+      throw new NexiAdminApiError(502, "Failed-job list could not be confirmed");
+    const ids = new Set<string>();
+    const integer = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+    return payload.map((value) => {
+      const row = record(value);
+      if (typeof row.id !== "string" || !/^[a-f0-9]{64}$/.test(row.id) || ids.has(row.id) ||
+          typeof row.queue !== "string" || !row.queue || row.state !== "FAILED" ||
+          !integer(row.generation) || !integer(row.attempts) || !integer(row.generationAttempts) ||
+          row.generationAttempts > row.attempts || !integer(row.availableAt) || !integer(row.updatedAt) ||
+          (row.leaseUntil !== null && !integer(row.leaseUntil)) ||
+          (row.lastError !== null && typeof row.lastError !== "string"))
+        throw new NexiAdminApiError(502, "Failed-job row could not be confirmed");
+      ids.add(row.id);
+      return {id:row.id,queue:row.queue,state:"FAILED" as const,generation:row.generation,
+        attempts:row.attempts,generationAttempts:row.generationAttempts,availableAt:row.availableAt,
+        updatedAt:row.updatedAt,leaseUntil:row.leaseUntil,lastError:row.lastError};
+    });
+  }
+
+  async replayDurableJob(id: string, input: DurableJobReplayDto, actorId: string): Promise<AdminDurableJobsControllerReplayResponse> {
+    if (!actorId || !/^[a-f0-9]{64}$/.test(id) || !Number.isSafeInteger(input.expectedGeneration) ||
+        input.expectedGeneration < 0 || input.expectedGeneration >= Number.MAX_SAFE_INTEGER ||
+        typeof input.reason !== "string" || input.reason.trim().length < 3 || input.reason.trim().length > 500)
+      throw new NexiAdminApiError(400, "Invalid original durable replay request");
+    const row = record(await this.request<unknown>(`/admin/durable-jobs/${encodeURIComponent(id)}/replay`, {
+      method:"POST",signal:AbortSignal.timeout(20_000),body:JSON.stringify({expectedGeneration:input.expectedGeneration,reason:input.reason.trim()}),
+    }, actorId));
+    const integer = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+    if (row.id !== id || typeof row.queue !== "string" || !row.queue ||
+        row.previousGeneration !== input.expectedGeneration || row.generation !== input.expectedGeneration+1 ||
+        !integer(row.attempts) || row.generationAttempts !== 0 || !integer(row.replayedAt) ||
+        typeof row.auditId !== "string" || !row.auditId.trim() || typeof row.replayed !== "boolean")
+      throw new NexiAdminApiError(502, "Original durable replay receipt is unconfirmed");
+    return {id,queue:row.queue,previousGeneration:input.expectedGeneration,generation:input.expectedGeneration+1,
+      attempts:row.attempts,generationAttempts:0,replayedAt:row.replayedAt,auditId:row.auditId,replayed:row.replayed};
+  }
+
   listReconciliation() {
     return this.unsupportedAuthority(
       "listReconciliation",

@@ -5,6 +5,7 @@ import { GovernanceShell, ReceiptBanner } from "@/admin/components/GovernancePri
 import { useReceipt } from "@/admin/components/governance-hooks";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { ConsequentialActionDialog } from "@/admin/components/ConsequentialActionDialog";
+import { DurableJobRecoveryPanel } from "@/admin/components/DurableJobRecoveryPanel";
 import { StatusBadge } from "@/admin/components/StatusBadge";
 import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { useAdminData } from "@/admin/data/context";
@@ -39,7 +40,10 @@ function Page() {
   const queryScope = useMemo(() => adminQueryScope(session), [session]);
   return (
     <RouteGuard permission="maintenance.view">
-      <Inner key={JSON.stringify(queryScope)} queryScope={queryScope} />
+      <div className="flex min-w-0 flex-col gap-6">
+        <Inner key={JSON.stringify(queryScope)} queryScope={queryScope} />
+        <DurableJobRecoveryPanel />
+      </div>
     </RouteGuard>
   );
 }

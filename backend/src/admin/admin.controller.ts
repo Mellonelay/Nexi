@@ -607,6 +607,9 @@ export class AdminController {
   @Post("financial-corrections")
   @RequireAdminPermission("ledger.adjust")
   @ApiCreatedResponse({ schema: adminResponseSchemas.applyFinancialCorrection })
+  @ApiBadRequestResponse({ description: "Validation or terminal original-key rejection. Only FINANCIAL_CORRECTION_REJECTED with an auditId certifies a durable rejection.", schema: {
+    type: "object", properties: { code: { type: "string" }, auditId: { type: "string" }, message: { oneOf: [{type:"string"},{type:"array",items:{type:"string"}}] } },
+  } })
   applyFinancialCorrection(
     @Body() body: FinancialCorrectionDto,
     @Req() request: AuthenticatedRequest,

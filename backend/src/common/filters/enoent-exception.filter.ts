@@ -34,6 +34,12 @@ export class EnoentExceptionFilter extends BaseExceptionFilter implements Except
         return;
       }
     }
+    // These Admin commands require truthful typed rejection/conflict receipts.
+    if (host.getType() === "http" && exception instanceof HttpException &&
+        /^\/(?:api\/)?admin\/(?:financial-corrections|durable-jobs)(?:\/|$)/.test(host.switchToHttp().getRequest<Request>().path)) {
+      super.catch(exception, host);
+      return;
+    }
     // Other existing surfaces remain outside the present source repair.
     throw exception;
   }

@@ -986,6 +986,11 @@ export type AssignVipDto = {
     reason: string;
 };
 
+export type DurableJobReplayDto = {
+    expectedGeneration: number;
+    reason: string;
+};
+
 export type Gate2WithdrawalDto = {
     reviewedFee: string;
     amount: string;
@@ -5893,14 +5898,27 @@ export type AdminControllerApplyFinancialCorrectionData = {
     url: '/admin/financial-corrections';
 };
 
+export type AdminControllerApplyFinancialCorrectionErrors = {
+    /**
+     * Validation or terminal original-key rejection. Only FINANCIAL_CORRECTION_REJECTED with an auditId certifies a durable rejection.
+     */
+    400: {
+        code?: string;
+        auditId?: string;
+        message?: string | Array<string>;
+    };
+};
+
+export type AdminControllerApplyFinancialCorrectionError = AdminControllerApplyFinancialCorrectionErrors[keyof AdminControllerApplyFinancialCorrectionErrors];
+
 export type AdminControllerApplyFinancialCorrectionResponses = {
     201: {
         posting: {
             postingId: string;
-            accountId: string;
-            available: string;
-            locked: string;
-            replayed: boolean;
+            accountId?: string;
+            available?: string;
+            locked?: string;
+            replayed?: boolean;
             [key: string]: unknown;
         };
         replayed: boolean;
@@ -8709,6 +8727,99 @@ export type ReferralVipAdminControllerAssignResponses = {
 };
 
 export type ReferralVipAdminControllerAssignResponse = ReferralVipAdminControllerAssignResponses[keyof ReferralVipAdminControllerAssignResponses];
+
+export type AdminDurableJobsControllerListFailedData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+    };
+    url: '/admin/durable-jobs/failed';
+};
+
+export type AdminDurableJobsControllerListFailedErrors = {
+    /**
+     * Invalid identity, generation, reason or limit
+     */
+    400: unknown;
+    /**
+     * Admin authentication required
+     */
+    401: unknown;
+    /**
+     * Admin reconciliation permission required
+     */
+    403: unknown;
+    /**
+     * Local durable processing is not enabled
+     */
+    503: unknown;
+};
+
+export type AdminDurableJobsControllerListFailedResponses = {
+    200: Array<{
+        id: string;
+        queue: string;
+        state: 'FAILED';
+        generation: number;
+        attempts: number;
+        generationAttempts: number;
+        availableAt: number;
+        leaseUntil: number | null;
+        lastError: string | null;
+        updatedAt: number;
+    }>;
+};
+
+export type AdminDurableJobsControllerListFailedResponse = AdminDurableJobsControllerListFailedResponses[keyof AdminDurableJobsControllerListFailedResponses];
+
+export type AdminDurableJobsControllerReplayData = {
+    body: DurableJobReplayDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/durable-jobs/{id}/replay';
+};
+
+export type AdminDurableJobsControllerReplayErrors = {
+    /**
+     * Invalid identity, generation, reason or limit
+     */
+    400: unknown;
+    /**
+     * Admin authentication required
+     */
+    401: unknown;
+    /**
+     * Admin reconciliation permission required
+     */
+    403: unknown;
+    /**
+     * Failed generation no longer matches or original receipt does not match the operator and reason
+     */
+    409: unknown;
+    /**
+     * Local durable processing is not enabled
+     */
+    503: unknown;
+};
+
+export type AdminDurableJobsControllerReplayResponses = {
+    201: {
+        id: string;
+        queue: string;
+        previousGeneration: number;
+        generation: number;
+        attempts: number;
+        generationAttempts: number;
+        replayedAt: number;
+        auditId: string;
+        replayed: boolean;
+    };
+};
+
+export type AdminDurableJobsControllerReplayResponse = AdminDurableJobsControllerReplayResponses[keyof AdminDurableJobsControllerReplayResponses];
 
 export type FinancialOperationsControllerWithdrawalCapabilitiesData = {
     body?: never;

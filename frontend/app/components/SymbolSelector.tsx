@@ -9,6 +9,7 @@ import { useFreshMarketData, MarketPair } from '../hooks/useMarketData';
 import AssetIcon from './AssetIcon';
 import { findAsset, type AssetCategory } from '../lib/asset-registry';
 import { normalizePair } from '../state/active-instrument';
+import { formatMarketDecimal } from '../lib/format-market-decimal';
 
 interface SymbolSelectorProps {
   readonly currentSymbol: string;
@@ -175,11 +176,11 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
 
           {/* List */}
           <div ref={listRef} className="nexi-instrument-list min-h-0 flex-1 overflow-y-auto overscroll-contain" role="group" aria-label="Available instruments">
-            {(loading || error) && <p className="p-4 text-sm text-[#8C8299]" role="status">{loading ? 'Loading prices…' : 'Prices unavailable. You can still explore instruments.'}</p>}
+            {(loading || error) && <p className="p-4 text-sm text-[#8C8299]" role="status">{loading ? 'Loading prices…' : freshnessAware ? 'Price refresh failed. Some prices may be unavailable.' : 'Prices unavailable. You can still explore instruments.'}</p>}
             {term && options.length === 0 && <p className="px-3 py-4 text-sm text-[var(--nexi-text-secondary)]" role="status">No matching markets.</p>}
             {options.map((item: MarketPair) => {
               const selected = normalizedCurrent === normalizePair(item.symbol);
-              const hasPrice = item.dataState === 'LIVE' && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price);
+              const hasPrice = item.dataState === 'LIVE' && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && (!freshnessAware || (item.sessionState !== 'CLOSED' && item.price > 0));
               return (
                 <button
                   key={item.symbol}
@@ -202,7 +203,7 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
                     </div>
                   </div>
                   <div className="min-w-0 max-w-[7.25rem] text-right [overflow-wrap:anywhere]">
-                    <span className="block min-w-0 break-words font-mono text-sm font-semibold tabular-nums text-white">{hasPrice ? new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(item.price!) : 'Unavailable'}</span>
+                    <span className="block min-w-0 break-words font-mono text-sm font-semibold tabular-nums text-white">{hasPrice ? (freshnessAware ? formatMarketDecimal(String(item.price)) : new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(item.price!)) : freshnessAware && item.sessionState === 'CLOSED' ? 'Closed' : 'Unavailable'}</span>
                   </div>
                   {selected && <Check size={16} aria-hidden="true" className="text-violet-200" />}
                 </button>

@@ -7137,7 +7137,13 @@ export class SqliteFinancialCommandGateway {
     return { userId: command.userId, frozen: command.frozen, replayed: false };
   }
 
-  async applyAdminFinancialCorrection(command: {
+  private adminCorrectionRejectionId(key: string): string {
+    return createHash("sha256").update(`admin-correction-rejected:${key}`).digest("hex");
+  }
+
+  // Persist a terminal rejection only while the original financial key has
+  // no committed receipt. The posting transaction also excludes this fence.
+  async rejectAdminFinancialCorrection(command: {
     userId: string;
     asset: string;
     scope: "MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE";
@@ -7146,34 +7152,54 @@ export class SqliteFinancialCommandGateway {
     idempotencyKey: string;
     reason: string;
     adminId: string;
-  }): Promise<Record<string, unknown>> {
-    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    if (!command.reason?.trim())
-      throw new BadRequestException(
-        "A reason is required for financial corrections",
-      );
+  }, message: string): Promise<Record<string, unknown>> {
     const asset = this.normalizeAsset(command.asset);
     const amount = this.decimal(command.amount);
-    if (!amount.isPositive())
-      throw new BadRequestException(
-        "Financial correction amount must be positive",
-      );
-    const account = await this.getAccountForUser(
-      command.userId,
-      asset,
-      command.scope,
-    );
+    const id = this.adminCorrectionRejectionId(command.idempotencyKey);
+    const referenceId = `admin-correction:${command.idempotencyKey}`;
+    const details = JSON.stringify({ userId:command.userId,asset,scope:command.scope,
+      amount:amount.toString(),direction:command.direction,reason:command.reason,
+      idempotencyKey:command.idempotencyKey,message });
+    await this.bridge.batch([{
+      sql: `INSERT OR IGNORE INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
+        SELECT ?,?,'ADMIN_BALANCE_ADJUSTMENT_REJECTED',?,?,CURRENT_TIMESTAMP
+        WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?)`,
+      params:[id,command.adminId,command.userId,details,referenceId],
+    }]);
+    const receipt = await this.findAdminFinancialCorrectionReceipt(command);
+    if (receipt) return receipt;
+    throw new ConflictException("Original correction outcome could not be established");
+  }
+
+  async findAdminFinancialCorrectionReceipt(command: {
+    userId: string;
+    asset: string;
+    scope: "MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE";
+    amount: string;
+    direction: "CREDIT" | "DEBIT";
+    idempotencyKey: string;
+    reason: string;
+    adminId: string;
+  }): Promise<Record<string, unknown> | null> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const asset = this.normalizeAsset(command.asset);
+    const amount = this.decimal(command.amount);
     const referenceId = `admin-correction:${command.idempotencyKey}`;
     const existing = await this.findIdempotency(referenceId);
     if (existing) {
       if (
         existing.operation !== command.direction ||
-        existing.accountId !== account.id ||
+        !existing.accountId ||
         !existing.debitPostingId
       )
         throw new BadRequestException(
           "Financial correction idempotency key was reused with different parameters",
         );
+      const originalAccount = (await this.bridge.select<{id:string}>(
+        'SELECT "id" FROM "LedgerAccount" WHERE "id"=? AND "userId"=? AND "asset"=? AND "scope"=? LIMIT 1',
+        [existing.accountId,command.userId,asset,command.scope],
+      )).results[0];
+      if (!originalAccount) throw new ConflictException("Original correction account identity does not match");
       const posting = (
         await this.bridge.select<Record<string, unknown>>(
           `SELECT * FROM "LedgerPosting" WHERE "id"=? LIMIT 1`,
@@ -7188,11 +7214,15 @@ export class SqliteFinancialCommandGateway {
       }
       if (
         !posting ||
-        String(posting.accountId) !== account.id ||
+        String(posting.accountId) !== existing.accountId ||
         String(posting.asset) !== asset ||
         String(posting.kind) !== command.direction ||
         this.decimal(String(posting.amount)).comparedTo(amount) !== 0 ||
         String(posting.referenceId) !== referenceId ||
+        String(posting.referenceType) !== "ADMIN_BALANCE_ADJUSTMENT" ||
+        String(posting.idempotencyKey) !== referenceId ||
+        String(posting.correlationId) !== referenceId ||
+        String(priorMetadata.scope ?? "") !== command.scope ||
         String(priorMetadata.reason ?? "") !== command.reason ||
         String(priorMetadata.adminId ?? "") !== command.adminId
       ) {
@@ -7244,14 +7274,54 @@ export class SqliteFinancialCommandGateway {
         auditId: auditReceipt.id,
       };
     }
+    const rejected = (await this.bridge.select<{id:string;adminId:string;action:string;target:string;details:string}>(
+      'SELECT "id","adminId","action","target","details" FROM "AdminAuditLog" WHERE "id"=? LIMIT 1',
+      [this.adminCorrectionRejectionId(command.idempotencyKey)],
+    )).results[0];
+    if (rejected) {
+      let details: Record<string, unknown>;
+      try { details = JSON.parse(rejected.details) as Record<string, unknown>; }
+      catch { throw new ConflictException("Original correction rejection receipt is unreadable"); }
+      if (rejected.adminId !== command.adminId || rejected.target !== command.userId ||
+          rejected.action !== "ADMIN_BALANCE_ADJUSTMENT_REJECTED" ||
+          details.userId !== command.userId || details.asset !== asset || details.scope !== command.scope ||
+          details.amount !== amount.toString() || details.direction !== command.direction ||
+          details.reason !== command.reason || details.idempotencyKey !== command.idempotencyKey ||
+          typeof details.message !== "string") {
+        throw new ConflictException("Original financial correction rejection receipt does not match");
+      }
+      throw new BadRequestException({code:"FINANCIAL_CORRECTION_REJECTED",message:details.message,auditId:rejected.id});
+    }
+    return null;
+  }
+
+  async applyAdminFinancialCorrection(command: {
+    userId: string;
+    asset: string;
+    scope: "MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE";
+    amount: string;
+    direction: "CREDIT" | "DEBIT";
+    idempotencyKey: string;
+    reason: string;
+    adminId: string;
+  }): Promise<Record<string, unknown>> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    if (!command.reason?.trim())
+      throw new BadRequestException("A reason is required for financial corrections");
+    const asset = this.normalizeAsset(command.asset);
+    const amount = this.decimal(command.amount);
+    // Receipt recovery must precede current account eligibility. A committed
+    // correction remains recoverable even if its account is now inactive.
+    const receipt = await this.findAdminFinancialCorrectionReceipt(command);
+    if (receipt) return receipt;
+    const account = await this.getAccountForUser(command.userId, asset, command.scope);
+    const referenceId = `admin-correction:${command.idempotencyKey}`;
     const current = await this.findAccount(account.id);
     const currentAvailable = this.nonNegativeDecimal(current.available);
     const nextAvailable =
       command.direction === "CREDIT" ? currentAvailable.plus(amount) : currentAvailable.minus(amount);
     if (nextAvailable.isNegative())
-      throw new BadRequestException(
-        "Ledger account cannot satisfy the requested mutation",
-      );
+      return this.rejectAdminFinancialCorrection(command, "Ledger account cannot satisfy the requested mutation");
     const postingId = randomUUID();
     const auditId = randomUUID();
     const ledgerId = randomUUID();
@@ -7274,13 +7344,14 @@ export class SqliteFinancialCommandGateway {
     // before COMMIT. A post-batch requireChanges cannot unwind financial truth.
     const result = await this.batchWithRequiredProjections([
       {
-        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "scope"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?)`,
+        sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "scope"=? AND "status"='ACTIVE' AND "available"=? AND "locked"=?)`,
         params: [
           ledgerId,
           referenceId,
           command.direction,
           account.id,
           referenceId,
+          this.adminCorrectionRejectionId(command.idempotencyKey),
           account.id,
           asset,
           command.scope,

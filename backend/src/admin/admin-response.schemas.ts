@@ -55,7 +55,7 @@ export const adminResponseSchemas = {
   requestSandboxControl: listGovernanceCommandsItemSchema,
   listFeatureFlags: wireArray(wireObject({ id: wireString, key: wireString, enabled: wireSqliteBoolean, environment: wireString, reason: wireString, updatedBy: wireString, createdAt: wireString, updatedAt: wireString })),
   updateFeatureFlag: wireObject({ id: wireString, key: wireString, enabled: wireSqliteBoolean, environment: wireString, reason: wireString, updatedBy: wireString, createdAt: wireString, updatedAt: wireString, auditId: wireString, replayed: wireBoolean, ok: wireBoolean }, ["id", "key", "enabled", "environment", "reason", "updatedBy", "createdAt", "updatedAt"]),
-  applyFinancialCorrection: wireObject({ posting: wireObject({ postingId: wireString, accountId: wireString, available: wireString, locked: wireString, replayed: wireBoolean }), replayed: wireBoolean, auditId: wireString }),
+  applyFinancialCorrection: wireObject({ posting: wireObject({ postingId: wireString, accountId: wireString, available: wireString, locked: wireString, replayed: wireBoolean }, ["postingId"]), replayed: wireBoolean, auditId: wireString }),
   setUserLedgerFreeze: wireObject({ userId: wireString, frozen: wireBoolean, replayed: wireBoolean }),
   setBinaryResearchDefault: setBinaryResearchDefaultSchema,
   setBinaryResearchPositionOverride: setBinaryResearchDefaultSchema,

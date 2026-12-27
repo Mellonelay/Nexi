@@ -28,15 +28,11 @@ import { findAsset } from '../../../lib/asset-registry';
 import AssetIcon from '../../../components/AssetIcon';
 import SafeBackButton from '../../../components/SafeBackButton';
 import { marketDisplayStatus } from '../../../lib/market-data';
+import { formatMarketDecimal } from '../../../lib/format-market-decimal';
 import LocalDateTime from '../../../components/LocalDateTime';
 import { hapticFeedback } from '../../../lib/haptics';
 
 const placeholder = '—';
-const formatNumber = (value: number | null, precision = 2) => {
-  if (value === null || !Number.isFinite(value)) return placeholder;
-  const formatted = value.toLocaleString('en-US', { maximumFractionDigits: precision });
-  return value !== 0 && Number(formatted.replaceAll(',', '')) === 0 ? String(value) : formatted;
-};
 const formatChange = (value: number | null) => value === null ? placeholder : `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
 
 
@@ -385,11 +381,11 @@ function AssetDetailView({
               </div>
             </div>
             <div className="ml-auto min-w-0 text-right">
-              <p className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] tabular-nums leading-[2.125rem]">{item.dataState === 'LIVE' ? formatNumber(instrument.price, instrument.precision ?? 8) : placeholder}</p>
-              {item.dataState === 'LIVE' && instrument.price !== null && Number.isFinite(instrument.price) && Number(formatNumber(instrument.price, instrument.precision ?? 8).replaceAll(',', '')) !== instrument.price && <details className="text-xs text-[#C3BBD0]"><summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">Full reference value</summary><p className="break-all font-mono tabular-nums">{String(instrument.price)}</p></details>}
+              <p className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] tabular-nums leading-[2.125rem]">{(item.dataState === 'LIVE' || item.dataState === 'STALE' || item.sessionState === 'CLOSED') && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && item.price > 0 ? formatMarketDecimal(String(item.price), false, 2) : placeholder}</p>
+              {(item.dataState === 'STALE' || item.sessionState === 'CLOSED') && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && item.price > 0 && <p className="text-xs text-[#C3BBD0]">Last reference price</p>}
               <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
                 <span className={`inline-flex rounded border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-[0.06em] ${statusClass}`}>{displayStatus}</span>
-                <p className="text-sm leading-5 tabular-nums text-[#C3BBD0]">24h {item.dataState === 'LIVE' ? formatChange(instrument.change24h) : placeholder}</p>
+                <p className="text-sm leading-5 tabular-nums text-[#C3BBD0]">24h {item.dataState === 'LIVE' && item.sessionState !== 'CLOSED' ? formatChange(instrument.change24h) : placeholder}</p>
               </div>
             </div>
           </div>

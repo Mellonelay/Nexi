@@ -25,6 +25,8 @@ export interface MarketPair {
   sessionState?: 'OPEN' | 'CLOSED';
   reason?: string;
   sequence?: string;
+  /** Explicit unsequenced authority denial fences late socket observations until a new snapshot. */
+  authorityRevoked?: boolean;
   sparkline?: number[];
 }
 
@@ -137,7 +139,8 @@ const pairFromPriceRow = (row: unknown, responseState: MarketPair['dataState'] |
   const lastPrice = positivePrice(row.lastPrice);
   const provider = providerFor(row, providerHeader);
   const base = asset ? pairFor(asset) : unmappedPair(symbol, row);
-  const dataState = marketDataState(row.state ?? row.dataState) ?? responseState ?? (lastPrice === null ? 'UNAVAILABLE' : 'LIVE');
+  const declaredState = marketDataState(row.state ?? row.dataState) ?? responseState ?? (lastPrice === null ? 'UNAVAILABLE' : 'LIVE');
+  const dataState = declaredState === 'LIVE' && lastPrice === null ? 'UNAVAILABLE' : declaredState;
   return {
     ...base,
     category: marketCategory(row.assetClass, base.category),
@@ -172,14 +175,43 @@ export function marketCatalog(payload: unknown = [], provider?: unknown): Market
   return ASSET_REGISTRY.map((asset) => liveByAsset.get(asset.id) ?? pairFor(asset));
 }
 
-export function applyMarketSnapshot(current: readonly MarketPair[], payload: unknown, provider?: unknown): MarketPair[] {
+export function hasMarketSnapshotRows(payload: unknown): boolean {
+  return pairsFromPriceRows(payload).some(row => ASSET_REGISTRY.some(asset => asset.id === row.assetId));
+}
+
+export function applyMarketSnapshot(
+  current: readonly MarketPair[],
+  payload: unknown,
+  provider?: unknown,
+  mayReplaceUnordered: (previous: MarketPair) => boolean = () => true,
+): MarketPair[] {
   const incoming = marketCatalog(payload, provider);
-  const previousByAsset = new Map(current.map((row) => [row.assetId, row]));
-  return incoming.map((row) => {
+  const previousByAsset = new Map(current.map(row => [row.assetId, row]));
+  return incoming.map(row => {
     const previous = previousByAsset.get(row.assetId);
     const nextSequence = sequenceValue(row.sequence);
     const previousSequence = sequenceValue(previous?.sequence);
-    return previous && nextSequence !== null && previousSequence !== null && nextSequence < previousSequence ? previous : row;
+    // Omission is not a revocation or replacement. A delayed snapshot must
+    // not downgrade an observation accepted after this read began.
+    if (previous && row.source === 'fallback') {
+      if (!mayReplaceUnordered(previous)) return previous;
+      return previous.dataState === 'LIVE' ? {...previous,dataState:'STALE' as const} : previous;
+    }
+    if (previous) {
+      // An explicit unsequenced denial is stronger than a missing row or
+      // failed request. A newer tick proves price observation, not that the
+      // provider remains authorized. Fail closed until a subsequent snapshot
+      // confirms authority; retain the prior sequence as the tick watermark.
+      if (nextSequence === null && row.dataState !== 'LIVE') {
+        return {...row,sequence:previous.sequence,authorityRevoked:true,freshUntil:undefined};
+      }
+      const newer = nextSequence !== null && previousSequence !== null && nextSequence > previousSequence;
+      if (nextSequence !== null && previousSequence !== null && nextSequence < previousSequence) return previous;
+      if ((!newer || previous.authorityRevoked) && !mayReplaceUnordered(previous)) return previous;
+      if (nextSequence === null && (previousSequence !== null || previous.authorityRevoked)) return previous;
+    }
+    if (nextSequence === null && row.dataState !== 'LIVE') return {...row,authorityRevoked:true,freshUntil:undefined};
+    return row;
   });
 }
 
@@ -241,6 +273,9 @@ export function applyMarketTick(current: readonly MarketPair[], payload: unknown
   if (!observation) return [...current];
   const index = current.findIndex((item) => item.assetId === observation.assetId);
   if (index < 0) return [...current];
+  // A delayed tick cannot reverse an explicit unsequenced authority denial.
+  // A subsequent authoritative successful snapshot can re-enable the pair.
+  if (current[index].authorityRevoked) return [...current];
   const previousSequence = sequenceValue(current[index].sequence);
   const nextSequence = sequenceValue(observation.sequence);
   if (previousSequence !== null && nextSequence !== null && nextSequence <= previousSequence) return [...current];

@@ -11,6 +11,7 @@ import { type LocalDurableJob, LocalDurableJobStore } from './local-durable-job.
  * Retry policy matches deployed Worker queue handler (2^min(attempts,7) seconds, cap300).
  */
 export class DurableQueueTransport {
+  private after?: Pick<LocalDurableJob, 'availableAt'|'id'>;
   constructor(
     private readonly store: LocalDurableJobStore,
     private readonly queues: Record<string, Queue>,
@@ -27,26 +28,56 @@ export class DurableQueueTransport {
 
   async dispatchPending(): Promise<{dispatched: number; deferred: number}> {
     const receipt = {dispatched:0, deferred:0};
-    for (const row of await this.store.pending(this.clock())) {
+    let rows = await this.store.pending(this.clock(), 10, this.after);
+    // Rotate bounded keyset pages so retained or busy older wakeups cannot
+    // indefinitely hide later eligible journal entries.
+    if (!rows.length && this.after) {
+      this.after = undefined;
+      rows = await this.store.pending(this.clock());
+    }
+    for (const row of rows) {
+      this.after = {availableAt:row.availableAt,id:row.id};
       try {
         const queue = this.queues[row.queue];
         if (!queue) throw new Error('Unconfigured durable queue');
+        const jobId = `${row.id}-${row.generation}-${row.generationAttempts}`;
+        const existing = await queue.getJob(jobId);
+        if (existing) {
+          const state = await existing.getState();
+          // Old releases retained terminal transport jobs. Only the canonical
+          // wakeup for this exact still-pending journal generation is removable.
+          if (existing.name !== 'durable-event' || existing.data?.journalId !== row.id ||
+              (state !== 'failed' && state !== 'completed')) {
+            receipt.deferred++;
+            continue;
+          }
+          await existing.remove();
+        }
         await queue.add('durable-event', {journalId:row.id}, {
-          jobId: `${row.id}-${row.generation}-${row.generationAttempts}`,
-          attempts:1, removeOnComplete:false, removeOnFail:false,
+          jobId, attempts:1, removeOnComplete:true, removeOnFail:true,
         });
+        // This is an enqueue receipt, never a claim or domain completion.
         receipt.dispatched++;
       } catch {
         // Keep the durable row pending. Never lose work because enqueue failed.
         receipt.deferred++;
       }
     }
+    if (rows.length < 10) this.after = undefined;
     return receipt;
   }
 
-  async process(id: string): Promise<void> {
+  async process(id: string, jobId: string | undefined): Promise<void> {
+    // Parse both existing and new transport wakeups; never allow an old wakeup
+    // to claim a newer replay generation or attempt.
+    const match = /^([a-f0-9]{64})-(\d+)-(\d+)$/.exec(jobId ?? '');
+    if (!match || match[1] !== id) throw new Error('Invalid durable wakeup identity');
+    const generation = Number(match[2]);
+    const generationAttempts = Number(match[3]);
+    if (!Number.isSafeInteger(generation) || !Number.isSafeInteger(generationAttempts))
+      throw new Error('Invalid durable wakeup generation');
     const token = randomUUID();
-    const row = await this.store.claim(id,token,this.clock(),60_000);
+    const row = await this.store.claim(id,generation,generationAttempts,token,this.clock(),60_000);
     if (!row) return; // Already completed, or another live lease owns this work.
     try {
       const envelope: unknown = JSON.parse(row.envelope);

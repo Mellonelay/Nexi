@@ -3,7 +3,7 @@
 import { createContext, createElement, useContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { io } from 'socket.io-client';
 import { apiBaseUrl } from '../lib/api';
-import { applyMarketSnapshot, applyMarketTick, marketCatalog } from '../lib/market-catalog';
+import { applyMarketSnapshot, applyMarketTick, hasMarketSnapshotRows, marketCatalog } from '../lib/market-catalog';
 export type { MarketPair } from '../lib/market-catalog';
 
 type MarketDataValue = {
@@ -19,9 +19,37 @@ type MarketDataValue = {
 const MarketDataContext = createContext<MarketDataValue | null>(null);
 
 export function MarketDataProvider({ children }: { children: ReactNode }) {
-  const [prices, setPrices] = useState(() => marketCatalog());
+  type Quote = ReturnType<typeof marketCatalog>[number];
+  const [quoteState, setQuoteState] = useState(() => ({
+    accepted: marketCatalog(),
+    failedRows: new Set<Quote>(),
+    acceptedAt: new Map<Quote, number>(),
+    error: false,
+  }));
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const observation = useRef(0);
+  const acceptSnapshot = useCallback((payload: unknown, provider: unknown, requestRevision: number) => {
+    if (!hasMarketSnapshotRows(payload)) return false;
+    const revision = ++observation.current;
+    setQuoteState(current => {
+      const accepted = applyMarketSnapshot(current.accepted, payload, provider, previous => (current.acceptedAt.get(previous) ?? 0) <= requestRevision);
+      return { accepted, error: false,
+        acceptedAt: new Map(accepted.map(row => [row, current.acceptedAt.get(row) ?? revision])),
+        failedRows: new Set(accepted.filter(row => current.failedRows.has(row))) };
+    });
+    return true;
+  }, []);
+  const markRefreshFailure = useCallback((requestRevision: number) => {
+    // A delayed REST error cannot make a newer accepted socket observation stale.
+    setQuoteState(current => ({
+      ...current, error: true, failedRows: new Set(current.accepted.filter(row =>
+        current.failedRows.has(row) || (current.acceptedAt.get(row) ?? 0) <= requestRevision)),
+    }));
+  }, []);
+  const prices = useMemo(() => quoteState.accepted.map(row =>
+    quoteState.failedRows.has(row) && row.dataState === 'LIVE'
+      ? { ...row, dataState: 'STALE' as const } : row), [quoteState]);
+  const error = quoteState.error;
   // REST is the authoritative recovery path after a missed market socket interval.
   const refreshMarketRef = useRef<(() => void) | null>(null);
   const [retryRevision, setRetryRevision] = useState(0);
@@ -34,6 +62,7 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
     const refresh = async () => {
       if (pending) return;
       pending = true;
+      const requestRevision = observation.current;
       try {
         const response = await fetch('/api/market/prices', {
           cache: 'no-store',
@@ -43,13 +72,13 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
         if (!response.ok) throw new Error('Market prices unavailable');
         const data: unknown = await response.json();
         if (!controller.signal.aborted) {
-          setPrices((current) => applyMarketSnapshot(current, data, response.headers.get('x-nexi-market-source')));
-          setError(false);
+          if (!acceptSnapshot(data, response.headers.get('x-nexi-market-source'), requestRevision)) {
+            markRefreshFailure(requestRevision);
+          }
         }
       } catch {
         if (!controller.signal.aborted) {
-          setPrices(marketCatalog());
-          setError(true);
+          markRefreshFailure(requestRevision);
         }
       } finally {
         pending = false;
@@ -64,10 +93,11 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
       refreshMarketRef.current = null;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [acceptSnapshot, markRefreshFailure]);
 
   useEffect(() => {
     if (!apiBaseUrl) return;
+    let socketSnapshotRevision = observation.current;
     const socket = io(`${apiBaseUrl}/market`, {
       transports: ['polling', 'websocket'],
       tryAllTransports: true,
@@ -77,13 +107,20 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
       reconnectionDelayMax: 8_000,
     });
     const handleSnapshot = (payload: unknown) => {
-      setPrices((current) => applyMarketSnapshot(current, payload));
-      setError(false);
+      if (acceptSnapshot(payload, undefined, socketSnapshotRevision)) setLoading(false);
+      else markRefreshFailure(socketSnapshotRevision);
     };
     const handleTick = (payload: unknown) => {
-      setPrices((current) => applyMarketTick(current, payload));
+      const revision = ++observation.current;
+      setQuoteState(current => {
+        const accepted = applyMarketTick(current.accepted, payload);
+        return { ...current, accepted,
+          acceptedAt: new Map(accepted.map(row => [row, current.acceptedAt.get(row) ?? revision])),
+          failedRows: new Set(accepted.filter(row => current.failedRows.has(row))) };
+      });
     };
     const handleConnect = () => {
+      socketSnapshotRevision = observation.current;
       // Reconcile any missed interval with persisted Backend state; never
       // assume Socket.IO connection recovery replays all market events.
       refreshMarketRef.current?.();
@@ -97,7 +134,7 @@ export function MarketDataProvider({ children }: { children: ReactNode }) {
       socket.off('market_tick', handleTick);
       socket.disconnect();
     };
-  }, []);
+  }, [acceptSnapshot, markRefreshFailure]);
 
   const value = useMemo(() => ({
     marketPairs: prices.filter((item) => item.category === 'Crypto'),

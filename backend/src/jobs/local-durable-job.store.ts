@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { LocalSqliteBridgeService } from '../sqlite/local-sqlite-bridge.service';
 import type { SqliteBridgeParameter } from '../sqlite/sqlite-bridge.service';
 
@@ -9,7 +9,11 @@ export type LocalDurableJob = {
   lastError: string | null; createdAt: number; updatedAt: number; completedAt: number | null;
 };
 type FailedDurableJob = Pick<LocalDurableJob, 'id'|'queue'|'logicalKey'|'state'|'generation'|'attempts'|'generationAttempts'|'availableAt'|'leaseUntil'|'lastError'|'updatedAt'>;
-type ReplayedDurableJob = Pick<LocalDurableJob, 'id'|'queue'|'logicalKey'|'generation'|'attempts'|'generationAttempts'|'availableAt'>;
+export type DurableJobReplayReceipt = {
+  id:string; queue:string; previousGeneration:number; generation:number;
+  attempts:number; generationAttempts:number; replayedAt:number; auditId:string; replayed:boolean;
+};
+type StoredReplayReceipt = Omit<DurableJobReplayReceipt,'replayed'> & {adminId:string; reason:string};
 type DurableJobReplayHistory = {generation:number;attempts:number;generationAttempts:number;lastError:string|null;replayedAt:number};
 const QUEUES = new Set(['domain-events', 'notifications', 'integration-jobs']);
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -41,10 +45,12 @@ export class LocalDurableJobStore {
     return {id:row.id, replayed:result.results[0].meta?.changes === 0};
   }
 
-  async pending(now: number, limit = 10): Promise<LocalDurableJob[]> {
+  async pending(now: number, limit = 10, after?: Pick<LocalDurableJob, 'availableAt'|'id'>): Promise<LocalDurableJob[]> {
     integer(now); integer(limit, 1, 1000);
+    if (after) integer(after.availableAt);
     return (await this.bridge.select<LocalDurableJob>(
-      "SELECT * FROM LocalDurableJob WHERE state = 'PENDING' AND availableAt <= ? AND (leaseUntil IS NULL OR leaseUntil <= ?) ORDER BY availableAt,id LIMIT ?", [now,now,limit])).results;
+      "SELECT * FROM LocalDurableJob WHERE state = 'PENDING' AND availableAt <= ? AND (leaseUntil IS NULL OR leaseUntil <= ?) AND (? IS NULL OR availableAt > ? OR (availableAt = ? AND id > ?)) ORDER BY availableAt,id LIMIT ?",
+      [now,now,after?.availableAt ?? null,after?.availableAt ?? null,after?.availableAt ?? null,after?.id ?? null,limit])).results;
   }
 
   private async update(sql: string, params: SqliteBridgeParameter[]): Promise<LocalDurableJob | null> {
@@ -52,10 +58,11 @@ export class LocalDurableJobStore {
     return (result.results[0].results?.[0] as LocalDurableJob) ?? null;
   }
 
-  async claim(id: string, token: string, now: number, leaseMs: number): Promise<LocalDurableJob | null> {
+  async claim(id: string, generation: number, generationAttempts: number, token: string, now: number, leaseMs: number): Promise<LocalDurableJob | null> {
+    integer(generation); integer(generationAttempts);
     integer(now); integer(leaseMs, 1, 3_600_000); integer(now + leaseMs);
     if (typeof token !== 'string' || !token.length || token.length > 128) throw new Error('Fresh lease token required');
-    return this.update("UPDATE LocalDurableJob SET leaseToken = ?, leaseUntil = ?, attempts = attempts + 1, generationAttempts = generationAttempts + 1, updatedAt = ? WHERE id = ? AND state = 'PENDING' AND availableAt <= ? AND (leaseUntil IS NULL OR leaseUntil <= ?) RETURNING *", [token,now+leaseMs,now,id,now,now]);
+    return this.update("UPDATE LocalDurableJob SET leaseToken = ?, leaseUntil = ?, attempts = attempts + 1, generationAttempts = generationAttempts + 1, updatedAt = ? WHERE id = ? AND generation = ? AND generationAttempts = ? AND state = 'PENDING' AND availableAt <= ? AND (leaseUntil IS NULL OR leaseUntil <= ?) RETURNING *", [token,now+leaseMs,now,id,generation,generationAttempts,now,now]);
   }
 
   async complete(id: string, token: string, now: number): Promise<boolean> {
@@ -75,13 +82,34 @@ export class LocalDurableJobStore {
       "SELECT id,queue,logicalKey,state,generation,attempts,generationAttempts,availableAt,leaseUntil,lastError,updatedAt FROM LocalDurableJob WHERE state = 'FAILED' ORDER BY updatedAt,id LIMIT ?", [limit])).results;
   }
 
-  async replayFailed(id: string, expectedGeneration: number, now: number): Promise<ReplayedDurableJob | null> {
-    integer(now); integer(expectedGeneration);
-    const result = await this.bridge.batch([
-      {sql:"INSERT INTO LocalDurableJobReplayHistory (journalId,generation,attempts,generationAttempts,lastError,replayedAt) SELECT id,generation,attempts,generationAttempts,lastError,? FROM LocalDurableJob WHERE id = ? AND state = 'FAILED' AND generation = ? ON CONFLICT(journalId,generation) DO NOTHING",params:[now,id,expectedGeneration]},
-      {sql:"UPDATE LocalDurableJob SET state = 'PENDING',generation = generation + 1,generationAttempts = 0,availableAt = ?,leaseToken = NULL,leaseUntil = NULL,completedAt = NULL,updatedAt = ? WHERE id = ? AND state = 'FAILED' AND generation = ? RETURNING id,queue,logicalKey,generation,attempts,generationAttempts,availableAt",params:[now,now,id,expectedGeneration]},
+  /** Original generation is the operation identity; audit and journal transition commit together. */
+  async replayFailed(id: string, expectedGeneration: number, now: number, operator: {adminId:string;reason:string}): Promise<DurableJobReplayReceipt | null> {
+    integer(now); integer(expectedGeneration,0,Number.MAX_SAFE_INTEGER-1);
+    const reason = operator.reason.trim();
+    if (!/^[a-f0-9]{64}$/.test(id) || !operator.adminId || reason.length < 3 || reason.length > 500)
+      throw new Error('Invalid durable replay identity');
+    const auditId = randomUUID();
+    const details = JSON.stringify({previousGeneration:expectedGeneration,generation:expectedGeneration+1,reason});
+    // First history row is the generation fence. A stale or duplicate command
+    // performs no subsequent writes. The bridge uses BEGIN IMMEDIATE.
+    const result = await this.bridge.batchGuardedByFirstRow([
+      {sql:"INSERT INTO LocalDurableJobReplayHistory (journalId,generation,attempts,generationAttempts,lastError,replayedAt) SELECT id,generation,attempts,generationAttempts,lastError,? FROM LocalDurableJob WHERE id = ? AND state = 'FAILED' AND generation = ? AND leaseToken IS NULL AND leaseUntil IS NULL ON CONFLICT(journalId,generation) DO NOTHING RETURNING journalId,generation",params:[now,id,expectedGeneration]},
+      {sql:"UPDATE LocalDurableJob SET state = 'PENDING',generation = generation + 1,generationAttempts = 0,availableAt = ?,leaseToken = NULL,leaseUntil = NULL,completedAt = NULL,updatedAt = ? WHERE id = ? AND state = 'FAILED' AND generation = ? AND leaseToken IS NULL AND leaseUntil IS NULL RETURNING id",params:[now,now,id,expectedGeneration]},
+      // A successful UPDATE is required to insert the audit. If a database
+      // trigger or inconsistent state suppressed it, the NOT NULL audit adminId
+      // fails inside the transaction rather than certifying a partial replay.
+      {sql:"INSERT INTO AdminAuditLog (id,adminId,action,target,details,createdAt) VALUES (?,CASE WHEN EXISTS (SELECT 1 FROM LocalDurableJob WHERE id = ? AND generation = ? AND state = 'PENDING' AND generationAttempts = 0) THEN ? ELSE NULL END,'LOCAL_DURABLE_JOB_REPLAYED',?,?,CURRENT_TIMESTAMP)",params:[auditId,id,expectedGeneration+1,operator.adminId,id,details]},
     ]);
-    return (result.results[1].results?.[0] as ReplayedDurableJob) ?? null;
+    const recorded = (result.results[0].results?.length ?? 0) === 1;
+    const rows = (await this.bridge.select<StoredReplayReceipt>(
+      "SELECT h.journalId AS id,j.queue,h.generation AS previousGeneration,h.generation+1 AS generation,h.attempts,0 AS generationAttempts,h.replayedAt,a.id AS auditId,a.adminId,json_extract(a.details,'$.reason') AS reason FROM LocalDurableJobReplayHistory h JOIN LocalDurableJob j ON j.id=h.journalId JOIN AdminAuditLog a ON a.target=h.journalId AND a.action='LOCAL_DURABLE_JOB_REPLAYED' AND json_extract(a.details,'$.previousGeneration')=h.generation AND json_extract(a.details,'$.generation')=h.generation+1 WHERE h.journalId=? AND h.generation=? LIMIT 2",[id,expectedGeneration])).results;
+    const row = rows[0];
+    if (rows.length !== 1 || row.adminId !== operator.adminId || row.reason !== reason) {
+      if (recorded) throw new Error('Durable replay receipt could not be confirmed');
+      return null;
+    }
+    const {adminId: _adminId,reason: _reason,...receipt} = row;
+    return {...receipt,replayed:!recorded};
   }
 
   async replayHistory(id: string): Promise<DurableJobReplayHistory[]> {

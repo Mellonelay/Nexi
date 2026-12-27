@@ -1362,11 +1362,12 @@ export class AdminService {
     if (this.d1?.isEnabled()) {
       const asset = String(input.asset ?? "").trim().toUpperCase();
       const scope = input.scope ?? "MAIN";
+      const receipt = await this.d1.findAdminFinancialCorrectionReceipt({ ...input, asset, scope });
+      if (receipt) return receipt;
       const options = await this.getFinancialCorrectionOptions(input.userId);
       if (!options.some((option) => option.asset === asset && option.scopes.includes(scope))) {
-        throw new BadRequestException(
-          "Financial correction requires an active customer Ledger account and active configured asset for the selected scope",
-        );
+        return this.d1.rejectAdminFinancialCorrection({ ...input, asset, scope },
+          "Financial correction requires an active customer Ledger account and active configured asset for the selected scope");
       }
       return this.d1.applyAdminFinancialCorrection({ ...input, asset, scope });
     }

@@ -1363,6 +1363,21 @@ function LedgerFreezeForm({
   );
 }
 
+type CorrectionIntent = Parameters<NonNullable<ReturnType<typeof useAdminData>["applyFinancialCorrection"]>>[0];
+
+function readCorrectionIntent(key: string): CorrectionIntent | null {
+  const raw = localStorage.getItem(key);
+  if (raw === null) return null;
+  const value = JSON.parse(raw) as Partial<CorrectionIntent>;
+  if (!value || typeof value.userId !== "string" || typeof value.idempotencyKey !== "string"
+    || typeof value.asset !== "string" || typeof value.amount !== "string" || typeof value.reason !== "string"
+    || !["CREDIT", "DEBIT"].includes(String(value.direction))
+    || !["MAIN", "SPOT", "MARGIN", "BINARY", "FINANCE"].includes(String(value.scope))) {
+    throw new Error("The saved original correction cannot be read. Do not create another correction.");
+  }
+  return value as CorrectionIntent;
+}
+
 function FinancialCorrectionForm({
   user,
   provider,
@@ -1380,7 +1395,21 @@ function FinancialCorrectionForm({
   const [scope, setScope] = useState<"MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE">("MAIN");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const idempotencyKey = useRef<string | null>(null);
+  const storageKey = session.actorId ? `nexi:admin:financial-correction:${session.actorId}` : null;
+  const [saved, setSaved] = useState<{ key: string; intent: CorrectionIntent | null; blocked: boolean } | null>(null);
+  const currentSaved = saved?.key === storageKey ? saved : null;
+  const pending = currentSaved?.intent ?? null;
+  useEffect(() => {
+    if (!storageKey) return;
+    const refresh = () => {
+      try { setSaved({ key: storageKey, intent: readCorrectionIntent(storageKey), blocked: false }); }
+      catch { setSaved({ key: storageKey, intent: null, blocked: true }); }
+    };
+    refresh();
+    const changed = (event: StorageEvent) => { if (event.key === storageKey || event.key === null) refresh(); };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, [storageKey]);
   const optionsQ = useAdminQuery('getFinancialCorrectionOptions',
     (p) =>
       user && session.can("ledger.adjust") && p.getFinancialCorrectionOptions
@@ -1415,51 +1444,75 @@ function FinancialCorrectionForm({
       onCancel={onClose}
       title="Adjust user balance"
       description="Posts a direct balance adjustment to the selected ledger account, with an administrator audit record."
-      submitLabel={direction === "CREDIT" ? "Credit account" : "Debit account"}
+      submitLabel={pending ? "Reconcile original correction" : direction === "CREDIT" ? "Credit account" : "Debit account"}
       submitDisabled={
         !user ||
         !session.can("ledger.adjust") ||
         !provider.applyFinancialCorrection ||
-        optionsQ.loading ||
-        !!optionsQ.error ||
-        !scopedAssets.some((item) => item.asset === asset)
+        !storageKey || !currentSaved || currentSaved.blocked ||
+        (pending ? pending.userId !== user?.id :
+          optionsQ.loading || !!optionsQ.error || !scopedAssets.some((item) => item.asset === asset))
       }
       testId="financial-correction-form"
       onSubmit={async () => {
-        if (!user || !provider.applyFinancialCorrection) return;
+        if (!user || !provider.applyFinancialCorrection || !storageKey || !session.can("ledger.adjust")) return;
         setError(null);
+        // Serialize read/persist/dispatch across tabs for this operator. The
+        // persisted request survives drawer unmount, navigation and reload.
+        if (!navigator.locks) {
+          setError("Safe correction recovery requires browser locking. No correction was submitted.");
+          return;
+        }
         try {
-          const canonicalAmount = amount.trim();
-          if (
-            !/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(canonicalAmount) ||
-            !/[1-9]/.test(canonicalAmount)
-          ) {
-            throw new Error("Enter a positive decimal amount.");
-          }
-          if (!scopedAssets.some((item) => item.asset === asset && item.scopes.includes(scope)))
-            throw new Error("Choose an active configured asset and customer account scope.");
-          if (!/^[A-Z0-9._-]{2,20}$/.test(asset.trim()))
-            throw new Error("Enter a valid uppercase asset code.");
-          if (reason.trim().length < 3) throw new Error("Enter a reason of at least 3 characters.");
-          const requestKey = idempotencyKey.current ?? crypto.randomUUID();
-          idempotencyKey.current = requestKey;
-          await provider.applyFinancialCorrection({
-            userId: user.id,
-            asset: asset.trim(),
-            scope,
-            amount: canonicalAmount,
-            direction,
-            reason: reason.trim(),
-            idempotencyKey: requestKey,
+          await navigator.locks.request(storageKey, { ifAvailable: true }, async lock => {
+            if (!lock) throw new Error("Another correction is being reconciled in this browser. Wait for its outcome.");
+            const original = readCorrectionIntent(storageKey);
+            if (pending && original?.idempotencyKey !== pending.idempotencyKey)
+              throw new Error("The saved request changed. Review its current status before submitting again.");
+            if (original && original.userId !== user.id) {
+              throw new Error("An earlier correction for another user is unresolved. Reopen that user to reconcile it.");
+            }
+            let intent = original;
+            if (!intent) {
+              const canonicalAmount = amount.trim();
+              if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(canonicalAmount) ||
+                  !/[1-9]/.test(canonicalAmount) || canonicalAmount.length > 128)
+                throw new Error("Enter a positive decimal amount of at most 128 characters.");
+              if (!scopedAssets.some(item => item.asset === asset && item.scopes.includes(scope)))
+                throw new Error("Choose an active configured asset and customer account scope.");
+              if (!/^[A-Z0-9._-]{2,20}$/.test(asset.trim()))
+                throw new Error("Enter a valid uppercase asset code.");
+              if (reason.trim().length < 3 || reason.trim().length > 500)
+                throw new Error("Enter a reason between 3 and 500 characters.");
+              intent = { userId: user.id, asset: asset.trim(), scope, amount: canonicalAmount,
+                direction, reason: reason.trim(), idempotencyKey: crypto.randomUUID() };
+              localStorage.setItem(storageKey, JSON.stringify(intent));
+            }
+            setSaved({ key: storageKey, intent, blocked: false });
+            try {
+              const receipt = await provider.applyFinancialCorrection!(intent);
+              if (!receipt.ok || !receipt.auditId) throw new Error("Original correction receipt is unconfirmed.");
+              localStorage.removeItem(storageKey);
+              setSaved({ key: storageKey, intent: null, blocked: false });
+              onClose();
+            } catch (cause) {
+              // Only a durable, original-key rejection receipt is terminal.
+              // Other failures, including later generic 4xx, remain unknown.
+              if (cause instanceof Error && "code" in cause &&
+                  cause.code === "FINANCIAL_CORRECTION_REJECTED" && "auditId" in cause &&
+                  typeof cause.auditId === "string" && cause.auditId.trim()) {
+                localStorage.removeItem(storageKey);
+                setSaved({ key: storageKey, intent: null, blocked: false });
+                throw new Error(`Rejected: ${cause.message} (audit ${cause.auditId})`);
+              }
+              throw new Error("Outcome unknown. The original request is retained. Reconcile it without changing its terms. " +
+                (cause instanceof Error ? cause.message : ""));
+            }
           });
-          idempotencyKey.current = null;
-          onClose();
         } catch (cause) {
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : "Could not complete the balance adjustment. Retry to safely check the original request.",
-          );
+          try { setSaved({ key: storageKey, intent: readCorrectionIntent(storageKey), blocked: false }); }
+          catch { setSaved({ key: storageKey, intent: null, blocked: true }); }
+          setError(cause instanceof Error ? cause.message : "Correction was not confirmed.");
         }
       }}
     >
@@ -1468,6 +1521,17 @@ function FinancialCorrectionForm({
           {user.displayName} · Profile {user.userCode ?? "—"}
         </p>
       ) : null}
+      {currentSaved?.blocked ? <p role="alert" className="text-sm text-destructive">Saved correction recovery is unavailable. Do not submit a new correction.</p> : null}
+      {pending ? (
+        <div role="status" className="space-y-1 rounded-md border p-3 text-sm">
+          <p className="font-medium">Original correction not yet resolved</p>
+          <p>Target: {pending.userId} · {pending.scope}</p>
+          <p>{pending.direction} {pending.amount} {pending.asset}</p>
+          <p>Reason: {pending.reason}</p>
+          <p className="break-all">Request: {pending.idempotencyKey}</p>
+          {pending.userId !== user?.id ? <p>Reopen the original user before submitting another correction.</p> : null}
+        </div>
+      ) : !currentSaved?.blocked ? <>
       <label className="flex flex-col gap-1 text-xs">
         Asset
         <input
@@ -1479,7 +1543,6 @@ function FinancialCorrectionForm({
             scopedAssets.length ? "Search configured assets" : "No eligible configured asset"
           }
           onChange={(e) => {
-            idempotencyKey.current = null;
             setAsset(e.target.value.trim().toUpperCase());
           }}
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
@@ -1497,7 +1560,6 @@ function FinancialCorrectionForm({
           inputMode="decimal"
           value={amount}
           onChange={(e) => {
-            idempotencyKey.current = null;
             setAmount(e.target.value);
           }}
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
@@ -1509,7 +1571,6 @@ function FinancialCorrectionForm({
           value={availableScopes.includes(scope) ? scope : ""}
           disabled={optionsQ.loading || !!optionsQ.error || availableScopes.length === 0}
           onChange={(e) => {
-            idempotencyKey.current = null;
             setScope(e.target.value as typeof scope);
           }}
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
@@ -1548,7 +1609,6 @@ function FinancialCorrectionForm({
         <select
           value={direction}
           onChange={(e) => {
-            idempotencyKey.current = null;
             setDirection(e.target.value as typeof direction);
           }}
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
@@ -1566,12 +1626,12 @@ function FinancialCorrectionForm({
           rows={3}
           value={reason}
           onChange={(e) => {
-            idempotencyKey.current = null;
             setReason(e.target.value);
           }}
           className="rounded-md border border-input bg-background px-3 py-2 text-sm"
         />
       </label>
+      </> : null}
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
