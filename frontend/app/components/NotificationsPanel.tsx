@@ -177,7 +177,7 @@ const EVENT_TONES: Partial<Record<string, Notification["type"]>> = {
   DEPOSIT_CLAIM_REJECTED: "warning",
   WITHDRAWAL_REJECTED: "warning",
   WITHDRAWAL_FAILED: "warning",
-  BINARY_SETTLEMENT_DELAYED: "warning",
+  BINARY_SETTLEMENT_DELAYED: "info",
   LOAN_REJECTED: "warning",
   LOAN_OVERDUE: "warning",
   MARGIN_LIQUIDATED: "warning",
@@ -223,7 +223,9 @@ function notificationFromRow(item: Record<string, unknown>): Notification {
     sourceType,
     category: categoryForType(sourceType),
     title: String(item.title ?? "Notification"),
-    message: String(item.body ?? ""),
+    message: sourceType.toUpperCase() === "BINARY_SETTLEMENT_DELAYED"
+      ? "Check Options History for the latest status."
+      : String(item.body ?? ""),
     ...notificationActivityReference(item.metadata),
     createdAt: typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt))
       ? item.createdAt : null,
@@ -578,13 +580,13 @@ export function NotificationsPanel({
               className="w-11 h-11 rounded-lg flex items-center justify-center text-[#8C8299] hover:text-[#F8F6FF] hover:bg-white/10 transition-colors"
               aria-label="Close notifications"
             >
-              <X size={16} />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
 
           <div className="border-b border-[var(--nexi-border-subtle)] px-3 py-2">
             <div
-              className="flex flex-wrap gap-1.5 pb-1"
+              className="flex min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain pb-1"
               role="group"
               aria-label="Notification categories"
             >
@@ -661,7 +663,7 @@ export function NotificationsPanel({
                       if (!notif.read) void markRead(notif.id);
                     }}
                     className={cn(
-                      "flex w-full min-w-0 gap-3 px-3 py-3 text-left transition-colors",
+                      "flex w-full min-w-0 gap-3 px-3 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-300",
                       !notif.read && "bg-[#6d41ff]/5",
                     )}
                   >
@@ -680,7 +682,7 @@ export function NotificationsPanel({
                           <span className="w-1.5 h-1.5 rounded-full bg-[#6d41ff] flex-shrink-0 mt-1.5" />
                         )}
                       </div>
-                      <p className="mt-0.5 break-words text-xs leading-5 text-[#8C8299]">
+                      <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-sm leading-5 text-[#C3BBD0]">
                         {notif.message}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#8C8299]">
@@ -694,7 +696,6 @@ export function NotificationsPanel({
                           Read status not confirmed.
                         </p>
                       )}
-                      {notif.activityReferenceId && <span className="mt-1 block text-xs font-semibold text-violet-200">Related Wallet receipt available</span>}
                     </div>
                   </button>
                   {notif.activityReferenceId && <Link href={`/dashboard/wallet?activityReferenceId=${encodeURIComponent(notif.activityReferenceId)}#wallet-activity`} onClick={() => { if (!notif.read) void markRead(notif.id); window.dispatchEvent(new CustomEvent("nexi-wallet-activity-reference", { detail: notif.activityReferenceId })); onClose(); }} className="ml-[4.25rem] mb-3 inline-flex min-h-11 items-center text-xs font-semibold text-[#B9A6FF] underline underline-offset-2">Open Wallet receipt</Link>}

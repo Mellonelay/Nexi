@@ -366,9 +366,9 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
         {feedback && <p role="alert" className="rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">{feedback}</p>}
         <div className="min-w-0 space-y-2 rounded-xl border border-[#2B2037] bg-[#171022] p-4">
           <p className="text-xs text-[var(--nexi-text-secondary)]">{quote.accountScope === 'MAIN' ? 'Funding' : 'Spot'}</p>
-          <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div className="min-w-0"><dt className="text-[var(--nexi-text-secondary)]">You convert</dt><dd className="break-words font-mono tabular-nums">{concealed ? '••••••' : displaySpendableAmount(quote.inputAmount, quote.fromAsset)} {quote.fromAsset}</dd></div>
-            <div className="min-w-0"><dt className="text-[var(--nexi-text-secondary)]">You receive</dt><dd className="break-words font-mono font-semibold tabular-nums text-white">{concealed ? '••••••' : displaySpendableAmount(quote.outputAmount, quote.toAsset)} {quote.toAsset}</dd></div>
+          <dl className="grid min-w-0 grid-cols-2 gap-3 text-sm">
+            <div className="min-w-0"><dt className="text-[var(--nexi-text-secondary)]">You convert</dt><dd className="break-words [overflow-wrap:anywhere] font-mono tabular-nums">{concealed ? '••••••' : displaySpendableAmount(quote.inputAmount, quote.fromAsset)} {quote.fromAsset}</dd></div>
+            <div className="min-w-0"><dt className="text-[var(--nexi-text-secondary)]">You receive</dt><dd className="break-words [overflow-wrap:anywhere] font-mono font-semibold tabular-nums text-white">{concealed ? '••••••' : displaySpendableAmount(quote.outputAmount, quote.toAsset)} {quote.toAsset}</dd></div>
           </dl>
           <p className="break-words text-xs text-[var(--nexi-text-secondary)]">Rate {displayCompactWalletAmount(quote.rate, 8)} {quote.toAsset} per {quote.fromAsset} · expires {Number.isFinite(quoteExpiry) ? new Date(quoteExpiry).toLocaleTimeString() : 'unknown'}</p>
           <details className="text-xs text-[var(--nexi-text-secondary)]">
@@ -422,7 +422,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
 
         <div className="flex items-end gap-2">
           <label className="min-w-0 flex-1 text-xs text-[var(--nexi-text-secondary)]">Amount
-            <input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={pickerDisabled} aria-describedby="convert-available" required />
+            <input className="nexi-input mt-1 w-full text-right font-mono tabular-nums" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={pickerDisabled} aria-describedby="convert-available" required />
           </label>
           <button type="button" disabled={pickerDisabled || concealed || !scopeReady || selectedAvailable === null || !decimalAmountWithinBalance(selectedAvailable, selectedAvailable)}
             className="min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm disabled:opacity-50"

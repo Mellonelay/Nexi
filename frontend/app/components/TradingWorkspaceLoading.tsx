@@ -12,6 +12,7 @@ export default function TradingWorkspaceLoading({ optionsWorkspace = false }: { 
         <div className="h-11 w-11 rounded-lg bg-white/5" />
         <div className="h-5 w-32 max-w-full rounded bg-white/5" />
       </div>
+      {optionsWorkspace && <div aria-hidden="true" className="mx-3 mt-2 grid grid-cols-3 gap-2 rounded-xl border border-white/5 p-2 sm:mx-4">{Array.from({ length: 3 }, (_, index) => <div key={index} className="h-9 rounded-lg bg-white/5" />)}</div>}
       <div className={["nexi-trading-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4", optionsWorkspace ? "nexi-options-workspace" : ""].join(" ")}>
         <div className="nexi-station-card min-w-0 overflow-hidden rounded-2xl">
           <div aria-hidden="true" className="min-h-12 border-b border-white/5" />

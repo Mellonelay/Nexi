@@ -904,8 +904,6 @@ function WalletSummary({ root, state, valuation, actionsReady, action, concealed
           </button>
         </div>
         <p className="mt-1 text-xs leading-5 text-[#A99DB8]">Estimated value · USDT.</p>
-        {state === 'LIVE' && !balancesAvailable && <p className="text-xs leading-5 text-[#C3BBD0]" role="status">Estimated value unavailable until balances and prices are verified.</p>}
-        {balancesAvailable && valuation.unpriced > 0 && <p className="text-xs leading-5 text-[#A99DB8]">Excludes {valuation.unpriced} asset{valuation.unpriced === 1 ? '' : 's'} without a current price.</p>}
         <div className="mt-2 min-w-0" aria-label="Estimated wallet portfolio value in USDT">
           <p className="text-xs font-medium text-[#C3BBD0]">Total</p>
           <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-[length:var(--nexi-balance-size)] font-semibold leading-[1.22] tabular-nums text-[#F5F7FB]">{total}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</p>

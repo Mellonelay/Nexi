@@ -20,9 +20,7 @@ export function MarketSparkline({ item, compact = false }: { item: MarketPair; c
 
   if (!hasMarketSeries) {
     return (
-      <svg viewBox={`0 0 ${width} ${height}`} className={compact ? 'h-9 w-[108px]' : 'h-11 w-[136px]'} role="img" aria-label={`${item.displaySymbol} market series unavailable`}>
-        <line x1="4" y1={height / 2} x2={width - 4} y2={height / 2} stroke="var(--nexi-cal-cyan)" strokeWidth="1.25" strokeDasharray="5 6" strokeLinecap="round" opacity="0.34" />
-      </svg>
+      <span aria-hidden="true" className={compact ? 'block h-9 w-[108px]' : 'block h-11 w-[136px]'} />
     );
   }
 

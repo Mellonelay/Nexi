@@ -18,7 +18,7 @@ export function compareMarketPrices(left: string, right: string): number {
 }
 
 export type MarketDataStatus = 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'DISABLED' | 'LOADING' | 'ERROR' | 'CONNECTION_LOST' | 'CLOSED';
-export type MarketDisplayStatus = 'Live' | 'Error' | 'Closed';
+export type MarketDisplayStatus = 'Live' | 'Closed' | null;
 
 export function marketChartDisplayStatus(status: MarketDataStatus): 'LIVE' | 'STALE' | 'CONNECTION_LOST' | 'LOADING' | 'ERROR' | 'CLOSED' {
   if (status === 'LIVE' || status === 'STALE' || status === 'CONNECTION_LOST' || status === 'LOADING' || status === 'CLOSED') return status;
@@ -27,7 +27,7 @@ export function marketChartDisplayStatus(status: MarketDataStatus): 'LIVE' | 'ST
 
 export function marketDisplayStatus(dataState: string | undefined, sessionState?: string): MarketDisplayStatus {
   if (sessionState?.toUpperCase() === 'CLOSED') return 'Closed';
-  return dataState === 'LIVE' ? 'Live' : 'Error';
+  return dataState === 'LIVE' ? 'Live' : null;
 }
 
 export type Candle = {

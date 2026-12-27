@@ -16,10 +16,9 @@ interface SymbolSelectorProps {
   readonly onSelect: (symbol: string) => void;
   readonly cryptoOnly?: boolean;
   readonly compact?: boolean;
-  readonly freshnessAware?: boolean;
 }
 
-export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = false, compact = false, freshnessAware = false }: SymbolSelectorProps) {
+export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = false, compact = false }: SymbolSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [menuGeometry, setMenuGeometry] = useState({ top: 72, left: 12, width: 296, maxHeight: 320, sheet: false });
   const [query, setQuery] = useState('');
@@ -29,7 +28,7 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
   const dropdownRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const { marketPairs, metal, shares, forex, loading, error } = useFreshMarketData(freshnessAware);
+  const { marketPairs, metal, shares, forex, loading } = useFreshMarketData();
   const normalizedCurrent = normalizePair(currentSymbol);
   const currentAsset = findAsset(currentSymbol);
 
@@ -176,11 +175,11 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
 
           {/* List */}
           <div ref={listRef} className="nexi-instrument-list min-h-0 flex-1 overflow-y-auto overscroll-contain" role="group" aria-label="Available instruments">
-            {(loading || error) && <p className="p-4 text-sm text-[#8C8299]" role="status">{loading ? 'Loading prices…' : freshnessAware ? 'Price refresh failed. Some prices may be unavailable.' : 'Prices unavailable. You can still explore instruments.'}</p>}
+            {loading && <p className="p-4 text-sm text-[#8C8299]" role="status">Loading prices…</p>}
             {term && options.length === 0 && <p className="px-3 py-4 text-sm text-[var(--nexi-text-secondary)]" role="status">No matching markets.</p>}
             {options.map((item: MarketPair) => {
               const selected = normalizedCurrent === normalizePair(item.symbol);
-              const hasPrice = item.dataState === 'LIVE' && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && (!freshnessAware || (item.sessionState !== 'CLOSED' && item.price > 0));
+              const hasPrice = item.dataState === 'LIVE' && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && item.sessionState !== 'CLOSED' && item.price > 0;
               return (
                 <button
                   key={item.symbol}
@@ -203,7 +202,7 @@ export default function SymbolSelector({ currentSymbol, onSelect, cryptoOnly = f
                     </div>
                   </div>
                   <div className="min-w-0 max-w-[7.25rem] text-right [overflow-wrap:anywhere]">
-                    <span className="block min-w-0 break-words font-mono text-sm font-semibold tabular-nums text-white">{hasPrice ? (freshnessAware ? formatMarketDecimal(String(item.price)) : new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 }).format(item.price!)) : freshnessAware && item.sessionState === 'CLOSED' ? 'Closed' : 'Unavailable'}</span>
+                    <span className="block min-w-0 break-words font-mono text-sm font-semibold tabular-nums text-white">{hasPrice ? formatMarketDecimal(String(item.price)) : item.sessionState === 'CLOSED' ? 'Closed' : '—'}</span>
                   </div>
                   {selected && <Check size={16} aria-hidden="true" className="text-violet-200" />}
                 </button>

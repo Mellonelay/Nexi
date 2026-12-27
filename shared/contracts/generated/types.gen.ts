@@ -8733,6 +8733,10 @@ export type AdminDurableJobsControllerListFailedData = {
     path?: never;
     query?: {
         limit?: number;
+        /**
+         * Exclusive updatedAt:id cursor from the last displayed failed job
+         */
+        after?: string;
     };
     url: '/admin/durable-jobs/failed';
 };

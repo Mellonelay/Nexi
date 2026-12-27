@@ -55,7 +55,7 @@ export default function WalletChoiceSheet({ label, value, choices, onSelect, sea
   return <div className="min-w-0">
     <button ref={trigger} type="button" aria-haspopup="dialog" aria-expanded={open} aria-label={label + ': ' + (selected?.label ?? 'Choose')} disabled={disabled}
       onClick={() => setOpen(true)} className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border border-violet-300/25 bg-[#151020] px-3 py-2 text-left text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50">
-      {selected?.icon}<span className="min-w-0 flex-1 break-words"><span className="block text-xs text-[#C3BBD0]">{label}</span>{selected?.label ?? 'Choose'}</span><ChevronDown size={16} aria-hidden="true" />
+      {selected?.icon}<span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]"><span className="block text-xs text-[#C3BBD0]">{label}</span><span className="block font-semibold">{selected?.label ?? 'Choose'}</span>{selected?.description && <span className="block text-xs text-[#C3BBD0]">{selected.description}</span>}</span><ChevronDown size={16} aria-hidden="true" />
     </button>
     <ModalSurface open={open} onClose={close} title={'Choose ' + label.toLowerCase()} returnFocus={() => trigger.current}>
       <section className="mt-auto w-full max-w-md rounded-2xl border border-violet-300/25 nexi-execution-surface p-3 text-white shadow-2xl sm:my-auto">
@@ -72,10 +72,10 @@ export default function WalletChoiceSheet({ label, value, choices, onSelect, sea
         {results.length ? <ul className="divide-y divide-white/10" aria-label={label}>
           {results.map((item) => <li key={item.value}><button type="button" aria-current={item.value === value || undefined} aria-disabled={Boolean(item.disabledReason)}
             onClick={() => { if (item.disabledReason) return; if (item.value !== value) onSelect(item.value); close(); }}
-            className="grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] items-center gap-2 rounded-lg px-2 py-3 text-left aria-[current=true]:bg-violet-300/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 aria-disabled:opacity-65">
+            className={`grid min-h-12 w-full ${item.detail != null ? "grid-cols-[auto_minmax(0,1fr)_minmax(0,42%)]" : "grid-cols-[auto_minmax(0,1fr)_auto]"} items-center gap-2 rounded-lg px-2 py-3 text-left aria-[current=true]:bg-violet-300/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 aria-disabled:opacity-65`}>
             <span aria-hidden="true">{item.icon}{!item.icon && item.value === value && <Check size={16} aria-hidden="true" />}</span>
             <span className="min-w-0 break-words text-sm font-semibold">{item.label}{item.description && <span className="block text-xs font-normal text-[#C3BBD0]">{item.description}</span>}{item.disabledReason && <span className="block text-xs font-normal text-amber-100">{item.disabledReason}</span>}</span>
-            <span className="min-w-0 max-w-32 text-right text-sm leading-snug tabular-nums [overflow-wrap:anywhere]">{detailLabel && item.detail && <span className="sr-only">{detailLabel}: </span>}{item.detail}{item.icon && item.value === value && <Check className="ml-auto mt-0.5 text-violet-200" size={15} aria-hidden="true" />}</span>
+            <span className="min-w-0 text-right text-sm leading-snug tabular-nums [overflow-wrap:anywhere]">{detailLabel && item.detail && <span className="sr-only">{detailLabel}: </span>}{item.detail}{item.icon && item.value === value && <Check className="ml-auto mt-0.5 text-violet-200" size={15} aria-hidden="true" />}</span>
           </button></li>)}
         </ul> : <p className="p-3 text-sm text-[#C3BBD0]" role="status">{searchable ? 'No matching assets. Try another name or symbol.' : 'No choices available.'}</p>}
       </section>

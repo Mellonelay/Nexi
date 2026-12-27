@@ -547,12 +547,12 @@ function MarginWorkspace({
               <input type="number" inputMode="decimal" min="0" step="any" value={marginCollateral} onChange={(event) => setMarginCollateral(event.target.value)} placeholder="Enter positive collateral" className="mt-1 min-h-11 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right font-mono text-base outline-none focus:border-[#8B5CF6]" />
             </label>
             <dl className="grid min-w-0 grid-cols-2 gap-2 rounded-xl border border-violet-300/10 bg-[#0B0711] p-3 text-xs">
-              {marginQuote?.price != null && <div><dt className="text-[#8C8299]">Last checked mark</dt><dd className="mt-1 break-words font-mono [overflow-wrap:anywhere]">{formatMarketDecimal(marginQuote.price)}</dd></div>}
+              {marginQuote?.state === 'LIVE' && marginQuote.price != null && <div><dt className="text-[#8C8299]">Last checked mark</dt><dd className="mt-1 break-words font-mono [overflow-wrap:anywhere]">{formatMarketDecimal(marginQuote.price)}</dd></div>}
               {marginQuote?.maintenanceRatio != null && <div><dt className="text-[#8C8299]">Maintenance ratio</dt><dd className="mt-1 font-mono">{marginQuote.maintenanceRatio}</dd></div>}
             </dl>
             {positiveNumber(marginCollateral) !== null && effectiveMarginLeverage > 0 && marginQuote?.state === 'LIVE' && <p className="text-xs text-[#C3BBD0]">Estimated borrowed value: {estimateDecimalProduct(marginCollateral, String(marginDirection === 'LONG' ? effectiveMarginLeverage - 1 : effectiveMarginLeverage)) ?? '—'} USDT. Actual debt is confirmed by the accepted position.</p>}
              {userId && <button type="button" onClick={() => void requestMarginQuote()} disabled={marginSubmitting || marginQuoteRefreshing} className="min-h-11 w-full rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#C3BBD0] disabled:opacity-50">{marginQuoteRefreshing ? 'Refreshing quote…' : 'Refresh Margin quote'}</button>}
-             {!marginReady && <p role="status" className="text-xs text-[#C3BBD0]">{!userId ? 'Verify your wallet to open a position.' : marginUnknownIntentKey ? 'Recheck the original opening before submitting another.' : marginSubmitting ? 'Your opening request is processing.' : marginQuoteRefreshing ? 'Refreshing the Margin quote.' : marginQuote?.state !== 'LIVE' ? 'Wait for a current margin quote.' : effectiveMarginLeverage === 0 ? 'No eligible leverage is currently available.' : 'Enter positive collateral to continue.'}</p>}
+             {!marginReady && (!userId || marginUnknownIntentKey || marginSubmitting || (!marginQuoteRefreshing && marginQuote?.state === 'LIVE' && (effectiveMarginLeverage === 0 || positiveNumber(marginCollateral) === null))) && <p role="status" className="text-xs text-[#C3BBD0]">{!userId ? 'Verify your wallet to open a position.' : marginUnknownIntentKey ? 'Recheck the original opening before submitting another.' : marginSubmitting ? 'Your opening request is processing.' : effectiveMarginLeverage === 0 ? 'No eligible leverage is currently available.' : positiveNumber(marginCollateral) === null ? 'Enter positive collateral to continue.' : null}</p>}
              <button type="button" onClick={handleOpenMargin} disabled={!marginReady} className="min-h-11 w-full rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#8B5CF6] px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:from-[#21152F] disabled:to-[#21152F] disabled:text-[#766D82]">Open {marginDirection} {effectiveMarginLeverage}x</button>
           </div>
           <MarginPositionsPanel marginPositions={marginPositions} marginPositionsState={marginPositionsState} refreshMarginPositions={refreshMarginPositions} userId={userId} marginSubmitting={marginSubmitting} handleMarkMargin={handleMarkMargin} handleCloseMargin={handleCloseMargin} handleCancelPendingMargin={handleCancelPendingMargin} />
@@ -608,14 +608,13 @@ function SpotOrderReview({
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Pair</dt><dd className="min-w-0 break-words text-right">{displayPair}</dd></div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Side / type</dt><dd className="min-w-0 break-words text-right">{side} · {orderType === 'STOP' ? 'STOP LIMIT' : orderType}</dd></div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Amount</dt><dd className="min-w-0 break-words text-right font-mono">{amount} {baseSymbol}</dd></div>
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Price</dt><dd className="min-w-0 break-words text-right font-mono">{orderType === 'MARKET' ? currentPrice === null ? 'Market reference unavailable' : 'Market reference ' + formatInstrumentReferencePrice(currentPrice, displayPair) + ' ' + quoteSymbol : `${price} ${quoteSymbol}`}</dd></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Price</dt><dd className="min-w-0 break-words text-right font-mono">{orderType === 'MARKET' ? currentPrice === null ? '—' : 'Market reference ' + formatInstrumentReferencePrice(currentPrice, displayPair) + ' ' + quoteSymbol : `${price} ${quoteSymbol}`}</dd></div>
             {orderType === 'STOP' && <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#8C8299]">Stop price</dt><dd className="min-w-0 break-words text-right font-mono">{stopPrice} {quoteSymbol}</dd></div>}
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#C3BBD0]">Estimated order value</dt><dd className="min-w-0 [overflow-wrap:anywhere] text-right tabular-nums">{total === null ? 'Unavailable' : formatMarketDecimal(total) + ' ' + quoteSymbol}</dd></div>
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-3"><dt className="text-[#C3BBD0]">Estimated debit before fees</dt><dd className="min-w-0 [overflow-wrap:anywhere] text-right tabular-nums">{side === 'SELL' ? amount + ' ' + baseSymbol : total === null ? 'Unavailable' : formatMarketDecimal(total) + ' ' + quoteSymbol}</dd></div>
             <div className="flex flex-wrap justify-between gap-2"><dt className="text-[#C3BBD0]">Execution fee</dt><dd>Not confirmed</dd></div>
           </dl>
           <p className="mt-3 text-xs leading-5 text-[#C3BBD0]">Estimates exclude fees. Actual reserve, execution and fee amounts come from order and fill records.{orderType === 'MARKET' ? ' Market execution prices may change.' : ''}</p>
-          {!ready && <p role="status" className="mt-2 text-xs text-amber-100">A fresh quote and valid order values are required.</p>}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <button type="button" onClick={() => onClose()} className="min-h-12 rounded-xl border border-violet-300/15">Back</button>
             <button type="button" onClick={submitOrder} disabled={!ready || orderState === 'SUBMITTING'} className="min-h-12 rounded-xl bg-[#7C3AED] font-semibold disabled:opacity-50">{orderState === 'SUBMITTING' ? 'Submitting…' : 'Confirm'}</button>
@@ -712,7 +711,6 @@ function useSpotOrderState({
   const reviewUnavailableReason = orderType === 'STOP' ? 'Stop-limit orders are currently unavailable.'
     : !backendConfigured ? 'Trading is not available right now.'
     : !executionPairReady ? 'Spot trading pair details are unavailable or disabled.'
-    : currentPrice === null || !referenceFreshUntil ? 'A fresh market quote is required before any Spot order can be submitted.'
     : !userId ? 'Sign in to submit an order.' : null;
 
   const openReview = () => {
@@ -721,6 +719,7 @@ function useSpotOrderState({
       setConfirmationOpen(true);
       return;
     }
+    if (currentPrice === null || !referenceFreshUntil || Date.parse(referenceFreshUntil) <= Date.now()) return;
     setFeedback(reviewUnavailableReason ?? 'Enter valid order values.');
   };
 
@@ -831,7 +830,7 @@ function useSpotOrderState({
 
   const submitOrder = async () => {
     if (orderSubmissionLock.current || unknownSpotIntentKey || !ready || !userId || !isCurrentSpotSession()) return;
-    if (!referenceFreshUntil || !(Date.parse(referenceFreshUntil) > Date.now())) { setFeedback('A fresh market quote is required before submitting.'); setConfirmationOpen(false); return; }
+    if (!referenceFreshUntil || !(Date.parse(referenceFreshUntil) > Date.now())) { setFeedback('No new order was submitted.'); setConfirmationOpen(false); return; }
     orderSubmissionLock.current = true;
     setOrderState('SUBMITTING');
     setFeedback(null);
@@ -1095,8 +1094,8 @@ function useMarginTradingState({
     marginQuoteRefreshLock.current = true;
     setMarginQuoteRefreshing(true);
     try {
-      const quote = await refreshMarginQuote();
-      if (isCurrentMarginSnapshot()) setMarginFeedback(quote ? null : 'Could not refresh the Margin quote. Try again.');
+      await refreshMarginQuote();
+      if (isCurrentMarginSnapshot()) setMarginFeedback(null);
     } finally {
       if (isCurrentMarginSnapshot()) {
         marginQuoteRefreshLock.current = false;
@@ -1184,7 +1183,7 @@ function useMarginTradingState({
     if (marginSubmissionLock.current || marginQuoteRefreshLock.current || marginUnknownIntentKey) return;
     if (!marginReady || !publicReferenceFreshUntil || !(Date.parse(publicReferenceFreshUntil) > Date.now()) ||
         marginCollateralValue === null || !userId || !isCurrentMarginSnapshot()) {
-      setMarginFeedback(!userId ? 'Verify the wallet before opening an isolated-margin position.' : 'Enter positive collateral and wait for the latest margin quote.');
+      setMarginFeedback(!userId ? 'Verify the wallet before opening an isolated-margin position.' : marginCollateralValue === null ? 'Enter positive collateral to continue.' : null);
       return;
     }
     marginSubmissionLock.current = true;
@@ -1204,7 +1203,7 @@ function useMarginTradingState({
         return;
       }
       if (!latestQuote || !owner.ready || !owner.freshUntil || !(Date.parse(owner.freshUntil) > Date.now())) {
-        setMarginFeedback('A fresh Margin and market quote is required. No position was submitted.');
+        setMarginFeedback('No position was submitted.');
         return;
       }
       if (!latestQuote.leverageOptions.includes(intent.leverage) || latestQuote.maintenanceRatio !== currentMarginQuote?.maintenanceRatio) {
@@ -1365,11 +1364,11 @@ function useMarginTradingState({
     try {
       await markMarginPosition(positionId);
       if (!isCurrentMarginSnapshot()) return;
-      setMarginFeedback('Margin position refreshed with the latest quote.');
+      setMarginFeedback(null);
       await refreshMarginPositions(userId);
     } catch {
       if (!isCurrentMarginSnapshot()) return;
-      setMarginFeedback('The margin quote refresh failed.');
+      setMarginFeedback(null);
     } finally {
       if (isCurrentMarginSnapshot()) {
         marginSubmissionLock.current = false;
@@ -1419,7 +1418,7 @@ function SpotHeader({
     <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-1 sm:px-4">
       <div className="nexi-market-heading nexi-narrow-trading-heading flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <div className="nexi-trading-header-identity min-w-0 flex-[1_1_7.5rem]"><SymbolSelector compact freshnessAware currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
+        <div className="nexi-trading-header-identity min-w-0 flex-[1_1_7.5rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
         <button type="button" aria-expanded={chartExpanded} onClick={onExpandChart} className="min-h-11 rounded-lg px-2 text-xs font-semibold text-violet-200">{chartExpanded ? "Compact chart" : "Expand chart"}</button>
         {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
           <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatMarketDecimal(String(currentPrice), false, referencePriceFormat?.precision ?? 0)}</p>
@@ -1479,7 +1478,7 @@ function SpotPageBody({
   onSelectSymbol: (symbol: string) => void;
 }) {
 
-  const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketRequestError, retryQuotes } = useFreshMarketData();
+  const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketRequestError } = useFreshMarketData();
   const market = [...marketPairs, metal, shares, forex].flat().find((row) => normalizePair(row.symbol) === normalizedSymbol);
   const currentPrice = market?.dataState === 'LIVE' && market.sessionState === 'OPEN' &&
     market.source !== 'fallback' && !market.authorityRevoked && market.sequence !== undefined &&

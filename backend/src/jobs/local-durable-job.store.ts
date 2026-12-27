@@ -76,10 +76,17 @@ export class LocalDurableJobStore {
     return !!await this.update("UPDATE LocalDurableJob SET state = CASE WHEN generationAttempts >= ? THEN 'FAILED' ELSE 'PENDING' END, availableAt = ?, updatedAt = ?, lastError = ?, leaseToken = NULL, leaseUntil = NULL WHERE id = ? AND state = 'PENDING' AND leaseToken = ? AND leaseUntil > ? RETURNING *", [maxAttempts,nextAt,now,errorCode,id,token,now]);
   }
 
-  async failed(limit = 100): Promise<FailedDurableJob[]> {
-    integer(limit,1,500);
+  async failed(limit = 100, after?: Pick<LocalDurableJob, 'updatedAt' | 'id'>): Promise<FailedDurableJob[]> {
+    integer(limit, 1, 500);
+    if (after) {
+      integer(after.updatedAt);
+      if (!/^[a-f0-9]{64}$/.test(after.id)) throw new Error('Invalid failed-job cursor');
+    }
+    const cursorClause = after ? " AND (updatedAt > ? OR (updatedAt = ? AND id > ?))" : "";
+    const params = after ? [after.updatedAt, after.updatedAt, after.id, limit] : [limit];
     return (await this.bridge.select<FailedDurableJob>(
-      "SELECT id,queue,logicalKey,state,generation,attempts,generationAttempts,availableAt,leaseUntil,lastError,updatedAt FROM LocalDurableJob WHERE state = 'FAILED' ORDER BY updatedAt,id LIMIT ?", [limit])).results;
+      "SELECT id,queue,logicalKey,state,generation,attempts,generationAttempts,availableAt,leaseUntil,lastError,updatedAt FROM LocalDurableJob WHERE state = 'FAILED'" +
+        cursorClause + " ORDER BY updatedAt,id LIMIT ?", params)).results;
   }
 
   /** Original generation is the operation identity; audit and journal transition commit together. */

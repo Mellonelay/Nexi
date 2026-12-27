@@ -23475,6 +23475,16 @@
               "maximum": 500,
               "default": 100
             }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,16}:[a-f0-9]{64}$"
+            },
+            "description": "Exclusive updatedAt:id cursor from the last displayed failed job"
           }
         ],
         "responses": {

@@ -286,7 +286,7 @@ export default function AssetDetailPage() {
   const params = useParams<{ symbol: string }>();
   const routeSymbol = decodeURIComponent(params.symbol ?? 'BTCUSDT');
   const { setActiveInstrument } = useActiveInstrument();
-  const { marketPairs, metal, shares, forex, loading: marketLoading, error: marketError } = useFreshMarketData();
+  const { marketPairs, metal, shares, forex, loading: marketLoading } = useFreshMarketData();
   const [timeframe, setTimeframe] = useState('1h');
   const matchedItem = [...marketPairs, ...metal, ...shares, ...forex].find((item) => normalizePair(item.symbol) === normalizePair(routeSymbol));
 
@@ -298,7 +298,7 @@ export default function AssetDetailPage() {
     return (
       <div className="nexi-page-shell relative flex min-h-full w-full flex-col items-center justify-center gap-4 overflow-x-clip px-6 py-6 text-center text-sm text-[#C3BBD0]">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
-        <p>{marketLoading ? 'Loading market asset…' : marketError ? 'Market data is unavailable. This asset cannot be loaded right now.' : 'This market asset is unavailable.'}</p>
+        {marketLoading && <p>Loading market asset…</p>}
       </div>
     );
   }
@@ -381,10 +381,9 @@ function AssetDetailView({
               </div>
             </div>
             <div className="ml-auto min-w-0 text-right">
-              <p className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] tabular-nums leading-[2.125rem]">{(item.dataState === 'LIVE' || item.dataState === 'STALE' || item.sessionState === 'CLOSED') && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && item.price > 0 ? formatMarketDecimal(String(item.price), false, 2) : placeholder}</p>
-              {(item.dataState === 'STALE' || item.sessionState === 'CLOSED') && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && item.price > 0 && <p className="text-xs text-[#C3BBD0]">Last reference price</p>}
+              <p className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] tabular-nums leading-[2.125rem]">{item.dataState === 'LIVE' && item.sessionState !== 'CLOSED' && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && item.price > 0 ? formatMarketDecimal(String(item.price), false, 2) : placeholder}</p>
               <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
-                <span className={`inline-flex rounded border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-[0.06em] ${statusClass}`}>{displayStatus}</span>
+                {displayStatus && <span className={`inline-flex rounded border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-[0.06em] ${statusClass}`}>{displayStatus}</span>}
                 <p className="text-sm leading-5 tabular-nums text-[#C3BBD0]">24h {item.dataState === 'LIVE' && item.sessionState !== 'CLOSED' ? formatChange(instrument.change24h) : placeholder}</p>
               </div>
             </div>
@@ -439,7 +438,7 @@ function AssetDetailView({
           hidden={detailTab !== 'Overview'} style={{ display: detailTab !== 'Overview' ? 'none' : undefined }}
           className="mb-5 grid gap-4">
           <div className="min-w-0 rounded-xl border border-violet-300/15 bg-[#100A18] p-4">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Market data</h2>{instrument.category === 'Crypto' && <span className={`text-xs ${detailState === 'STALE' || details?.status === 'STALE' ? 'text-amber-200' : 'text-[#8C8299]'}`}>{detailState === 'STALE' || details?.status === 'STALE' ? 'Crypto profile data may be delayed' : details?.status === 'FRESH' ? 'Crypto profile data · USD' : 'Additional crypto market data unavailable'}</span>}</div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Market data</h2>{instrument.category === 'Crypto' && detailState !== 'STALE' && details?.status === 'FRESH' && <span className="text-xs text-[#8C8299]">Crypto profile data · USD</span>}</div>
             <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-4 gap-y-4 text-sm">
               <div className="min-w-0"><dt className="text-[#8C8299]">Reference volume (24h)</dt><dd className="mt-1 break-words font-mono">{item.dataState === 'LIVE' && instrument.volume24h !== null && Number.isFinite(instrument.volume24h) ? `${String(instrument.volume24h)} ${provider === 'binance-spot' && instrument.category === 'Crypto' && definition?.baseAsset ? definition.baseAsset : '(unit unavailable)'}` : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Source</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? provider ?? placeholder : placeholder}</dd></div>

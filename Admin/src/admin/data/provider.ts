@@ -475,8 +475,17 @@ export interface AdminDataProvider {
   ): Promise<MutationResult>;
 
   /** Real durable-job operator API only; no generic reconciliation/demo projection. */
-  listFailedDurableJobs?(limit: number, actorId: string, signal?: AbortSignal): Promise<AdminDurableJobsControllerListFailedResponse>;
-  replayDurableJob?(id: string, input: DurableJobReplayDto, actorId: string): Promise<AdminDurableJobsControllerReplayResponse>;
+  listFailedDurableJobs?(
+    limit: number,
+    actorId: string,
+    signal?: AbortSignal,
+    after?: string,
+  ): Promise<AdminDurableJobsControllerListFailedResponse>;
+  replayDurableJob?(
+    id: string,
+    input: DurableJobReplayDto,
+    actorId: string,
+  ): Promise<AdminDurableJobsControllerReplayResponse>;
   listReconciliation(): Promise<ReconciliationItem[]>;
   assignReconciliationOwner(
     id: string,

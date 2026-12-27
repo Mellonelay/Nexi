@@ -23,7 +23,7 @@ import SymbolSelector from '../../components/SymbolSelector';
 import { marketChangeDisplay } from '../../lib/market-change-display';
 import { formatMarketDecimal } from '../../lib/format-market-decimal';
 import TimeframeSelector from '../../components/TimeframeSelector';
-import { useMarketData } from '../../hooks/useMarketData';
+import { useFreshMarketData } from '../../hooks/useMarketData';
 import { useActivePair } from '../../state/ActivePairProvider';
 import { getAccessToken, getSessionGeneration } from '../../lib/auth-session';
 import { sessionPrincipalId } from '../../lib/wallet-auth';
@@ -51,7 +51,11 @@ const RealtimeTradingChart = dynamic(() => import('../../components/RealtimeTrad
 type Direction = 'LONG' | 'SHORT';
 type BinaryTab = 'TRADE' | 'ACTIVE' | 'HISTORY';
 const BINARY_TABS: readonly BinaryTab[] = ['TRADE', 'ACTIVE', 'HISTORY'];
-const OPTIONS_REFERENCE_NUMBER_FORMAT = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 10 });
+
+// Called only at a user-triggered review/submission boundary, not during render.
+function optionsQuoteDeadlineCurrent(freshUntil?: string): boolean {
+  return !!freshUntil && Date.parse(freshUntil) > Date.now();
+}
 
 type BinaryConfiguration = {
   pair: string;
@@ -414,7 +418,7 @@ export default function BinaryPage() {
     else if (collection === 'current') void currentPositionsQuery.refetch();
   }, [userId, sessionGeneration, currentPositionsQuery.data, historyPositionsQuery.data]);
   const chartPairRef = useRef(normalizedPair);
-  const { marketPairs, metal, shares, forex } = useMarketData();
+  const { marketPairs, metal, shares, forex } = useFreshMarketData();
 
   useEffect(() => {
     setPair(initialSymbol);
@@ -674,8 +678,11 @@ export default function BinaryPage() {
 
   const allMarkets = useMemo(() => [...marketPairs, ...metal, ...shares, ...forex], [marketPairs, metal, shares, forex]);
   const market = allMarkets.find((item) => normalizePair(item.symbol) === normalizedPair);
-  const currentPrice = market?.dataState === 'LIVE' ? market.price : null;
-  const marketChange = market?.dataState === 'LIVE' ? market.change : null;
+  // The same usable quote gates the review and the visible current price.
+  // Accepted position terms and authoritative Backend execution are unchanged.
+  const marketStats = market?.dataState === 'LIVE' && market.sessionState !== 'CLOSED' && market.source !== 'fallback' ? market : null;
+  const currentPrice = marketStats?.price != null && Number.isFinite(marketStats.price) && marketStats.price > 0 ? marketStats.price : null;
+  const marketChange = marketStats?.change ?? null;
   const change = marketChangeDisplay(marketChange);
   const durationOptions = useMemo(() => {
     const configured = new Map(binaryConfigurations
@@ -762,7 +769,7 @@ export default function BinaryPage() {
   const inlinePositionPrice = inlineLivePosition ? positionReferencePrice(inlineLivePosition.symbol, allMarkets, normalizePair) : null;
   const inlinePositionQuoteAsset = inlineLivePosition ? findAsset(inlineLivePosition.symbol)?.quoteAsset : undefined;
   const inlineCurrentReference = inlinePositionPrice !== null && inlinePositionQuoteAsset
-    ? `${OPTIONS_REFERENCE_NUMBER_FORMAT.format(inlinePositionPrice)} ${inlinePositionQuoteAsset}` : null;
+    ? `${formatMarketDecimal(String(inlinePositionPrice))} ${inlinePositionQuoteAsset}` : null;
   const inlineAcceptedPayoutRate = inlineLivePosition ? acceptedPayoutRateForPosition(inlineLivePosition,normalizePair) : null;
   const inlineAsset = inlineLivePosition ? findAsset(inlineLivePosition.symbol) : undefined;
   const inlineAssetIcon = inlineAsset ? <AssetIcon item={{assetId:inlineAsset.id,symbol:inlineAsset.symbol,displaySymbol:inlineAsset.displaySymbol,name:inlineAsset.name}} /> : null;
@@ -802,7 +809,7 @@ export default function BinaryPage() {
           : optionWalletBalance.state === 'POSITIVE' && stake !== null && !decimalAmountWithinBalance(amount, optionWalletBalance.available)
             ? 'Stake exceeds the available Options balance.'
       : currentPrice === null
-        ? 'A fresh market price is required before submission.'
+        ? null
         : !selectedDuration?.enabled
           ? 'The selected duration is not currently available.'
           : minimumStake !== null && maximumStake !== null && stake !== null
@@ -821,6 +828,10 @@ export default function BinaryPage() {
       setFundingOpen(true);
       return;
     }
+    if (currentPrice === null || !optionsQuoteDeadlineCurrent(marketStats?.freshUntil)) {
+      setState('PRICE_STALE');
+      return;
+    }
     if (ready && hasSelectedConfigurationVersion) {
       setReviewedTerms({ pair: normalizedPair, direction: nextDirection, stake: String(amount), durationSeconds: duration, payoutRate: payoutRate!, potentialReturn: potentialReturn!, configurationVersion: selectedConfigurationVersion, referencePrice: currentPrice! });
       setState('CONFIRMATION');
@@ -835,7 +846,7 @@ export default function BinaryPage() {
       : !userId
         ? 'Sign in to trade using the wallet control above.'
         : currentPrice === null
-          ? 'A fresh market price is required before submission.'
+          ? null
           : 'Select an enabled duration and enter a valid stake.');
   };
 
@@ -906,6 +917,13 @@ export default function BinaryPage() {
     if (operationGeneration !== getSessionGeneration()) return;
     const terms = reviewedTerms;
     if (submissionLock.current || !terms || !userId || unknownBinaryIntentKey) return;
+    if (currentPrice === null || !optionsQuoteDeadlineCurrent(marketStats?.freshUntil)) {
+      setConfirmationOpen(false);
+      setReviewedTerms(null);
+      setState('PRICE_STALE');
+      setFeedback(null);
+      return;
+    }
     const currentVersion = Number(selectedConfiguration?.version);
     if (!Number.isInteger(currentVersion) || currentVersion !== terms.configurationVersion) {
       refreshBinaryConfiguration();
@@ -1048,7 +1066,7 @@ export default function BinaryPage() {
     chart?.focus({ preventScroll: true });
     chart?.scrollIntoView({ block: 'start' });
   };
-  const chartShortcut = <button type="button" onClick={goToOptionsChart} className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">View chart <span aria-hidden="true" className="ml-1">↓</span></button>;
+  const chartShortcut = <button type="button" onClick={goToOptionsChart} className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">View chart <span aria-hidden="true" className="ml-1">↑</span></button>;
   const optionsMarketWorkspace = (
         <section key="options-market" id="options-market" tabIndex={-1} className="nexi-options-market min-w-0 scroll-mt-16 space-y-3 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300" aria-label="Options market">
           <div className="nexi-station-card min-w-0 rounded-2xl p-2">
@@ -1063,9 +1081,8 @@ export default function BinaryPage() {
 
         </section>
   );
-  const optionsTicketWorkspace = (
-        <aside key="options-ticket" className="nexi-station-card h-fit min-w-0 overflow-hidden rounded-2xl p-3 sm:p-5 nexi-options-ticket" aria-label="Options position workspace">
-          <div id="options-tablist" className="mb-3 grid grid-cols-3 border-b border-white/5" role="tablist" aria-label="Options views">
+  const optionsViewTabs = (
+          <div id="options-tablist" className="mx-3 mt-2 grid min-w-0 grid-cols-3 rounded-xl border border-violet-300/15 bg-white/[0.025] sm:mx-4" role="tablist" aria-label="Options views">
             {([
               ['TRADE', 'Trade', 'trade'],
               ['ACTIVE', 'Active', 'active'],
@@ -1097,6 +1114,9 @@ export default function BinaryPage() {
               className={"nexi-interactive min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] " + (tab === value ? 'border-b-2 border-[#6D41FF] text-white' : 'text-[#C3BBD0]')}
             >{label}</button>)}
           </div>
+  );
+  const optionsTicketWorkspace = (
+        <aside key="options-ticket" className="nexi-station-card h-fit min-w-0 overflow-hidden rounded-2xl p-3 sm:p-5 nexi-options-ticket" aria-label="Options position workspace">
           <div ref={(element) => { optionPanelRefs.current.TRADE = element; }} id="options-panel-trade" data-ticket-ready={reviewReady ? "true" : "false"} data-wallet-state={optionWalletBalance.state} role="tabpanel" aria-labelledby="options-tab-trade" tabIndex={0} hidden={tab !== 'TRADE'}>
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div>
@@ -1110,7 +1130,7 @@ export default function BinaryPage() {
           <div className="mt-2 grid min-w-0 gap-1 sm:mt-4 sm:gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr))' }} role="group" aria-label="Expiry duration">
             {durationOptions.map((option) => <button key={option.seconds} type="button" aria-pressed={duration === option.seconds} data-haptic="selection" aria-label={`${formatDuration(option.seconds)} expiry, payout ${option.rate === null || binaryPayoutPercent(option.rate) === null ? 'unavailable' : `${binaryPayoutPercent(option.rate)}%`}`} disabled={!option.enabled} onClick={() => setDuration(option.seconds)} className={`nexi-interactive nexi-ripple group min-h-12 min-w-0 rounded-lg border px-1 py-1.5 text-center transition sm:px-2 ${duration === option.seconds ? 'border-[#6D41FF] bg-[#241640] text-white' : 'border-violet-300/10 bg-[#0B0711]/70 text-[#8C8299] hover:border-violet-300/25'} disabled:cursor-not-allowed disabled:opacity-55`}><span className="block min-w-0 text-center text-xs font-semibold tabular-nums [overflow-wrap:anywhere]">{formatDuration(option.seconds)}</span><span className="mt-1 block min-w-0 font-mono text-xs text-[#F5F7FB] [overflow-wrap:anywhere] sm:mt-2 sm:text-base">{option.rate === null ? '—' : `${(binaryPayoutPercent(option.rate) ?? '—')}%`}</span></button>)}
           </div>
-          <div className="mt-2 rounded-xl border border-violet-300/10 bg-[#0B0711]/75 px-3 py-2 text-xs leading-5 text-[#AFA4BC] sm:mt-3 sm:py-2.5" id="options-ticket-availability" role="status">{availabilityCopy}</div>
+          {availabilityCopy && <div className="mt-2 rounded-xl border border-violet-300/10 bg-[#0B0711]/75 px-3 py-2 text-xs leading-5 text-[#AFA4BC] sm:mt-3 sm:py-2.5" id="options-ticket-availability" role="status">{availabilityCopy}</div>}
           <label className="mt-3 block text-xs font-medium text-[#C3BBD0]">Stake
             <div className="relative mt-1"><input type="text" name="options-stake" aria-label="Stake in USDT" inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={'0.00'} aria-describedby="binary-stake-range" className="min-h-12 w-full rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 pr-14 text-left font-mono text-base outline-none focus:border-[#8B5CF6]" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#8C8299]">USDT</span></div>
             <span id="binary-stake-range" className="mt-1 block text-xs text-[#8C8299]">Stake range: <span className="font-mono tabular-nums text-[#C3BBD0]">{selectedStakeRange ?? 'Unavailable'}</span></span>
@@ -1123,12 +1143,12 @@ export default function BinaryPage() {
             </dd></div>
             <div className="min-w-0 text-right"><dt className="text-[#B7AAC6]">Estimated gross return</dt><dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-mono tabular-nums text-white">{potentialReturn === null ? '—' : potentialReturn + ' USDT'}</dd></div>
           </dl>
-          {state !== 'DRAFT' && <p className="mt-2"><span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${stateTone}`}>{expiredOpenPosition ? 'Settling' : binaryStateLabel(state)}</span></p>}
+          {state !== 'DRAFT' && state !== 'PRICE_STALE' && state !== 'CONNECTION_LOST' && <p className="mt-2"><span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${stateTone}`}>{expiredOpenPosition ? 'Settling' : binaryStateLabel(state)}</span></p>}
           {feedback && <p role="status" className="mt-3 text-sm text-[#C3BBD0]">{feedback}</p>}
           {unknownBinaryIntentKey && <button type="button" onClick={() => void reconcileUnknownSubmission(unknownBinaryIntentKey)} className="mt-3 min-h-11 w-full rounded-lg border border-amber-300/30 px-3 text-sm font-semibold text-amber-100">Recheck position status</button>}
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => openReview('LONG')} disabled={!reviewReady} aria-describedby={reviewReady ? undefined : "options-ticket-availability"} className="nexi-interactive nexi-ripple flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#159B78] font-semibold disabled:cursor-not-allowed disabled:bg-[#17332E] disabled:text-[#6E9188]"><ArrowUp size={16} />Long</button>
-            <button type="button" onClick={() => openReview('SHORT')} disabled={!reviewReady} aria-describedby={reviewReady ? undefined : "options-ticket-availability"} className="nexi-interactive nexi-ripple flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D9465F] font-semibold disabled:cursor-not-allowed disabled:bg-[#3A1D25] disabled:text-[#99707A]"><ArrowDown size={16} />Short</button>
+            <button type="button" onClick={() => openReview('LONG')} disabled={!reviewReady} aria-describedby={reviewReady || !availabilityCopy ? undefined : "options-ticket-availability"} className="nexi-interactive nexi-ripple flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#159B78] font-semibold disabled:cursor-not-allowed disabled:bg-[#17332E] disabled:text-[#6E9188]"><ArrowUp size={16} />Long</button>
+            <button type="button" onClick={() => openReview('SHORT')} disabled={!reviewReady} aria-describedby={reviewReady || !availabilityCopy ? undefined : "options-ticket-availability"} className="nexi-interactive nexi-ripple flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D9465F] font-semibold disabled:cursor-not-allowed disabled:bg-[#3A1D25] disabled:text-[#99707A]"><ArrowDown size={16} />Short</button>
           </div>
           {fundingRequired && optionWalletBalance.state === 'POSITIVE' && <button type="button" onClick={() => setFundingOpen(true)} className="mt-3 min-h-11 w-full rounded-xl border border-violet-300/20 text-sm font-semibold text-[#CFC4FF]">Add funds</button>}
           </div>
@@ -1155,8 +1175,16 @@ export default function BinaryPage() {
           <h1 id="binary-heading" className="nexi-market-identity-label mb-0.5">Options</h1>
           <SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push('/dashboard/binary?symbol=' + next); }} />
         </div>
-        {currentPrice !== null && <div className="min-w-0 max-w-[9rem] text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-white">{OPTIONS_REFERENCE_NUMBER_FORMAT.format(currentPrice)}</p>{marketChange !== null && <p className={"mt-0.5 font-mono text-xs tabular-nums " + (change.tone === 'neutral' ? 'text-[var(--nexi-text-secondary)]' : change.tone === 'positive' ? 'text-[var(--nexi-positive)]' : 'text-[var(--nexi-negative)]')}>{change.text} 24h</p>}</div>}
+        {marketStats && currentPrice !== null && <div className="min-w-0 max-w-[9rem] text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-white">{formatMarketDecimal(String(currentPrice))}</p>{marketChange !== null && <p className={"mt-0.5 font-mono text-xs tabular-nums " + (change.tone === 'neutral' ? 'text-[var(--nexi-text-secondary)]' : change.tone === 'positive' ? 'text-[var(--nexi-positive)]' : 'text-[var(--nexi-negative)]')}>{change.text} 24h</p>}</div>}
       </header>
+      {marketStats && (marketStats.high != null || marketStats.low != null || marketStats.vol != null) && (
+        <dl className="mx-3 mt-2 grid min-w-0 gap-2 rounded-xl border border-violet-300/15 bg-white/[0.025] px-3 py-2 text-xs sm:mx-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr))" }}>
+          {([['24h high', marketStats.high], ['24h low', marketStats.low], ['24h volume', marketStats.volumeDecimal ?? marketStats.vol]] as const).map(([label, value]) => (
+            <div key={label} className="min-w-0"><dt className="text-[#A99DB8]">{label}</dt><dd className="mt-0.5 font-mono tabular-nums text-white [overflow-wrap:anywhere]">{value == null ? '—' : formatMarketDecimal(String(value))}</dd></div>
+          ))}
+        </dl>
+      )}
+      {optionsViewTabs}
       <div className="nexi-trading-workspace nexi-options-workspace grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4">
         {optionsMarketWorkspace}
         {optionsTicketWorkspace}
@@ -1213,13 +1241,14 @@ function PositionList({ positions, now, empty, onSelect }: { positions: BinaryPo
     const durationMs = Number.isFinite(openedAt) && Number.isFinite(expiresAt) ? Math.max(0, expiresAt - openedAt) : 0;
     const remaining = !terminal && Number.isFinite(expiresAt) ? Math.max(0, Math.ceil((expiresAt - now) / 1_000)) : null;
     const progress = !terminal && durationMs > 0 ? Math.min(100, Math.max(0, ((now - openedAt) / durationMs) * 100)) : null;
-    const statusTone = position.status === 'WIN' ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100' : position.status === 'LOSS' ? 'border-rose-300/30 bg-rose-300/10 text-rose-100' : terminal ? 'border-violet-300/20 bg-violet-300/5 text-[#C3BBD0]' : 'border-[#6D41FF]/40 bg-[#6D41FF]/15 text-[#E3D8FF]';
+    const pendingSettlement = positionAwaitingSettlement(position, now);
+    const statusTone = position.status === 'WIN' ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100' : position.status === 'LOSS' ? 'border-rose-300/30 bg-rose-300/10 text-rose-100' : pendingSettlement ? 'border-cyan-300/25 bg-cyan-300/5 text-cyan-100' : terminal ? 'border-violet-300/20 bg-violet-300/5 text-[#C3BBD0]' : 'border-[#6D41FF]/40 bg-[#6D41FF]/15 text-[#E3D8FF]';
     return <li key={position.id}><button type="button" onClick={() => onSelect(position)} className="nexi-interactive block min-h-20 w-full px-4 py-3 text-left hover:bg-white/[.03]">
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+      <div className="grid min-w-0 grid-cols-2 items-start gap-3">
         <div className="min-w-0"><p className="break-words font-semibold">{position.symbol} · {position.direction}</p><p className="mt-1"><span className={"inline-flex rounded-full border px-2 py-1 text-xs font-medium " + statusTone}>{binaryPositionLabel(position, now)}</span></p></div>
-        <div className="text-right font-mono text-xs"><p>{position.amount === null ? '—' : `${position.amount} USDT`}</p>{!terminal && <p role="timer" aria-live="off" aria-label={remaining === null ? "Position expiry unavailable" : remaining === 0 ? "Expiry reached; result pending" : `${remaining} seconds remaining`} className={"mt-1 flex items-center justify-end gap-1 rounded-full border px-2 py-1 " + (remaining === 0 ? "border-amber-300/25 bg-amber-300/5 text-amber-100" : "border-violet-300/15 bg-violet-300/5 text-[#C3BBD0]")}><Clock3 size={12} aria-hidden="true" />{remaining === null ? '—' : remaining === 0 ? 'Result pending' : `${remaining}s`}</p>}</div>
+        <div className="min-w-0 text-right font-mono text-xs tabular-nums [overflow-wrap:anywhere]"><p>{position.amount === null ? '—' : `${position.amount} USDT`}</p>{!terminal && <p role="timer" aria-live="off" aria-label={remaining === null ? "Position expiry unavailable" : remaining === 0 ? "Expiry reached; result pending" : `${remaining} seconds remaining`} className={"mt-1 flex items-center justify-end gap-1 rounded-full border px-2 py-1 " + (remaining === 0 ? "border-cyan-300/25 bg-cyan-300/5 text-cyan-100" : "border-violet-300/15 bg-violet-300/5 text-[#C3BBD0]")}><Clock3 size={12} aria-hidden="true" />{remaining === null ? '—' : remaining === 0 ? 'Result pending' : `${remaining}s`}</p>}</div>
       </div>
-      {progress !== null && <div role="progressbar" aria-label="Position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5"><div className="h-full rounded-full bg-[#6D41FF] transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${progress}%` }} /></div>}
+      {progress !== null && <div role="progressbar" aria-label="Position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/5"><div className={`h-full rounded-full ${pendingSettlement ? 'bg-cyan-300/70' : 'bg-[#6D41FF]'} transition-[width] duration-500 motion-reduce:transition-none`} style={{ width: `${progress}%` }} /></div>}
     </button></li>;
   })}</ul>;
 }
@@ -1232,7 +1261,7 @@ function ResultDialog({ position, now, onClose }: { position: BinaryPosition; no
     ? 'border-emerald-300/25 bg-emerald-300/10 text-emerald-100'
     : position.status === 'LOSS'
       ? 'border-rose-300/25 bg-rose-300/10 text-rose-100'
-      : 'border-violet-300/20 bg-violet-300/10 text-violet-100';
+      : positionAwaitingSettlement(position, now) ? 'border-cyan-300/25 bg-cyan-300/5 text-cyan-100' : 'border-violet-300/20 bg-violet-300/10 text-violet-100';
   return <ModalSurface open onClose={onClose} title={publicResult ? "Options result" : "Options status"}>
     <div className="w-[min(100%,22rem)] rounded-2xl border border-violet-300/15 bg-[#100A18] p-4 shadow-2xl sm:p-5">
       <div className={`rounded-xl border p-3 ${resultTone}`}>
@@ -1272,12 +1301,12 @@ function PositionCountdown({ position, now }: { position: BinaryPosition; now: n
   return <div className="mt-2 border-b border-violet-300/10 pb-2">
     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
       <span className="text-[#C3BBD0]">Time remaining</span>
-      <span role="timer" aria-live="off" aria-label={copy.ariaLabel} className={copy.label.length > 12 ? "text-sm font-semibold text-amber-100" : "font-mono text-2xl leading-7 tabular-nums text-white"}>
+      <span role="timer" aria-live="off" aria-label={copy.ariaLabel} className={secondsRemaining === 0 ? "text-sm font-semibold text-cyan-100" : secondsRemaining === null ? "text-sm font-semibold text-[#C3BBD0]" : "font-mono text-2xl leading-7 tabular-nums text-white"}>
         {copy.label}
       </span>
     </div>
     {elapsedPercent !== null && <div role="progressbar" aria-label="Accepted position duration elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={elapsedPercent} className="mt-3 h-1 overflow-hidden rounded-full bg-white/5">
-      <div className="h-full rounded-full bg-[#7C3AED] transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${elapsedPercent}%` }} />
+      <div className={`h-full rounded-full ${secondsRemaining === 0 ? 'bg-cyan-300/70' : 'bg-[#7C3AED]'} transition-[width] duration-500 motion-reduce:transition-none`} style={{ width: `${elapsedPercent}%` }} />
     </div>}
   </div>;
 }
@@ -1306,7 +1335,7 @@ function countdownCopy(secondsRemaining: number | null): { label: string; ariaLa
 }
 
 function SummaryValue({ label, value, prominent = false }: { label: string; value: string; prominent?: boolean }) {
-  return <div className={prominent ? "col-span-full min-w-0" : "min-w-0"}><dt className="text-xs text-[#8C8299]">{label}</dt><dd className={"mt-1 break-words font-mono tabular-nums " + (prominent ? "text-[28px] leading-[34px] font-semibold" : "text-sm")}>{value}</dd></div>;
+  return <div className={prominent ? "col-span-full min-w-0" : "min-w-0"}><dt className="text-xs text-[#8C8299]">{label}</dt><dd className={"mt-1 break-words [overflow-wrap:anywhere] font-mono tabular-nums " + (prominent ? "text-[28px] leading-[34px] font-semibold" : "text-sm")}>{value}</dd></div>;
 }
 
 function Row({ label, value }: { label: string; value: string }) {

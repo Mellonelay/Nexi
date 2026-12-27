@@ -42,7 +42,6 @@ export default function RealtimeTradingChart({
       interval={interval}
       candles={candles}
       status={status}
-      onRetry={type === "spot" ? stream.retryCandles : undefined}
       historicalObservedAt={historical?.observedAt}
       referencePriceFormat={readReferencePriceFormat(stream.referencePriceFormat, symbol, stream.lastKlineProvider)}
       showIndicatorControls={showIndicatorControls}

@@ -65,7 +65,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             className="nexi-toast-provider"
             toastOptions={{
               classNames: {
-                toast: 'nexi-shell-glass border-violet-300/20 text-white',
+                toast: 'nexi-shell-glass min-w-0 border-violet-300/20 text-white [overflow-wrap:anywhere]',
                 description: 'text-[var(--nexi-text-secondary)]',
               },
             }}

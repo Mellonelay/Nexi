@@ -58,10 +58,17 @@ export class AdminDurableJobsService {
     return new LocalDurableJobStore(this.bridge);
   }
 
-  async listFailed(limit: number) {
+  async listFailed(limit: number, after?: string) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500)
       throw new BadRequestException("Limit must be between 1 and 500");
-    return (await this.store().failed(limit)).map(({logicalKey: _logicalKey,...row}) => row);
+    let cursor: {updatedAt: number; id: string} | undefined;
+    if (after !== undefined) {
+      const match = typeof after === "string" && /^(\d{1,16}):([a-f0-9]{64})$/.exec(after);
+      if (!match || !Number.isSafeInteger(Number(match[1])))
+        throw new BadRequestException("Invalid failed-job cursor");
+      cursor = {updatedAt: Number(match[1]), id: match[2]};
+    }
+    return (await this.store().failed(limit, cursor)).map(({logicalKey: _logicalKey,...row}) => row);
   }
 
   async replay(id: string, body: DurableJobReplayDto, adminId: string) {
@@ -89,9 +96,10 @@ export class AdminDurableJobsController {
   @Get("failed")
   @RequireAdminPermission("reconciliation.view")
   @ApiQuery({name:"limit",required:false,schema:{type:"integer",minimum:1,maximum:500,default:100}})
+  @ApiQuery({name:"after",required:false,schema:{type:"string",pattern:"^[0-9]{1,16}:[a-f0-9]{64}$"},description:"Exclusive updatedAt:id cursor from the last displayed failed job"})
   @ApiOkResponse({schema:{type:"array",items:failedJobSchema}})
-  listFailed(@Query("limit",new DefaultValuePipe(100),ParseIntPipe) limit: number) {
-    return this.service.listFailed(limit);
+  listFailed(@Query("limit",new DefaultValuePipe(100),ParseIntPipe) limit: number, @Query("after") after?: string) {
+    return this.service.listFailed(limit, after);
   }
 
   @Post(":id/replay")

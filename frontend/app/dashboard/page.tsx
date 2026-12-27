@@ -53,7 +53,7 @@ function changeTone(item: MarketPair): string {
 function formatValue(item: MarketPair, value: "price" | "change" | "volume") {
   if (value === "price") {
     const usableReference = item.source !== "fallback" &&
-      (item.dataState === "LIVE" || item.dataState === "STALE" || item.sessionState === "CLOSED");
+      item.dataState === "LIVE" && item.sessionState !== "CLOSED";
     return usableReference && item.price !== null && Number.isFinite(item.price) && item.price > 0
       ? formatMarketDecimal(String(item.price), false, 2) : "—";
   }
@@ -86,7 +86,6 @@ export default function Dashboard() {
     shares,
     forex,
     loading,
-    error: marketError,
   } = useFreshMarketData();
 
   const allMarketPairs = useMemo(
@@ -257,8 +256,6 @@ export default function Dashboard() {
               {t("volume24h")}
             </span>
           </div>
-
-          {marketError && <p role="status" className="mt-3 text-xs text-[var(--nexi-text-muted)]">Price refresh failed. Some prices may be unavailable. You can still explore all instruments.</p>}
           <div className="mt-1.5 space-y-1.5 md:mt-3 md:space-y-2.5">
             {loading || (activeTab === "Favorites" && favorites.status === "LOADING") ? (
               <div className="nexi-market-row px-4 py-14 text-center text-sm text-[var(--nexi-text-muted)]" role="status">
@@ -297,9 +294,9 @@ export default function Dashboard() {
                         <span className="block break-words text-sm font-semibold text-white group-hover:text-[var(--nexi-cyan)] md:text-[15px]">
                           {instrumentFromMarketPair(item).pair}
                         </span>
-                        <span className={`inline-flex shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] md:text-xs ${marketDisplayStatus(item.dataState, item.sessionState) === "Closed" ? "border-white/15 text-[var(--nexi-text-muted)]" : marketDisplayStatus(item.dataState, item.sessionState) === "Live" ? "border-emerald-300/20 text-emerald-200" : "border-rose-300/20 text-rose-200"}`}>
+                        {marketDisplayStatus(item.dataState, item.sessionState) && <span className={`inline-flex shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] md:text-xs ${marketDisplayStatus(item.dataState, item.sessionState) === "Closed" ? "border-white/15 text-[var(--nexi-text-muted)]" : marketDisplayStatus(item.dataState, item.sessionState) === "Live" ? "border-emerald-300/20 text-emerald-200" : "border-rose-300/20 text-rose-200"}`}>
                           {marketDisplayStatus(item.dataState, item.sessionState)}
-                        </span>
+                        </span>}
                       </span>
                       <span className="mt-0.5 block break-words text-xs leading-4 text-[var(--nexi-text-muted)] md:mt-1 md:text-xs">
                         {item.name}
@@ -313,8 +310,6 @@ export default function Dashboard() {
                     <span className="nexi-financial-value text-right font-mono text-sm tabular-nums text-white [overflow-wrap:anywhere]">
                       {formatValue(item, "price")}
                     </span>
-                    {(item.dataState === "STALE" || item.sessionState === "CLOSED") && formatValue(item,"price") !== "—" &&
-                      <span className="text-xs text-[var(--nexi-text-muted)]">Last price</span>}
                     <span
                       className={`mt-1 nexi-financial-value text-right font-mono text-xs tabular-nums ${changeTone(item)}`}
                     >
@@ -334,8 +329,6 @@ export default function Dashboard() {
                   </span>
                   <span className="nexi-quotes-desktop-cell nexi-financial-value min-w-0 text-right font-mono text-sm text-white [overflow-wrap:anywhere]">
                     {formatValue(item, "price")}
-                    {(item.dataState === "STALE" || item.sessionState === "CLOSED") && formatValue(item,"price") !== "—" &&
-                      <span className="block font-sans text-xs text-[var(--nexi-text-muted)]">Last price</span>}
                   </span>
                   <span
                     className={`nexi-quotes-desktop-cell nexi-financial-value text-right font-mono text-sm ${changeTone(item)}`}

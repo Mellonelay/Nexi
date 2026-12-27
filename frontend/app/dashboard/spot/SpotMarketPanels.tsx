@@ -43,8 +43,6 @@ export function SpotChartArea({displayPair, normalizedSymbol, chartInterval, set
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A78BFA]">Spot trading</p>
               <h1 id="spot-market-heading" className="mt-1 text-2xl font-semibold">{displayPair}</h1>
             </div>
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2" aria-label="Market connection status">
-            </div>
           </div>
 
           <div className="nexi-spot-mobile-switch order-2 grid min-w-0 grid-cols-3 border-b border-violet-300/20" role="group" aria-label="Mobile market view">
@@ -64,15 +62,15 @@ export function SpotChartArea({displayPair, normalizedSymbol, chartInterval, set
             <div className="nexi-trading-plot-shell">
               <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} expanded={chartExpanded} />
             </div>
-          </div>
-          {(marketHigh !== null || marketLow !== null || marketVolume !== null) && <details className="mx-3 mt-2 rounded-xl border border-violet-300/15 sm:mx-4">
-            <summary className="min-h-11 cursor-pointer px-3 text-xs font-semibold text-[#C3BBD0]">24h market statistics</summary>
-            <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-3 gap-y-2 border-t border-white/5 px-3 py-2 text-xs leading-4">
-              <div className="min-w-0"><dt className="text-[#8C8299]">24h high</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{marketHigh === null ? '—' : formatMarketDecimal(String(marketHigh), false, referencePriceFormat?.precision ?? 0)}</dd></div>
-              <div className="min-w-0"><dt className="text-[#8C8299]">24h low</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0]">{marketLow === null ? '—' : formatMarketDecimal(String(marketLow), false, referencePriceFormat?.precision ?? 0)}</dd></div>
-              <div className="min-w-0"><dt className="text-[#8C8299]">24h volume</dt><dd className="min-w-0 font-mono tabular-nums text-[#C3BBD0]"><bdi className="[overflow-wrap:anywhere]">{displayedVolume}</bdi>{reportedVolume !== '—' && displayedVolume !== reportedVolume && <details className="mt-1"><summary className="flex min-h-11 cursor-pointer items-center text-xs text-[#CFC4FF] underline underline-offset-2">Full volume</summary><bdi className="block [overflow-wrap:anywhere]">{reportedVolume}</bdi></details>}</dd></div>
+          {(marketHigh !== null || marketLow !== null || marketVolume !== null) && <details className="mx-3 my-2 rounded-xl border border-violet-300/15 sm:mx-4">
+            <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">24h market statistics</summary>
+            <dl className="grid min-w-0 gap-x-2 gap-y-2 border-t border-white/5 px-3 py-2 text-xs leading-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr))" }}>
+              <div className="min-w-0"><dt className="text-[#8C8299]">24h high</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0] [overflow-wrap:anywhere]">{marketHigh === null ? '—' : formatMarketDecimal(String(marketHigh), false, referencePriceFormat?.precision ?? 0)}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">24h low</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0] [overflow-wrap:anywhere]">{marketLow === null ? '—' : formatMarketDecimal(String(marketLow), false, referencePriceFormat?.precision ?? 0)}</dd></div>
+              <div className="min-w-0"><dt className="text-[#8C8299]">24h volume</dt><dd className="min-w-0 font-mono tabular-nums text-[#C3BBD0]"><bdi className="[overflow-wrap:anywhere]">{displayedVolume}</bdi>{reportedVolume !== '—' && displayedVolume !== reportedVolume && <details className="mt-1"><summary className="flex min-h-11 cursor-pointer items-center text-xs text-[#CFC4FF] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">Full volume</summary><bdi className="block [overflow-wrap:anywhere]">{reportedVolume}</bdi></details>}</dd></div>
             </dl>
           </details>}
+          </div>
     </>
   );
 }
@@ -123,28 +121,26 @@ function SpotOrderBook({mobileMarketPanel, bids, asks, bookStatus, setPrice, bas
 
 function streamStatusText(status: MarketConnectionStatus) {
   if (status === 'LIVE') return 'Live market trades';
-  if (status === 'GAP') return 'Recent trades incomplete';
   if (status === 'LOADING') return 'Loading';
   return null;
 }
 
 function recentTradesEmptyText(status: MarketConnectionStatus) {
   if (status === 'LOADING') return 'Loading recent trades…';
-  if (status === 'GAP') return 'Some reference trades are missing. The trade list is incomplete.';
   if (status === 'EMPTY') return 'No recent reference trades yet.';
   return null;
 }
 
 function SpotRecentTrades({mobileMarketPanel, marketTrades, tradeStatus, baseSymbol, quoteSymbol, normalizedSymbol, referencePriceFormat}: Omit<ReferenceProps, 'bids' | 'asks' | 'bookStatus' | 'setPrice'>) {
   const statusText = streamStatusText(tradeStatus);
-  const statusClass = tradeStatus === 'GAP' ? 'text-xs text-amber-200' : 'text-xs text-[#8C8299]';
+  const statusClass = 'text-xs text-[#8C8299]';
   return (
             <section className={`nexi-spot-panel nexi-station-card min-w-0 overflow-hidden rounded-2xl ${mobileMarketPanel === 'TRADES' ? 'block' : 'hidden'}`} aria-labelledby="recent-trades-heading">
               <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-white/5 px-3 py-3 sm:px-4">
                 <div className="min-w-0"><h2 id="recent-trades-heading" className="font-semibold">Recent trades</h2><p className="text-xs leading-4 text-[#8C8299]">Binance Spot reference trades</p></div>
                 {statusText && <span className={`${statusClass} max-w-full min-w-0 break-words text-right`}>{statusText}</span>}
               </div>
-              {(tradeStatus === 'LIVE' || tradeStatus === 'GAP') && marketTrades.length > 0
+              {tradeStatus === 'LIVE' && marketTrades.length > 0
                 ? <>
                     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem] gap-1 border-b border-white/5 px-3 py-2 text-xs text-[#8C8299] sm:px-4"><span>Price ({quoteSymbol})</span><span>Amount ({baseSymbol})</span><span className="text-right">Time</span></div>
                     <div className="max-h-[min(calc(var(--nexi-available-height)*0.55),520px)] divide-y divide-white/5 overflow-y-auto text-xs">{marketTrades.slice(0, 50).map((trade) => <div key={trade.id} aria-label={`${trade.side} Binance reference trade at ${trade.price} ${quoteSymbol}, amount ${trade.amount} ${baseSymbol}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem] items-center gap-1 px-3 py-2 font-mono tabular-nums sm:px-4"><span className={`min-w-0 break-words ${trade.side === 'BUY' ? 'text-[#22D3A6]' : 'text-[#FF5C7C]'}`}><span className="block text-[10px] font-semibold">{trade.side === 'BUY' ? 'Buy' : 'Sell'}</span>{formatInstrumentReferencePrice(trade.price, normalizedSymbol, referencePriceFormat)}</span><span className="min-w-0 break-words text-[#C3BBD0]">{formatMarketDecimal(trade.amount)}</span><span className="min-w-0 whitespace-nowrap text-right text-[#8C8299]"><LocalDateTime value={trade.executedAt} timeStyle="medium" /></span></div>)}</div>
