@@ -352,11 +352,10 @@ function AssetDetailView({
   return (
     <div className="nexi-page-shell relative min-h-full w-full min-w-0 overflow-x-clip px-3 pb-6 pt-3 text-[#F8F6FF] sm:px-4 md:px-8 md:pb-8 md:pt-8">
       <div className="relative mx-auto w-full min-w-0 max-w-6xl">
-        <header className="nexi-station-header mb-4 grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2 rounded-2xl border p-2.5 sm:gap-3 sm:p-3">
+        <header className="nexi-station-header mb-2 grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2 rounded-xl border p-2 sm:mb-4 sm:gap-3 sm:p-3">
           <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" className="!min-h-[44px] !min-w-[44px] border-violet-300/20 bg-[#100A18] hover:border-violet-300/45" />
           <div className="min-w-0 flex-1">
-            <p className="break-words text-xs font-semibold uppercase tracking-[0.16em] text-[#8C8299]">Asset Detail</p>
-            <h1 className="break-words text-[length:var(--nexi-page-heading-size)] font-semibold leading-[1.25] tracking-tight">{instrument.pair}</h1>
+            <h1 className="break-words text-[length:var(--nexi-section-heading-size)] font-semibold leading-[1.25] tracking-tight sm:text-[length:var(--nexi-page-heading-size)]">{instrument.pair}</h1>
           </div>
           <button
             type="button"
@@ -371,9 +370,9 @@ function AssetDetailView({
           </button>
         </header>
 
-        <section className="mb-4 rounded-xl border border-violet-300/15 bg-[#100A18] p-3 sm:p-4 md:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
+        <section className="mb-2 rounded-xl border border-violet-300/15 bg-[#100A18] p-2.5 sm:mb-4 sm:p-4 md:p-5">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <div className="flex min-w-0 items-center gap-2">
               <AssetIcon item={{ assetId: definition?.id ?? instrument.symbol, symbol: instrument.symbol, displaySymbol: definition?.displaySymbol ?? instrument.symbol, name: instrument.name }} size="md" />
               <div>
                 <p className="break-words text-base font-semibold leading-snug sm:text-lg">{instrument.name}</p>
@@ -381,7 +380,7 @@ function AssetDetailView({
               </div>
             </div>
             <div className="ml-auto min-w-0 text-right">
-              <p className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] tabular-nums leading-[2.125rem]">{item.dataState === 'LIVE' && item.sessionState !== 'CLOSED' && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && item.price > 0 ? formatMarketDecimal(String(item.price), false, 2) : placeholder}</p>
+              <p className="min-w-0 [overflow-wrap:anywhere] text-[length:var(--nexi-balance-size)] tabular-nums leading-[1.22]">{item.dataState === 'LIVE' && item.sessionState !== 'CLOSED' && item.source !== 'fallback' && item.price !== null && Number.isFinite(item.price) && item.price > 0 ? formatMarketDecimal(String(item.price), false, 2) : placeholder}</p>
               <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
                 {displayStatus && <span className={`inline-flex rounded border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-[0.06em] ${statusClass}`}>{displayStatus}</span>}
                 <p className="text-sm leading-5 tabular-nums text-[#C3BBD0]">24h {item.dataState === 'LIVE' && item.sessionState !== 'CLOSED' ? formatChange(instrument.change24h) : placeholder}</p>
@@ -390,8 +389,8 @@ function AssetDetailView({
           </div>
         </section>
 
-        <section className="mb-5 min-w-0 overflow-hidden rounded-xl border border-violet-300/15 bg-[#0B0711]">
-          <div className="flex items-center justify-between border-b border-violet-300/10 px-4 py-3">
+        <section className="mb-3 min-w-0 overflow-hidden rounded-xl border border-violet-300/15 bg-[#0B0711] sm:mb-5">
+          <div className="flex items-center justify-between gap-2 border-b border-violet-300/10 px-3 py-2 sm:px-4 sm:py-3">
             <div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-[#A995FF]" aria-hidden="true" /><h2 className="font-semibold">Market chart</h2></div>
             <span className="text-xs text-[#8C8299]">{timeframe === '1d' ? '1D' : timeframe}</span>
           </div>
@@ -409,7 +408,7 @@ function AssetDetailView({
           </div>
         </section>
 
-        <div className="mb-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="mb-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 sm:mb-5 sm:gap-3">
           {tradingCapabilitiesQuery.isSuccess && (spotAvailable || marginAvailable) && (
             <Link href={`/dashboard/spot?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg bg-[#8B5CF6] px-4 text-sm font-semibold text-white transition hover:bg-[#A375FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">
               {spotAvailable && marginAvailable ? 'Open Spot / Margin' : spotAvailable ? 'Open Spot' : 'Open Margin'} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -417,7 +416,7 @@ function AssetDetailView({
           )}
           <Link href={`/dashboard/binary?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg border border-violet-300/25 bg-[#21152F] px-4 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">Open Options <ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
-        <div role="tablist" aria-label="Asset information" className={"mb-4 grid min-w-0 gap-2 " + (detailTabs.length === 3 ? "grid-cols-3" : "grid-cols-2")} >
+        <div role="tablist" aria-label="Asset information" className={"mb-3 grid min-w-0 gap-1.5 sm:mb-4 sm:gap-2 " + (detailTabs.length === 3 ? "grid-cols-3" : "grid-cols-2")} >
           {detailTabs.map((tab, index) => (
             <button key={tab} type="button" role="tab"
               id={'asset-tab-' + tab.toLowerCase()}
@@ -439,7 +438,7 @@ function AssetDetailView({
           className="mb-5 grid gap-4">
           <div className="min-w-0 rounded-xl border border-violet-300/15 bg-[#100A18] p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Market data</h2>{instrument.category === 'Crypto' && detailState !== 'STALE' && details?.status === 'FRESH' && <span className="text-xs text-[#8C8299]">Crypto profile data · USD</span>}</div>
-            <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-4 gap-y-4 text-sm">
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-3 gap-y-2 text-sm sm:gap-4">
               <div className="min-w-0"><dt className="text-[#8C8299]">Reference volume (24h)</dt><dd className="mt-1 break-words font-mono">{item.dataState === 'LIVE' && instrument.volume24h !== null && Number.isFinite(instrument.volume24h) ? `${String(instrument.volume24h)} ${provider === 'binance-spot' && instrument.category === 'Crypto' && definition?.baseAsset ? definition.baseAsset : '(unit unavailable)'}` : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Source</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? provider ?? placeholder : placeholder}</dd></div>
               <div><dt className="text-[#8C8299]">Updated</dt><dd className="mt-1 font-mono">{item.dataState === 'LIVE' ? <LocalDateTime value={item.observedAt} timeStyle="short" /> : placeholder}</dd></div>
@@ -465,7 +464,7 @@ function AssetDetailView({
             )}
             {(provenance.length > 0 || technicalFacts.length > 0) && (
               <details className="mt-4 border-t border-violet-300/10 pt-3">
-                <summary className="cursor-pointer text-xs font-semibold text-[#8C8299]">Data sources and verification</summary>
+                <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-[#8C8299] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A995FF]">Data sources and verification</summary>
                 <dl className="mt-2 grid gap-2 text-xs sm:grid-cols-2">{technicalFacts.map(([label, value]) => <div key={label}><dt className="text-[#8C8299]">{label}</dt><dd className="break-words text-[#C3BBD0]">{value}</dd></div>)}</dl>
                 <ul className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
                   {provenance.map((entry) => {

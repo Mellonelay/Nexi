@@ -602,18 +602,15 @@ function AssetEditForm({
   const [name, setName] = useState("");
   const [order, setOrder] = useState(1);
   const [caps, setCaps] = useState({ spot: false, binary: false, mining: false, loans: false });
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: update asset configuration";
 
   useEffect(() => {
     if (asset) {
       setName(asset.name);
       setOrder(asset.order);
       setCaps({ spot: asset.spot, binary: asset.binary, mining: asset.mining, loans: asset.loans });
-      setReason("");
     }
   }, [asset?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const reasonOk = reason.trim().length >= 6;
 
   return (
     <FormDrawer
@@ -624,7 +621,6 @@ function AssetEditForm({
       title={asset ? `Edit asset — ${asset.symbol}` : ""}
       description="Symbol is not editable. Update display metadata and product capabilities."
       submitLabel="Save asset"
-      submitDisabled={!reasonOk}
       onSubmit={async () => {
         await onSubmit({ name, order, ...caps }, reason.trim());
         onClose();
@@ -660,15 +656,6 @@ function AssetEditForm({
             </label>
           ))}
         </div>
-      </Field>
-      <Field label="Reason (auditable, ≥ 6 chars)">
-        <textarea
-          data-testid="asset-reason"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-        />
       </Field>
     </FormDrawer>
   );

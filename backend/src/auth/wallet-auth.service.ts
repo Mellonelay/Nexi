@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, ServiceUnavailableException, Unauthori
 import { ConfigService } from '@nestjs/config';
 import { getAddress, verifyMessage } from 'viem';
 import { ParsedMessage } from '@spruceid/siwe-parser';
-import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { RedisService } from '../redis/redis.service';
 import { AuthSessionMetadata } from './auth-session.service';
 import { AuthService } from './auth.service';
@@ -12,8 +12,6 @@ import { ReferralVipService } from '../referral-vip/referral-vip.service';
 
 const CHALLENGE_TTL_SECONDS = 5 * 60;
 const CHALLENGE_PREFIX = 'nexi:wallet-auth:challenge:';
-const USER_CODE_MIN = 100000;
-const USER_CODE_MAX = 1000000;
 
 interface WalletChallengeRecord {
   address: string;
@@ -132,16 +130,9 @@ export class WalletAuthService {
   }
 
   private async getOrCreateUserOnSqlite(address: string, chainId: number): Promise<any> {
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      const existing = await this.d1!.getUserByWallet(address);
-      if (existing) return this.walletAuthIdentity(existing);
-      try {
-        const created = await this.d1!.createWalletUser({ userId: randomUUID(), userCode: randomInt(USER_CODE_MIN, USER_CODE_MAX), address, chainId });
-        return this.walletAuthIdentity(created);
-      } catch (error) {
-        if (!(error instanceof BadRequestException) || !error.message.includes('D1 wallet user could not be created') || attempt === 7) throw error;
-      }
-    }
-    throw new ServiceUnavailableException('D1 wallet user allocation is unavailable');
+    const existing = await this.d1.getUserByWallet(address);
+    if (existing) return this.walletAuthIdentity(existing);
+    const created = await this.d1.createWalletUser({ userId: randomUUID(), address, chainId });
+    return this.walletAuthIdentity(created);
   }
 }

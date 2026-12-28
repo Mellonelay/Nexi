@@ -1,4 +1,6 @@
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
+import { formatAdminProfileId, useAdminProfileIdentity } from "@/admin/data/profile-identity";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -105,6 +107,7 @@ function Inner() {
     user: User;
     mode: "NORMAL" | "WIN" | "LOSS";
     key: string;
+    actorId: string;
   } | null>(null);
 
   const users = useMemo(() => usersQ.data ?? [], [usersQ.data]);
@@ -170,27 +173,8 @@ function Inner() {
     {
       key: "user",
       header: "User",
-      sortValue: (u) => u.displayName.toLowerCase(),
-      cell: (u) => (
-        <div className="flex flex-col leading-tight">
-          <span className="font-medium text-foreground">{u.displayName}</span>
-          <span className="text-xs text-muted-foreground">{u.email}</span>
-          {u.walletAddress ? (
-            <span
-              className="mono max-w-48 truncate text-[10px] text-muted-foreground"
-              title={u.walletAddress}
-            >
-              {u.walletAddress}
-            </span>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      key: "userCode",
-      header: "Profile ID",
-      sortValue: (u) => u.userCode ?? "",
-      cell: (u) => <span className="mono text-xs text-primary">{u.userCode ?? "—"}</span>,
+      sortValue: (u) => formatAdminProfileId(u.userCode),
+      cell: (u) => <span className="mono text-xs font-medium text-primary">{formatAdminProfileId(u.userCode)}</span>,
     },
     {
       key: "country",
@@ -296,7 +280,7 @@ function Inner() {
         searchable={(u) =>
           `${u.displayName} ${u.email} ${u.walletAddress ?? ""} ${u.userCode ?? ""} ${u.id} ${u.country}`
         }
-        searchPlaceholder="Search profile ID, name, email, wallet, UUID…"
+        searchPlaceholder="Search Profile ID, name, email, wallet…"
         rowKey={(u) => u.id}
         onRowClick={(u) => setSelectedId(u.id)}
         rowActions={(u) => (
@@ -321,7 +305,7 @@ function Inner() {
           selected ? (
             <span className="flex items-center gap-2">
               <UserRound className="h-4 w-4 text-primary" />
-              {selected.displayName}
+              Profile {formatAdminProfileId(selected.userCode)}
             </span>
           ) : (
             ""
@@ -329,7 +313,7 @@ function Inner() {
         }
         subtitle={
           selected
-            ? `${selected.userCode ? `Profile ${selected.userCode} · ` : ""}${selected.email}`
+            ? selected.email || undefined
             : undefined
         }
         badges={
@@ -347,8 +331,7 @@ function Inner() {
                   id: "profile",
                   title: "Profile",
                   fields: [
-                    { label: "Profile ID", value: selected.userCode ?? "Unavailable", mono: true },
-                    { label: "Internal UUID", value: selected.id, mono: true },
+                    { label: "Profile ID", value: formatAdminProfileId(selected.userCode), mono: true },
                     { label: "Display name", value: selected.displayName },
                     { label: "Email", value: selected.email },
                     {
@@ -635,12 +618,7 @@ function Inner() {
                                     Last used {formatDate(item.lastSeenAt)} · Created{" "}
                                     {formatDate(item.createdAt)}
                                   </p>
-                                  <details className="mt-1 text-xs text-muted-foreground">
-                                    <summary className="cursor-pointer font-mono">
-                                      Session reference {item.id.slice(0, 8)}
-                                    </summary>
-                                    <p className="break-all font-mono">{item.id}</p>
-                                  </details>
+                                  <TechnicalReference value={item.id} label="View session reference" />
                                 </div>
                               ))}
                           </div>
@@ -674,15 +652,13 @@ function Inner() {
                                 className="rounded-md border border-border/60 p-3 text-sm"
                               >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="font-medium">{item.planName || item.id}</span>
+                                  <span className="font-medium">{item.planName || "Mining plan"}</span>
                                   <span className="font-mono">{item.status}</span>
                                 </div>
                                 <p className="mt-1 font-mono tabular-nums">
                                   {item.amount} {item.currency}
                                 </p>
-                                <p className="mt-1 break-all text-xs text-muted-foreground">
-                                  Receipt {item.id}
-                                </p>
+                                <TechnicalReference value={item.id} label="View subscription reference" />
                               </div>
                             ))}
                           </div>
@@ -760,15 +736,18 @@ function Inner() {
                         size="sm"
                         disabled={
                           !session.can("binary.edit") ||
+                          !session.actorId ||
                           binaryDefaultDraft === (selected.binaryResearchDefault ?? "NORMAL")
                         }
-                        onClick={() =>
+                        onClick={() => {
+                          if (!session.actorId) return;
                           setPendingBinaryDefault({
                             user: selected,
                             mode: binaryDefaultDraft,
                             key: crypto.randomUUID(),
-                          })
-                        }
+                            actorId: session.actorId,
+                          });
+                        }}
                       >
                         Save default
                       </Button>
@@ -980,11 +959,11 @@ function Inner() {
           description="Applies to the selected user. State change is audited immediately."
           target={
             <span>
-              {pending.user.displayName}{" "}
-              <span className="text-muted-foreground">({pending.user.email})</span>
+              Profile {formatAdminProfileId(pending.user.userCode)}
             </span>
           }
           targetId={pending.user.id}
+          targetProfileId={formatAdminProfileId(pending.user.userCode)}
           action={`users.set_status:${pending.status}`}
           permission="users.restrict"
           currentState={
@@ -1022,8 +1001,9 @@ function Inner() {
           }}
           title="Revoke all active sessions"
           description="Immediately signs the user out of every active device and browser."
-          target={<span>{pending.user.displayName}</span>}
+          target={<span>Profile {formatAdminProfileId(pending.user.userCode)}</span>}
           targetId={pending.user.id}
+          targetProfileId={formatAdminProfileId(pending.user.userCode)}
           action="sessions.revoke_all"
           permission="sessions.revoke"
           currentState={
@@ -1058,8 +1038,9 @@ function Inner() {
               ? "Clears the manual override flag. The current tier stays in place; future automatic qualification resumes."
               : "Sets the customer's current VIP tier through an audited manual override."
           }
-          target={<span>{pendingVipAction.user.displayName}</span>}
+          target={<span>Profile {formatAdminProfileId(pendingVipAction.user.userCode)}</span>}
           targetId={String(pendingVipAction.user.userCode ?? pendingVipAction.user.id)}
+          targetProfileId={formatAdminProfileId(pendingVipAction.user.userCode)}
           action={pendingVipAction.kind === "assign" ? "vip.override.assign" : "vip.override.clear"}
           permission="users.entitlements"
           currentState={
@@ -1120,11 +1101,11 @@ function Inner() {
           description="Applies to future Options positions on this client’s existing Options balance. The choice is audited."
           target={
             <span>
-              {pendingBinaryDefault.user.displayName} ·{" "}
-              {pendingBinaryDefault.user.userCode ?? pendingBinaryDefault.user.id.slice(0, 8)}
+              Profile {formatAdminProfileId(pendingBinaryDefault.user.userCode)}
             </span>
           }
           targetId={pendingBinaryDefault.user.id}
+          targetProfileId={formatAdminProfileId(pendingBinaryDefault.user.userCode)}
           action="binary.research_account_default"
           permission="binary.edit"
           variant="binary-research"
@@ -1134,6 +1115,7 @@ function Inner() {
             </StatusBadge>
           }
           proposedState={<StatusBadge tone="warning">{pendingBinaryDefault.mode}</StatusBadge>}
+          confirmationReady={session.actorId === pendingBinaryDefault.actorId}
           submitLabel="Save default"
           successMessage="Binary default saved"
           onConfirm={() =>
@@ -1146,6 +1128,7 @@ function Inner() {
                 role: session.roleId,
                 environment: session.environment,
                 reason: "",
+                actorId: pendingBinaryDefault.actorId,
                 idempotencyKey: pendingBinaryDefault.key,
               },
             )
@@ -1203,17 +1186,15 @@ function EntitlementsForm({
     mining: false,
     loans: false,
   });
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: update customer entitlements";
 
   useMemoOnUser(user, (u) => {
     setEnt({ ...u.entitlements });
-    setReason("");
   });
 
   const changed = user
     ? (["spot", "binary", "mining", "loans"] as const).some((k) => ent[k] !== user.entitlements[k])
     : false;
-  const reasonOk = reason.trim().length >= 6;
 
   return (
     <FormDrawer
@@ -1221,10 +1202,10 @@ function EntitlementsForm({
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
-      title={user ? `Entitlements — ${user.displayName}` : ""}
-      description="Toggle the products this user is permitted to access. Requires a reason."
+      title={user ? `Entitlements — Profile ${formatAdminProfileId(user.userCode)}` : ""}
+      description="Toggle the products this user is permitted to access."
       submitLabel="Save entitlements"
-      submitDisabled={!changed || !reasonOk}
+      submitDisabled={!changed}
       onSubmit={async () => {
         await onSubmit(ent, reason.trim());
         onClose();
@@ -1260,21 +1241,6 @@ function EntitlementsForm({
               </label>
             ))}
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ent-reason" className="text-xs">
-              Reason <span className="text-muted-foreground">(auditable, ≥ 6 chars)</span>
-            </Label>
-            <textarea
-              id="ent-reason"
-              data-testid="ent-reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={3}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-              placeholder="Describe why entitlements are changing."
-            />
-          </div>
         </>
       ) : null}
     </FormDrawer>
@@ -1291,7 +1257,7 @@ function RestrictionsForm({
   onSubmit: (next: UserRestrictionTag[], reason: string) => Promise<void>;
 }) {
   const [tags, setTags] = useState<UserRestrictionTag[]>([]);
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: update customer restrictions";
 
   useMemoOnUser(user, (u) => {
     setTags(
@@ -1299,13 +1265,11 @@ function RestrictionsForm({
         USER_RESTRICTION_TAGS.includes(t as UserRestrictionTag),
       ),
     );
-    setReason("");
   });
 
   const changed = user
     ? tags.length !== user.restrictions.length || tags.some((t) => !user.restrictions.includes(t))
     : false;
-  const reasonOk = reason.trim().length >= 6;
 
   function toggle(tag: UserRestrictionTag) {
     setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
@@ -1317,10 +1281,10 @@ function RestrictionsForm({
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
-      title={user ? `Restrictions — ${user.displayName}` : ""}
+      title={user ? `Restrictions — Profile ${formatAdminProfileId(user.userCode)}` : ""}
       description="Add or remove account restriction tags. Recorded to the audit trail."
       submitLabel="Save restrictions"
-      submitDisabled={!changed || !reasonOk}
+      submitDisabled={!changed}
       onSubmit={async () => {
         await onSubmit(tags, reason.trim());
         onClose();
@@ -1346,20 +1310,6 @@ function RestrictionsForm({
               </label>
             ))}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="rest-reason" className="text-xs">
-              Reason <span className="text-muted-foreground">(auditable, ≥ 6 chars)</span>
-            </Label>
-            <textarea
-              id="rest-reason"
-              data-testid="rest-reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={3}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-              placeholder="Reference ticket, alert, or compliance note."
-            />
-          </div>
         </>
       ) : null}
     </FormDrawer>
@@ -1377,7 +1327,7 @@ function LedgerFreezeForm({
   session: ReturnType<typeof useAdminSession>;
   onClose: () => void;
 }) {
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: change ledger freeze state";
   const [error, setError] = useState<string | null>(null);
   const idempotencyKey = useRef<string | null>(null);
   return (
@@ -1395,7 +1345,6 @@ function LedgerFreezeForm({
         if (!action || !provider.setUserLedgerFreeze) return;
         setError(null);
         try {
-          if (reason.trim().length < 3) throw new Error("Enter a reason of at least 3 characters.");
           const requestKey = idempotencyKey.current ?? crypto.randomUUID();
           idempotencyKey.current = requestKey;
           await provider.setUserLedgerFreeze({
@@ -1415,24 +1364,9 @@ function LedgerFreezeForm({
     >
       {action ? (
         <p className="text-xs text-muted-foreground">
-          {action.user.displayName} · Profile {action.user.userCode ?? "—"}
+          Profile {formatAdminProfileId(action.user.userCode)}
         </p>
       ) : null}
-      <label className="flex flex-col gap-1 text-xs">
-        Reason
-        <textarea
-          required
-          minLength={3}
-          maxLength={500}
-          rows={3}
-          value={reason}
-          onChange={(e) => {
-            idempotencyKey.current = null;
-            setReason(e.target.value);
-          }}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-        />
-      </label>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -1478,11 +1412,12 @@ function FinancialCorrectionForm({
   session: ReturnType<typeof useAdminSession>;
   onClose: () => void;
 }) {
+  const profileIdFor = useAdminProfileIdentity();
   const [asset, setAsset] = useState("");
   const [amount, setAmount] = useState("");
   const [direction, setDirection] = useState<"CREDIT" | "DEBIT">("CREDIT");
   const [scope, setScope] = useState<"MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE">("MAIN");
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: apply financial correction";
   const [error, setError] = useState<string | null>(null);
   const storageKey = session.actorId ? `nexi:admin:financial-correction:${session.actorId}` : null;
   const [saved, setSaved] = useState<{
@@ -1569,9 +1504,11 @@ function FinancialCorrectionForm({
           !user ||
           !provider.applyFinancialCorrection ||
           !storageKey ||
+          !session.actorId ||
           !session.can("ledger.adjust")
         )
           return;
+        const expectedActorId = session.actorId;
         setError(null);
         // Serialize read/persist/dispatch across tabs for this operator. The
         // persisted request survives drawer unmount, navigation and reload.
@@ -1610,8 +1547,6 @@ function FinancialCorrectionForm({
                 throw new Error("Choose an active configured asset and customer account scope.");
               if (!/^[A-Z0-9._-]{2,20}$/.test(asset.trim()))
                 throw new Error("Enter a valid uppercase asset code.");
-              if (reason.trim().length < 3 || reason.trim().length > 500)
-                throw new Error("Enter a reason between 3 and 500 characters.");
               intent = {
                 userId: user.id,
                 asset: asset.trim(),
@@ -1625,7 +1560,7 @@ function FinancialCorrectionForm({
             }
             setSaved({ key: storageKey, intent, blocked: false });
             try {
-              const receipt = await provider.applyFinancialCorrection!(intent);
+              const receipt = await provider.applyFinancialCorrection!(intent, expectedActorId);
               if (!receipt.ok || !receipt.auditId)
                 throw new Error("Original correction receipt is unconfirmed.");
               localStorage.removeItem(storageKey);
@@ -1644,7 +1579,7 @@ function FinancialCorrectionForm({
               ) {
                 localStorage.removeItem(storageKey);
                 setSaved({ key: storageKey, intent: null, blocked: false });
-                throw new Error(`Rejected: ${cause.message} (audit ${cause.auditId})`);
+                throw new Error(`Rejected: ${cause.message}`);
               }
               throw new Error(
                 "Outcome unknown. The original request is retained. Reconcile it without changing its terms. " +
@@ -1664,7 +1599,7 @@ function FinancialCorrectionForm({
     >
       {user ? (
         <p className="text-xs text-muted-foreground">
-          {user.displayName} · Profile {user.userCode ?? "—"}
+          Profile {formatAdminProfileId(user.userCode)}
         </p>
       ) : null}
       {currentSaved?.blocked ? (
@@ -1676,13 +1611,13 @@ function FinancialCorrectionForm({
         <div role="status" className="space-y-1 rounded-md border p-3 text-sm">
           <p className="font-medium">Original correction not yet resolved</p>
           <p>
-            Target: {pending.userId} · {pending.scope}
+            Target: Profile {profileIdFor(pending.userId)} · {pending.scope}
           </p>
           <p>
             {pending.direction} {pending.amount} {pending.asset}
           </p>
           <p>Reason: {pending.reason}</p>
-          <p className="break-all">Request: {pending.idempotencyKey}</p>
+          <TechnicalReference value={pending.idempotencyKey} label="View original request reference" />
           {pending.userId !== user?.id ? (
             <p>Reopen the original user before submitting another correction.</p>
           ) : null}
@@ -1773,20 +1708,6 @@ function FinancialCorrectionForm({
               <option value="CREDIT">Credit</option>
               <option value="DEBIT">Debit</option>
             </select>
-          </label>
-          <label className="flex flex-col gap-1 text-xs">
-            Reason
-            <textarea
-              required
-              minLength={3}
-              maxLength={500}
-              rows={3}
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value);
-              }}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
           </label>
         </>
       ) : null}

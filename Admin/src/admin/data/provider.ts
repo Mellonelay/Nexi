@@ -617,11 +617,13 @@ export interface AdminDataProvider {
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
   listNotifications(): Promise<AdminNotification[]>;
-  listOperatorAlerts?(): Promise<AdminOperatorAlertsResponse>;
+  listOperatorAlerts?(expectedActorId: string): Promise<AdminOperatorAlertsResponse>;
   updateOperatorAlertPreferences?(
     disabledCategories: AdminOperatorAlertCategory[],
+    expectedActorId: string,
   ): Promise<CommunicationsControllerUpdateOperatorAlertPreferencesResponse>;
-  markOperatorAlertRead?(id: string): Promise<void>;
+  markOperatorAlertRead?(id: string, expectedActorId: string): Promise<void>;
+  markAllOperatorAlertsRead?(expectedActorId: string): Promise<{ ok: true; markedCount: number }>;
   subscribeToOperatorAlerts?(fn: () => void): () => void;
   sendNotification(
     payload: { userId: string; type: string; title: string; body: string },
@@ -708,15 +710,18 @@ export interface AdminDataProvider {
     }>
   >;
   /** Direct role-gated and audited ledger adjustment; no governance request is created. */
-  applyFinancialCorrection?(input: {
-    userId: string;
-    asset: string;
-    scope: "MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE";
-    amount: string;
-    direction: "CREDIT" | "DEBIT";
-    reason: string;
-    idempotencyKey: string;
-  }): Promise<MutationResult>;
+  applyFinancialCorrection?(
+    input: {
+      userId: string;
+      asset: string;
+      scope: "MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE";
+      amount: string;
+      direction: "CREDIT" | "DEBIT";
+      reason: string;
+      idempotencyKey: string;
+    },
+    expectedActorId: string,
+  ): Promise<MutationResult>;
   decideApproval(
     id: string,
     decision: "approved" | "rejected",

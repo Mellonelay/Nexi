@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import LocalDateTime from '../../../components/LocalDateTime';
 import WalletChoiceSheet, { walletNetworkName } from './WalletChoiceSheet';
-import { displaySpendableAmount, displayWalletAmount } from './wallet-display-amount';
+import { displayWalletAmount } from './wallet-display-amount';
 import ModalSurface from '../../../components/ModalSurface';
 import { ArrowLeft, Check, Copy, Image as ImageIcon, X } from 'lucide-react';
 import { validNetworkAddress, validTransactionReference } from './network-input-format';
@@ -19,7 +19,7 @@ import { getIntentKey } from '../../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../../lib/pending-economic-intent';
 import { findAsset } from '../../../lib/asset-registry';
 import { parseDepositDestinations } from '../../../lib/wallet-reference-queries';
-import { decimalAmountWithinBalance, decimalLessThanOrEqual, positiveDecimalAmount } from '../../../lib/trading-states';
+import { decimalLessThanOrEqual, positiveDecimalAmount } from '../../../lib/trading-states';
 import AssetIcon from '../../../components/AssetIcon';
 
 interface DepositModalProps {
@@ -42,7 +42,6 @@ type Destination = {
   address: string;
   label?: string;
   minDeposit?: string;
-  maxDeposit?: string;
   notice?: string;
   instructions?: string;
   confirmationCount?: number;
@@ -177,8 +176,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
   const claimAmount = amount.trim();
   const withinClaimLimits = /^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(claimAmount)
     && positiveDecimalAmount(claimAmount)
-    && (destination?.minDeposit == null || decimalLessThanOrEqual(destination.minDeposit, claimAmount))
-    && (destination?.maxDeposit == null || decimalAmountWithinBalance(claimAmount, destination.maxDeposit));
+    && destination?.minDeposit != null && decimalLessThanOrEqual(destination.minDeposit, claimAmount);
 
   const chooseAsset = (asset: string) => {
     onSelectCurrency(asset);
@@ -414,29 +412,19 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                   </button>
                   <p role="status" className="sr-only">{copied ? "Deposit address copied." : ""}</p>
                 </section>
-                ) : (
-                  <p role="status" className="rounded-2xl border border-amber-300/25 bg-amber-300/5 p-4 text-sm leading-6 text-amber-100">No usable payment address is available for this network. Do not send funds. Any submitted evidence is for manual review.</p>
-                )}
+                ) : null}
 
                   <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
-                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Minimum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{displaySpendableAmount(destination.minDeposit, destination.asset)} {destination.asset}</p></div>
-                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Maximum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{displaySpendableAmount(destination.maxDeposit, destination.asset)} {destination.asset}</p></div>
-                    <div className="min-[430px]:col-span-2 rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Required confirmations</p><p className="mt-1 font-mono text-xs font-semibold text-white">{destination.confirmationCount ?? '—'}</p></div>
+                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Minimum</p><p className="mt-1 break-words font-mono text-sm font-semibold text-white">{displayWalletAmount(destination.minDeposit)} {destination.asset}</p></div>
+                    <div className="rounded-xl border border-[#2B2037] bg-[#0B0912] p-3"><p className="text-xs uppercase tracking-[0.08em] text-[#8C8299]">Required confirmations</p><p className="mt-1 font-mono text-xs font-semibold text-white">{destination.confirmationCount ?? '—'}</p></div>
                   </div>
-                {(displaySpendableAmount(destination.minDeposit, destination.asset) !== displayWalletAmount(destination.minDeposit) ||
-                  displaySpendableAmount(destination.maxDeposit, destination.asset) !== displayWalletAmount(destination.maxDeposit)) && (
-                  <details className="text-xs text-[var(--nexi-text-secondary)]">
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center">Exact deposit limits</summary>
-                    <p className="break-all font-mono tabular-nums">{displayWalletAmount(destination.minDeposit)}–{displayWalletAmount(destination.maxDeposit)} {destination.asset}</p>
-                  </details>
-                )}
 
                 {destinationEnabled && (
                 <section className="space-y-4 rounded-2xl border border-[#2B2037] bg-[#12101A] p-4">
                   <label className="block text-xs font-medium text-[#C3BBD0]">Recharge amount
                     <input className="nexi-input mt-1 w-full" inputMode="decimal" disabled={busy || Boolean(unknownClaimKey)} value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Amount in ${destination.asset}`} required />
                   </label>
-                  {amount.trim() && !withinClaimLimits && <p role="alert" className="text-xs text-amber-200">Enter an amount within the available deposit limits.</p>}
+                  {amount.trim() && !withinClaimLimits && <p role="alert" className="text-xs text-amber-200">Enter an amount at or above the minimum deposit.</p>}
                   <label className="block text-xs font-medium text-[#C3BBD0]">Transaction hash <span className="font-normal text-[#8C8299]">(optional)</span>
                     <input className="nexi-input mt-1 w-full font-mono" disabled={busy || Boolean(unknownClaimKey)} value={txHash} onChange={(event) => setTxHash(event.target.value)} placeholder="TXID / transaction hash" aria-invalid={!referenceValid} aria-describedby={!referenceValid ? "deposit-hash-error" : undefined} />
                   </label>

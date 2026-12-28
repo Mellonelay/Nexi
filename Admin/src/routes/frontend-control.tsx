@@ -365,19 +365,17 @@ function PublicRouteStateForm({
 }) {
   const [state, setState] = useState<PublicRouteState>("public");
   const [message, setMessage] = useState("");
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: change Public route availability";
 
   useEffect(() => {
     if (route) {
       setState(route.state);
       setMessage(route.unavailableMessage ?? "");
-      setReason("");
     }
   }, [route?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const needsMessage = state === "maintenance" || state === "hidden";
-  const reasonOk = reason.trim().length >= 6;
-  const canSubmit = reasonOk && (!needsMessage || message.trim().length >= 4);
+  const canSubmit = !needsMessage || message.trim().length >= 4;
 
   return (
     <FormDrawer
@@ -424,19 +422,6 @@ function PublicRouteStateForm({
           />
         </div>
       ) : null}
-      <div className="flex flex-col gap-1.5">
-        <Label className="text-xs">
-          Reason <span className="text-muted-foreground">(auditable, ≥ 6 chars)</span>
-        </Label>
-        <textarea
-          data-testid="route-state-reason"
-          aria-label="Reason for public route state change"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-        />
-      </div>
     </FormDrawer>
   );
 }
@@ -877,7 +862,7 @@ function SupportEntryPanel({
   const canEdit = session.can("frontend.edit");
   const [telegramUrl, setTelegramUrl] = useState("");
   const [email, setEmail] = useState("");
-  const [contactReason, setContactReason] = useState("");
+  const contactReason = "Admin action: update support contacts";
   const [savingContacts, setSavingContacts] = useState(false);
 
   const normalizedTelegramUrl = (value: string) => {
@@ -934,16 +919,9 @@ function SupportEntryPanel({
           </FormField>
         </div>
         <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-end">
-          <FormField label="Reason (auditable, at least 6 characters)">
-            <Input
-              aria-label="Support contact update reason"
-              value={contactReason}
-              onChange={(event) => setContactReason(event.target.value)}
-            />
-          </FormField>
           <Button
             type="button"
-            disabled={!canEdit || savingContacts || contactReason.trim().length < 6}
+            disabled={!canEdit || savingContacts}
             onClick={async () => {
               setSavingContacts(true);
               try {
@@ -969,7 +947,6 @@ function SupportEntryPanel({
                 }
                 setTelegramUrl(persistedTelegram);
                 setEmail(persistedEmail);
-                setContactReason("");
                 onSaved();
                 toast.success("Public support contacts saved");
               } catch (error) {

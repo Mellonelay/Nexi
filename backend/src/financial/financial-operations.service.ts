@@ -1,4 +1,5 @@
 import { financialDecimal } from './exact-financial-decimal';
+import { calculateWithdrawalFee, withdrawalFeePercent } from './withdrawal-fee-policy';
 import { validNetworkAddress, validTransactionReference } from './network-input-format';
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Gate2ConversionQuoteState, Gate2DepositState, Prisma } from '../prisma/sqlite-client';
@@ -49,7 +50,7 @@ export class FinancialOperationsService {
       networkName: String(row.networkName ?? row.network),
       minWithdrawal: financialDecimal(String(row.minWithdrawal)).toFixed(),
       maxWithdrawal: financialDecimal(String(row.maxWithdrawal)).toFixed(),
-      withdrawalFee: financialDecimal(String(row.withdrawalFee)).toFixed(),
+      withdrawalFeePercent: withdrawalFeePercent(String(row.withdrawalFee)).toFixed(),
     }));
   }
 
@@ -76,7 +77,7 @@ export class FinancialOperationsService {
     const minimum = assertPositiveDecimal(financialDecimal(String(config.minWithdrawal)).toFixed());
     const maximum = assertPositiveDecimal(financialDecimal(String(config.maxWithdrawal)).toFixed());
     this.assertWithdrawalAmountWithinLimits(amount, minimum, maximum);
-    return { fee: assertNonNegativeDecimal(financialDecimal(String(config.withdrawalFee)).toFixed()), configuration: { minWithdrawal: String(config.minWithdrawal), maxWithdrawal: String(config.maxWithdrawal), withdrawalFee: String(config.withdrawalFee) } };
+    return { fee: calculateWithdrawalFee(amount.toFixed(), String(config.withdrawalFee)), configuration: { minWithdrawal: String(config.minWithdrawal), maxWithdrawal: String(config.maxWithdrawal), withdrawalFeePercent: String(config.withdrawalFee) } };
   }
 
   async requestWithdrawal(userId: string, input: WithdrawalInput): Promise<any> {

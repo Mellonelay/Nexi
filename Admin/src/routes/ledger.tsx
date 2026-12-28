@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
+import { formatAdminProfileId } from "@/admin/data/profile-identity";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -71,12 +73,6 @@ function Inner() {
 
   const columns: DataTableColumn<LedgerEntry>[] = [
     {
-      key: "id",
-      header: "Entry",
-      sortValue: (e) => e.id,
-      cell: (e) => <span className="mono text-xs text-muted-foreground">{e.id}</span>,
-    },
-    {
       key: "ts",
       header: "Timestamp",
       sortValue: (e) => e.ts,
@@ -89,10 +85,10 @@ function Inner() {
     {
       key: "user",
       header: "User",
-      sortValue: (e) => e.userId ?? "",
+      sortValue: (e) => (e.userId ? formatAdminProfileId(e.userCode) : "system"),
       cell: (e) =>
         e.userId ? (
-          <span className="mono text-xs">{e.userId}</span>
+          <span className="mono text-xs">{formatAdminProfileId(e.userCode)}</span>
         ) : (
           <span className="text-xs italic text-muted-foreground">system</span>
         ),
@@ -148,22 +144,28 @@ function Inner() {
       key: "availableDelta",
       header: "Available Δ",
       align: "right",
-      cell: (e) => e.availableDelta !== undefined
-        ? <span className="mono text-xs">{e.availableDelta}</span>
-        : <span className="text-xs text-muted-foreground/60">—</span>,
+      cell: (e) =>
+        e.availableDelta !== undefined ? (
+          <span className="mono text-xs">{e.availableDelta}</span>
+        ) : (
+          <span className="text-xs text-muted-foreground/60">—</span>
+        ),
     },
     {
       key: "lockedDelta",
       header: "Locked Δ",
       align: "right",
-      cell: (e) => e.lockedDelta !== undefined
-        ? <span className="mono text-xs">{e.lockedDelta}</span>
-        : <span className="text-xs text-muted-foreground/60">—</span>,
+      cell: (e) =>
+        e.lockedDelta !== undefined ? (
+          <span className="mono text-xs">{e.lockedDelta}</span>
+        ) : (
+          <span className="text-xs text-muted-foreground/60">—</span>
+        ),
     },
     {
       key: "ref",
       header: "Ref",
-      cell: (e) => <span className="mono text-xs text-primary">{e.refId}</span>,
+      cell: () => "Linked record",
     },
     {
       key: "status",
@@ -213,8 +215,10 @@ function Inner() {
         data={entries}
         columns={columns}
         filters={filters}
-        searchable={(e) => `${e.id} ${e.userId ?? ""} ${e.asset} ${e.refId} ${e.type}`}
-        searchPlaceholder="Search entry, user, ref, type…"
+        searchable={(e) =>
+          `${e.id} ${formatAdminProfileId(e.userCode)} ${e.userId ?? ""} ${e.asset} ${e.refId} ${e.type}`
+        }
+        searchPlaceholder="Search entry, Profile ID, ref, type…"
         rowKey={(e) => e.id}
         onRowClick={(e) => setSelectedId(e.id)}
         rowActions={(e) => (
@@ -238,15 +242,15 @@ function Inner() {
           selected ? (
             <span className="flex items-center gap-2">
               <BookText className="h-4 w-4 text-primary" />
-              <span className="mono text-primary">{selected.id}</span>
+              <span className="mono text-primary">
+                {selected.asset} {selected.type}
+              </span>
             </span>
           ) : (
             ""
           )
         }
-        subtitle={
-          selected ? `${selected.type} · ${selected.asset} · ref ${selected.refId}` : undefined
-        }
+        subtitle={selected ? `${selected.type} · ${selected.asset}` : undefined}
         badges={
           selected ? (
             <>
@@ -266,13 +270,20 @@ function Inner() {
                   id: "posting",
                   title: "Posting",
                   fields: [
-                    { label: "Entry ID", value: selected.id, mono: true },
+                    {
+                      label: "Posting reference",
+                      value: <TechnicalReference value={selected.id} />,
+                    },
                     {
                       label: "Timestamp",
                       value: new Date(selected.ts).toLocaleString(),
                       mono: true,
                     },
-                    { label: "User", value: selected.userId ?? "system", mono: true },
+                    {
+                      label: "Profile ID",
+                      value: selected.userId ? formatAdminProfileId(selected.userCode) : "system",
+                      mono: true,
+                    },
                     { label: "Domain", value: selected.domain, mono: true },
                     { label: "Asset", value: selected.asset, mono: true },
                     { label: "Operation type", value: selected.type, mono: true },
@@ -280,10 +291,25 @@ function Inner() {
                     { label: "Amount", value: selected.amount, mono: true },
                     { label: "Debit", value: selected.debit ?? "—", mono: true },
                     { label: "Credit", value: selected.credit ?? "—", mono: true },
-                    { label: "Available change", value: selected.availableDelta ?? "Not provided", mono: true },
-                    { label: "Locked change", value: selected.lockedDelta ?? "Not provided", mono: true },
-                    { label: "Resulting balance", value: selected.balance ?? "Not recorded on this posting", mono: true },
-                    { label: "Linked ref", value: selected.refId, mono: true },
+                    {
+                      label: "Available change",
+                      value: selected.availableDelta ?? "Not provided",
+                      mono: true,
+                    },
+                    {
+                      label: "Locked change",
+                      value: selected.lockedDelta ?? "Not provided",
+                      mono: true,
+                    },
+                    {
+                      label: "Resulting balance",
+                      value: selected.balance ?? "Not recorded on this posting",
+                      mono: true,
+                    },
+                    {
+                      label: "Linked reference",
+                      value: <TechnicalReference value={selected.refId} />,
+                    },
                     { label: "Status", value: selected.status ?? "posted", mono: true },
                   ],
                 },
@@ -374,9 +400,17 @@ function Shell({
 function useMemoUsers(entries: LedgerEntry[]) {
   return useMemo(
     () =>
-      Array.from(new Set(entries.map((e) => e.userId).filter(Boolean) as string[]))
-        .sort()
-        .map((u) => ({ value: u, label: u })),
+      Array.from(
+        new Map(
+          entries.flatMap((e) =>
+            e.userId
+              ? [[e.userId, { value: e.userId, label: formatAdminProfileId(e.userCode) }] as const]
+              : [],
+          ),
+        ).values(),
+      )
+        .filter((option) => option.label !== "Unavailable")
+        .sort((a, b) => a.label.localeCompare(b.label)),
     [entries],
   );
 }

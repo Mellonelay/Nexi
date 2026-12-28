@@ -41,7 +41,7 @@ export async function readAdminFinancialQueue(bridge: SqliteBridgeService, kind:
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('Invalid queue limit');
   const stamp = kind === 'deposit' ? 'observedAt' : 'createdAt';
   const date = `COALESCE(CASE WHEN typeof(${stamp}) IN ('integer','real') THEN julianday(${stamp}/1000.0,'unixepoch') ELSE julianday(${stamp}) END,0)`;
-  const base = `SELECT b.*,${statusSql[kind]} AS status,${date} AS sortTime FROM (${kind === 'deposit' ? DEPOSIT : WITHDRAWAL}) b`;
+  const base = `SELECT b.*,(SELECT u."userCode" FROM "User" u WHERE u."id"=b.userId AND u."userCode" BETWEEN 100000 AND 999999) AS userCode,${statusSql[kind]} AS status,${date} AS sortTime FROM (${kind === 'deposit' ? DEPOSIT : WITHDRAWAL}) b`;
   const where = ['1=1'];
   const args: Array<string|number|null> = [];
   const status = input.status?.trim();
@@ -56,7 +56,7 @@ export async function readAdminFinancialQueue(bridge: SqliteBridgeService, kind:
     if (input[k]?.trim()) { where.push(`${k}=? COLLATE NOCASE`); args.push(input[k]!.trim()); }
   }
   if (input.search?.trim()) {
-    where.push(`instr(lower(id||' '||userId||' '||asset||' '||network||' '||coalesce(txHash,'')${kind === 'withdrawal' ? "||' '||address" : ""}),lower(?))>0`);
+    where.push(`instr(lower(id||' '||userId||' '||coalesce((SELECT CAST(u."userCode" AS TEXT) FROM "User" u WHERE u."id"=q.userId),'')||' '||asset||' '||network||' '||coalesce(txHash,'')${kind === 'withdrawal' ? "||' '||address" : ""}),lower(?))>0`);
     args.push(input.search.trim());
   }
   if (input.reference?.trim()) { where.push('id=?'); args.push(input.reference.trim()); }
@@ -75,8 +75,8 @@ export async function readAdminFinancialQueue(bridge: SqliteBridgeService, kind:
     cursorArgs.push(c[0],c[0],c[1],c[1],c[2]);
   }
   const fields = kind === 'deposit'
-    ? ['id','userId','asset','network','address','txHash','amount','confirmations','requiredConfirmations','state','createdAt','observedAt','creditedAt','manualClaim','hasProof','sourceKind','sortTime']
-    : ['id','userId','asset','network','address','txHash','amount','fee','reservedAmount','state','createdAt','reviewReason','providerState','approvalPostingExists','sourceKind','sortTime'];
+    ? ['id','userId','userCode','asset','network','address','txHash','amount','confirmations','requiredConfirmations','state','createdAt','observedAt','creditedAt','manualClaim','hasProof','sourceKind','sortTime']
+    : ['id','userId','userCode','asset','network','address','txHash','amount','fee','reservedAmount','state','createdAt','reviewReason','providerState','approvalPostingExists','sourceKind','sortTime'];
   const jsonFields = fields.map(x => `'${x}',p.${x}`).join(',');
   // One SQLite statement establishes page, filtered size, global counts and
   // facets on the same read snapshot. Only page-sized rows cross the bridge.

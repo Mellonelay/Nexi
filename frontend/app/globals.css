@@ -827,27 +827,24 @@ body {
   }
 
   .nexi-scroll-rail {
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--nexi-ref-violet-rim) transparent;
     scroll-snap-type: x proximity;
+    scroll-padding-inline: 4px;
     overscroll-behavior-inline: contain;
-    -webkit-mask-image: linear-gradient(
-      90deg,
-      transparent 0,
-      black 18px,
-      black calc(100% - 18px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      90deg,
-      transparent 0,
-      black 18px,
-      black calc(100% - 18px),
-      transparent 100%
-    );
   }
 
   .nexi-scroll-rail::-webkit-scrollbar {
-    display: none;
+    height: 4px;
+  }
+
+  .nexi-scroll-rail::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .nexi-scroll-rail::-webkit-scrollbar-thumb {
+    background: var(--nexi-ref-violet-rim);
+    border-radius: 4px;
   }
 
   .nexi-scroll-rail > * {
@@ -867,8 +864,20 @@ body {
   grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
 }
 .nexi-quotes-grid.nexi-market-row {
-  min-block-size: calc(var(--nexi-row-height-market) + .75rem);
+  min-block-size: var(--nexi-row-height-market);
 }
+.nexi-quotes-categories > button { min-inline-size: 44px; }
+.nexi-quote-row-context svg { display: block; }
+@container nexi-quotes (max-width: 27rem) {
+  /* Five text filters can share the row on actual phone-width containers.
+     Icons are decorative; all labels and actions remain available. */
+  .nexi-quotes-categories .nexi-quotes-category-icon { display: none; }
+}
+@container nexi-quotes (max-width: 35rem) {
+  .nexi-dashboard-hero > div { flex-basis: auto; }
+  .nexi-dashboard-hero .nexi-active-pair { max-inline-size: none; }
+}
+
 .nexi-quotes-desktop-cell { display: none; }
 @container nexi-quotes (min-width: 54rem) {
   .nexi-dashboard-search { align-self: flex-end; inline-size: min(100%, 27rem); }
@@ -883,11 +892,49 @@ body {
 }
 .nexi-quotes-grid svg { max-inline-size: 100%; max-block-size: 100%; }
 
+/* Mobile controls are sized from usable content and measured visual height,
+   preserving minimum touch sizes and physical safe-area clearance. */
 @media (max-width: 767px) {
+  :root {
+    --nexi-page-gutter: .625rem;
+    --nexi-page-padding-top: .625rem;
+    --nexi-page-padding-bottom: .75rem;
+    --nexi-panel-padding: .625rem;
+    --nexi-section-gap: .75rem;
+  }
   :root.nexi-visible-le-700 .nexi-bottom-nav {
     border-radius: 16px;
   }
+  :root.nexi-visible-le-650 {
+    --nexi-page-gutter: .5rem;
+    --nexi-page-padding-top: .5rem;
+    --nexi-page-heading-size: 1.375rem;
+    --nexi-section-gap: .5rem;
+  }
+  :root.nexi-visible-le-650 .nexi-dashboard-shell .nexi-safe-area-header {
+    padding-block: 2px;
+    min-block-size: 48px;
+    gap: 4px;
+  }
+  :root.nexi-visible-le-650 .nexi-header-tools { gap: 4px; }
+  :root.nexi-visible-le-650 .nexi-wallet-connect-compact {
+    padding-inline: .5rem;
+    gap: .375rem;
+  }
+  :root.nexi-visible-le-650 .nexi-mobile-dock-wrap {
+    padding-inline: .5rem;
+    padding-block-start: 2px;
+  }
+  :root.nexi-visible-le-650 .nexi-bottom-nav { min-height: 52px; }
+  :root.nexi-visible-le-650 .nexi-dashboard-title { font-size: 1.25rem; }
+  :root.nexi-visible-le-650 .nexi-wallet-summary { padding: .625rem; }
+  :root.nexi-visible-le-650 .nexi-wallet-heading { margin-bottom: .25rem; }
 }
+@container nexi-quotes (min-width: 21rem) and (max-width: 35rem) {
+  :root.nexi-visible-le-650 .nexi-dashboard-hero > div { flex: 0 1 auto; }
+  :root.nexi-visible-le-650 .nexi-dashboard-hero .nexi-active-pair { flex: 1 1 12rem; }
+}
+
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :is(
@@ -1146,6 +1193,34 @@ dialog.nexi-drawer {
   }
 }
 
+/* The Spot toolbar has a real expand button rather than a long label stealing
+   the instrument's width. On genuinely narrow containers the price moves to
+   its own row and can wrap without clipping the selected instrument. */
+@container nexi-content (max-width: 36rem) {
+  .nexi-spot-market-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: .25rem;
+  }
+  .nexi-spot-market-heading .nexi-trading-header-identity { grid-column: 2; }
+  .nexi-spot-market-heading .nexi-spot-expand { grid-column: 3; }
+  .nexi-spot-market-heading .nexi-spot-market-price { grid-column: 4; }
+  .nexi-spot-market-heading .nexi-spot-closed { grid-column: 2 / -1; }
+  .nexi-spot-market-heading .nexi-symbol-selector-trigger {
+    font-size: .875rem;
+    padding-inline: .375rem;
+  }
+}
+@container nexi-content (max-width: 22rem) {
+  .nexi-spot-market-heading {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .nexi-spot-market-heading .nexi-spot-market-price {
+    grid-column: 2 / -1;
+    justify-self: end;
+  }
+}
+
 /* Convert, Transfer and network choices use one scroll owner; reclaim short
    viewport space without reducing touch targets or hiding the search control. */
 @media (orientation: landscape) and (max-height: 399px) {
@@ -1291,9 +1366,29 @@ dialog.nexi-drawer {
 }
 
 
+.nexi-options-market-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); }
+
 /* Short portrait viewports keep the candle plot large enough to read while
    reclaiming space from the chart controls. Touch controls stay at 44px. */
 @media (max-width: 767px) and (orientation: portrait) {
+  :root.nexi-visible-le-650 .nexi-trading-page .nexi-trading-workspace {
+    padding: .5rem;
+    gap: .5rem;
+  }
+  :root.nexi-visible-le-650 .nexi-trading-page .nexi-trading-products {
+    margin: .375rem .5rem 0;
+  }
+  :root.nexi-visible-le-650 .nexi-trading-page .nexi-options-header,
+  :root.nexi-visible-le-650 .nexi-trading-page > .nexi-station-header {
+    padding-inline: .5rem;
+  }
+  :root.nexi-visible-le-650 .nexi-trading-page .nexi-options-market-stats,
+  :root.nexi-visible-le-650 .nexi-trading-page #options-tablist {
+    margin-inline: .5rem;
+  }
+  :root.nexi-visible-le-650 .nexi-trading-page .nexi-options-market-stats {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.75rem), 1fr));
+  }
   :root.nexi-visible-le-650 .nexi-trading-page .nexi-trading-chart-card {
     min-height: 0;
   }

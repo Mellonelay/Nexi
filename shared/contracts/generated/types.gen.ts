@@ -726,7 +726,7 @@ export type UpdateFeatureFlagDto = {
 
 export type FinancialCorrectionDto = {
     /**
-     * Account scope for this operator-selected adjustment. A BINARY credit is recorded in the synthetic-funds partition; the operator supplies the amount. No fixed or automatic research bankroll is allocated.
+     * Account scope for this operator-selected adjustment. BINARY refers to the existing canonical Options ledger account. The operator supplies the amount; no fixed or automatic research bankroll is allocated.
      */
     scope?: 'SPOT' | 'MARGIN' | 'MAIN' | 'BINARY' | 'FINANCE';
     userId: string;
@@ -809,15 +809,23 @@ export type AdminPairMaintenanceDto = {
 };
 
 export type CreateCurrencyDto = {
+    /**
+     * Legacy compatibility field; no maximum deposit is enforced.
+     *
+     * @deprecated
+     */
+    maxDeposit?: string;
+    /**
+     * Withdrawal fee in percentage points: 2 means 2%, from 0 to 100 with at most 18 fractional digits.
+     */
+    withdrawalFee?: string;
     symbol: string;
     name: string;
     logo?: string;
     rate?: number;
     minDeposit?: string;
-    maxDeposit?: string;
     minWithdrawal?: string;
     maxWithdrawal?: string;
-    withdrawalFee?: string;
     depositEnabled?: boolean;
     withdrawEnabled?: boolean;
     confirmationCount?: number;
@@ -829,6 +837,16 @@ export type CreateCurrencyDto = {
 
 export type UpdateCurrencyDto = {
     /**
+     * Legacy compatibility field; no maximum deposit is enforced.
+     *
+     * @deprecated
+     */
+    maxDeposit?: string;
+    /**
+     * Withdrawal fee in percentage points: 2 means 2%, from 0 to 100 with at most 18 fractional digits.
+     */
+    withdrawalFee?: string;
+    /**
      * Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay.
      */
     expectedConfiguration?: string;
@@ -839,10 +857,8 @@ export type UpdateCurrencyDto = {
     logo?: string;
     rate?: number;
     minDeposit?: string;
-    maxDeposit?: string;
     minWithdrawal?: string;
     maxWithdrawal?: string;
-    withdrawalFee?: string;
     depositEnabled?: boolean;
     withdrawEnabled?: boolean;
     confirmationCount?: number;
@@ -1711,6 +1727,22 @@ export type CommunicationsControllerUnreadNotificationCountResponses = {
 
 export type CommunicationsControllerUnreadNotificationCountResponse = CommunicationsControllerUnreadNotificationCountResponses[keyof CommunicationsControllerUnreadNotificationCountResponses];
 
+export type CommunicationsControllerMarkAllNotificationsReadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/communications/notifications/read-all';
+};
+
+export type CommunicationsControllerMarkAllNotificationsReadResponses = {
+    200: {
+        ok: true;
+        markedCount: number;
+    };
+};
+
+export type CommunicationsControllerMarkAllNotificationsReadResponse = CommunicationsControllerMarkAllNotificationsReadResponses[keyof CommunicationsControllerMarkAllNotificationsReadResponses];
+
 export type CommunicationsControllerReadData = {
     body?: never;
     path: {
@@ -2241,10 +2273,12 @@ export type CommunicationsControllerOperatorAlertsListResponses = {
             referenceType: string;
             referenceId: string;
             createdAt: string;
+            materializedAt: string | null;
             readAt: string | null;
             href: string;
         }>;
         unreadCount: number;
+        snapshotAt: string;
     };
 };
 
@@ -2281,6 +2315,22 @@ export type CommunicationsControllerUpdateOperatorAlertPreferencesResponses = {
 };
 
 export type CommunicationsControllerUpdateOperatorAlertPreferencesResponse = CommunicationsControllerUpdateOperatorAlertPreferencesResponses[keyof CommunicationsControllerUpdateOperatorAlertPreferencesResponses];
+
+export type CommunicationsControllerMarkAllOperatorAlertsReadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/communications/admin/operator-alerts/read-all';
+};
+
+export type CommunicationsControllerMarkAllOperatorAlertsReadResponses = {
+    200: {
+        ok: boolean;
+        markedCount: number;
+    };
+};
+
+export type CommunicationsControllerMarkAllOperatorAlertsReadResponse = CommunicationsControllerMarkAllOperatorAlertsReadResponses[keyof CommunicationsControllerMarkAllOperatorAlertsReadResponses];
 
 export type CommunicationsControllerMarkOperatorAlertReadData = {
     body?: never;
@@ -6436,6 +6486,9 @@ export type AdminControllerGetCurrenciesResponses = {
         maxDeposit: string;
         minWithdrawal: string;
         maxWithdrawal: string;
+        /**
+         * Configured withdrawal fee in percentage points; 2 means 2%.
+         */
         withdrawalFee: string;
         depositEnabled: 0 | 1 | boolean;
         withdrawEnabled: 0 | 1 | boolean;
@@ -6482,6 +6535,9 @@ export type AdminControllerCreateCurrencyResponses = {
         maxDeposit: string;
         minWithdrawal: string;
         maxWithdrawal: string;
+        /**
+         * Configured withdrawal fee in percentage points; 2 means 2%.
+         */
         withdrawalFee: string;
         depositEnabled: 0 | 1 | boolean;
         withdrawEnabled: 0 | 1 | boolean;
@@ -6868,6 +6924,10 @@ export type AdminControllerGetSpotOrdersResponses = {
         correlationId: string;
         createdAt: string;
         updatedAt: string;
+        /**
+         * Persisted six-digit Profile ID of the row owner; null when unavailable.
+         */
+        userCode: number | null;
         [key: string]: unknown;
     }>;
 };
@@ -7000,7 +7060,12 @@ export type AdminControllerGetBinaryPositionsResponses = {
     /**
      * Binary positions with accepted terms and outcome provenance.
      */
-    200: Array<BinaryPositionResponse>;
+    200: Array<BinaryPositionResponse & {
+        /**
+         * Persisted six-digit Profile ID of the row owner; null when unavailable.
+         */
+        userCode: number | null;
+    }>;
 };
 
 export type AdminControllerGetBinaryPositionsResponse = AdminControllerGetBinaryPositionsResponses[keyof AdminControllerGetBinaryPositionsResponses];
@@ -7014,6 +7079,10 @@ export type AdminControllerGetBinarySettlementsData = {
 
 export type AdminControllerGetBinarySettlementsResponses = {
     200: Array<{
+        /**
+         * Persisted six-digit Profile ID of the row owner; null when unavailable.
+         */
+        userCode: number | null;
         id: string;
         userId: string;
         pair: string;
@@ -7142,6 +7211,10 @@ export type AdminControllerGetAdminLedgerData = {
 
 export type AdminControllerGetAdminLedgerResponses = {
     200: Array<{
+        /**
+         * Persisted six-digit Profile ID of the row owner; null when unavailable.
+         */
+        userCode: number | null;
         id: string;
         accountId: string;
         asset: string;
@@ -7237,6 +7310,10 @@ export type AdminControllerGetAdminDepositPageResponses = {
         rows: Array<{
             id: string;
             userId: string;
+            /**
+             * Persisted six-digit Profile ID of the row owner; null when unavailable.
+             */
+            userCode: number | null;
             asset: string;
             network: string;
             address: string;
@@ -7276,6 +7353,10 @@ export type AdminControllerGetAdminDepositsData = {
 
 export type AdminControllerGetAdminDepositsResponses = {
     200: Array<{
+        /**
+         * Persisted six-digit Profile ID of the row owner; null when unavailable.
+         */
+        userCode: number | null;
         id: string;
         userId: string;
         asset: string;
@@ -7628,6 +7709,10 @@ export type AdminControllerGetAdminWithdrawalPageResponses = {
         rows: Array<{
             id: string;
             userId: string;
+            /**
+             * Persisted six-digit Profile ID of the row owner; null when unavailable.
+             */
+            userCode: number | null;
             asset: string;
             network: string;
             address: string;
@@ -7669,6 +7754,10 @@ export type AdminControllerGetAdminWithdrawalsResponses = {
      * Withdrawal rows include approvalPostingExists, derived from the internal ledger approval posting. A false value means the approval record alone does not establish an internal deduction.
      */
     200: Array<{
+        /**
+         * Persisted six-digit Profile ID of the row owner; null when unavailable.
+         */
+        userCode: number | null;
         /**
          * True only when a final internal approval debit posting exists for this withdrawal.
          */
@@ -7857,6 +7946,9 @@ export type AdminControllerUpdateCurrencyResponses = {
         maxDeposit: string;
         minWithdrawal: string;
         maxWithdrawal: string;
+        /**
+         * Configured withdrawal fee in percentage points; 2 means 2%.
+         */
         withdrawalFee: string;
         depositEnabled: 0 | 1 | boolean;
         withdrawEnabled: 0 | 1 | boolean;
@@ -7982,6 +8074,9 @@ export type AdminControllerGetWalletNetworksResponses = {
             maxDeposit: string;
             minWithdrawal: string;
             maxWithdrawal: string;
+            /**
+             * Configured withdrawal fee in percentage points; 2 means 2%.
+             */
             withdrawalFee: string;
             depositEnabled: 0 | 1 | boolean;
             withdrawEnabled: 0 | 1 | boolean;
@@ -9153,7 +9248,7 @@ export type FinancialOperationsControllerWithdrawalCapabilitiesData = {
 
 export type FinancialOperationsControllerWithdrawalCapabilitiesResponses = {
     /**
-     * Configured withdrawal assets and networks with their current limits and fees. Read-only.
+     * Configured withdrawal assets and networks with current limits and fee percentages. Read-only.
      */
     200: Array<{
         asset: string;
@@ -9161,7 +9256,10 @@ export type FinancialOperationsControllerWithdrawalCapabilitiesResponses = {
         networkName: string;
         minWithdrawal: string;
         maxWithdrawal: string;
-        withdrawalFee: string;
+        /**
+         * Percentage points: 2 means 2% of the requested asset amount. Round the fee down to 18 fractional digits.
+         */
+        withdrawalFeePercent: string;
     }>;
 };
 
@@ -9212,7 +9310,7 @@ export type FinancialOperationsControllerRequestWithdrawalData = {
 
 export type FinancialOperationsControllerRequestWithdrawalResponses = {
     /**
-     * Submits a withdrawal request and reserves the requested amount plus the configured fee while it is pending Admin review. Approval records the final internal deduction; it does not send an external blockchain payment.
+     * Submits a withdrawal request and reserves the requested amount plus the configured percentage fee while it is pending Admin review. Approval records the final internal deduction; it does not send an external blockchain payment.
      */
     201: {
         withdrawal: {
@@ -9541,8 +9639,7 @@ export type FinancialOperationsControllerGetDepositDestinationsResponses = {
         depositAddressId: string;
         address: string;
         label?: string | null;
-        minDeposit?: string | null;
-        maxDeposit?: string | null;
+        minDeposit: string;
         confirmationCount?: number | null;
         decimals?: number | null;
         notice?: string | null;

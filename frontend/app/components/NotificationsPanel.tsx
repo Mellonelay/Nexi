@@ -14,8 +14,12 @@ import {
   WalletCards,
   Coins,
   ShieldCheck,
+  CheckCheck,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import ModalSurface from "./ModalSurface";
+import { usePublicNotificationSound } from "./public-notification-sound";
 import LocalDateTime from "./LocalDateTime";
 import { cn } from "../lib/cn";
 import Link from "next/link";
@@ -279,6 +283,11 @@ export function NotificationsPanel({
   const openRef = useRef(open);
   const previousPrincipalId = useRef<string | null | undefined>(principalId);
   const readRequestIds = useRef(new Set<string>());
+  const bulkReadRef = useRef<{ principalId: string; generation: number } | null>(null);
+  const [bulkReading, setBulkReading] = useState(false);
+  const [bulkReadError, setBulkReadError] = useState(false);
+  const { enabled: soundEnabled, ready: soundReady, supported: soundSupported, toggle: toggleSound, play: playNotificationSound } =
+    usePublicNotificationSound(principalId);
   // The list is paginated; only the Backend can count all unread notifications.
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const visibleNotifications =
@@ -308,6 +317,9 @@ export function NotificationsPanel({
         return;
       const count = response.data?.count;
       setUnreadCount(Number.isSafeInteger(count) && count >= 0 ? count : null);
+      // A verified empty unread set resolves an ambiguous mark-all result.
+      // The request's principal, generation and ordering were fenced above.
+      if (count === 0) setBulkReadError(false);
     } catch {
       if (
         requestId === countRequestRef.current &&
@@ -381,6 +393,7 @@ export function NotificationsPanel({
       listReadController.current?.abort();
       countRequestRef.current += 1;
       sessionGenerationRef.current += 1;
+      bulkReadRef.current = null;
     },
     [],
   );
@@ -402,6 +415,9 @@ export function NotificationsPanel({
       countRequestRef.current += 1;
       sessionGenerationRef.current = generation;
       readRequestIds.current.clear();
+      bulkReadRef.current = null;
+      setBulkReading(false);
+      setBulkReadError(false);
       requestedPagesRef.current = 1;
       setHasMore(false);
       setNotifications([]);
@@ -475,9 +491,12 @@ export function NotificationsPanel({
       const { type, referenceId, payload } = event as {
         type?: unknown; referenceId?: unknown; payload?: { type?: unknown; userId?: unknown };
       };
-      if (type !== "NOTIFICATION_SENT" && type !== "NOTIFICATION_READ") return;
+      if (type !== "NOTIFICATION_SENT" && type !== "NOTIFICATION_READ" && type !== "NOTIFICATION_READ_ALL") return;
       if (payload?.userId !== principalId) return;
       if (!rememberNotificationEvent(seenEvents, type, referenceId)) return;
+      if (type === "NOTIFICATION_SENT" && typeof referenceId === "string" && referenceId) {
+        playNotificationSound(principalId, referenceId);
+      }
       if (type === "NOTIFICATION_SENT" &&
           /^(TRANSFER|DEPOSIT|WITHDRAWAL|CONVERSION|BINARY|SPOT|MARGIN|MINING|LOAN|LEDGER|ADMIN_BALANCE)/.test(String(payload?.type ?? ""))) {
         window.dispatchEvent(new Event("nexi:wallet-authority-changed"));
@@ -493,7 +512,40 @@ export function NotificationsPanel({
       socket.off("communications.event", handleEvent);
       socket.disconnect();
     };
-  }, [loadNotifications, loadUnreadCount, principalId, sessionGeneration]);
+  }, [loadNotifications, loadUnreadCount, playNotificationSound, principalId, sessionGeneration]);
+
+  const markAllRead = async () => {
+    const requestPrincipalId = getAccessTokenPrincipalId();
+    const requestGeneration = getSessionGeneration();
+    if (!requestPrincipalId || requestPrincipalId !== principalId ||
+        requestGeneration !== sessionGeneration || bulkReadRef.current) return;
+    const operation = { principalId: requestPrincipalId, generation: requestGeneration };
+    bulkReadRef.current = operation;
+    setBulkReading(true);
+    setBulkReadError(false);
+    const current = () => bulkReadRef.current === operation &&
+      requestGeneration === getSessionGeneration() &&
+      requestPrincipalId === getAccessTokenPrincipalId();
+    try {
+      const { data } = await api.patch("/communications/notifications/read-all");
+      if (!current()) return;
+      if (data?.ok !== true || !Number.isSafeInteger(data?.markedCount) || data.markedCount < 0) {
+        setBulkReadError(true);
+      }
+      // Do not infer zero unread or mark every current UI row: new rows can
+      // arrive after the IMMEDIATE backend transaction has committed.
+    } catch {
+      // A lost receipt is ambiguous. Reconcile once rather than replaying.
+      if (current()) setBulkReadError(true);
+    } finally {
+      if (current()) {
+        bulkReadRef.current = null;
+        setBulkReading(false);
+        void loadUnreadCount();
+        if (openRef.current) void loadNotifications();
+      }
+    }
+  };
 
   const markRead = async (id: string) => {
     if (readRequestIds.current.has(id)) return;
@@ -587,9 +639,36 @@ export function NotificationsPanel({
             </button>
           </div>
 
+          {principalId && (
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 border-b border-[var(--nexi-border-subtle)] px-3">
+              <button
+                type="button"
+                onClick={() => void markAllRead()}
+                disabled={bulkReading || unreadCount === 0 || (unreadCount === null && !notifications.some(item => !item.read))}
+                aria-busy={bulkReading}
+                className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg text-xs font-semibold text-[#B9A6FF] disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B996FF]"
+              >
+                <CheckCheck size={16} className="shrink-0" aria-hidden="true" />
+                <span>{bulkReading ? "Marking…" : "Mark all as read"}</span>
+              </button>
+              {soundSupported && <button
+                type="button"
+                onClick={toggleSound}
+                data-notification-sound-control
+                aria-label={soundEnabled && soundReady ? "Mute notification sound" : "Enable notification sound"}
+                title={soundEnabled && soundReady ? "Mute notification sound" : "Enable notification sound"}
+                aria-pressed={soundEnabled && soundReady}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#C3BBD0] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B996FF]"
+              >
+                {soundEnabled && soundReady ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
+              </button>}
+              {bulkReadError && <p role="status" className="w-full pb-1 text-xs text-[#FFB6C2]">Read status not confirmed.</p>}
+            </div>
+          )}
+
           <div className="border-b border-[var(--nexi-border-subtle)] px-3 py-2">
             <div
-              className="flex min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain pb-1"
+              className="nexi-scroll-rail flex min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain"
               role="group"
               aria-label="Notification categories"
             >
@@ -614,10 +693,10 @@ export function NotificationsPanel({
           </div>
 
           {/* Notification list */}
-          <div className="min-w-0 shrink-0 py-2">
-            {loading && (
+          <div className="min-w-0 shrink-0 py-2" aria-busy={loading}>
+            {loading && notifications.length === 0 && (
               <p role="status" className="px-4 py-3 text-sm text-[#C3BBD0]">
-                {notifications.length ? "Refreshing notifications…" : "Loading notifications…"}
+                Loading notifications…
               </p>
             )}
             {!loading && failed && (
@@ -719,15 +798,6 @@ export function NotificationsPanel({
             )}
           </div>
 
-          {/* Footer */}
-          <div className="px-4 py-3 shrink-0 border-t border-[var(--nexi-border-subtle)]">
-            <p
-              className="text-center text-xs leading-5 text-[#8C8299]"
-              role="status"
-            >
-              Open a notification to mark it as read.
-            </p>
-          </div>
         </m.aside>
       </ModalSurface>
     </LazyMotion>

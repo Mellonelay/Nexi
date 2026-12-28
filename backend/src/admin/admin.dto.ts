@@ -77,9 +77,11 @@ export class CreateCurrencyDto {
   @IsOptional() @IsUrl({ require_protocol: true }) logo?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @IsPositive() rate?: number;
   @IsOptional() @IsString() @Length(1, 80) @Matches(nonNegativeCurrencyDecimal) minDeposit?: string;
+  @ApiPropertyOptional({ deprecated: true, description: "Legacy compatibility field; no maximum deposit is enforced." })
   @IsOptional() @IsString() @Length(1, 80) @Matches(nonNegativeCurrencyDecimal) maxDeposit?: string;
   @IsOptional() @IsString() @Length(1, 80) @Matches(nonNegativeCurrencyDecimal) minWithdrawal?: string;
   @IsOptional() @IsString() @Length(1, 80) @Matches(nonNegativeCurrencyDecimal) maxWithdrawal?: string;
+  @ApiPropertyOptional({ description: "Withdrawal fee in percentage points: 2 means 2%, from 0 to 100 with at most 18 fractional digits." })
   @IsOptional() @IsString() @Length(1, 80) @Matches(nonNegativeCurrencyDecimal) withdrawalFee?: string;
   @IsOptional() @IsBoolean() depositEnabled?: boolean;
   @IsOptional() @IsBoolean() withdrawEnabled?: boolean;
@@ -291,7 +293,7 @@ export class FinancialCorrectionDto {
   @IsOptional()
   @IsString()
   @Matches(/^(MAIN|SPOT|MARGIN|BINARY|FINANCE)$/)
-  @ApiPropertyOptional({ description: "Account scope for this operator-selected adjustment. A BINARY credit is recorded in the synthetic-funds partition; the operator supplies the amount. No fixed or automatic research bankroll is allocated." })
+  @ApiPropertyOptional({ description: "Account scope for this operator-selected adjustment. BINARY refers to the existing canonical Options ledger account. The operator supplies the amount; no fixed or automatic research bankroll is allocated." })
   scope?: "MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE";
   @IsString() @Length(3, 500) reason!: string;
 }

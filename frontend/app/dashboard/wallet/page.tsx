@@ -273,8 +273,17 @@ function estimatePortfolio(assets: WalletAsset[], currencies: unknown, quotes: W
     if (asset.name.toUpperCase() === 'USDT' && supported) price = 1;
     else {
       const quote = quotes.find((item) => item.symbol.replaceAll('/', '').toUpperCase() === `${asset.name.toUpperCase()}USDT` || item.pair.replaceAll('/', '').toUpperCase() === `${asset.name.toUpperCase()}USDT`);
-      if (quote?.dataState === 'LIVE' && quote.price !== null && Number.isFinite(quote.price) && quote.price > 0) price = quote.price;
-      else if (quote?.dataState === 'STALE') stale = true;
+      // This is a display-only estimate, never an executable quote. Keep a
+      // real last observation during routine freshness expiry, but not a
+      // missing price, catalogue fallback or explicit authority revocation.
+      const observedAt = quote?.observedAt ? Date.parse(quote.observedAt) : NaN;
+      if (quote && !quote.authorityRevoked && quote.source !== 'fallback' &&
+        quote.price !== null && Number.isFinite(quote.price) && quote.price > 0 &&
+        (quote.dataState === 'LIVE' || (quote.dataState === 'STALE' &&
+          Number.isFinite(observedAt) && observedAt > 0 && observedAt <= Date.now() + 5_000))) {
+        price = quote.price;
+        if (quote.dataState === 'STALE') stale = true;
+      }
     }
     if (price === null) { unpriced += 1; continue; }
     const availableAmount = Number(asset.available ?? 0);
@@ -285,7 +294,7 @@ function estimatePortfolio(assets: WalletAsset[], currencies: unknown, quotes: W
   }
   const format = (amount: number) => amount > 0 && amount < 0.01 ? '<0.01' : amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const hasVerifiedAccount = assets.some((asset) => asset.accountExists && sumVerifiedWalletBalances([asset.available, asset.locked]) !== null);
-  return { available: format(available), locked: format(locked), total: format(total), state: !hasVerifiedAccount || unpriced > 0 ? (stale ? 'STALE' : 'UNAVAILABLE') : 'LIVE', unpriced };
+  return { available: format(available), locked: format(locked), total: format(total), state: !hasVerifiedAccount || unpriced > 0 ? 'UNAVAILABLE' : stale ? 'STALE' : 'LIVE', unpriced };
 }
 
 function isActivityIdentifier(value: unknown): value is string {
@@ -846,7 +855,10 @@ function WalletPerformance({ root, state, concealed }: { root: Record<string, un
   );
 }
 function WalletSummary({ root, state, valuation, actionsReady, action, concealed, onTogglePrivacy, onSelect }: { root: Record<string, unknown>; state: ReadState; valuation: PortfolioValuation; actionsReady: boolean; action: Action | null; concealed: boolean; onTogglePrivacy: () => void; onSelect: (action: Action) => void }) {
-  const balancesAvailable = state === 'LIVE' && valuation.state === 'LIVE';
+  // Complete last-observed estimates stay visible while the actual wallet
+  // balances are verified. Incomplete estimates and wallet failures remain
+  // unavailable; action admission is governed separately by actionsReady.
+  const balancesAvailable = state === 'LIVE' && valuation.state !== 'UNAVAILABLE';
   const total = balancesAvailable ? (concealed ? '••••••' : valuation.total) : '—';
   const available = balancesAvailable ? (concealed ? '••••••' : valuation.available) : '—';
   const locked = balancesAvailable ? (concealed ? '••••••' : valuation.locked) : '—';
@@ -894,8 +906,8 @@ function WalletSummary({ root, state, valuation, actionsReady, action, concealed
   }, []);
   return (
     <section aria-label="Wallet balance and actions">
-      <Panel className="min-w-0 p-3 sm:p-4">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+      <Panel className="nexi-wallet-summary min-w-0 p-3 sm:p-4">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
           <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.10em] text-[#C3BBD0]">
             <WalletCards size={16} className="shrink-0 text-[#48C0CC]" /> Wallet balance
           </h2>
@@ -903,24 +915,26 @@ function WalletSummary({ root, state, valuation, actionsReady, action, concealed
             {concealed ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}<span>{concealed ? 'Show amounts' : 'Hide amounts'}</span>
           </button>
         </div>
-        <p className="mt-1 text-xs leading-5 text-[#A99DB8]">Estimated value · USDT.</p>
-        <div className="mt-2 min-w-0" aria-label="Estimated wallet portfolio value in USDT">
+        <p className="text-xs leading-4 text-[#A99DB8]">Estimated value · USDT.</p>
+        <div className="mt-1.5 min-w-0" aria-label="Estimated wallet portfolio value in USDT">
           <p className="text-xs font-medium text-[#C3BBD0]">Total</p>
-          <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-[length:var(--nexi-balance-size)] font-semibold leading-[1.22] tabular-nums text-[#F5F7FB]">{total}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</p>
-          <dl className="mt-3 grid min-w-0 grid-cols-2 gap-2 border-t border-violet-300/10 pt-3">
-            <div className="min-w-0"><dt className="text-xs text-[#C3BBD0]">Available</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#F5F7FB]">{available}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
-            <div className="min-w-0"><dt className="text-xs text-[#C3BBD0]">Locked</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#F5F7FB]">{locked}{balancesAvailable && <span className="ml-1 text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
+          <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] font-mono text-[length:var(--nexi-balance-size)] font-semibold leading-[1.22] tabular-nums text-[#F5F7FB]">{total}{balancesAvailable && <span className="ml-1 font-sans text-xs font-medium text-[#C3BBD0]">USDT</span>}</p>
+          <dl className="mt-2 grid min-w-0 grid-cols-2 gap-2 border-t border-violet-300/10 pt-2">
+            <div className="min-w-0"><dt className="text-xs text-[#C3BBD0]">Available</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#F5F7FB]">{available}{balancesAvailable && <span className="ml-1 font-sans text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
+            <div className="min-w-0"><dt className="text-xs text-[#C3BBD0]">Locked</dt><dd className="mt-1 break-words [overflow-wrap:anywhere] font-mono text-base font-semibold leading-snug tabular-nums text-[#F5F7FB]">{locked}{balancesAvailable && <span className="ml-1 font-sans text-xs font-medium text-[#C3BBD0]">USDT</span>}</dd></div>
           </dl>
         </div>
         <WalletPerformance root={root} state={state} concealed={concealed} />
-        <div className={`mt-3 border-t border-violet-300/10 pt-2 ${walletAdaptive.actionContainer}`}>
-          <h3 className="mb-2 text-sm font-semibold text-[#F2ECFA]">Quick actions</h3>
+        <div className={`mt-2 border-t border-violet-300/10 pt-1 ${walletAdaptive.actionContainer}`}>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
+            <h3 className="text-sm font-semibold text-[#F2ECFA]">Quick actions</h3>
+            <button type="button" onClick={() => document.getElementById('wallet-activity')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg px-1 text-xs font-semibold text-[#C3BBD0] hover:bg-[#2A1742] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA]">
+              <Clock3 size={16} className="shrink-0" aria-hidden="true" /> View activity
+            </button>
+          </div>
           <div ref={actionsGridRef} className={`grid min-w-0 gap-2 ${walletAdaptive.actionGrid}`}>
             {(['Deposit', 'Withdraw', 'Transfer', 'Convert'] as Action[]).map((item) => <WalletActionButton key={item} item={item} action={action} enabled={actionsReady} onSelect={onSelect} />)}
           </div>
-          <button type="button" onClick={() => document.getElementById('wallet-activity')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-[#C3BBD0] hover:bg-[#2A1742] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA]">
-            <Clock3 size={16} className="shrink-0" /> View activity
-          </button>
         </div>
       </Panel>
     </section>
@@ -944,7 +958,7 @@ function WalletAssetRow({ item, tab, concealed, onOpen }: { item: WalletAsset; t
   const hasBalance = item.accountExists || item.verifiedEmpty === true;
 
   return (
-    <div className={'grid min-w-0 gap-x-3 gap-y-2 border-b border-[#2B2037] bg-transparent px-3 sm:px-4 last:border-b-0 ' + (hasBalance ? 'py-3 ' + walletAdaptive.assetRow : 'grid-cols-1 py-2.5')}>
+    <div className={'grid min-w-0 gap-x-3 gap-y-2 border-b border-[#2B2037] bg-transparent px-3 sm:px-4 last:border-b-0 ' + (hasBalance ? 'py-2 ' + walletAdaptive.assetRow : 'grid-cols-1 py-2')}>
       <div className={'flex min-w-0 flex-wrap items-center gap-x-2 ' + (hasBalance ? walletAdaptive.assetIdentity : '')}>
         {onOpen ? <button type="button" id={"wallet-asset-" + encodeURIComponent(item.name)} aria-label={"View " + symbol + " holdings and activity"} onClick={() => onOpen(item.name)} className="flex min-h-11 min-w-0 items-center gap-2 rounded text-left focus-visible:outline focus-visible:outline-2"><AssetIcon item={iconItem} /><span className="break-words text-sm font-semibold">{symbol}<span className="block text-xs font-normal text-[#A99DB8]">{item.displayName}</span></span></button> : <AssetIcon item={iconItem} />}
         <span className="min-w-0">
@@ -982,7 +996,7 @@ function WalletActionButton({ item, action, enabled, onSelect }: { item: Action;
       disabled={!enabled}
       onClick={() => onSelect(item)}
       aria-label={`${item}${enabled ? '' : ' unavailable'}`}
-      className={`${walletAdaptive.quickAction} flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border px-1 py-2 text-center text-xs font-semibold`}
+      className={`${walletAdaptive.quickAction} flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-center text-xs font-semibold`}
       data-selected={action === item || undefined}
     >
       <Icon size={18} className="shrink-0" aria-hidden="true" />
@@ -993,29 +1007,11 @@ function WalletActionButton({ item, action, enabled, onSelect }: { item: Action;
 
 
 function WalletAccountTabs({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) => void }) {
-  const railRef = useRef<HTMLDivElement>(null);
-  const previousTab = useRef(tab);
-
-  useEffect(() => {
-    if (previousTab.current === tab) return;
-    previousTab.current = tab;
-    const rail = railRef.current;
-    const active = rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!rail || !active) return;
-    const railBounds = rail.getBoundingClientRect();
-    const selectedBounds = active.getBoundingClientRect();
-    const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    if (selectedBounds.left < railBounds.left) {
-      rail.scrollBy({ left: selectedBounds.left - railBounds.left - 8, behavior });
-    } else if (selectedBounds.right > railBounds.right) {
-      rail.scrollBy({ left: selectedBounds.right - railBounds.right + 8, behavior });
-    }
-  }, [tab]);
 
   return (
     <section aria-label="Wallet account scopes">
-      <Panel className="p-1.5 sm:p-2">
-        <div ref={railRef} className="nexi-scroll-rail flex min-w-0 gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Wallet account scopes">
+      <Panel className={walletAdaptive.accountContainer + " p-1 sm:p-2"}>
+        <div className={walletAdaptive.accountGrid + " grid min-w-0 gap-1 overflow-x-auto"} role="group" aria-label="Wallet account scopes">
           {tabs.map((item) => <SegmentedButton key={item} active={tab === item} onClick={() => onTabChange(item)}>{item === 'Binary' ? 'Options' : item}</SegmentedButton>)}
         </div>
       </Panel>
@@ -1051,7 +1047,7 @@ function WalletAssets({ tab, category, categories, onCategoryChange, state, deni
   return (
     <Panel className="p-3 sm:p-4">
       <PanelHeading title={tab === 'Overview' ? 'All account assets' : (tab === 'Binary' ? 'Options' : tab) + ' assets'} />
-      {tab !== 'Binary' && tab !== 'Finance' && <div className="flex min-w-0 flex-col gap-3">
+      {tab !== 'Binary' && tab !== 'Finance' && <div className="flex min-w-0 flex-col gap-1.5 sm:gap-3">
         {categories.length > 2 && <div className="nexi-scroll-rail flex min-w-0 gap-2 overflow-x-auto pb-1" role="group" aria-label="Asset categories">
           {categories.map((item) => (
             <button key={item} type="button" aria-pressed={category === item} data-haptic="selection" onClick={() => onCategoryChange(item)} className={'min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ' + (category === item ? 'border-[#B996FF] bg-[#2A1742] text-white' : 'border-transparent bg-transparent text-[#C3BBD0] hover:bg-white/[0.05]')}>
@@ -1059,13 +1055,15 @@ function WalletAssets({ tab, category, categories, onCategoryChange, state, deni
             </button>
           ))}
         </div>}
-        <label className="block min-w-0 text-xs text-[#C3BBD0]">
-          Search assets
-          <input id="wallet-asset-search" name="wallet-asset-search" type="search" value={search} onChange={(event) => onSearchChange(event.target.value)} placeholder="Name or symbol" className="nexi-input mt-1 min-h-[44px] w-full px-3 text-base leading-[1.375] lg:text-sm lg:leading-5" />
-        </label>
-        <button type="button" aria-pressed={hideZero} onClick={() => onHideZeroChange(!hideZero)} className={'min-h-11 self-start rounded-lg border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ' + (hideZero ? 'border-[#B996FF] bg-[#2A1742] text-white' : 'border-[#A99DB8] bg-transparent text-[#C3BBD0]')}>
-          {hideZero ? 'Show 0' : 'Hide 0'}
-        </button>
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
+          <label className="block min-w-0 flex-[1_1_10rem] text-xs text-[#C3BBD0]">
+            Search assets
+            <input id="wallet-asset-search" name="wallet-asset-search" type="search" value={search} onChange={(event) => onSearchChange(event.target.value)} placeholder="Name or symbol" className="nexi-input mt-1 min-h-[44px] w-full px-3 text-base leading-[1.375] lg:text-sm lg:leading-5" />
+          </label>
+          <button type="button" aria-pressed={hideZero} onClick={() => onHideZeroChange(!hideZero)} className={'min-h-11 min-w-11 rounded-lg border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A78BFA] ' + (hideZero ? 'border-[#B996FF] bg-[#2A1742] text-white' : 'border-[#A99DB8] bg-transparent text-[#C3BBD0]')}>
+            {hideZero ? 'Show 0' : 'Hide 0'}
+          </button>
+        </div>
       </div>}
       {state !== 'LIVE' ? (
         <WalletHoldingsReadState state={state} denied={denied} onRetry={onRetry} />
@@ -1076,7 +1074,7 @@ function WalletAssets({ tab, category, categories, onCategoryChange, state, deni
           <div className={walletAdaptive.assetHeader + " gap-3 bg-[#171022] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#A99DB8]"}>
             <span>Asset</span><span className="text-right">Available</span><span className="text-right">{tab === 'Finance' ? 'Committed' : 'Locked'}</span><span className="text-right">Total</span>
           </div>
-          <div className={walletAdaptive.assetList + " mt-1.5 space-y-1.5"} aria-label="Wallet assets">
+          <div className={walletAdaptive.assetList + " mt-1 space-y-0.5"} aria-label="Wallet assets">
             {visibleAssets.map((item) => <WalletAssetRow key={item.name} item={item} tab={tab} concealed={concealed} onOpen={onOpenAsset} />)}
           </div>
         </div>
@@ -1318,9 +1316,9 @@ export default function WalletPage() {
   }
 
   return <PageShell>
-    <header className="mx-auto mb-3 flex max-w-7xl items-center justify-between gap-3">
+    <header className="nexi-wallet-heading mx-auto mb-2 flex min-w-0 max-w-7xl flex-wrap items-center justify-between gap-2">
       <div className="min-w-0"><h1 id="wallet-page-title" tabIndex={-1} className="break-words text-[length:var(--nexi-page-heading-size)] leading-[1.25] font-semibold tracking-tight text-[#F5F7FB]">{focusedAsset ? focusedAsset + " wallet" : "Wallet"}</h1></div>
-      <div className="flex shrink-0 items-center gap-2">{optionsReturn && <Link href={optionsReturn} className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#CFC4FF]">Return to Options</Link>}<SecondaryButton onClick={() => void loadWallet()}><RefreshCw size={15} className="sm:mr-2" /><span className="sr-only sm:not-sr-only">Refresh</span></SecondaryButton></div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">{optionsReturn && <Link href={optionsReturn} className="inline-flex min-h-11 items-center rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-[#CFC4FF]">Return to Options</Link>}<SecondaryButton onClick={() => void loadWallet()}><RefreshCw size={15} className="sm:mr-2" /><span className="sr-only sm:not-sr-only">Refresh</span></SecondaryButton></div>
     </header>
     <WalletDashboardLayout>
       {!focusedAsset && <>

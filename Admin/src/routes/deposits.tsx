@@ -1,4 +1,6 @@
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
+import { formatAdminProfileId } from "@/admin/data/profile-identity";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -123,12 +125,11 @@ function Inner() {
 
   const columns: DataTableColumn<Deposit>[] = [
     {
-      key: "id",
-      header: "Deposit",
-      sortValue: (d) => d.id,
-      cell: (d) => <span className="mono text-xs text-muted-foreground">{d.id}</span>,
+      key: "user",
+      header: "User",
+      sortValue: (d) => formatAdminProfileId(d.userCode),
+      cell: (d) => <span className="mono text-xs">{formatAdminProfileId(d.userCode)}</span>,
     },
-    { key: "user", header: "User", cell: (d) => <span className="mono text-xs">{d.userId}</span> },
     {
       key: "asset",
       header: "Asset",
@@ -259,8 +260,10 @@ function Inner() {
         data={rows}
         columns={columns}
         filters={filters}
-        searchable={(d) => `${d.id} ${d.userId} ${d.asset} ${d.network} ${d.txHash}`}
-        searchPlaceholder="Search deposit, user, asset, tx…"
+        searchable={(d) =>
+          `${d.id} ${formatAdminProfileId(d.userCode)} ${d.userId} ${d.asset} ${d.network} ${d.txHash}`
+        }
+        searchPlaceholder="Search deposit, Profile ID, asset, tx…"
         rowKey={(d) => d.id}
         onRowClick={(d) => setSelectedId(d.id)}
         rowActions={(d) => (
@@ -303,10 +306,10 @@ function Inner() {
         onOpenChange={(o) => {
           if (!o) setSelectedId(null);
         }}
-        title={selected ? <span className="mono">{selected.id}</span> : ""}
+        title={selected ? "Deposit" : ""}
         subtitle={
           selected
-            ? `${selected.userId} · ${selected.amount} ${selected.asset} · ${selected.network}`
+            ? `Profile ${formatAdminProfileId(selected.userCode)} · ${selected.amount} ${selected.asset} · ${selected.network}`
             : undefined
         }
         badges={
@@ -323,8 +326,15 @@ function Inner() {
                   id: "deposit",
                   title: "Deposit",
                   fields: [
-                    { label: "Deposit ID", value: selected.id, mono: true },
-                    { label: "User", value: selected.userId, mono: true },
+                    {
+                      label: "Record reference",
+                      value: <TechnicalReference value={selected.id} />,
+                    },
+                    {
+                      label: "Profile ID",
+                      value: formatAdminProfileId(selected.userCode),
+                      mono: true,
+                    },
                     { label: "Asset", value: selected.asset, mono: true },
                     { label: "Network", value: selected.network, mono: true },
                     { label: "Amount", value: selected.amount, mono: true },
@@ -457,7 +467,8 @@ function Inner() {
           description="Accepts this deposit and posts its ledger credit in the same action."
           target={
             <span>
-              {pending.row.amount} {pending.row.asset} · {pending.row.network}
+              {pending.row.amount} {pending.row.asset} · {pending.row.network} · Profile{" "}
+              {formatAdminProfileId(pending.row.userCode)}
             </span>
           }
           targetId={pending.row.id}
@@ -510,7 +521,8 @@ function Inner() {
           description="Posts a ledger credit for this deposit and marks it CREDITED. This is auditable and cannot be reversed from here."
           target={
             <span>
-              {pending.row.amount} {pending.row.asset} → {pending.row.userId}
+              {pending.row.amount} {pending.row.asset} → Profile{" "}
+              {formatAdminProfileId(pending.row.userCode)}
             </span>
           }
           targetId={pending.row.id}
@@ -540,10 +552,11 @@ function Inner() {
             if (!o) setPending(null);
           }}
           title="Mark deposit failed"
-          description="Records that the deposit will not be credited. The reason you provide is stored on the record and in the audit trail."
+          description="Records that the deposit will not be credited. The action is recorded in the audit trail."
           target={
             <span>
-              {pending.row.amount} {pending.row.asset} · {pending.row.network}
+              {pending.row.amount} {pending.row.asset} · {pending.row.network} · Profile{" "}
+              {formatAdminProfileId(pending.row.userCode)}
             </span>
           }
           targetId={pending.row.id}

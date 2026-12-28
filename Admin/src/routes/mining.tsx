@@ -1,4 +1,5 @@
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { useAdminProfileIdentity } from "@/admin/data/profile-identity";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -39,6 +40,7 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
+  const profileIdFor = useAdminProfileIdentity();
   const query = useAdminQuery("listMiningPlans", (p) => p.listMiningPlans());
   const subscriptionsQuery = useAdminQuery("listMiningSubscriptions", (p) =>
     p.listMiningSubscriptions(),
@@ -217,7 +219,7 @@ function Inner() {
                   <span className="min-w-0 break-words">
                     {row.userEmail || "Customer"} · {row.planName || "Plan unavailable"}
                     <span className="mt-1 block break-all font-mono text-xs text-muted-foreground">
-                      User ID: {row.userId || "unavailable"}
+                      Profile ID: {profileIdFor(row.userId)}
                     </span>
                   </span>
                   <span className="font-mono">

@@ -28,7 +28,7 @@ interface WithdrawModalProps {
 }
 
 type SecurityState = { passwordSet: boolean; mfa: { enabled: boolean } };
-type WithdrawalReceipt = { requestKey?: string; amount?: string; fee?: string; reservedAmount?: string };
+type WithdrawalReceipt = { requestKey?: string; userId?: string; amount?: string; fee?: string; reservedAmount?: string };
 
 function withdrawalReceiptConsistent(row: WithdrawalReceipt): boolean {
   if (typeof row.amount !== 'string' || typeof row.fee !== 'string' || typeof row.reservedAmount !== 'string') return false;
@@ -37,8 +37,48 @@ function withdrawalReceiptConsistent(row: WithdrawalReceipt): boolean {
 }
 type WithdrawalCapability = {
   asset: string; network: string; networkName: string;
-  minWithdrawal: string; maxWithdrawal: string; withdrawalFee: string;
+  minWithdrawal: string; maxWithdrawal: string; withdrawalFeePercent: string;
 };
+
+const withdrawalDecimal = /^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/;
+
+function isWithdrawalDecimal(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 80 && withdrawalDecimal.test(value);
+}
+
+function parseWithdrawalCapabilities(value: unknown): WithdrawalCapability[] {
+  if (!Array.isArray(value) || value.some(row => {
+    if (!row || typeof row !== 'object') return true;
+    const entry = row as Record<string, unknown>;
+    return !['asset', 'network', 'networkName'].every(key => typeof entry[key] === 'string' && (entry[key] as string).trim())
+      || !isWithdrawalDecimal(entry.minWithdrawal) || !isWithdrawalDecimal(entry.maxWithdrawal)
+      || !decimalAmountWithinBalance(entry.minWithdrawal, entry.maxWithdrawal)
+      || !isWithdrawalDecimal(entry.withdrawalFeePercent)
+      || !decimalLessThanOrEqual(entry.withdrawalFeePercent, '100');
+  })) throw new Error('Invalid withdrawal capabilities response');
+  return value as WithdrawalCapability[];
+}
+
+// Percentage points, not a ratio (2 means 2%). Mirror the authoritative
+// fee's round-down to 18 fractional places with exact integer arithmetic.
+function calculateWithdrawalFee(amount: string, percent: string): string | null {
+  if (!isWithdrawalDecimal(amount) || !isWithdrawalDecimal(percent) ||
+    !decimalLessThanOrEqual(percent, '100')) return null;
+  const scale = 18;
+  const multiplier = BigInt(10) ** BigInt(scale);
+  const units = (value: string) => {
+    const [whole, fraction = ''] = value.split('.');
+    return BigInt(whole + fraction.padEnd(scale, '0'));
+  };
+  const fee = (units(amount) * units(percent)) / (BigInt(100) * multiplier);
+  const digits = fee.toString().padStart(scale + 1, '0');
+  const fraction = digits.slice(-scale).replace(/0+$/, '');
+  return digits.slice(0, -scale) + (fraction ? '.' + fraction : '');
+}
+
+function sameUnsignedDecimal(a: unknown, b: unknown): boolean {
+  return decimalLessThanOrEqual(a, b) && decimalLessThanOrEqual(b, a);
+}
 
 function addUnsignedDecimals(a: string, b: string): string | null {
   if (!/^\d+(?:\.\d+)?$/.test(a) || !/^\d+(?:\.\d+)?$/.test(b)) return null;
@@ -111,8 +151,8 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
     setCapabilities([]);
     setCapabilitiesLoading(true);
     setCapabilitiesError(false);
-    void api.get<WithdrawalCapability[]>('/financial/withdrawal-capabilities')
-      .then((response) => { if (current()) setCapabilities(Array.isArray(response.data) ? response.data : []); })
+    void api.get<unknown>('/financial/withdrawal-capabilities')
+      .then((response) => { if (current()) setCapabilities(parseWithdrawalCapabilities(response.data)); })
       .catch(() => { if (current()) setCapabilitiesError(true); })
       .finally(() => { if (current()) setCapabilitiesLoading(false); });
     void api.get<SecurityState>('/auth/security/status')
@@ -123,11 +163,14 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
 
   const availableCapabilities = capabilities.filter((entry) => entry.asset.toUpperCase() === selectedCurrency.toUpperCase());
   const selectedCapability = availableCapabilities.find((entry) => entry.network === network);
-  const amountInRange = Boolean(selectedCapability && decimalLessThanOrEqual(selectedCapability.minWithdrawal, amount.trim())
-    && decimalAmountWithinBalance(amount.trim(), selectedCapability.maxWithdrawal));
+  const requestedAmount = amount.trim();
+  const amountInRange = Boolean(selectedCapability && isWithdrawalDecimal(requestedAmount) &&
+    decimalLessThanOrEqual(selectedCapability.minWithdrawal, requestedAmount)
+    && decimalAmountWithinBalance(requestedAmount, selectedCapability.maxWithdrawal));
   const addressValid = Boolean(selectedCapability && validNetworkAddress(selectedCapability.network, address));
-  const expectedDebit = selectedCapability && amountInRange
-    ? addUnsignedDecimals(amount.trim(), selectedCapability.withdrawalFee) : null;
+  const expectedFee = selectedCapability && amountInRange
+    ? calculateWithdrawalFee(requestedAmount, selectedCapability.withdrawalFeePercent) : null;
+  const expectedDebit = expectedFee !== null ? addUnsignedDecimals(requestedAmount, expectedFee) : null;
   const available = availableByAsset?.[selectedCurrency.toUpperCase()];
   const insufficient = expectedDebit !== null && available !== undefined &&
     !decimalLessThanOrEqual(expectedDebit, available);
@@ -161,7 +204,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         toast.warning('Withdrawal outcome remains unconfirmed. Check withdrawal history or contact Support; do not submit another request.');
         return;
       }
-      if (!withdrawalReceiptConsistent(receipt)) {
+      if (receipt.userId !== principal || !withdrawalReceiptConsistent(receipt)) {
         setUnknownIntentKey(key);
         toast.error('The original withdrawal reserve requires reconciliation. Contact Support; do not submit another withdrawal.');
         return;
@@ -189,13 +232,13 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (submissionLock.current || unknownIntentKey) return;
-    if (sessionGeneration !== getSessionGeneration() || !selectedCapability || !addressValid || !amountInRange || !expectedDebit || available === undefined || insufficient || !securityReady || !security) return;
+    if (sessionGeneration !== getSessionGeneration() || !selectedCapability || capabilitiesLoading || capabilitiesError || !addressValid || !amountInRange || expectedFee === null || !expectedDebit || available === undefined || insufficient || !securityReady || !security) return;
     if (security.mfa.enabled && !mfaToken) return;
     if (!reviewOpen) { setReviewOpen(true); return; }
     const principal = sessionPrincipalId();
     const generation = getSessionGeneration();
     if (!principal) { toast.error('Verify the original wallet session before withdrawing.'); return; }
-    const intent = getIntentKey(pendingIntent.current, JSON.stringify([principal, selectedCurrency, network.trim(), address.trim(), amount, selectedCapability.withdrawalFee]), 'withdrawal');
+    const intent = getIntentKey(pendingIntent.current, JSON.stringify([principal, selectedCurrency, network.trim(), address.trim(), requestedAmount, expectedFee]), 'withdrawal');
     // No password, MFA token or destination address is persisted in recovery storage.
     if (!persistPendingEconomicIntent('withdrawal', { principal, intent: { key: intent.key, fingerprint: 'redacted' }, context: {} })) {
       setUnknownIntentKey(readPendingEconomicIntent('withdrawal', principal)?.intent.key ?? 'unresolved');
@@ -210,8 +253,8 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         asset: selectedCurrency,
         network: network.trim(),
         address: address.trim(),
-        amount,
-        reviewedFee: selectedCapability.withdrawalFee,
+        amount: requestedAmount,
+        reviewedFee: expectedFee,
         idempotencyKey: intent.key,
         securityPassword,
         ...(security.mfa.enabled ? { mfaToken } : {}),
@@ -223,7 +266,10 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         void recheckUnknownWithdrawal(intent.key);
         return;
       }
-      if (!withdrawalReceiptConsistent(accepted.data.withdrawal)) {
+      if (accepted.data.withdrawal.userId !== principal || !withdrawalReceiptConsistent(accepted.data.withdrawal)
+        || !sameUnsignedDecimal(accepted.data.withdrawal.amount, requestedAmount)
+        || !sameUnsignedDecimal(accepted.data.withdrawal.fee, expectedFee)
+        || !sameUnsignedDecimal(accepted.data.withdrawal.reservedAmount, expectedDebit)) {
         setUnknownIntentKey(intent.key);
         toast.error('The original withdrawal reserve requires reconciliation. Contact Support; do not submit another withdrawal.');
         return;
@@ -316,14 +362,13 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         {selectedCapability && <div className="rounded-xl border border-violet-300/15 bg-[#171022] p-3 text-xs text-[#C3BBD0]">
           <p>Minimum: <span className="font-mono text-white">{displaySpendableAmount(selectedCapability.minWithdrawal, selectedCurrency)} {selectedCurrency}</span></p>
           <p className="mt-1">Maximum: <span className="font-mono text-white">{displaySpendableAmount(selectedCapability.maxWithdrawal, selectedCurrency)} {selectedCurrency}</span></p>
-          <p className="mt-1">Network fee: <span className="font-mono text-white">{displaySpendableAmount(selectedCapability.withdrawalFee, selectedCurrency)} {selectedCurrency}</span></p>
+          <p className="mt-1">Withdrawal fee: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.withdrawalFeePercent)}%</span></p>
         </div>}
-        {selectedCapability && [selectedCapability.minWithdrawal, selectedCapability.maxWithdrawal, selectedCapability.withdrawalFee]
+        {selectedCapability && [selectedCapability.minWithdrawal, selectedCapability.maxWithdrawal]
           .some((value) => displaySpendableAmount(value, selectedCurrency) !== displayWalletAmount(value)) && (
           <details className="text-xs text-[var(--nexi-text-secondary)]">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center">Exact withdrawal limits and fee</summary>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center">Exact withdrawal limits</summary>
             <p className="break-all font-mono tabular-nums">Limits: {displayWalletAmount(selectedCapability.minWithdrawal)}–{displayWalletAmount(selectedCapability.maxWithdrawal)} {selectedCurrency}</p>
-            <p className="break-all font-mono tabular-nums">Fee: {displayWalletAmount(selectedCapability.withdrawalFee)} {selectedCurrency}</p>
           </details>
         )}
         <label className="block text-xs text-[#C3BBD0]">Destination address
@@ -336,6 +381,11 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         </label>
         {selectedCapability && amount.trim() && !amountInRange &&
           <p role="alert" className="text-xs text-amber-200">Enter an amount within the withdrawal limits.</p>}
+        {!reviewOpen && expectedFee !== null && expectedDebit !== null &&
+          <dl className="space-y-1 rounded-xl border border-violet-300/15 bg-[#171022] p-3 text-xs text-[#C3BBD0]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2"><dt>Fee</dt><dd className="min-w-0 break-all font-mono text-white">{displayWalletAmount(expectedFee)} {selectedCurrency}</dd></div>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2"><dt>Total debit</dt><dd className="min-w-0 break-all font-mono font-semibold text-white">{displayWalletAmount(expectedDebit)} {selectedCurrency}</dd></div>
+          </dl>}
         <label className="block text-xs text-[#C3BBD0]">Security password
           <input className="nexi-input mt-1 w-full" type="password" autoComplete="current-password" disabled={busy || Boolean(unknownIntentKey)} value={securityPassword} onChange={(event) => { setReviewOpen(false); setSecurityPassword(event.target.value); }} required />
         </label>
@@ -350,7 +400,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           <p>Asset / network: {selectedCurrency} · {walletNetworkName(selectedCapability.networkName, selectedCapability.network)}</p>
           <p className="break-all">Destination: <span className="font-mono text-white">{address.trim()}</span></p>
           <p>Requested amount: <span className="font-mono text-white">{displayWalletAmount(amount)} {selectedCurrency}</span></p>
-          <p>Fee: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.withdrawalFee)} {selectedCurrency}</span></p>
+          <p>Fee: <span className="font-mono text-white">{displayWalletAmount(expectedFee)} {selectedCurrency}</span></p>
           <p>Expected amount plus fee: <span className="break-words font-mono text-white">{expectedDebit ? displayWalletAmount(expectedDebit) : 'Unavailable'} {selectedCurrency}</span></p>
           <p className="text-amber-100">Confirming reserves the amount plus fee for manual review. No payment is sent by this action.</p>
           <button type="button" className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3" disabled={busy || Boolean(unknownIntentKey)} onClick={() => setReviewOpen(false)}>Edit request</button>
@@ -360,7 +410,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           <button type="button" onClick={() => void recheckUnknownWithdrawal(unknownIntentKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck withdrawal</button>
         </div>}
         <button type="submit" disabled={Boolean(unknownIntentKey) || busy || sessionGeneration !== getSessionGeneration() || !securityReady || available === undefined || insufficient || !selectedCapability || !addressValid || capabilitiesLoading || capabilitiesError ||
-          !amountInRange || !expectedDebit}
+          !amountInRange || expectedFee === null || !expectedDebit}
           className="min-h-11 w-full rounded-xl bg-[#FF4D5F] px-4 font-semibold text-white disabled:opacity-50">
           {busy ? 'Submitting…' : reviewOpen ? 'Confirm withdrawal request' : 'Review withdrawal'}
         </button>

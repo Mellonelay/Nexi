@@ -941,6 +941,19 @@ export class CommunicationsService {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
   }
+  async markAllNotificationsRead(userId: string): Promise<{ ok: true; markedCount: number }> {
+    const operationId = randomUUID();
+    const markedCount = await this.sqliteCommunications.markAllNotificationsRead(userId, {
+      idempotencyKey: "notification-read-all:" + operationId,
+      aggregateType: "NOTIFICATION_INBOX",
+      aggregateId: userId,
+      eventType: "NOTIFICATION_READ_ALL",
+      payload: { userId },
+    });
+    if (markedCount > 0) await this.publishRealtimeEvent("NOTIFICATION_READ_ALL", operationId, { userId });
+    return { ok: true, markedCount };
+  }
+
   async markNotificationRead(userId: string, id: string) {
     const changed = await this.sqliteCommunications.markNotificationRead(userId, id, {
         idempotencyKey: "notification-read:" + id + ":" + userId,

@@ -1,4 +1,6 @@
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
+import { useAdminProfileIdentity } from "@/admin/data/profile-identity";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -36,6 +38,7 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
+  const profileIdFor = useAdminProfileIdentity();
   const query = useAdminQuery("listLoanPlans", (p) => p.listLoanPlans());
   const applicationsQuery = useAdminQuery("listLoanApplications", (p) => p.listLoanApplications());
   const loanAssetsQuery = useAdminQuery("listLoanAssets", (p) => p.listLoanAssets());
@@ -278,7 +281,7 @@ function Inner() {
                   <div>
                     <p className="font-medium">{application.userEmail || "Customer"}</p>
                     <p className="break-all font-mono text-xs text-muted-foreground">
-                      User ID: {application.userId || "unavailable"}
+                      Profile ID: {profileIdFor(application.userId)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {application.amount} {application.currency} · {application.durationDays} days
@@ -292,8 +295,9 @@ function Inner() {
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Collateral: {application.collateral || "Not provided"}
-                      {application.collateralImg ? ` · document ${application.collateralImg}` : ""}
+
                     </p>
+                    {application.collateralImg ? <TechnicalReference value={application.collateralImg} label="View collateral document reference" /> : null}
                   </div>
                   <StatusBadge
                     tone={

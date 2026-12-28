@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { ProviderBadge } from "@/admin/components/ProviderBadge";
 import { StatusBadge } from "@/admin/components/StatusBadge";
@@ -71,8 +72,8 @@ export function ReceiptBanner({
         ) : null}
       </div>
       <div className="mt-1 text-xs text-muted-foreground">
-        {receipt.action} · audit{" "}
-        <span className="mono">{receipt.result.auditId || "not-created"}</span>
+        {receipt.action}
+        {receipt.result.auditId ? <TechnicalReference value={receipt.result.auditId} label="View audit reference" /> : null}
       </div>
     </div>
   );

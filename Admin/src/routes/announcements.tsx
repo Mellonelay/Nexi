@@ -70,7 +70,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   const [localizations, setLocalizations] = useState("");
   const [pinned, setPinned] = useState(false);
   const [pinOrder, setPinOrder] = useState("0");
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: save or publish announcement";
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -113,8 +113,8 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   );
   const save = async () => {
     if (busyRef.current || pendingOriginal) return;
-    if (!canPublish || !title.trim() || !body.trim() || !reason.trim()) {
-      setFeedback("Title, body, permission, and audit reason are required.");
+    if (!canPublish || !title.trim() || !body.trim()) {
+      setFeedback("Title, body, and permission are required.");
       return;
     }
     busyRef.current = true;
@@ -176,8 +176,8 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   };
   const publish = async (item: Announcement) => {
     if (busyRef.current || pendingOriginal) return;
-    if (!canPublish || !reason.trim()) {
-      setFeedback("Publish permission and audit reason are required.");
+    if (!canPublish) {
+      setFeedback("Publish permission is required.");
       return;
     }
     busyRef.current = true;
@@ -264,15 +264,6 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title"
-              disabled={!canPublish || busy || pendingOriginal}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-xs">
-            Audit reason
-            <Input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Audit reason"
               disabled={!canPublish || busy || pendingOriginal}
             />
           </label>

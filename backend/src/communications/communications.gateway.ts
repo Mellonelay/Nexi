@@ -185,8 +185,9 @@ export class CommunicationsGateway implements OnGatewayInit, OnModuleInit, OnMod
     return { type: 'communications.snapshot', sequence: this.sequence, data: await this.service.snapshot(client.data.userId) };
   }
 
-  notifyOperatorAlertsChanged() {
-    this.server?.to(ADMIN_OPERATOR_ALERTS_ROOM).emit('operator-alerts.changed', { updatedAt: new Date().toISOString() });
+  notifyOperatorAlertsChanged(userId?: string) {
+    const room = userId ? 'auth-user:ADMIN:' + userId : ADMIN_OPERATOR_ALERTS_ROOM;
+    this.server?.to(room).emit('operator-alerts.changed', { updatedAt: new Date().toISOString() });
   }
 
   notifyBinaryPositionsChanged() {

@@ -6,7 +6,7 @@ import { getAccount, getWalletClient } from "wagmi/actions";
 import type { Address } from "viem";
 import axios, { type AxiosError } from "axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle, Wallet } from "lucide-react";
+import { ChevronRight, LoaderCircle, Wallet } from "lucide-react";
 import {
   captureReferralCode,
   clearReferralCode,
@@ -503,7 +503,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
         aria-label={busy ? phaseLabel + ", open wallet status" : verifiedWalletAddress ? "Choose wallet, connected " + verifiedWalletAddress : sessionWithoutProvider ? "Signed in to NEXI, open wallet options" : "Choose wallet"}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={compact ? "inline-flex min-h-11 w-full max-[359px]:w-11 items-center justify-center gap-2 max-[359px]:gap-0 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 max-[359px]:px-0 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]" : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"}
+        className={compact ? "nexi-wallet-connect-compact inline-flex min-h-11 w-full max-[359px]:w-11 items-center justify-center gap-2 max-[359px]:gap-0 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 max-[359px]:px-0 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]" : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-[#2A1742] px-3 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"}
       >
         {busy ? <LoaderCircle size={17} className="shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <Wallet size={17} className="shrink-0" aria-hidden="true" />}
         <span className={compact ? "max-[359px]:sr-only" : undefined}>{busy ? compactPhaseLabel : verifiedWalletAddress ? truncateAddress(verifiedWalletAddress) : sessionWithoutProvider ? "Signed in" : isConnected && address ? "Sign in" : "Connect"}</span>
@@ -522,9 +522,6 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
               <div>
                 <p className="text-sm font-semibold text-white">
                   Choose an Ethereum wallet
-                </p>
-                <p className="mt-1 text-xs leading-5 text-[#8C8299]">
-                  Installed EVM wallets are discovered automatically.
                 </p>
               </div>
               <button
@@ -554,7 +551,7 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
               className="mb-2 min-h-11 w-full rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2">
               Cancel sign-in
             </button>}
-            <div className="shrink-0 space-y-1 pr-1">
+            <div className="shrink-0 space-y-1">
               {walletOptions.map((connector) => {
                 const connected =
                   activeConnector?.uid === connector.uid && isConnected;
@@ -564,19 +561,19 @@ function WalletConnectControlInner({ compact = false }: { compact?: boolean }) {
                     key={connector.uid}
                     onClick={() => void connect(connector)}
                     disabled={busy || (connected && Boolean(verifiedWalletAddress))}
-                    className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm text-[#F8F6FF] transition hover:bg-[#2A1742] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"
+                    className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-violet-300/15 px-3 py-1.5 text-left text-sm text-[#F8F6FF] transition hover:bg-[#2A1742] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF] disabled:opacity-60"
                   >
-                    <span className="min-w-0 break-words">
+                    <span className="min-w-0 flex-1 break-words">
                       {getWalletConnectorLabel(
                         connector,
                         coinbaseProviderDetected,
                       )}
                     </span>
-                    {connected && (
-                      <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.1em] text-[var(--nexi-cyan)]">
+                    {connected ? (
+                      <span className="min-w-0 break-words text-right text-xs font-semibold text-[var(--nexi-cyan)]">
                         {verifiedWalletAddress ? "Signed in" : chainId === walletChain.id ? "Sign in" : "Ethereum required"}
                       </span>
-                    )}
+                    ) : <ChevronRight size={16} className="shrink-0 text-[var(--nexi-text-secondary)]" aria-hidden="true" />}
                   </button>
                 );
               })}

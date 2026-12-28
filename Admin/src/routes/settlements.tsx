@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
+import { formatAdminProfileId } from "@/admin/data/profile-identity";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -34,7 +36,7 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const q = useAdminQuery('listSettlements', (p, signal) => p.listSettlements(signal));
+  const q = useAdminQuery("listSettlements", (p, signal) => p.listSettlements(signal));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [correction, setCorrection] = useState<{
     row: SettlementRecord;
@@ -71,16 +73,11 @@ function Inner() {
 
   const columns: DataTableColumn<SettlementRecord>[] = [
     {
-      key: "id",
-      header: "Settlement",
-      cell: (r) => <span className="mono text-xs text-muted-foreground">{r.id}</span>,
+      key: "user",
+      header: "User",
+      sortValue: (r) => formatAdminProfileId(r.userCode),
+      cell: (r) => <span className="mono text-xs">{formatAdminProfileId(r.userCode)}</span>,
     },
-    {
-      key: "position",
-      header: "Position",
-      cell: (r) => <span className="mono text-xs">{r.positionId}</span>,
-    },
-    { key: "user", header: "User", cell: (r) => <span className="mono text-xs">{r.userId}</span> },
     { key: "pair", header: "Pair", cell: (r) => <span className="mono text-sm">{r.pair}</span> },
     {
       key: "dir",
@@ -169,8 +166,10 @@ function Inner() {
         data={rows}
         columns={columns}
         filters={filters}
-        searchable={(r) => `${r.id} ${r.positionId} ${r.userId} ${r.pair}`}
-        searchPlaceholder="Search settlement, position, user, pair…"
+        searchable={(r) =>
+          `${r.id} ${r.positionId} ${formatAdminProfileId(r.userCode)} ${r.userId} ${r.pair}`
+        }
+        searchPlaceholder="Search settlement, position, Profile ID, pair…"
         rowKey={(r) => r.id}
         onRowClick={(r) => setSelectedId(r.id)}
         rowActions={(r) => (
@@ -190,7 +189,7 @@ function Inner() {
         onOpenChange={(o) => {
           if (!o) setSelectedId(null);
         }}
-        title={selected ? <span className="mono">{selected.id}</span> : ""}
+        title={selected ? selected.pair + " settlement" : ""}
         subtitle={
           selected
             ? `${selected.pair} · ${selected.direction} → ${mapBinaryInternal(selected.direction)} · ${selected.duration}s`
@@ -208,9 +207,19 @@ function Inner() {
                   id: "settle",
                   title: "Settlement",
                   fields: [
-                    { label: "Settlement ID", value: selected.id, mono: true },
-                    { label: "Position ID", value: selected.positionId, mono: true },
-                    { label: "User ID", value: selected.userId, mono: true },
+                    {
+                      label: "Settlement reference",
+                      value: <TechnicalReference value={selected.id} />,
+                    },
+                    {
+                      label: "Position reference",
+                      value: <TechnicalReference value={selected.positionId} />,
+                    },
+                    {
+                      label: "Profile ID",
+                      value: formatAdminProfileId(selected.userCode),
+                      mono: true,
+                    },
                     { label: "Pair", value: selected.pair, mono: true },
                     { label: "Direction (public)", value: selected.direction, mono: true },
                     {
@@ -287,10 +296,11 @@ function Inner() {
             if (!o) setCorrection(null);
           }}
           title="Correct settlement"
-          description="Governed correction of a settled record. Requires a reason and, in PRODUCTION, typed confirmation."
+          description="Governed correction of a settled record. Review the selected operation before confirming."
           target={
             <span className="mono">
-              {correction.row.id} · {correction.row.pair}
+              {correction.row.pair} settlement · Profile{" "}
+              {formatAdminProfileId(correction.row.userCode)}
             </span>
           }
           targetId={correction.row.id}

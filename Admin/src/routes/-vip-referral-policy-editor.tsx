@@ -34,7 +34,7 @@ export function VipReferralPolicyEditor({
     minimumFirstDeposit: "",
     baseAsset: "",
   });
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: update VIP or referral policy";
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -71,16 +71,13 @@ export function VipReferralPolicyEditor({
     action: () => Promise<{ auditId: string }>,
     verify: (readback: VipReferralAdminSettings) => boolean,
   ) {
-    if (!reason.trim() || reason.trim().length < 3) {
-      setMessage("Enter an audit reason (at least 3 characters).");
-      return;
-    }
     setSaving(true);
     setMessage("");
     try {
       const result = await action();
+      if (!result.auditId) throw new Error("Save audit receipt could not be confirmed.");
       if (!provider.getVipReferralAdminSettings) {
-        setMessage(`Save accepted (audit ${result.auditId}); readback is unavailable.`);
+        setMessage(`Save accepted; readback is unavailable.`);
         return;
       }
       const readback = await provider.getVipReferralAdminSettings();
@@ -100,8 +97,8 @@ export function VipReferralPolicyEditor({
       }
       refresh();
       setMessage(verify(readback)
-        ? `Saved and confirmed by readback. Audit ID: ${result.auditId}`
-        : `Save returned (audit ${result.auditId}), but readback did not match. Refresh before retrying.`);
+        ? `Saved and confirmed by readback.`
+        : `Save returned, but readback did not match. Refresh before retrying.`);
     } catch (error) {
       setMessage(`Save/readback incomplete: ${error instanceof Error ? error.message : String(error)}. Refresh before retrying.`);
     } finally {
@@ -318,17 +315,6 @@ export function VipReferralPolicyEditor({
             Save reward policy
           </Button>
         </div>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Audit reason
-          <input
-            aria-label="VIP/referral policy audit reason"
-            className={inputClass}
-            maxLength={500}
-            minLength={3}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          />
-        </label>
         {message ? (
           <p role="status" className="text-xs text-muted-foreground">
             {message}

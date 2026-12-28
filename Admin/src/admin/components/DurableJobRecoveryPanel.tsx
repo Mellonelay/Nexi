@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
 import { useQuery } from "@tanstack/react-query";
 import type {
   AdminDurableJobsControllerListFailedResponse,
@@ -323,7 +324,7 @@ function RecoveryPanel({ actorId }: { actorId: string }) {
               ? "Original replay conflict"
               : "Original replay unresolved"}
           </h3>
-          <p className="break-all font-mono text-xs">{saved.intent.id}</p>
+          <TechnicalReference value={saved.intent.id} label="View original job reference" />
           <p className="text-sm">
             {saved.intent.queue} · generation {saved.intent.generation}
           </p>
@@ -371,9 +372,8 @@ function RecoveryPanel({ actorId }: { actorId: string }) {
             {receipt.queue} · generation {receipt.previousGeneration} → {receipt.generation} ·{" "}
             {displayTime(receipt.replayedAt)}
           </p>
-          <p className="break-all font-mono text-xs">
-            Audit: {receipt.auditId} · job: {receipt.id}
-          </p>
+          <TechnicalReference value={receipt.auditId} label="View audit reference" />
+          <TechnicalReference value={receipt.id} label="View job reference" />
           <p className="text-xs text-muted-foreground">
             Journal acceptance only. Job completion has not been established.
           </p>
@@ -426,7 +426,7 @@ function RecoveryPanel({ actorId }: { actorId: string }) {
                     </Button>
                   )}
                 </div>
-                <p className="break-all font-mono text-xs">{row.id}</p>
+                <TechnicalReference value={row.id} label="View job reference" />
                 <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
                   <div>
                     <dt className="text-muted-foreground">Generation</dt>
@@ -495,11 +495,9 @@ function RecoveryPanel({ actorId }: { actorId: string }) {
           currentState={`Failed generation ${selected.generation} · ${selected.generationAttempts} attempts`}
           proposedState={`Pending generation ${selected.generation + 1}`}
           confirmationReady={actionable(selected)}
-          minReasonLength={3}
           submitLabel="Confirm replay"
           successMessage="Replay receipt recorded"
           onConfirm={async (reason) => {
-            if (reason.length > 500) throw new Error("Reason must be at most 500 characters.");
             const result = await replay(
               {
                 id: selected.id,

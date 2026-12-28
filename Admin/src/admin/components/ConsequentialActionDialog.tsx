@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { TechnicalReference, isTechnicalReference } from "@/admin/components/TechnicalReference";
 import {
   Dialog,
   DialogContent,
@@ -8,11 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { EnvironmentBadge } from "@/admin/components/EnvironmentBadge";
-import { StatusBadge } from "@/admin/components/StatusBadge";
 import { ShieldAlert, TriangleAlert } from "lucide-react";
 import { useAdminSession } from "@/admin/session/session";
 import type { MutationResult } from "@/admin/data/provider";
@@ -27,6 +24,8 @@ export interface ConsequentialActionDialogProps {
   description?: ReactNode;
   target: ReactNode;
   targetId: string;
+  /** Operator-facing ID for a customer target; targetId stays the mutation identity. */
+  targetProfileId?: string;
   action: string;
   permission: Permission;
   currentState: ReactNode;
@@ -34,11 +33,8 @@ export interface ConsequentialActionDialogProps {
   children?: ReactNode;
   confirmationReady?: boolean;
   destructive?: boolean;
-  productionConfirmText?: string;
   submitLabel?: string;
   cancelLabel?: string;
-  reasonPlaceholder?: string;
-  minReasonLength?: number;
   variant?: "binary-research";
   successMessage?: string;
   onConfirm: (reason: string) => Promise<MutationResult | void> | MutationResult | void;
@@ -47,9 +43,8 @@ export interface ConsequentialActionDialogProps {
 
 /**
  * ConsequentialActionDialog — reusable envelope for mutating admin actions.
- * Verifies permission, requires a reason, displays actor/role/environment/target
- * and current/proposed state, requires confirmation, and in PRODUCTION requires
- * an additional typed confirmation.
+ * Verifies permission, displays actor/role/environment/target and current/proposed
+ * state, and requires a single confirmation. Audit metadata identifies the action.
  */
 export function ConsequentialActionDialog({
   open,
@@ -58,6 +53,7 @@ export function ConsequentialActionDialog({
   description,
   target,
   targetId,
+  targetProfileId,
   action,
   permission,
   currentState,
@@ -65,48 +61,33 @@ export function ConsequentialActionDialog({
   children,
   confirmationReady = true,
   destructive,
-  productionConfirmText,
   submitLabel = "Confirm",
   cancelLabel = "Cancel",
-  reasonPlaceholder = "Explain why this action is necessary (auditable).",
-  minReasonLength = 6,
   variant,
   successMessage,
   onConfirm,
   onSuccess,
 }: ConsequentialActionDialogProps) {
   const session = useAdminSession();
-  const [reason, setReason] = useState("");
-  const [typedConfirm, setTypedConfirm] = useState("");
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
 
-  useEffect(() => {
-    if (open && !inFlight.current) {
-      setReason("");
-      setTypedConfirm("");
-    }
-  }, [open]);
-
   const authorized = session.can(permission);
-  const isProduction = session.environment === "PRODUCTION";
   const simplified = variant === "binary-research";
-  const requiredTyped = productionConfirmText ?? targetId;
-  const productionOk = !isProduction || simplified || typedConfirm.trim() === requiredTyped;
-  const reasonOk = simplified || reason.trim().length >= minReasonLength;
-  const canSubmit = authorized && reasonOk && productionOk && confirmationReady && !pending;
+  const canSubmit = authorized && confirmationReady && !pending;
 
   const roleLabel = session.roleLabel;
+  const visibleTargetId = targetProfileId ?? (isTechnicalReference(targetId) ? undefined : targetId);
 
   async function submit() {
     if (!canSubmit || inFlight.current) return;
     inFlight.current = true;
     setPending(true);
     try {
-      const result = await onConfirm(reason.trim());
+      const result = await onConfirm(simplified ? "" : "Admin action: " + action);
       if (result && typeof result === "object" && "ok" in result && !result.ok) {
         toast.error("Action failed", {
-          description: `Provider rejected ${action} on ${targetId}.`,
+          description: visibleTargetId ? `Provider rejected ${action} on ${visibleTargetId}.` : `Provider rejected ${action}.`,
         });
         return;
       }
@@ -114,8 +95,8 @@ export function ConsequentialActionDialog({
         description: simplified
           ? undefined
           : typeof result?.revokedSessionCount === "number"
-            ? `${result.revokedSessionCount} sessions revoked by the original request · ${targetId}`
-            : `${action} · ${targetId}`,
+            ? `${result.revokedSessionCount} sessions revoked by the original request` + (visibleTargetId ? " · " + visibleTargetId : "")
+            : visibleTargetId ? `${action} · ${visibleTargetId}` : action,
       });
       onSuccess?.(result ?? undefined);
       onOpenChange(false);
@@ -176,11 +157,15 @@ export function ConsequentialActionDialog({
                 />
               </>
             )}
-            <Field label="Target" value={target} className="col-span-2" />
-            {!simplified && (
+            <Field
+              label={targetProfileId !== undefined ? "Profile ID" : "Target"}
+              value={targetProfileId !== undefined ? <span className="mono">{targetProfileId}</span> : target}
+              className="col-span-2"
+            />
+            {!simplified && targetProfileId === undefined && (
               <Field
                 label="Target ID"
-                value={<span className="mono text-[11px]">{targetId}</span>}
+                value={isTechnicalReference(targetId) ? <TechnicalReference value={targetId} /> : <span className="mono text-[11px]">{targetId}</span>}
                 className="col-span-2"
               />
             )}
@@ -216,48 +201,6 @@ export function ConsequentialActionDialog({
                 Your signed-in account does not have permission to perform this action. Requires{" "}
                 <span className="mono">{permission}</span>.
               </div>
-            </div>
-          ) : null}
-
-          {!simplified ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="reason" className="text-xs">
-                Reason{" "}
-                <span className="text-muted-foreground">
-                  (auditable, ≥ {minReasonLength} chars)
-                </span>
-              </Label>
-              <Textarea
-                id="reason"
-                data-testid="consequential-reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder={reasonPlaceholder}
-                rows={3}
-                disabled={!authorized || pending}
-                className="text-sm"
-              />
-            </div>
-          ) : null}
-
-          {isProduction && !simplified ? (
-            <div className="flex flex-col gap-1.5 rounded-md border border-destructive/40 bg-destructive/10 p-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-destructive">
-                <StatusBadge tone="destructive">Production</StatusBadge>
-                Additional confirmation required
-              </div>
-              <Label htmlFor="typed-confirm" className="text-[11px] text-muted-foreground">
-                Type <span className="mono text-destructive">{requiredTyped}</span> to confirm.
-              </Label>
-              <Input
-                id="typed-confirm"
-                data-testid="consequential-typed-confirm"
-                value={typedConfirm}
-                onChange={(e) => setTypedConfirm(e.target.value)}
-                placeholder={requiredTyped}
-                disabled={!authorized || pending}
-                className="h-8 text-sm"
-              />
             </div>
           ) : null}
         </div>

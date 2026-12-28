@@ -3,6 +3,7 @@ import type { AuditEvent } from "@/admin/types";
 import { EnvironmentBadge } from "@/admin/components/EnvironmentBadge";
 import { StatusBadge } from "@/admin/components/StatusBadge";
 import { useAdminQuery } from "@/admin/data/context";
+import { useAdminProfileIdentity } from "@/admin/data/profile-identity";
 import { LoadingSkeleton, EmptyState, ErrorState } from "@/admin/components/states";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, CircleHelp, XCircle } from "lucide-react";
@@ -30,10 +31,21 @@ export function AuditTimeline({
   heading = "Audit timeline",
   className,
 }: AuditTimelineProps) {
+  const profileIdFor = useAdminProfileIdentity();
+  const visibleText = (value: string) =>
+    value.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, (id) => {
+      const profile = profileIdFor(id);
+      return profile === "Unavailable" ? "[internal reference]" : `Profile ${profile}`;
+    });
   const shouldQuery = !events;
-  const q = useAdminQuery("listAudit", (p) => shouldQuery
-    ? p.listAudit({ targetExact: targetId, actionPrefix, limit })
-    : Promise.resolve([] as AuditEvent[]), [shouldQuery, targetId, actionPrefix, limit]);
+  const q = useAdminQuery(
+    "listAudit",
+    (p) =>
+      shouldQuery
+        ? p.listAudit({ targetExact: targetId, actionPrefix, limit })
+        : Promise.resolve([] as AuditEvent[]),
+    [shouldQuery, targetId, actionPrefix, limit],
+  );
 
   const filtered = useMemo(() => {
     let list = events ?? q.data ?? [];
@@ -46,7 +58,13 @@ export function AuditTimeline({
     return <LoadingSkeleton rows={3} />;
   }
   if (shouldQuery && q.error) {
-    return <ErrorState title="Could not load audit events" description={q.error.message} onRetry={q.refresh} />;
+    return (
+      <ErrorState
+        title="Could not load audit events"
+        description={q.error.message}
+        onRetry={q.refresh}
+      />
+    );
   }
 
   return (
@@ -98,35 +116,26 @@ export function AuditTimeline({
               </div>
 
               <div className="mt-1 text-xs text-muted-foreground">
-                <span className="text-foreground">{e.actor}</span>
+                <span className="text-foreground">{visibleText(e.actor)}</span>
                 <span className="mx-1">·</span>
                 <span className="mono">{e.role}</span>
                 <span className="mx-1">·</span>
-                target <span className="mono text-foreground/80">{e.target}</span>
+                target <span className="text-foreground/80">{visibleText(e.target)}</span>
               </div>
 
               {e.reason ? (
                 <p className="mt-1 text-xs text-foreground/80">
                   <span className="text-muted-foreground">Reason: </span>
-                  {e.reason}
+                  {visibleText(e.reason)}
                 </p>
               ) : null}
 
               {e.before !== undefined || e.after !== undefined ? (
                 <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <StateBlock label="Before" value={e.before} />
-                  <StateBlock label="After" value={e.after} />
+                  <StateBlock label="Before" value={e.before} visibleText={visibleText} />
+                  <StateBlock label="After" value={e.after} visibleText={visibleText} />
                 </div>
               ) : null}
-
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
-                <span>
-                  audit <span className="mono text-foreground/80">{e.id}</span>
-                </span>
-                <span>
-                  correlation <span className="mono text-foreground/80">{e.correlationId}</span>
-                </span>
-              </div>
             </li>
           ))}
         </ol>
@@ -135,12 +144,20 @@ export function AuditTimeline({
   );
 }
 
-function StateBlock({ label, value }: { label: string; value: unknown }) {
+function StateBlock({
+  label,
+  value,
+  visibleText,
+}: {
+  label: string;
+  value: unknown;
+  visibleText: (text: string) => string;
+}) {
   return (
     <div className="rounded border border-border/40 bg-background/40 p-2">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <pre className="mono mt-1 max-h-40 overflow-auto text-[10px] leading-snug text-foreground/85">
-        {value === undefined ? "—" : JSON.stringify(value, null, 2)}
+        {value === undefined ? "—" : visibleText(JSON.stringify(value, null, 2))}
       </pre>
     </div>
   );

@@ -1417,6 +1417,48 @@
         ]
       }
     },
+    "/communications/notifications/read-all": {
+      "patch": {
+        "operationId": "CommunicationsController_markAllNotificationsRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "markedCount"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "markedCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Communications"
+        ]
+      }
+    },
     "/communications/notifications/{id}/read": {
       "post": {
         "operationId": "CommunicationsController_read",
@@ -2996,7 +3038,8 @@
                     "categories",
                     "disabledCategories",
                     "items",
-                    "unreadCount"
+                    "unreadCount",
+                    "snapshotAt"
                   ],
                   "properties": {
                     "categories": {
@@ -3041,6 +3084,7 @@
                           "referenceType",
                           "referenceId",
                           "createdAt",
+                          "materializedAt",
                           "readAt",
                           "href"
                         ],
@@ -3081,6 +3125,11 @@
                             "type": "string",
                             "format": "date-time"
                           },
+                          "materializedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
                           "readAt": {
                             "type": "string",
                             "format": "date-time",
@@ -3094,6 +3143,10 @@
                     },
                     "unreadCount": {
                       "type": "integer"
+                    },
+                    "snapshotAt": {
+                      "type": "string",
+                      "format": "date-time"
                     }
                   }
                 }
@@ -3212,6 +3265,44 @@
                           "SYSTEM"
                         ]
                       }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Communications"
+        ]
+      }
+    },
+    "/communications/admin/operator-alerts/read-all": {
+      "patch": {
+        "operationId": "CommunicationsController_markAllOperatorAlertsRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "markedCount"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "markedCount": {
+                      "type": "integer"
                     }
                   }
                 }
@@ -15686,7 +15777,8 @@
                         "type": "string"
                       },
                       "withdrawalFee": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Configured withdrawal fee in percentage points; 2 means 2%."
                       },
                       "depositEnabled": {
                         "oneOf": [
@@ -15901,7 +15993,8 @@
                       "type": "string"
                     },
                     "withdrawalFee": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Configured withdrawal fee in percentage points; 2 means 2%."
                     },
                     "depositEnabled": {
                       "oneOf": [
@@ -17185,7 +17278,8 @@
                       "idempotencyKey",
                       "correlationId",
                       "createdAt",
-                      "updatedAt"
+                      "updatedAt",
+                      "userCode"
                     ],
                     "properties": {
                       "id": {
@@ -17276,6 +17370,13 @@
                       },
                       "updatedAt": {
                         "type": "string"
+                      },
+                      "userCode": {
+                        "type": "integer",
+                        "nullable": true,
+                        "minimum": 100000,
+                        "maximum": 999999,
+                        "description": "Persisted six-digit Profile ID of the row owner; null when unavailable."
                       }
                     },
                     "additionalProperties": true
@@ -17577,7 +17678,26 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/BinaryPositionResponse"
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/BinaryPositionResponse"
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "userCode"
+                        ],
+                        "properties": {
+                          "userCode": {
+                            "type": "integer",
+                            "nullable": true,
+                            "minimum": 100000,
+                            "maximum": 999999,
+                            "description": "Persisted six-digit Profile ID of the row owner; null when unavailable."
+                          }
+                        }
+                      }
+                    ]
                   }
                 }
               }
@@ -17609,6 +17729,7 @@
                     "type": "object",
                     "required": [
                       "id",
+                      "userCode",
                       "userId",
                       "pair",
                       "side",
@@ -17644,6 +17765,13 @@
                       "updatedAt"
                     ],
                     "properties": {
+                      "userCode": {
+                        "type": "integer",
+                        "nullable": true,
+                        "minimum": 100000,
+                        "maximum": 999999,
+                        "description": "Persisted six-digit Profile ID of the row owner; null when unavailable."
+                      },
                       "id": {
                         "type": "string"
                       },
@@ -17990,6 +18118,7 @@
                     "type": "object",
                     "required": [
                       "id",
+                      "userCode",
                       "accountId",
                       "asset",
                       "kind",
@@ -18005,6 +18134,13 @@
                       "metadata"
                     ],
                     "properties": {
+                      "userCode": {
+                        "type": "integer",
+                        "nullable": true,
+                        "minimum": 100000,
+                        "maximum": 999999,
+                        "description": "Persisted six-digit Profile ID of the row owner; null when unavailable."
+                      },
                       "id": {
                         "type": "string"
                       },
@@ -18333,6 +18469,7 @@
                         "required": [
                           "id",
                           "userId",
+                          "userCode",
                           "asset",
                           "network",
                           "address",
@@ -18353,6 +18490,13 @@
                           },
                           "userId": {
                             "type": "string"
+                          },
+                          "userCode": {
+                            "type": "integer",
+                            "nullable": true,
+                            "minimum": 100000,
+                            "maximum": 999999,
+                            "description": "Persisted six-digit Profile ID of the row owner; null when unavailable."
                           },
                           "asset": {
                             "type": "string"
@@ -18462,6 +18606,7 @@
                     "type": "object",
                     "required": [
                       "id",
+                      "userCode",
                       "userId",
                       "asset",
                       "network",
@@ -18475,6 +18620,13 @@
                       "creditedAt"
                     ],
                     "properties": {
+                      "userCode": {
+                        "type": "integer",
+                        "nullable": true,
+                        "minimum": 100000,
+                        "maximum": 999999,
+                        "description": "Persisted six-digit Profile ID of the row owner; null when unavailable."
+                      },
                       "id": {
                         "type": "string"
                       },
@@ -19648,6 +19800,7 @@
                         "required": [
                           "id",
                           "userId",
+                          "userCode",
                           "asset",
                           "network",
                           "address",
@@ -19667,6 +19820,13 @@
                           },
                           "userId": {
                             "type": "string"
+                          },
+                          "userCode": {
+                            "type": "integer",
+                            "nullable": true,
+                            "minimum": 100000,
+                            "maximum": 999999,
+                            "description": "Persisted six-digit Profile ID of the row owner; null when unavailable."
                           },
                           "asset": {
                             "type": "string"
@@ -19773,7 +19933,17 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": true,
+                    "required": [
+                      "userCode"
+                    ],
                     "properties": {
+                      "userCode": {
+                        "type": "integer",
+                        "nullable": true,
+                        "minimum": 100000,
+                        "maximum": 999999,
+                        "description": "Persisted six-digit Profile ID of the row owner; null when unavailable."
+                      },
                       "approvalPostingExists": {
                         "type": "boolean",
                         "description": "True only when a final internal approval debit posting exists for this withdrawal."
@@ -20239,7 +20409,8 @@
                       "type": "string"
                     },
                     "withdrawalFee": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Configured withdrawal fee in percentage points; 2 means 2%."
                     },
                     "depositEnabled": {
                       "oneOf": [
@@ -20744,7 +20915,8 @@
                             "type": "string"
                           },
                           "withdrawalFee": {
-                            "type": "string"
+                            "type": "string",
+                            "description": "Configured withdrawal fee in percentage points; 2 means 2%."
                           },
                           "depositEnabled": {
                             "oneOf": [
@@ -24408,7 +24580,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Configured withdrawal assets and networks with their current limits and fees. Read-only.",
+            "description": "Configured withdrawal assets and networks with current limits and fee percentages. Read-only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24421,7 +24593,7 @@
                       "networkName",
                       "minWithdrawal",
                       "maxWithdrawal",
-                      "withdrawalFee"
+                      "withdrawalFeePercent"
                     ],
                     "properties": {
                       "asset": {
@@ -24439,8 +24611,9 @@
                       "maxWithdrawal": {
                         "type": "string"
                       },
-                      "withdrawalFee": {
-                        "type": "string"
+                      "withdrawalFeePercent": {
+                        "type": "string",
+                        "description": "Percentage points: 2 means 2% of the requested asset amount. Round the fee down to 18 fractional digits."
                       }
                     }
                   }
@@ -24475,7 +24648,7 @@
         },
         "responses": {
           "201": {
-            "description": "Submits a withdrawal request and reserves the requested amount plus the configured fee while it is pending Admin review. Approval records the final internal deduction; it does not send an external blockchain payment.",
+            "description": "Submits a withdrawal request and reserves the requested amount plus the configured percentage fee while it is pending Admin review. Approval records the final internal deduction; it does not send an external blockchain payment.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25584,7 +25757,8 @@
                       "asset",
                       "network",
                       "depositAddressId",
-                      "address"
+                      "address",
+                      "minDeposit"
                     ],
                     "properties": {
                       "asset": {
@@ -25616,12 +25790,7 @@
                         "nullable": true
                       },
                       "minDeposit": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "maxDeposit": {
-                        "type": "string",
-                        "nullable": true
+                        "type": "string"
                       },
                       "confirmationCount": {
                         "type": "integer",
@@ -29642,7 +29811,7 @@
             ],
             "pattern": "^(MAIN|SPOT|MARGIN|BINARY|FINANCE)$",
             "type": "string",
-            "description": "Account scope for this operator-selected adjustment. A BINARY credit is recorded in the synthetic-funds partition; the operator supplies the amount. No fixed or automatic research bankroll is allocated."
+            "description": "Account scope for this operator-selected adjustment. BINARY refers to the existing canonical Options ledger account. The operator supplies the amount; no fixed or automatic research bankroll is allocated."
           },
           "userId": {
             "type": "string",
@@ -30012,6 +30181,19 @@
       "CreateCurrencyDto": {
         "type": "object",
         "properties": {
+          "maxDeposit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "deprecated": true,
+            "description": "Legacy compatibility field; no maximum deposit is enforced."
+          },
+          "withdrawalFee": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Withdrawal fee in percentage points: 2 means 2%, from 0 to 100 with at most 18 fractional digits."
+          },
           "symbol": {
             "type": "string",
             "minLength": 2,
@@ -30036,22 +30218,12 @@
             "minLength": 1,
             "maxLength": 80
           },
-          "maxDeposit": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
           "minWithdrawal": {
             "type": "string",
             "minLength": 1,
             "maxLength": 80
           },
           "maxWithdrawal": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "withdrawalFee": {
             "type": "string",
             "minLength": 1,
             "maxLength": 80
@@ -30094,6 +30266,19 @@
       "UpdateCurrencyDto": {
         "type": "object",
         "properties": {
+          "maxDeposit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "deprecated": true,
+            "description": "Legacy compatibility field; no maximum deposit is enforced."
+          },
+          "withdrawalFee": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Withdrawal fee in percentage points: 2 means 2%, from 0 to 100 with at most 18 fractional digits."
+          },
           "expectedConfiguration": {
             "type": "string",
             "minLength": 1,
@@ -30134,22 +30319,12 @@
             "minLength": 1,
             "maxLength": 80
           },
-          "maxDeposit": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
           "minWithdrawal": {
             "type": "string",
             "minLength": 1,
             "maxLength": 80
           },
           "maxWithdrawal": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
-          },
-          "withdrawalFee": {
             "type": "string",
             "minLength": 1,
             "maxLength": 80

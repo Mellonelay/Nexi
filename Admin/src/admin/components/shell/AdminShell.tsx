@@ -7,10 +7,13 @@ import { EnvironmentBadge } from "@/admin/components/EnvironmentBadge";
 import { ProviderBadge } from "@/admin/components/ProviderBadge";
 import { PendingConfigurationRecovery } from "@/admin/components/PendingConfigurationRecovery";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
-import { Bell, ShieldAlert } from "lucide-react";
+import { adminQueryScope } from "@/admin/data/query-keys";
+import { Bell, ShieldAlert, Volume2, VolumeX } from "lucide-react";
+import { useOperatorAlertSound } from "@/admin/components/operator-alert-sound";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { AdminOperatorAlert } from "@/admin/types";
 
 function routeMatches(pathname: string, route: string) {
@@ -167,40 +170,124 @@ function navClass(active: boolean) {
   );
 }
 
-function OperatorAlertIndicator() {
+function OperatorAlertIndicator({ actorId }: { actorId: string }) {
   const provider = useAdminData();
+  const session = useAdminSession();
+  const permissionScope = JSON.stringify(adminQueryScope(session));
+  const queryClient = useQueryClient();
   const query = useAdminQuery("listOperatorAlerts", (p) =>
     p.listOperatorAlerts
-      ? p.listOperatorAlerts()
+      ? p.listOperatorAlerts(actorId)
       : Promise.reject(new Error("Operator alerts are unavailable")),
   );
-  const previousAlerts = useRef<{ ids: Set<string>; disabledKey: string } | null>(null);
+  const previousAlerts = useRef<{
+    ids: Set<string>;
+    disabledKey: string;
+    permissionScope: string;
+    floor: number;
+  } | null>(null);
   const [toast, setToast] = useState<AdminOperatorAlert | null>(null);
+  const sound = useOperatorAlertSound(actorId);
+  const { play: playAlert } = sound;
 
-  useEffect(() => provider.subscribeToOperatorAlerts?.(query.refresh), [provider, query.refresh]);
+  useEffect(() => {
+    const refresh = () =>
+      void queryClient.invalidateQueries({
+        queryKey: ["admin", "data", permissionScope, "listOperatorAlerts"],
+        exact: true,
+      });
+    const unsubscribe = provider.subscribeToOperatorAlerts?.(() => {
+      refresh();
+      // New client-linked events may arrive before a previously cached profile
+      // directory contains the client. Refresh the same scoped directory key.
+      void queryClient.invalidateQueries({
+        queryKey: ["admin", "data", permissionScope, "listUsers"],
+      });
+    });
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, 15000);
+    return () => {
+      unsubscribe?.();
+      window.clearInterval(timer);
+    };
+  }, [provider, queryClient, permissionScope]);
+
   useEffect(() => {
     const data = query.data;
-    if (!data) return;
+    if (!data || query.error) return;
     const disabledKey = [...data.disabledCategories].sort().join(",");
     const previous = previousAlerts.current;
-    if (previous && previous.disabledKey === disabledKey) {
-      const latest = data.items.find((item) => !item.readAt && !previous.ids.has(item.id));
-      if (latest) setToast(latest);
+    if (
+      !previous ||
+      previous.disabledKey !== disabledKey ||
+      previous.permissionScope !== permissionScope
+    ) {
+      // Initial history and a just re-enabled category are never new notices.
+      previousAlerts.current = {
+        ids: new Set(data.items.map((item) => item.id)),
+        disabledKey,
+        permissionScope,
+        floor: Math.floor(Date.parse(data.snapshotAt) / 1000) * 1000,
+      };
+      setToast(null);
+      return;
     }
-    previousAlerts.current = { ids: new Set(data.items.map((item) => item.id)), disabledKey };
-  }, [query.data]);
+    // Durable source records represent materialization time (SQLite's
+    // CURRENT_TIMESTAMP has second precision). Baseline ids are excluded,
+    // while new ids from the same baseline second remain eligible.
+    const latest = data.items.find(
+      (item) =>
+        !item.readAt &&
+        !previous.ids.has(item.id) &&
+        item.materializedAt !== null &&
+        Date.parse(item.materializedAt) >= previous.floor,
+    );
+    for (const item of data.items) previous.ids.add(item.id);
+    if (latest) {
+      setToast(latest);
+      playAlert();
+    }
+  }, [query.data, query.error, permissionScope, playAlert]);
+
   useEffect(() => {
     if (!toast) return;
     const timeout = window.setTimeout(() => setToast(null), 5000);
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
+  const soundLabel = !sound.supported
+    ? "Alert sound unavailable in this browser"
+    : sound.enabled && sound.ready
+      ? "Mute alert sound"
+      : "Enable alert sound";
+
   return (
-    <div className="relative shrink-0">
+    <div className="relative flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        aria-label={soundLabel}
+        title={soundLabel}
+        aria-pressed={sound.enabled && sound.ready}
+        disabled={!sound.supported}
+        onClick={sound.toggle}
+        className="grid h-9 w-9 place-items-center rounded-md border border-border/60 hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
+      >
+        {sound.enabled && sound.ready ? (
+          <Volume2 className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <VolumeX className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
       <Link
         to="/notifications"
-        aria-label={`Operator alerts${query.data?.unreadCount ? `, ${query.data.unreadCount} unread` : ""}`}
-        className="relative grid h-9 w-9 place-items-center rounded-md border border-border/60 hover:bg-accent"
+        aria-label={
+          "Operator alerts" +
+          (query.error || !query.data
+            ? ", unread count unavailable"
+            : ", " + query.data.unreadCount + " unread")
+        }
+        className="relative grid h-9 w-9 place-items-center rounded-md border border-border/60 hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {!!query.data?.unreadCount && (
@@ -212,7 +299,7 @@ function OperatorAlertIndicator() {
       {toast && (
         <div
           role="status"
-          className="absolute right-0 top-11 z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-card p-3 shadow-lg"
+          className="absolute right-0 top-11 z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-primary/30 bg-card p-3 shadow-lg"
         >
           <Link to="/notifications" className="block text-sm hover:underline">
             <span className="font-medium">{toast.title}</span>
@@ -309,7 +396,9 @@ function TopBar({ mobileNav }: { mobileNav: ReactNode }) {
         ))}
       </div>
       <EnvironmentBadge env={s.environment} />
-      {s.can("operator_alerts.view") && <OperatorAlertIndicator />}
+      {s.can("operator_alerts.view") && s.actorId && (
+        <OperatorAlertIndicator key={s.actorId} actorId={s.actorId} />
+      )}
       <AdminSignOutControls provider={provider} />
       <div className="hidden items-center gap-2 md:flex">
         <div className="text-right">

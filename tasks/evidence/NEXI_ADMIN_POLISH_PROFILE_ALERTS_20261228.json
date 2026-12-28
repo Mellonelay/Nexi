@@ -1,0 +1,151 @@
+{
+  "parent": "f23cc252dd5b5d020f5d198efcaafedfff781c74",
+  "utc": "2026-12-28T11:21:22.416909+00:00",
+  "sourceHashes": {
+    "Admin/AGENTS.md": "9a58e02ebf6b47199f27ebef9748e51d9e71a155d9dbb94d316f1a96aea5ca60",
+    "Admin/src/admin/components/AuditTimeline.tsx": "b3af5d309bc810959edfab7d7aa2bcf9b53f9c7ba3419f9e2d5bbf5ae76c53d4",
+    "Admin/src/admin/components/ConsequentialActionDialog.tsx": "81935da6f3ec04bc5a450efdeb62b83e1db7963d6471866b827a1076ad45bf78",
+    "Admin/src/admin/components/DataTable.tsx": "c7080c68fc67227a433ae8849c206c0ef13f74482a7e4f0f7853cc4d15efe795",
+    "Admin/src/admin/components/DetailDrawer.tsx": "56ba34b8837c8aab9101c41abaa6fea1a17589d6b5757d4c574e52658293e640",
+    "Admin/src/admin/components/DurableJobRecoveryPanel.tsx": "4e0d54a80b3d00774086fea741d4f8ade450fed840cc0efc4bba650fa9e6bd8d",
+    "Admin/src/admin/components/FeatureControls.tsx": "fe0f41110f1f46f3235a6953cdc09231fdeefb2b0d746388e1d7e92f74763707",
+    "Admin/src/admin/components/GovernancePrimitives.tsx": "cc23e6a52b5e35939bc74fa3ed3460f9dc35b06ac3f0bdd97e8b1ce7c94db939",
+    "Admin/src/admin/components/PageHeader.tsx": "0de88998a97bbe539f4573b245ad70a91fee87c9e05e66d6a10768379e591387",
+    "Admin/src/admin/components/PendingConfigurationRecovery.tsx": "c9381488aeec80e5ba257d99f612aef800679d12672b808d9abfc9fbdce70496",
+    "Admin/src/admin/components/TechnicalReference.tsx": "a892f1d23d473d0d86004ab44d843b30ae8c4ca2ce0bad5fe26d5c722432ceca",
+    "Admin/src/admin/components/operator-alert-sound.ts": "6f79212d28722275fb40322120f5ec02213813b745127ef514a05dd0326298e0",
+    "Admin/src/admin/components/shell/AdminShell.tsx": "d21d8b890400154a3775d43b76266889dae451b80123b678f542e12d89152063",
+    "Admin/src/admin/data/nexi-api-provider.ts": "28ab5b6193f31832646b8d0f0994cfd3ecce7c29275bfa2ef787aa63c5ca7f35",
+    "Admin/src/admin/data/overview-work-items.ts": "1c9cba9a36ae147d659642b6c25cf3332b4be34e384d5b56655f6135cfe2f7f7",
+    "Admin/src/admin/data/profile-identity.ts": "93eb0598ce66f75a2e8994eecb2c6b41a0a010db7cf9a67727a223f971f78b88",
+    "Admin/src/admin/data/provider.ts": "1d72580f2a4749ee6dff0a969c03b16f819f79860be6ae36112fea180f1a6805",
+    "Admin/src/admin/types/index.ts": "369a6000d6751b9fc95532e224dd3d24bb7b85cd5b26e80e94ccacdbddca8dae",
+    "Admin/src/routes/-vip-referral-policy-editor.tsx": "e5d8e43443043c3791d51a8e0ba80b78d170095608ae4b955360d5a4159c83a6",
+    "Admin/src/routes/admins.tsx": "157ae401807bebaa669119f3c931d2d936599768fc2a7f11d74be07a893afdd0",
+    "Admin/src/routes/announcements.tsx": "db50378d880dd055f6defc62ea7c384a9b91128035ede267cde78aee84f7769f",
+    "Admin/src/routes/assets.tsx": "70df7c4dc6f13f0f021f26a7c37c0823acc6425428c791ccca7a86402f32fea4",
+    "Admin/src/routes/binary.tsx": "06b8e7f753eeba01b75eb18c07bc97501c891a4661d8c452d91f6eeba15a9442",
+    "Admin/src/routes/deposits.tsx": "306c11c17dec06a3f0dca476994d06e7677c11724140f4f6abc70ad675c0102a",
+    "Admin/src/routes/frontend-control.tsx": "9870c8c408b15da30921819caae64fa9e9f980cdbf2c557ede3111f283dd2b2a",
+    "Admin/src/routes/kyc.tsx": "f0b4be38be46815cb65ce237db777ce2856c8d9786ba950aeb42c8f4895260a5",
+    "Admin/src/routes/learn.tsx": "417f1ced569c7f69799f3f9db1b18a94ea752a441e8b2033b56390444539e9c5",
+    "Admin/src/routes/ledger.tsx": "12cb3ed2ee1192e39384e76398fbe9ab483f4bf6978fa8831e3b558e90d5a3bf",
+    "Admin/src/routes/loans.tsx": "84c09a6139e678c9a4d2a266a1a3e6c3f897545e6ca9fe41f0f94e3f04a76c6b",
+    "Admin/src/routes/messages.tsx": "b6af5c7858befcca81e1753c65560d4e3403c013ae574f3132db62de781e82da",
+    "Admin/src/routes/mining.tsx": "a09d132721461c1ea0474c3defcbe6231fc45e6e16785a99c97a4112e5434d8f",
+    "Admin/src/routes/networks.tsx": "02ca8e764917a87c17610e3afe7737eac2b97ed8ecb2a953b95509356a4e33bc",
+    "Admin/src/routes/notifications.tsx": "037be232a55ce27a12e6e944f53cdf89d170539d4f3d2252edd3042836d5979e",
+    "Admin/src/routes/overview.tsx": "35df4b40c1fc677c6aac7880af3963a4090bafe2c091c4bff45cf4b08b977980",
+    "Admin/src/routes/settlements.tsx": "3d5800f89d853b15b5585193e829a0b56632cd8b367fdff83c9c4335787e4f38",
+    "Admin/src/routes/spot.tsx": "fadae0e304a945e2f786df9fc812b17333218d3999aa6dbc5ad74562ead5b38c",
+    "Admin/src/routes/users.tsx": "6bc07014b1d2ae26402d9523c6210f774fd1b9e0ec5dd810cb2c7194e1fecd01",
+    "Admin/src/routes/withdrawals.tsx": "8e8081aa1c1b4285ec28d7940226341f4c6d478199c76054526e571361dab745",
+    "NEXI_CURRENT_STATE.md": "8322f07d4227abc95a3c3ae007b599743f0d681d072ec3c7e2d567067d1a419c",
+    "backend/src/admin/admin-response.schemas.ts": "4ef450dc21dd47519bf45ab235cbff437667406b25cdae8f48e20a50633e6313",
+    "backend/src/admin/admin.dto.ts": "8e550b0c6a03393881874ebe1469462a9eba99d07277bf540b4ebd2c2dc896cd",
+    "backend/src/auth/wallet-auth.service.ts": "8918ca8f2615fb9dad56201aa48502c21014f8a949bb8ff028f25ea8ed9ceb16",
+    "backend/src/communications/admin-operator-alerts.service.ts": "5e6410b3cc2571339e225d2b566d885974e595b50bc768fdf3d1a5bb3cb55bc9",
+    "backend/src/communications/communications.controller.ts": "5e0f064ad96a9c182ab43eb2e4180aeb38516f274ff0c0e24c50b34e0dcbb13f",
+    "backend/src/communications/communications.gateway.ts": "87c1ef2633adbaa1dc3807e1bbde11690f5a2f5d31c59aa64153413694ea5d30",
+    "backend/src/financial/financial-operations.controller.ts": "7bb7af7dba50194137d932a3de441ef85d0147935f385d3fd71b563237a3b424",
+    "backend/src/financial/financial-operations.service.ts": "d42e5e57d48940a744236c8c4d903866fa0c8511da918a895c361c77101ff2d7",
+    "backend/src/financial/withdrawal-fee-policy.ts": "cb18215c0bfcf40e13d3c404c91bf4e8173de9c25126dcf3824e2d9788c4c02e",
+    "backend/src/sqlite/admin-financial-queue-query.ts": "2836f3a4c824440dfa5fdf75c4cf51180575cde47bf76ec116e6f387dd1beb97",
+    "backend/src/sqlite/client-profile-code.ts": "7192df2fc60e8e9a46084dbe3a1ce767afac4153643acf75b9a4f0ce3e2416a7",
+    "backend/src/sqlite/deposit-commands.ts": "24969575892bf4594779e271ee9cd65df8a4f042eaf4cfeac47747bf3781bf61",
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts": "2c960dd7a9c949a925e30e32c56bc7be9a7153fe1fd61d0b8fae1aace93e266d",
+    "backend/src/users/users.service.ts": "572e1464ce228c553f161fd3a35cd8539886880a98cc1df1ed2d8c5c36b5acbc",
+    "docs/admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md": "5245afd3ee01390e9c7c349f68cbf7baf3c63ea6b1451e68d170f524c613f064",
+    "docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md": "47a614984be3c26a57ab6e4d3683bc532d3ace0d7d3b1817545bb481dffb78e2",
+    "docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md": "a0e255f9fc2116b9b39fa5853f075689c9cc278d00e44a379d1f2098ab6f836a",
+    "docs/contracts/NEXI_API_OPERATION_MAP.md": "26543e69994cbb2f066ad9d95321bdd628a89af8a8124e6b508b7eb20700b255",
+    "docs/contracts/openapi.json": "af056d4c1fd6958eeb681650732cad52aa6c2b13d6ff6efee2a460f9f44bff7a",
+    "frontend/DESIGN.md": "d196514aafd185195f3117e8ff6cc30e9d88c8b37115b0210b21883def76b4b2",
+    "frontend/PRODUCT.md": "7975313345d18fb99cc649f72f139505af26500ddb48a9e52f0db65927d8c58c",
+    "frontend/app/dashboard/wallet/components/DepositModal.tsx": "bd6a95b0b1bb4bab4251b6dbc379185d534e1b460ca2b6e9f0c0b7cee2082bdd",
+    "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": "d1feeb2215505f8f5baac198ece492986fb4ab36b6df01ab21a3a92b23848a93",
+    "frontend/app/dashboard/wallet/page.tsx": "df9ae802082b956e2beb4cc0dbbc838db38e5af319850f468d79c806a8d39113",
+    "frontend/app/lib/wallet-reference-queries.ts": "2521ef0ddc176558d72b11f66c67a68c484df11ea0d8092ec8b0e119f5215f33",
+    "shared/contracts/generated/index.ts": "20bdf3f220304564a59e9ba25c4991a27d299d912bd9c327b7a2517f1e89350c",
+    "shared/contracts/generated/types.gen.ts": "45194a5003e6d1ddc83778ff9f28c6ce8176e6f698ef6ba3bfefe4778435dc6f",
+    "tasks/evidence/NEXI_ADMIN_WALLET_POLICY_20261228.json": "12709b42b6019e27c8a08a9392a94d4fa3a8867b9659f5e248af819083260682",
+    "tasks/todo.md": "64c162c9c465db0dcdbcf74d01b174b2db70f4b8a924944126339a96a64ee610"
+  },
+  "sourceDiffSha256": "195217117ee06a2958edb46210404f18e768f6843d6974580960b9f4e646e5c8",
+  "checks": {
+    "backendTsc": {
+      "pid": 490593,
+      "exit": 0
+    },
+    "publicTsc": {
+      "pid": 490680,
+      "exit": 0
+    },
+    "adminTsc": {
+      "pid": 491542,
+      "exit": 0
+    },
+    "contractGenerationAndCheck": {
+      "pid": 489714,
+      "exit": 0
+    },
+    "adminSharedESLint": {
+      "pid": 491002,
+      "exit": 0
+    },
+    "alertHeaderESLint": {
+      "pid": 491832,
+      "exit": 0
+    },
+    "messagesESLint": {
+      "pid": 490603,
+      "exit": 0
+    },
+    "alertSemanticESLint": {
+      "pid": 489419,
+      "exit": 0
+    },
+    "identityScopedESLint": {
+      "pid": 487195,
+      "exit": 0
+    },
+    "operatorMarkAllSQL": {
+      "pid": 488351,
+      "exit": 0
+    },
+    "soundPredicate": {
+      "pid": 489246,
+      "exit": 0
+    },
+    "sequentialProfileSQL": {
+      "pid": 488954,
+      "exit": 0
+    },
+    "ssot": "17/17",
+    "apiMap": "261 paths/287 operations exact match",
+    "markAll": "249 new reads out of 250 eligible; first timestamp preserved; scope/category; replay no extra; other actor untouched; later alert unread; total across 200 cap",
+    "sound": "6 arrival cases pass: materialization not original event time, same-second unseen, no history/replay",
+    "sequential": "8 concurrent connections, six distinct clients, same-wallet one owner; strict dependant rollback; all occupied 900000 codes exhaustion; no orphan",
+    "queueSearch": "actual read-only SQLite 5 deposit owners/6 records and 3 withdrawal owners/4 records; original UUID and profile-code match; limit-one cursor exact",
+    "currentReadOnlyProfileInventory": {
+      "total": 50,
+      "unique": 50,
+      "adminHistoricalAndActive": 10,
+      "clients": 40,
+      "firstAvailableNotAllocated": 100000
+    }
+  },
+  "owners": {
+    "alerts": "AdminOperatorAlertsService + CommunicationsController + AdminShell + notifications route",
+    "messages": "messages route + existing communications provider and durable owner",
+    "profile": "client-profile-code.ts + SQLite financial gateway + wallet auth/User service + scoped Admin profile-identity helper",
+    "qr": "Admin networks route + Public DepositModal configured address QR"
+  },
+  "limitations": [
+    "Source/static and isolated synthetic evidence only; no rendered desktop/audio acceptance or live new clients/alerts mutations",
+    "Graphify Cloud/native index revision d71872c predates dirty candidate; direct source corroborated",
+    "Existing old flat fee config requires coordinated release transition; not deployed, no browser campaign",
+    "Prior source qualification evidence retained unchanged"
+  ],
+  "noGitCommitPushDeploymentOrLiveMutation": true
+}

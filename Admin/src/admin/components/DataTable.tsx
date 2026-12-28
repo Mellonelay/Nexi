@@ -135,7 +135,7 @@ export function DataTable<T>({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {searchable ? (
-            <div className="relative">
+            <div className="relative min-w-0 w-full sm:w-72 lg:w-80">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id={`${filterId}-search`}
@@ -151,7 +151,7 @@ export function DataTable<T>({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="h-8 w-56 pl-8 text-sm"
+                className="h-9 w-full min-w-0 pl-8 text-sm"
               />
             </div>
           ) : null}
@@ -170,7 +170,7 @@ export function DataTable<T>({
                 setFilterValues((v) => ({ ...v, [f.key]: e.target.value }));
                 setPage(0);
               }}
-              className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+              className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm text-foreground"
             >
               <option value="__all">All {f.label}</option>
               {f.options.map((o) => (
@@ -182,123 +182,130 @@ export function DataTable<T>({
           ))}
           {toolbarLeft}
         </div>
-        <div className="flex items-center gap-2">{toolbarRight}</div>
+        <div className="flex flex-wrap items-center gap-2">{toolbarRight}</div>
       </div>
 
-      <div className="surface-1 overflow-hidden rounded-lg border border-border/60">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border/60 hover:bg-transparent">
-                {columns.map((c) => (
-                  <TableHead
-                    key={c.key}
-                    aria-sort={
-                      !remote && sortKey === c.key
-                        ? sortDir === "asc"
-                          ? "ascending"
-                          : "descending"
-                        : undefined
-                    }
-                    className={cn(
-                      "text-[11px] uppercase tracking-wider text-muted-foreground",
-                      c.align === "right" && "text-right",
-                      c.align === "center" && "text-center",
-                      c.headerClassName,
-                    )}
-                  >
-                    {c.sortValue && !remote ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleSort(c.key)}
-                        className="inline-flex items-center gap-1 hover:text-foreground"
-                      >
-                        {c.header}
-                        {sortKey === c.key ? (
-                          sortDir === "asc" ? (
-                            <ChevronUp aria-hidden="true" className="h-3 w-3" />
-                          ) : (
-                            <ChevronDown aria-hidden="true" className="h-3 w-3" />
-                          )
+      <div
+        className="surface-1 overflow-hidden rounded-lg border border-border/60"
+        aria-busy={remote?.loading || undefined}
+      >
+        <Table>
+          <TableHeader>
+            <TableRow className="border-border/60 hover:bg-transparent">
+              {columns.map((c) => (
+                <TableHead
+                  key={c.key}
+                  aria-sort={
+                    !remote && sortKey === c.key
+                      ? sortDir === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : undefined
+                  }
+                  className={cn(
+                    "text-[11px] uppercase tracking-wider text-muted-foreground",
+                    c.align === "right" && "text-right",
+                    c.align === "center" && "text-center",
+                    c.headerClassName,
+                  )}
+                >
+                  {c.sortValue && !remote ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleSort(c.key)}
+                      className="inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      {c.header}
+                      {sortKey === c.key ? (
+                        sortDir === "asc" ? (
+                          <ChevronUp aria-hidden="true" className="h-3 w-3" />
                         ) : (
-                          <ChevronsUpDown aria-hidden="true" className="h-3 w-3 opacity-50" />
-                        )}
-                      </button>
-                    ) : (
-                      c.header
-                    )}
-                  </TableHead>
-                ))}
-                {rowActions ? (
-                  <TableHead className="w-1 text-right text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Actions
-                  </TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pageRows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={columns.length + (rowActions ? 1 : 0)}>
+                          <ChevronDown aria-hidden="true" className="h-3 w-3" />
+                        )
+                      ) : (
+                        <ChevronsUpDown aria-hidden="true" className="h-3 w-3 opacity-50" />
+                      )}
+                    </button>
+                  ) : (
+                    c.header
+                  )}
+                </TableHead>
+              ))}
+              {rowActions ? (
+                <TableHead className="w-1 text-right text-[11px] uppercase tracking-wider text-muted-foreground">
+                  Actions
+                </TableHead>
+              ) : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {pageRows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={columns.length + (rowActions ? 1 : 0)}>
+                  {remote?.loading ? (
+                    <div role="status" className="p-8 text-center text-sm text-muted-foreground">
+                      Loading records…
+                    </div>
+                  ) : (
                     <EmptyState title={emptyTitle} description={emptyDescription} />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                pageRows.map((row) => (
-                  <TableRow
-                    key={rowKey(row)}
-                    className={cn(
-                      "border-border/50",
-                      onRowClick && "cursor-pointer",
-                      selectedKey === rowKey(row) && "bg-primary/10",
-                      onRowClick &&
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
-                    )}
-                    tabIndex={onRowClick ? 0 : undefined}
-                    aria-selected={onRowClick ? selectedKey === rowKey(row) : undefined}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    onKeyDown={
-                      onRowClick
-                        ? (event) => {
-                            if (
-                              (event.key === "Enter" || event.key === " ") &&
-                              event.target === event.currentTarget
-                            ) {
-                              event.preventDefault();
-                              onRowClick(row);
-                            }
+                  )}
+                </TableCell>
+              </TableRow>
+            ) : (
+              pageRows.map((row) => (
+                <TableRow
+                  key={rowKey(row)}
+                  className={cn(
+                    "border-border/50",
+                    onRowClick && "cursor-pointer",
+                    selectedKey === rowKey(row) && "bg-primary/10",
+                    onRowClick &&
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
+                  )}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  aria-selected={onRowClick ? selectedKey === rowKey(row) : undefined}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (event) => {
+                          if (
+                            (event.key === "Enter" || event.key === " ") &&
+                            event.target === event.currentTarget
+                          ) {
+                            event.preventDefault();
+                            onRowClick(row);
                           }
-                        : undefined
-                    }
-                  >
-                    {columns.map((c) => (
-                      <TableCell
-                        key={c.key}
-                        className={cn(
-                          "text-sm text-foreground/90",
-                          c.align === "right" && "text-right",
-                          c.align === "center" && "text-center",
-                          c.className,
-                        )}
-                      >
-                        {c.cell(row)}
-                      </TableCell>
-                    ))}
-                    {rowActions ? (
-                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                        {rowActions(row)}
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                        }
+                      : undefined
+                  }
+                >
+                  {columns.map((c) => (
+                    <TableCell
+                      key={c.key}
+                      className={cn(
+                        "text-sm text-foreground/90",
+                        c.align === "right" && "text-right",
+                        c.align === "center" && "text-center",
+                        c.className,
+                      )}
+                    >
+                      {c.cell(row)}
+                    </TableCell>
+                  ))}
+                  {rowActions ? (
+                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                      {rowActions(row)}
+                    </TableCell>
+                  ) : null}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       {remote ? (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span aria-live="polite">
             {remote.loading ? (
               "Loading…"
@@ -329,7 +336,7 @@ export function DataTable<T>({
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>
             Showing <span className="mono text-foreground">{pageRows.length}</span> of{" "}
             <span className="mono text-foreground">{filtered.length}</span>

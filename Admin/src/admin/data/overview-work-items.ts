@@ -14,6 +14,7 @@ export function buildOverviewWorkItems(input: {
   kyc: KycReview[];
   withdrawals: Withdrawal[];
   access: { kyc: boolean; withdrawals: boolean };
+  profileIdFor?: (id: string) => string;
 }): OverviewWorkItem[] {
   return [
     ...(input.access.kyc
@@ -22,7 +23,7 @@ export function buildOverviewWorkItems(input: {
           .map((review) => ({
             id: `kyc:${review.id}`,
             category: "KYC review",
-            label: `Review ${review.documentType.replaceAll("_", " ")}`,
+            label: `Review ${review.documentType.replaceAll("_", " ")}${input.profileIdFor ? " · Profile " + input.profileIdFor(review.userId) : ""}`,
             status: review.status,
             to: "/kyc" as const,
           }))
@@ -33,7 +34,7 @@ export function buildOverviewWorkItems(input: {
           .map((withdrawal) => ({
             id: `withdrawal:${withdrawal.id}`,
             category: "Withdrawal",
-            label: `${withdrawal.amount} ${withdrawal.asset}`,
+            label: `${withdrawal.amount} ${withdrawal.asset}${input.profileIdFor ? " · Profile " + input.profileIdFor(withdrawal.userId) : ""}`,
             status: withdrawal.status,
             to: "/withdrawals" as const,
           }))

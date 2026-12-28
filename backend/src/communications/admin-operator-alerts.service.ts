@@ -48,7 +48,7 @@ const RULES: Record<string, Rule> = {
   ADMIN_BALANCE_ADJUSTMENT_DEBIT: { category: "SYSTEM", permission: "ledger.view", title: "Ledger debit recorded" }
 };
 type EventRow = { id: string; eventType: string; aggregateType: string; aggregateId: string; createdAt: string | Date; state?: string; lastErrorCode?: string | null };
-type AlertRow = { id: string; sourceEventId: string; category: Category; severity: string; title: string; summary: string; referenceType: string; referenceId: string; createdAt: string | Date; readAt: string | Date | null };
+type AlertRow = { materializedAt: string | Date | null; unreadCount: number | bigint; id: string; sourceEventId: string; category: Category; severity: string; title: string; summary: string; referenceType: string; referenceId: string; createdAt: string | Date; readAt: string | Date | null };
 
 @Injectable()
 export class AdminOperatorAlertsService {
@@ -101,23 +101,21 @@ export class AdminOperatorAlertsService {
   }
 
   async list(userId: string) {
+    const snapshotAt = new Date().toISOString();
     const permissions = await this.permissions(userId);
     const disabled = await this.disabled(userId);
-    if (!permissions.length) return { items: [], unreadCount: 0, categories: CATEGORIES, disabledCategories: disabled };
+    if (!permissions.length) return { items: [], unreadCount: 0, snapshotAt, categories: CATEGORIES, disabledCategories: disabled };
     const filter = 'a."requiredPermission" IN (' + permissions.map(() => "?").join(",") + ')' +
       (disabled.length ? ' AND a."category" NOT IN (' + disabled.map(() => "?").join(",") + ')' : "");
-    const joins = ' FROM "AdminOperatorAlert" a LEFT JOIN "AdminOperatorAlertRead" r ON r."alertId"=a."id" AND r."adminId"=? WHERE ' + filter;
+    const joins = ' FROM "AdminOperatorAlert" a LEFT JOIN "AdminOperatorAlertSource" source ON source."sourceEventId"=a."sourceEventId" LEFT JOIN "AdminOperatorAlertRead" r ON r."alertId"=a."id" AND r."adminId"=? WHERE ' + filter;
     const rows = await this.prisma.$queryRawUnsafe<AlertRow[]>(
-      'SELECT a."id",a."sourceEventId",a."category",a."severity",a."title",a."summary",a."referenceType",a."referenceId",a."createdAt",r."readAt"' + joins + ' ORDER BY a."createdAt" DESC LIMIT 200',
-      userId, ...permissions, ...disabled,
-    );
-    const count = await this.prisma.$queryRawUnsafe<Array<{ count: number }>>(
-      'SELECT COUNT(*) as "count" FROM "AdminOperatorAlert" a LEFT JOIN "AdminOperatorAlertRead" r ON r."alertId"=a."id" AND r."adminId"=? WHERE ' + filter + ' AND r."readAt" IS NULL',
+      'SELECT a."id",a."sourceEventId",a."category",a."severity",a."title",a."summary",a."referenceType",a."referenceId",a."createdAt",strftime(\'%Y-%m-%dT%H:%M:%fZ\',source."createdAt") AS "materializedAt",r."readAt",SUM(CASE WHEN r."readAt" IS NULL THEN 1 ELSE 0 END) OVER () AS "unreadCount"' + joins + ' ORDER BY COALESCE(julianday(source."createdAt"),julianday(a."createdAt")) DESC,a."id" DESC LIMIT 200',
       userId, ...permissions, ...disabled,
     );
     return {
-      items: rows.map((row) => ({ ...row, createdAt: new Date(row.createdAt).toISOString(), readAt: row.readAt ? new Date(row.readAt).toISOString() : null, href: this.href(row.category, row.referenceType, row.referenceId) })),
-      unreadCount: Number(count[0]?.count ?? 0),
+      items: rows.map(({ unreadCount: _unreadCount, ...row }) => ({ ...row, createdAt: new Date(row.createdAt).toISOString(), materializedAt: row.materializedAt == null ? null : new Date(row.materializedAt).toISOString(), readAt: row.readAt ? new Date(row.readAt).toISOString() : null, href: this.href(row.category, row.referenceType, row.referenceId) })),
+      unreadCount: Number(rows[0]?.unreadCount ?? 0),
+      snapshotAt,
       categories: CATEGORIES,
       disabledCategories: disabled,
     };
@@ -126,13 +124,36 @@ export class AdminOperatorAlertsService {
   async markRead(userId: string, id: string) {
     const permissions = await this.permissions(userId);
     if (!permissions.length) throw new NotFoundException("Operator alert not found");
-    const visible = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
-      'SELECT "id" FROM "AdminOperatorAlert" WHERE "id"=? AND "requiredPermission" IN (' + permissions.map(() => "?").join(",") + ')',
-      id, ...permissions,
-    );
-    if (!visible.length) throw new NotFoundException("Operator alert not found");
-    await this.prisma.atomicBatch([{ sql: 'INSERT INTO "AdminOperatorAlertRead" ("adminId","alertId") VALUES (?,?) ON CONFLICT("adminId","alertId") DO UPDATE SET "readAt"=CURRENT_TIMESTAMP', params: [userId, id] }]);
+    const filter = 'a."id"=? AND a."requiredPermission" IN (' + permissions.map(() => "?").join(",") +
+      ') AND EXISTS (SELECT 1 FROM "AdminRoleAssignment" b WHERE b."userId"=? AND b."roleId" IN (\'ADMIN\',\'SUPER_ADMIN\'))';
+    const result = await this.prisma.atomicBatch([
+      { sql: 'INSERT OR IGNORE INTO "AdminOperatorAlertRead" ("adminId","alertId") SELECT ?,a."id" FROM "AdminOperatorAlert" a WHERE ' + filter, params: [userId, id, ...permissions, userId] },
+      { sql: 'SELECT r."readAt" FROM "AdminOperatorAlert" a JOIN "AdminOperatorAlertRead" r ON r."alertId"=a."id" AND r."adminId"=? WHERE ' + filter, params: [userId, id, ...permissions, userId] },
+    ]);
+    if (!result[0]?.success || result[1]?.results?.length !== 1)
+      throw new NotFoundException("Operator alert not found");
+    this.gateway.notifyOperatorAlertsChanged(userId);
     return { ok: true };
+  }
+
+  async markAllRead(userId: string) {
+    const permissions = await this.permissions(userId);
+    if (!permissions.length) return { ok: true, markedCount: 0 };
+    // Scope the write to the same eligible categories as the inbox. Read
+    // the preference inside the transaction to respect concurrent changes.
+    const result = await this.prisma.atomicBatch([{
+      sql: `INSERT OR IGNORE INTO "AdminOperatorAlertRead" ("adminId","alertId")
+        SELECT ?,a."id" FROM "AdminOperatorAlert" a WHERE a."requiredPermission" IN (${permissions.map(() => "?").join(",")})
+        AND EXISTS (SELECT 1 FROM "AdminRoleAssignment" b WHERE b."userId"=? AND b."roleId" IN ('ADMIN','SUPER_ADMIN'))
+        AND NOT EXISTS (SELECT 1 FROM "AdminOperatorAlertRead" r WHERE r."adminId"=? AND r."alertId"=a."id")
+        AND NOT EXISTS (SELECT 1 FROM "AdminOperatorAlertPreference" p, json_each(CASE WHEN json_valid(p."disabledCategories") THEN CASE WHEN json_type(p."disabledCategories")='array' THEN p."disabledCategories" ELSE '[]' END ELSE '[]' END) d WHERE p."adminId"=? AND d.value=a."category")`,
+      params: [userId, ...permissions, userId, userId, userId],
+    }]);
+    const markedCount = Number(result[0]?.meta?.changes);
+    if (!result[0]?.success || !Number.isSafeInteger(markedCount) || markedCount < 0)
+      throw new Error("Operator alert read receipt is unavailable");
+    this.gateway.notifyOperatorAlertsChanged(userId);
+    return { ok: true, markedCount };
   }
 
   async preferences(userId: string) {
@@ -143,6 +164,7 @@ export class AdminOperatorAlertsService {
     if (!Array.isArray(value) || value.some((item) => !CATEGORIES.includes(item))) throw new BadRequestException("Invalid operator alert categories");
     const disabled = [...new Set(value as Category[])];
     await this.prisma.atomicBatch([{ sql: 'INSERT INTO "AdminOperatorAlertPreference" ("adminId","disabledCategories") VALUES (?,?) ON CONFLICT("adminId") DO UPDATE SET "disabledCategories"=excluded."disabledCategories","updatedAt"=CURRENT_TIMESTAMP', params: [userId, JSON.stringify(disabled)] }]);
+    this.gateway.notifyOperatorAlertsChanged(userId);
     return this.preferences(userId);
   }
 

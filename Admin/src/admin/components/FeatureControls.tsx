@@ -450,7 +450,7 @@ function FlagEditForm({
   const [rollout, setRollout] = useState(100);
   const [roles, setRoles] = useState<RoleId[]>([]);
   const [userTargets, setUserTargets] = useState("");
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: update feature flag";
 
   useEffect(() => {
     if (flag) {
@@ -458,11 +458,9 @@ function FlagEditForm({
       setRollout(flag.rolloutPct ?? 100);
       setRoles(flag.roleTargets ?? []);
       setUserTargets((flag.userTargets ?? []).join(", "));
-      setReason("");
     }
   }, [flag?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const reasonOk = reason.trim().length >= 6;
   const parsedUsers = userTargets
     .split(",")
     .map((s) => s.trim())
@@ -488,9 +486,8 @@ function FlagEditForm({
           ""
         )
       }
-      description="Update environment, rollout percentage, and targeting. Requires a reason."
+      description="Update environment, rollout percentage, and targeting."
       submitLabel="Save flag"
-      submitDisabled={!reasonOk}
       onSubmit={async () => {
         await onSubmit(
           { env, rolloutPct: rollout, roleTargets: roles, userTargets: parsedUsers },
@@ -570,21 +567,6 @@ function FlagEditForm({
           onChange={(e) => setUserTargets(e.target.value)}
           placeholder="usr_1001, usr_1002"
           className="h-9 text-sm"
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="flag-reason" className="text-xs">
-          Reason <span className="text-muted-foreground">(auditable, ≥ 6 chars)</span>
-        </Label>
-        <textarea
-          id="flag-reason"
-          data-testid="flag-reason"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-          placeholder="Reference ticket, launch plan, or incident."
         />
       </div>
     </FormDrawer>

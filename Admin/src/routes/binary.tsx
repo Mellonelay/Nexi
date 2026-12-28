@@ -1,4 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
+import { formatAdminProfileId } from "@/admin/data/profile-identity";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
@@ -326,7 +328,7 @@ function PairsPanel({
           if (!open) setSelectedId(null);
         }}
         title={selected ? <span className="mono text-primary">{selected.symbol}</span> : ""}
-        subtitle={selected ? selected.id : undefined}
+        subtitle={selected ? selected.symbol : undefined}
         badges={
           selected ? (
             <StatusBadge
@@ -449,7 +451,7 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
   const [dirty, setDirty] = useState(false);
   const [payoutInputs, setPayoutInputs] = useState<Record<number, string>>({});
   const [newDurationSeconds, setNewDurationSeconds] = useState("");
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: update Binary configuration";
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
@@ -537,7 +539,7 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
   };
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!draft || !valid || reason.trim().length < 6 || !canEdit || saving) return;
+    if (!draft || !valid || !canEdit || saving) return;
     setSaving(true);
     setMessage(null);
     try {
@@ -554,7 +556,6 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
         },
       );
       setMessage(result.ok ? "Global settings saved." : "Settings were not accepted.");
-      setReason("");
       await queryClient.invalidateQueries({ queryKey, exact: true });
       if (queryClient.getQueryState(queryKey)?.status === "success") setDirty(false);
     } catch (error) {
@@ -763,22 +764,8 @@ function BinaryGlobalSettings({ queryScope }: { queryScope: AdminQueryScope }) {
               );
             })}
           </div>
-          <Field label="Reason (auditable, at least 6 characters)">
-            <textarea
-              value={reason}
-              disabled={!canEdit || saving}
-              onChange={(event) => setReason(event.target.value)}
-              rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-            />
-          </Field>
           <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="submit"
-              disabled={
-                !canEdit || !valid || reason.trim().length < 6 || saving || Boolean(query.error)
-              }
-            >
+            <Button type="submit" disabled={!canEdit || !valid || saving || Boolean(query.error)}>
               {saving
                 ? "Saving…"
                 : draft.version === 0
@@ -824,7 +811,11 @@ function PositionsPanel({
   const [researchDraft, setResearchDraft] = useState<"DEFAULT" | "NORMAL" | "WIN" | "LOSS">(
     "DEFAULT",
   );
-  const [pendingResearch, setPendingResearch] = useState<BinaryPosition | null>(null);
+  const [pendingResearch, setPendingResearch] = useState<{
+    position: BinaryPosition;
+    mode: typeof researchDraft;
+    actorId: string;
+  } | null>(null);
   const selected = positions.find((position) => position.id === selectedId) ?? null;
 
   useEffect(() => {
@@ -845,22 +836,10 @@ function PositionsPanel({
 
   const columns: DataTableColumn<BinaryPosition>[] = [
     {
-      key: "id",
-      header: "Position",
-      cell: (p) => (
-        <span className="mono text-xs text-muted-foreground" title={p.id}>
-          {p.id.slice(0, 8)}
-        </span>
-      ),
-    },
-    {
       key: "user",
       header: "User",
-      cell: (p) => (
-        <span className="mono text-xs" title={p.userId}>
-          {p.userId.slice(0, 8)}
-        </span>
-      ),
+      sortValue: (p) => formatAdminProfileId(p.userCode),
+      cell: (p) => <span className="mono text-xs">{formatAdminProfileId(p.userCode)}</span>,
     },
     { key: "pair", header: "Pair", cell: (p) => <span className="mono text-sm">{p.pair}</span> },
     {
@@ -928,9 +907,16 @@ function PositionsPanel({
     {
       key: "user",
       label: "client",
-      options: Array.from(new Set(positions.map((position) => position.userId)))
-        .sort()
-        .map((userId) => ({ value: userId, label: userId })),
+      options: Array.from(
+        new Map(
+          positions.map((position) => [
+            position.userId,
+            { value: position.userId, label: formatAdminProfileId(position.userCode) },
+          ]),
+        ).values(),
+      )
+        .filter((option) => option.label !== "Unavailable")
+        .sort((a, b) => a.label.localeCompare(b.label)),
       match: (position, userId) => position.userId === userId,
     },
     {
@@ -953,8 +939,8 @@ function PositionsPanel({
           key={reference ? `reference:${reference}` : "ongoing"}
           initialFilterValues={reference ? {} : { status: "ongoing" }}
           selectedKey={selectedId}
-          searchable={(p) => `${p.id} ${p.userId} ${p.pair}`}
-          searchPlaceholder="Search position, user, pair…"
+          searchable={(p) => `${p.id} ${formatAdminProfileId(p.userCode)} ${p.userId} ${p.pair}`}
+          searchPlaceholder="Search position, Profile ID, pair…"
           rowKey={(p) => p.id}
           toolbarRight={
             <Button variant="outline" size="sm" onClick={onRefresh}>
@@ -977,19 +963,24 @@ function PositionsPanel({
 
         <PositionInspector
           position={selected}
+          profileId={formatAdminProfileId(selected?.userCode)}
           researchDraft={researchDraft}
           canEdit={canEdit}
           canSettle={canSettle}
           onResearchDraftChange={setResearchDraft}
-          onSaveResearch={setPendingResearch}
+          onSaveResearch={(position) => {
+            if (session.actorId)
+              setPendingResearch({ position, mode: researchDraft, actorId: session.actorId });
+          }}
           onSettle={(position) => setPending({ pos: position })}
         />
       </div>
 
       <PositionActionDialogs
         pending={pending}
-        pendingResearch={pendingResearch}
-        researchDraft={researchDraft}
+        pendingResearch={pendingResearch?.position ?? null}
+        researchDraft={pendingResearch?.mode ?? researchDraft}
+        researchActorId={pendingResearch?.actorId ?? null}
         onCloseSettlement={() => setPending(null)}
         onCloseResearch={() => setPendingResearch(null)}
         onRefresh={onRefresh}
@@ -1002,6 +993,7 @@ function PositionActionDialogs({
   pending,
   pendingResearch,
   researchDraft,
+  researchActorId,
   onCloseSettlement,
   onCloseResearch,
   onRefresh,
@@ -1009,6 +1001,7 @@ function PositionActionDialogs({
   pending: PendingSettle | null;
   pendingResearch: BinaryPosition | null;
   researchDraft: "DEFAULT" | "NORMAL" | "WIN" | "LOSS";
+  researchActorId: string | null;
   onCloseSettlement: () => void;
   onCloseResearch: () => void;
   onRefresh: () => void;
@@ -1030,7 +1023,7 @@ function PositionActionDialogs({
           description="Requests settlement through the active provider. The Admin does not choose the trade outcome."
           target={
             <span className="mono">
-              {pending.pos.id} · {pending.pos.pair}
+              {pending.pos.pair} position · Profile {formatAdminProfileId(pending.pos.userCode)}
             </span>
           }
           targetId={pending.pos.id}
@@ -1062,8 +1055,8 @@ function PositionActionDialogs({
           description="Available on any open Options position before expiry, regardless of funding origin. The choice is version-checked and audited."
           target={
             <span className="mono">
-              <span title={pendingResearch.id}>{pendingResearch.id.slice(0, 8)}</span> ·{" "}
-              {pendingResearch.pair}
+              {pendingResearch.pair} · {pendingResearch.direction} · {pendingResearch.stake} USDT ·
+              Profile {formatAdminProfileId(pendingResearch.userCode)}
             </span>
           }
           targetId={pendingResearch.id}
@@ -1075,6 +1068,8 @@ function PositionActionDialogs({
           }
           proposedState={<StatusBadge tone="warning">{researchDraft}</StatusBadge>}
           confirmationReady={
+            Boolean(researchActorId) &&
+            researchActorId === session.actorId &&
             pendingResearch.researchControlVersion !== undefined &&
             pendingResearch.status === "open" &&
             Date.parse(pendingResearch.expiresAt) > Date.now()
@@ -1084,6 +1079,8 @@ function PositionActionDialogs({
           onConfirm={() => {
             const version = pendingResearch.researchControlVersion;
             if (
+              !researchActorId ||
+              session.actorId !== researchActorId ||
               version === undefined ||
               pendingResearch.status !== "open" ||
               !(Date.parse(pendingResearch.expiresAt) > Date.now())
@@ -1101,6 +1098,7 @@ function PositionActionDialogs({
                 role: session.roleId,
                 environment: session.environment,
                 reason: "",
+                actorId: researchActorId,
                 idempotencyKey: researchRequest.current.key,
               },
             );
@@ -1109,7 +1107,9 @@ function PositionActionDialogs({
             onCloseResearch();
             onRefresh();
           }}
-        />
+        >
+          <TechnicalReference value={pendingResearch.id} label="View position reference" />
+        </ConsequentialActionDialog>
       ) : null}
     </>
   );
@@ -1117,6 +1117,7 @@ function PositionActionDialogs({
 
 function PositionInspector({
   position,
+  profileId,
   researchDraft,
   canEdit,
   canSettle,
@@ -1125,6 +1126,7 @@ function PositionInspector({
   onSettle,
 }: {
   position: BinaryPosition | null;
+  profileId: string;
   researchDraft: "DEFAULT" | "NORMAL" | "WIN" | "LOSS";
   canEdit: boolean;
   canSettle: boolean;
@@ -1155,16 +1157,13 @@ function PositionInspector({
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="truncate font-semibold">{position.pair} position</h2>
-            <details className="text-xs text-muted-foreground">
-              <summary className="cursor-pointer font-mono">{position.id.slice(0, 8)}</summary>
-              <p className="break-all font-mono">{position.id}</p>
-            </details>
+            <TechnicalReference value={position.id} label="View position reference" />
           </div>
           <StatusBadge tone={posTone(position.status)}>
             {binaryPositionStatusLabel(position.status)}
           </StatusBadge>
         </header>
-        <PositionFacts position={position} />
+        <PositionFacts position={position} profileId={profileId} />
         <PositionResearchControl
           position={position}
           draft={researchDraft}
@@ -1189,10 +1188,10 @@ function PositionInspector({
   );
 }
 
-function PositionFacts({ position }: { position: BinaryPosition }) {
+function PositionFacts({ position, profileId }: { position: BinaryPosition; profileId: string }) {
   return (
     <dl className="grid grid-cols-2 gap-3 text-sm">
-      <PositionFact label="Client" value={position.userId} />
+      <PositionFact label="Profile ID" value={profileId} />
       <PositionFact
         label="Direction"
         value={`${position.direction} · ${mapBinaryInternal(position.direction)}`}

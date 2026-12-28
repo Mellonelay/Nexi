@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
+import { formatAdminProfileId } from "@/admin/data/profile-identity";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -28,6 +30,7 @@ export const Route = createFileRoute("/kyc")({ component: Page });
 type PendingKycAction = {
   reviewId: string;
   decision: Exclude<KycStatus, "unverified" | "pending">;
+  requestedInformation?: string;
 };
 
 function Page() {
@@ -42,7 +45,7 @@ function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
   const kycQ = useAdminQuery("listKyc", (p, signal) => p.listKyc(signal));
-  const usersQ = useAdminQuery("listUsers", (p, signal) => p.listUsers(signal));
+  const usersQ = useAdminQuery("listUsers", (p, signal) => session.can("users.view") ? p.listUsers(signal) : Promise.resolve([]));
   const adminsQ = useAdminQuery("listAdmins", (p, signal) => p.listAdmins(signal));
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -89,6 +92,7 @@ function Inner() {
   const canUpdateNotes = canDecide && provider.supports?.("updateKycNotes") !== false;
 
   const userFor = (id: string): User | undefined => users.find((u) => u.id === id);
+  const profileIdFor = (id: string) => formatAdminProfileId(userFor(id)?.userCode);
 
   const downloadEvidence = async (review: KycReview, side: "front" | "back") => {
     if (!provider.getKycEvidence) {
@@ -119,24 +123,10 @@ function Inner() {
 
   const columns: DataTableColumn<KycReview>[] = [
     {
-      key: "id",
-      header: "Review",
-      sortValue: (r) => r.id,
-      cell: (r) => <span className="mono text-xs text-muted-foreground">{r.id}</span>,
-    },
-    {
       key: "user",
       header: "User",
-      sortValue: (r) => (userFor(r.userId)?.displayName ?? r.userId).toLowerCase(),
-      cell: (r) => {
-        const u = userFor(r.userId);
-        return (
-          <div className="flex flex-col leading-tight">
-            <span className="font-medium text-foreground">{u?.displayName ?? "Unknown"}</span>
-            <span className="mono text-xs text-muted-foreground">{r.userId}</span>
-          </div>
-        );
-      },
+      sortValue: (r) => profileIdFor(r.userId),
+      cell: (r) => <span className="mono text-xs">{profileIdFor(r.userId)}</span>,
     },
     {
       key: "doc",
@@ -220,9 +210,9 @@ function Inner() {
         columns={columns}
         filters={filters}
         searchable={(r) =>
-          `${r.id} ${r.userId} ${userFor(r.userId)?.displayName ?? ""} ${userFor(r.userId)?.email ?? ""} ${r.country}`
+          `${r.id} ${profileIdFor(r.userId)} ${r.userId} ${userFor(r.userId)?.displayName ?? ""} ${userFor(r.userId)?.email ?? ""} ${r.country}`
         }
-        searchPlaceholder="Search review, user, email…"
+        searchPlaceholder="Search review, Profile ID, email…"
         rowKey={(r) => r.id}
         onRowClick={(r) => setSelectedId(r.id)}
         rowActions={(r) => (
@@ -245,7 +235,7 @@ function Inner() {
         title={
           selected ? (
             <span>
-              KYC review <span className="mono text-primary">{selected.id}</span>
+              KYC review
             </span>
           ) : (
             ""
@@ -253,7 +243,7 @@ function Inner() {
         }
         subtitle={
           selected
-            ? `${userFor(selected.userId)?.displayName ?? selected.userId} · ${selected.country} · ${selected.documentType}`
+            ? `Profile ${profileIdFor(selected.userId)} · ${selected.country} · ${selected.documentType}`
             : undefined
         }
         badges={
@@ -279,13 +269,13 @@ function Inner() {
                   id: "review",
                   title: "Review",
                   fields: [
-                    { label: "Review ID", value: selected.id, mono: true },
+                    { label: "Review reference", value: <TechnicalReference value={selected.id} /> },
                     { label: "Attempt", value: selected.attemptNumber ?? 1, mono: true },
-                    { label: "Previous attempt", value: selected.parentAttemptId ?? "—", mono: true },
+                    { label: "Previous attempt", value: <TechnicalReference value={selected.parentAttemptId} /> },
                     { label: "Submitted", value: formatDate(selected.submittedAt), mono: true },
                     ...(selected.requestedInformation ? [{ label: "Information requested", value: selected.requestedInformation }] : []),
-                    ...(selected.requestedBy ? [{ label: "Request reviewer", value: selected.requestedBy, mono: true }] : []),
-                    ...(selected.decidedBy ? [{ label: "Decision reviewer", value: selected.decidedBy, mono: true }] : []),
+                    ...(selected.requestedBy ? [{ label: "Request reviewer", value: profileIdFor(selected.requestedBy), mono: true }] : []),
+                    ...(selected.decidedBy ? [{ label: "Decision reviewer", value: profileIdFor(selected.decidedBy), mono: true }] : []),
                     ...(selected.decisionReason ? [{ label: "Decision explanation", value: selected.decisionReason }] : []),
                     { label: "Document", value: selected.documentType.replace("_", " ") },
                     { label: "Country", value: selected.country, mono: true },
@@ -332,9 +322,9 @@ function Inner() {
                         { label: "Email", value: userFor(selected.userId)!.email },
                         { label: "Tier", value: userFor(selected.userId)!.tier, mono: true },
                         { label: "Account status", value: userFor(selected.userId)!.status },
-                        { label: "User ID", value: userFor(selected.userId)!.id, mono: true },
+                        { label: "Profile ID", value: profileIdFor(selected.userId), mono: true },
                       ]
-                    : [{ label: "User", value: selected.userId, mono: true }],
+                    : [{ label: "Profile ID", value: profileIdFor(selected.userId), mono: true }],
                 },
                 {
                   id: "notes",
@@ -468,8 +458,7 @@ function Inner() {
           }
           target={
             <span>
-              Review {pendingReview.id} —{" "}
-              {userFor(pendingReview.userId)?.displayName ?? pendingReview.userId}
+              KYC review — Profile {profileIdFor(pendingReview.userId)}
             </span>
           }
           targetId={pendingReview.id}
@@ -489,17 +478,39 @@ function Inner() {
                 ? "Reject"
                 : "Request more info"
           }
+          confirmationReady={
+            pending.decision !== "more_info" || (pending.requestedInformation?.trim().length ?? 0) >= 3
+          }
           successMessage="KYC decision recorded"
           onConfirm={(reason) =>
             provider.decideKyc(pendingReview.id, pending.decision, {
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
-              reason,
+              reason:
+                pending.decision === "more_info" ? pending.requestedInformation!.trim() : reason,
             })
           }
           onSuccess={() => setPending(null)}
-        />
+        >
+          {pending.decision === "more_info" ? (
+            <label className="flex flex-col gap-1.5 text-xs">
+              Requested information
+              <textarea
+                value={pending.requestedInformation ?? ""}
+                onChange={(event) =>
+                  setPending((current) =>
+                    current ? { ...current, requestedInformation: event.target.value } : current,
+                  )
+                }
+                maxLength={1000}
+                rows={3}
+                placeholder="Specify which information or documents the applicant should provide."
+                className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </label>
+          ) : null}
+        </ConsequentialActionDialog>
       ) : null}
     </PageShell>
   );
@@ -559,12 +570,11 @@ function AssignReviewerForm({
   onSubmit: (reviewer: string, reason: string) => Promise<void>;
 }) {
   const [reviewer, setReviewer] = useState("");
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: assign KYC reviewer";
 
   useEffect(() => {
     if (review) {
       setReviewer(review.reviewer ?? "");
-      setReason("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [review?.id]);
@@ -573,7 +583,6 @@ function AssignReviewerForm({
   const changed = review
     ? reviewer.trim() !== (review.reviewer ?? "") && reviewer.trim().length > 0
     : false;
-  const reasonOk = reason.trim().length >= 6;
 
   return (
     <FormDrawer
@@ -581,10 +590,10 @@ function AssignReviewerForm({
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
-      title={review ? `Assign reviewer — ${review.id}` : ""}
+      title={review ? "Assign reviewer" : ""}
       description="Assign a reviewer. Existing decisions are unaffected."
       submitLabel="Assign"
-      submitDisabled={!changed || !reasonOk}
+      submitDisabled={!changed}
       onSubmit={async () => {
         await onSubmit(reviewer.trim(), reason.trim());
         onClose();
@@ -610,20 +619,6 @@ function AssignReviewerForm({
           ))}
         </select>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="assign-reason" className="text-xs">
-          Reason <span className="text-muted-foreground">(auditable, ≥ 6 chars)</span>
-        </Label>
-        <textarea
-          id="assign-reason"
-          data-testid="assign-reason"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-          placeholder="Rebalancing workload, language match, tier requirement…"
-        />
-      </div>
     </FormDrawer>
   );
 }
@@ -638,18 +633,16 @@ function NotesForm({
   onSubmit: (notes: string, reason: string) => Promise<void>;
 }) {
   const [notes, setNotes] = useState("");
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: update KYC review notes";
 
   useEffect(() => {
     if (review) {
       setNotes(review.notes ?? "");
-      setReason("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [review?.id]);
 
   const changed = review ? notes !== (review.notes ?? "") : false;
-  const reasonOk = reason.trim().length >= 6;
 
   return (
     <FormDrawer
@@ -657,10 +650,10 @@ function NotesForm({
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
-      title={review ? `Reviewer notes — ${review.id}` : ""}
+      title={review ? "Reviewer notes" : ""}
       description="Notes are visible to KYC reviewers and appear on the audit trail."
       submitLabel="Save notes"
-      submitDisabled={!changed || !reasonOk}
+      submitDisabled={!changed}
       onSubmit={async () => {
         await onSubmit(notes, reason.trim());
         onClose();
@@ -679,20 +672,6 @@ function NotesForm({
           rows={6}
           className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
           placeholder="Document quality, discrepancies, next steps…"
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="notes-reason" className="text-xs">
-          Reason <span className="text-muted-foreground">(auditable, ≥ 6 chars)</span>
-        </Label>
-        <textarea
-          id="notes-reason"
-          data-testid="notes-reason"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={2}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-          placeholder="Short justification for the note update."
         />
       </div>
     </FormDrawer>

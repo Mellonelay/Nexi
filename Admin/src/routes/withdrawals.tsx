@@ -1,4 +1,6 @@
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
+import { formatAdminProfileId } from "@/admin/data/profile-identity";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -87,12 +89,11 @@ function Inner() {
 
   const columns: DataTableColumn<Withdrawal>[] = [
     {
-      key: "id",
-      header: "Request",
-      sortValue: (w) => w.id,
-      cell: (w) => <span className="mono text-xs text-muted-foreground">{w.id}</span>,
+      key: "user",
+      header: "User",
+      sortValue: (w) => formatAdminProfileId(w.userCode),
+      cell: (w) => <span className="mono text-xs">{formatAdminProfileId(w.userCode)}</span>,
     },
-    { key: "user", header: "User", cell: (w) => <span className="mono text-xs">{w.userId}</span> },
     {
       key: "asset",
       header: "Asset",
@@ -235,9 +236,9 @@ function Inner() {
         columns={columns}
         filters={filters}
         searchable={(w) =>
-          `${w.id} ${w.userId} ${w.asset} ${w.destination} ${w.network} ${w.txHash ?? ""}`
+          `${w.id} ${formatAdminProfileId(w.userCode)} ${w.userId} ${w.asset} ${w.destination} ${w.network} ${w.txHash ?? ""}`
         }
-        searchPlaceholder="Search request, user, address, tx…"
+        searchPlaceholder="Search request, Profile ID, address, tx…"
         rowKey={(w) => w.id}
         onRowClick={(w) => setSelectedId(w.id)}
         rowActions={(w) => (
@@ -255,10 +256,10 @@ function Inner() {
         onOpenChange={(o) => {
           if (!o) setSelectedId(null);
         }}
-        title={selected ? <span className="mono">{selected.id}</span> : ""}
+        title={selected ? "Withdrawal" : ""}
         subtitle={
           selected
-            ? `${selected.userId} · ${selected.amount} ${selected.asset} · ${selected.network}`
+            ? `Profile ${formatAdminProfileId(selected.userCode)} · ${selected.amount} ${selected.asset} · ${selected.network}`
             : undefined
         }
         badges={
@@ -288,8 +289,15 @@ function Inner() {
                   id: "request",
                   title: "Request",
                   fields: [
-                    { label: "Request ID", value: selected.id, mono: true },
-                    { label: "User", value: selected.userId, mono: true },
+                    {
+                      label: "Record reference",
+                      value: <TechnicalReference value={selected.id} />,
+                    },
+                    {
+                      label: "Profile ID",
+                      value: formatAdminProfileId(selected.userCode),
+                      mono: true,
+                    },
                     { label: "Asset", value: selected.asset, mono: true },
                     { label: "Network", value: selected.network, mono: true },
                     { label: "Amount", value: selected.amount, mono: true },
@@ -358,6 +366,7 @@ function Inner() {
           onClose={() => setPending((current) => (current === pending ? null : current))}
           provider={provider}
           session={session}
+          profileId={formatAdminProfileId(pending.row.userCode)}
         />
       ) : null}
     </Shell>
@@ -441,11 +450,13 @@ function ActionDialog({
   onClose,
   provider,
   session,
+  profileId,
 }: {
   action: PendingAction;
   onClose: () => void;
   provider: ReturnType<typeof useAdminData>;
   session: ReturnType<typeof useAdminSession>;
+  profileId: string;
 }) {
   const row = action.row;
   const approved = action.kind === "approve";
@@ -466,7 +477,8 @@ function ActionDialog({
       }
       target={
         <span>
-          {row.amount} {row.asset} · {row.network} · {shortAddr(row.destination)}
+          {row.amount} {row.asset} · {row.network} · Profile {profileId} ·{" "}
+          {shortAddr(row.destination)}
         </span>
       }
       targetId={row.id}

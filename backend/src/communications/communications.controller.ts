@@ -255,6 +255,14 @@ export class CommunicationsController {
     return this.service.unreadNotificationCount(req.user.userId);
   }
   @ApiBearerAuth()
+  @Patch("notifications/read-all")
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
+  @RequireAuthSurface("PUBLIC")
+  @ApiOkResponse({ schema: { type: "object", required: ["ok", "markedCount"], properties: { ok: { type: "boolean", enum: [true] }, markedCount: { type: "integer", minimum: 0 } } } })
+  markAllNotificationsRead(@Req() req: AuthenticatedRequest) {
+    return this.service.markAllNotificationsRead(req.user.userId);
+  }
+  @ApiBearerAuth()
   @Post("notifications/:id/read")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
@@ -399,10 +407,11 @@ export class CommunicationsController {
   @RequireAdminPermission("operator_alerts.view")
   @ApiOkResponse({ schema: {
     ...operatorAlertPreferencesSchema,
-    required: [...operatorAlertPreferencesSchema.required, "items", "unreadCount"],
+    required: [...operatorAlertPreferencesSchema.required, "items", "unreadCount", "snapshotAt"],
     properties: { ...operatorAlertPreferencesSchema.properties,
-      items: {"type": "array","items": {"type": "object","required": ["id","sourceEventId","category","severity","title","summary","referenceType","referenceId","createdAt","readAt","href"],"properties": {"id": {"type": "string"},"sourceEventId": {"type": "string"},"category": {"type": "string","enum": ["ACCOUNT","IDENTITY","WALLET","TRADING","PRODUCT","SYSTEM"]},"severity": {"type": "string"},"title": {"type": "string"},"summary": {"type": "string"},"referenceType": {"type": "string"},"referenceId": {"type": "string"},"createdAt": {"type": "string","format": "date-time"},"readAt": {"type": "string","format": "date-time","nullable": true},"href": {"type": "string"}}}},
+      items: {"type": "array","items": {"type": "object","required": ["id","sourceEventId","category","severity","title","summary","referenceType","referenceId","createdAt","materializedAt","readAt","href"],"properties": {"id": {"type": "string"},"sourceEventId": {"type": "string"},"category": {"type": "string","enum": ["ACCOUNT","IDENTITY","WALLET","TRADING","PRODUCT","SYSTEM"]},"severity": {"type": "string"},"title": {"type": "string"},"summary": {"type": "string"},"referenceType": {"type": "string"},"referenceId": {"type": "string"},"createdAt": {"type": "string","format": "date-time"},"materializedAt": {"type": "string","format": "date-time","nullable": true},"readAt": {"type": "string","format": "date-time","nullable": true},"href": {"type": "string"}}}},
       unreadCount: { type: "integer" },
+      snapshotAt: { type: "string", format: "date-time" },
     },
   } })
   operatorAlertsList(@Req() req: AuthenticatedRequest) {
@@ -429,6 +438,17 @@ export class CommunicationsController {
   @ApiOkResponse({ schema: operatorAlertPreferencesSchema })
   updateOperatorAlertPreferences(@Req() req: AuthenticatedRequest, @Body() body: { disabledCategories: unknown }) {
     return this.operatorAlerts.updatePreferences(req.user.userId, body.disabledCategories);
+  }
+
+  @Patch("admin/operator-alerts/read-all")
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard, RolesGuard, AdminPermissionGuard)
+  @RequireAuthSurface("ADMIN")
+  @Roles(Role.ADMIN)
+  @RequireAdminPermission("operator_alerts.view")
+  @ApiOkResponse({ schema: { type: "object", required: ["ok", "markedCount"], properties: { ok: { type: "boolean" }, markedCount: { type: "integer" } } } })
+  markAllOperatorAlertsRead(@Req() req: AuthenticatedRequest) {
+    return this.operatorAlerts.markAllRead(req.user.userId);
   }
 
   @Patch("admin/operator-alerts/:id/read")

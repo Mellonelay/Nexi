@@ -1068,9 +1068,9 @@ export default function BinaryPage() {
   };
   const chartShortcut = <button type="button" onClick={goToOptionsChart} className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">View chart <span aria-hidden="true" className="ml-1">↑</span></button>;
   const optionsMarketWorkspace = (
-        <section key="options-market" id="options-market" tabIndex={-1} className="nexi-options-market min-w-0 scroll-mt-16 space-y-3 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300" aria-label="Options market">
-          <div className="nexi-station-card min-w-0 rounded-2xl p-2">
-            <div className="flex min-w-0 items-center gap-1 border-b border-white/5 pb-1">
+        <section key="options-market" id="options-market" tabIndex={-1} className="nexi-options-market min-w-0 scroll-mt-16 space-y-2 sm:space-y-3 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300" aria-label="Options market">
+          <div className="nexi-station-card min-w-0 rounded-2xl p-1 sm:p-2">
+            <div className="flex min-w-0 items-center gap-1 border-b border-white/5">
               <div className="min-w-0 flex-1"><TimeframeSelector interval={interval} onChange={setInterval} /></div>
               <button type="button" aria-label={chartExpanded ? "Compact chart" : "Expand chart"} title={chartExpanded ? "Compact chart" : "Expand chart"} aria-expanded={chartExpanded} onClick={() => setChartExpanded(value => !value)} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px]">{chartExpanded ? <Minimize2 size={17} aria-hidden="true" /> : <Maximize2 size={17} aria-hidden="true" />}</button>
             </div>
@@ -1082,7 +1082,7 @@ export default function BinaryPage() {
         </section>
   );
   const optionsViewTabs = (
-          <div id="options-tablist" className="mx-3 mt-2 grid min-w-0 grid-cols-3 rounded-xl border border-violet-300/15 bg-white/[0.025] sm:mx-4" role="tablist" aria-label="Options views">
+          <div id="options-tablist" className="mx-3 mt-1.5 grid min-w-0 grid-cols-3 rounded-xl border border-violet-300/15 bg-white/[0.025] sm:mx-4" role="tablist" aria-label="Options views">
             {([
               ['TRADE', 'Trade', 'trade'],
               ['ACTIVE', 'Active', 'active'],
@@ -1111,7 +1111,7 @@ export default function BinaryPage() {
                 optionTabRefs.current[next]?.focus();
                 selectTab(next);
               }}
-              className={"nexi-interactive min-h-12 min-w-0 px-1 text-xs sm:px-2 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] " + (tab === value ? 'border-b-2 border-[#6D41FF] text-white' : 'text-[#C3BBD0]')}
+              className={"nexi-interactive min-h-11 min-w-0 px-1 text-xs sm:min-h-12 sm:px-2 sm:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B996FF] " + (tab === value ? 'border-b-2 border-[#6D41FF] text-white' : 'text-[#C3BBD0]')}
             >{label}</button>)}
           </div>
   );
@@ -1169,16 +1169,16 @@ export default function BinaryPage() {
 
   return (
     <>
-      <header className="nexi-station-header nexi-narrow-trading-heading sticky top-0 z-20 grid min-h-12 min-w-0 grid-cols-[auto_minmax(0,3fr)_minmax(0,2fr)] items-center gap-2 border-b px-3 py-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] sm:gap-3 sm:px-4">
+      <header className="nexi-station-header nexi-options-header nexi-narrow-trading-heading sticky top-0 z-20 grid min-h-12 min-w-0 grid-cols-[auto_minmax(0,3fr)_minmax(0,2fr)] items-center gap-2 border-b px-3 py-1 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] sm:gap-3 sm:px-4">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
         <div className="nexi-trading-header-identity min-w-0">
-          <h1 id="binary-heading" className="nexi-market-identity-label mb-0.5">Options</h1>
+          <h1 id="binary-heading" className="nexi-market-identity-label">Options</h1>
           <SymbolSelector compact currentSymbol={pair} onSelect={(next) => { setPair(next); setActivePair(next); router.push('/dashboard/binary?symbol=' + next); }} />
         </div>
         {marketStats && currentPrice !== null && <div className="min-w-0 max-w-[9rem] text-right" aria-label="Current market price"><p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-white">{formatMarketDecimal(String(currentPrice))}</p>{marketChange !== null && <p className={"mt-0.5 font-mono text-xs tabular-nums " + (change.tone === 'neutral' ? 'text-[var(--nexi-text-secondary)]' : change.tone === 'positive' ? 'text-[var(--nexi-positive)]' : 'text-[var(--nexi-negative)]')}>{change.text} 24h</p>}</div>}
       </header>
       {marketStats && (marketStats.high != null || marketStats.low != null || marketStats.vol != null) && (
-        <dl className="mx-3 mt-2 grid min-w-0 gap-2 rounded-xl border border-violet-300/15 bg-white/[0.025] px-3 py-2 text-xs sm:mx-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr))" }}>
+        <dl className="nexi-options-market-stats mx-3 mt-1.5 grid min-w-0 gap-x-2 gap-y-1 rounded-xl border border-violet-300/15 bg-white/[0.025] px-2 py-1 text-xs sm:mx-4 sm:px-3 sm:py-2">
           {([['24h high', marketStats.high], ['24h low', marketStats.low], ['24h volume', marketStats.volumeDecimal ?? marketStats.vol]] as const).map(([label, value]) => (
             <div key={label} className="min-w-0"><dt className="text-[#A99DB8]">{label}</dt><dd className="mt-0.5 font-mono tabular-nums text-white [overflow-wrap:anywhere]">{value == null ? '—' : formatMarketDecimal(String(value))}</dd></div>
           ))}

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isTechnicalReference } from "@/admin/components/TechnicalReference";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
@@ -10,6 +11,7 @@ import { useAdminQuery } from "@/admin/data/context";
 import type { MonthlyLedgerTotals } from "@/admin/data/provider";
 import { DataTable, type DataTableColumn } from "@/admin/components/DataTable";
 import { useAdminSession } from "@/admin/session/session";
+import { formatAdminProfileId } from "@/admin/data/profile-identity";
 import { buildOverviewWorkItems, type OverviewWorkItem } from "@/admin/data/overview-work-items";
 import { LoadingSkeleton } from "@/admin/components/states";
 import { Users, Activity, Wallet, ArrowDownLeft, ArrowUpRight, Timer } from "lucide-react";
@@ -100,10 +102,17 @@ function Inner() {
     canKyc && kyc.error && "KYC reviews",
     canWithdrawals && withdrawals.error && "withdrawals",
   ].filter(Boolean);
+  const profileIdFor = (id: string) => formatAdminProfileId(users.data?.find((user) => user.id === id)?.userCode);
+  const visibleAuditIdentity = (id: string | null | undefined) => {
+    if (!id) return "Unavailable";
+    const profile = profileIdFor(id);
+    return profile !== "Unavailable" ? "Profile " + profile : isTechnicalReference(id) ? "Recorded reference" : id;
+  };
   const workItems = buildOverviewWorkItems({
     kyc: kyc.data ?? [],
     withdrawals: withdrawals.error ? [] : (withdrawals.data?.rows ?? []),
     access: { kyc: canKyc, withdrawals: canWithdrawals },
+    profileIdFor,
   });
   const selected = workItems.find((item) => item.id === selectedId) ?? workItems[0] ?? null;
   const workColumns: DataTableColumn<OverviewWorkItem>[] = [
@@ -315,8 +324,8 @@ function Inner() {
                       </span>
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      <span className="text-foreground">{a.actor}</span> · target{" "}
-                      <span className="mono">{a.target}</span>
+                      <span className="text-foreground">{visibleAuditIdentity(a.actor)}</span> · target{" "}
+                      <span className="mono">{visibleAuditIdentity(a.target)}</span>
                     </div>
                   </li>
                 ))}

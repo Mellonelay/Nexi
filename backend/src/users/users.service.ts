@@ -61,7 +61,6 @@ export class UsersService {
 
     const user = await this.d1.createPasswordUser({
       id: randomUUID(),
-      userCode: randomInt(USER_CODE_MIN, USER_CODE_MAX),
       email: data.email,
       password: hashedPassword,
     });

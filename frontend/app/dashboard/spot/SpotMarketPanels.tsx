@@ -56,15 +56,15 @@ export function SpotChartArea({displayPair, normalizedSymbol, chartInterval, set
           </div>
 
           <div className={`nexi-spot-panel nexi-trading-chart-card nexi-station-card order-3 min-w-0 overflow-hidden rounded-xl sm:rounded-2xl ${mobileMarketPanel === 'CHART' ? 'block' : 'hidden'}`}>
-            <div className="nexi-trading-intervals flex min-w-0 items-center gap-2 border-b border-white/5 px-3 py-2">
+            <div className="nexi-trading-intervals flex min-w-0 items-center gap-1 border-b border-white/5 px-2 py-1 sm:px-3 sm:py-2">
               <TimeframeSelector interval={chartInterval} onChange={setChartInterval} />
             </div>
             <div className="nexi-trading-plot-shell">
               <SpotRealtimeTradingChart symbol={normalizedSymbol} interval={chartInterval} marketStatus={sessionClosed ? 'CLOSED' : undefined} expanded={chartExpanded} />
             </div>
-          {(marketHigh !== null || marketLow !== null || marketVolume !== null) && <details className="mx-3 my-2 rounded-xl border border-violet-300/15 sm:mx-4">
-            <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">24h market statistics</summary>
-            <dl className="grid min-w-0 gap-x-2 gap-y-2 border-t border-white/5 px-3 py-2 text-xs leading-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr))" }}>
+          {(marketHigh !== null || marketLow !== null || marketVolume !== null) && <details className="mx-2 my-1.5 rounded-xl border border-violet-300/15 sm:mx-4">
+            <summary className="min-h-11 cursor-pointer px-2 py-2.5 text-sm font-semibold text-[#C3BBD0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">24h market statistics</summary>
+            <dl className="grid min-w-0 gap-x-2 gap-y-1 border-t border-white/5 px-2 py-1.5 text-xs leading-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr))" }}>
               <div className="min-w-0"><dt className="text-[#8C8299]">24h high</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0] [overflow-wrap:anywhere]">{marketHigh === null ? '—' : formatMarketDecimal(String(marketHigh), false, referencePriceFormat?.precision ?? 0)}</dd></div>
               <div className="min-w-0"><dt className="text-[#8C8299]">24h low</dt><dd className="break-words font-mono tabular-nums text-[#C3BBD0] [overflow-wrap:anywhere]">{marketLow === null ? '—' : formatMarketDecimal(String(marketLow), false, referencePriceFormat?.precision ?? 0)}</dd></div>
               <div className="min-w-0"><dt className="text-[#8C8299]">24h volume</dt><dd className="min-w-0 font-mono tabular-nums text-[#C3BBD0]"><bdi className="[overflow-wrap:anywhere]">{displayedVolume}</bdi>{reportedVolume !== '—' && displayedVolume !== reportedVolume && <details className="mt-1"><summary className="flex min-h-11 cursor-pointer items-center text-xs text-[#CFC4FF] underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">Full volume</summary><bdi className="block [overflow-wrap:anywhere]">{reportedVolume}</bdi></details>}</dd></div>

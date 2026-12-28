@@ -70,8 +70,8 @@ export function PendingConfigurationRecovery() {
         {
           description:
             typeof result.revokedSessionCount === "number"
-              ? `${result.revokedSessionCount} sessions revoked by the original request · ${result.auditId}`
-              : result.auditId,
+              ? `${result.revokedSessionCount} sessions revoked by the original request`
+              : "Original request recorded in the audit trail.",
         },
       );
     } catch (error) {

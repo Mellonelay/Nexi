@@ -1,0 +1,104 @@
+{
+  "parent": "f23cc252dd5b5d020f5d198efcaafedfff781c74",
+  "timeUTC": "2026-12-28T10:50:34.767583+00:00",
+  "sourcePaths": {
+    "Admin/AGENTS.md": "0b090392afa875b80183b7d3e1f7a8e957d576b1915f189035691ae89e7d9aad",
+    "Admin/src/admin/components/ConsequentialActionDialog.tsx": "724139b671dd06c83b3530d7dca0d246d5317b4aca86e88190fe4d5ac75625a2",
+    "Admin/src/admin/components/DurableJobRecoveryPanel.tsx": "e4f4544c9f02983ab07c63f0cb7e113500b194fb96f2f4743495afbb74407e13",
+    "Admin/src/admin/components/FeatureControls.tsx": "fe0f41110f1f46f3235a6953cdc09231fdeefb2b0d746388e1d7e92f74763707",
+    "Admin/src/admin/data/nexi-api-provider.ts": "ba506c8ab2e192f7333ea51db21a43d1149cc6740de14577491e8bad7371a24b",
+    "Admin/src/admin/data/provider.ts": "dbc22c685ce49ca579ac996876f6982bd5978082d29decbc2a2fd9d7feb94b9b",
+    "Admin/src/routes/-vip-referral-policy-editor.tsx": "08003143c0c1c5ce68973e5ba89db9f315442bd575bdea30cd98efb14ed187d4",
+    "Admin/src/routes/announcements.tsx": "db50378d880dd055f6defc62ea7c384a9b91128035ede267cde78aee84f7769f",
+    "Admin/src/routes/assets.tsx": "70df7c4dc6f13f0f021f26a7c37c0823acc6425428c791ccca7a86402f32fea4",
+    "Admin/src/routes/binary.tsx": "c8a0058d3493eeaed6ac571a5b4638b68fbcf53b26969bb98568a27222ea69df",
+    "Admin/src/routes/frontend-control.tsx": "9870c8c408b15da30921819caae64fa9e9f980cdbf2c557ede3111f283dd2b2a",
+    "Admin/src/routes/kyc.tsx": "0c91ae81ea8af023e23a09bf66436790abd71097549e56bf9106d0a677fd4961",
+    "Admin/src/routes/learn.tsx": "417f1ced569c7f69799f3f9db1b18a94ea752a441e8b2033b56390444539e9c5",
+    "Admin/src/routes/messages.tsx": "bb3d37bb922557ac4f2c382de7c577e5cfe619e7e197b9e4fdadde3fc2afd573",
+    "Admin/src/routes/networks.tsx": "4c329730de9409d9d5cca93b37299e32780eaa9e03d5ba6fcc3ea313c930976a",
+    "Admin/src/routes/notifications.tsx": "448463ca1ef4857f411f867a5b86b51af3f57936d1927595c96fb232da6aabd5",
+    "Admin/src/routes/settlements.tsx": "b62b2f3c52fd8a2a86025c9712ffa6fcad1e43ddef7da240b012bdcfa473725f",
+    "Admin/src/routes/spot.tsx": "cf39f2a5f7122b092300f780ffdf4e3118e4034ec5589dfefa3ceaf0247a3da2",
+    "Admin/src/routes/users.tsx": "67309a2d2da46a8a03e2a790a4a9c4b7e179b6163a88ed2c7e09fde53c2485cd",
+    "NEXI_CURRENT_STATE.md": "ebd0b420ea5d133988a827aeb813a709d5fd677c51b46a83b68b463966464fec",
+    "backend/src/admin/admin-response.schemas.ts": "4ef450dc21dd47519bf45ab235cbff437667406b25cdae8f48e20a50633e6313",
+    "backend/src/admin/admin.dto.ts": "8e550b0c6a03393881874ebe1469462a9eba99d07277bf540b4ebd2c2dc896cd",
+    "backend/src/financial/financial-operations.controller.ts": "7bb7af7dba50194137d932a3de441ef85d0147935f385d3fd71b563237a3b424",
+    "backend/src/financial/financial-operations.service.ts": "d42e5e57d48940a744236c8c4d903866fa0c8511da918a895c361c77101ff2d7",
+    "backend/src/financial/withdrawal-fee-policy.ts": "cb18215c0bfcf40e13d3c404c91bf4e8173de9c25126dcf3824e2d9788c4c02e",
+    "backend/src/sqlite/deposit-commands.ts": "24969575892bf4594779e271ee9cd65df8a4f042eaf4cfeac47747bf3781bf61",
+    "backend/src/sqlite/sqlite-financial-command.gateway.ts": "f53e8f1acda126736ccbe721b5db67373c57c8071f35f7f8d01d1cdc75121de3",
+    "docs/admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md": "15885ac3091de1d1ac9a73f392e50ac4d0726de229e9ee5ca5bd14604ce5068d",
+    "docs/architecture/NEXI_PRODUCT_OPERATING_MODEL.md": "2abeb55fe181e248c9d1b7e06ef66d36aeb6a56185cc41a5a7eea15e9d27d5a0",
+    "docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md": "468a3e3a604c2f34740af0268eb7cfe4185b901bd9ef59299b49d8a0c0b1a9f6",
+    "docs/contracts/NEXI_API_OPERATION_MAP.md": "17fb518d403d2cb5ec89df78b8e80d29098ce8d8d2753ba02b5dc5e9d1230d9a",
+    "docs/contracts/openapi.json": "513ae3c4b56b5ed1f833e9b662fd1d8dd9ee30c4b2ac2a085cce217e9ae1abb1",
+    "frontend/DESIGN.md": "d196514aafd185195f3117e8ff6cc30e9d88c8b37115b0210b21883def76b4b2",
+    "frontend/PRODUCT.md": "7975313345d18fb99cc649f72f139505af26500ddb48a9e52f0db65927d8c58c",
+    "frontend/app/dashboard/wallet/components/DepositModal.tsx": "bd6a95b0b1bb4bab4251b6dbc379185d534e1b460ca2b6e9f0c0b7cee2082bdd",
+    "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": "d1feeb2215505f8f5baac198ece492986fb4ab36b6df01ab21a3a92b23848a93",
+    "frontend/app/dashboard/wallet/page.tsx": "df9ae802082b956e2beb4cc0dbbc838db38e5af319850f468d79c806a8d39113",
+    "frontend/app/lib/wallet-reference-queries.ts": "2521ef0ddc176558d72b11f66c67a68c484df11ea0d8092ec8b0e119f5215f33",
+    "shared/contracts/generated/types.gen.ts": "284fa464a5405ed8a797800dec93bdc2d8eb90c5a4545be523a91700b9ecb5fa",
+    "tasks/todo.md": "0fe14425649c6fee4cf475d2fd566632ef65924a9a86bf77d9ce14dd6446886e"
+  },
+  "sourceDiffSha256": "0069debfee2a5afe7913321f1e8f86e17ae9c5f29a14cc3bede95e3dc90eb146",
+  "checks": {
+    "backendTsc": {
+      "pid": 477170,
+      "exit": 0
+    },
+    "adminTsc": {
+      "pid": 477217,
+      "exit": 0
+    },
+    "publicTsc": {
+      "pid": 477160,
+      "exit": 0
+    },
+    "canonicalContracts": {
+      "pid": 477835,
+      "exit": 0
+    },
+    "ssot": {
+      "matched": 17,
+      "total": 17
+    },
+    "impeccable": {
+      "pid": 478296,
+      "findings": 0
+    },
+    "focusedNativeDeposit": {
+      "pid": 474257,
+      "exit": 0
+    },
+    "focusedNativeFee": {
+      "pid": 476049,
+      "cases": 14,
+      "exit": 0
+    },
+    "publicScopedESLint": {
+      "pid": 476065,
+      "errors": 0,
+      "existingWarnings": 5
+    },
+    "independentReview": "Admin and targeted financial/public lanes; source only"
+  },
+  "intentionalAPIChange": "withdrawal capability response replaces flat withdrawalFee with withdrawalFeePercent; deposit destination removes maxDeposit",
+  "pendingRelease": {
+    "depositMin": {
+      "BTC": "0.0021",
+      "ETH": "0.065",
+      "USDT": "100",
+      "SOL": "1.7",
+      "TRX": "350"
+    },
+    "feePercent": "2",
+    "oldRawFlatFee": "0.1",
+    "requires": "quiesced Public/API ingress, exact Super Admin audited configuration changes, coordinated release and readback, no old/new mixed contract"
+  },
+  "browserAcceptance": "PAUSED",
+  "noRuntimeChanges": true,
+  "ecc": "sxc_0KVDGKAG"
+}

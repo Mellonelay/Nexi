@@ -1,5 +1,6 @@
 import { miningPlanPlainTerm, miningPlanReviewFingerprint, miningPlanCurrentFingerprint, miningPlanOriginalMatches, miningPlanWritable } from "../mining/mining-plan-terms";
 import { financialDecimal, ExactFinancialDecimal } from '../financial/exact-financial-decimal';
+import { calculateWithdrawalFee, withdrawalFeePercent } from '../financial/withdrawal-fee-policy';
 export type { SqliteDepositObservationCommand } from "./deposit-commands";
 import {
   type DepositClaimSubmission,
@@ -9,13 +10,13 @@ import {
   depositClaimCreditStatements,
   assertDepositClaimReview,
   readDepositClaim,
-  validateDepositClaimAmount,
   assertDepositClaimDestination,
 } from "./deposit-commands";
 import { readAdminSessionRevocationReceipt, type AdminSessionRevocationReceipt } from "../auth/admin-session-revocation-receipt";
 import { announcementReviewSql, adminContentDate } from "../communications/content-review";
 import { findCommandByIdempotencyKey } from "./sqlite-command-queries";
 import { readAdminFinancialQueue, type AdminFinancialQueueInput } from "./admin-financial-queue-query";
+import { AVAILABLE_CLIENT_PROFILE_CODE_SQL } from "./client-profile-code";
 import {
   BadRequestException,
   ConflictException,
@@ -553,44 +554,36 @@ export class SqliteFinancialCommandGateway {
 
   async createWalletUser(command: {
     userId: string;
-    userCode: number;
     address: string;
     chainId: number;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const address = command.address.toLowerCase();
-    // The bridge holds one IMMEDIATE transaction. If a wallet was allocated
-    // after the caller's lookup, do not create another user or wallet.
-    const result = await this.bridge.batch([
+    // Allocation and wallet identity creation share one IMMEDIATE transaction.
+    // A concurrent sign-in for the same wallet skips every dependent insert.
+    const result = await this.guardedFinancialBatch([
       {
-        sql: `INSERT INTO "User" ("id","userCode","role","forceOutcome","createdAt","updatedAt","lastActive") SELECT ?,?, 'USER','NORMAL',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "WalletIdentity" WHERE "address"=?) ON CONFLICT("userCode") DO NOTHING`,
-        params: [command.userId, command.userCode, address],
+        sql: `INSERT INTO "User" ("id","userCode","role","forceOutcome","createdAt","updatedAt","lastActive")
+          SELECT ?,allocation.code,'USER','NORMAL',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
+          FROM (SELECT ${AVAILABLE_CLIENT_PROFILE_CODE_SQL} AS code) allocation
+          WHERE allocation.code IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "WalletIdentity" WHERE "address"=?)
+          RETURNING "id"`,
+        params: [command.userId, address],
       },
       {
-        sql: `INSERT INTO "WalletIdentity" ("id","userId","address","chainId","createdAt","updatedAt") SELECT ?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE changes() = 1`,
-        params: [
-          randomUUID(),
-          command.userId,
-          address,
-          command.chainId,
-        ],
+        sql: `INSERT INTO "WalletIdentity" ("id","userId","address","chainId","createdAt","updatedAt") VALUES (?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+        params: [randomUUID(), command.userId, address, command.chainId],
       },
       {
-        sql: `INSERT INTO "Wallet" ("id","userId","balance","frozenBalance","balances","createdAt","updatedAt") SELECT ?,?,'0','0','{}',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE changes() = 1`,
+        sql: `INSERT INTO "Wallet" ("id","userId","balance","frozenBalance","balances","createdAt","updatedAt") VALUES (?,?, '0','0','{}',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
         params: [randomUUID(), command.userId],
       },
     ]);
-    if (!(result.results[0] as BatchResult | undefined)?.success)
-      throw new BadRequestException("D1 wallet user could not be created");
     const user = await this.getUserByWallet(address);
-    if (!user) {
-      // A successful SQL statement may insert zero rows on a userCode collision.
-      // Preserve the allocation retry contract, not a false materialization error.
-      if (result.results[0]?.meta?.changes === 0)
-        throw new BadRequestException("D1 wallet user could not be created");
-      throw new BadRequestException("D1 wallet identity was not materialized");
-    }
-    return user;
+    if (user) return user;
+    if (result.results[0]?.results?.length === 0)
+      throw new ServiceUnavailableException("No six-digit client Profile ID is available");
+    throw new ServiceUnavailableException("Wallet identity allocation could not be confirmed");
   }
 
   async ensureWallet(userId: string): Promise<void> {
@@ -5466,19 +5459,21 @@ export class SqliteFinancialCommandGateway {
 
   async createPasswordUser(command: {
     id: string;
-    userCode: number;
     email: string;
     password: string;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const userRegisteredKey = "user-registered:" + command.id;
-    const result = await this.bridge.batch([
+    const result = await this.guardedFinancialBatch([
       {
-        sql: `INSERT INTO "User" ("id","userCode","email","password","role","forceOutcome","createdAt","updatedAt","lastActive") VALUES (?,?,?,?, 'USER','NORMAL',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-        params: [command.id, command.userCode, command.email, command.password],
+        sql: `INSERT INTO "User" ("id","userCode","email","password","role","forceOutcome","createdAt","updatedAt","lastActive")
+          SELECT ?,allocation.code,?,?,'USER','NORMAL',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
+          FROM (SELECT ${AVAILABLE_CLIENT_PROFILE_CODE_SQL} AS code) allocation
+          WHERE allocation.code IS NOT NULL RETURNING "id"`,
+        params: [command.id, command.email, command.password],
       },
       {
-        sql: `INSERT OR IGNORE INTO "Wallet" ("id","userId","balance","frozenBalance","balances","createdAt","updatedAt") VALUES (?,?, '0','0','{}',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+        sql: `INSERT INTO "Wallet" ("id","userId","balance","frozenBalance","balances","createdAt","updatedAt") VALUES (?,?, '0','0','{}',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
         params: [randomUUID(), command.id],
       },
       {
@@ -5494,6 +5489,8 @@ export class SqliteFinancialCommandGateway {
         ],
       },
     ]);
+    if (result.results[0]?.results?.length === 0)
+      throw new ServiceUnavailableException("No six-digit client Profile ID is available");
     this.requireChanges(result, 0, "D1 user creation");
     const row = await this.getUserById(command.id);
     if (!row) throw new BadRequestException("D1 user was not materialized");
@@ -5779,7 +5776,7 @@ export class SqliteFinancialCommandGateway {
   private async walletConfigReceipt(table: "Currency" | "WalletNetwork" | "DepositAddress",
     action: string, target: string | undefined,
     command: { adminId: string; reason: string; idempotencyKey: string; expectedConfiguration?: string },
-    payload: Record<string, unknown>, replayed = true): Promise<Record<string, unknown> | null> {
+    payload: Record<string, unknown>, replayed = true, legacyPayload?: Record<string, unknown>): Promise<Record<string, unknown> | null> {
     const rows = await this.bridge.select<Record<string, unknown>>(
       `SELECT a."id",a."action",a."target",a."adminId",a."details" FROM "AdminAuditLog" a WHERE
         a."action" IN (${this.walletConfigAuditActions()})
@@ -5792,7 +5789,7 @@ export class SqliteFinancialCommandGateway {
     try { details = JSON.parse(String(audit.details)); } catch { throw new ConflictException("Wallet configuration audit is unreadable"); }
     if (!details || typeof details !== "object" || audit.adminId !== command.adminId || (target !== undefined && audit.target !== target) ||
         details.reason !== command.reason || details.idempotencyKey !== command.idempotencyKey ||
-        JSON.stringify(details.payload) !== JSON.stringify(payload) ||
+        (JSON.stringify(details.payload) !== JSON.stringify(payload) && (legacyPayload === undefined || JSON.stringify(details.payload) !== JSON.stringify(legacyPayload))) ||
         details.expectedConfiguration !== command.expectedConfiguration ||
         (audit.action !== action && audit.action !== action + "_REJECTED"))
       throw new ConflictException("Wallet configuration key belongs to a different original request");
@@ -5812,7 +5809,7 @@ export class SqliteFinancialCommandGateway {
         (action === "DEPOSIT_ADDRESS_CREATED" && (current.currencyId !== payload.currencyId || current.network !== payload.network || current.address !== payload.address)))
       throw new ConflictException("Original wallet resource identity does not match its receipt");
     return { ...current, ok: true, auditId: audit.id, replayed, acceptedTarget: persistedTarget,
-      acceptedPayload: payload, acceptedExpectedConfiguration: command.expectedConfiguration ?? null };
+      acceptedPayload: details.payload, acceptedExpectedConfiguration: command.expectedConfiguration ?? null };
   }
 
   private async requireWalletConfigReceipt(table: "Currency" | "WalletNetwork" | "DepositAddress",
@@ -5870,12 +5867,11 @@ export class SqliteFinancialCommandGateway {
   }
 
   private assertWalletCurrencyLimits(row: Record<string, unknown>) {
-    const minDeposit = this.nonNegativeDecimal(String(row.minDeposit));
-    const maxDeposit = this.nonNegativeDecimal(String(row.maxDeposit));
+    this.nonNegativeDecimal(String(row.minDeposit));
     const minWithdrawal = this.nonNegativeDecimal(String(row.minWithdrawal));
     const maxWithdrawal = this.nonNegativeDecimal(String(row.maxWithdrawal));
-    this.nonNegativeDecimal(String(row.withdrawalFee));
-    if (minDeposit.gt(maxDeposit) || minWithdrawal.gt(maxWithdrawal))
+    withdrawalFeePercent(String(row.withdrawalFee));
+    if (minWithdrawal.gt(maxWithdrawal))
       throw new BadRequestException("Minimum amount must not exceed maximum amount");
   }
 
@@ -5927,7 +5923,7 @@ export class SqliteFinancialCommandGateway {
       maxDeposit: String(value(command.maxDeposit, "10000.0")),
       minWithdrawal: String(value(command.minWithdrawal, "10.0")),
       maxWithdrawal: String(value(command.maxWithdrawal, "10000.0")),
-      withdrawalFee: String(value(command.withdrawalFee, "1.0")),
+      withdrawalFee: String(value(command.withdrawalFee, "2")),
       depositEnabled: flag(command.depositEnabled),
       withdrawEnabled: flag(command.withdrawEnabled),
       confirmationCount: value(command.confirmationCount, 3),
@@ -5971,7 +5967,10 @@ export class SqliteFinancialCommandGateway {
     this.assertAdminCurrencyCreateContext(command);
 
     const payload = this.adminCurrencyPayload(command);
-    const replay = await this.walletConfigReceipt("Currency","CURRENCY_CREATED",payload.symbol,command,{...payload});
+    // Old create intents omitted the fee and recorded the former flat default.
+    // Only matching an existing exact receipt may reuse that historical default.
+    const legacyPayload = command.withdrawalFee == null ? {...payload, withdrawalFee: "1.0"} : undefined;
+    const replay = await this.walletConfigReceipt("Currency","CURRENCY_CREATED",payload.symbol,command,{...payload},true,legacyPayload);
     if (replay) return replay;
     return this.insertAdminCurrency(command, payload);
   }
@@ -6273,7 +6272,7 @@ export class SqliteFinancialCommandGateway {
   async listDepositDestinations(): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT c."symbol" AS "asset",c."name" AS "assetName",c."logo" AS "assetLogo",w."code" AS "network",w."name" AS "networkName",d."id" AS "depositAddressId",d."address",d."label",c."minDeposit",c."maxDeposit",c."confirmationCount",c."decimals",w."notice",w."instructions" FROM "DepositAddress" d JOIN "Currency" c ON c."id"=d."currencyId" JOIN "WalletNetwork" w ON w."id"=d."walletNetworkId" WHERE d."isActive"=1 AND c."isActive"=1 AND c."depositEnabled"=1 AND w."isActive"=1 AND w."depositEnabled"=1 ORDER BY c."symbol" ASC,w."code" ASC`,
+      `SELECT c."symbol" AS "asset",c."name" AS "assetName",c."logo" AS "assetLogo",w."code" AS "network",w."name" AS "networkName",d."id" AS "depositAddressId",d."address",d."label",c."minDeposit",c."confirmationCount",c."decimals",w."notice",w."instructions" FROM "DepositAddress" d JOIN "Currency" c ON c."id"=d."currencyId" JOIN "WalletNetwork" w ON w."id"=d."walletNetworkId" WHERE d."isActive"=1 AND c."isActive"=1 AND c."depositEnabled"=1 AND w."isActive"=1 AND w."depositEnabled"=1 ORDER BY c."symbol" ASC,w."code" ASC`,
       [],
     );
     return result.results;
@@ -8401,14 +8400,6 @@ export class SqliteFinancialCommandGateway {
     return row.results[0] ?? null;
   }
 
-  private validateDepositClaimAmount(
-    amountValue: string,
-    minimumValue: string,
-    maximumValue: string,
-  ): void {
-    validateDepositClaimAmount({ amountValue, minimumValue, maximumValue });
-  }
-
   async submitDepositClaim(
     command: DepositClaimSubmission,
   ): Promise<Record<string, unknown>> {
@@ -8437,7 +8428,7 @@ export class SqliteFinancialCommandGateway {
       return { ...existing, replayed: true };
     }
     const address = await this.bridge.select<any>(
-      `SELECT d."id",d."address",c."symbol",c."minDeposit",c."maxDeposit",w."code" AS "network" FROM "DepositAddress" d JOIN "Currency" c ON c."id"=d."currencyId" JOIN "WalletNetwork" w ON w."id"=d."walletNetworkId" AND w."currencyId"=c."id" WHERE d."id"=? AND w."code"=? AND d."isActive"=1 AND c."symbol"=? AND c."isActive"=1 AND c."depositEnabled"=1 AND w."isActive"=1 AND w."depositEnabled"=1 LIMIT 1`,
+      `SELECT d."id",d."address",c."symbol",c."minDeposit",w."code" AS "network" FROM "DepositAddress" d JOIN "Currency" c ON c."id"=d."currencyId" JOIN "WalletNetwork" w ON w."id"=d."walletNetworkId" AND w."currencyId"=c."id" WHERE d."id"=? AND w."code"=? AND d."isActive"=1 AND c."symbol"=? AND c."isActive"=1 AND c."depositEnabled"=1 AND w."isActive"=1 AND w."depositEnabled"=1 LIMIT 1`,
       [
         command.depositAddressId,
         command.network.trim().toUpperCase(),
@@ -8817,7 +8808,7 @@ export class SqliteFinancialCommandGateway {
   }
 
   async reserveWithdrawal(
-    command: SqliteWithdrawalCreateCommand & { configuration: { minWithdrawal: string; maxWithdrawal: string; withdrawalFee: string } },
+    command: SqliteWithdrawalCreateCommand & { configuration: { minWithdrawal: string; maxWithdrawal: string; withdrawalFeePercent: string } },
   ): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("SQLite runtime is disabled");
     const replay = (existing: Record<string, unknown>) => {
@@ -8838,7 +8829,7 @@ export class SqliteFinancialCommandGateway {
     const reserved = this.decimal(command.reservedAmount);
     const amount = this.decimal(command.amount);
     const fee = this.nonNegativeDecimal(command.fee);
-    if (!fee.eq(this.nonNegativeDecimal(command.configuration.withdrawalFee)) ||
+    if (!fee.eq(calculateWithdrawalFee(amount.toFixed(), command.configuration.withdrawalFeePercent)) ||
         !reserved.eq(amount.add(fee)) ||
         amount.lt(this.decimal(command.configuration.minWithdrawal)) ||
         amount.gt(this.decimal(command.configuration.maxWithdrawal))) {
@@ -8868,7 +8859,7 @@ export class SqliteFinancialCommandGateway {
           command.network.trim().toUpperCase(),
           command.configuration.minWithdrawal,
           command.configuration.maxWithdrawal,
-          command.configuration.withdrawalFee,
+          command.configuration.withdrawalFeePercent,
         ],
       },
       {

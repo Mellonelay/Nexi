@@ -60,9 +60,7 @@ function Inner() {
   } | null>(null);
   const [editAssetName, setEditAssetName] = useState("");
   const [editAssetLogo, setEditAssetLogo] = useState("");
-  const [editAssetReason, setEditAssetReason] = useState("");
   const [editAssetError, setEditAssetError] = useState("");
-  const [createReason, setCreateReason] = useState("");
   const [createError, setCreateError] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Network | null>(null);
@@ -123,7 +121,6 @@ function Inner() {
   const canEdit = session.can("deposit_wallet.edit");
   const canCreate = canEdit && !!provider.createDepositAsset && !!provider.createDepositNetwork;
   const createValid =
-    createReason.trim().length >= 6 &&
     newName.trim().length >= 2 &&
     (creating === "asset"
       ? /^[A-Z0-9._-]{2,20}$/.test(newSymbol.trim().toUpperCase()) &&
@@ -176,9 +173,9 @@ function Inner() {
     },
     {
       key: "fee",
-      header: "WD fee",
+      header: "WD fee (%)",
       align: "right",
-      cell: (n) => <span className="mono text-xs">{n.withdrawalFee}</span>,
+      cell: (n) => <span className="mono text-xs">{n.withdrawalFee}%</span>,
     },
     {
       key: "state",
@@ -218,7 +215,6 @@ function Inner() {
           onClick={() => {
             setCreating("asset");
             setCreateError("");
-            setCreateReason("");
             setNewName("");
             setNewSymbol("");
             setNewLogo("");
@@ -231,7 +227,6 @@ function Inner() {
           onClick={() => {
             setCreating("network");
             setCreateError("");
-            setCreateReason("");
             setNewName("");
             setNewCode("");
             setNewCurrencyId(String(assetsQ.data?.[0]?.id ?? ""));
@@ -293,11 +288,10 @@ function Inner() {
                     setEditingAsset(asset);
                     setEditAssetName(asset.name);
                     setEditAssetLogo(asset.logo ?? "");
-                    setEditAssetReason("");
                     setEditAssetError("");
                   }}
                 >
-                  Edit asset
+                  Edit asset / logo
                 </Button>
               </div>
             ))}
@@ -321,7 +315,7 @@ function Inner() {
             actorId: session.actorId ?? undefined,
             role: session.roleId,
             environment: session.environment,
-            reason: createReason.trim(),
+            reason: creating === "asset" ? "Create deposit asset" : "Create deposit network",
           };
           try {
             const result =
@@ -416,14 +410,6 @@ function Inner() {
             />
           </>
         ) : null}
-        <label className="text-xs" htmlFor="deposit-config-reason">
-          Reason (audited)
-        </label>
-        <Input
-          id="deposit-config-reason"
-          value={createReason}
-          onChange={(event) => setCreateReason(event.target.value)}
-        />
         {createError ? (
           <p role="alert" className="text-sm text-destructive">
             {createError}
@@ -444,7 +430,6 @@ function Inner() {
           pendingOriginal ||
           !canEdit ||
           editAssetName.trim().length < 2 ||
-          editAssetReason.trim().length < 6 ||
           (!!editAssetLogo.trim() && !/^https:\/\//i.test(editAssetLogo.trim()))
         }
         testId="edit-deposit-asset"
@@ -459,7 +444,7 @@ function Inner() {
                 actorId: session.actorId ?? undefined,
                 role: session.roleId,
                 environment: session.environment,
-                reason: editAssetReason.trim(),
+                reason: "Update deposit asset name or logo",
                 reviewedConfiguration: editingAsset.reviewedConfiguration,
               },
             );
@@ -491,14 +476,6 @@ function Inner() {
           placeholder="https://example.com/asset.svg"
           onChange={(event) => setEditAssetLogo(event.target.value)}
         />
-        <label className="text-xs" htmlFor="edit-deposit-asset-reason">
-          Reason (audited)
-        </label>
-        <Input
-          id="edit-deposit-asset-reason"
-          value={editAssetReason}
-          onChange={(event) => setEditAssetReason(event.target.value)}
-        />
         {editAssetError ? (
           <p role="alert" className="text-sm text-destructive">
             {editAssetError}
@@ -521,8 +498,18 @@ function Inner() {
               data-testid={`net-inspect-${n.id}`}
               onClick={() => setSelectedId(n.id)}
             >
-              Inspect
+              Addresses / inspect
             </Button>
+            {canEdit && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pendingOriginal || !n.currencyId}
+                onClick={() => setAddingAddress(n)}
+              >
+                Add address
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -600,7 +587,11 @@ function Inner() {
                   fields: [
                     { label: "Min deposit", value: selected.minDeposit, mono: true },
                     { label: "Min withdrawal", value: selected.minWithdrawal, mono: true },
-                    { label: "Withdrawal fee", value: selected.withdrawalFee, mono: true },
+                    {
+                      label: "Withdrawal fee (%)",
+                      value: selected.withdrawalFee + "%",
+                      mono: true,
+                    },
                     {
                       label: "Required confirmations",
                       value: String(selected.confirmations),
@@ -687,6 +678,9 @@ function Inner() {
                   title: "Deposit destinations",
                   content: (
                     <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground">
+                        A valid active address automatically generates the Public deposit QR code.
+                      </p>
                       {(selected.depositAddresses ?? []).length === 0 ? (
                         <p className="text-xs text-muted-foreground">
                           No deposit address is configured.
@@ -752,7 +746,7 @@ function Inner() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!canEdit || !selected.currencyId}
+                disabled={!canEdit || pendingOriginal || !selected.currencyId}
                 onClick={() => setAddingAddress(selected)}
               >
                 Add deposit address
@@ -1029,7 +1023,6 @@ function NetworkEditForm({
         Network,
         | "decimals"
         | "minDeposit"
-        | "maxDeposit"
         | "minWithdrawal"
         | "maxWithdrawal"
         | "withdrawalFee"
@@ -1044,7 +1037,6 @@ function NetworkEditForm({
   const [state, setState] = useState({
     decimals: 0,
     minDeposit: "",
-    maxDeposit: "",
     minWithdrawal: "",
     maxWithdrawal: "",
     withdrawalFee: "",
@@ -1052,14 +1044,12 @@ function NetworkEditForm({
     depositEnabled: true,
     withdrawEnabled: true,
   });
-  const [reason, setReason] = useState("");
 
   useEffect(() => {
     if (net) {
       setState({
         decimals: net.decimals,
         minDeposit: net.minDeposit,
-        maxDeposit: net.maxDeposit ?? "",
         minWithdrawal: net.minWithdrawal,
         maxWithdrawal: net.maxWithdrawal ?? "",
         withdrawalFee: net.withdrawalFee,
@@ -1067,17 +1057,16 @@ function NetworkEditForm({
         depositEnabled: net.currencyDepositEnabled === true,
         withdrawEnabled: net.currencyWithdrawEnabled === true,
       });
-      setReason("");
     }
   }, [net?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const reasonOk = reason.trim().length >= 6;
   const limitsValid =
     validCurrencyDecimal(state.minDeposit) &&
-    decimalAtLeast(state.maxDeposit, state.minDeposit) &&
     validCurrencyDecimal(state.minWithdrawal) &&
     decimalAtLeast(state.maxWithdrawal, state.minWithdrawal) &&
-    validCurrencyDecimal(state.withdrawalFee);
+    validCurrencyDecimal(state.withdrawalFee) &&
+    (state.withdrawalFee.split(".")[1]?.length ?? 0) <= 18 &&
+    decimalAtLeast("100", state.withdrawalFee);
 
   return (
     <FormDrawer
@@ -1090,7 +1079,6 @@ function NetworkEditForm({
       submitLabel="Save wallet config"
       submitDisabled={
         pendingOriginal ||
-        !reasonOk ||
         !limitsValid ||
         !net?.currencyReviewedConfiguration ||
         net.currencyDepositEnabled === undefined ||
@@ -1101,7 +1089,6 @@ function NetworkEditForm({
           {
             decimals: state.decimals,
             minDeposit: state.minDeposit,
-            maxDeposit: state.maxDeposit,
             minWithdrawal: state.minWithdrawal,
             maxWithdrawal: state.maxWithdrawal,
             withdrawalFee: state.withdrawalFee,
@@ -1109,7 +1096,7 @@ function NetworkEditForm({
             depositEnabled: state.depositEnabled,
             withdrawEnabled: state.withdrawEnabled,
           },
-          reason.trim(),
+          "Update asset-wide wallet configuration",
         );
         onClose();
       }}
@@ -1138,12 +1125,6 @@ function NetworkEditForm({
             onChange={(e) => setState((s) => ({ ...s, minDeposit: e.target.value }))}
           />
         </Field>
-        <Field label="Max deposit">
-          <Input
-            value={state.maxDeposit}
-            onChange={(e) => setState((s) => ({ ...s, maxDeposit: e.target.value }))}
-          />
-        </Field>
         <Field label="Min withdrawal">
           <Input
             value={state.minWithdrawal}
@@ -1156,7 +1137,7 @@ function NetworkEditForm({
             onChange={(e) => setState((s) => ({ ...s, maxWithdrawal: e.target.value }))}
           />
         </Field>
-        <Field label="Withdrawal fee">
+        <Field label="Withdrawal fee (%)">
           <Input
             value={state.withdrawalFee}
             onChange={(e) => setState((s) => ({ ...s, withdrawalFee: e.target.value }))}
@@ -1181,18 +1162,10 @@ function NetworkEditForm({
       </div>
       {!limitsValid ? (
         <p className="text-xs text-destructive">
-          Maximum values must be greater than or equal to their minimums; fee cannot be negative.
+          Withdrawal maximum must be at least its minimum; amounts and fee cannot be negative and
+          fee cannot exceed 100%.
         </p>
       ) : null}
-      <Field label="Reason (auditable, ≥ 6 chars)">
-        <textarea
-          data-testid="net-reason"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-        />
-      </Field>
     </FormDrawer>
   );
 }
@@ -1212,16 +1185,13 @@ function DepositAddressForm({
   const [network, setNetwork] = useState("");
   const [address, setAddress] = useState("");
   const [label, setLabel] = useState("");
-  const [reason, setReason] = useState("");
   useEffect(() => {
     if (!net) return;
     setNetwork(net.chainId);
     setAddress("");
     setLabel("");
-    setReason("");
   }, [net?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const valid =
-    network.trim().length >= 2 && address.trim().length >= 8 && reason.trim().length >= 6;
+  const valid = network.trim().length >= 2 && address.trim().length >= 8;
   return (
     <FormDrawer
       open={!!net}
@@ -1229,7 +1199,7 @@ function DepositAddressForm({
         if (!open) onClose();
       }}
       title={net ? `Add deposit address — ${net.assetSymbol}` : ""}
-      description="Adds an audited deposit destination to the canonical wallet configuration. Public visibility also requires an enabled currency and network."
+      description="Enter the deposit address for this network. Public creates its QR code automatically from the valid active address; no QR image upload is needed."
       submitLabel="Add deposit address"
       submitDisabled={!valid}
       onSubmit={async () => {
@@ -1239,27 +1209,26 @@ function DepositAddressForm({
             address: address.trim(),
             ...(label.trim() ? { label: label.trim() } : {}),
           },
-          reason.trim(),
+          "Create deposit address",
         );
         onClose();
       }}
     >
       <Field label="Network">
-        <Input value={network} onChange={(e) => setNetwork(e.target.value)} />
+        <Input value={network} readOnly aria-label="Selected deposit network" />
       </Field>
       <Field label="Deposit address">
-        <Input value={address} onChange={(e) => setAddress(e.target.value)} className="font-mono" />
+        <Input
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          className="font-mono"
+          aria-label="Deposit address"
+          autoComplete="off"
+          spellCheck={false}
+        />
       </Field>
       <Field label="Label (optional)">
         <Input value={label} onChange={(e) => setLabel(e.target.value)} />
-      </Field>
-      <Field label="Reason (auditable, ≥ 6 chars)">
-        <textarea
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-        />
       </Field>
     </FormDrawer>
   );

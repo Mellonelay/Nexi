@@ -25,7 +25,8 @@ export function parseDepositDestinations(value: unknown): DepositDestinationRead
     const record = row as Record<string, unknown>;
     return !['asset', 'network', 'depositAddressId'].every(key => typeof record[key] === 'string' && (record[key] as string).trim()) ||
       typeof record.address !== 'string' ||
-      !['assetName', 'assetLogo', 'networkName', 'label', 'minDeposit', 'maxDeposit', 'notice', 'instructions'].every(key => record[key] == null || typeof record[key] === 'string') ||
+      typeof record.minDeposit !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(record.minDeposit) ||
+      !['assetName', 'assetLogo', 'networkName', 'label', 'notice', 'instructions'].every(key => record[key] == null || typeof record[key] === 'string') ||
       !['confirmationCount', 'decimals'].every(key => record[key] == null || Number.isSafeInteger(record[key]));
   })) {
     throw new Error('Invalid deposit destinations response');

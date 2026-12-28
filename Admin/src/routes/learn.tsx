@@ -38,8 +38,8 @@ function Page() {
   const [categorySlug, setCategorySlug] = useState("");
   const [categoryName, setCategoryName] = useState("");
   const [categoryDescription, setCategoryDescription] = useState("");
-  const [categoryReason, setCategoryReason] = useState("");
-  const [reason, setReason] = useState("");
+  const categoryReason = "Admin action: change Learn category";
+  const reason = "Admin action: save or publish Learn article";
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -144,16 +144,8 @@ function Page() {
 
   const save = async () => {
     if (busyRef.current || pendingOriginal) return;
-    if (
-      !canPublish ||
-      !title.trim() ||
-      !body.trim() ||
-      !reason.trim() ||
-      (!editId && !slug.trim())
-    ) {
-      setFeedback(
-        "Slug (for new content), title, body, permission, and audit reason are required.",
-      );
+    if (!canPublish || !title.trim() || !body.trim() || (!editId && !slug.trim())) {
+      setFeedback("Slug (for new content), title, body, and permission are required.");
       return;
     }
     if (status === "SCHEDULED" && !scheduledAt) {
@@ -208,8 +200,8 @@ function Page() {
 
   const createCategory = async () => {
     if (busyRef.current || pendingOriginal) return;
-    if (!canPublish || !categorySlug.trim() || !categoryName.trim() || !categoryReason.trim()) {
-      setFeedback("Category slug, name, permission, and category audit reason are required.");
+    if (!canPublish || !categorySlug.trim() || !categoryName.trim()) {
+      setFeedback("Category slug, name, and permission are required.");
       return;
     }
     busyRef.current = true;
@@ -247,8 +239,8 @@ function Page() {
     reviewedConfiguration?: string,
   ) => {
     if (busyRef.current || pendingOriginal) return;
-    if (!canPublish || !categoryReason.trim()) {
-      setFeedback("Learn publish permission and a category audit reason are required.");
+    if (!canPublish) {
+      setFeedback("Learn publish permission is required.");
       return;
     }
     busyRef.current = true;
@@ -278,8 +270,8 @@ function Page() {
 
   const publish = async (article: AdminLearnArticle) => {
     if (busyRef.current || pendingOriginal) return;
-    if (!canPublish || !reason.trim()) {
-      setFeedback("Publish permission and audit reason are required.");
+    if (!canPublish) {
+      setFeedback("Publish permission is required.");
       return;
     }
     busyRef.current = true;
@@ -383,15 +375,6 @@ function Page() {
               onChange={(e) => setSlug(e.target.value)}
               placeholder="Slug"
               disabled={!canPublish || busy || pendingOriginal || !!editId}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-xs">
-            Audit reason
-            <Input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Audit reason"
-              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
@@ -500,15 +483,6 @@ function Page() {
           className="grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-3"
           aria-label="Learn category controls"
         >
-          <label className="flex flex-col gap-1.5 text-xs md:col-span-3">
-            Category status audit reason
-            <Input
-              value={categoryReason}
-              onChange={(e) => setCategoryReason(e.target.value)}
-              placeholder="Category status audit reason"
-              disabled={!canPublish || busy || pendingOriginal}
-            />
-          </label>
           <label className="flex flex-col gap-1.5 text-xs">
             Category slug
             <Input
@@ -564,7 +538,7 @@ function Page() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!canPublish || busy || pendingOriginal || !categoryReason.trim()}
+                  disabled={!canPublish || busy || pendingOriginal}
                   onClick={() =>
                     void updateCategoryStatus(
                       category.id,

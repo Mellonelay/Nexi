@@ -80,6 +80,26 @@ export class SqliteCommunicationsCommandGateway {
     return Number(result.results[0]?.meta?.changes ?? 0) === 1;
   }
 
+  /** One IMMEDIATE transaction updates the complete authenticated inbox and
+   * records the invalidation event only when unread rows were changed. */
+  async markAllNotificationsRead(userId: string, event: NotificationEvent): Promise<number> {
+    if (!this.isEnabled()) throw new ServiceUnavailableException("SQLite communications runtime is unavailable");
+    const result = await this.bridge.batch([
+      {
+        sql: `UPDATE "Notification" SET "readAt"=CURRENT_TIMESTAMP WHERE "userId"=? AND "readAt" IS NULL`,
+        params: [userId],
+      },
+      this.eventOutboxStatement(event, "changes()>0", [], true),
+    ]);
+    const markedCount = result.results[0]?.meta?.changes;
+    const eventCount = result.results[1]?.meta?.changes;
+    if (!result.results[0]?.success || !result.results[1]?.success ||
+        typeof markedCount !== "number" || !Number.isSafeInteger(markedCount) || markedCount < 0 ||
+        eventCount !== (markedCount > 0 ? 1 : 0))
+      throw new ServiceUnavailableException("Notification read receipt is unavailable");
+    return markedCount;
+  }
+
   /** Admin sends own a durable audit receipt, including definite recipient rejection.
    * Recipient admission, notification, and projection are serialized by the existing IMMEDIATE bridge.
    * A retained original receipt is reconciled before any mutable recipient check.

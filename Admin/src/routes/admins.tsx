@@ -188,7 +188,7 @@ function Inner() {
                   title: "Recent audit",
                   content: (
                     <p className="text-xs text-muted-foreground">
-                      Review linked audit records to inspect linked before/after events for {selected.id}.
+                      Review linked audit records to inspect before/after events for this operator.
                     </p>
                   ),
                 },

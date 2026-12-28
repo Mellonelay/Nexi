@@ -80,6 +80,7 @@ import {
   mapBinaryPublicDirection,
   mapWalletAccount,
   mapLedgerPosting,
+  readAdminUserCode,
 } from "../types";
 import { isPublishedAnnouncement } from "./announcement-status";
 import { buildFeatureFlagUpdate, readFeatureFlags } from "./feature-flag-update";
@@ -862,7 +863,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       .sort()
       .map((key) => [key, payload[key]]);
     if (
-      validateReceipt &&
+      (validateReceipt || !includeReason || ctx.actorId) &&
       (!ctx.actorId || ctx.actorId !== jwtPrincipal(await this.config.getToken()))
     )
       throw new NexiAdminApiError(401, "Admin principal changed before submission");
@@ -884,7 +885,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
             ]),
         }),
       },
-      validateReceipt ? (ctx.actorId ?? undefined) : undefined,
+      ctx.actorId ?? undefined,
     );
     if (
       validateReceipt &&
@@ -2066,6 +2067,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         return {
           id: stringValue(row.id),
           userId: stringValue(row.userId),
+          userCode: readAdminUserCode(row.userCode),
           pair: stringValue(row.pair),
           reserveScope:
             reserveScope === "MAIN" || reserveScope === "SPOT" || reserveScope === "MARGIN"
@@ -2206,6 +2208,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         return {
           id: stringValue(row.id),
           userId: stringValue(row.userId),
+          userCode: readAdminUserCode(row.userCode),
           pair: stringValue(row.pair),
           direction: mapBinaryPublicDirection(side),
           duration: Number(row.durationSeconds) as BinaryPosition["duration"],
@@ -2336,6 +2339,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return {
       id: stringValue(row.id),
       userId: stringValue(row.userId),
+      userCode: readAdminUserCode(row.userCode),
       asset: stringValue(row.asset),
       network: stringValue(row.network),
       amount: stringValue(row.amount),
@@ -2495,6 +2499,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return {
       id: stringValue(row.id),
       userId: stringValue(row.userId),
+      userCode: readAdminUserCode(row.userCode),
       asset: stringValue(row.asset),
       network: stringValue(row.network),
       amount: stringValue(row.amount),
@@ -2942,6 +2947,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           id: stringValue(row.id),
           positionId: stringValue(row.id),
           userId: stringValue(row.userId),
+          userCode: readAdminUserCode(row.userCode),
           pair: stringValue(row.pair),
           direction: mapBinaryPublicDirection(side),
           duration: Number(row.durationSeconds) as SettlementRecord["duration"],
@@ -3721,8 +3727,22 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   subscribeToOperatorAlerts(onChange: () => void): () => void {
     return this.subscribeToCommunications(onChange);
   }
-  async listOperatorAlerts(): Promise<AdminOperatorAlertsResponse> {
-    const value = record(await this.request<unknown>("/communications/admin/operator-alerts"));
+  async listOperatorAlerts(expectedActorId: string): Promise<AdminOperatorAlertsResponse> {
+    const value = record(
+      await this.request<unknown>("/communications/admin/operator-alerts", {}, expectedActorId),
+    );
+    if (
+      !Array.isArray(value.items) ||
+      !Array.isArray(value.categories) ||
+      !Array.isArray(value.disabledCategories) ||
+      typeof value.unreadCount !== "number" ||
+      !Number.isSafeInteger(value.unreadCount) ||
+      value.unreadCount < 0 ||
+      typeof value.snapshotAt !== "string" ||
+      !Number.isFinite(Date.parse(value.snapshotAt))
+    ) {
+      throw new Error("Operator alert response is incomplete");
+    }
     const categories = Array.isArray(value.categories)
       ? (value.categories as AdminOperatorAlertCategory[])
       : [];
@@ -3732,6 +3752,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
             const row = record(item);
             return {
               id: stringValue(row.id),
+              sourceEventId: stringValue(row.sourceEventId),
               category: stringValue(row.category) as AdminOperatorAlertCategory,
               severity: stringValue(row.severity),
               title: stringValue(row.title),
@@ -3739,12 +3760,14 @@ export class NexiAdminApiProvider implements AdminDataProvider {
               referenceType: stringValue(row.referenceType),
               referenceId: stringValue(row.referenceId),
               createdAt: stringValue(row.createdAt),
+              materializedAt: typeof row.materializedAt === "string" ? row.materializedAt : null,
               readAt: typeof row.readAt === "string" ? row.readAt : null,
               href: stringValue(row.href, "/overview"),
             } satisfies AdminOperatorAlert;
           })
         : [],
-      unreadCount: Number(value.unreadCount ?? 0),
+      unreadCount: value.unreadCount,
+      snapshotAt: value.snapshotAt,
       categories,
       disabledCategories: Array.isArray(value.disabledCategories)
         ? (value.disabledCategories as AdminOperatorAlertCategory[])
@@ -3753,6 +3776,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   }
   updateOperatorAlertPreferences(
     disabledCategories: AdminOperatorAlertCategory[],
+    expectedActorId: string,
   ): Promise<CommunicationsControllerUpdateOperatorAlertPreferencesResponse> {
     return this.request<CommunicationsControllerUpdateOperatorAlertPreferencesResponse>(
       "/communications/admin/operator-alerts/preferences",
@@ -3761,12 +3785,41 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ disabledCategories }),
       },
+      expectedActorId,
     );
   }
-  async markOperatorAlertRead(id: string): Promise<void> {
-    await this.request(`/communications/admin/operator-alerts/${encodeURIComponent(id)}/read`, {
-      method: "PATCH",
-    });
+  async markOperatorAlertRead(id: string, expectedActorId: string): Promise<void> {
+    const result = record(
+      await this.request(
+        "/communications/admin/operator-alerts/" + encodeURIComponent(id) + "/read",
+        {
+          method: "PATCH",
+        },
+        expectedActorId,
+      ),
+    );
+    if (result.ok !== true) throw new Error("Operator alert read receipt was not confirmed");
+  }
+  async markAllOperatorAlertsRead(
+    expectedActorId: string,
+  ): Promise<{ ok: true; markedCount: number }> {
+    const result = record(
+      await this.request(
+        "/communications/admin/operator-alerts/read-all",
+        {
+          method: "PATCH",
+        },
+        expectedActorId,
+      ),
+    );
+    if (
+      result.ok !== true ||
+      typeof result.markedCount !== "number" ||
+      !Number.isSafeInteger(result.markedCount) ||
+      result.markedCount < 0
+    )
+      throw new Error("Operator alert read-all receipt was not confirmed");
+    return { ok: true, markedCount: result.markedCount };
   }
   async listNotifications(): Promise<AdminNotification[]> {
     const notifications = await this.requestAllPages("/communications/admin/notifications");
@@ -4079,19 +4132,27 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         : [];
     });
   }
-  async applyFinancialCorrection(input: {
-    userId: string;
-    asset: string;
-    scope: "MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE";
-    amount: string;
-    direction: "CREDIT" | "DEBIT";
-    reason: string;
-    idempotencyKey: string;
-  }): Promise<MutationResult> {
-    const result = await this.request<JsonRecord>("/admin/financial-corrections", {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
+  async applyFinancialCorrection(
+    input: {
+      userId: string;
+      asset: string;
+      scope: "MAIN" | "SPOT" | "MARGIN" | "BINARY" | "FINANCE";
+      amount: string;
+      direction: "CREDIT" | "DEBIT";
+      reason: string;
+      idempotencyKey: string;
+    },
+    expectedActorId: string,
+  ): Promise<MutationResult> {
+    if (!expectedActorId) throw new NexiAdminApiError(401, "Admin principal is required");
+    const result = await this.request<JsonRecord>(
+      "/admin/financial-corrections",
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+      },
+      expectedActorId,
+    );
     const auditId = stringValue(result?.auditId);
     const postingId = stringValue(record(result?.posting).postingId);
     if (!result || result.ok === false || !auditId.trim() || !postingId.trim()) {

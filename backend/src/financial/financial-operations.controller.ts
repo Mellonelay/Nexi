@@ -69,19 +69,19 @@ export class FinancialOperationsController {
 
   @ApiBearerAuth()
   @ApiOkResponse({
-    description: "Configured withdrawal assets and networks with their current limits and fees. Read-only.",
+    description: "Configured withdrawal assets and networks with current limits and fee percentages. Read-only.",
     schema: {
       type: "array",
       items: {
         type: "object",
-        required: ["asset", "network", "networkName", "minWithdrawal", "maxWithdrawal", "withdrawalFee"],
+        required: ["asset", "network", "networkName", "minWithdrawal", "maxWithdrawal", "withdrawalFeePercent"],
         properties: {
           asset: { type: "string" },
           network: { type: "string" },
           networkName: { type: "string" },
           minWithdrawal: { type: "string" },
           maxWithdrawal: { type: "string" },
-          withdrawalFee: { type: "string" },
+          withdrawalFeePercent: { type: "string", description: "Percentage points: 2 means 2% of the requested asset amount. Round the fee down to 18 fractional digits." },
         },
       },
     },
@@ -96,7 +96,7 @@ export class FinancialOperationsController {
   @ApiBearerAuth()
   @Post("withdrawals")
   @ApiCreatedResponse({
-    description: "Submits a withdrawal request and reserves the requested amount plus the configured fee while it is pending Admin review. Approval records the final internal deduction; it does not send an external blockchain payment.",
+    description: "Submits a withdrawal request and reserves the requested amount plus the configured percentage fee while it is pending Admin review. Approval records the final internal deduction; it does not send an external blockchain payment.",
     schema: {
       type: "object",
       required: ["withdrawal", "replayed"],
@@ -355,7 +355,7 @@ export class FinancialOperationsController {
       type: "array",
       items: {
         type: "object",
-        required: ["asset", "network", "depositAddressId", "address"],
+        required: ["asset", "network", "depositAddressId", "address", "minDeposit"],
         properties: {
           asset: { type: "string" },
           assetName: { type: "string", nullable: true },
@@ -365,8 +365,7 @@ export class FinancialOperationsController {
           depositAddressId: { type: "string" },
           address: { type: "string" },
           label: { type: "string", nullable: true },
-          minDeposit: { type: "string", nullable: true },
-          maxDeposit: { type: "string", nullable: true },
+          minDeposit: { type: "string" },
           confirmationCount: { type: "integer", nullable: true },
           decimals: { type: "integer", nullable: true },
           notice: { type: "string", nullable: true },

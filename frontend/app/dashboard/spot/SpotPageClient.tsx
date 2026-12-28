@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import TimeframeSelector, { type ChartInterval } from '../../components/TimeframeSelector';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -1438,15 +1439,15 @@ function SpotHeader({
   return (
     <>
     <header className="nexi-station-header sticky top-0 z-20 min-w-0 border-b px-3 py-1 sm:px-4">
-      <div className="nexi-market-heading nexi-narrow-trading-heading flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <div className="nexi-market-heading nexi-spot-market-heading nexi-narrow-trading-heading flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
         <SafeBackButton fallback="/dashboard" label="Back to Quotes Hub" />
         <div className="nexi-trading-header-identity min-w-0 flex-[1_1_7.5rem]"><SymbolSelector compact currentSymbol={displayPair} onSelect={onSelectSymbol} /></div>
-        <button type="button" aria-expanded={chartExpanded} onClick={onExpandChart} className="min-h-11 rounded-lg px-2 text-xs font-semibold text-violet-200">{chartExpanded ? "Compact chart" : "Expand chart"}</button>
-        {currentPrice !== null && <div className="ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
+        <button type="button" aria-label={chartExpanded ? "Compact chart" : "Expand chart"} title={chartExpanded ? "Compact chart" : "Expand chart"} aria-expanded={chartExpanded} onClick={onExpandChart} className="nexi-spot-expand inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">{chartExpanded ? <Minimize2 size={17} aria-hidden="true" /> : <Maximize2 size={17} aria-hidden="true" />}<span className="hidden sm:inline">{chartExpanded ? "Compact chart" : "Expand chart"}</span></button>
+        {currentPrice !== null && <div className="nexi-spot-market-price ml-auto min-w-0 max-w-full text-right" aria-label="Current market price">
           <p className="break-words [overflow-wrap:anywhere] font-mono text-sm font-semibold tabular-nums text-[#F5F7FB]">{formatMarketDecimal(String(currentPrice), false, referencePriceFormat?.precision ?? 0)}</p>
           {marketChange !== null && <p className={`mt-0.5 font-mono text-xs tabular-nums ${changeClass}`}>{change.text} 24h</p>}
         </div>}
-        {priceStatus === 'CLOSED' && <span className="ml-auto text-xs text-[var(--nexi-text-secondary)]">Market closed</span>}
+        {priceStatus === 'CLOSED' && <span className="nexi-spot-closed ml-auto min-w-0 text-xs text-[var(--nexi-text-secondary)]">Market closed</span>}
       </div>
     </header>
 

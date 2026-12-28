@@ -1,4 +1,4 @@
-import { adminResponseSchemas, monthlyLedgerTotalsSchema, adminDepositPageSchema, adminWithdrawalPageSchema } from "./admin-response.schemas";
+import { adminResponseSchemas, monthlyLedgerTotalsSchema, adminDepositPageSchema, adminWithdrawalPageSchema, adminProfileCodeSchema } from "./admin-response.schemas";
 import { miningPlanResponseSchema, miningSubscriptionResponseSchema } from "../mining/mining.dto";
 import { binaryConfigurationListSchema, binaryGlobalConfigurationSchema, binaryGlobalConfigurationUpdateSchema, binaryConfigurationUpdateSchema } from "../binary/binary-configuration.schemas";
 import {
@@ -989,7 +989,7 @@ export class AdminController {
   }
 
   @Get("binary/positions")
-  @ApiOkResponse({ description: "Binary positions with accepted terms and outcome provenance.", schema: { type: "array", items: { $ref: getSchemaPath(BinaryPositionResponseDto) } } })
+  @ApiOkResponse({ description: "Binary positions with accepted terms and outcome provenance.", schema: { type: "array", items: { allOf: [{ $ref: getSchemaPath(BinaryPositionResponseDto) }, { type: "object", required: ["userCode"], properties: { userCode: adminProfileCodeSchema } }] } } })
   @RequireAdminPermission("binary.view")
   getBinaryPositions() {
     return this.adminService.getBinaryPositions();
@@ -1247,7 +1247,9 @@ export class AdminController {
       items: {
         type: "object",
         additionalProperties: true,
+        required: ["userCode"],
         properties: {
+          userCode: adminProfileCodeSchema,
           approvalPostingExists: {
             type: "boolean",
             description: "True only when a final internal approval debit posting exists for this withdrawal.",

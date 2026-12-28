@@ -379,6 +379,8 @@ export interface SpotPair {
 export interface SpotOrder {
   id: string;
   userId: string;
+  /** Persisted six-digit owner Profile ID; null when not available. */
+  userCode?: number | null;
   pair: string;
   side: "buy" | "sell";
   type: SpotOrderType;
@@ -434,6 +436,8 @@ export interface BinaryPair {
 export interface BinaryPosition {
   id: string;
   userId: string;
+  /** Persisted six-digit owner Profile ID; null when not available. */
+  userCode?: number | null;
   pair: string;
   /** public terminology */
   direction: "long" | "short";
@@ -524,6 +528,8 @@ export interface LedgerEntry {
   id: string;
   ts: string;
   userId?: string;
+  /** Persisted six-digit owner Profile ID; null when not available. */
+  userCode?: number | null;
   domain: WalletDomain;
   asset: string;
   amount: string;
@@ -579,6 +585,12 @@ export function mapWalletAccount(value: unknown): WalletRow | undefined {
   };
 }
 
+export function readAdminUserCode(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 100000 && value <= 999999
+    ? value
+    : null;
+}
+
 export function mapLedgerPosting(value: unknown): LedgerEntry | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const row = value as Record<string, unknown>;
@@ -604,6 +616,7 @@ export function mapLedgerPosting(value: unknown): LedgerEntry | undefined {
     id: row.id,
     ts: row.createdAt,
     userId,
+    userCode: readAdminUserCode(row.userCode),
     domain,
     asset: row.asset,
     amount: row.amount,
@@ -638,6 +651,8 @@ export type DepositStatus =
 export interface Deposit {
   id: string;
   userId: string;
+  /** Persisted six-digit owner Profile ID; null when not available. */
+  userCode?: number | null;
   asset: string;
   network: string;
   amount: string;
@@ -661,6 +676,8 @@ export type WithdrawalStatus =
 export interface Withdrawal {
   id: string;
   userId: string;
+  /** Persisted six-digit owner Profile ID; null when not available. */
+  userCode?: number | null;
   asset: string;
   network: string;
   amount: string;
@@ -846,6 +863,8 @@ export interface SettlementRecord {
   id: string;
   positionId: string;
   userId: string;
+  /** Persisted six-digit owner Profile ID; null when not available. */
+  userCode?: number | null;
   pair: string;
   direction: "long" | "short";
   duration: BinaryDuration;
@@ -928,6 +947,7 @@ export type AdminOperatorAlertCategory =
   "ACCOUNT" | "IDENTITY" | "WALLET" | "TRADING" | "PRODUCT" | "SYSTEM";
 export interface AdminOperatorAlert {
   id: string;
+  sourceEventId: string;
   category: AdminOperatorAlertCategory;
   severity: string;
   title: string;
@@ -935,12 +955,14 @@ export interface AdminOperatorAlert {
   referenceType: string;
   referenceId: string;
   createdAt: string;
+  materializedAt: string | null;
   readAt: string | null;
   href: string;
 }
 export interface AdminOperatorAlertsResponse {
   items: AdminOperatorAlert[];
   unreadCount: number;
+  snapshotAt: string;
   categories: AdminOperatorAlertCategory[];
   disabledCategories: AdminOperatorAlertCategory[];
 }

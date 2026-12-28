@@ -1884,6 +1884,30 @@ export class AdminService {
     });
   }
 
+  // The immutable public account number belongs to the persisted row owner.
+  // This bounded projection does not fetch profile details or expose a directory.
+  private async withAdminProfileCodes<T extends Record<string, unknown>>(
+    rows: T[],
+    owner: (row: T) => unknown = row => (row as { userId?: unknown }).userId,
+  ): Promise<Array<T & { userCode: number | null }>> {
+    const ids = [...new Set(rows.map(owner).filter((id): id is string => typeof id === "string" && id.length > 0))];
+    const codes = new Map<string, number>();
+    // Respect SQLite bind limits for older unpaginated operator readbacks.
+    for (let offset = 0; offset < ids.length; offset += 300) {
+      const batch: Array<{ id: string; userCode: number }> = await this.prisma.user.findMany({
+        where: { id: { in: ids.slice(offset, offset + 300) } },
+        select: { id: true, userCode: true },
+      });
+      for (const user of batch)
+        if (Number.isInteger(user.userCode) && user.userCode >= 100000 && user.userCode <= 999999)
+          codes.set(user.id, user.userCode);
+    }
+    return rows.map(row => {
+      const id = owner(row);
+      return { ...row, userCode: typeof id === "string" ? codes.get(id) ?? null : null };
+    });
+  }
+
   async getSpotOrders() {
     // The operator surface is an open-order queue. Preserve terminal
     // readbacks within the existing bound only after active rows.
@@ -1892,13 +1916,13 @@ export class AdminService {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 500,
     });
-    if (active.length === 500) return active;
+    if (active.length === 500) return this.withAdminProfileCodes(active);
     const terminal = await this.prisma.gate2SpotOrder.findMany({
       where: { status: { notIn: ["OPEN", "PARTIALLY_FILLED"] }, id: { notIn: active.map(order => order.id) } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 500 - active.length,
     });
-    return [...active, ...terminal];
+    return this.withAdminProfileCodes([...active, ...terminal]);
   }
 
   async getBinaryPositions() {
@@ -1908,7 +1932,7 @@ export class AdminService {
           orderBy: { createdAt: "desc" },
           take: 500,
         });
-    return rows.map((position) => ({
+    return (await this.withAdminProfileCodes(rows)).map((position) => ({
       ...position,
       researchEligible: String(position.state) === "ACTIVE" && new Date(String(position.expiresAt)).getTime() > Date.now(),
     }));
@@ -2082,15 +2106,15 @@ export class AdminService {
 
   async getAdminSettlements() {
     if (this.d1?.isEnabled())
-      return (await this.d1.listBinaryPositions()).filter((row) =>
+      return this.withAdminProfileCodes((await this.d1.listBinaryPositions()).filter((row) =>
         new Set<string>([Gate2BinaryState.WIN, Gate2BinaryState.LOSS, Gate2BinaryState.ERROR]).has(String(row.state)),
-      );
-    return this.prisma.gate2BinaryPosition.findMany({
+      ));
+    return this.withAdminProfileCodes(await this.prisma.gate2BinaryPosition.findMany({
       // Match the SQLite command gateway's terminal-only read model.
       where: { state: { in: [Gate2BinaryState.WIN, Gate2BinaryState.LOSS, Gate2BinaryState.ERROR] } },
       orderBy: { updatedAt: "desc" },
       take: 500,
-    });
+    }));
   }
 
   async settleAdminBinaryPosition(
@@ -2352,12 +2376,12 @@ export class AdminService {
   }
 
   async getAdminLedger() {
-    if (this.d1?.isEnabled()) return this.d1.listAdminLedger();
-    return this.prisma.ledgerPosting.findMany({
+    const rows = this.d1?.isEnabled() ? await this.d1.listAdminLedger() : await this.prisma.ledgerPosting.findMany({
       include: { account: true },
       orderBy: { createdAt: "desc" },
       take: 500,
     });
+    return this.withAdminProfileCodes(rows, (row: { userId?: unknown; account?: { userId?: unknown } }) => row.userId ?? row.account?.userId);
   }
 
   getMonthlyLedgerTotals(kind: "deposit" | "withdrawal") {
@@ -2405,10 +2429,10 @@ export class AdminService {
         manualClaim: true,
       })),
     ];
-    return rows.sort((a: any, b: any) =>
+    return this.withAdminProfileCodes(rows.sort((a: any, b: any) =>
       new Date(b.observedAt).getTime() - new Date(a.observedAt).getTime() ||
       String(a.id).localeCompare(String(b.id)),
-    );
+    ));
   }
 
   async getAdminDepositClaims() {
@@ -2458,10 +2482,10 @@ export class AdminService {
   }
 
   async getAdminWithdrawals() {
-    if (this.d1?.isEnabled()) return this.d1.listAdminWithdrawals();
-    return this.prisma.gate2Withdrawal.findMany({
+    const rows = this.d1?.isEnabled() ? await this.d1.listAdminWithdrawals() : await this.prisma.gate2Withdrawal.findMany({
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     });
+    return this.withAdminProfileCodes(rows);
   }
 
   async confirmAdminDeposit(

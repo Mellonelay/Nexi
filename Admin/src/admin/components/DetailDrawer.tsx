@@ -58,7 +58,7 @@ export function DetailDrawer({
           <SheetHeader className="border-b border-border/60 px-6 py-4 text-left">
             <div className="flex flex-col gap-2">
               <SheetTitle className="flex flex-wrap items-center gap-2 text-lg text-foreground">
-                <span className="truncate">{title}</span>
+                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{title}</span>
                 {badges}
               </SheetTitle>
               {subtitle ? (
@@ -89,14 +89,14 @@ export function DetailDrawer({
                     {s.fields.map((f, i) => (
                       <div
                         key={`${s.id}-f-${i}`}
-                        className={cn("flex flex-col gap-0.5", f.className)}
+                        className={cn("flex min-w-0 flex-col gap-0.5", f.className)}
                       >
                         <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">
                           {f.label}
                         </dt>
                         <dd
                           className={cn(
-                            "text-sm text-foreground break-words",
+                            "min-w-0 break-words text-sm text-foreground [overflow-wrap:anywhere]",
                             f.mono && "mono text-xs",
                           )}
                         >

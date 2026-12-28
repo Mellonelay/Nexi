@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Bitcoin,
   BarChart3,
-  ChevronDown,
+  ChevronRight,
   CircleDollarSign,
   Gem,
   Search,
@@ -127,25 +127,20 @@ export default function Dashboard() {
         className="nexi-atmosphere pointer-events-none absolute inset-0"
       />
       <div className="nexi-page-content nexi-quotes-content relative mx-auto flex min-h-full min-w-0 max-w-[1510px] flex-col">
-        <section className="nexi-dashboard-hero flex min-w-0 flex-wrap items-center gap-3">
-          <div className="min-w-0 pt-1">
+        <section className="nexi-dashboard-hero flex min-w-0 flex-wrap items-center gap-2 md:gap-3">
+          <div className="min-w-0">
             <h1 className="nexi-dashboard-title break-words font-semibold leading-[1.15] tracking-[var(--nexi-type-display-tracking)] gradient-text">
               Quotes Hub
             </h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 md:mt-3">
-              <p className="text-xs leading-[18px] text-[var(--nexi-text-secondary)] md:text-base">
-                Real-time markets. Precision insights.
-              </p>
-            </div>
           </div>
 
           {activePair && (
-            <section className="nexi-active-pair relative min-h-12 min-w-0 overflow-hidden rounded-xl p-2.5 md:rounded-[22px] md:p-4">
+            <section className="nexi-active-pair relative min-w-0 overflow-hidden rounded-xl p-1.5 md:rounded-[22px] md:p-4">
               <div className="relative flex min-w-0 items-center gap-1.5 md:gap-3">
                 <Link
                   href={assetHref(activePair)}
                   onNavigate={() => selectAsset(activePair)}
-                  className="nexi-interactive flex min-w-0 flex-1 items-center gap-2 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)] md:gap-3"
+                  className="nexi-interactive flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)] md:gap-3"
                 >
                   <AssetMark item={activePair} large />
                   <span className="min-w-0 flex-1">
@@ -156,7 +151,7 @@ export default function Dashboard() {
                       {activePair.category === "Crypto" ? "SPOT" : "MARKET"}
                     </span>
                   </span>
-                  <ChevronDown
+                  <ChevronRight
                     className="h-4 w-4 shrink-0 text-[var(--nexi-text-secondary)] md:h-5 md:w-5"
                     aria-hidden="true"
                   />
@@ -177,7 +172,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        <label className="nexi-dashboard-search nexi-shell-glass mt-3 flex min-h-[var(--nexi-touch-target)] min-w-0 items-center gap-2 rounded-xl border border-[var(--nexi-border-subtle)] px-3 text-base">
+        <label className="nexi-dashboard-search nexi-shell-glass mt-2 md:mt-3 flex min-h-[var(--nexi-touch-target)] min-w-0 items-center gap-2 rounded-xl border border-[var(--nexi-border-subtle)] px-3 text-base">
           <Search
             className="h-4 w-4 shrink-0 text-[var(--nexi-text-muted)]"
             aria-hidden="true"
@@ -192,9 +187,9 @@ export default function Dashboard() {
             className="min-w-0 w-0 flex-1 bg-transparent text-base leading-normal text-white outline-none placeholder:text-[var(--nexi-text-muted)]"
           />
         </label>
-        <section className="nexi-tabs-shell mt-3 overflow-hidden rounded-[10px] md:mt-5 md:rounded-[22px]">
+        <section className="nexi-tabs-shell mt-2 overflow-hidden rounded-[10px] md:mt-5 md:rounded-[22px]">
           <div
-            className="nexi-scroll-rail flex min-w-0 gap-1.5 overflow-x-auto px-0 py-1 md:grid md:grid-cols-5 md:gap-1 md:p-1.5"
+            className="nexi-scroll-rail nexi-quotes-categories flex min-w-0 gap-1 overflow-x-auto px-1 py-0.5 md:grid md:grid-cols-5 md:gap-1 md:p-1.5"
             role="tablist"
             aria-label="Market categories"
           >
@@ -207,7 +202,7 @@ export default function Dashboard() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => selectTab(label)}
-                  className={`relative flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium transition md:min-h-14 md:flex-row md:gap-2 md:rounded-[16px] md:px-2 md:text-sm ${active ? "text-white" : "text-[var(--nexi-text-secondary)] hover:bg-white/[0.04] hover:text-white"}`}
+                  className={`relative flex min-h-11 min-w-11 flex-[1_0_auto] items-center justify-center gap-1 rounded-full px-2 text-xs font-medium transition md:min-h-14 md:flex-row md:gap-2 md:rounded-[16px] md:px-2 md:text-sm ${active ? "text-white" : "text-[var(--nexi-text-secondary)] hover:bg-white/[0.04] hover:text-white"}`}
                 >
                   {active && (
                     <LazyMotion features={domAnimation}>
@@ -219,7 +214,7 @@ export default function Dashboard() {
                     </LazyMotion>
                   )}
                   <Icon
-                    className={`relative h-4 w-4 md:h-5 md:w-5 ${active ? "text-violet-300" : ""}`}
+                    className={`nexi-quotes-category-icon relative h-4 w-4 md:h-5 md:w-5 ${active ? "text-violet-300" : ""}`}
                     strokeWidth={1.7}
                     aria-hidden="true"
                   />
@@ -229,7 +224,7 @@ export default function Dashboard() {
             })}
           </div>
         </section>
-        <section className="mt-2 md:mt-5">
+        <section className="mt-1.5 md:mt-5">
           <div className="hidden items-center justify-between gap-3 px-1 md:flex">
             <div>
               <h2 className="text-xl font-semibold text-white">{activeTab}</h2>
@@ -283,7 +278,7 @@ export default function Dashboard() {
                   href={assetHref(item)}
                   prefetch={false}
                   onNavigate={() => selectAsset(item)}
-                  className="nexi-market-row nexi-quotes-grid nexi-interactive group grid min-w-0 w-full items-center gap-x-3 gap-y-1 rounded-[10px] px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]"
+                  className="nexi-market-row nexi-quotes-grid nexi-interactive group grid min-w-0 w-full items-center gap-x-2 gap-y-0.5 rounded-[10px] px-2.5 py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]"
                 >
                   <span className="flex min-w-0 items-center gap-2 md:gap-3">
                     <span className="shrink-0">
@@ -316,7 +311,7 @@ export default function Dashboard() {
                       {formatValue(item, "change")}
                     </span>
                   </span>
-                  <span className="nexi-quotes-mobile-cell col-span-2 flex min-w-0 items-center justify-between gap-2 border-t border-white/[0.04] pt-1">
+                  <span className="nexi-quotes-mobile-cell nexi-quote-row-context col-span-2 flex min-w-0 items-center justify-between gap-2 border-t border-white/[0.04] pt-0.5">
                     <span className="h-5 w-20 shrink-0">
                       <MarketSparkline item={item} compact />
                     </span>

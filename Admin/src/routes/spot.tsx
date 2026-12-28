@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { TechnicalReference } from "@/admin/components/TechnicalReference";
+import { formatAdminProfileId } from "@/admin/data/profile-identity";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -342,7 +344,7 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
         title={selected ? <span className="mono text-primary">{selected.symbol}</span> : ""}
         subtitle={
           selected
-            ? `${selected.base} / ${selected.quote} · ${selected.id}${hasEditablePairPolicy ? "" : " · Pair availability only; execution fees and rules are set by the trading service."}`
+            ? `${selected.base} / ${selected.quote}${hasEditablePairPolicy ? "" : " · Pair availability only; execution fees and rules are set by the trading service."}`
             : undefined
         }
         badges={
@@ -520,7 +522,7 @@ function MarginConfigurationPanel() {
   const query = useAdminQuery("getMarginConfiguration", (p) => p.getMarginConfiguration());
   const [ratio, setRatio] = useState("0.5");
   const [leverages, setLeverages] = useState("2,3,5");
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: update isolated margin configuration";
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -548,8 +550,7 @@ function MarginConfigurationPanel() {
     parsedRatio > 0 &&
     parsedRatio < 1 &&
     parsedLeverages.length > 0 &&
-    parsedLeverages.every((value) => value >= 2 && value <= 20) &&
-    reason.trim().length >= 6;
+    parsedLeverages.every((value) => value >= 2 && value <= 20);
 
   return (
     <div className="max-w-2xl space-y-4 rounded-lg border border-border/60 bg-background/40 p-4">
@@ -585,17 +586,6 @@ function MarginConfigurationPanel() {
             onChange={(e) => setRatio(e.target.value)}
           />
         </div>
-      </div>
-      <div>
-        <Label htmlFor="margin-config-reason">Reason (auditable, ≥ 6 chars)</Label>
-        <textarea
-          id="margin-config-reason"
-          value={reason}
-          aria-label="Reason for margin configuration change"
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-        />
       </div>
       {message ? (
         <p className="text-xs text-muted-foreground" role="status">
@@ -653,9 +643,14 @@ function OrdersPanel({ orders }: { orders: SpotOrder[] }) {
       key: "id",
       header: "Order",
       sortValue: (o) => o.id,
-      cell: (o) => <span className="mono text-xs text-muted-foreground">{o.id}</span>,
+      cell: (o) => <TechnicalReference value={o.id} />,
     },
-    { key: "user", header: "User", cell: (o) => <span className="mono text-xs">{o.userId}</span> },
+    {
+      key: "user",
+      header: "User",
+      sortValue: (o) => formatAdminProfileId(o.userCode),
+      cell: (o) => <span className="mono text-xs">{formatAdminProfileId(o.userCode)}</span>,
+    },
     { key: "pair", header: "Pair", cell: (o) => <span className="mono text-sm">{o.pair}</span> },
     {
       key: "scope",
@@ -718,8 +713,8 @@ function OrdersPanel({ orders }: { orders: SpotOrder[] }) {
         data={filtered}
         columns={columns}
         rowKey={(o) => o.id}
-        searchable={(o) => `${o.id} ${o.userId} ${o.pair}`}
-        searchPlaceholder="Search order, user, pair…"
+        searchable={(o) => `${o.id} ${formatAdminProfileId(o.userCode)} ${o.userId} ${o.pair}`}
+        searchPlaceholder="Search order, Profile ID, pair…"
         rowActions={(o) => (
           <Button
             variant="destructive"
@@ -751,7 +746,7 @@ function OrdersPanel({ orders }: { orders: SpotOrder[] }) {
           description="Cancellation is governed and audited. It cannot be reversed once confirmed."
           target={
             <span className="mono">
-              {pending.id} · {pending.pair}
+              {pending.pair} order · Profile {formatAdminProfileId(pending.userCode)}
             </span>
           }
           targetId={pending.id}
@@ -818,7 +813,7 @@ function SpotPairEditForm({
     feeBps: 10,
     provider: "aggregator_primary",
   });
-  const [reason, setReason] = useState("");
+  const reason = "Admin action: update Spot pair configuration";
 
   useEffect(() => {
     if (pair) {
@@ -835,7 +830,6 @@ function SpotPairEditForm({
         feeBps: pair.feeBps,
         provider: pair.provider,
       });
-      setReason("");
     }
   }, [pair?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -846,8 +840,6 @@ function SpotPairEditForm({
     }));
   }
 
-  const reasonOk = reason.trim().length >= 6;
-
   return (
     <FormDrawer
       open={!!pair}
@@ -857,7 +849,6 @@ function SpotPairEditForm({
       title={pair ? `Edit — ${pair.symbol}` : ""}
       description="Configure order-type support, precision, notional bounds, and fees."
       submitLabel="Save pair"
-      submitDisabled={!reasonOk}
       onSubmit={async () => {
         await onSubmit({ ...state }, reason.trim());
         onClose();
@@ -951,15 +942,6 @@ function SpotPairEditForm({
           />
         </Field>
       </div>
-      <Field label="Reason (auditable, ≥ 6 chars)">
-        <textarea
-          data-testid="spot-reason"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-        />
-      </Field>
     </FormDrawer>
   );
 }

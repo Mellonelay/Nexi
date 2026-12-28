@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
-import { Prisma } from '../prisma/sqlite-client';
+import { assertPositiveDecimal } from '../gate2/gate2-rules';
 import type { SqliteBridgeService, SqliteBridgeBatchStatement } from './sqlite-bridge.service';
 
 export type DepositClaimSubmission = { id:string; userId:string; asset:string; network:string; depositAddressId:string; claimedAmount:string; proofObjectKey:string; txHash?:string; idempotencyKey:string };
@@ -8,7 +8,7 @@ export function assertDepositClaimReview(state: string): void {
   if (state !== 'PENDING_REVIEW') throw new BadRequestException('Deposit claim is not pending review');
 }
 
-export function depositClaimSubmissionStatements(command: DepositClaimSubmission, address: {symbol:string; network:string; address:string; minDeposit:string; maxDeposit:string}, outbox: SqliteBridgeBatchStatement): SqliteBridgeBatchStatement[] {
+export function depositClaimSubmissionStatements(command: DepositClaimSubmission, address: {symbol:string; network:string; address:string; minDeposit:string}, outbox: SqliteBridgeBatchStatement): SqliteBridgeBatchStatement[] {
   return [
       {
         sql: `INSERT INTO "DepositClaim" ("id","userId","asset","network","depositAddressId","destinationAddressSnapshot","claimedAmount","proofObjectKey","txHash","state","idempotencyKey","submittedAt") SELECT ?,?,?,?,?,?,?,?,?,'PENDING_REVIEW',?,CURRENT_TIMESTAMP
@@ -19,7 +19,7 @@ export function depositClaimSubmissionStatements(command: DepositClaimSubmission
             WHERE d."id"=? AND d."address"=? AND c."symbol"=? AND w."code"=?
               AND d."isActive"=1 AND c."isActive"=1 AND c."depositEnabled"=1
               AND w."isActive"=1 AND w."depositEnabled"=1
-              AND c."minDeposit"=? AND c."maxDeposit"=?
+              AND c."minDeposit"=?
           )`,
         params: [
           command.id,
@@ -37,7 +37,6 @@ export function depositClaimSubmissionStatements(command: DepositClaimSubmission
           address.symbol,
           address.network,
           String(address.minDeposit),
-          String(address.maxDeposit),
         ],
       },
       {
@@ -75,19 +74,13 @@ export function depositClaimCreditStatements({id,postingId,adminId,reason,idempo
   });
 }
 
-function parseDepositClaimAmount(amountValue:string): Prisma.Decimal {
-  if (!/^[0-9]+(?:[.][0-9]{1,18})?$/.test(amountValue)) throw new BadRequestException('Deposit amount is invalid');
-  const amount = new Prisma.Decimal(amountValue);
-  if (!amount.isFinite() || !amount.isPositive()) throw new BadRequestException('Deposit amount is outside configured limits');
-  return amount;
+export function validateDepositClaimAmount({amountValue, minimumValue}: {amountValue:string; minimumValue:string}): void {
+  const amount = assertPositiveDecimal(amountValue);
+  if (amount.lt(minimumValue)) throw new BadRequestException('Deposit amount is below the configured minimum');
 }
-export function validateDepositClaimAmount({amountValue, minimumValue, maximumValue}: {amountValue:string; minimumValue:string; maximumValue:string}): void {
-  const amount = parseDepositClaimAmount(amountValue);
-  if (amount.lt(minimumValue) || amount.gt(maximumValue)) throw new BadRequestException('Deposit amount is outside configured limits');
-}
-export function assertDepositClaimDestination(address: {minDeposit:string; maxDeposit:string} | undefined, amountValue:string): void {
+export function assertDepositClaimDestination(address: {minDeposit:string} | undefined, amountValue:string): void {
   if (!address) throw new BadRequestException('Deposit destination is unavailable');
-  validateDepositClaimAmount({amountValue, minimumValue:String(address.minDeposit), maximumValue:String(address.maxDeposit)});
+  validateDepositClaimAmount({amountValue, minimumValue:String(address.minDeposit)});
 }
 export async function readDepositClaim({bridge,id}: {bridge:SqliteBridgeService; id:string}): Promise<Record<string,unknown>> {
   const row = await bridge.select<Record<string,unknown>>('SELECT * FROM "DepositClaim" WHERE "id"=? LIMIT 1',[id]);
