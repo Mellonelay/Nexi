@@ -1221,6 +1221,23 @@ dialog.nexi-drawer {
   }
 }
 
+/* At narrow phone widths with limited vertical space the full market identity
+   and quote cannot share a 48px rail without clipping or shrinking touch targets.
+   Let the station header scroll with the chart rather than pinning two rows. */
+@media (max-width: 359px) and (max-height: 600px) {
+  .nexi-trading-page > .nexi-station-header {
+    position: static;
+    padding-block: 0;
+  }
+  .nexi-trading-page .nexi-spot-market-heading {
+    min-height: 44px;
+    row-gap: 0;
+  }
+  .nexi-trading-page .nexi-options-header {
+    row-gap: 0;
+  }
+}
+
 /* Convert, Transfer and network choices use one scroll owner; reclaim short
    viewport space without reducing touch targets or hiding the search control. */
 @media (orientation: landscape) and (max-height: 399px) {

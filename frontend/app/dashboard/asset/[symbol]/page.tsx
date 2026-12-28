@@ -62,8 +62,8 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
   });
   const walletDenied = authorizationFailure(wallet.error);
   const activityDenied = authorizationFailure(activity.error);
-  const activityStale = activity.isError || activity.isFetching || activity.isStale;
-  const walletStale = wallet.isError || wallet.isFetching || wallet.isStale;
+  const activityStale = activity.isError;
+  const walletStale = wallet.isError;
   const asset = wallet.data?.assets.find((entry) => entry.asset.toUpperCase() === symbol.toUpperCase());
   const balance = asset?.scopes[scope];
   const rows = activity.data?.activities ?? [];
@@ -94,7 +94,7 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
         </div>
       ) : (
         <div className="mt-3">
-          {(wallet.isError || wallet.isFetching || wallet.isStale) && <p role="status" className="mb-2 text-xs text-amber-100">Showing the last account snapshot; refresh to check for newer balances.</p>}
+          {walletStale && <p role="status" className="mb-2 text-xs text-amber-100">Showing the last account snapshot; refresh to check for newer balances.</p>}
           {!balance?.accountExists ? (
             <p role="status" className="text-sm text-[#C3BBD0]">{walletStale ? "Current holdings are not confirmed." : "No holdings in this account scope."}</p>
           ) : (
@@ -133,7 +133,7 @@ function WalletAssetContext({ symbol }: { symbol: string }) {
           </div>
         ) : (
           <>
-            {(activity.isError || activity.isFetching || activity.isStale) && <p role="status" className="mt-1 text-xs text-amber-100">Showing the last loaded activity page.</p>}
+            {activityStale && <p role="status" className="mt-1 text-xs text-amber-100">Showing the last loaded activity page.</p>}
             <ul className="mt-1 divide-y divide-violet-300/10">
               {rows.map((entry) => (
                 <li key={entry.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-xs">
@@ -408,13 +408,13 @@ function AssetDetailView({
           </div>
         </section>
 
-        <div className="mb-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2 sm:mb-5 sm:gap-3">
+        <div className="mb-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2 sm:mb-5 sm:gap-3">
           {tradingCapabilitiesQuery.isSuccess && (spotAvailable || marginAvailable) && (
-            <Link href={`/dashboard/spot?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg bg-[#8B5CF6] px-4 text-sm font-semibold text-white transition hover:bg-[#A375FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">
-              {spotAvailable && marginAvailable ? 'Open Spot / Margin' : spotAvailable ? 'Open Spot' : 'Open Margin'} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            <Link href={`/dashboard/spot?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-lg bg-[#8B5CF6] px-4 text-sm font-semibold text-white transition hover:bg-[#A375FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">
+              <span className="min-w-0 text-center break-words">{spotAvailable && marginAvailable ? 'Open Spot / Margin' : spotAvailable ? 'Open Spot' : 'Open Margin'}</span> <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
           )}
-          <Link href={`/dashboard/binary?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 flex-wrap items-center justify-center gap-2 rounded-lg border border-violet-300/25 bg-[#21152F] px-4 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]">Open Options <ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>
+          <Link href={`/dashboard/binary?symbol=${encodeURIComponent(instrument.pair)}`} className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-violet-300/25 bg-[#21152F] px-4 text-sm font-semibold text-[#F8F6FF] transition hover:border-violet-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A995FF]"><span className="min-w-0 text-center break-words">Open Options</span> <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" /></Link>
         </div>
         <div role="tablist" aria-label="Asset information" className={"mb-3 grid min-w-0 gap-1.5 sm:mb-4 sm:gap-2 " + (detailTabs.length === 3 ? "grid-cols-3" : "grid-cols-2")} >
           {detailTabs.map((tab, index) => (

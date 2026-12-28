@@ -1,0 +1,185 @@
+{
+  "baseline": "18ce82d0314d9b49dd0b08d25403b757adfcd885",
+  "deployed": "436ac772d1b5a0aa317488caa81167894c25ff1d",
+  "at_utc": "2026-12-28T22:26:42.023999+00:00",
+  "status": "SOURCE_CORRECTED_FOCUSED_QUALIFICATION",
+  "findings": [
+    {
+      "id": "VIS-01",
+      "owner": "frontend/app/dashboard/wallet/page.tsx",
+      "source_fix": "Convert only opts into explicit MAIN NOT_OPENED zero records independent of deposit catalog; missing or malformed stays unavailable. Existing Funding display/Transfer catalog unchanged.",
+      "sha256": "8576e93b360241c4928b6602124094fb52c3fde28897b29d596e0a0f934e4aa8",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "VIS-02",
+      "owner": "frontend/app/dashboard/wallet/page.tsx",
+      "source_fix": "Prior same-principal accepted snapshot retained during ordinary refresh; no routine Refresh control; existing strict submission and quote gates intact. See NEXI_WALLET_REFRESH_CORRECTION_20261229.json.",
+      "sha256": "8576e93b360241c4928b6602124094fb52c3fde28897b29d596e0a0f934e4aa8",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "VIS-03",
+      "owner": "frontend/app/dashboard/wallet/wallet-adaptive.module.css",
+      "source_fix": "Three-column account grid until 33rem actual container width, 2 at <=12rem; no removal of scopes or 44px targets.",
+      "sha256": "83624dd5aa42c7921f86c47a1ec1cee54ac134f6ed8e8c81dad0a349227840c0",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "VIS-04",
+      "owner": "frontend/app/dashboard/wallet/components/WalletChoiceSheet.tsx",
+      "source_fix": "Opaque existing reference execution token applied to nested picker only, preventing underlying sheet text showing through.",
+      "sha256": "2458d62f826e6997bdfec875bdbb90f3b0c60cb75b0d895c4f292b7f0ba5ee20",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "VIS-05",
+      "owner": "frontend/app/globals.css",
+      "source_fix": "At <=359px and <=600px, multirow Spot/Options station heading is normal-flow not sticky. Preserve exact prices, pair and all 44px controls. Compact rows where feasible; source change does not certify 48px rendered geometry.",
+      "sha256": "bf91e86e0ae772ef4e70575e02cc33586d84879c7f872203b5ffd397ac5cb7d7",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "VIS-06",
+      "owner": "frontend/app/dashboard/asset/[symbol]/page.tsx",
+      "source_fix": "12rem action cell minimum and label span + shrink-free arrow preserve label/icon group, stacking if space insufficient.",
+      "sha256": "4cbd09b9d475bdbbb415052e0381bf874d1e6c1c186d38534dba8b50c23e43f3",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "VIS-07",
+      "owner": "frontend/app/dashboard/settings/page.tsx",
+      "source_fix": "Two-by-two mobile settings tabs; full-width address card, intact abbreviated address, full address and copy retained.",
+      "sha256": "cabe64bc1eda1644b6ffe0835c8b509ed679a4b7dba1c95295a32fe08a8fb32d",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "VIS-08",
+      "owner": "frontend/app/dashboard/spot/SpotOrderTicket.tsx",
+      "source_fix": "Native summary disclosure marker restored with 44px control and focus style.",
+      "sha256": "78485d3d0330514829407256dbedff9b3806b26f453294c67f79a75df9046188",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "FUNC-SPOT",
+      "owner": "frontend/app/dashboard/spot/SpotPageClient.tsx",
+      "source_fix": "Store exact latest confirmed id; direct/recovered cancellation and owner-scoped polling reconcile only matching current open/partial receipt; monotonic terminal state and principal/generation fence. No resubmission or order mutation added.",
+      "sha256": "27bfa1546f34b84f83b2dea2e99e88259c53c3a0d4baa79b65b7f8cb9d47c6b7",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "FUNC-LOAN",
+      "owner": "Admin/src/admin/data/nexi-api-provider.ts",
+      "source_fix": "Remove redundant loanId from approve body; canonical path carries id, DTO accepts only reason/idempotencyKey. Reject unchanged; exact actor and receipt checked.",
+      "sha256": "c87b42733785bdd64ef235b27e2a9a51412b4cecbf1ad66f6aa296f992ec0997",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    },
+    {
+      "id": "FUNC-REDIS",
+      "owner": "backend/src/instrument.ts",
+      "source_fix": "Suppress incompatible Redis tracing integration only, not Sentry error reporting. Actual installed Sentry 11.0.0-rc.0 and ioredis 5.10.1 local pipeline fault fixture reproduced two unhandled Connection is closed rejections with Redis default tracing, and zero without it while pipeline errors still returned. Historical exact production caller and future recurrence remain unknown.",
+      "sha256": "4dc591c5217dd78474df6b6dfcaeca4bc922bfbb83d908ed167323d4c101262a",
+      "acceptance": "NOT_RETESTED_ON_RELEASE"
+    }
+  ],
+  "changed_source_hashes": {
+    "Admin/src/admin/data/nexi-api-provider.ts": "c87b42733785bdd64ef235b27e2a9a51412b4cecbf1ad66f6aa296f992ec0997",
+    "backend/src/instrument.ts": "4dc591c5217dd78474df6b6dfcaeca4bc922bfbb83d908ed167323d4c101262a",
+    "frontend/DESIGN.md": "e056caae1bdde3002aea5c9a413d7a6ebf6e2fe94eb5b4b8eb823de6e2285c56",
+    "frontend/app/dashboard/asset/[symbol]/page.tsx": "4cbd09b9d475bdbbb415052e0381bf874d1e6c1c186d38534dba8b50c23e43f3",
+    "frontend/app/dashboard/settings/page.tsx": "cabe64bc1eda1644b6ffe0835c8b509ed679a4b7dba1c95295a32fe08a8fb32d",
+    "frontend/app/dashboard/spot/SpotOrderTicket.tsx": "78485d3d0330514829407256dbedff9b3806b26f453294c67f79a75df9046188",
+    "frontend/app/dashboard/spot/SpotPageClient.tsx": "27bfa1546f34b84f83b2dea2e99e88259c53c3a0d4baa79b65b7f8cb9d47c6b7",
+    "frontend/app/dashboard/wallet/components/ConvertModal.tsx": "8a4b3124349156a2c47c6dc87dd2fe7c07e5997c9dd8e91012c572eff98c3c18",
+    "frontend/app/dashboard/wallet/components/TransferModal.tsx": "69853fedc26e07a9ff81afa99cd487d33f361da1a167841b6d7df335560aed83",
+    "frontend/app/dashboard/wallet/components/WalletChoiceSheet.tsx": "2458d62f826e6997bdfec875bdbb90f3b0c60cb75b0d895c4f292b7f0ba5ee20",
+    "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": "ac7fe0d3623490cc9cd625f2931b2c7a2344567fa32aee4d5200ebf95486a36d",
+    "frontend/app/dashboard/wallet/page.tsx": "8576e93b360241c4928b6602124094fb52c3fde28897b29d596e0a0f934e4aa8",
+    "frontend/app/dashboard/wallet/wallet-adaptive.module.css": "83624dd5aa42c7921f86c47a1ec1cee54ac134f6ed8e8c81dad0a349227840c0",
+    "frontend/app/globals.css": "bf91e86e0ae772ef4e70575e02cc33586d84879c7f872203b5ffd397ac5cb7d7"
+  },
+  "checks": {
+    "frontend_tsc": {
+      "pid": 585633,
+      "exit": 0
+    },
+    "admin_tsc": {
+      "pid": 585633,
+      "exit": 0
+    },
+    "backend_tsc": {
+      "pid": 585947,
+      "exit": 0
+    },
+    "focused_source_extracted_node": {
+      "pid": 586116,
+      "exit": 0,
+      "result": "Convert explicit/missing/malformed/dust and exact total; Spot identity/partial/terminal/session fences; Admin approve/reject exact route and receipt assertions passed"
+    },
+    "redis_control": {
+      "pid": 585867,
+      "exit": 0,
+      "unhandled": [
+        "Error: Connection is closed.",
+        "Error: Connection is closed."
+      ],
+      "transport": "local fake TCP, dummy DSN and no-op Sentry transport"
+    },
+    "redis_without_tracing": {
+      "pid": 585906,
+      "exit": 0,
+      "unhandled": [],
+      "pipeline_errors": 2,
+      "OnUncaughtException_integration": true
+    },
+    "impeccable": {
+      "pid": 585974,
+      "exit": 0,
+      "findings": 0,
+      "targets": [
+        "wallet",
+        "asset",
+        "settings",
+        "spot"
+      ]
+    },
+    "modern_web_guidance": {
+      "version": "1.0.5",
+      "pid": 585974,
+      "exit": 0,
+      "wallet_files": 12,
+      "rules": 52,
+      "guides": 38,
+      "findings": 0,
+      "limitations": "deterministic rule subset only"
+    },
+    "git_diff_check": {
+      "exit": 0
+    },
+    "scoped_eslint": {
+      "pid": 586156,
+      "frontend_exit": 0,
+      "frontend_errors": 0,
+      "frontend_warnings": 20,
+      "admin_exit": 0,
+      "admin_errors": 0,
+      "admin_warnings": 0,
+      "qualification": "Existing hook effects/dependencies warnings; no introduced warning at the new exact-order callback."
+    }
+  },
+  "prior_evidence": [
+    "NEXI_MOBILE_VISUAL_ACCEPTANCE_20261229.json",
+    "NEXI_TINYBROWSER_ACCEPTANCE_20261229.json",
+    "NEXI_WALLET_REFRESH_CORRECTION_20261229.json"
+  ],
+  "upstream": [
+    "https://docs.sentry.io/platforms/javascript/guides/node/configuration/integrations/",
+    "https://github.com/redis/ioredis/releases",
+    "https://developer.chrome.com/docs/modern-web-guidance"
+  ],
+  "limits": [
+    "No commit,push,build,deploy, financial mutation or new browser session. Original 136 classifications preserved.",
+    "Source layout changes need release-matched render; VIS-05 narrow multirow chrome remains in flow, not promised exactly 48px.",
+    "Historical Sentry exact caller not established: reproduced identical unhandled error class through actual instrumented ioredis pipeline; no promise to eliminate external Valkey outages. Redis automatic spans omitted; error capture/logging preserved."
+  ]
+}

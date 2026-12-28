@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import TimeframeSelector, { type ChartInterval } from '../../components/TimeframeSelector';
@@ -661,6 +661,8 @@ function useSpotOrderState({
   const [stopPrice, setStopPrice] = useState('');
   const [amount, setAmount] = useState('');
   const [orderState, setOrderState] = useState<SpotOrderState>('DRAFT');
+  const latestConfirmedOrder = useRef<{ id: string; state: SpotOrderState } | null>(null);
+  const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
   const [unknownSpotIntentKey, setUnknownSpotIntentKey] = useState<string | null>(null);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -686,6 +688,8 @@ function useSpotOrderState({
     const stored = userId ? readPendingEconomicIntent('spot-order', userId) : null;
     pendingSpotIntent.current = stored?.intent ?? null;
     setUnknownSpotIntentKey(stored?.intent.key ?? null);
+    latestConfirmedOrder.current = null;
+    setConfirmedOrderId(null);
     setOrderState(stored ? 'UNKNOWN' : 'DRAFT');
     setFeedback(stored ? 'A previous Spot order outcome is unresolved. Recheck the original order before submitting another.' : null);
   }, [userId, sessionGeneration]);
@@ -696,6 +700,44 @@ function useSpotOrderState({
       setPrice((current) => current || String(currentPrice));
     }
   }, [currentPrice, userId, sessionGeneration]);
+
+  const applyLatestOrderReadback = useCallback((id: string, status: unknown) => {
+    if (!ownerReady || !userId || sessionPrincipalId() !== userId || getSessionGeneration() !== sessionGeneration) return;
+    const latest = latestConfirmedOrder.current;
+    if (!latest || latest.id !== id || !['OPEN', 'PARTIALLY_FILLED'].includes(latest.state)) return;
+    const next = normalizeSpotOrderState(status);
+    if (!['OPEN', 'PARTIALLY_FILLED', 'FILLED', 'CANCELLED', 'REJECTED', 'EXPIRED'].includes(next)
+      || next === latest.state || (latest.state === 'PARTIALLY_FILLED' && next === 'OPEN')) return;
+    latestConfirmedOrder.current = { id, state: next };
+    setOrderState(next);
+    setFeedback(next === 'FILLED' ? 'Order filled. Review trade history for execution details.'
+      : next === 'PARTIALLY_FILLED' ? 'Order partially filled. Remaining quantity is shown in Open orders.'
+      : next === 'CANCELLED' ? 'Unfilled order quantity was cancelled. Review trade and order history.'
+      : null);
+  }, [ownerReady, userId, sessionGeneration]);
+
+  // Only reconcile the last confirmed order, even when a different history tab
+  // is selected. Exact authenticated readback is independent of the order draft.
+  const latestOrderQuery = useQuery({
+    queryKey: ['wallet', 'spot-latest-order', userId, sessionGeneration, confirmedOrderId],
+    enabled: ownerReady && !!userId && !!confirmedOrderId && ['OPEN', 'PARTIALLY_FILLED'].includes(orderState),
+    queryFn: async ({ signal }) => {
+      const response = await api.get<{ id?: string; status?: unknown } | null>(
+        '/spot/orders/' + encodeURIComponent(confirmedOrderId!), { signal, timeout: 15000 },
+      );
+      if (signal.aborted || getSessionGeneration() !== sessionGeneration || sessionPrincipalId() !== userId
+        || response.data?.id !== confirmedOrderId) throw new Error('Spot order readback not confirmed');
+      return response.data;
+    },
+    refetchInterval: 12000,
+    refetchIntervalInBackground: false,
+    retry: false,
+    staleTime: 5000,
+  });
+  useEffect(() => {
+    const order = latestOrderQuery.data;
+    if (typeof order?.id === 'string') applyLatestOrderReadback(order.id, order.status);
+  }, [latestOrderQuery.data, applyLatestOrderReadback]);
 
   // The backend requires an approved live quote even for LIMIT/STOP reserves.
   const ready = orderType !== 'STOP' && ownerReady && executionPairReady && !unknownSpotIntentKey && currentPrice !== null && spotOrderReady({
@@ -746,7 +788,10 @@ function useSpotOrderState({
       }
       pendingSpotIntent.current = null;
       setUnknownSpotIntentKey(null);
-      setOrderState(normalizeSpotOrderState(response.data.status));
+      const recoveredState = normalizeSpotOrderState(response.data.status);
+      latestConfirmedOrder.current = { id: response.data.id, state: recoveredState };
+      setConfirmedOrderId(response.data.id);
+      setOrderState(recoveredState);
       setFeedback('The original Spot order was recovered from account records.');
       onOrderChanged();
     } catch {
@@ -791,6 +836,8 @@ function useSpotOrderState({
     setUnknownSpotIntentKey(null);
     onOrderChanged();
     const finalOrderState = normalizeSpotOrderState((data as { status?: unknown })?.status);
+    latestConfirmedOrder.current = { id: confirmed.id, state: finalOrderState };
+    setConfirmedOrderId(confirmed.id);
     setOrderState(finalOrderState);
     setConfirmationOpen(false);
     setAmount('');
@@ -834,6 +881,8 @@ function useSpotOrderState({
     if (orderSubmissionLock.current || unknownSpotIntentKey || !ready || !userId || !isCurrentSpotSession()) return;
     if (!referenceFreshUntil || !(Date.parse(referenceFreshUntil) > Date.now())) { setFeedback('No new order was submitted.'); setConfirmationOpen(false); return; }
     orderSubmissionLock.current = true;
+    latestConfirmedOrder.current = null;
+    setConfirmedOrderId(null);
     setOrderState('SUBMITTING');
     setFeedback(null);
     try {
@@ -855,7 +904,7 @@ function useSpotOrderState({
   return {
     side, setSide, orderType, setOrderType, ...privateView, setPrice: setPriceFromUser, setStopPrice, setAmount,
     confirmationOpen: ownerReady && confirmationOpen, setConfirmationOpen,
-    reviewReady: ready, ready, reviewUnavailableReason, openReview, recheckUnknownSpotOrder, submitOrder,
+    reviewReady: ready, ready, reviewUnavailableReason, openReview, recheckUnknownSpotOrder, submitOrder, applyLatestOrderReadback,
   };
 }
 
@@ -1540,7 +1589,7 @@ function SpotPageBody({
     side, setSide, orderType, setOrderType, price, setPrice,
     stopPrice, setStopPrice, amount, setAmount, orderState,
     confirmationOpen, setConfirmationOpen, feedback, total, reviewReady, ready, reviewUnavailableReason, openReview,
-    unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder,
+    unknownSpotIntentKey, recheckUnknownSpotOrder, submitOrder, applyLatestOrderReadback,
   } = useSpotOrderState({ normalizedSymbol, currentPrice, userId, sessionGeneration: orderSessionGeneration, backendConfigured, executionPairReady, referenceFreshUntil: market?.freshUntil, displayPair, onOrderChanged: () => {
     if (sessionPrincipalId() !== userId || getSessionGeneration() !== orderSessionGeneration) return;
     setHistoryRevision((value) => value + 1);
@@ -1618,6 +1667,7 @@ function SpotPageBody({
         setCancelFeedback('Original cancellation remains unconfirmed. Review the order without submitting another cancellation.');
         return;
       }
+      applyLatestOrderReadback(orderId, order.status);
       if (!clearPendingEconomicIntent('spot-cancel', userId, orderId)) {
         setCancelFeedback('The order status is confirmed. Check it before submitting another cancellation.');
         return;
@@ -1663,6 +1713,7 @@ function SpotPageBody({
         setCancelFeedback('Cancellation response is not definitive. Recheck the original order before further action.');
         return;
       }
+      applyLatestOrderReadback(orderId, response.data.status);
       if (!clearPendingEconomicIntent('spot-cancel', userId, orderId)) {
         setCancelFeedback('The order status is confirmed. Check it before submitting another cancellation.');
         return;

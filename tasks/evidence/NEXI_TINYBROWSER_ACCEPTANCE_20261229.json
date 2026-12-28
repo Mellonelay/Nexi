@@ -1,0 +1,3414 @@
+{
+  "observed_at": "2026-12-28T20:45:13.351490+00:00",
+  "repo_head": "18ce82d0314d9b49dd0b08d25403b757adfcd885",
+  "application_release": "436ac772d1b5a0aa317488caa81167894c25ff1d",
+  "release_evidence": "NEXI_COORDINATED_RELEASE_20261228.json adaptive_mobile_release_followup; all 3 units active zero restarts",
+  "test_profile": "138324 (wallet suffix 61A0)",
+  "scope": "Owner-authorized internal simulated research balance only; no external blockchain transactions, source edits, builds, deployments, migrations or historical replay.",
+  "public_sessions": {
+    "authenticated": {
+      "id": "tf-8de7e9c2-b0f5-4c46-bcbf-059dcdf181c4",
+      "ended": true,
+      "duration_ms": 2040026,
+      "closure": "Provider history ended after new context attempt; causal provider reason not established."
+    },
+    "guest": {
+      "id": "tf-7f6d0be7-83f8-4d39-8af0-2d1904b6dda5",
+      "explicit_delete_http": 204,
+      "ended": true,
+      "duration_ms": 114147
+    },
+    "authenticated_second": {
+      "id": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "ended": true,
+      "start": "2026-12-28T20:18:37Z",
+      "end": "2026-12-28T20:43:06Z",
+      "explicit_delete_http": 204,
+      "duration_ms": 1469319
+    }
+  },
+  "observations": [
+    {
+      "name": "Wallet viewport matrix",
+      "at": "2026-12-28T19:34:20.465Z",
+      "path": "/dashboard/wallet",
+      "data": [
+        {
+          "width": 320,
+          "height": 568,
+          "scrollWidth": 320,
+          "visual": 320,
+          "bodyWidth": 320,
+          "nav": [
+            {
+              "name": "Home",
+              "w": 59,
+              "h": 50,
+              "x": 13,
+              "y": 513
+            },
+            {
+              "name": "Spot",
+              "w": 59,
+              "h": 50,
+              "x": 72,
+              "y": 513
+            },
+            {
+              "name": "Options",
+              "w": 59,
+              "h": 50,
+              "x": 131,
+              "y": 513
+            },
+            {
+              "name": "Wallet",
+              "w": 59,
+              "h": 50,
+              "x": 189,
+              "y": 513
+            },
+            {
+              "name": "Earn",
+              "w": 59,
+              "h": 50,
+              "x": 248,
+              "y": 513
+            }
+          ]
+        },
+        {
+          "width": 360,
+          "height": 780,
+          "scrollWidth": 360,
+          "visual": 360,
+          "bodyWidth": 360,
+          "nav": [
+            {
+              "name": "Home",
+              "w": 65,
+              "h": 58,
+              "x": 17,
+              "y": 717
+            },
+            {
+              "name": "Spot",
+              "w": 65,
+              "h": 58,
+              "x": 82,
+              "y": 717
+            },
+            {
+              "name": "Options",
+              "w": 65,
+              "h": 58,
+              "x": 147,
+              "y": 717
+            },
+            {
+              "name": "Wallet",
+              "w": 65,
+              "h": 58,
+              "x": 213,
+              "y": 717
+            },
+            {
+              "name": "Earn",
+              "w": 65,
+              "h": 58,
+              "x": 278,
+              "y": 717
+            }
+          ]
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "scrollWidth": 390,
+          "visual": 390,
+          "bodyWidth": 390,
+          "nav": [
+            {
+              "name": "Dashboard",
+              "w": 71,
+              "h": 58,
+              "x": 17,
+              "y": 781
+            },
+            {
+              "name": "Spot/Margin",
+              "w": 71,
+              "h": 58,
+              "x": 88,
+              "y": 781
+            },
+            {
+              "name": "Options",
+              "w": 71,
+              "h": 58,
+              "x": 159,
+              "y": 781
+            },
+            {
+              "name": "Wallet",
+              "w": 71,
+              "h": 58,
+              "x": 231,
+              "y": 781
+            },
+            {
+              "name": "Earn",
+              "w": 71,
+              "h": 58,
+              "x": 302,
+              "y": 781
+            }
+          ]
+        },
+        {
+          "width": 412,
+          "height": 839,
+          "scrollWidth": 412,
+          "visual": 412,
+          "bodyWidth": 412,
+          "nav": [
+            {
+              "name": "Dashboard",
+              "w": 76,
+              "h": 58,
+              "x": 17,
+              "y": 776
+            },
+            {
+              "name": "Spot/Margin",
+              "w": 76,
+              "h": 58,
+              "x": 93,
+              "y": 776
+            },
+            {
+              "name": "Options",
+              "w": 76,
+              "h": 58,
+              "x": 168,
+              "y": 776
+            },
+            {
+              "name": "Wallet",
+              "w": 76,
+              "h": 58,
+              "x": 244,
+              "y": 776
+            },
+            {
+              "name": "Earn",
+              "w": 76,
+              "h": 58,
+              "x": 319,
+              "y": 776
+            }
+          ]
+        },
+        {
+          "width": 440,
+          "height": 956,
+          "scrollWidth": 440,
+          "visual": 440,
+          "bodyWidth": 440,
+          "nav": [
+            {
+              "name": "Dashboard",
+              "w": 81,
+              "h": 58,
+              "x": 17,
+              "y": 893
+            },
+            {
+              "name": "Spot/Margin",
+              "w": 81,
+              "h": 58,
+              "x": 98,
+              "y": 893
+            },
+            {
+              "name": "Options",
+              "w": 81,
+              "h": 58,
+              "x": 179,
+              "y": 893
+            },
+            {
+              "name": "Wallet",
+              "w": 81,
+              "h": 58,
+              "x": 261,
+              "y": 893
+            },
+            {
+              "name": "Earn",
+              "w": 81,
+              "h": 58,
+              "x": 342,
+              "y": 893
+            }
+          ]
+        },
+        {
+          "width": 844,
+          "height": 390,
+          "scrollWidth": 844,
+          "visual": 844,
+          "bodyWidth": 844,
+          "nav": [
+            {
+              "name": "Dashboard",
+              "w": 82,
+              "h": 58,
+              "x": 217,
+              "y": 327
+            },
+            {
+              "name": "Spot/Margin",
+              "w": 82,
+              "h": 58,
+              "x": 299,
+              "y": 327
+            },
+            {
+              "name": "Options",
+              "w": 82,
+              "h": 58,
+              "x": 381,
+              "y": 327
+            },
+            {
+              "name": "Wallet",
+              "w": 82,
+              "h": 58,
+              "x": 463,
+              "y": 327
+            },
+            {
+              "name": "Earn",
+              "w": 82,
+              "h": 58,
+              "x": 545,
+              "y": 327
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wallet scope readbacks",
+      "at": "2026-12-28T19:34:51.023Z",
+      "path": "/dashboard/wallet",
+      "data": [
+        {
+          "scope": "Funding",
+          "selected": "true",
+          "summary": "WALLET BALANCE\nHide amounts\n\nEstimated value \u00b7 USDT.\n\nTotal\n\n54,509.99USDT\n\nAvailable\n53,226.59USDT\nLocked\n1,283.41USDT\n",
+          "assets": true,
+          "loading": false
+        },
+        {
+          "scope": "Spot",
+          "selected": "true",
+          "summary": "WALLET BALANCE\nHide amounts\n\nEstimated value \u00b7 USDT.\n\nTotal\n\n54,509.99USDT\n\nAvailable\n53,226.59USDT\nLocked\n1,283.41USDT\n",
+          "assets": true,
+          "loading": false
+        },
+        {
+          "scope": "Margin",
+          "selected": "true",
+          "summary": "WALLET BALANCE\nHide amounts\n\nEstimated value \u00b7 USDT.\n\nTotal\n\n54,509.99USDT\n\nAvailable\n53,226.59USDT\nLocked\n1,283.41USDT\n",
+          "assets": true,
+          "loading": false
+        },
+        {
+          "scope": "Options",
+          "selected": "true",
+          "summary": "WALLET BALANCE\nHide amounts\n\nEstimated value \u00b7 USDT.\n\nTotal\n\n54,510.25USDT\n\nAvailable\n53,226.84USDT\nLocked\n1,283.41USDT\n",
+          "assets": false,
+          "loading": false
+        },
+        {
+          "scope": "Finance",
+          "selected": "true",
+          "summary": "WALLET BALANCE\nHide amounts\n\nEstimated value \u00b7 USDT.\n\nTotal\n\n54,509.99USDT\n\nAvailable\n53,226.59USDT\nLocked\n1,283.41USDT\n",
+          "assets": false,
+          "loading": false
+        },
+        {
+          "scope": "Overview",
+          "selected": "true",
+          "summary": "WALLET BALANCE\nHide amounts\n\nEstimated value \u00b7 USDT.\n\nTotal\n\n54,509.88USDT\n\nAvailable\n53,226.59USDT\nLocked\n1,283.29USDT\n",
+          "assets": true,
+          "loading": false
+        }
+      ]
+    },
+    {
+      "name": "Wallet privacy",
+      "at": "2026-12-28T19:34:55.385Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "masked": true,
+        "restored": true
+      }
+    },
+    {
+      "name": "Deposit ETH configured network and min review",
+      "at": "2026-12-28T19:35:46.918Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "text": "Deposit to Funding\nDeposit ETH to Funding\n\nEthereum\n\nDeposit History\n\nEthereum\n\nETH deposit\n\nNetwork\nEthereum\n\nDEPOSIT ADDRESS\n\n[address]\n\nCopy address\n\nMINIMUM\n\n0.065 ETH\n\nREQUIRED CONFIRMATIONS\n\n2\n\nRecharge amount\nTransaction hash (optional)\nDeposit screenshot\nUpload PNG, JPEG, WebP or GIF\nSubmit deposit claim",
+        "qr": true,
+        "underMinimumAndNoEvidenceBlocked": true,
+        "mobileOverflow": 0
+      }
+    },
+    {
+      "name": "Withdrawal USDT fee and prerequisite review",
+      "at": "2026-12-28T19:36:20.087Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "text": "Withdraw from Funding\nWithdraw USDT from Funding\nBTC\nETH\nSOL\nTRX\nUSDT\nNetwork\nERC20\n\nMinimum: 1 USDT\n\nMaximum: 100,000 USDT\n\nWithdrawal fee: 2%\n\nDestination address\nAmount (USDT)\nFee\n2 USDT\nTotal debit\n102 USDT\nSecurity password\n\nEnter your security password to review the withdrawal.\n\nReview withdrawal",
+        "blockedWithoutCredentials": true
+      }
+    },
+    {
+      "name": "Fresh internal Funding to Spot 1 USDT",
+      "at": "2026-12-28T19:36:59.645Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "events": [
+          {
+            "path": "/financial/account-transfers",
+            "http": 201,
+            "keys": [
+              "transfer",
+              "balances",
+              "postings",
+              "replayed"
+            ],
+            "receipt": {
+              "replayed": false
+            }
+          }
+        ],
+        "dialogCount": 1,
+        "currentPath": "/dashboard/wallet"
+      }
+    },
+    {
+      "name": "Transfer Activity readback",
+      "at": "2026-12-28T19:37:57.732Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "text": "\nActivity filters \u00b7 1 applied\nClear filters\nTransfer \u00b7 USDT\nCompleted\nDec 29, 12:36 AM\n\nTransfer \u00b7 Funding \u2192 Spot\n\nView Wallet receipt\nReceipt reference\nwallet-a\u20266625\nStatus: COMPLETED\nTime: Dec 29, 12:36 AM\nAccount scopes: Funding \u2192 Spot\n1\nUSDT\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Transfer reverse route available and exact Max",
+      "at": "2026-12-28T19:39:01.042Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "text": "Transfer\nTransfer\nHistory\nBetween My Wallets\nTo Another NEXI User\nFrom\nSpot\nSwap accounts\nTo\nFunding\nAsset\nUSDT\nTether\nAmount (USDT)\nMax\n\nAvailable in Spot:\n19.9157\u00a0USDT\n\nExact available\nConfirm wallet transfer",
+        "max": "19.91577529"
+      }
+    },
+    {
+      "name": "Conversion eligible Funding target catalog",
+      "at": "2026-12-28T19:39:33.508Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "symbols": [
+          "ADA",
+          "BCH",
+          "BTC",
+          "DOGE",
+          "DOT",
+          "ETC",
+          "ETH",
+          "FIL",
+          "LTC",
+          "MASK",
+          "SOL",
+          "STEEM",
+          "SUN",
+          "SUSHI",
+          "TRX",
+          "USDC",
+          "XRP"
+        ],
+        "count": 17
+      }
+    },
+    {
+      "name": "Conversion Funding USDT to BTC quote",
+      "at": "2026-12-28T19:40:00.135Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "text": "Convert\nConvert\n\nFunding\n\nYou convert\n10 USDT\nYou receive\n0.00020601 BTC\n\nRate 0.0000206 BTC per USDT \u00b7 expires 2:40:08 PM\n\nExact quote terms\n\nThe quoted rate includes any applicable spread. No separate conversion commission is charged.\n\nAccept quoteRequest another quote"
+      }
+    },
+    {
+      "name": "Conversion accept result",
+      "at": "2026-12-28T19:40:12.905Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "events": [
+          {
+            "path": "/financial/conversion/accept",
+            "status": 201,
+            "keys": [
+              "quote",
+              "replayed"
+            ],
+            "response": {
+              "quoteId": "834e3aaa-7fd1-4f04-9491-a492eca3643f",
+              "replayed": false
+            }
+          }
+        ],
+        "dialog": ""
+      }
+    },
+    {
+      "name": "Conversion Activity readback",
+      "at": "2026-12-28T19:40:45.730Z",
+      "path": "/dashboard/wallet",
+      "data": {
+        "text": " \u00b7 USDT\nCompleted\nDec 29, 12:11 AM\nView Wallet receipt\n50,000\nUSDT\nMining activity \u00b7 USDT\nCompleted\nDec 28, 5:00 AM\nView Wallet receipt\n0.05\nUSDT\nOptions payout \u00b7 USDT\nCompleted\nDec 27, 5:47 AM\nView Wallet receipt\n140\nUSDT\nOptions settlement \u00b7 USDT\nCompleted\nDec 27, 5:47 AM\nView Wallet receipt\n100\nUSDT\nOptions stake reserved \u00b7 USDT\nCompleted\nDec 27, 5:47 AM\nView Wallet receipt\n100\nUSDT\nMining activity \u00b7 USDT\nCompleted\nDec 27, 5:00 AM\nView Wallet receipt\n0.05\nUSDT\nMining activity \u00b7 USDT\nCompleted\nDec 26, 5:00 AM\nView Wallet receipt\n0.05\nUSDT\nMining activity \u00b7 USDT\nCompleted\nDec 22, 5:00 AM\nView Wallet receipt\n0.05\nUSDT\nMining activity \u00b7 USDT\nCompleted\nDec 21, 11:07 AM\nView Wallet receipt\n10\nUSDT\nOptions settlement \u00b7 USDT\nCompleted\nDec 21, 11:01 AM\nView Wallet receipt\n1,000\nUSDT\nOptions stak"
+      }
+    },
+    {
+      "name": "Spot chart timeframe controls",
+      "at": "2026-12-28T19:41:27.544Z",
+      "path": "/dashboard/spot",
+      "data": [
+        {
+          "tf": "5m",
+          "pressed": "true",
+          "canvas": 7
+        },
+        {
+          "tf": "15m",
+          "pressed": "true",
+          "canvas": 7
+        },
+        {
+          "tf": "30m",
+          "pressed": "true",
+          "canvas": 7
+        },
+        {
+          "tf": "1h",
+          "pressed": "true",
+          "canvas": 7
+        },
+        {
+          "tf": "4h",
+          "pressed": "true",
+          "canvas": 7
+        },
+        {
+          "tf": "1d",
+          "pressed": "true",
+          "canvas": 7
+        },
+        {
+          "tf": "1m",
+          "pressed": "true",
+          "canvas": 11
+        }
+      ]
+    },
+    {
+      "name": "Spot depth and private panel state",
+      "at": "2026-12-28T19:41:46.255Z",
+      "path": "/dashboard/spot",
+      "data": {
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n56\nBack to Quotes Hub\nBTC/USDT\nSpot\nMargin\n\nSPOT TRADING\n\nBTC/USDT\nChart\nOrder book\nTrades\nMarket depth\n\nBinance Spot reference data \u00b7 not executable NEXI liquidity\n\nBid \u00b7 \u2014\nQuantity \u2014\nAsk \u00b7 \u2014\nQuantity \u2014\nOpen\nOrders\nTrades\nActivity could not be loaded. Refresh to try again.\nPlace a Spot order\nBuy\nSell\nMarket\nLimit\nStop Limit (unavailable)\nAvailable\nTrading pair details unavailable\nPrice (\u2014)\nAmount (\u2014)\nSpot order limits\nEstimated total\n\u2014\nFee\nNot yet confirmed\n\nSpot trading pair details are unavailable or disabled.\n\nReview buy order\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Spot reload recovery network",
+      "at": "2026-12-28T19:42:10.223Z",
+      "path": "/dashboard/spot",
+      "data": {
+        "net": [
+          {
+            "path": "/api/market/prices",
+            "failed": "net::ERR_ABORTED"
+          },
+          {
+            "path": "/spot/orders/open",
+            "status": 200,
+            "method": "GET"
+          },
+          {
+            "path": "/auth/me",
+            "status": 200,
+            "method": "GET"
+          },
+          {
+            "path": "/wallet/overview",
+            "status": 200,
+            "method": "GET"
+          },
+          {
+            "path": "/spot/margin/quote",
+            "status": 200,
+            "method": "GET"
+          },
+          {
+            "path": "/spot/margin/positions",
+            "status": 200,
+            "method": "GET"
+          },
+          {
+            "path": "/wallet/overview",
+            "status": 200,
+            "method": "GET"
+          },
+          {
+            "path": "/spot/orders/open",
+            "status": 200,
+            "method": "GET"
+          }
+        ],
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n56\nBack to Quotes Hub\nBTC/USDT\n\n48,543.90\n\n\u22123.24% 24h\n\nSpot\nMargin\n\nSPOT TRADING\n\nBTC/USDT\nChart\nOrder book\nTrades\n1m\n5m\n15m\n30m\n1h\n4h\n1d\nOpen\n48,536.18\nHigh\n48,545.20\nLow\n48,536.18\nClose\n48,543.90\n\t\n\t\n\n\n\n\t\n\t\n\n\t\n\t\nIndicators \u00b7 1 active\n24h market statistics\nOpen\nOrders\nTrades\nBTCUSDT \u00b7 SELL\nPartially filled\nOrder amount\n0.02639433\u2026\nLimit price\n75,773.83\nTime\n11/8/26, 12:56 AM\nFees paid\nUnavailable\nFilled 0.0525999\u2026\nRemaining 0.02622995\u2026\nHeld for order 0.02622995\u2026 BTC\nExact execution details\nPlace a Spot order\nBuy\nSell\nMarket\nLimit\nStop Limit (unavailable)\nAvailable\n19.9157 USDT\nExact available balance\nPrice (USDT)\nAmount (BTC)\nSpot order limits\nEstimated total\n\u2014\nFee\nNot yet confirmed\nReview buy order\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Spot recent trades",
+      "at": "2026-12-28T19:42:41.594Z",
+      "path": "/dashboard/spot",
+      "data": {
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n56\nBack to Quotes Hub\nBTC/USDT\n\n48,557.78\n\n\u22123.23% 24h\n\nSpot\nMargin\n\nSPOT TRADING\n\nBTC/USDT\nChart\nOrder book\nTrades\nRecent trades\n\nBinance Spot reference trades\n\nLive market trades\nPrice (USDT)\nAmount (BTC)\nTime\nBuy\n48,557.78\n0.13224\n2:42:40 PM\nBuy\n48,557.78\n0.21072\n2:42:40 PM\nBuy\n48,557.78\n0.00089\n2:42:40 PM\nBuy\n48,557.78\n0.00029\n2:42:39 PM\nSell\n48,557.77\n0.00308\n2:42:37 PM\nBuy\n48,557.78\n0.11756\n2:42:36 PM\nBuy\n48,557.78\n0.00011\n2:42:36 PM\nBuy\n48,557.78\n0.0015\n2:42:36 PM\nBuy\n48,557.78\n0.00011\n2:42:36 PM\nBuy\n48,557.78\n0.00022\n2:42:36 PM\nBuy\n48,557.78\n0.00011\n2:42:36 PM\nBuy\n48,557.78\n0.00011\n2:42:36 PM\nBuy\n48,557.78\n0.0025\n2:42:36 PM\nBuy\n48,557.78\n0.00011\n2:42:36 PM\nBuy\n48,557.78\n0.002\n2:42:36 PM\nBuy\n48,557.78\n0.17165\n2:42:36 PM\nBuy\n48,557.78\n0.01085\n2:42:36 PM\nBuy\n48,557.78\n0.00011\n2:42:36 PM\nBuy\n48,557.78\n0.0015\n2:42:36 PM\nBuy\n48,557.78\n0.00554\n2:42:36 PM\nBuy\n48,557.78\n0.02189\n2:42:36 PM\nBuy\n48,557.78\n0.00011\n2:42:36 PM\nSell\n48,557.77\n0.00023\n2:42:36 PM\nBuy\n48,557.78\n0.018\n2:42:36 PM\nBuy\n48,557.78\n0.01177\n2:42:36 PM\nBuy\n48,557.78\n0.00823\n2:42:36 PM\nBuy\n48,558.49\n0.03\n2:42:36 PM\nB",
+        "containsDirection": true
+      }
+    },
+    {
+      "name": "Spot limit review",
+      "at": "2026-12-28T19:43:17.158Z",
+      "path": "/dashboard/spot",
+      "data": {
+        "text": "Review Spot order\n\nREVIEW ORDER\n\nConfirm Spot order\nPair\nBTC/USDT\nSide / type\nBUY \u00b7 LIMIT\nAmount\n0.0002 BTC\nPrice\n45000 USDT\nEstimated order value\n9 USDT\nEstimated debit before fees\n9 USDT\nExecution fee\nNot confirmed\n\nEstimates exclude fees. Actual reserve, execution and fee amounts come from order and fill records.\n\nBack\nConfirm"
+      }
+    },
+    {
+      "name": "Fresh Spot accepted order",
+      "at": "2026-12-28T19:43:33.746Z",
+      "path": "/dashboard/spot",
+      "data": {
+        "events": [
+          {
+            "path": "/spot/order",
+            "http": 201,
+            "keys": [
+              "id",
+              "userId",
+              "pair",
+              "baseAsset",
+              "quoteAsset",
+              "side",
+              "type",
+              "status",
+              "amount",
+              "filled",
+              "remaining",
+              "price",
+              "stopPrice",
+              "triggeredAt",
+              "triggerQuoteId",
+              "triggerProvider",
+              "triggerSource",
+              "triggerObservedAt",
+              "triggerSequence",
+              "reserveAsset",
+              "reserveScope",
+              "reservedAmount",
+              "feeRate",
+              "idempotencyKey",
+              "correlationId",
+              "createdAt",
+              "updatedAt"
+            ],
+            "order": {
+              "id": "0726d7e0-7214-4895-8f07-33be51d796e2",
+              "status": "OPEN",
+              "side": "BUY"
+            }
+          }
+        ],
+        "text": "\nBTCUSDT \u00b7 BUY\nOpen\nOrder amount\n0.0002\nLimit price\n45,000\nTime\n12/28/26, 7:43 PM\nFees paid\n0 USDT\nFilled 0\nRemaining 0.0002\nHeld for order 9.009 USDT\nExact execution details\nCancel remaining order\nBTCUSDT \u00b7 SELL\nPartially filled\nOrder amount\n0.02639433\u2026\nLimit price\n75,773.83\nTime\n11/8/26, 12:56 AM\nFees paid\nUnavailable\nFilled 0.0525999\u2026\nRemaining 0.02622995\u2026\nHeld for order 0.02622995\u2026 BTC\nExact execution details\nPlace a Spot order\nBuy\nSell\nMarket\nLimit\nStop Limit (unavailable)\nAvailable\n10.9067 USDT\nExact available balance\nPrice (USDT)\nAmount (BTC)\nSpot order limits\nEstimated total\n\u2014\nFee\nNot yet confirmed\nState\nOpen\n\nOrder accepted and open; execution is not yet confirmed.\n\nReview buy order\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Spot cancellation result",
+      "at": "2026-12-28T19:44:05.649Z",
+      "path": "/dashboard/spot",
+      "data": {
+        "events": [
+          {
+            "path": "/spot/order",
+            "http": 201,
+            "keys": [
+              "id",
+              "userId",
+              "pair",
+              "baseAsset",
+              "quoteAsset",
+              "side",
+              "type",
+              "status",
+              "amount",
+              "filled",
+              "remaining",
+              "price",
+              "stopPrice",
+              "triggeredAt",
+              "triggerQuoteId",
+              "triggerProvider",
+              "triggerSource",
+              "triggerObservedAt",
+              "triggerSequence",
+              "reserveAsset",
+              "reserveScope",
+              "reservedAmount",
+              "feeRate",
+              "idempotencyKey",
+              "correlationId",
+              "createdAt",
+              "updatedAt"
+            ],
+            "order": {
+              "id": "0726d7e0-7214-4895-8f07-33be51d796e2",
+              "status": "OPEN",
+              "side": "BUY"
+            }
+          },
+          {
+            "path": "/spot/cancel",
+            "http": 201,
+            "keys": [
+              "id",
+              "userId",
+              "pair",
+              "baseAsset",
+              "quoteAsset",
+              "side",
+              "type",
+              "status",
+              "amount",
+              "filled",
+              "remaining",
+              "price",
+              "stopPrice",
+              "triggeredAt",
+              "triggerQuoteId",
+              "triggerProvider",
+              "triggerSource",
+              "triggerObservedAt",
+              "triggerSequence",
+              "reserveAsset",
+              "reserveScope",
+              "reservedAmount",
+              "feeRate",
+              "idempotencyKey",
+              "correlationId",
+              "createdAt",
+              "updatedAt",
+              "replayed"
+            ],
+            "order": {
+              "id": "0726d7e0-7214-4895-8f07-33be51d796e2",
+              "status": "CANCELED",
+              "side": "BUY",
+              "replayed": false
+            }
+          }
+        ],
+        "available": "\nBuy\nSell\nMarket\nLimit\nStop Limit (unavailable)\nAvailable\n19.9157 USDT\nExact available balance\nPrice (USDT)\nAmount (BTC)\nSpot order limits\nEstimated total\n\u2014\nFee\nNot yet confirmed\nState\nOpen\n\nOrder accepted and open; execution is not yet confirmed.\n\nReview buy order\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Spot canceled history versus ticket",
+      "at": "2026-12-28T19:44:24.599Z",
+      "path": "/dashboard/spot",
+      "data": {
+        "text": "\n\nOrder cancellation confirmed.\n\nLoading activity\u2026\nPlace a Spot order\nBuy\nSell\nMarket\nLimit\nStop Limit (unavailable)\nAvailable\n19.9157 USDT\nExact available balance\nPrice (USDT)\nAmount (BTC)\nSpot order limits\nEstimated total\n\u2014\nFee\nNot yet confirmed\nState\nOpen\n\nOrder accepted and open; execution is not yet confirmed.\n\nReview buy order\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Spot final history vs ticket contradiction",
+      "at": "2026-12-28T19:44:35.960Z",
+      "path": "/dashboard/spot",
+      "data": {
+        "history": "\n\nOrder cancellation confirmed.\n\nBTCUSDT \u00b7 BUY\nCanceled\nOrder amount\n0.0002\nLimit price\n45,000\nTime\n12/28/26, 7:43 PM\nFees paid\n0 USDT\nFilled 0\nRemaining 0.0002\nHeld for order 0 USDT\nExact execution details\nBTCUSDT \u00b7 SELL\nFilled\nOrder amount\n0.00025\nPrice limit\n44,827.2482\nTime\n12/21/26, 5:57 AM\nFees paid\nUnavailable\nFilled 0\nRemaining 0\nHeld for order 0 BTC\nExact execution details\nBTCUSDT \u00b7 SELL\nPartially filled\nOrder amount\n0.02639433\u2026\nLimit price\n75,773.83\nTime\n11/8/26, 12:56 AM\nFees paid\nUnavailable\nFilled 0.0525999\u2026\nRemaining 0.02622995\u2026\nHeld for order 0.02622995\u2026 BTC\nExact execution details\nBTCUSDT \u00b7 BUY\nCanceled\nOrder amount\n0.00002\nPrice limit\n77,270.763\nTime\n11/8/26, 12:44 AM\nFees paid\n0 USDT\nFilled 0\nRemaining 0.00002\nHeld for order 0 USDT\nExact execution details\nPlace a Spot order\nBuy\nSell\nMarket\nLimit\nStop Limit (unavailable)\nAvailable\n19.9157 USDT\nExact available balance\nPrice (USDT)\nAmount (BTC)\nSpot order limits\nEstimated",
+        "ticket": "\nBuy\nSell\nMarket\nLimit\nStop Limit (unavailable)\nAvailable\n19.9157 USDT\nExact available balance\nPrice (USDT)\nAmount (BTC)\nSpot order limits\nEstimated total\n\u2014\nFee\nNot yet confirmed\nState\nOpen\n\nOrder accepted and open; execution is not yet confirmed.\n\nReview buy order\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Margin initial readback",
+      "at": "2026-12-28T19:45:14.265Z",
+      "path": "/dashboard/spot",
+      "data": {
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n58\nBack to Quotes Hub\nBTC/USDT\n\n48,522.63\n\n\u22123.33% 24h\n\nSpot\nMargin\n\nSPOT ISOLATED MARGIN\n\nBTC/USDT margin workspace\n1m\n5m\n15m\n30m\n1h\n4h\n1d\n\t\n\t\n\n\t\n\t\n\nLoading market data\n\nThe chart will appear shortly.\n\nExpand chart\nIndicators \u00b7 1 active\nLONG\nSHORT\n2x\n3x\n5x\n\nMargin available\n\n541.4957 USDT\n\nExact\nmargin available amount\n\nMargin locked\n\n0.00 USDT\n\nExact\nmargin locked amount\nCollateral (USDT)\nLast checked mark\n48,536.18\nMaintenance ratio\n0.5\nRefresh Margin quote\n\nEnter positive collateral to continue.\n\nOpen LONG 2x\nPositions\n1 loaded\nRefresh positions\nBTCUSDT \u00b7 SHORT 2x\nPENDING\nIsolated collateral\n1000 USDT\nPosition quantity\n0.026509953677653413 BTC\nBorrowed liability\n0.026394336936644221 BTC\nAccrued interest\n0 BTC\nEntry / mark price\n75773.830000000000001 / 75773.83\n\nBorrowed principal and interest are liabilities, not transferable available balance.\n\nPartially filled entry. The executed portion and its debt remain recorded; only completely unfilled entries can be canceled. Refresh positions for execution updates.\n\nIsolated margin uses only the collateral assigned to each position. Leverage increases both potential gains and losses.\n\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Options research review",
+      "at": "2026-12-28T19:46:12.138Z",
+      "path": "/dashboard/binary",
+      "data": {
+        "text": "Review Options position\nConfirm LONG position\n\nHigher at expiry.\n\nPair\nBTC/USDT\nStake\n100 USDT\nDuration\n30s\nPayout rate\n40%\nReference price at review\n48,538.64\nGross return\n140 USDT\nBack\nConfirm"
+      }
+    },
+    {
+      "name": "Options accepted live monitor",
+      "at": "2026-12-28T19:46:21.797Z",
+      "path": "/dashboard/binary",
+      "data": {
+        "events": [
+          {
+            "path": "/binary/position",
+            "http": 201,
+            "keys": [
+              "id",
+              "userId",
+              "pair",
+              "side",
+              "stake",
+              "entryPrice",
+              "expiryPrice",
+              "payoutAmount",
+              "realizedProfit",
+              "durationSeconds",
+              "expiresAt",
+              "state",
+              "entryQuoteId",
+              "entryProvider",
+              "entrySource",
+              "entryObservedAt",
+              "entryReceivedAt",
+              "entrySequence",
+              "expiryQuoteId",
+              "expiryProvider",
+              "expirySource",
+              "expiryObservedAt",
+              "expiryReceivedAt",
+              "expirySequence",
+              "quoteFreshnessMs",
+              "configurationVersion",
+              "settlementReceiptId",
+              "idempotencyKey",
+              "correlationId",
+              "createdAt",
+              "updatedAt",
+              "researchDefault",
+              "researchOverride",
+              "researchControlVersion",
+              "replayed",
+              "acceptedTerms"
+            ],
+            "position": {
+              "id": "6cbe52c0-627a-4e27-9339-af41cc3921f8",
+              "stake": "100"
+            }
+          }
+        ],
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n58\nBack to Quotes Hub\nOptions\nBTC/USDT\n\n48,524.49\n\n\u22123.35% 24h\n\n24h high\n50,317.25\n24h low\n47,676.34\n24h volume\n19,897.32992\nTrade\nActive\nHistory\n1m\n5m\n15m\n30m\n1h\n4h\n1d\nOpen\n48,538.64\nHigh\n48,538.64\nLow\n48,524.48\nClose\n48,524.49\n\t\n\t\n\n\t\n\t\nIndicators\n\nLIVE POSITION\n\nBTCUSDT \u00b7 LONG\nOpen\nTime remaining\n23s\nStake\n100 USDT\nPayout rate\n40%\nEntry price\n48531.37\nCurrent reference\n48,524.49 USDT\nEstimated gross return\n140 USDT\nTrade details\nView chart\n\u2191\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Options live monitor second observation",
+      "at": "2026-12-28T19:46:28.108Z",
+      "path": "/dashboard/binary",
+      "data": {
+        "text": "LIVE POSITION\n\nBTCUSDT \u00b7 LONG\nOpen\nTime remaining\n17s\nStake\n100 USDT\nPayout rate\n40%\nEntry price\n48531.37\nCurrent reference\n48,509.95 USDT\nEstimated gross return\n140 USDT\nTrade details\nView chart\n\u2191\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Options expiry or terminal observation",
+      "at": "2026-12-28T19:46:47.670Z",
+      "path": "/dashboard/binary",
+      "data": {
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n59\nBack to Quotes Hub\nOptions\nBTC/USDT\n\n48,509.72\n\n\u22123.40% 24h\n\n24h high\n50,317.25\n24h low\n47,676.34\n24h volume\n19,927.34649\nTrade\nActive\nHistory\n1m\n5m\n15m\n30m\n1h\n4h\n1d\nOpen\n48,538.64\nHigh\n48,538.64\nLow\n48,509.50\nClose\n48,509.72\n\t\n\t\n\n\t\n\t\nIndicators\n\nLIVE POSITION\n\nBTCUSDT \u00b7 LONG\nSettling\nTime remaining\nAwaiting settlement\nStake\n100 USDT\nPayout rate\n40%\nEntry price\n48531.37\nCurrent reference\n48,509.72 USDT\nEstimated gross return\nNot settled\nTrade details\nView chart\n\u2191\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Options post-expiry UI",
+      "at": "2026-12-28T19:47:07.205Z",
+      "path": "/dashboard/binary",
+      "data": {
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n60\nBack to Quotes Hub\nOptions\nBTC/USDT\n\n48,497.68\n\n\u22123.44% 24h\n\n24h high\n50,317.25\n24h low\n47,676.34\n24h volume\n19,956.13044\nTrade\nActive\nHistory\n1m\n5m\n15m\n30m\n1h\n4h\n1d\nOpen\n48,510.87\nHigh\n48,510.99\nLow\n48,479.40\nClose\n48,497.68\n\t\n\t\n\n\t\n\t\nIndicators\n\nBTCUSDT \u00b7 LONG\n\nLoss\n\n100 USDT\n\nBTCUSDT \u00b7 SHORT\n\nWin\n\n100 USDT\n\nETHUSDT \u00b7 LONG\n\nLoss\n\n1000 USDT\n\nBTCUSDT \u00b7 SHORT\n\nLoss\n\n1000 USDT\n\nBTCUSDT \u00b7 LONG\n\nWin\n\n1000 USDT\n\nBTCUSDT \u00b7 LONG\n\nWin\n\n1000 USDT\n\nBTCUSDT \u00b7 SHORT\n\nLoss\n\n1000 USDT\n\nBTCUSDT \u00b7 LONG\n\nWin\n\n1000 USDT\n\nBTCUSDT \u00b7 LONG\n\nWin\n\n100 USDT\n\nBTCUSDT \u00b7 SHORT\n\nWin\n\n100 USDT\n\nBTCUSDT \u00b7 LONG\n\nLoss\n\n100 USDT\n\nBTCUSDT \u00b7 LONG\n\nLoss\n\n1000 USDT\n\nBTCUSDT \u00b7 SHORT\n\nLoss\n\n1000 USDT\n\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn\nOptions result\n\nTRADE SETTLED\n\nLoss\n\nBTC/USDT \u00b7 LONG\n\nStake\n100 USDT\nOriginal duration\n30s\nAccepted payout rate\n40%\nRealized P/L\n-100 USDT\nGross return\n0 USDT\nTrade details\nDone"
+      }
+    },
+    {
+      "name": "Options result viewport checks",
+      "at": "2026-12-28T19:47:25.543Z",
+      "path": "/dashboard/binary",
+      "data": [
+        {
+          "w": 320,
+          "h": 568,
+          "dialog": {
+            "w": 304,
+            "h": 490,
+            "scrollHeight": 492,
+            "clientHeight": 488
+          },
+          "doneVisible": true,
+          "text": "Options result\n\nTRADE SETTLED\n\nLoss\n\nBTC/USDT \u00b7 LONG\n\nStake\n100 USDT\nOriginal duration\n30s\nAccepted payout rate\n40%\nRealized P/L\n-100 USDT\nGross return\n0 USDT\nTrade details\nDone"
+        },
+        {
+          "w": 390,
+          "h": 844,
+          "dialog": {
+            "w": 352,
+            "h": 442,
+            "scrollHeight": 440,
+            "clientHeight": 440
+          },
+          "doneVisible": true,
+          "text": "Options result\n\nTRADE SETTLED\n\nLoss\n\nBTC/USDT \u00b7 LONG\n\nStake\n100 USDT\nOriginal duration\n30s\nAccepted payout rate\n40%\nRealized P/L\n-100 USDT\nGross return\n0 USDT\nTrade details\nDone"
+        },
+        {
+          "w": 412,
+          "h": 839,
+          "dialog": {
+            "w": 352,
+            "h": 442,
+            "scrollHeight": 440,
+            "clientHeight": 440
+          },
+          "doneVisible": true,
+          "text": "Options result\n\nTRADE SETTLED\n\nLoss\n\nBTC/USDT \u00b7 LONG\n\nStake\n100 USDT\nOriginal duration\n30s\nAccepted payout rate\n40%\nRealized P/L\n-100 USDT\nGross return\n0 USDT\nTrade details\nDone"
+        },
+        {
+          "w": 844,
+          "h": 390,
+          "dialog": {
+            "w": 352,
+            "h": 286,
+            "scrollHeight": 448,
+            "clientHeight": 284
+          },
+          "doneVisible": true,
+          "text": "Options result\n\nTRADE SETTLED\n\nLoss\n\nBTC/USDT \u00b7 LONG\n\nStake\n100 USDT\nOriginal duration\n30s\nAccepted payout rate\n40%\nRealized P/L\n-100 USDT\nGross return\n0 USDT\nTrade details\nDone"
+        }
+      ]
+    },
+    {
+      "name": "Earn summary plans and history",
+      "at": "2026-12-28T19:47:53.481Z",
+      "path": "/dashboard/mining",
+      "data": {
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n60\nMining\n\nReview available plans and track your subscriptions.\n\nRefresh\n\nAMOUNT IN ACTIVE SUBSCRIPTIONS\n\n10 USDT\n\nActive subscriptions\n\nSUBSCRIPTIONS\n\n1\n\nAll subscriptions\n\nREWARDS\n\n0.2 USDT\n\nPosted rewards\n\nACTIVE PRODUCTS\n\n3\n\nAvailable products\n\nAvailable plans\n\nReview each plan\u2019s term, yield and limits.\n\nWhale Plan\nAvailable\nAsset\nUSDT\nTerm\n90 days\nDaily yield\n1.5% / day\nLimits\n5000 \u2013 50000\nChoose plan\nPro Plan\nAvailable\nAsset\nUSDT\nTerm\n30 days\nDaily yield\n1% / day\nLimits\n500 \u2013 5000\nChoose plan\nBasic Plan\nAvailable\nAsset\nUSDT\nTerm\n7 days\nDaily yield\n0.5% / day\nLimits\n10 \u2013 1000\nChoose plan\nReward history\n\nRecent rewards from your subscriptions.\n\n2026-12-28 00:00:00\n+0.05 USDT\n2026-12-27 00:00:00\n+0.05 USDT\n2026-12-26 00:00:00\n+0.05 USDT\n2026-12-22 00:00:01\n+0.05 USDT\nMy subscriptions\nBasic Plan\nActive\n\nCommitted principal\n\n10 USDT\n\nEstimated total maturity rewards\n\n0.35 USDT\n\nRecorded rewards\n\n0.2 USDT\n\nAccepted daily yield\n\n0.5% / day\n\nMaturity date\n\nDec 28, 2026, 1:07 AM\n\nEstimated from the accepted daily rate and term; recorded rewards remain authoritative.\n\nMaturity reached; redemption not yet confirmed.\n\nRedeem at maturity\nAvailable\nSelect a product to review\n\nChoose a product to see its terms.\n\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Loan catalogue and current records",
+      "at": "2026-12-28T19:48:13.644Z",
+      "path": "/dashboard/loans",
+      "data": {
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n60\n\nCREDIT PRODUCTS\n\nLoan\n\nReview eligibility, available products, applications, repayments, and history.\n\nRefresh\n\nELIGIBILITY\n\nNot assessed\n\nApplications are reviewed before approval\n\nPRODUCTS\n\n\u2014\n\nAvailable products\n\nACTIVE LOANS\n\n\u2014\n\nIncludes overdue records\n\nNEXT REPAYMENT\n\n\u2014\n\nAvailable due date\n\nRepayment center\n\nDue dates, payment amounts, and completion details appear for active loans.\n\nLoading\nLoading repayment records\nEligibility and products\n\nLoan terms appear when available products are returned.\n\nLoading\nLoading loan products\nApplication and repayment history\nLoading\nLoading loan history\nApplication review\n\nSubmit collateral details and a supporting document reference.\n\nLoan product\nSelect a product\nTerms are based on the selected loan product.\nRequested principal\n\u2014\nLimits appear when a product is available.\nDuration (days)\nChoose a duration when product terms are available.\nCollateral document\nEnter a document link or reference; files cannot be uploaded here.\nCollateral details\nRepayment preview\nPRINCIPAL\n\u2014\nDURATION\n\u2014\nESTIMATED TOTAL REPAYMENT\n\u2014\nESTIMATED INTEREST\n\u2014\n\nEstimate only. Your approved loan agreement contains the final repayment terms.\n\nProvide collateral details and a document link or reference. Applications are reviewed before funds are disbursed.\n\nRefresh loan products\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Loan loaded products and existing application",
+      "at": "2026-12-28T19:48:21.943Z",
+      "path": "/dashboard/loans",
+      "data": {
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n60\n\nCREDIT PRODUCTS\n\nLoan\n\nReview eligibility, available products, applications, repayments, and history.\n\nRefresh\n\nELIGIBILITY\n\nNot assessed\n\nApplications are reviewed before approval\n\nPRODUCTS\n\n1\n\nAvailable products\n\nACTIVE LOANS\n\n0\n\nIncludes overdue records\n\nNEXT REPAYMENT\n\n\u2014\n\nAvailable due date\n\nEligibility and products\n\nLoan terms appear when available products are returned.\n\nStandard 30D\nAvailable\nAsset\nUSDT\nTerm\n30 days\nTerm rate\n10% per plan term\nLimits\n100 \u2013 100000\nApplication and repayment history\nEmpty\nNo loan history yet\n\nLoan activity will appear here when available.\n\nApplication review\n\nSubmit collateral details and a supporting document reference.\n\nLoan product\nSelect a product\nStandard 30D \u00b7 USDT \u00b7 30 days\nTerms are based on the selected loan product.\nRequested principal\n\u2014\nLimits appear when a product is available.\nDuration (days)\nChoose a duration when product terms are available.\nCollateral document\nEnter a document link or reference; files cannot be uploaded here.\nCollateral details\nRepayment preview\nPRINCIPAL\n\u2014\nDURATION\n\u2014\nESTIMATED TOTAL REPAYMENT\n\u2014\nESTIMATED INTEREST\n\u2014\n\nEstimate only. Your approved loan agreement contains the final repayment terms.\n\nProvide collateral details and a document link or reference. Applications are reviewed before funds are disbursed.\n\nSubmit application\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Message draft emoji interaction",
+      "at": "2026-12-28T19:51:09.420Z",
+      "path": "/dashboard/messages",
+      "data": {
+        "preserved": true
+      }
+    },
+    {
+      "name": "Public support message send",
+      "at": "2026-12-28T19:51:23.629Z",
+      "path": "/dashboard/messages",
+      "data": {
+        "events": [
+          {
+            "path": "/communications/support/messages",
+            "http": 201,
+            "id": "e5f8a7fb-3e25-5b55-bee5-97360a73cb67"
+          }
+        ],
+        "visible": true,
+        "states": [
+          "Sent",
+          "Message sent."
+        ]
+      }
+    },
+    {
+      "name": "Cross-surface message read and reply",
+      "at": "2026-12-28T19:52:01.632Z",
+      "path": "/dashboard/messages",
+      "data": {
+        "received": true,
+        "states": [
+          "Connected",
+          "Seen",
+          "Message sent."
+        ]
+      }
+    },
+    {
+      "name": "Notification categories and unread state",
+      "at": "2026-12-28T19:52:20.916Z",
+      "path": "/dashboard/messages",
+      "data": {
+        "top": "Notifications\nNotifications\n60\nMark all as read\nAll\nTrading\nWallet\nAccount\nSystem\n\nOptions position settled\n\nLOSS: 100 USDT stake, 0 USDT payout.\n\nDec 28, 2026, 2:47:01 PM EST\nOPTIONS SETTLEMENT RECORDED\nOpen Wallet receipt\n\nOptions position opened\n\nCALL on BTCUSDT: 100 USDT stake reserved.\n\nDec 28, 2026, 2:46:20 PM EST\nOPTIONS POSITION OPENED\nOpen Wallet receipt\n\nSpot order cancelled\n\nOrder 0726d7e0-7214-4895-8f07-33be51d796e2 was cancelled.\n\nDec 28, 2026, 2:44:00 PM EST\nSPOT ORDER CANCELLED\n\nSpot order accepted\n\nBUY BTCUSDT: 0.0002 order quantity reserved.\n\nDec 28, 2026, 2:43:20 PM EST\nSPOT ORDER ACCEPTED\nOpen Wallet receipt\n\nConversion completed\n\n10 USDT converted to 0.00020601591184496 BTC in Funding.\n\nDec 28, 2026, 2:40:10 PM EST\nCONVERSION COMPLETED\nOpen Wallet receipt\n\nWallet transfer completed\n\n1 USDT transferred from Funding to Spot.\n\nDec 28, 2026, 2:37:00 PM EST\nTRANSFER COMPLETED\nOpen Wallet receipt\n\nBalance adjustment recorded\n\n50000 USDT credited in Funding. Review Wallet Activity for the updated balance.\n\nDec 28, 2026, 2:11:40 PM EST\nBALANCE ADJUSTMENT\n\nEarn reward credited\n\n0.05 USDT reward credited.\n\nDec 27, 2026, 7:00:10 PM EST\nMINING REWARD POSTED\n\nOptions position settled\n\nWIN: 100 USDT stake, 140 USDT payout.\n\nDec 26, 2026, 7:47:50 PM EST\nOPTIONS SETTLEMENT RECORDED\nOpen Wallet receipt\n\nOptions position opened\n\nPUT on BTCUSDT: 100 USDT stake reserved.\n\nDec 26, 2026, 7:47:10 PM EST\nOPTIONS POSITION OPENED\nOpen Wallet receipt\n\nEarn reward credited\n\n0.05 USDT reward credited.\n\nDec 26, 2026, 7:00:11 PM EST\nMINING REWARD POSTED\n\nEarn reward credited\n\n0.05 USDT reward credited.\n\nDec 25, 2026, 7:00:11 PM EST\nMINING REWARD POSTED\n\nEarn reward credited\n\n0.05 USDT reward credited.\n\nDec 21, 2026, 7:00:12 PM EST\nMINING REWARD POSTED\n\nEarn allocation opened\n\n10 allocated to your Earn product.\n\nDec 21, 2026, 1:07:50 AM EST\nMINING SUBSCRIPTION\nOpen Wallet receipt\n\nOptions position settled\n\nLOSS: 1000 USDT stake, 0 USDT payout.\n\nDec 21, 2026, 1:01:50 AM EST\nOPTI",
+        "markAll": true
+      }
+    },
+    {
+      "name": "Notification mark all read",
+      "at": "2026-12-28T19:52:37.331Z",
+      "path": "/dashboard/messages",
+      "data": {
+        "events": [
+          {
+            "path": "/communications/notifications/read-all",
+            "http": 200
+          }
+        ],
+        "header": "Notifications\nNotifications\nMark all as read\nAll\nTrading\nWallet\nAccount\nSystem\n\nOptions position settled\n\nLOSS: 100 USDT stake, 0 "
+      }
+    },
+    {
+      "name": "Guest Quotes Hub category catalogue",
+      "at": "2026-12-28T19:55:02.569Z",
+      "data": {
+        "Crypto": [
+          "BTCUSDT",
+          "ETHUSDT",
+          "LTCUSDT",
+          "XRPUSDT",
+          "BCHUSDT",
+          "ETCUSDT",
+          "FILUSDT",
+          "USDCUSDT",
+          "SUNUSDT",
+          "DOTUSDT",
+          "ADAUSDT",
+          "DOGEUSDT",
+          "MASKUSDT",
+          "STEEMUSDT",
+          "TRXUSDT",
+          "SOLUSDT",
+          "SUSHIUSDT"
+        ],
+        "Metals": [
+          "XAUUSD",
+          "XAGUSD",
+          "XPDUSD",
+          "XPTUSD",
+          "XALUSD",
+          "XCUUSD",
+          "XZNUSD"
+        ],
+        "Forex": [
+          "GBPUSD",
+          "EURUSD",
+          "USDCNH",
+          "USDHKD",
+          "USDJPY",
+          "USDTHB",
+          "AUDUSD",
+          "USDCHF",
+          "USDRUB"
+        ],
+        "Stocks": [
+          "AAPLUSDT",
+          "NVDAUSDT",
+          "MSFTUSDT",
+          "GOOGUSDT",
+          "AMZNUSDT",
+          "METAUSDT",
+          "TSLAUSDT",
+          "WMTUSDT",
+          "JNJUSDT",
+          "NFLXUSDT",
+          "KOUSDT",
+          "AMDUSDT",
+          "MCDUSDT",
+          "WFCUSDT",
+          "AXPUSDT",
+          "DISUSDT",
+          "UBERUSDT",
+          "NKEUSDT",
+          "SONYUSDT",
+          "BAUSDT"
+        ]
+      }
+    },
+    {
+      "name": "Guest protected gates",
+      "at": "2026-12-28T19:55:26.158Z",
+      "data": {
+        "wallet": true,
+        "spot": true,
+        "options": true
+      }
+    },
+    {
+      "name": "Guest session termination",
+      "at": "2026-12-28T19:55:41.166Z",
+      "http": 204,
+      "sessionId": "tf-7f6d0be7-83f8-4d39-8af0-2d1904b6dda5"
+    },
+    {
+      "name": "Second authenticated session",
+      "at": "2026-12-28T20:21:52.642Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard",
+      "data": {
+        "accountSuffix": "61A0",
+        "viewport": {
+          "w": 412,
+          "h": 839,
+          "touch": 5
+        }
+      }
+    },
+    {
+      "name": "Recipient transfer review",
+      "at": "2026-12-28T20:22:17.903Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "recipientProfile": "357995",
+        "amount": "1",
+        "asset": "USDT",
+        "source": "Funding"
+      }
+    },
+    {
+      "name": "Recipient transfer result",
+      "at": "2026-12-28T20:22:29.252Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "events": [
+          {
+            "path": "/financial/transfers",
+            "http": 201,
+            "keys": [
+              "transfer",
+              "postings",
+              "replayed"
+            ],
+            "id": "94bdfd9d-e8d7-4a47-ade7-8f2cc9a1704b",
+            "replayed": false
+          }
+        ],
+        "dialog": ""
+      }
+    },
+    {
+      "name": "Fresh Funding -> Margin UI receipt",
+      "at": "2026-12-28T20:23:41.377Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "text": "Transfer\nTransfer\nHistory\nBetween My Wallets\nTo Another NEXI User\n\n1 USDT transferred from Funding to Margin.\n\nView transfer receipt"
+      }
+    },
+    {
+      "name": "Fresh account transfer Margin -> Funding",
+      "at": "2026-12-28T20:24:27.939Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "http": 201,
+        "transfer": {
+          "asset": "USDT",
+          "amount": "1"
+        },
+        "replayed": false
+      }
+    },
+    {
+      "name": "Fresh account transfer Spot -> Funding",
+      "at": "2026-12-28T20:24:54.071Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "http": 201,
+        "transfer": {
+          "asset": "USDT",
+          "amount": "1"
+        },
+        "replayed": false
+      }
+    },
+    {
+      "name": "Fresh account transfer Funding -> Options",
+      "at": "2026-12-28T20:25:10.765Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "http": 201,
+        "transfer": {
+          "asset": "USDT",
+          "amount": "1"
+        },
+        "replayed": false
+      }
+    },
+    {
+      "name": "Fresh account transfer Options -> Funding",
+      "at": "2026-12-28T20:25:27.400Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "http": 201,
+        "transfer": {
+          "asset": "USDT",
+          "amount": "1"
+        },
+        "replayed": false
+      }
+    },
+    {
+      "name": "Fresh account transfer Funding -> Finance",
+      "at": "2026-12-28T20:26:17.664Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "http": 201,
+        "transfer": {
+          "asset": "USDT",
+          "amount": "1"
+        },
+        "replayed": false
+      }
+    },
+    {
+      "name": "Fresh account transfer Finance -> Funding",
+      "at": "2026-12-28T20:26:42.974Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "http": 201,
+        "transfer": {
+          "asset": "USDT",
+          "amount": "1"
+        },
+        "replayed": false
+      }
+    },
+    {
+      "name": "Options insufficient funds dialog",
+      "at": "2026-12-28T20:27:29.687Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/binary",
+      "data": {
+        "text": "Open or fund Options\nOpen or fund Options\n\nYour stake is 100 USDT, but only 40 USDT is available in Options.\n\nTransfer funds from Funding or deposit into your NEXI Wallet. No trade has been submitted.\n\nNot now\nOpen Wallet"
+      }
+    },
+    {
+      "name": "Options funding transfer 60 USDT",
+      "at": "2026-12-28T20:27:50.756Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/wallet",
+      "data": {
+        "http": 201,
+        "replayed": false
+      }
+    },
+    {
+      "name": "Options draft restored after successful funding",
+      "at": "2026-12-28T20:28:04.081Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/binary",
+      "data": {
+        "stake": "100",
+        "query": {
+          "symbol": "BTCUSDT",
+          "stake": "100",
+          "duration": "30",
+          "side": "LONG"
+        },
+        "text": "\nView chart\n\u2191\nThe selected duration is not currently available.\nStake\nUSDT\nStake range: Unavailable\nOptions available\n100 USDT\nEstimated gross return\n\u2014\nLong\nShort\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Options funded draft readiness",
+      "at": "2026-12-28T20:28:11.750Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/binary",
+      "data": {
+        "stake": "100",
+        "text": "\nView chart\n\u2191\n30s\n40%\n60s\n55%\n180s\n65%\n280s\n75%\n420s\n85%\nReview your position before submitting.\nStake\nUSDT\nStake range: 100\u20131,000 USDT\nOptions available\n100 USDT\nEstimated gross return\n140 USDT\nLong\nShort\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Support distinct contact surface",
+      "at": "2026-12-28T20:28:27.474Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/support",
+      "data": {
+        "text": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n9\n\nHELP CENTER\n\nHelp\n\nBrowse help topics or contact NEXI.\n\nFind help\n\nSearch guidance for common account and product questions.\n\nAll topics\nWallet\nAccount\nTrading\nSecurity\nWallet operations\n\nDeposit, withdraw, transfer, and convert actions require account confirmation.\n\nAccount verification\n\nCheck your verification status and document requirements in Account settings.\n\nTrading support\n\nInclude your order or position details when contacting support.\n\nSecurity events\n\nGet help with sessions, wallet connections, or signing in.\n\nContact Us\n\nContact NEXI Support.\n\nExternal contact options are unavailable here.\n\nFor in-app help, message NEXI Support.\n\nOpen Messages\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "Profile referral and KYC form readiness",
+      "at": "2026-12-28T20:28:55.997Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/settings",
+      "data": {
+        "profile": "138324",
+        "status": "Not started",
+        "walletChain": "Ethereum Mainnet",
+        "referral": "NEXI138324",
+        "kycSubmitBlocked": false
+      }
+    },
+    {
+      "name": "Timezone preference save and reload",
+      "at": "2026-12-28T20:29:51.691Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/settings",
+      "data": {
+        "original": "UTC",
+        "test": "Asia/Yangon",
+        "afterReload": "Asia/Yangon"
+      }
+    },
+    {
+      "name": "Timezone original restored",
+      "at": "2026-12-28T20:30:12.356Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/settings",
+      "data": {
+        "value": "UTC"
+      }
+    },
+    {
+      "name": "Language persistence test",
+      "at": "2026-12-28T20:30:32.342Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/settings",
+      "data": {
+        "before": "en",
+        "afterReload": "zh-CN",
+        "text": "\u6253\u5f00\u5e94\u7528\u83dc\u5355\nNEXI\n0xc346\u202661a0\n\u8bed\u8a00\u9009\u62e9\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n9\nBack to Dashboard\n\nACCOUNT\n\nSettings\n\nManage profile, identity verification, sessions, notifications, locale and appearance.\n\nProfile\nSecurity\nNotifications\nAbout\nConnected wallet\n\nAddress\n\n0xc346\u202661a0\nView full address\n\nN"
+      }
+    },
+    {
+      "name": "Language restored to English",
+      "at": "2026-12-28T20:30:44.810Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/settings",
+      "data": {
+        "lang": "en"
+      }
+    },
+    {
+      "name": "Exact prior TinyBrowser session revoked",
+      "at": "2026-12-28T20:31:46.048Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/settings",
+      "data": {
+        "stillAuthenticated": true,
+        "oldRowPresent": 1,
+        "status": [
+          "Revoked sessions (93)"
+        ]
+      }
+    },
+    {
+      "name": "Synthetic loan review",
+      "at": "2026-12-28T20:32:45.872Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/loans",
+      "data": {
+        "principal": 100,
+        "termDays": 30,
+        "interest": 10,
+        "total": 110,
+        "collateralTestOnly": true
+      }
+    },
+    {
+      "name": "Loan application outcome",
+      "at": "2026-12-28T20:32:54.496Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/loans",
+      "data": {
+        "events": [
+          {
+            "path": "/loans/apply",
+            "http": 201,
+            "id": "66266251-8dfc-5b9a-8754-1e931329b2fd",
+            "status": "PENDING",
+            "keys": [
+              "id",
+              "userId",
+              "amount",
+              "amountDecimal",
+              "currency",
+              "term",
+              "durationDays",
+              "interestRate",
+              "interestRateDecimal",
+              "totalRepayment",
+              "totalRepaymentDecimal",
+              "collateral",
+              "collateralImg",
+              "status",
+              "approvedAt",
+              "dueDate",
+              "createdAt",
+              "updatedAt",
+              "productSnapshot",
+              "totalRepaidDecimal",
+              "replayed"
+            ]
+          }
+        ],
+        "body": [
+          "Review the current application status before making another request.",
+          "Pending",
+          "Application submitted for review."
+        ]
+      }
+    },
+    {
+      "name": "loan_admin_approval_rejected",
+      "at": "2026-12-28T20:36:58.012Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/loans",
+      "data": {
+        "applicationId": "66266251-8dfc-5b9a-8754-1e931329b2fd",
+        "status": 400,
+        "sqliteStatus": "PENDING",
+        "ledgerPostings": 0,
+        "source": "Admin provider includes loanId; LoanAdminDecisionDto admits only idempotencyKey and reason; backend journal ValidationPipe"
+      }
+    },
+    {
+      "name": "spot_pre_submit_invalid_and_insufficient",
+      "at": "2026-12-28T20:37:51.017Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/spot",
+      "data": {
+        "tested": "below-minimum and amount exceeding available; no request submitted"
+      }
+    },
+    {
+      "name": "margin_open_small_test",
+      "at": "2026-12-28T20:38:35.348Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/spot",
+      "data": {
+        "events": [
+          {
+            "path": "/spot/margin/positions",
+            "http": 201,
+            "id": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+            "status": "PENDING",
+            "message": null
+          }
+        ],
+        "body": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n12\nBack to Quotes Hub\nBTC/USDT\n\n48,654.81\n\n\u22123.08% 24h\n\nSpot\nMargin\n\nSPOT ISOLATED MARGIN\n\nBTC/USDT margin workspace\n1m\n5m\n15m\n30m\n1h\n4h\n1d\nOpen\n48,648.39\nHigh\n48,669.96\nLow\n48,639.12\nClose\n48,654.81\n\t\n\t\n\n\n\n\t\n\t\n\n\t\n\t\nExpand chart\nIndicators \u00b7 1 active\nLONG\nSHORT\n2x\n3x\n5x\n\nMargin available\n\n531.4757 USDT\n\nExact\nmargin available amount\n\nMargin locked\n\n20.02 USDT\n\nExact\nmargin locked amount\nCollateral (USDT)\nLast checked mark\n48,658.32\nMaintenance ratio\n0.5\nRefresh Margin quote\n\nEnter positive collateral to continue.\n\nOpen LONG 2x\nPositions\n2 loaded\nRefresh positions\nBTCUSDT \u00b7 LONG 2x\nPENDING\nIsolated collateral\n10 USDT\nPosition quantity\n0 BTC\nBorrowed liability\n10 USDT\nAccrued interest\n0 USDT\nEntry / mark price\n48654.8 / 48654.8\n\nBorrowed principal and interest are liabilities, not transferable available balance.\n\nCancel pending entry\nBTCUSDT \u00b7 SHORT 2x\nPENDING\nIsolated collateral\n1000 USDT\nPosition quantity\n0.026509953677653413 BTC\nBorrowed liability\n0.026394336936644221 BTC\nAccrued interest\n0 BTC\nEntry / mark price\n75773.830000000000001 / 75773.83\n\nBorrowed principal and interest are liabilities, not transferable available balance.\n\nPartially filled entry. The executed portion and its debt remain recorded; only completely unfilled entries can be canceled. Refresh positions for execution updates.\n\nLONG 2x position submitted.\n\nIsolated margin uses only the collateral assigned to each position. Leverage increases both potential gains and losses.\n\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "margin_cancel_attempt",
+      "at": "2026-12-28T20:38:54.916Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/spot",
+      "data": {
+        "events": [
+          {
+            "path": "/spot/margin/positions",
+            "http": 201,
+            "id": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+            "status": "PENDING",
+            "message": null
+          },
+          {
+            "path": "/spot/margin/positions/5037d56a-6318-4b75-af7b-bb2b6b318008/cancel-pending",
+            "http": 201,
+            "id": null,
+            "status": null,
+            "message": null
+          }
+        ],
+        "body": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n15\nBack to Quotes Hub\nBTC/USDT\n\n48,653.62\n\n\u22123.08% 24h\n\nSpot\nMargin\n\nSPOT ISOLATED MARGIN\n\nBTC/USDT margin workspace\n1m\n5m\n15m\n30m\n1h\n4h\n1d\nOpen\n48,648.39\nHigh\n48,669.96\nLow\n48,639.12\nClose\n48,653.62\n\t\n\t\n\n\n\n\t\n\t\n\n\t\n\t\nExpand chart\nIndicators \u00b7 1 active\nLONG\nSHORT\n2x\n3x\n5x\n\nMargin available\n\n541.4957 USDT\n\nExact\nmargin available amount\n\nMargin locked\n\n0.00 USDT\n\nExact\nmargin locked amount\nCollateral (USDT)\nLast checked mark\n48,658.32\nMaintenance ratio\n0.5\nRefresh Margin quote\n\nEnter positive collateral to continue.\n\nOpen LONG 2x\nPositions\n2 loaded\nRefresh positions\nBTCUSDT \u00b7 LONG 2x\nCLOSED\nIsolated collateral\n10 USDT\nPosition quantity\n0 BTC\nBorrowed liability\n10 USDT\nAccrued interest\n0 USDT\nEntry / mark price\n48654.8 / 48654.8\n\nBorrowed principal and interest are liabilities, not transferable available balance.\n\nBTCUSDT \u00b7 SHORT 2x\nPENDING\nIsolated collateral\n1000 USDT\nPosition quantity\n0.026509953677653413 BTC\nBorrowed liability\n0.026394336936644221 BTC\nAccrued interest\n0 BTC\nEntry / mark price\n75773.830000000000001 / 75773.83\n\nBorrowed principal and interest are liabilities, not transferable available balance.\n\nPartially filled entry. The executed portion and its debt remain recorded; only completely unfilled entries can be canceled. Refresh positions for execution updates.\n\nOriginal Margin exit confirmed.\n\nIsolated margin uses only the collateral assigned to each position. Leverage increases both potential gains and losses.\n\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "spot_small_quantity_review",
+      "at": "2026-12-28T20:39:37.116Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/spot",
+      "data": {
+        "quantity": "0.000000001",
+        "review": "Review Spot order\n\nREVIEW ORDER\n\nConfirm Spot order\nPair\nBTC/USDT\nSide / type\nBUY \u00b7 LIMIT\nAmount\n0.000000001 BTC\nPrice\n48638.09 USDT\nEstimated order value\n0.00004863809 USDT\nEstimated debit before fees\n0.00004863809 USDT\nExecution fee\nNot confirmed\n\nEstimates exclude fees. Actual reserve, execution and fee amounts come from order and fill records.\n\nBack\nConfirm",
+        "submitted": false
+      }
+    },
+    {
+      "name": "spot_insufficient_balance_rejection",
+      "at": "2026-12-28T20:40:20.611Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/spot",
+      "data": {
+        "events": [
+          {
+            "path": "/spot/order",
+            "http": 400,
+            "id": null,
+            "message": "Insufficient available funds"
+          }
+        ],
+        "body": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n15\nBack to Quotes Hub\nBTC/USDT\n\n48,602.85\n\n\u22123.05% 24h\n\nSpot\nMargin\n\nSPOT TRADING\n\nBTC/USDT\nChart\nOrder book\nTrades\n1m\n5m\n15m\n30m\n1h\n4h\n1d\nOpen\n48,621.24\nHigh\n48,621.24\nLow\n48,599.35\nClose\n48,602.85\n\t\n\t\n\n\n\n\t\n\t\n\n\t\n\t\nIndicators \u00b7 1 active\n24h market statistics\nOpen\nOrders\nTrades\nBTCUSDT \u00b7 SELL\nPartially filled\nOrder amount\n0.02639433\u2026\nLimit price\n75,773.83\nTime\n11/8/26, 12:56 AM\nFees paid\nUnavailable\nFilled 0.0525999\u2026\nRemaining 0.02622995\u2026\nHeld for order 0.02622995\u2026 BTC\nExact execution details\nPlace a Spot order\nBuy\nSell\nMarket\nLimit\nStop Limit (unavailable)\nAvailable\n18.9157 USDT\nExact available balance\nPrice (USDT)\nAmount (BTC)\nSpot order limits\nEstimated total\n48.63809 USDT\nFee\nNot yet confirmed\nState\nRejected\n\nInsufficient available balance for this order, including any applicable fee.\n\nReview buy order\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "message_attachment_unsupported_text",
+      "at": "2026-12-28T20:41:08.255Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/messages",
+      "data": {
+        "result": "An attachment could not be uploaded. Try again with a supported file.",
+        "messageSent": false
+      }
+    },
+    {
+      "name": "message_attachment_delivery_reload",
+      "at": "2026-12-28T20:41:35.237Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/messages",
+      "data": {
+        "events": [
+          {
+            "path": "/communications/support/attachments",
+            "http": 201,
+            "id": "0753c8e0-1fee-4e79-a0bb-69948d2376c7",
+            "keys": [
+              "id",
+              "name",
+              "mimeType",
+              "size"
+            ],
+            "message": null
+          },
+          {
+            "path": "/communications/support/messages",
+            "http": 201,
+            "id": "3d74d95f-d839-57fa-80d7-bce843400fad",
+            "keys": [
+              "id",
+              "conversationId",
+              "senderId",
+              "recipientId",
+              "body",
+              "deliveryState",
+              "sequence",
+              "readAt",
+              "attachments",
+              "createdAt"
+            ],
+            "message": null
+          }
+        ],
+        "visibleMessage": 1,
+        "visibleName": 1,
+        "body": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n15\nNexi Customer Service\n\nConnected\n\nNEXI acceptance test 2026-12-29 \u2014 profile 138324. Internal test only; no action required.\n\n2:51 PM\nSeen\n\nNEXI acceptance test reply \u2014 profile 138324. Internal verification only; no action required.\n\n2:51 PM\n\nInternal acceptance attachment test \u2014 no action required.\n\nPreview image\nnexi-internal-test.png\n3:41 PM\nSent\n\nEnter to send \u00b7 Shift+Enter for a new line\n\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "admin_attachment_receiver_confirmation",
+      "at": "2026-12-28T20:42:01.957Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/messages",
+      "data": {
+        "messageId": "3d74d95f-d839-57fa-80d7-bce843400fad",
+        "attachmentId": "0753c8e0-1fee-4e79-a0bb-69948d2376c7",
+        "adminObserved": true,
+        "publicReadback": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n15\nNexi Customer Service\n\nConnected\n\nNEXI acceptance test 2026-12-29 \u2014 profile 138324. Internal test only; no action required.\n\n2:51 PM\nSeen\n\nNEXI acceptance test reply \u2014 profile 138324. Internal verification only; no action required.\n\n2:51 PM\n\nInternal acceptance attachment test \u2014 no action required.\n\nPreview image\nnexi-internal-test.png\n3:41 PM\nSeen\n\nEnter to send \u00b7 Shift+Enter for a new line\n\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    },
+    {
+      "name": "mining_plan_review",
+      "at": "2026-12-28T20:42:47.682Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/mining",
+      "data": {
+        "asset": "USDT",
+        "principal": "10",
+        "termDays": 7,
+        "dailyRate": "0.005",
+        "estimatedReward": "0.35",
+        "existingMatured": "10 principal, .20 recorded; .35 estimate"
+      }
+    },
+    {
+      "name": "mining_fresh_subscription",
+      "at": "2026-12-28T20:42:55.045Z",
+      "sessionId": "tf-f8413252-ed2c-4a02-818d-20c051e3f388",
+      "path": "/dashboard/mining",
+      "data": {
+        "events": [
+          {
+            "path": "/mining/subscribe",
+            "http": 201,
+            "id": "2493e7fc-7150-55d6-8725-e91e8401b427",
+            "status": "ACTIVE",
+            "message": null
+          }
+        ],
+        "body": "Open application menu\nNEXI\n0xc346\u202661a0\nLanguage selection\nEnglish\n\u7b80\u4f53\u4e2d\u6587\n\ud55c\uad6d\uc5b4\n\u0420\u0443\u0441\u0441\u043a\u0438\u0439\nEspa\u00f1ol\nBahasa Melayu\n16\nMining\n\nReview available plans and track your subscriptions.\n\nRefresh\n\nAMOUNT IN ACTIVE SUBSCRIPTIONS\n\n20 USDT\n\nActive subscriptions\n\nSUBSCRIPTIONS\n\n2\n\nAll subscriptions\n\nREWARDS\n\n0.2 USDT\n\nPosted rewards\n\nACTIVE PRODUCTS\n\n3\n\nAvailable products\n\nAvailable plans\n\nReview each plan\u2019s term, yield and limits.\n\nWhale Plan\nAvailable\nAsset\nUSDT\nTerm\n90 days\nDaily yield\n1.5% / day\nLimits\n5000 \u2013 50000\nChoose plan\nPro Plan\nAvailable\nAsset\nUSDT\nTerm\n30 days\nDaily yield\n1% / day\nLimits\n500 \u2013 5000\nChoose plan\nBasic Plan\nAvailable\nAsset\nUSDT\nTerm\n7 days\nDaily yield\n0.5% / day\nLimits\n10 \u2013 1000\nChoose plan\nReward history\n\nRecent rewards from your subscriptions.\n\n2026-12-28 00:00:00\n+0.05 USDT\n2026-12-27 00:00:00\n+0.05 USDT\n2026-12-26 00:00:00\n+0.05 USDT\n2026-12-22 00:00:01\n+0.05 USDT\nMy subscriptions\nBasic Plan\nActive\n\nCommitted principal\n\n10 USDT\n\nEstimated total maturity rewards\n\n0.35 USDT\n\nRecorded rewards\n\n0 USDT\n\nAccepted daily yield\n\n0.5% / day\n\nMaturity date\n\nJan 4, 2027, 3:42 PM\n\nEstimated from the accepted daily rate and term; recorded rewards remain authoritative.\n\n7d 0h remaining\n\nPrincipal remains locked until maturity.\n\nLocked until maturity\nBasic Plan\nActive\n\nCommitted principal\n\n10 USDT\n\nEstimated total maturity rewards\n\n0.35 USDT\n\nRecorded rewards\n\n0.2 USDT\n\nAccepted daily yield\n\n0.5% / day\n\nMaturity date\n\nDec 28, 2026, 1:07 AM\n\nEstimated from the accepted daily rate and term; recorded rewards remain authoritative.\n\nMaturity reached; redemption not yet confirmed.\n\nRedeem at maturity\nReview Basic Plan\n\nReview your amount before confirming.\n\nSubscription amount\n\nRequested principal\n\n10 USDT\n\nDaily yield\n\n0.5% / day\n\nLockup term\n\n7 days\n\nEstimated total maturity rewards\n\n0.35 USDT\n\nEstimate based on the current plan and requested principal. Actual rewards and terms are confirmed by the accepted subscription. Principal is locked until maturity.\n\nYour subscription is confirmed. See My subscriptions for its status and rewards.\nReview subscription\nDashboard\nSpot/Margin\nOptions\nWallet\nEarn"
+      }
+    }
+  ],
+  "exact_durable_readbacks": {
+    "ledger-readbacks.json": {
+      "checked_at": "2026-12-28T19:41:27.436386+00:00",
+      "scope": "research account suffix 61A0, SQLite query_only",
+      "application_revision": "436ac772d1b5a0aa317488caa81167894c25ff1d",
+      "receipts": {
+        "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625": {
+          "id": "5614c5a5-c286-4956-b782-c340c4d1fa91",
+          "type": "WALLET_ACCOUNT_TRANSFER",
+          "status": "COMPLETED",
+          "referenceId": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625",
+          "idempotencyKey": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625",
+          "ledgerCorrelationId": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625",
+          "asset": "USDT",
+          "amount": "1",
+          "createdAt": "2026-12-28 19:36:52",
+          "postings": [
+            {
+              "scope": "MAIN",
+              "kind": "TRANSFER",
+              "asset": "USDT",
+              "amount": "1",
+              "availableDelta": "-1",
+              "lockedDelta": "0",
+              "referenceId": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625",
+              "correlationId": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625"
+            },
+            {
+              "scope": "SPOT",
+              "kind": "TRANSFER",
+              "asset": "USDT",
+              "amount": "1",
+              "availableDelta": "1",
+              "lockedDelta": "0",
+              "referenceId": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625",
+              "correlationId": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625"
+            }
+          ],
+          "outbox": [
+            {
+              "eventType": "TRANSFER_COMPLETED",
+              "state": "PUBLISHED",
+              "correlationId": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625"
+            }
+          ]
+        },
+        "834e3aaa-7fd1-4f04-9491-a492eca3643f": {
+          "id": "b59f8d30-ee87-40ce-a4ad-3cb414b84ff1",
+          "type": "CONVERSION",
+          "status": "COMPLETED",
+          "referenceId": "834e3aaa-7fd1-4f04-9491-a492eca3643f",
+          "idempotencyKey": "conversion-accept:04ff1eab-294a-4b98-94c4-54f8830d9aaf",
+          "ledgerCorrelationId": "gate2:conversion:834e3aaa-7fd1-4f04-9491-a492eca3643f",
+          "asset": "USDT",
+          "amount": "10",
+          "createdAt": "2026-12-28 19:40:02",
+          "postings": [
+            {
+              "scope": "MAIN",
+              "kind": "DEBIT",
+              "asset": "USDT",
+              "amount": "10",
+              "availableDelta": "-10",
+              "lockedDelta": "0",
+              "referenceId": "834e3aaa-7fd1-4f04-9491-a492eca3643f",
+              "correlationId": "gate2:conversion:834e3aaa-7fd1-4f04-9491-a492eca3643f"
+            },
+            {
+              "scope": "MAIN",
+              "kind": "CREDIT",
+              "asset": "BTC",
+              "amount": "0.00020601591184496",
+              "availableDelta": "0.00020601591184496",
+              "lockedDelta": "0",
+              "referenceId": "834e3aaa-7fd1-4f04-9491-a492eca3643f",
+              "correlationId": "gate2:conversion:834e3aaa-7fd1-4f04-9491-a492eca3643f"
+            }
+          ],
+          "outbox": [
+            {
+              "eventType": "CONVERSION_ACCEPTED",
+              "state": "PUBLISHED",
+              "correlationId": "gate2:conversion:834e3aaa-7fd1-4f04-9491-a492eca3643f"
+            }
+          ]
+        }
+      }
+    },
+    "spot-readback.json": {
+      "orderId": "0726d7e0-7214-4895-8f07-33be51d796e2",
+      "postings": [
+        {
+          "scope": "SPOT",
+          "kind": "RELEASE",
+          "asset": "USDT",
+          "amount": "9.009",
+          "availableDelta": "9.009",
+          "lockedDelta": "-9.009",
+          "referenceId": "0726d7e0-7214-4895-8f07-33be51d796e2",
+          "correlationId": "spot:e885bb1e-354c-4d15-8189-b18ee60f009e"
+        }
+      ],
+      "outbox": [
+        {
+          "eventType": "SPOT_ORDER_RESERVED",
+          "state": "PUBLISHED",
+          "aggregateId": "0726d7e0-7214-4895-8f07-33be51d796e2",
+          "correlationId": "spot:e885bb1e-354c-4d15-8189-b18ee60f009e"
+        },
+        {
+          "eventType": "SPOT_ORDER_CANCELLED",
+          "state": "PUBLISHED",
+          "aggregateId": "0726d7e0-7214-4895-8f07-33be51d796e2",
+          "correlationId": "spot:e885bb1e-354c-4d15-8189-b18ee60f009e"
+        }
+      ],
+      "exact_correlation_postings": [
+        {
+          "scope": "SPOT",
+          "kind": "RESERVE",
+          "asset": "USDT",
+          "amount": "9.009",
+          "availableDelta": "-9.009",
+          "lockedDelta": "9.009",
+          "referenceId": "spot:e885bb1e-354c-4d15-8189-b18ee60f009e"
+        },
+        {
+          "scope": "SPOT",
+          "kind": "RELEASE",
+          "asset": "USDT",
+          "amount": "9.009",
+          "availableDelta": "9.009",
+          "lockedDelta": "-9.009",
+          "referenceId": "0726d7e0-7214-4895-8f07-33be51d796e2"
+        }
+      ]
+    },
+    "options-readback.json": {
+      "id": "6cbe52c0-627a-4e27-9339-af41cc3921f8",
+      "state": "LOSS",
+      "stake": "100",
+      "entryPrice": "48531.37",
+      "expiryPrice": "48509.73",
+      "payoutAmount": "0",
+      "realizedProfit": "-100",
+      "durationSeconds": 30,
+      "expiresAt": "2026-12-28T19:46:44.227Z",
+      "configurationVersion": 3,
+      "settlementReceiptId": "gate2:binary:settlement:6cbe52c0-627a-4e27-9339-af41cc3921f8",
+      "correlationId": "binary:04bb26f4-d7ad-4ffd-b6a1-f48507572c59",
+      "expiryProvider": "binance-spot",
+      "expiryObservedAt": "2026-12-28T19:46:45.016Z",
+      "researchDefault": "NORMAL",
+      "researchOverride": null,
+      "postings": [
+        {
+          "scope": "BINARY",
+          "kind": "RESERVE",
+          "asset": "USDT",
+          "amount": "100",
+          "availableDelta": "-100",
+          "lockedDelta": "100",
+          "referenceId": "binary:04bb26f4-d7ad-4ffd-b6a1-f48507572c59",
+          "correlationId": "binary:04bb26f4-d7ad-4ffd-b6a1-f48507572c59"
+        },
+        {
+          "scope": "BINARY",
+          "kind": "SETTLEMENT",
+          "asset": "USDT",
+          "amount": "100",
+          "availableDelta": "0",
+          "lockedDelta": "-100",
+          "referenceId": "6cbe52c0-627a-4e27-9339-af41cc3921f8",
+          "correlationId": "binary:04bb26f4-d7ad-4ffd-b6a1-f48507572c59"
+        }
+      ],
+      "outbox": [
+        {
+          "eventType": "BINARY_POSITION_OPENED",
+          "state": "PUBLISHED",
+          "aggregateId": "6cbe52c0-627a-4e27-9339-af41cc3921f8"
+        },
+        {
+          "eventType": "BINARY_POSITION_SETTLED",
+          "state": "PUBLISHED",
+          "aggregateId": "6cbe52c0-627a-4e27-9339-af41cc3921f8"
+        }
+      ],
+      "activity": [
+        {
+          "type": "BINARY_RESERVE",
+          "status": "COMPLETED",
+          "asset": "USDT",
+          "amount": "100",
+          "referenceId": "6cbe52c0-627a-4e27-9339-af41cc3921f8"
+        },
+        {
+          "type": "BINARY_SETTLEMENT",
+          "status": "COMPLETED",
+          "asset": "USDT",
+          "amount": "100",
+          "referenceId": "6cbe52c0-627a-4e27-9339-af41cc3921f8"
+        }
+      ]
+    },
+    "communication-readbacks.json": {
+      "messages": [
+        {
+          "id": "a0c1bc32-235c-598c-9e78-0e29697f3d80",
+          "deliveryState": "DELIVERED",
+          "readAt": "2026-12-28 19:51:47",
+          "sequence": 2,
+          "conversationId": "conversation:48adc0f7-697e-4e56-812a-ed9413c352d1:support:nexi",
+          "direction": "ADMIN"
+        },
+        {
+          "id": "e5f8a7fb-3e25-5b55-bee5-97360a73cb67",
+          "deliveryState": "DELIVERED",
+          "readAt": "2026-12-28 19:51:32",
+          "sequence": 1,
+          "conversationId": "conversation:48adc0f7-697e-4e56-812a-ed9413c352d1:support:nexi",
+          "direction": "PUBLIC"
+        }
+      ],
+      "notifications": {
+        "records": 60,
+        "unread": 0
+      }
+    },
+    "sentry-readback.json": {
+      "eventID": "fe885936490d42e9a7470cd0fadd6c05",
+      "dateCreated": "2026-12-28T19:41:56.349000Z",
+      "title": "Error: Connection is closed.",
+      "platform": "node",
+      "release": "436ac772d1b5a0aa317488caa81167894c25ff1d",
+      "safe_tags": {
+        "environment": "production",
+        "handled": "no",
+        "level": "error",
+        "mechanism": "auto.node.onunhandledrejection",
+        "release": "436ac772d1b5a0aa317488caa81167894c25ff1d",
+        "runtime": "node v24.22.0",
+        "server_name": "mellonelay"
+      },
+      "exceptions": [
+        {
+          "type": "Error",
+          "value": "Connection is closed.",
+          "frames": [
+            {
+              "filename": "node:internal/tls/wrap",
+              "function": "TCP.done",
+              "lineNo": 780,
+              "module": "wrap",
+              "inApp": false
+            },
+            {
+              "filename": "node:net",
+              "function": null,
+              "lineNo": 362,
+              "module": "node:net",
+              "inApp": false
+            },
+            {
+              "filename": "node:events",
+              "function": "TLSSocket.emit",
+              "lineNo": 526,
+              "module": "node:events",
+              "inApp": false
+            },
+            {
+              "filename": "node:events",
+              "function": "TLSSocket.wrapper",
+              "lineNo": 639,
+              "module": "node:events",
+              "inApp": false
+            },
+            {
+              "filename": "/srv/nexi/backend/shared/node_modules/ioredis/built/redis/event_handler.js",
+              "function": "TLSSocket.?",
+              "lineNo": 181,
+              "module": "ioredis.built.redis:event_handler",
+              "inApp": false
+            },
+            {
+              "filename": "/srv/nexi/backend/shared/node_modules/ioredis/built/redis/event_handler.js",
+              "function": "close",
+              "lineNo": 214,
+              "module": "ioredis.built.redis:event_handler",
+              "inApp": false
+            }
+          ]
+        }
+      ]
+    },
+    "all-scope-transfers.json": [
+      {
+        "id": "5614c5a5-c286-4956-b782-c340c4d1fa91",
+        "type": "WALLET_ACCOUNT_TRANSFER",
+        "status": "COMPLETED",
+        "referenceId": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625",
+        "ledgerCorrelationId": "wallet-account-transfer:4d9f641a-d02b-4416-b093-33ea69626625",
+        "asset": "USDT",
+        "amount": "1",
+        "createdAt": "2026-12-28 19:36:52",
+        "postings": [
+          {
+            "scope": "MAIN",
+            "asset": "USDT",
+            "availableDelta": "-1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          },
+          {
+            "scope": "SPOT",
+            "asset": "USDT",
+            "availableDelta": "1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          }
+        ],
+        "outbox": [
+          {
+            "eventType": "TRANSFER_COMPLETED",
+            "state": "PUBLISHED"
+          }
+        ]
+      },
+      {
+        "id": "ac12822c-ee59-4252-a2c7-3c26d4ad1e2d",
+        "type": "WALLET_ACCOUNT_TRANSFER",
+        "status": "COMPLETED",
+        "referenceId": "wallet-account-transfer:c6c4db86-6ad4-43fd-9a5c-f89f8984dd5c",
+        "ledgerCorrelationId": "wallet-account-transfer:c6c4db86-6ad4-43fd-9a5c-f89f8984dd5c",
+        "asset": "USDT",
+        "amount": "1",
+        "createdAt": "2026-12-28 20:23:30",
+        "postings": [
+          {
+            "scope": "MAIN",
+            "asset": "USDT",
+            "availableDelta": "-1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          },
+          {
+            "scope": "MARGIN",
+            "asset": "USDT",
+            "availableDelta": "1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          }
+        ],
+        "outbox": [
+          {
+            "eventType": "TRANSFER_COMPLETED",
+            "state": "PUBLISHED"
+          }
+        ]
+      },
+      {
+        "id": "dae63314-5372-41dd-9f4a-87c8c3da0080",
+        "type": "WALLET_ACCOUNT_TRANSFER",
+        "status": "COMPLETED",
+        "referenceId": "wallet-account-transfer:165a959b-ffd5-4ee3-88a0-4ce8c157188d",
+        "ledgerCorrelationId": "wallet-account-transfer:165a959b-ffd5-4ee3-88a0-4ce8c157188d",
+        "asset": "USDT",
+        "amount": "1",
+        "createdAt": "2026-12-28 20:24:27",
+        "postings": [
+          {
+            "scope": "MAIN",
+            "asset": "USDT",
+            "availableDelta": "1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          },
+          {
+            "scope": "MARGIN",
+            "asset": "USDT",
+            "availableDelta": "-1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          }
+        ],
+        "outbox": [
+          {
+            "eventType": "TRANSFER_COMPLETED",
+            "state": "PUBLISHED"
+          }
+        ]
+      },
+      {
+        "id": "0d6c2fb8-535d-4d0c-9469-feffc5526ef5",
+        "type": "WALLET_ACCOUNT_TRANSFER",
+        "status": "COMPLETED",
+        "referenceId": "wallet-account-transfer:068c659a-833e-46cd-a395-4b3326779ecb",
+        "ledgerCorrelationId": "wallet-account-transfer:068c659a-833e-46cd-a395-4b3326779ecb",
+        "asset": "USDT",
+        "amount": "1",
+        "createdAt": "2026-12-28 20:24:53",
+        "postings": [
+          {
+            "scope": "MAIN",
+            "asset": "USDT",
+            "availableDelta": "1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          },
+          {
+            "scope": "SPOT",
+            "asset": "USDT",
+            "availableDelta": "-1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          }
+        ],
+        "outbox": [
+          {
+            "eventType": "TRANSFER_COMPLETED",
+            "state": "PUBLISHED"
+          }
+        ]
+      },
+      {
+        "id": "261fa124-cea9-4f0e-89a7-600ea1c69f62",
+        "type": "WALLET_ACCOUNT_TRANSFER",
+        "status": "COMPLETED",
+        "referenceId": "wallet-account-transfer:951a7a88-1d42-46e7-b9a2-17bc7271718b",
+        "ledgerCorrelationId": "wallet-account-transfer:951a7a88-1d42-46e7-b9a2-17bc7271718b",
+        "asset": "USDT",
+        "amount": "1",
+        "createdAt": "2026-12-28 20:25:10",
+        "postings": [
+          {
+            "scope": "MAIN",
+            "asset": "USDT",
+            "availableDelta": "-1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          },
+          {
+            "scope": "BINARY",
+            "asset": "USDT",
+            "availableDelta": "1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          }
+        ],
+        "outbox": [
+          {
+            "eventType": "TRANSFER_COMPLETED",
+            "state": "PUBLISHED"
+          }
+        ]
+      },
+      {
+        "id": "b10e39e2-cba5-4f73-9dd2-2c12e29e86d4",
+        "type": "WALLET_ACCOUNT_TRANSFER",
+        "status": "COMPLETED",
+        "referenceId": "wallet-account-transfer:a27bd564-c641-47ef-aea2-ff585cdca1d7",
+        "ledgerCorrelationId": "wallet-account-transfer:a27bd564-c641-47ef-aea2-ff585cdca1d7",
+        "asset": "USDT",
+        "amount": "1",
+        "createdAt": "2026-12-28 20:25:26",
+        "postings": [
+          {
+            "scope": "MAIN",
+            "asset": "USDT",
+            "availableDelta": "1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          },
+          {
+            "scope": "BINARY",
+            "asset": "USDT",
+            "availableDelta": "-1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          }
+        ],
+        "outbox": [
+          {
+            "eventType": "TRANSFER_COMPLETED",
+            "state": "PUBLISHED"
+          }
+        ]
+      },
+      {
+        "id": "49756784-925f-4d7e-8c0e-f499c3ccfb10",
+        "type": "WALLET_ACCOUNT_TRANSFER",
+        "status": "COMPLETED",
+        "referenceId": "wallet-account-transfer:9842ec58-31e8-49db-9be7-ef7092568f63",
+        "ledgerCorrelationId": "wallet-account-transfer:9842ec58-31e8-49db-9be7-ef7092568f63",
+        "asset": "USDT",
+        "amount": "1",
+        "createdAt": "2026-12-28 20:26:17",
+        "postings": [
+          {
+            "scope": "MAIN",
+            "asset": "USDT",
+            "availableDelta": "-1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          },
+          {
+            "scope": "FINANCE",
+            "asset": "USDT",
+            "availableDelta": "1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          }
+        ],
+        "outbox": [
+          {
+            "eventType": "TRANSFER_COMPLETED",
+            "state": "PUBLISHED"
+          }
+        ]
+      },
+      {
+        "id": "dc4cd19f-0fe3-4984-bfb3-703afeafc26b",
+        "type": "WALLET_ACCOUNT_TRANSFER",
+        "status": "COMPLETED",
+        "referenceId": "wallet-account-transfer:43b108a0-fe3c-4cef-b784-f0dd010a1deb",
+        "ledgerCorrelationId": "wallet-account-transfer:43b108a0-fe3c-4cef-b784-f0dd010a1deb",
+        "asset": "USDT",
+        "amount": "1",
+        "createdAt": "2026-12-28 20:26:42",
+        "postings": [
+          {
+            "scope": "MAIN",
+            "asset": "USDT",
+            "availableDelta": "1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          },
+          {
+            "scope": "FINANCE",
+            "asset": "USDT",
+            "availableDelta": "-1",
+            "lockedDelta": "0",
+            "kind": "TRANSFER"
+          }
+        ],
+        "outbox": [
+          {
+            "eventType": "TRANSFER_COMPLETED",
+            "state": "PUBLISHED"
+          }
+        ]
+      }
+    ],
+    "recipient-transfer-readback.json": {
+      "id": "94bdfd9d-e8d7-4a47-ade7-8f2cc9a1704b",
+      "fromProfile": 138324,
+      "toProfile": 357995,
+      "asset": "USDT",
+      "amount": "1",
+      "idempotencyKey": "transfer:e4cc816d-876d-4b44-bbe6-482a69e12495",
+      "debitPostingId": "e8d10e67-2c8e-4a41-aaf0-dcaa086c3404",
+      "creditPostingId": "52a4e282-64a0-4d9d-a958-e30474e7ddcd",
+      "postings": [
+        {
+          "profile": 357995,
+          "scope": "MAIN",
+          "kind": "TRANSFER",
+          "asset": "USDT",
+          "amount": "1",
+          "availableDelta": "1",
+          "lockedDelta": "0",
+          "referenceId": "transfer:e4cc816d-876d-4b44-bbe6-482a69e12495",
+          "correlationId": "transfer:e4cc816d-876d-4b44-bbe6-482a69e12495"
+        },
+        {
+          "profile": 138324,
+          "scope": "MAIN",
+          "kind": "TRANSFER",
+          "asset": "USDT",
+          "amount": "1",
+          "availableDelta": "-1",
+          "lockedDelta": "0",
+          "referenceId": "transfer:e4cc816d-876d-4b44-bbe6-482a69e12495",
+          "correlationId": "transfer:e4cc816d-876d-4b44-bbe6-482a69e12495"
+        }
+      ],
+      "activity": [
+        {
+          "profile": 138324,
+          "type": "GATE2_INTERNAL_TRANSFER",
+          "status": "COMPLETED",
+          "asset": "USDT",
+          "amount": "1",
+          "referenceId": "transfer:e4cc816d-876d-4b44-bbe6-482a69e12495"
+        },
+        {
+          "profile": 357995,
+          "type": "GATE2_INTERNAL_TRANSFER_RECEIVED",
+          "status": "COMPLETED",
+          "asset": "USDT",
+          "amount": "1",
+          "referenceId": "transfer:e4cc816d-876d-4b44-bbe6-482a69e12495"
+        }
+      ],
+      "outbox": [
+        {
+          "eventType": "TRANSFER_COMPLETED",
+          "state": "PUBLISHED"
+        }
+      ]
+    },
+    "owner-manual-deposit-withdrawal-readback.json": {
+      "owner_report": "owner says Deposit and Withdrawal work; exact manually tested case identity not supplied",
+      "matching_recent_records": "profile 357995, pre-latest coordinated release; not fresh release proof",
+      "rows": {
+        "815b13d0-2b40-4921-b1ee-b558fd50ddf4": {
+          "id": "815b13d0-2b40-4921-b1ee-b558fd50ddf4",
+          "asset": "BTC",
+          "network": "BITCOIN",
+          "claimedAmount": "3",
+          "state": "CREDITED",
+          "creditedLedgerPostingId": "574519ba-eab6-442b-b8f6-ab1b28d10a5e",
+          "submittedAt": "2026-12-28 09:43:27",
+          "reviewedAt": "2026-12-28 09:43:57",
+          "posting": {
+            "scope": "MAIN",
+            "kind": "CREDIT",
+            "asset": "BTC",
+            "amount": "3",
+            "availableDelta": "3",
+            "lockedDelta": "0",
+            "referenceId": "815b13d0-2b40-4921-b1ee-b558fd50ddf4",
+            "correlationId": "815b13d0-2b40-4921-b1ee-b558fd50ddf4"
+          }
+        },
+        "293de272-8179-4acc-a5cb-dd260c416f45": {
+          "id": "293de272-8179-4acc-a5cb-dd260c416f45",
+          "asset": "BTC",
+          "network": "BITCOIN",
+          "claimedAmount": "1",
+          "state": "CREDITED",
+          "creditedLedgerPostingId": "db222b83-f084-438d-b0d1-ec7e58489179",
+          "submittedAt": "2026-12-28 09:24:13",
+          "reviewedAt": "2026-12-28 09:32:59",
+          "posting": {
+            "scope": "MAIN",
+            "kind": "CREDIT",
+            "asset": "BTC",
+            "amount": "1",
+            "availableDelta": "1",
+            "lockedDelta": "0",
+            "referenceId": "293de272-8179-4acc-a5cb-dd260c416f45",
+            "correlationId": "293de272-8179-4acc-a5cb-dd260c416f45"
+          }
+        },
+        "2a64b3d7-5cc6-4c3c-8043-67f6e38183a0": {
+          "id": "2a64b3d7-5cc6-4c3c-8043-67f6e38183a0",
+          "asset": "BTC",
+          "network": "BITCOIN",
+          "amount": "1",
+          "fee": "0.1",
+          "reservedAmount": "1.1",
+          "state": "APPROVED",
+          "createdAt": "2026-12-28 09:48:06",
+          "updatedAt": "2026-12-28 09:49:18",
+          "requestKey": "withdrawal:15ebeaff-220a-4f2d-8bd1-f8033c4e3b81",
+          "reserveKey": "gate2:withdrawal:reserve:withdrawal:15ebeaff-220a-4f2d-8bd1-f8033c4e3b81",
+          "postings": [
+            {
+              "scope": "MAIN",
+              "kind": "RESERVE",
+              "asset": "BTC",
+              "amount": "1.1",
+              "availableDelta": "-1.1",
+              "lockedDelta": "1.1",
+              "referenceId": "withdrawal:15ebeaff-220a-4f2d-8bd1-f8033c4e3b81",
+              "correlationId": "withdrawal:15ebeaff-220a-4f2d-8bd1-f8033c4e3b81"
+            },
+            {
+              "scope": "MAIN",
+              "kind": "SETTLEMENT",
+              "asset": "BTC",
+              "amount": "1.1",
+              "availableDelta": "0",
+              "lockedDelta": "-1.1",
+              "referenceId": "2a64b3d7-5cc6-4c3c-8043-67f6e38183a0",
+              "correlationId": "2a64b3d7-5cc6-4c3c-8043-67f6e38183a0"
+            }
+          ]
+        }
+      }
+    },
+    "session-revoke-readback.json": {
+      "prior_session": {
+        "id": "f4ca1600-cd74-43ed-9686-f5861430c044",
+        "createdAt": "2026-12-28T19:41:52.394Z",
+        "revokedAt": "2026-12-28T20:31:29.545Z",
+        "revokeReason": "SECURITY_ACTION"
+      },
+      "current_family_latest": [
+        {
+          "id": "c1fcc446-ae0c-4703-a408-88bf11bc7d6e",
+          "createdAt": "2026-12-28T20:30:28.663Z",
+          "revokedAt": null
+        }
+      ]
+    },
+    "margin-readback.json": {
+      "position": [
+        {
+          "id": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "status": "CLOSED",
+          "quantity": "0",
+          "collateral": "10",
+          "debtAsset": "USDT",
+          "debtPrincipal": "10",
+          "interestAccrued": "0",
+          "entryOrderId": "7c5adaf3-cff6-4f70-87b0-e54559e8aa16",
+          "closedAt": "2026-12-28 20:38:44"
+        }
+      ],
+      "activity": [
+        {
+          "type": "OPEN",
+          "status": "ACCEPTED",
+          "createdAt": "2026-12-28 20:38:28"
+        },
+        {
+          "type": "CLOSE",
+          "status": "COMPLETED",
+          "createdAt": "2026-12-28 20:38:44"
+        }
+      ],
+      "postings": [
+        {
+          "referenceId": "7c5adaf3-cff6-4f70-87b0-e54559e8aa16",
+          "referenceType": "GATE2_SPOT_ORDER_CANCEL_RELEASE",
+          "kind": "RELEASE",
+          "asset": "USDT",
+          "amount": "20.0199999999999817305488",
+          "availableDelta": "20.0199999999999817305488",
+          "lockedDelta": "-20.0199999999999817305488"
+        },
+        {
+          "referenceId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "referenceType": "SPOT_MARGIN_PENDING_CANCEL_REPAYMENT",
+          "kind": "DEBIT",
+          "asset": "USDT",
+          "amount": "10",
+          "availableDelta": "-10",
+          "lockedDelta": "0"
+        }
+      ],
+      "general_activity": [
+        {
+          "referenceId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "type": "MARGIN_POSITION_OPENED",
+          "status": "ACCEPTED",
+          "amount": "10"
+        },
+        {
+          "referenceId": "7c5adaf3-cff6-4f70-87b0-e54559e8aa16",
+          "type": "GATE2_SPOT_ORDER",
+          "status": "COMPLETED",
+          "amount": "20.0199999999999817305488"
+        },
+        {
+          "referenceId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "type": "SPOT_MARGIN_PENDING_CANCEL_REPAYMENT",
+          "status": "COMPLETED",
+          "amount": "10"
+        },
+        {
+          "referenceId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "type": "MARGIN_POSITION_CANCELED",
+          "status": "COMPLETED",
+          "amount": "0"
+        }
+      ],
+      "notifications": []
+    },
+    "session2-final-readbacks.json": {
+      "mining_subscriptions": [
+        {
+          "id": "2493e7fc-7150-55d6-8725-e91e8401b427",
+          "status": "ACTIVE",
+          "amountDecimal": "10",
+          "startDate": "2026-12-28T20:42:49.890Z",
+          "endDate": "2027-01-04T20:42:49.890Z",
+          "totalRewardsDecimal": "0"
+        },
+        {
+          "id": "35fb24ce-9e87-5a45-98f8-e54c56e6079d",
+          "status": "ACTIVE",
+          "amountDecimal": "10",
+          "startDate": "2026-12-21 06:07:43",
+          "endDate": "2026-12-28T06:07:42.979Z",
+          "totalRewardsDecimal": "0.2"
+        }
+      ],
+      "mining_postings": [
+        {
+          "referenceType": "MINING_SUBSCRIPTION",
+          "kind": "RESERVE",
+          "asset": "USDT",
+          "amount": "10",
+          "availableDelta": "-10",
+          "lockedDelta": "10"
+        }
+      ],
+      "mining_accruals": [
+        {
+          "subscriptionId": "35fb24ce-9e87-5a45-98f8-e54c56e6079d",
+          "amount": "0.05",
+          "currency": "USDT",
+          "rewardedAt": "2026-12-22 00:00:01"
+        },
+        {
+          "subscriptionId": "35fb24ce-9e87-5a45-98f8-e54c56e6079d",
+          "amount": "0.05",
+          "currency": "USDT",
+          "rewardedAt": "2026-12-26 00:00:00"
+        },
+        {
+          "subscriptionId": "35fb24ce-9e87-5a45-98f8-e54c56e6079d",
+          "amount": "0.05",
+          "currency": "USDT",
+          "rewardedAt": "2026-12-27 00:00:00"
+        },
+        {
+          "subscriptionId": "35fb24ce-9e87-5a45-98f8-e54c56e6079d",
+          "amount": "0.05",
+          "currency": "USDT",
+          "rewardedAt": "2026-12-28 00:00:00"
+        }
+      ],
+      "loan": [
+        {
+          "id": "66266251-8dfc-5b9a-8754-1e931329b2fd",
+          "status": "PENDING",
+          "amountDecimal": "100",
+          "totalRepaymentDecimal": "110",
+          "totalRepaidDecimal": "0",
+          "approvedAt": null,
+          "dueDate": null
+        }
+      ],
+      "loan_posting_count": {
+        "postings": 0
+      },
+      "activities": [
+        {
+          "type": "MARGIN_POSITION_OPENED",
+          "status": "ACCEPTED",
+          "referenceId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "asset": "USDT",
+          "amount": "10"
+        },
+        {
+          "type": "SPOT_MARGIN_PENDING_CANCEL_REPAYMENT",
+          "status": "COMPLETED",
+          "referenceId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "asset": "USDT",
+          "amount": "10"
+        },
+        {
+          "type": "MARGIN_POSITION_CANCELED",
+          "status": "COMPLETED",
+          "referenceId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "asset": "USDT",
+          "amount": "0"
+        },
+        {
+          "type": "MINING_SUBSCRIPTION",
+          "status": "COMPLETED",
+          "referenceId": "2493e7fc-7150-55d6-8725-e91e8401b427",
+          "asset": "USDT",
+          "amount": "10"
+        }
+      ],
+      "outbox": [
+        {
+          "aggregateId": "66266251-8dfc-5b9a-8754-1e931329b2fd",
+          "eventType": "LOAN_APPLICATION_SUBMITTED",
+          "state": "PUBLISHED"
+        },
+        {
+          "aggregateId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "eventType": "MARGIN_POSITION_OPENED",
+          "state": "PUBLISHED"
+        },
+        {
+          "aggregateId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "eventType": "MARGIN_PENDING_BORROW_REPAID",
+          "state": "PUBLISHED"
+        },
+        {
+          "aggregateId": "5037d56a-6318-4b75-af7b-bb2b6b318008",
+          "eventType": "MARGIN_PENDING_ENTRY_CANCELED",
+          "state": "PUBLISHED"
+        },
+        {
+          "aggregateId": "2493e7fc-7150-55d6-8725-e91e8401b427",
+          "eventType": "MINING_SUBSCRIPTION_OPENED",
+          "state": "PUBLISHED"
+        }
+      ],
+      "message": {
+        "id": "3d74d95f-d839-57fa-80d7-bce843400fad",
+        "deliveryState": "DELIVERED",
+        "sequence": 3,
+        "readAt": "2026-12-28 20:41:51",
+        "attachments": [
+          {
+            "id": "0753c8e0-1fee-4e79-a0bb-69948d2376c7",
+            "name": "nexi-internal-test.png",
+            "mimeType": "image/png",
+            "size": 68
+          }
+        ]
+      },
+      "recent_notifications": [
+        {
+          "type": "TRANSFER_COMPLETED",
+          "title": "Transfer sent",
+          "createdAt": "2026-12-28 20:22:30"
+        },
+        {
+          "type": "TRANSFER_COMPLETED",
+          "title": "Wallet transfer completed",
+          "createdAt": "2026-12-28 20:23:41"
+        },
+        {
+          "type": "TRANSFER_COMPLETED",
+          "title": "Wallet transfer completed",
+          "createdAt": "2026-12-28 20:24:30"
+        },
+        {
+          "type": "TRANSFER_COMPLETED",
+          "title": "Wallet transfer completed",
+          "createdAt": "2026-12-28 20:25:01"
+        },
+        {
+          "type": "TRANSFER_COMPLETED",
+          "title": "Wallet transfer completed",
+          "createdAt": "2026-12-28 20:25:21"
+        },
+        {
+          "type": "TRANSFER_COMPLETED",
+          "title": "Wallet transfer completed",
+          "createdAt": "2026-12-28 20:25:30"
+        },
+        {
+          "type": "TRANSFER_COMPLETED",
+          "title": "Wallet transfer completed",
+          "createdAt": "2026-12-28 20:26:20"
+        },
+        {
+          "type": "TRANSFER_COMPLETED",
+          "title": "Wallet transfer completed",
+          "createdAt": "2026-12-28 20:26:50"
+        },
+        {
+          "type": "TRANSFER_COMPLETED",
+          "title": "Wallet transfer completed",
+          "createdAt": "2026-12-28 20:28:00"
+        },
+        {
+          "type": "LOAN_APPLICATION_SUBMITTED",
+          "title": "Loan application submitted",
+          "createdAt": "2026-12-28 20:32:50"
+        },
+        {
+          "type": "SPOT_ORDER_RESERVED",
+          "title": "Spot order accepted",
+          "createdAt": "2026-12-28 20:38:30"
+        },
+        {
+          "type": "MARGIN_POSITION_OPENED",
+          "title": "Margin entry recorded",
+          "createdAt": "2026-12-28 20:38:30"
+        },
+        {
+          "type": "SPOT_ORDER_CANCELLED",
+          "title": "Spot order cancelled",
+          "createdAt": "2026-12-28 20:38:50"
+        },
+        {
+          "type": "MARGIN_PENDING_BORROW_REPAID",
+          "title": "Margin repayment recorded",
+          "createdAt": "2026-12-28 20:38:50"
+        },
+        {
+          "type": "MARGIN_PENDING_ENTRY_CANCELED",
+          "title": "Margin entry cancelled",
+          "createdAt": "2026-12-28 20:38:50"
+        },
+        {
+          "type": "MINING_SUBSCRIPTION_OPENED",
+          "title": "Earn allocation opened",
+          "createdAt": "2026-12-28 20:42:50"
+        }
+      ],
+      "support_config_keys": [
+        {
+          "key": "admin.frontend.supportEntryPoints",
+          "state": "PRESENT"
+        }
+      ],
+      "options_funding_postings": [
+        {
+          "referenceId": "wallet-account-transfer:a8d094b9-5c61-4630-b5cf-2bf69c553a48",
+          "referenceType": "WALLET_ACCOUNT_TRANSFER",
+          "scope": "MAIN",
+          "asset": "USDT",
+          "amount": "60",
+          "availableDelta": "-60",
+          "lockedDelta": "0"
+        },
+        {
+          "referenceId": "wallet-account-transfer:a8d094b9-5c61-4630-b5cf-2bf69c553a48",
+          "referenceType": "WALLET_ACCOUNT_TRANSFER",
+          "scope": "BINARY",
+          "asset": "USDT",
+          "amount": "60",
+          "availableDelta": "60",
+          "lockedDelta": "0"
+        }
+      ]
+    }
+  },
+  "admin_readbacks": {
+    "role": "SUPER_ADMIN authenticated, cloud browser",
+    "network_settings": "5 assets, 8 enabled network rows, 2% withdrawal fee all observed",
+    "options": "Exact ID 6cbe52c0-627a-4e27-9339-af41cc3921f8 search, profile 138324, BTCUSDT LONG 30s 100, lost, payout 0, cannot change settled research setting",
+    "communications": "Exact profile 138324 initially 1 unread; received Public message and marked Seen; same profile test reply displayed as Seen; Public observed reply.",
+    "queues": "Deposits 6 credited, pending filter 0; withdrawals 4 total, pending filter 0; historical rows preserved, no operator financial action.",
+    "clients": "3 current profile IDs visible, compact IDs; no new profile creation.",
+    "second_session": {
+      "loan_approval": {
+        "id": "66266251-8dfc-5b9a-8754-1e931329b2fd",
+        "http": 400,
+        "status": "PENDING",
+        "postings": 0
+      },
+      "support_attachment": {
+        "message_id": "3d74d95f-d839-57fa-80d7-bce843400fad",
+        "filename": "nexi-internal-test.png",
+        "visible_in_admin": true,
+        "public_seen_after_admin": true
+      },
+      "support_config": {
+        "telegram_visible": false,
+        "email_visible": false,
+        "both_target_empty": true,
+        "canonical_key": "admin.frontend.supportEntryPoints"
+      }
+    }
+  },
+  "confirmed_new_finding": {
+    "id": "TB-SPT-01",
+    "severity": "medium",
+    "criteria": [
+      "NEXI-06-04",
+      "NEXI-06-06",
+      "NEXI-14-01"
+    ],
+    "observation": "Fresh order 0726d7e0-7214-4895-8f07-33be51d796e2 canceled HTTP201, SQLite CANCELED, 9.009 exact release, Orders Canceled and no held amount; ticket continues State Open and earlier acceptance text.",
+    "causal_source": "frontend/app/dashboard/spot/SpotPageClient.tsx 665\u2013666, 797\u2013804 submission state/feedback; 1577, 1626\u20131632, 1671\u20131681 separate cancellation feedback/history/wallet invalidation without reconciling last submitted order identity/state; SpotOrderTicket.tsx renders cached state.",
+    "repair_status": "Not changed during acceptance; requires identity-bound reconciliation rather than rewriting financial logic."
+  },
+  "unresolved_runtime_leads": [
+    "Spot quote/pair/private balances/activity momentarily unavailable during timeframe/panel changes; reload returned auth/me, wallet/overview and open-order GET 200; cause not isolated.",
+    "Margin existing pending position displays unabridged high-precision prices/quantities; compare approved display policy before defect classification.",
+    "Historical matured Mining 10 USDT principal 0.20 recorded vs 0.35 estimate; no original transaction replay or retroactive accrual invented.",
+    "New exact closed unfilled Margin position retains historical debtPrincipal=10, UI labels it Borrowed liability after close, but paired repayment and balance restoration are proven. Interpret current-versus-historical meaning against approved design before classifying; do not infer debt remains outstanding.",
+    "Old mining subscription matured with four actual postings totaling 0.20 vs estimate 0.35; missed-day policy is not established, no retroactive mutation. New synthetic 10 USDT Basic subscription matured due 2027-01-04T20:42:49.890Z; 0 rewards at inception and 10 USDT reserved, maturity check must wait."
+  ],
+  "criterion_matrix": {
+    "NEXI-01-01": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-01-02": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-01-03": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Five account scope selectors render without manual creation; full all-destination transfer matrix not performed."
+    },
+    "NEXI-01-04": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-01-05": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-01-06": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-01-07": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Fresh unauthenticated Quotes Hub, protected Wallet, disabled Spot review and Options trade verified."
+    },
+    "NEXI-01-08": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Coinbase email + SIWE login succeeded; wrong-network and rejected-signature recovery not retested."
+    },
+    "NEXI-11-01": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Guest category navigation showed 17 crypto, 7 metals, 9 forex, 20 stocks (53 distinct); search and all asset detail interactions remain."
+    },
+    "NEXI-11-02": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "53 guest catalogue links observed; full icon/metadata and trading eligibility not independently compared."
+    },
+    "NEXI-11-05": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-11-07": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-14-01": {
+      "historical_status": "FAIL",
+      "current_disposition": "CURRENT_CONTRADICTION",
+      "observation": "Loaded and pending states observed, successful transfer/conversion/spot and Options results; blocking missing-state feedback and stale ticket contradiction remain."
+    },
+    "NEXI-14-02": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Guest trade controls disabled with sign-in guidance; withdrawal missing credentials and Margin zero collateral blocked; complete negative matrix not run."
+    },
+    "NEXI-14-03": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Messages draft survived emoji chooser; transfer and conversion modal paths, deposit 320px geometry exercised; all draft/keyboard paths not covered."
+    },
+    "NEXI-14-04": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Wallet six viewport sizes show zero document overflow, equal dock cells >=50px high; Options result four widths/heights; physical keyboard/safe-area still unproved."
+    },
+    "NEXI-14-05": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Mobile emulation touch and semantic controls, dialog close, emoji picker and result Done verified; not full keyboard/accessibility matrix."
+    },
+    "NEXI-14-06": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-14-07": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-02-01": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-02-02": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-02-03": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Five scope selection, amounts privacy, BTC/ETH values and exact Spot available verified; cross-all-screen conservation remains."
+    },
+    "NEXI-02-04": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Fresh transfer and conversion posts, Spot reserve/release and Options settlement reconciled; all financial operation invalidations not covered."
+    },
+    "NEXI-02-05": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Fresh transfer Activity type amount status time and reference matched SQLite; conversion and Options Activity durable; all record types not inspected."
+    },
+    "NEXI-02-06": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "One fresh Funding->Spot 1 USDT transfer, exact paired postings and reverse source Max matched; other routes remain."
+    },
+    "NEXI-02-07": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-02-08": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Spot intermittent unsuccessful private panel retrieval recovered on reload; cause and reconnect semantics not established."
+    },
+    "NEXI-03-01": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Admin 5 configured assets / 8 enabled networks and Public deposit asset list agree; full all-rail comparison remains."
+    },
+    "NEXI-03-02": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "ETH Base/Ethereum options, configured address and QR geometry, 0.065 minimum, 2 confirmations observed; all networks and QR decoding remain."
+    },
+    "NEXI-03-03": {
+      "historical_status": "FAIL",
+      "current_disposition": "OWNER_REPORTED_WITH_HISTORICAL_RECEIPTS",
+      "observation": "Owner reports deposit works; historical test profile 357995 claims credited and read back. Current release deposit destination and QR/fee configuration observed; all state variants not independently verified."
+    },
+    "NEXI-03-04": {
+      "historical_status": "FAIL",
+      "current_disposition": "OWNER_REPORTED_WITH_HISTORICAL_RECEIPTS",
+      "observation": "Owner reports deposit works; earlier exact BTC 1 and 3 credited to Funding, not fresh exact-release proof."
+    },
+    "NEXI-03-07": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "ETH under-minimum and absent evidence prevented submission; unsupported/missing config branch not independently exercised."
+    },
+    "NEXI-03-05": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "USDT amount 100, 2% fee 2, total 102, network and limits displayed; security-confirmed review not submitted."
+    },
+    "NEXI-03-06": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "OWNER_REPORTED_WITH_HISTORICAL_RECEIPTS",
+      "observation": "Owner manually reports withdrawal works; historical approved 1 BTC with 0.1 fee/1.1 settlement checked. Current 2% UI verified. Rejection and retry unproved."
+    },
+    "NEXI-03-08": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-04-01": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "All eight Funding\u2194Spot/Margin/Options/Finance directions executed 1 USDT, exact paired postings and published outbox; existing scope identities."
+    },
+    "NEXI-04-02": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Existing supported accounts reused; eight funding scope directions and 60 USDT Options funding exact ledger receipts."
+    },
+    "NEXI-04-03": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-04-04": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Fresh transfer confirmations and exact source/destination asset/amount documented across all eight USDT scope paths."
+    },
+    "NEXI-04-05": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Scope-transfer UI confirmations and Options available restored immediately; exact eight dual-sided postings."
+    },
+    "NEXI-04-06": {
+      "historical_status": "PASS",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Eight scope transfer published events, recipient transfer paired Activity and transfer notifications; precise original references retained."
+    },
+    "NEXI-04-07": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "1 USDT user-to-user profile 138324\u2192357995, HTTP201, exact paired MAIN debit/credit, Activity and published event; no retry."
+    },
+    "NEXI-04-08": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Funding 10 USDT->BTC, exact two postings; eligible target list 17; other configured/inverse and crypto-crypto routes remain."
+    },
+    "NEXI-05-01": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Five current duration/rate choices, 30s 100\u20131000 stake range; Admin mutation/version change not performed."
+    },
+    "NEXI-05-02": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-05-03": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "100 USDT stake versus 40 available opens actionable funding dialog; no position submitted. 60 USDT Funding\u2192Options transfer exact postings."
+    },
+    "NEXI-05-04": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "BTCUSDT, 30s, LONG, 100 stake preserved through Wallet transfer and return; live terms restored to 40% and gross 140."
+    },
+    "NEXI-05-05": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-05-06": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-05-07": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-05-08": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-05-09": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Actual OPEN->Settling/Not settled->LOSS; invalid stake, disabled pair and reconnect matrix not run."
+    },
+    "NEXI-05-10": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-06-01": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Limit order accepted; STOP disabled as approved; market and other executable routes remaining."
+    },
+    "NEXI-06-02": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Exact Spot available, 0.0002 BTC * 45000=9 USDT estimated order value reviewed; actual reserve includes 0.009 fee allowance."
+    },
+    "NEXI-06-03": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_PARTIAL_EVIDENCE",
+      "observation": "Fresh Spot submission 0.001 BTC cost 48.63809 vs 18.9157 available rejected HTTP400; UI specific insufficient funds. Very small quantity review reached confirmation, not submitted. Minimum/stale and other invalid variants remain."
+    },
+    "NEXI-06-04": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "CURRENT_CONTRADICTION",
+      "observation": "Fresh limit review, acceptance and cancellation succeed economically; ticket displays obsolete Open after cancellation, so overall coherence currently fails."
+    },
+    "NEXI-06-05": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Fresh zero-fill reserve and release 9.009 exactly; no fresh partial fill fee proof."
+    },
+    "NEXI-06-06": {
+      "historical_status": "FAIL",
+      "current_disposition": "CURRENT_CONTRADICTION",
+      "observation": "Fresh order history Canceled with zero held; ticket remains Open. Existing old fill exception not changed."
+    },
+    "NEXI-06-07": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-06-08": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Authenticated Spot placement/cancel did not ask for repeated wallet signature."
+    },
+    "NEXI-11-03": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "All seven chart interval selection and canvas visible; full feed/candle matching not verified."
+    },
+    "NEXI-11-04": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Intermittent market/Spot private panels became unavailable rather than showing current; reload recovered, root cause not isolated."
+    },
+    "NEXI-11-06": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Reference depth labelled not executable NEXI liquidity, bid/ask and Recent Trades shown; independent provider compare not completed."
+    },
+    "NEXI-07-01": {
+      "historical_status": "PASS",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "New simulated isolated LONG 2x, 10 collateral, 10 borrowed, pending unfilled, then canceled/repayment complete. No new actual filled close/liquidation."
+    },
+    "NEXI-07-02": {
+      "historical_status": "PASS",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Current Margin available/locked distinct before during and after new pending order."
+    },
+    "NEXI-07-03": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "10 collateral + 10 debt, reserve ~20.02, pending cancel restored exact account and repaid 10; old partial position untouched."
+    },
+    "NEXI-07-04": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_PARTIAL_EVIDENCE",
+      "observation": "Fresh PENDING open HTTP201 and cancel-pending HTTP201, CLOSED zero quantity and restored balance. Filled close, partial-fill close, liquidation remain unproved."
+    },
+    "NEXI-07-05": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Zero collateral disables open with reason; other unsupported and insufficient collateral scenarios not tested."
+    },
+    "NEXI-07-06": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-07-07": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_PARTIAL_EVIDENCE",
+      "observation": "Exact fresh Margin OPEN ACCEPTED and CLOSE COMPLETED activity, general ledger and user notifications (entry, repayment, cancellation); liquidation not exercised."
+    },
+    "NEXI-08-01": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Mining summary 10 committed, 0.2 posted rewards distinguished; full Finance cross-surface balances remaining."
+    },
+    "NEXI-08-02": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "3 displayed available Mining plans, 1 USDT Loan product with rates, term and limits; disabled-plan and Admin comparison remain."
+    },
+    "NEXI-08-03": {
+      "historical_status": "PASS",
+      "current_disposition": "FRESH_PARTIAL_EVIDENCE",
+      "observation": "New Basic 10 USDT ACTIVE HTTP201, exact single reserve 10, Activity/outbox/notification, accepted 7-day 0.5% terms, early redemption unavailable. Matured old record observed, not replayed. New maturity due Jan 4."
+    },
+    "NEXI-08-05": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Mining committed principal and actual recorded rewards separately displayed; all liabilities/loan commitments not exercised."
+    },
+    "NEXI-08-06": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Loan submission and new mining opening confirmed exact published events and user notifications; loan disbursement/repayment notifications blocked by approval mismatch."
+    },
+    "NEXI-08-07": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Loan history empty with 1 configured product after loading; Mining loaded plans/subscription; unconfigured and actual failure cases not exercised."
+    },
+    "NEXI-08-04": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "CURRENT_CONTRADICTION",
+      "observation": "100 USDT loan application accepted HTTP201; Super Admin approval failed HTTP400 because provider sends extra loanId rejected by canonical DTO. No credit; original pending. Repay/overdue blocked."
+    },
+    "NEXI-09-01": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-09-02": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-09-03": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-09-04": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-09-05": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-09-06": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Live fresh notifications and test message delivery observed; reconnect and deduplication not tested."
+    },
+    "NEXI-09-07": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Fresh notifications exact amounts and statuses; cancellation body contains full internal order UUID; no broad privacy matrix."
+    },
+    "NEXI-09-08": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-10-01": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Nexi Customer Service and Admin conversation for profile 138324 demonstrated."
+    },
+    "NEXI-10-02": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Fresh two-way texts and attachment message Seen after Admin read; exact durable readAt and delivery state."
+    },
+    "NEXI-10-03": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Unsupported TXT rejected as designed; PNG upload HTTP201, message HTTP201, Admin exact attachment name/read, Public persisted after reload and Seen; SQLite exact attachment ID and DELIVERED."
+    },
+    "NEXI-10-04": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Exact own test profile Admin reply appeared in Public and both directions persisted; no other-recipient mutation."
+    },
+    "NEXI-10-05": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Message attachment and prior conversation persisted after reload/reconnect, exact Admin receipt and Public Seen; deliberate offline/socket loss not induced."
+    },
+    "NEXI-10-06": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Help remains separate from Messages with link to in-app support; no external contacts for disabled configuration."
+    },
+    "NEXI-10-07": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "SQLite canonical config contains Telegram and email entries both visible false and empty targets; Public hides them, shows in-app help. Positive configured target path not mutated."
+    },
+    "NEXI-12-01": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Stable profile 138324, wallet chain and address suffix, referral NEXI138324."
+    },
+    "NEXI-12-02": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Exact prior TinyBrowser session revoked SECURITY_ACTION; current session maintained, no new wallet prompt; other session policy and MFA not fully exercised."
+    },
+    "NEXI-12-03": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_PARTIAL_EVIDENCE",
+      "observation": "KYC Not started, required empty identity and document fields; no fictitious identity/evidence or approval. Upload/review lifecycle unproved."
+    },
+    "NEXI-12-04": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_PARTIAL_EVIDENCE",
+      "observation": "Timezone UTC\u2192Asia/Yangon and language en\u2192zh-CN persisted across reload and restored; shared shell localized, Settings text remains largely English; currency/notification preference matrix unproved."
+    },
+    "NEXI-12-05": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-12-06": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Timezone and locale changes persisted through reload; original UTC and en restored, SQLite checked. Other settings mutations not exercised."
+    },
+    "NEXI-13-01": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-13-02": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Public ETH deposit minimum/QR, all 8 Admin network fee rows 2%; no configuration changes."
+    },
+    "NEXI-13-03": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-13-04": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-13-05": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-13-06": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-13-07": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-15-01": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Fresh exact transfer scopes, recipient transfer, Convert, Spot cancellation, natural Options loss, Margin open/cancel and mining subscription financial readbacks; Loan blocked before any credit."
+    },
+    "NEXI-15-02": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "NEXI-15-03": {
+      "historical_status": "PASS",
+      "current_disposition": "FRESH_PARTIAL_EVIDENCE",
+      "observation": "Spot insufficient funds and Options insufficient funds actual negative paths; concurrency and exhaustive negative role checks not executed."
+    },
+    "NEXI-15-04": {
+      "historical_status": "RETAINED_EARLIER_CREDIT",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Three application services active with zero restarts during both sessions, exact release 436ac77; Sentry exact release confirmed."
+    },
+    "NEXI-15-05": {
+      "historical_status": "FAIL",
+      "current_disposition": "CURRENT_CONTRADICTION",
+      "observation": "Exact release Sentry event ingestion/attribution verified; genuine unresolved unhandled ioredis connection closure in current release. Journal corroborates. Operational error must be investigated; no full pass."
+    },
+    "NEXI-15-06": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Public test user and existing Super Admin authenticated with cross-surface Options/messages confirmed; full acceptance incomplete."
+    },
+    "NEXI-15-07": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "OPT-01": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_PARTIAL_EVIDENCE",
+      "observation": "Current Admin configuration and Public effective duration/payout/stake observed; prior accepted natural position receipt preserved. Did not change global product config or prove mid-position config amendment."
+    },
+    "OPT-02": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Inline live monitor observed 23s->17s and Settling/Not settled before authoritative Loss; active-route/reload/reconnect during open not fully exercised."
+    },
+    "OPT-03": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "OPT-04": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "OPT-05": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Fresh review 100 stake/40%/140 estimated gross; actual 100 stake, 40% accepted, -100 realized and 0 payout match DB; fresh WIN and 300% arithmetic not repeated."
+    },
+    "OPT-06": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "CNV-01": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "17 distinct Funding USDT targets displayed; only BTC accepted this session; Spot and other quote routes remain."
+    },
+    "CNV-02": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Funding quote reviewed, accepted and exact postings reconciled; no ambiguous retry or changed scope/key test."
+    },
+    "DEP-01": {
+      "historical_status": "FAIL",
+      "current_disposition": "OWNER_REPORTED_WITH_HISTORICAL_RECEIPTS",
+      "observation": "Owner-tested deposit; prior exact BTC credits corroborate historical pathway; current destination/QR viewed but no new claim, proof, approval cycle replay."
+    },
+    "WDR-01": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "OWNER_REPORTED_WITH_HISTORICAL_RECEIPTS",
+      "observation": "Owner-tested withdrawal; historical approved exact internal settlement corroborated. Current form fee 2%, not a fresh approval/rejection receipt."
+    },
+    "ERN-01": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Mining three available products and accepted Basic subscription terms observed; seven product Admin matrix not exercised."
+    },
+    "ERN-02": {
+      "historical_status": "BLOCKED",
+      "current_disposition": "BLOCKED_MATURITY_AND_HISTORICAL_RECONCILIATION",
+      "observation": "Fresh 10 USDT subscription 2493e7fc-7150-55d6-8725-e91e8401b427 locked until 2027-01-04T20:42:49.890Z, exact reserve. Old matured subscription 35fb24ce... has four actual 0.05 rewards vs 0.35 estimate; no historical replay or corrective posting."
+    },
+    "ADM-01": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "ADM-02": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Existing Admin navigation, 3 current client profiles and pending filters verified; full allowed/retired route and action matrix not inspected."
+    },
+    "MOB-01": {
+      "historical_status": "MANUAL_REQUIRED",
+      "current_disposition": "PHYSICAL_MANUAL_REQUIRED",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "MOB-02": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Wallet six viewports, account rail, privacy and exact values; complete absent/stale/unsafe coverage remaining."
+    },
+    "MOB-03": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "MOB-04": {
+      "historical_status": "NOT_RUN_WITH_REASON",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Actual Options result dialog at 320x568, 390x844, 412x839, 844x390 measured; Done visible; actual OS keyboard and dock behavior not proved."
+    },
+    "MOB-05": {
+      "historical_status": "FAIL",
+      "current_disposition": "FRESH_SCOPED_EVIDENCE",
+      "observation": "Spot bid/ask/quantity headers and recent trades direction shown; full touch scroll/click-to-fill geometry unproved."
+    },
+    "REL-01": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "REL-02": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "REL-03": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    },
+    "REL-04": {
+      "historical_status": "PASS",
+      "current_disposition": "NOT_RUN_THIS_SESSION",
+      "observation": "No fresh observation attributed to this criterion. Historical record retained."
+    }
+  },
+  "coverage_by_historical_status": {
+    "RETAINED_EARLIER_CREDIT": {
+      "NOT_RUN_THIS_SESSION": 7,
+      "FRESH_SCOPED_EVIDENCE": 3
+    },
+    "PASS": {
+      "NOT_RUN_THIS_SESSION": 39,
+      "FRESH_SCOPED_EVIDENCE": 3,
+      "FRESH_PARTIAL_EVIDENCE": 2
+    },
+    "NOT_RUN_WITH_REASON": {
+      "FRESH_SCOPED_EVIDENCE": 43,
+      "OWNER_REPORTED_WITH_HISTORICAL_RECEIPTS": 2,
+      "CURRENT_CONTRADICTION": 2,
+      "FRESH_PARTIAL_EVIDENCE": 1
+    },
+    "FAIL": {
+      "FRESH_SCOPED_EVIDENCE": 21,
+      "CURRENT_CONTRADICTION": 3,
+      "OWNER_REPORTED_WITH_HISTORICAL_RECEIPTS": 3,
+      "FRESH_PARTIAL_EVIDENCE": 5
+    },
+    "BLOCKED": {
+      "BLOCKED_MATURITY_AND_HISTORICAL_RECONCILIATION": 1
+    },
+    "MANUAL_REQUIRED": {
+      "PHYSICAL_MANUAL_REQUIRED": 1
+    }
+  },
+  "limitations": "No full formal PASS promotion. Physical wallet browser and audio delivery, exact complete Admin role matrix, KYC actual uploads/verification, MFA/password rotation, all configured conversion assets and Spot fill/liquidity/Market execution, Margin filled close and liquidation, all Admin configuration mutations, owner-reported deposit/withdraw reject/recovery, Mining maturity, and Loan approve/repay remain not fully proven. New simulated Mining maturity must wait. No source changes, production deployment, historical replay or external payment. Historical 136 statuses unchanged.",
+  "operational_finding": {
+    "id": "TB-RT-01",
+    "sentry": "NEXI-12 / event fe885936490d42e9a7470cd0fadd6c05, exact 436ac77 production release",
+    "observed": "2026-12-28 19:41:56 UTC unhandled ioredis TLS connection closed; service journal 19:41:13 market-reference queue saturated (peak2048, 7775ms max wait), 19:41:49 LocalAsyncRuntimeService worker warnings and Redis errors / command timed out, 19:41:56 repeated unhandled closed connections. Spot private reference and activity panels temporarily unavailable around same window, recovered after reload.",
+    "status": "Confirmed current operational error; application caller and causal relationship to browser symptoms not proven. Do not assume network provider or code owner; trace exact ioredis instrumented promise rejection and market/queue stream lifecycle. No service restart; all 3 units active zero restarts.",
+    "criterion": "NEXI-15-05"
+  },
+  "screenshots": [
+    "tasks/evidence/NEXI_TINYBROWSER_ACCEPTANCE_20261229/attachment-public.png",
+    "tasks/evidence/NEXI_TINYBROWSER_ACCEPTANCE_20261229/mining-public.png"
+  ],
+  "additional_confirmed_findings": [
+    {
+      "id": "LIVE-LOAN-APPROVAL-01",
+      "severity": "HIGH",
+      "criteria": [
+        "NEXI-08-04"
+      ],
+      "observed": "Super Admin clicked approval of the exact new synthetic application; HTTP400, backend journal at 20:36:11 UTC shows Nest ValidationPipe rejection, database remains PENDING and zero ledger postings. Public application submission HTTP201 succeeded. Repayment blocked by original approval failure.",
+      "causal_source": [
+        "Admin/src/admin/data/nexi-api-provider.ts:2781-2786 adds loanId to JSON request",
+        "requestMutation at 851-883 spreads payload and generates reason and idempotencyKey",
+        "backend/src/admin/admin.controller.ts:1595 path param is id",
+        "backend/src/loans/loans.dto.ts:41-49 only accepts reason and idempotencyKey; legacy DTO at 52-56 accepts loanId",
+        "backend/src/main.ts:47-48 whitelist and forbidNonWhitelisted"
+      ],
+      "repair_status": "NOT_REPAIRED; source repair should preserve exact operation identity, including any retry semantics; no API bypass or replay."
+    }
+  ],
+  "second_session_end_check": {
+    "all_services": "active, zero restarts",
+    "sentry": "exact release query returned one issue NEXI-12 last seen 19:41:56 UTC; no new issue in listing. API journal showed actual loan ValidationPipe 400 and expected unsupported TXT 400."
+  },
+  "private_screenshot_retention": {
+    "visibility": "retained privately on engineering VM; not published",
+    "members": {
+      "mining-public.png": "4fca72b4d3f62b3f5fa824e8472692b29b7f7f5e18984e3a9daf18487f2d4d5a",
+      "attachment-public.png": "4d852767e7b921fcb329af844608e0a42fb1a66d8fe5755ba29b6eb1b9cd923e"
+    }
+  }
+}

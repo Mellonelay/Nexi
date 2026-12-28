@@ -24,6 +24,7 @@ interface ConvertModalProps {
   eligiblePairs: Array<{ from: string; to: string }>;
   balancesByScope: Record<ConversionScope, Array<{ asset: string; available: string }>>;
   walletReadState: 'LOADING' | 'LIVE' | 'UNAVAILABLE' | 'ERROR';
+  walletReadReady: boolean;
   eligibilityStatus: 'IDLE' | 'LOADING' | 'READY' | 'ERROR';
   onRetryEligibility: () => void;
   selectedCurrency: string;
@@ -48,7 +49,7 @@ function conversionFailureMessage(error: unknown, phase: 'quote' | 'accept') {
   return phase === 'quote' ? 'A quote could not be created for this pair. Review the amount and try again.' : 'The conversion could not be confirmed. Refresh wallet activity before retrying.';
 }
 
-export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesByScope, walletReadState, eligibilityStatus, onRetryEligibility, selectedCurrency, initialScope = 'MAIN', concealed = false, onCompleted }: ConvertModalProps) {
+export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesByScope, walletReadState, walletReadReady, eligibilityStatus, onRetryEligibility, selectedCurrency, initialScope = 'MAIN', concealed = false, onCompleted }: ConvertModalProps) {
   const [accountScope, setAccountScope] = useState<ConversionScope>('MAIN');
   const [fromAsset, setFromAsset] = useState('');
   const [toAsset, setToAsset] = useState('');
@@ -220,10 +221,12 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
       setFeedback('Enter a valid amount greater than zero.');
       return;
     }
+    if (!walletReadReady || !scopeReady) {
+      setFeedback('Selected account balance is not confirmed. Try again.');
+      return;
+    }
     if (!scopeSufficient) {
-      setFeedback(!scopeReady
-        ? 'Selected account balances are unavailable. Refresh Wallet before requesting a quote.'
-        : concealed
+      setFeedback(concealed
           ? 'Selected-account balance is hidden by privacy mode. Reveal Wallet amounts to review it, or enter a smaller amount.'
           : `Available selected-account balance is ${selectedAvailable} ${fromAsset}. Transfer holdings into the selected account before requesting this conversion.`);
       return;
@@ -429,14 +432,14 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
           <label className="min-w-0 flex-1 text-xs text-[var(--nexi-text-secondary)]">Amount
             <input className="nexi-input mt-1 w-full text-right font-mono tabular-nums" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={pickerDisabled} aria-describedby="convert-available" required />
           </label>
-          <button type="button" disabled={pickerDisabled || concealed || !scopeReady || selectedAvailable === null || !decimalAmountWithinBalance(selectedAvailable, selectedAvailable)}
+          <button type="button" disabled={pickerDisabled || concealed || !walletReadReady || !scopeReady || selectedAvailable === null || !decimalAmountWithinBalance(selectedAvailable, selectedAvailable)}
             className="min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm disabled:opacity-50"
             onClick={() => { if (selectedAvailable !== null) setAmount(selectedAvailable); }}>Max</button>
         </div>
         {amount.trim() && scopeReady && !scopeSufficient && <p role="alert" className="text-xs text-amber-200">
           Enter a positive amount within the available balance.
         </p>}
-        <button type="submit" disabled={busy || Boolean(unknownAcceptKey) || eligibilityStatus !== 'READY' || !scopeSufficient || !fromAsset || !toAsset || fromAsset === toAsset || !eligiblePairs.some((pair) => pair.from === fromAsset && pair.to === toAsset)} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Quoting…' : 'Get quote'}</button>
+        <button type="submit" disabled={busy || Boolean(unknownAcceptKey) || eligibilityStatus !== 'READY' || !walletReadReady || !scopeSufficient || !fromAsset || !toAsset || fromAsset === toAsset || !eligiblePairs.some((pair) => pair.from === fromAsset && pair.to === toAsset)} className="min-h-11 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white disabled:opacity-50">{busy ? 'Quoting…' : 'Get quote'}</button>
       </form>}
     </section>
   </ModalSurface>;

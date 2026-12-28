@@ -2782,7 +2782,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return this.requestMutation(
       `/admin/loans/applications/${encodeURIComponent(id)}/approve`,
       ctx,
-      { loanId: id },
+      {},
       [id],
       "POST",
       undefined,

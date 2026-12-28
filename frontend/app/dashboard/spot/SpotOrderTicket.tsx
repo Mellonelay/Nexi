@@ -36,7 +36,7 @@ export function SpotOrderTicket({side, setSide, orderType, setOrderType, price, 
               <input type="number" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" className="min-h-11 w-full min-w-0 rounded-xl border border-violet-300/15 bg-[#0B0711] px-3 text-right text-base font-mono tabular-nums outline-none focus:border-[#8B5CF6]" />
             </label>
             <details className="text-xs text-[var(--nexi-text-secondary)]">
-              <summary className="flex min-h-11 cursor-pointer items-center">Spot order limits</summary>
+              <summary className="min-h-11 cursor-pointer py-3 text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">Spot order limits</summary>
               <p>Enter the amount manually. Take-profit and stop-loss are unavailable for Spot orders.</p>
             </details>
           </div>

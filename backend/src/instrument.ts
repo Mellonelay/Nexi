@@ -23,7 +23,14 @@ if (dsn) {
       stackFrameVariables: false,
       frameContextLines: 0,
     },
-    integrations: [
+    // Sentry 11.0.0-rc.0 wraps ioredis 5.10.1 sendCommand in a traced
+    // promise. Pipeline.exec (also used by BullMQ) observes the original
+    // commands, not those wrapper promises: a socket close can therefore
+    // produce unhandled rejections even when the pipeline result is handled.
+    // Keep global error capture and application logging; omit only Redis
+    // automatic spans until the installed integration is compatible.
+    integrations: (defaults) => [
+      ...defaults.filter((integration) => integration.name !== "Redis"),
       Sentry.nestIntegration(),
       Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
     ],

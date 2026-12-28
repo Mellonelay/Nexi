@@ -24,6 +24,7 @@ interface WithdrawModalProps {
   selectedCurrency: string;
   onSelectCurrency: (symbol: string) => void;
   availableByAsset?: Record<string, string>;
+  walletReadReady: boolean;
   onCompleted?: () => void | Promise<void>;
 }
 
@@ -94,7 +95,7 @@ function addUnsignedDecimals(a: string, b: string): string | null {
   return digits.slice(0, -scale) + (fraction ? `.${fraction}` : '');
 }
 
-export default function WithdrawModal({ isOpen, onClose, currencies, selectedCurrency, onSelectCurrency, availableByAsset, onCompleted }: WithdrawModalProps) {
+export default function WithdrawModal({ isOpen, onClose, currencies, selectedCurrency, onSelectCurrency, availableByAsset, walletReadReady, onCompleted }: WithdrawModalProps) {
   const [network, setNetwork] = useState('');
   const [address, setAddress] = useState('');
   const [amount, setAmount] = useState('');
@@ -232,7 +233,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (submissionLock.current || unknownIntentKey) return;
-    if (sessionGeneration !== getSessionGeneration() || !selectedCapability || capabilitiesLoading || capabilitiesError || !addressValid || !amountInRange || expectedFee === null || !expectedDebit || available === undefined || insufficient || !securityReady || !security) return;
+    if (!walletReadReady || sessionGeneration !== getSessionGeneration() || !selectedCapability || capabilitiesLoading || capabilitiesError || !addressValid || !amountInRange || expectedFee === null || !expectedDebit || available === undefined || insufficient || !securityReady || !security) return;
     if (security.mfa.enabled && !mfaToken) return;
     if (!reviewOpen) { setReviewOpen(true); return; }
     const principal = sessionPrincipalId();
@@ -393,7 +394,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         {security?.mfa.enabled && <label className="block text-xs text-[#C3BBD0]">TOTP or recovery code
           <input className="nexi-input mt-1 w-full" inputMode="text" autoCapitalize="characters" autoComplete="one-time-code" maxLength={64} disabled={busy || Boolean(unknownIntentKey)} value={mfaToken} onChange={(event) => { setReviewOpen(false); setMfaToken(event.target.value); }} required />
         </label>}
-        {selectedCapability && available === undefined && <p role="status" className="text-xs text-amber-200">Funding balance could not be confirmed. Refresh Wallet before reviewing.</p>}
+        {selectedCapability && available === undefined && <p role="status" className="text-xs text-amber-200">Funding balance could not be confirmed.</p>}
         {insufficient && <p role="alert" className="text-xs text-amber-200">Your Funding balance does not cover the amount and fee.</p>}
         {reviewOpen && selectedCapability && <section role="group" aria-label="Review withdrawal" className="space-y-1 rounded-xl border border-amber-300/25 bg-amber-300/5 p-3 text-xs text-[#C3BBD0]">
           <p className="font-semibold text-white">Review withdrawal request</p>
@@ -409,7 +410,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           We couldn’t confirm your withdrawal status. Check Wallet activity before submitting another request.
           <button type="button" onClick={() => void recheckUnknownWithdrawal(unknownIntentKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck withdrawal</button>
         </div>}
-        <button type="submit" disabled={Boolean(unknownIntentKey) || busy || sessionGeneration !== getSessionGeneration() || !securityReady || available === undefined || insufficient || !selectedCapability || !addressValid || capabilitiesLoading || capabilitiesError ||
+        <button type="submit" disabled={Boolean(unknownIntentKey) || busy || !walletReadReady || sessionGeneration !== getSessionGeneration() || !securityReady || available === undefined || insufficient || !selectedCapability || !addressValid || capabilitiesLoading || capabilitiesError ||
           !amountInRange || expectedFee === null || !expectedDebit}
           className="min-h-11 w-full rounded-xl bg-[#FF4D5F] px-4 font-semibold text-white disabled:opacity-50">
           {busy ? 'Submitting…' : reviewOpen ? 'Confirm withdrawal request' : 'Review withdrawal'}

@@ -49,7 +49,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-@container wallet-accounts (min-width: 21.5rem) {
+@container wallet-accounts (min-width: 33rem) {
   .accountGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 @container wallet-accounts (max-width: 12rem) {

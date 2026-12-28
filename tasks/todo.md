@@ -1,5 +1,11 @@
 # NEXI — active engineering and release queue
 
+## 29 December — Acceptance-derived DEV corrections
+
+- [x] Source correction for all eight captured visual/semantic UI findings, including Wallet ordinary refresh.
+- [x] Correct Spot current exact-order ticket readback and Admin loan path/body mismatch; reproduce Sentry Redis tracing unhandled rejection with local fixture and omit only incompatible integration. Three no-emit checks and scoped fixtures passed. [Evidence](evidence/NEXI_ACCEPTANCE_SOURCE_CORRECTIONS_20261229.json).
+- [ ] Commit/publish and release only within owner authorization; retest exact corrected candidate geometry, loan/Spot receipt and monitor Sentry without replaying historical intent. Actual wallet-device acceptance remains separate. Preserve original 136 dispositions.
+
 ## 28 December — Owner-directed Admin and wallet follow-up (released)
 
 **18:56 Myanmar release follow-up:**
@@ -134,6 +140,7 @@ Owner-authorized operation-level source engineering supersedes a defect-by-defec
 - [ ] **P2-WAL-01 · P1 · candidate · Wallet provider chain rejection lacks mainnet guidance** (NEXI-01-08). Owner: `frontend/app/components/WalletConnectControl.tsx`. Show chain-specific recovery without automatic signature; actual native wrong-chain rejection safely blocks but shows generic Wallet verification failed. Verification later: Controlled wrong chain → corrected chain/rejected signature/retry, no extra verify or state mutation.
 - [ ] **P2-WAL-02 · P1 · confirmed · Spot placement omits Wallet refresh** (NEXI-02-04). Owner: `frontend/app/dashboard/spot/SpotPageClient.tsx:752-771`. Successful placement/reservation must immediately invalidate authoritative scoped balance; observed order open read only, cancel does refresh. Verification later: One isolated accepted placement and exact Wallet readback before a later mutation.
 - [ ] **P2-WAL-03 · P1 · confirmed · Stale holdings presented as current** (NEXI-02-08). Owner: `frontend/app/dashboard/wallet/page.tsx:762-809`. While refetch delayed beyond 15s, visibly flag stale amount; Transfer already blocked. Verification later: Controlled delay/503/signed recovery, no new economic action.
+  - **29 December owner clarification / DEV correction:** ordinary TanStack cache age and background fetch are not a failed wallet read. Preserve the last authenticated accepted display snapshot without routine refresh controls, warnings or blinking; actual read failures retain honest unavailable/retry behavior, principal/generation fences and stricter financial action/quote readiness are unchanged. The old 15-second visual-flag requirement applies only to actual failure/unresolved authority, not ordinary polling. Source correction does not promote historical acceptance.
 - [ ] **P2-WAL-04 · P1 · candidate · One-lamport SOL Wallet overview HTTP400** (MOB-02). Owner: `backend/src/wallet/wallet.service.ts`. Legitimate native precision must be readable; authenticated isolated one-lamport request fails. Locate exact conversion/validation source without rounding. Verification later: Isolated read-only exact smallest unit plus zero/unknown/stale.
 - [ ] **P2-DEP-01 · P1 · probable · Recheck recovery absent after reload** (NEXI-03-03). Owner: `frontend/app/dashboard/wallet/components/DepositModal.tsx:73-76,190-214,332`. Recover original intent on verified identity even when session generation unchanged; do not replay. Verification later: Reload same signed principal and original key, controlled absent/found response, no duplicate submit.
 - [ ] **P2-DEP-02 · P2 · confirmed · Deposit History recovery copy has no actionable navigation** (NEXI-03-03). Owner: `frontend/app/dashboard/wallet/components/DepositModal.tsx:190-214,261-304`. Follow actual authoritative Wallet Activity/history route from unknown claim; preserve original-key semantics. Verification later: Native control and correct history/readback without resubmit; depends on DEP-01 only for combined journey.

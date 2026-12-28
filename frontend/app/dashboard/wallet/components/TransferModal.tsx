@@ -217,7 +217,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
       }
       if (!canMove) {
         if (event.nativeEvent.isTrusted) hapticFeedback('warning');
-        toast.error(wrongAsset ? 'This asset is not supported by both accounts.' : !eligibilityReady ? 'Transfer availability is not confirmed.' : spendable === null ? 'Source balance is unavailable. Refresh Wallet and try again.' : !walletReadReady ? 'Waiting for your Wallet balance to refresh.' : 'Amount exceeds the transferable balance.');
+        toast.error(wrongAsset ? 'This asset is not supported by both accounts.' : !eligibilityReady ? 'Transfer availability is not confirmed.' : spendable === null ? 'Source balance is unavailable. Try again.' : !walletReadReady ? 'Wallet balance is not confirmed. Try again.' : 'Amount exceeds the transferable balance.');
         return;
       }
     } else {
@@ -226,7 +226,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         return;
       }
       if (!canTransferToUser) {
-        toast.error(!walletReadReady || userSpendable === null ? 'Funding balance is not confirmed. Refresh Wallet and try again.' : 'Amount exceeds the available Funding balance.');
+        toast.error(!walletReadReady || userSpendable === null ? 'Funding balance is not confirmed. Try again.' : 'Amount exceeds the available Funding balance.');
         return;
       }
     }
@@ -353,11 +353,11 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
           const name = asset?.name ?? (symbol === 'USDT' ? 'Tether' : symbol);
           return { value: symbol, label: symbol, description: name === symbol ? undefined : name,
             icon: <AssetIcon item={{ assetId: asset?.id ?? symbol, symbol, displaySymbol: symbol, name }} />,
-            detail: !walletReadReady || balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displaySpendableAmount(balance, symbol)}</bdi> <span>{symbol}</span></>,
+            detail: balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displaySpendableAmount(balance, symbol)}</bdi> <span>{symbol}</span></>,
             disabledReason: requiresUsdt && symbol !== 'USDT' ? 'This route supports USDT only.' : routeUnsupported(symbol) ? 'Not supported by both accounts.' : undefined };
         })} />
       {wrongAsset && <p role="status" className="text-sm text-amber-100">{requiresUsdt && walletAsset !== 'USDT' ? 'This route supports USDT only. Choose USDT or a different account.' : 'This asset is not supported by both accounts.'}</p>}
-      {eligibility.isError ? <p role="status" className="text-sm text-amber-100">Transfer availability couldn’t load. <button type="button" onClick={() => void eligibility.refetch()} className="min-h-11 px-2 underline">Retry</button></p> : !eligibilityReady && <p role="status" className="text-sm text-[#C3BBD0]">Checking available transfer routes…</p>}
+      {eligibility.isError ? <p role="status" className="text-sm text-amber-100">Transfer availability couldn’t load. <button type="button" onClick={() => void eligibility.refetch()} className="min-h-11 px-2 underline">Retry</button></p> : !eligibility.data && !eligibilityReady && <p role="status" className="text-sm text-[#C3BBD0]">Checking available transfer routes…</p>}
       <div>
         <label htmlFor="transfer-amount" className="block text-xs text-[#C3BBD0]">Amount ({walletAsset})</label>
         <div className="relative mt-1">
@@ -366,17 +366,16 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         </div>
         <p id="transfer-available" className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm text-[var(--nexi-text)]">
           <span>Available in {accountName(sourceScope)}:</span>
-          {!walletReadReady || spendable === null ? <span>not confirmed</span> : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : (
+          {spendable === null ? <span>not confirmed</span> : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : (
             <bdi className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{displaySpendableAmount(spendable, walletAsset)}{'\u00a0'}{walletAsset}</bdi>
           )}
         </p>
-        {walletReadReady && !concealed && spendable !== null && displaySpendableAmount(spendable, walletAsset) !== displayWalletAmount(spendable) &&
+        {!concealed && spendable !== null && displaySpendableAmount(spendable, walletAsset) !== displayWalletAmount(spendable) &&
           <details className="text-xs"><summary className="inline-flex min-h-11 cursor-pointer items-center">Exact available</summary>
             <p className="break-words [overflow-wrap:anywhere] font-mono tabular-nums">{displayWalletAmount(spendable)} {walletAsset}</p>
           </details>}
 
       </div>
-      {!walletReadReady && spendable !== null && <p role="status" className="text-sm text-[#C3BBD0]">Refreshing the Wallet balance before confirmation…</p>}
       {exceedsBalance && <p className="text-sm text-amber-100">Amount exceeds the available balance.</p>}
     </> : <>
       <p className="text-sm text-[var(--nexi-text)]">From: <strong>Funding wallet</strong></p>
@@ -384,13 +383,13 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
         const asset = findAsset(symbol);
         const balance = availableByScope.MAIN?.[symbol];
         const name = asset?.name ?? (symbol === 'USDT' ? 'Tether' : symbol);
-        return { value: symbol, label: symbol, description: name === symbol ? undefined : name, icon: <AssetIcon item={{ assetId: asset?.id ?? symbol, symbol, displaySymbol: symbol, name }} />, detail: !walletReadReady || balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displaySpendableAmount(balance, symbol)}</bdi> <span>{symbol}</span></> };
+        return { value: symbol, label: symbol, description: name === symbol ? undefined : name, icon: <AssetIcon item={{ assetId: asset?.id ?? symbol, symbol, displaySymbol: symbol, name }} />, detail: balance === undefined ? 'Unavailable' : concealed ? <span aria-label="Balance hidden">••••••</span> : <><bdi>{displaySpendableAmount(balance, symbol)}</bdi> <span>{symbol}</span></> };
       })} />
       <label className="block text-xs text-[#C3BBD0]">Recipient code<input className="nexi-input mt-1 min-h-12 w-full font-mono !text-base" inputMode="numeric" pattern="[1-9][0-9]{5}" aria-describedby="transfer-recipient-help" aria-invalid={recipientCode.length === 6 && !validRecipientCode(recipientCode)} value={recipientCode} onChange={(event) => setRecipientCode(event.target.value.replace(/\D/g, '').slice(0, 6))} disabled={busy || Boolean(unknownIntentKey)} placeholder="123456" required /></label>
       <p id="transfer-recipient-help" className="text-xs text-[var(--nexi-text-secondary)]">Enter the recipient’s six-digit NEXI user code (first digit 1–9).</p>
       <label className="block text-xs text-[#C3BBD0]">Amount ({userAsset})<input className="nexi-input mt-1 min-h-12 w-full !text-base" inputMode="decimal" aria-describedby="user-transfer-available" aria-invalid={userExceedsBalance} value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy || Boolean(unknownIntentKey)} placeholder="0.00" required /></label>
-      <p id="user-transfer-available" className="flex flex-wrap gap-x-2 text-sm text-[var(--nexi-text)]" role="status"><span>Available in Funding:</span>{!walletReadReady || userSpendable === null ? <span>not confirmed</span> : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : <bdi className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{displaySpendableAmount(userSpendable, userAsset)}{'\u00a0'}{userAsset}</bdi>}</p>
-      {walletReadReady && !concealed && userSpendable !== null && displaySpendableAmount(userSpendable, userAsset) !== displayWalletAmount(userSpendable) && <details className="text-xs"><summary className="inline-flex min-h-11 cursor-pointer items-center">Exact available</summary><p className="break-words [overflow-wrap:anywhere] font-mono tabular-nums">{displayWalletAmount(userSpendable)} {userAsset}</p></details>}
+      <p id="user-transfer-available" className="flex flex-wrap gap-x-2 text-sm text-[var(--nexi-text)]" role="status"><span>Available in Funding:</span>{userSpendable === null ? <span>not confirmed</span> : concealed ? <span aria-label="Amount hidden by privacy mode">••••••</span> : <bdi className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{displaySpendableAmount(userSpendable, userAsset)}{'\u00a0'}{userAsset}</bdi>}</p>
+      {!concealed && userSpendable !== null && displaySpendableAmount(userSpendable, userAsset) !== displayWalletAmount(userSpendable) && <details className="text-xs"><summary className="inline-flex min-h-11 cursor-pointer items-center">Exact available</summary><p className="break-words [overflow-wrap:anywhere] font-mono tabular-nums">{displayWalletAmount(userSpendable)} {userAsset}</p></details>}
       {walletReadReady && userExceedsBalance && <p className="text-sm text-amber-100">Amount exceeds the available Funding balance.</p>}
     </>}
     {unknownIntentKey && <div role="alert" className="rounded-lg border border-amber-300/25 p-3 text-sm text-amber-100">

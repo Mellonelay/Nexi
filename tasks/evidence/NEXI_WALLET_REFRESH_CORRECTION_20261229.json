@@ -1,0 +1,81 @@
+{
+  "observed_at": "2026-12-28T22:15:19.471059+00:00",
+  "base": "18ce82d0314d9b49dd0b08d25403b757adfcd885",
+  "state": "DEV source corrected; live release unchanged",
+  "owner_scope": "29 December remove routine Wallet refreshing/blink and install Modern Web Guidance, preserve background authority and financial readiness. Other visual/functional findings not changed.",
+  "changes": [
+    {
+      "path": "frontend/app/dashboard/wallet/page.tsx",
+      "sha256": "9ffecbe1dcb4cd333d30f098b4918b7987ed739e2f68b129d3b60c7d4dbb445a"
+    },
+    {
+      "path": "frontend/app/dashboard/wallet/components/TransferModal.tsx",
+      "sha256": "69853fedc26e07a9ff81afa99cd487d33f361da1a167841b6d7df335560aed83"
+    },
+    {
+      "path": "frontend/app/dashboard/wallet/components/WithdrawModal.tsx",
+      "sha256": "ac7fe0d3623490cc9cd625f2931b2c7a2344567fa32aee4d5200ebf95486a36d"
+    },
+    {
+      "path": "frontend/app/dashboard/wallet/components/ConvertModal.tsx",
+      "sha256": "8a4b3124349156a2c47c6dc87dd2fe7c07e5997c9dd8e91012c572eff98c3c18"
+    },
+    {
+      "path": "frontend/app/dashboard/asset/[symbol]/page.tsx",
+      "sha256": "23b0374c4d190e2ba7bebe1c42b62702cfa0333a83b23e18fb4dde636d0b8ba0"
+    },
+    {
+      "path": "frontend/DESIGN.md",
+      "sha256": "6201a60e3a3188237be6a7dfb832d95dc1519f9a2115a39db4192f100c75a35c"
+    },
+    {
+      "path": "tasks/todo.md",
+      "sha256": "d3091091bddaa1d9523035b461907cddfdf5de3f54192effd814414b332e86db"
+    },
+    {
+      "path": "skills-lock.json",
+      "sha256": "26ac9aa7617cf18fe9f7d72d7af1918417c7ca108864a61ec19e112c0cf9f89e"
+    }
+  ],
+  "mwg": {
+    "cli_version": "1.0.5",
+    "install": "npx skills add GoogleChrome/modern-web-guidance --project --agent codex --skill modern-web-guidance --yes",
+    "official_installer": "npx modern-web-guidance@latest install --telemetry=false reached interactive chooser but terminal input did not advance; official alternative completed",
+    "skill_path": ".agents/skills/modern-web-guidance/SKILL.md",
+    "skill_sha256": "a7d4ef83cd43097ba2f79da609c1c608602802b1a9d53ac49d7f656e09d42b91",
+    "lock": {
+      "skills": {
+        "modern-web-guidance": {
+          "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+          "computedHash": "cea4e1fd92b904de76fde0c8509b57ee371872d132aedcf67ba343579371d5f9",
+          "skillPath": "skills/modern-web-guidance/SKILL.md",
+          "source": "GoogleChrome/modern-web-guidance",
+          "sourceType": "github"
+        }
+      },
+      "version": 2
+    },
+    "search": "stable loading skeleton user interface no layout shifts",
+    "retrieved": "skeleton (read in full); retained existing initial loading and avoided skeleton on ordinary refetch",
+    "legacy_scan": {
+      "targets": "frontend/app/dashboard/wallet",
+      "rules": 52,
+      "guides": 38,
+      "scannedFiles": 12,
+      "findings": 0,
+      "scope": "complementary read only; not broad modernization or proof of behavior"
+    }
+  },
+  "qualification": {
+    "typescript": "PASS tsc --noEmit --incremental false exit 0",
+    "state_matrix": "512 actual source expression combinations pass: display retained for accepted same-principal data independent of age/fetch; actual failure/denial/session change withholds; unchanged stricter action freshness",
+    "tanstack": "installed 5.90.19 QueryObserver synthetic controlled initial read, delayed invalidation, success, 503, principal/denial fences: passed; display 100 during pending, action false, display 101 after success, failure null",
+    "impeccable": "0 findings wallet+asset source, exit 0",
+    "git_diff_check": "PASS"
+  },
+  "boundaries": [
+    "No source deployment or commit/push; previous acceptance evidence retained",
+    "No actual financial operations or further metered browser sessions; synthetic observer checks are not live or rendered acceptance",
+    "Prior confirmed Convert zero issue and other VIS-01/VIS-03–08 findings remain separate"
+  ]
+}
