@@ -360,5 +360,88 @@
       "sentry_production_deploy_recorded": true
     },
     "limits": "No authenticated browser observation, tests campaign, actual user removal, financial mutation or fresh cross-surface acceptance. Source locally committed; GitHub push not part of this Admin-only release."
+  },
+  "adaptive_mobile_release_followup": {
+    "application_sha": "436ac772d1b5a0aa317488caa81167894c25ff1d",
+    "activated_at_utc": "2026-12-28T12:26:24Z",
+    "status": "DEPLOYED_READBACK_QUALIFIED_MANUAL_ACCEPTANCE_PENDING",
+    "git": {
+      "source_commit": "436ac772d1b5a0aa317488caa81167894c25ff1d",
+      "published": false
+    },
+    "source_sync": {
+      "matched": 623,
+      "mismatches": 0,
+      "changed_inputs": 81,
+      "service_stop_verified": true
+    },
+    "build": {
+      "backend": "PASS",
+      "public": "PASS",
+      "admin": "PASS",
+      "direct_installed_dependencies_matched": 164
+    },
+    "quality": {
+      "fallow_scoped": "PASS",
+      "fallow_broad_gate": "FAIL maintainability findings and unresolved virtual-dispatch classification; internal unused export corrected, remaining consequential areas source-reviewed",
+      "fallow_code_mode_traces": 5,
+      "codesense": "not available",
+      "codescene_eligible_files_reviewed": 71,
+      "codescene_records": 118
+    },
+    "policy_transition": {
+      "public_ingress_held": true,
+      "fee_percentage_points": "2",
+      "assets": [
+        {
+          "asset": "BTC",
+          "minimum": "0.0021",
+          "auditId": "9856ce2f-7ff7-49e4-90bd-6d9962aea9f8"
+        },
+        {
+          "asset": "ETH",
+          "minimum": "0.065",
+          "auditId": "b8756d63-a168-41da-bc4a-7602c83f3b34"
+        },
+        {
+          "asset": "USDT",
+          "minimum": "100",
+          "auditId": "e68cfa31-46f3-4319-85b4-5df8e8305419"
+        },
+        {
+          "asset": "SOL",
+          "minimum": "1.7",
+          "auditId": "bf63508f-844b-49d1-b187-edc35f9c717e"
+        },
+        {
+          "asset": "TRX",
+          "minimum": "350",
+          "auditId": "198a578a-dc27-4424-9243-960e7edbef6f"
+        }
+      ],
+      "actor_role": "SUPER_ADMIN",
+      "audit_outbox_pairs_verified": 5,
+      "historical_withdrawal_receipts_unchanged": true
+    },
+    "runtime": {
+      "all_services_active": true,
+      "origin_readbacks_200": 7,
+      "external_https_200": 3,
+      "restart_counts": [
+        0,
+        0,
+        0
+      ],
+      "sqlite_redis_ready": true
+    },
+    "sentry": {
+      "before_release": "No new genuine issues for previous exact deployed releases; prior info-only synthetic event excluded",
+      "exact_release_deployment_id": "197780254",
+      "source_map_uploads_verified": true,
+      "exact_release_issue_groups": 0,
+      "checked_utc": "2026-12-28T12:29:06Z",
+      "browser_map_ingress": "Admin and Public map requests 404; normal routes 200; 54 generated Admin maps quarantined after upload"
+    },
+    "proof_limits": "No acceptance campaign, database migration, financial operation, or replay; owner manual acceptance pending. Later owner configuration actions are independent of this release receipt."
   }
 }

@@ -1,13 +1,17 @@
 # NEXI — active engineering and release queue
 
-## 28 December — Owner-directed Admin and wallet follow-up (active DEV)
+## 28 December — Owner-directed Admin and wallet follow-up (released)
 
-**18:11 Myanmar owner-approved adaptive mobile and cross-surface polish (integrated source):**
+**18:56 Myanmar release follow-up:**
+- [x] Coordinated release of `436ac772d1b5a0aa317488caa81167894c25ff1d`: stopped three services, exact source sync, successful builds, verified policy transition and readiness, Sentry exact release and browser map protection. [Evidence](evidence/NEXI_COORDINATED_RELEASE_20261228.json).
+- [ ] Owner manual wallet-browser/product acceptance; no automated acceptance campaign.
+
+**18:11 Myanmar owner-approved adaptive mobile and cross-surface polish (historical integrated source):**
 - [x] Apply adaptive geometry across shared shell, Quotes Hub, Wallet, Asset Detail, trading and shared page primitives, preserving 44px targets, measured viewport/safe area, precise data and financial behavior.
 - [x] Public-specific full-inbox mark-all, durable actor-scoped invalidation, authoritative readbacks and locally controlled new-event audio.
 - [x] Public Settings copyable Profile ID; eight current Admin financial/trade/settlement/ledger readbacks return persisted userCode directly without a separate client-directory owner lookup.
 - [x] Integrated Backend/Public/Admin no-emit 3/3, generated contract parity 288 operations, operation map exact joins, Tailwind CLI CSS and token check, SSOT17/17; prior 69-path evidence preserved. Source-only qualification, local Git commit; no release or actual financial mutation. [Integrated evidence](evidence/NEXI_ADAPTIVE_MOBILE_PROFILE_PUBLIC_ALERTS_20261228.json).
-- [ ] Later, after coordinated release/configuration authorization, verify physical wallet-browser adaptive layout, scroll/keyboard, localized labels and actual new notification sound.
+- [ ] During later owner manual acceptance, verify physical wallet-browser adaptive layout, scroll/keyboard, localized labels and actual new notification sound.
 
 **17:33–17:40 Myanmar extension (historical source checkpoint, release held):**
 - [x] Complete authenticated Admin operator-alert scoped mark-all read, new-event audible indication, recipient profile-code presentation, and polished inbox.
@@ -17,14 +21,14 @@
 - [x] Complete shared Admin hierarchy/table/drawer polish and QR configuration clarity; integrate and qualify without browser or release. Final combined Backend/Public/Admin no-emit 3/3, canonical contract gen/check 287/287, scoped Admin lint, 17/17 SSOT and isolated mark-all, sound predicate, sequence concurrency/exhaustion and remote ID search proofs passed. No live account creation, messages sent, browser use, commit/push or deployment.
 
 
-Browser/device acceptance remains paused by the owner. Candidate starts at local `f23cc252dd5b5d020f5d198efcaafedfff781c74`; preserve the released Public/Backend `af1077c` and Admin `402b0fe` until a separately coordinated release. This source batch is not permission to change historical balances, withdrawal records, database schema, service state, or submit financial operations.
+Historical source-phase boundary (before the coordinated release above). Candidate starts at local `f23cc252dd5b5d020f5d198efcaafedfff781c74`; preserve the released Public/Backend `af1077c` and Admin `402b0fe` until a separately coordinated release. This source batch is not permission to change historical balances, withdrawal records, database schema, service state, or submit financial operations.
 
 - [x] Integrate and qualify Admin-wide removal of operator-entered audit reason and typed production confirmation; retain normal confirmation, actor, permissions, durable audit, original identity, financial invariants, and real product inputs.
 - [x] Integrate and qualify deposit minimum-only source contract; compact per-asset threshold, exact admission/display, no product maximum, no Public routine invalid-address notice; preserve invalid QR/copy gate and manual evidence.
 - [x] Integrate and qualify Super Admin address and logo discoverability in existing Networks route, preserve permission and configuration receipts.
 - [x] Integrate and qualify Wallet portfolio estimate stability (owner video: total, available and locked flashed to dashes during routine quote expiry). Never treat an estimated portfolio mark as an executable quote.
 - [x] Integrate and qualify prospective withdrawal percentage fee; 2% requested, exact amount times percentage divided by 100 rounded down at 18 fraction digits; accepted historical and pending requests retain original fee and reserve. Withdrawal and Options/Mining maximums remain unchanged.
-- [ ] Coordinated release/configuration transition is required before reopening Public API ingress: old stored `Currency.withdrawalFee` values are flat 0.1, not percentages. Quiesce withdrawal ingress, apply five reviewed SUPER_ADMIN Currency configuration PATCH operations, verify original audit receipts and current capability responses, then reopen the version-matched three-surface candidate. Do not reinterpret old values in a public release. Quote snapshot 28 December 10:38:39 UTC: BTC 48202.14 -> 0.0021; ETH 1532.75 -> 0.065; SOL 58.52 -> 1.7; TRX 0.285 -> 350; USDT 100. Use compact exact configured amounts; set `withdrawalFee` to `2` for all five. No mutation was performed in this source phase. Configuration transition and deployment remain open. Source qualification: Backend/Admin/Public no-emit 3/3; final generated API check exit 0, 286 operations; intentional withdrawal capability response rename; SSOT 17/17; focused semantic arithmetic and valuation probes passed; Impeccable three Public targets zero findings; no browser acceptance. ECC sxc_0KVDGKAG.
+- [x] Coordinated policy transition completed with Public ingress held; five exact Super Admin audit/outbox receipts, BTC 0.0021, ETH 0.065, SOL 1.7, TRX 350, USDT 100; all five fees 2%. Old accepted withdrawals unchanged. See release evidence.
 
 ## 28 December — Semantic source continuation
 
