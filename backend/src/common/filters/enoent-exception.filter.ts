@@ -21,8 +21,10 @@ export class EnoentExceptionFilter extends BaseExceptionFilter implements Except
       return;
     }
     // Nest selects one exception filter rather than chaining catch blocks.
-    // Use its native JSON response for Spot/Margin HTTP errors; Options is frozen.
-    if (host.getType() === 'http' && exception instanceof HttpException && /^\/(?:api\/)?spot(?:\/|$)/.test(host.switchToHttp().getRequest<Request>().path)) {
+    // Preserve native JSON for Spot/Margin and Options opening rejections.
+    // The existing Options client already handles the typed stale-config response;
+    // this does not change approved Options terms, settlement or controls.
+    if (host.getType() === 'http' && exception instanceof HttpException && /^\/(?:api\/)?(?:spot(?:\/|$)|binary\/position\/?$)/.test(host.switchToHttp().getRequest<Request>().path)) {
       super.catch(exception, host);
       return;
     }
@@ -50,7 +52,7 @@ export class EnoentExceptionFilter extends BaseExceptionFilter implements Except
       super.catch(exception, host);
       return;
     }
-    if (host.getType() === "http" && exception instanceof HttpException && /^\/(?:api\/)?financial\/(?:conversion\/(?:accept|acceptance-status)|admin\/withdrawals\/(?:approve|reject))(?:\/|$)/.test(host.switchToHttp().getRequest<Request>().path)) {
+    if (host.getType() === "http" && exception instanceof HttpException && /^\/(?:api\/)?financial\/(?:conversion\/(?:quote|accept|acceptance-status)|admin\/withdrawals\/(?:approve|reject))(?:\/|$)/.test(host.switchToHttp().getRequest<Request>().path)) {
       super.catch(exception, host);
       return;
     }

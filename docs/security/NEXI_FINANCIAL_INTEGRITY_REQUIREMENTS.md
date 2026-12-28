@@ -4,6 +4,8 @@ Active Admin authority is exactly ADMIN and SUPER_ADMIN, derived from the authen
 
 Current source/owner contract, not a historical phase program. Exact implementation and deployed status must be verified against source and runtime.
 
+Terminal Admin financial commands retain the original actor, target, payload and idempotency key until authoritative resolution. Same-key accepted readbacks bind the original audit and actual linked ledger effects; a verified competing terminal decision is a distinct rejection. Unrelated targets remain independently operable. Transport failure or an unrelated current status cannot establish an accepted financial effect.
+
 ## Financial ownership
 
 

@@ -35,12 +35,13 @@ interface ConvertModalProps {
 type Quote = { accountScope: ConversionScope; id: string; fromAsset: string; toAsset: string; inputAmount: string; outputAmount: string; rate: string; expiresAt: string };
 
 function conversionFailureMessage(error: unknown, phase: 'quote' | 'accept') {
-  const response = (error as { response?: { data?: { message?: unknown } } } | null)?.response;
+  const response = (error as { response?: { status?: number; data?: { message?: unknown } } } | null)?.response;
   const raw = response?.data?.message;
   const message = Array.isArray(raw) ? raw.join(' ') : typeof raw === 'string' ? raw : '';
   if (/insufficient (?:funds|balance)/i.test(message)) return 'The selected account has insufficient available source asset. Transfer holdings into this account or select another account before requesting a new quote. No conversion has been confirmed.';
   if (/quote expired|conversion quote expired/i.test(message)) return 'This quote expired. Request a fresh quote to continue.';
-  if (/unsupported|conversion market unavailable|conversion market quote unavailable/i.test(message)) return 'This pair is no longer eligible. Refresh the pair list and try again.';
+  if (response?.status === 503 || /conversion market (?:quote )?unavailable/i.test(message)) return 'Request a fresh quote to continue.';
+  if (/unsupported/i.test(message)) return 'This pair is no longer eligible. Refresh the pair list and try again.';
   if (!response) return phase === 'accept'
     ? 'Conversion outcome is unknown. Check Wallet balances and activity before starting another conversion.'
     : 'Network connection failed. Check your connection before requesting a new quote.';

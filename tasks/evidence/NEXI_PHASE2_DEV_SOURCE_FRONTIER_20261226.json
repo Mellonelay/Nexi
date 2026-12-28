@@ -6804,5 +6804,390 @@
       "Named reviewed terminal operations now source-qualified. Historical ambiguity without matching durable receipts remains a target-specific unresolved condition, not a newly manufactured success.",
       "No new approved product rules for Learn auto-publish/audience or address uniqueness; no speculative implementation. Separate rendered, actual device/runtime/build/production acceptance remains outside current authorization."
     ]
+  },
+  "documentation_source_closure_reconciliation_20261228": {
+    "time_utc": "2026-12-28T02:23:12.823157+00:00",
+    "published_baseline": "149b3bf624af8496d8cbbf144ce885e714c28106",
+    "published_tree": "f349e4a15f2fed516c06229ca8f2c257c9d56a4b",
+    "published_ci": {
+      "source_ci": 52204464955,
+      "codeql": 52204464875,
+      "react_doctor": 52204464908,
+      "result": "3/3 success at published baseline only"
+    },
+    "published_cloud_graph": {
+      "sha": "149b3bf624af8496d8cbbf144ce885e714c28106",
+      "nodes": 7532,
+      "edges": 21559,
+      "communities": 267
+    },
+    "source_hashes": {
+      "Admin/src/admin/components/ConsequentialActionDialog.tsx": "fbcfcb284f8fd54c50aeb47f2c3d0065d754c230f46ac6f8ac1939778d2d10f7",
+      "Admin/src/admin/components/FeatureControls.tsx": "d0d22c6be69e8b7fc1edf0419eae2cd6e34bf3a573932eef3e5595fe0eb5a867",
+      "Admin/src/admin/components/PendingConfigurationRecovery.tsx": "3b8ce7e962cf90c4508d8778910425d2f4efcb9ab9efe5fecf197bb08fbdfd1e",
+      "Admin/src/admin/components/PublicNavigationSettings.tsx": "0715add56fc8b3a05068d8a7e4fe0577c2832fd8334834539d9dd32b88df125e",
+      "Admin/src/admin/components/shell/AdminShell.tsx": "188d4931a02bcb7085596431379f021f6df211eefe5e03517df2b0392867913e",
+      "Admin/src/admin/data/configuration-intent.ts": "042bcba9846eb9dca8ad5201c4a765edd2a6de7423bc307cb32bb12edfd1067e",
+      "Admin/src/admin/data/content-schedule.ts": "9bc153bb73c831b392a62419855362f82712339a461b13f86ae5bb7bd331a446",
+      "Admin/src/admin/data/context.tsx": "cc002d5598a5aa983af33d35f73c0af804f0f0cc4b76a46a2bdaad7ad1c50d12",
+      "Admin/src/admin/data/nexi-api-provider.ts": "51b2b7f5784232d5519d456f1087e2a51c1f896b4795615fa39c18a0d5bf4f10",
+      "Admin/src/admin/data/provider.ts": "4d4c09295eadfc25a8fbb71da2631fd497dbb277176ecd89caf17b19c2eedea7",
+      "Admin/src/admin/data/use-configuration-recovery.ts": "6946707216d5b1f5a5497d8bae7076e6059d3ccbcf695ed33e9dda68b5041b36",
+      "Admin/src/admin/types/index.ts": "0e1e57eda3305c33c9d2177f400bc13316c66753774e6aceabe97d70fe2eb18e",
+      "Admin/src/routes/announcements.tsx": "7122a8f16c448cdcbfdfd86974dcb1f5ff599871eac13577db7ff8b199ef6b12",
+      "Admin/src/routes/assets.tsx": "3b3ba3ff8fd65afa5ca3513aebf2ab8c45d4d6a5cd5f1d379de2d85a92ef0552",
+      "Admin/src/routes/binary.tsx": "57ba1533c140e374f7a1645456b0caeba6e70145057cc1ac0193cd4b95cf233b",
+      "Admin/src/routes/deposits.tsx": "173d147500ed9738e32d8d9c09886724520396cec4bda24d01692f99be7f2690",
+      "Admin/src/routes/frontend-control.tsx": "1a0bf1d7290a8cce0f762234789ee7f0a3a071e811cdad9016a043774166b442",
+      "Admin/src/routes/learn.tsx": "e9dbc440aacaf8c6b31c437ecce04face36c8710dcace6ac55636dd4b040b5d7",
+      "Admin/src/routes/loans.tsx": "0517f980cc98b58ab24410c114bc978630d61f2d27ef7d920506dd22caf505a9",
+      "Admin/src/routes/maintenance.tsx": "ae6af9681b0b571620f306c3e251d4fcce818b8d7ced61eb7dfe189231f643f8",
+      "Admin/src/routes/market-feeds.tsx": "43613be9d000f464cd04715d134136a4f38d9b7b06d81a5bf0370ea0b9b82dde",
+      "Admin/src/routes/messages.tsx": "78279f343248f326d4911d07aadd0cf81ff242fdfaf08c1abbf6d9d95d1cd607",
+      "Admin/src/routes/mining.tsx": "ab4835fa0c2be31e378de5bf361c8da04f01aa6b18498fba244cc88a61336abe",
+      "Admin/src/routes/networks.tsx": "5dfc00df2d277ba79b779da5d02c0e23da4c4b47f264c2b7ccc3114ea6b134b2",
+      "Admin/src/routes/notifications.tsx": "36b42b083a89140ff6d26393a17cd77882527bc16cb25438492629421e1e90ad",
+      "Admin/src/routes/spot.tsx": "203677cc7608e76830bb499b84dee9def1cb2a249f13fbd2de4b58d5ccc7aebb",
+      "Admin/src/routes/users.tsx": "b1e0ccfe2c95ecd50b3aa8fc05603ac43fc71ed6ce423ad9c0b8b36f4bc0551e",
+      "Admin/src/routes/withdrawals.tsx": "30968e03e5c725f41190f225b8086ac9541726f5060e36122791f0b887039baf",
+      "backend/src/admin/admin-mining-plan-configuration.ts": "21bd03ba36baaff35505ddb04e6566279f645bdaafec390e6c6ba26f002563cb",
+      "backend/src/admin/admin-response.schemas.ts": "cd201ec5bff2239c18d62b2775afed8c7ff07089b49fc041fe5a76755635dcc7",
+      "backend/src/admin/admin-wallet-configuration.service.ts": "6d85185190719fdcf3188c89257e7545f22dfa3335d05ae79c507e8894c4c868",
+      "backend/src/admin/admin.controller.ts": "44d0e3888126eb8c1a245806fb3c7cd47565cf2c3a40e282031fc43c9451d021",
+      "backend/src/admin/admin.dto.ts": "bb56fa0129ee0d7fb84aefe0c177dae1876f40795b68b12ecd1b6a05d1944876",
+      "backend/src/admin/admin.service.ts": "bafb5c03ae99b368c9c6595a5617290e31fc2e2ee3bb197e89e955fbf4c45bdb",
+      "backend/src/auth/admin-session-revocation-receipt.ts": "703c06d51f9a6da39f618f00b79ffe8718894097d54bb581adef2a6bcd6607e7",
+      "backend/src/auth/auth-session.service.ts": "6b454e65f02c95b833453e2d89fe47ee30b83b2c9d08a3347a3e640748a60300",
+      "backend/src/common/filters/enoent-exception.filter.ts": "2d02c6077f44a6c0ccdb128e022693730b92670674f4b55757da2f387e50e173",
+      "backend/src/communications/communications-response.schemas.ts": "22388a8e6c69ae9bf95a099c41855d59d62c7b929be0f4ae6b640a7a7e1585c7",
+      "backend/src/communications/communications.controller.ts": "c1a70ac3524e930a20c85cb819cf2856c12b26eeacb4e71d02783216eed3b57c",
+      "backend/src/communications/communications.dto.ts": "afe67eb59c912d2825581033954a308499ae7d7421e0070aef53d331ff9cadec",
+      "backend/src/communications/communications.service.ts": "867dae6f081099e964292de034c1cae93606821b6b363d4d029d49217e1dc1a4",
+      "backend/src/communications/content-review.ts": "86f3486452fa88a5c6f803e8d2dac76365d9778dfae9f470c4baa336d4c4a263",
+      "backend/src/financial/financial-operations.controller.ts": "31c9a128fbc141715b5218f6befd76c3acee9d1175d9211449e9ea2501b8017e",
+      "backend/src/financial/financial-operations.service.ts": "7cdccb2575cdff0865964785d17fdb5e6f25b1ca5a6739276af48440c1e44a68",
+      "backend/src/jobs/local-async-runtime.service.ts": "25c5ec07ccb7fa61bc94c29b67d52d7eeb3dc84c18d586d607926fdec691a893",
+      "backend/src/mining/mining-plan-terms.ts": "5b3fe5fe5999645c0bc9f3435cdff18ca56b2ce1125fea880ecb41c8bdccf373",
+      "backend/src/mining/mining.controller.ts": "571d1b2809e51adc73c182e6d650963e32c0b0121d20710f37ea1cc1dc6aedb2",
+      "backend/src/mining/mining.dto.ts": "d9feb24456231dc34bf2543c1ad12138b57b45ec5221f5c31971f68e21ea4720",
+      "backend/src/mining/mining.service.ts": "8f84b3c6cb93980ae53db73220a251dc73fd181221bd85ad0cc402a87ed8de81",
+      "backend/src/spot/margin-recovery.scheduler.ts": "567e94084c554a166f434cc281dbfb86ae2c6d716f73926d1f47d4ddcffc151a",
+      "backend/src/spot/spot.service.ts": "05a5a4071ab15a43c026022690713c40b9bb47e4f2ffa1ca030ac0775b7a9875",
+      "backend/src/sqlite/sqlite-communications-command.gateway.ts": "04abe292e3c0da6dabf8564cb9a2350d9a8c787a2755e567d7b6caa65e3b2ef0",
+      "backend/src/sqlite/sqlite-financial-command.gateway.ts": "b36e2122207ad8dbed0049ae1fc4197e09740a4208709c0097f8806ebf5d8a8c",
+      "backend/src/sqlite/sqlite-prisma.service.ts": "7115712a153dcf51c505b999053dfd67672b392310fa1308d0e1bd61bfc76ebe",
+      "docs/contracts/openapi.json": "7a35b7c51ee8498ddfaa82507c3b17bec9caf85e2facfe74dfcdaf38cf405e6f",
+      "frontend/app/components/NotificationsPanel.tsx": "a153b341d835d351796d9dcdc9a34f4a91cf16d201c51de38a4e3caef87e301b",
+      "frontend/app/dashboard/mining/page.tsx": "e2f2668dd257d977ab00bf255c96358e6d02e5eb891a8809a0390ffa3672991e",
+      "frontend/app/dashboard/wallet/components/ConvertModal.tsx": "ffb63f0959f46530b979d8e66803008c36507f5137f75aeddf3a91c285216951",
+      "frontend/app/dashboard/wallet/components/DepositModal.tsx": "93168302fea6f8d8514da6a822e9ce4bd0b97a29dd1f3f4f367d378b022a522c",
+      "frontend/app/dashboard/wallet/components/TransferModal.tsx": "79a1c5bb9568779d431244fc5b752f7e9480aa4de8135548dda15a7e049a9bc5",
+      "frontend/app/dashboard/wallet/components/WithdrawModal.tsx": "378bed0b59bb82e58fd44b850fa8cb1fd734d4efb7b4151ba394a90999df7013",
+      "frontend/app/dashboard/wallet/page.tsx": "748fad6f4d36052f38dfd3ec5b77af4dc8e0ccf6cc8b611340cf44e5149f5756",
+      "frontend/app/lib/wallet-reference-queries.ts": "a43e7a1d09edc462da4653702dc93690bfdbfe5903d60c7bb553af456383533f",
+      "shared/contracts/generated/index.ts": "c48ea93a572255e006c40c72ae79d7052218f826fc3db61b360f843641928e81",
+      "shared/contracts/generated/types.gen.ts": "0771b0fd31dea3ff24bf89daea2bffcf86baf5eeb9dfdcd2113bbbb833de021c"
+    },
+    "source_fingerprint_sha256": "eee9bcf27e6a058b267a3f7e551b309afd5ba397bbbb646e3b7eb641004c6982",
+    "changed_source_paths": [
+      "backend/src/common/filters/enoent-exception.filter.ts",
+      "frontend/app/dashboard/wallet/components/ConvertModal.tsx"
+    ],
+    "qualification": {
+      "RDC_386684": "Backend/Public noEmit exit0, Public scoped ESLint exit0 (2 retained warnings); SSOT 17/17 before documentation revision; whitespace exit0",
+      "RDC_387434": "Final backend noEmit exit0 after native Options opening JSON route change",
+      "scope": "Prior exact qualification retained for unchanged bytes; no app test/build or runtime performed. No generated wire changes."
+    },
+    "api_anchor_reconciliation": {
+      "paths": 260,
+      "operations": 286,
+      "controller_anchors_updated": 167,
+      "dto_links_updated": 80,
+      "response_cells_updated": 25,
+      "source_files_ast": 40,
+      "unresolved_dto": 0,
+      "limits": "Historical caller/guard/delegate annotations revision-bound, not freshly proven."
+    },
+    "historical_criterion_sha256": "19787f28ce8b78c6523938f9cfbd4b97c21cd75857600f9c78390f391c6a964f",
+    "historical_counts": {
+      "PASS": 44,
+      "NOT_RUN_WITH_REASON": 48,
+      "FAIL": 32,
+      "BLOCKED": 1,
+      "MANUAL_REQUIRED": 1,
+      "RETAINED_EARLIER_CREDIT": 10
+    },
+    "historical_26": [
+      {
+        "id": "P2-WAL-01",
+        "criteria": [
+          "NEXI-01-08"
+        ],
+        "historic_owner": "frontend/app/components/WalletConnectControl.tsx",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "WalletConnectControl chain-specific recovery; no automatic signature.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-WAL-02",
+        "criteria": [
+          "NEXI-02-04"
+        ],
+        "historic_owner": "frontend/app/dashboard/spot/SpotPageClient.tsx:752-771",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Spot wallet refresh and scope-aware authoritative balance reconciliation.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-WAL-03",
+        "criteria": [
+          "NEXI-02-08"
+        ],
+        "historic_owner": "frontend/app/dashboard/wallet/page.tsx:762-809",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Wallet separates confirmed zero, retained data and unsuccessful refresh.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-WAL-04",
+        "criteria": [
+          "MOB-02"
+        ],
+        "historic_owner": "backend/src/wallet/wallet.service.ts",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Wallet overview normalizes accepted typed decimals and preserves tiny nonzero display.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-DEP-01",
+        "criteria": [
+          "NEXI-03-03"
+        ],
+        "historic_owner": "frontend/app/dashboard/wallet/components/DepositModal.tsx:73-76,190-214,332",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Deposit immutable original-key intent, recovery and history readback.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-DEP-02",
+        "criteria": [
+          "NEXI-03-03"
+        ],
+        "historic_owner": "frontend/app/dashboard/wallet/components/DepositModal.tsx:190-214,261-304",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Deposit history/action no false second claim on an ambiguous original.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-DEP-03",
+        "criteria": [
+          "NEXI-03-04",
+          "DEP-01"
+        ],
+        "historic_owner": "backend/src/referral-vip/referral-vip.service.ts",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Referral VIP SQLite query/source correction.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-CNV-01",
+        "criteria": [
+          "NEXI-04-08",
+          "CNV-02"
+        ],
+        "historic_owner": "frontend/app/dashboard/wallet/components/ConvertModal.tsx",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Convert exact quote input/output, scope, spread and no separate commission; unavailable quote feedback separate from pair eligibility.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-OPT-01",
+        "criteria": [
+          "NEXI-05-01",
+          "NEXI-13-02",
+          "OPT-01"
+        ],
+        "historic_owner": "backend/src/admin/admin.service.ts:2165-2330; backend/prisma/schema.sqlite.prisma",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "F06 plus later Binary pair original intent recovery: audit detail serialization, exact target and scope.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-TRD-01",
+        "criteria": [
+          "NEXI-05-09",
+          "NEXI-06-03"
+        ],
+        "historic_owner": "backend/src/common/filters/enoent-exception.filter.ts; frontend/app/dashboard/spot/SpotPageClient.tsx; frontend/app/dashboard/binary/BinaryPageClient.tsx",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Native typed JSON for Spot/Margin and authenticated existing Options opening contract; no change to accepted terms.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-OPT-02",
+        "criteria": [
+          "OPT-05"
+        ],
+        "historic_owner": "frontend/app/dashboard/binary/BinaryPageClient.tsx:1228",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "F06 accepted payout-rate display and immutable term composition; no settlement or payout policy change.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-SPT-01",
+        "criteria": [
+          "NEXI-06-01",
+          "NEXI-06-05",
+          "NEXI-07-04",
+          "NEXI-15-01"
+        ],
+        "historic_owner": "backend/src/sqlite/sqlite-financial-command.gateway.ts:10579-10593; backend/src/spot/margin.service.ts",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Matching actual fill delta, independent reservation and exact fee arithmetic.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-SPT-02",
+        "criteria": [
+          "NEXI-06-05"
+        ],
+        "historic_owner": "backend/src/spot/spot.service.ts; backend/src/sqlite/sqlite-financial-command.gateway.ts:11041",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Own fee history and actual fill sum; explicit fee removal policy.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-SPT-03",
+        "criteria": [
+          "NEXI-06-06"
+        ],
+        "historic_owner": "frontend/app/dashboard/spot/SpotPageClient.tsx:183,1442",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Open order refresh/recovery, current query and terminal state reconciliation.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-MRG-01",
+        "criteria": [
+          "NEXI-07-03"
+        ],
+        "historic_owner": "frontend/app/dashboard/spot/SpotPageClient.tsx; backend/src/spot/margin.service.ts",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Collateral/leverage-derived preview, not invented borrow ceiling.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-MRG-02",
+        "criteria": [
+          "NEXI-07-05"
+        ],
+        "historic_owner": "frontend/app/dashboard/spot/SpotPageClient.tsx:1168",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "User-action rejection differentiated from internal market readiness.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-MRG-03",
+        "criteria": [
+          "NEXI-07-07"
+        ],
+        "historic_owner": "backend/src/sqlite/sqlite-financial-command.gateway.ts:1652-1659",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Owned collateral asset/position semantics and label.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-MRG-04",
+        "criteria": [
+          "NEXI-14-02"
+        ],
+        "historic_owner": "frontend/app/dashboard/spot/SpotPageClient.tsx:555,1032",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Internal quote validation, neutral genuine action failure and original recovery.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-ERN-01",
+        "criteria": [
+          "NEXI-08-06",
+          "NEXI-09-07"
+        ],
+        "historic_owner": "backend/src/jobs/local-async-runtime.service.ts:276; backend/src/mining/mining.service.ts",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Currency-specific notifications and earned-day original receipts.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-MSG-01",
+        "criteria": [
+          "NEXI-10-02"
+        ],
+        "historic_owner": "backend/src/communications/communications.service.ts:509; backend/src/sqlite/sqlite-communications-command.gateway.ts",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Persisted Sent/Seen, recipient visibility/focus, no automatic first conversation.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-SET-01",
+        "criteria": [
+          "NEXI-12-04"
+        ],
+        "historic_owner": "frontend/app/state/LocaleProvider.tsx; frontend/app/dashboard/settings/page.tsx",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Validated language, session/principal-scoped preference readback.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-SET-02",
+        "criteria": [
+          "NEXI-12-04"
+        ],
+        "historic_owner": "frontend/app/dashboard/wallet/page.tsx; frontend/app/lib/settings-queries.ts",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Validated timezone and currency/locale-aware consumer readback.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-LOAN-01",
+        "criteria": [
+          "NEXI-14-01"
+        ],
+        "historic_owner": "frontend/app/dashboard/loans/page.tsx:140; frontend/app/lib/loans-queries.ts:54",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Healthy catalogue/readback, exact terms and original-key acceptance/recovery.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-MOB-01",
+        "criteria": [
+          "MOB-05"
+        ],
+        "historic_owner": "frontend/app/dashboard/spot/SpotMarketPanels.tsx",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Shared depth header/value explicit identical two-column tracks; source geometry only.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-MOB-02",
+        "criteria": [
+          "MOB-05"
+        ],
+        "historic_owner": "frontend/app/dashboard/spot/SpotMarketPanels.tsx:139",
+        "status": "SCOPED_SOURCE_CORRECTION_RECORDED",
+        "reconciliation": "Recent trades separate matching header/value column tracks; source geometry only.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      },
+      {
+        "id": "P2-OPS-01",
+        "criteria": [
+          "NEXI-15-05"
+        ],
+        "historic_owner": "/srv/nexi/backend/RELEASE_SHA; nexi-api systemd runtime environment",
+        "status": "RUNTIME_OPERATIONAL_ONLY",
+        "reconciliation": "Sentry attribution to actual deployed artifact/runtime; not source-only acceptance.",
+        "basis": "Existing source_dispositions, whole_assignment_reconciliation, final_corrective_review_20261226 and semantic_source_* operation receipts; original historical occurrence remains unchanged."
+      }
+    ],
+    "scope": "Source/documentation closure of reviewed responsibilities, not exhaustive correctness, runtime/device/product acceptance or release. No modifications to Options-specific financial source, retired tests, runtime or LIVE graph."
   }
 }

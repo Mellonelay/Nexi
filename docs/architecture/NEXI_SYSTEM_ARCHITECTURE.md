@@ -2,7 +2,7 @@
 
 **Reconciled 2026-12-14 — platform boundaries, authority and cross-surface behavior.** This document describes stable NEXI architecture and ownership rules. The [Platform Architecture Atlas](platform-atlas/README.md) carries source-linked Public, Backend, Admin, SQLite and integrated views. Owner-approved behavior is in the product operating model; revision-specific deployment and acceptance evidence remain in their canonical records. Verify source-linked claims against the source revision named in the atlas manifest.
 
-**26 December topology boundary:** The single research environment continues to use Public, Admin and API with canonical SQLite Ledger, BullMQ/Valkey and the existing Nginx ingress. BrowserStack and its dedicated temporary QA origin are not part of the supported runtime topology. No application deployment was performed; compare source and released markers in Current State. The 21 December releases and dated private QA results have distinct proof scope. The current unresolved source-linked issues belong in Product Acceptance and the active task queue, not an alternate architecture.
+**Current topology boundary (28 December):** The single research environment uses Public, Admin and API, canonical SQLite Ledger, BullMQ/Valkey and Nginx ingress. BrowserStack and its dedicated temporary QA origin are retired. Source and released identities remain distinct; see [Current State](../../NEXI_CURRENT_STATE.md), [active queue](../../tasks/todo.md) and their revision-bound evidence. The 21 December releases and dated QA results are historical scope, not the current DEV candidate. The atlas remains a revision-bound structural guide, not live acceptance proof.
 
 ## Specification navigation
 

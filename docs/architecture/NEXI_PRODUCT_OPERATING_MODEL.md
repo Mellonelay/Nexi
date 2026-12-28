@@ -8,7 +8,7 @@ Active Admin authority is exactly ADMIN and SUPER_ADMIN, derived from the authen
 
 ## Product identity and authority
 
-**21 December decision boundary (open source work):** Follow the [active repair queue](../../tasks/todo.md#21-december--active-codex-repair-batch-source-first) for updated Wallet visibility and amounts, safe Deposit/Withdrawal presentation, and the two Options Admin controls. Showing an asset does not grant financial eligibility. Simplifying the two research forms does not change market settlement or unrelated Admin controls. Older implementation descriptions are not new requirements.
+**21 December decisions (source reconciliation carried forward 28 December):** The [current task queue](../../tasks/todo.md) and [revision-bound evidence](../../tasks/evidence/NEXI_PHASE2_DEV_SOURCE_FRONTIER_20261226.json) identify applicable implementation corrections. Showing an asset does not grant financial eligibility. The two research control forms preserve targeting, authorization and audit without changing market settlement or unrelated Admin controls. A failed quote fetch is distinct from pair eligibility, input validity and accepted execution. Older implementation descriptions and historical acceptance outcomes are not new requirements.
 
 NEXI is a single-environment research and educational reconstruction of DEXI. Client, customer, user, deposit, withdrawal and trading are product-model terms; production-style describes engineering and presentation quality, not a commercial customer platform. The same Backend, Public, Admin, SQLite and Ledger architecture supports the research workflows. Do not introduce a second deployment environment, database, Ledger engine, Admin application or settlement engine.
 
