@@ -319,5 +319,46 @@
     "Prisma generated index.d.ts differed in whitespace only, verified diff -w then restored exact tracked declaration; all 610 source manifest hashes matched after build.",
     "Initial binary favicon HTTP readback used text decoding; retried with bytes, without restarting healthy Backend/Admin."
   ],
-  "proof_limits": "No restore, migration, manual job replay, test campaign, financial operation or real wallet-device acceptance. Application startup may resume configured ordinary schedulers. Native DEV graph refresh not included. No environment secrets copied into repository. Previous 136 acceptance classifications preserved."
+  "proof_limits": "No restore, migration, manual job replay, test campaign, financial operation or real wallet-device acceptance. Application startup may resume configured ordinary schedulers. Native DEV graph refresh not included. No environment secrets copied into repository. Previous 136 acceptance classifications preserved.",
+  "admin_only_client_directory_followup": {
+    "recorded_utc": "2026-12-28T07:07:55.518722+00:00",
+    "application_sha": "402b0fe045cc0f6fa9d439f9e652b940eb2c9554",
+    "previous_coordinated_application_sha": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+    "scope": "Owner-authorized Admin-only presentation release. No database row, credential, financial record, API contract or Public/Backend source change; no new filter controls. Existing reference/deep-link inspection remains available.",
+    "proof": {
+      "Admin_no_emit": "PASS",
+      "scoped_ESLint": "PASS",
+      "actual_read_only_roster_count": 49,
+      "archived_clients": 37,
+      "operators_excluded": 10,
+      "visible_clients": 2,
+      "archive_roster_sha256": "538f325e3cea9bb516d91ca4b63240b759d6703d7350bdde591701b3447040cb",
+      "source_manifest_count": 115,
+      "source_hash_mismatch_count": 0,
+      "RDC_release_PID": 427217,
+      "RDC_release_exit": 0,
+      "admin_artifact_sha256": "f0cd7f9c0435f963167c446b9165f891269892e7029afbd0ed0916296ea0a057",
+      "admin_pid": 428004,
+      "api_pid_unchanged": 393759,
+      "public_pid_unchanged": 393903,
+      "all_active": true,
+      "admin_restarts": 0,
+      "origin_readback": {
+        "/users": 200,
+        "/overview": 200,
+        "/favicon.ico": 200,
+        "/robots.txt": 200
+      },
+      "process_releases": {
+        "Admin": "402b0fe045cc0f6fa9d439f9e652b940eb2c9554",
+        "Public": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+        "Backend": "af1077cd38773334af623d2b4dde4f924e6b0d34"
+      },
+      "compiled_archive_roster_found": true,
+      "sentry_source_maps": "three accepted artifact bundle uploads (processing pending at upload response)",
+      "sentry_release_finalized": true,
+      "sentry_production_deploy_recorded": true
+    },
+    "limits": "No authenticated browser observation, tests campaign, actual user removal, financial mutation or fresh cross-surface acceptance. Source locally committed; GitHub push not part of this Admin-only release."
+  }
 }
