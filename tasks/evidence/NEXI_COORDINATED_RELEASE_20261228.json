@@ -1,0 +1,323 @@
+{
+  "application_sha": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+  "status": "DEPLOYED_RUNTIME_READBACK",
+  "published_source_ci": {
+    "VPS_Source_CI": 52209112483,
+    "CodeQL": 52209112484,
+    "React_Doctor": 52209112555,
+    "all": "success"
+  },
+  "source_sync": {
+    "backend": {
+      "files": 290,
+      "changed": [
+        "backend/AGENTS.md",
+        "backend/src/admin/admin-durable-jobs.controller.ts",
+        "backend/src/admin/admin-mining-plan-configuration.ts",
+        "backend/src/admin/admin-response.schemas.ts",
+        "backend/src/admin/admin-wallet-configuration.service.ts",
+        "backend/src/admin/admin.controller.ts",
+        "backend/src/admin/admin.dto.ts",
+        "backend/src/admin/admin.module.ts",
+        "backend/src/admin/admin.service.ts",
+        "backend/src/admin/public-ui-config.ts",
+        "backend/src/app-response.schemas.ts",
+        "backend/src/auth/admin-session-revocation-receipt.ts",
+        "backend/src/auth/auth-session.service.ts",
+        "backend/src/auth/auth.dto.ts",
+        "backend/src/auth/auth.service.ts",
+        "backend/src/binary/binary.service.ts",
+        "backend/src/common/filters/enoent-exception.filter.ts",
+        "backend/src/communications/communications-response.schemas.ts",
+        "backend/src/communications/communications.controller.ts",
+        "backend/src/communications/communications.dto.ts",
+        "backend/src/communications/communications.service.ts",
+        "backend/src/communications/content-review.ts",
+        "backend/src/financial/exact-financial-decimal.ts",
+        "backend/src/financial/financial-operations.controller.ts",
+        "backend/src/financial/financial-operations.service.ts",
+        "backend/src/gate2/gate2-rules.ts",
+        "backend/src/jobs/durable-queue.transport.ts",
+        "backend/src/jobs/local-async-runtime.service.ts",
+        "backend/src/jobs/local-durable-job.store.ts",
+        "backend/src/loans/loans.service.ts",
+        "backend/src/market/market-authority.service.ts",
+        "backend/src/market/market.gateway.ts",
+        "backend/src/mining/mining-plan-terms.ts",
+        "backend/src/mining/mining.controller.ts",
+        "backend/src/mining/mining.dto.ts",
+        "backend/src/mining/mining.service.ts",
+        "backend/src/referral-vip/referral-vip.service.ts",
+        "backend/src/spot/margin-recovery.scheduler.ts",
+        "backend/src/spot/margin.calculations.ts",
+        "backend/src/spot/margin.service.ts",
+        "backend/src/spot/spot.controller.ts",
+        "backend/src/spot/spot.dto.ts",
+        "backend/src/spot/spot.service.ts",
+        "backend/src/sqlite/admin-financial-queue-query.ts",
+        "backend/src/sqlite/sqlite-communications-command.gateway.ts",
+        "backend/src/sqlite/sqlite-financial-command.gateway.ts",
+        "backend/src/sqlite/sqlite-prisma.service.ts",
+        "backend/src/users/users.service.ts",
+        "backend/src/wallet/wallet.service.ts",
+        "backend/src/workflows/workflow-commands.service.ts"
+      ],
+      "removed_confirmed": [],
+      "manifest_sha256": "978b55b7c40224d6afd77e27b6172486c74228c2eda7f5611810723137f52eea",
+      "postbuild_generated_drift": []
+    },
+    "Admin": {
+      "files": 114,
+      "changed": [
+        "Admin/AGENTS.md",
+        "Admin/src/admin/components/ConsequentialActionDialog.tsx",
+        "Admin/src/admin/components/DataTable.tsx",
+        "Admin/src/admin/components/DurableJobRecoveryPanel.tsx",
+        "Admin/src/admin/components/FeatureControls.tsx",
+        "Admin/src/admin/components/FormDrawer.tsx",
+        "Admin/src/admin/components/PendingConfigurationRecovery.tsx",
+        "Admin/src/admin/components/PublicNavigationSettings.tsx",
+        "Admin/src/admin/components/shell/AdminShell.tsx",
+        "Admin/src/admin/data/configuration-intent.ts",
+        "Admin/src/admin/data/content-schedule.ts",
+        "Admin/src/admin/data/context.tsx",
+        "Admin/src/admin/data/financial-queue.ts",
+        "Admin/src/admin/data/nexi-api-provider.ts",
+        "Admin/src/admin/data/provider.ts",
+        "Admin/src/admin/data/use-configuration-recovery.ts",
+        "Admin/src/admin/types/index.ts",
+        "Admin/src/components/ui/dialog.tsx",
+        "Admin/src/components/ui/sheet.tsx",
+        "Admin/src/routes/announcements.tsx",
+        "Admin/src/routes/assets.tsx",
+        "Admin/src/routes/binary.tsx",
+        "Admin/src/routes/deposits.tsx",
+        "Admin/src/routes/frontend-control.tsx",
+        "Admin/src/routes/learn.tsx",
+        "Admin/src/routes/loans.tsx",
+        "Admin/src/routes/maintenance.tsx",
+        "Admin/src/routes/market-feeds.tsx",
+        "Admin/src/routes/messages.tsx",
+        "Admin/src/routes/mining.tsx",
+        "Admin/src/routes/networks.tsx",
+        "Admin/src/routes/notifications.tsx",
+        "Admin/src/routes/overview.tsx",
+        "Admin/src/routes/spot.tsx",
+        "Admin/src/routes/users.tsx",
+        "Admin/src/routes/withdrawals.tsx"
+      ],
+      "removed_confirmed": [],
+      "manifest_sha256": "0f65cedecaca53e369ce4ee9866b08a94e49d8ef439fbb2a7b1a0310c11de65f",
+      "postbuild_generated_drift": []
+    },
+    "frontend": {
+      "files": 206,
+      "changed": [
+        "frontend/AGENTS.md",
+        "frontend/DESIGN.md",
+        "frontend/PRODUCT.md",
+        "frontend/app/components/LocalDateTime.tsx",
+        "frontend/app/components/NotificationsPanel.tsx",
+        "frontend/app/components/RealtimeTradingChart.tsx",
+        "frontend/app/components/SymbolSelector.tsx",
+        "frontend/app/components/TradingChart.tsx",
+        "frontend/app/components/TradingWorkspaceLoading.tsx",
+        "frontend/app/components/WalletConnectControl.tsx",
+        "frontend/app/dashboard/(trading)/binary/loading.tsx",
+        "frontend/app/dashboard/asset/[symbol]/page.tsx",
+        "frontend/app/dashboard/binary/BinaryPageClient.tsx",
+        "frontend/app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx",
+        "frontend/app/dashboard/binary/options-live-status.ts",
+        "frontend/app/dashboard/components/QuotesHubVisuals.tsx",
+        "frontend/app/dashboard/loans/page.tsx",
+        "frontend/app/dashboard/messages/page.tsx",
+        "frontend/app/dashboard/mining/page.tsx",
+        "frontend/app/dashboard/page.tsx",
+        "frontend/app/dashboard/settings/page.tsx",
+        "frontend/app/dashboard/spot/SpotActivityArea.tsx",
+        "frontend/app/dashboard/spot/SpotMarketPanels.tsx",
+        "frontend/app/dashboard/spot/SpotOrderTicket.tsx",
+        "frontend/app/dashboard/spot/SpotPageClient.tsx",
+        "frontend/app/dashboard/spot/spot-workspace-types.ts",
+        "frontend/app/dashboard/wallet/components/ConvertModal.tsx",
+        "frontend/app/dashboard/wallet/components/DepositModal.tsx",
+        "frontend/app/dashboard/wallet/components/TransferModal.tsx",
+        "frontend/app/dashboard/wallet/components/WalletChoiceSheet.tsx",
+        "frontend/app/dashboard/wallet/components/WithdrawModal.tsx",
+        "frontend/app/dashboard/wallet/page.tsx",
+        "frontend/app/globals.css",
+        "frontend/app/hooks/useMarketData.ts",
+        "frontend/app/lib/binary-payout.ts",
+        "frontend/app/lib/financial-rejection.ts",
+        "frontend/app/lib/loans-queries.ts",
+        "frontend/app/lib/market-catalog.ts",
+        "frontend/app/lib/market-data.ts",
+        "frontend/app/lib/public-reference-queries.ts",
+        "frontend/app/lib/settings-queries.ts",
+        "frontend/app/lib/wallet-reference-queries.ts",
+        "frontend/app/providers.tsx",
+        "frontend/app/state/LocaleProvider.tsx"
+      ],
+      "removed_confirmed": [],
+      "manifest_sha256": "2b87eda75b1681e2384c623a86b6aa265207438c735ba5e145183a6f68c7f927",
+      "postbuild_generated_drift": []
+    }
+  },
+  "shared_contract_hashes": {
+    "docs/contracts/NEXI_API_OPERATION_MAP.md": "2f6f2cdd87c92da282cd301fc749e10a4af64edd5d4125610a215b70095125db",
+    "docs/contracts/openapi.json": "7a35b7c51ee8498ddfaa82507c3b17bec9caf85e2facfe74dfcdaf38cf405e6f",
+    "docs/contracts/postman/NEXI_MARKET_READONLY.postman_collection.json": "1f001b9749cccb92df8be0ab12976b9951f87d9a9992931b42e1bd51381470cd",
+    "shared/contracts/generated/index.ts": "c48ea93a572255e006c40c72ae79d7052218f826fc3db61b360f843641928e81",
+    "shared/contracts/generated/types.gen.ts": "0771b0fd31dea3ff24bf89daea2bffcf86baf5eeb9dfdcd2113bbbb833de021c"
+  },
+  "consumer_shared_hashes": {
+    "Admin": {
+      "contracts/generated/index.ts": "c48ea93a572255e006c40c72ae79d7052218f826fc3db61b360f843641928e81",
+      "contracts/generated/types.gen.ts": "0771b0fd31dea3ff24bf89daea2bffcf86baf5eeb9dfdcd2113bbbb833de021c"
+    },
+    "frontend": {
+      "contracts/generated/index.ts": "c48ea93a572255e006c40c72ae79d7052218f826fc3db61b360f843641928e81",
+      "contracts/generated/types.gen.ts": "0771b0fd31dea3ff24bf89daea2bffcf86baf5eeb9dfdcd2113bbbb833de021c"
+    }
+  },
+  "build": {
+    "backend": {
+      "artifact": "/srv/nexi/backend/dist/src/main.js",
+      "sha256": "91ea12c4745fb0b6a924d41c8a095f345f49d401fa1f41638aaa7ac31b21f200",
+      "node": "v24.22.0",
+      "build_log": "backend-build.log"
+    },
+    "Admin": {
+      "artifact": "/srv/nexi/admin/current/server/index.mjs",
+      "sha256": "4069fe3f63503a41511c93c4051d35ffd83e8400afd49ddcf286a7a5bcbb199a",
+      "node": "v24.21.0",
+      "build_log": "admin-build.log",
+      "consumer_contract_refresh": true
+    },
+    "frontend": {
+      "artifact": "/srv/nexi/public/current/.next/standalone/server.js",
+      "sha256": "5ea69043db0c87a012812b132237c9505d96accfe22e7a90e42ad50554396c09",
+      "node": "v24.21.0",
+      "build_log": "frontend-build.log",
+      "consumer_contract_refresh": true
+    }
+  },
+  "runtime": {
+    "backend": {
+      "ready_http": "200",
+      "ready_body": {
+        "status": "READY",
+        "dependencies": {
+          "database": true,
+          "redis": true,
+          "authority": "SQLite"
+        }
+      },
+      "live_http": "200",
+      "pid": "393759",
+      "active": "active",
+      "restarts": "0",
+      "release_identity": [
+        {
+          "NEXI_RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "SENTRY_RELEASE": "af1077cd38773334af623d2b4dde4f924e6b0d34"
+        }
+      ]
+    },
+    "Admin": {
+      "/overview": "200",
+      "/favicon.ico": "200",
+      "/robots.txt": "200",
+      "pid": "393833",
+      "active": "active",
+      "restarts": "0",
+      "release_identity": [
+        {
+          "NEXI_RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "SENTRY_RELEASE": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "VITE_SENTRY_RELEASE": "af1077cd38773334af623d2b4dde4f924e6b0d34"
+        }
+      ]
+    },
+    "frontend": {
+      "/dashboard": "200",
+      "/dashboard/binary": "200",
+      "pid": "393903",
+      "active": "active",
+      "restarts": "0",
+      "release_identity": [
+        {
+          "NEXI_RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "SENTRY_RELEASE": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "NEXT_PUBLIC_SENTRY_RELEASE": "af1077cd38773334af623d2b4dde4f924e6b0d34"
+        },
+        {
+          "NEXI_RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "SENTRY_RELEASE": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "NEXT_PUBLIC_SENTRY_RELEASE": "af1077cd38773334af623d2b4dde4f924e6b0d34"
+        },
+        {
+          "NEXI_RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "RELEASE_SHA": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "SENTRY_RELEASE": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+          "NEXT_PUBLIC_SENTRY_RELEASE": "af1077cd38773334af623d2b4dde4f924e6b0d34"
+        }
+      ]
+    }
+  },
+  "sentry": {
+    "project": "mellonelay/nexi",
+    "release": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+    "uploaded": {
+      "backend": {
+        "positive_receipt": true,
+        "bundle_ids": [
+          "2555a4f9-71f4-5e98-8fd7-3ea3e46e2f27"
+        ]
+      },
+      "Admin": {
+        "positive_receipt": true,
+        "bundle_ids": [
+          "7fa083f4-a5dd-50ba-82bb-5a77cc9bba53",
+          "f916ed62-c9af-5a64-87ae-3cdbaa7fc471",
+          "7b4860c6-d5dc-5e0e-b1a1-db9d3134450f"
+        ]
+      },
+      "frontend": {
+        "positive_receipt": true,
+        "bundle_ids": [
+          "dc1a2d35-3eb2-5fbe-83f8-bb52dcfdc380",
+          "1551fdae-704d-5733-82c7-c8deaf202342"
+        ]
+      }
+    },
+    "deployment_readback": "+-------------+-----------------------------+----------+\n| Environment | Name                        | Finished |\n+-------------+-----------------------------+----------+\n| production  | NEXI coordinated 2026-12-28 | 1 second |\n+-------------+-----------------------------+----------+",
+    "synthetic_backend_sdk": {
+      "event_id": "ccb1e0ba240b480a8d82198ad9aacac4",
+      "flushed": true
+    },
+    "synthetic_ingestion_readback": {
+      "http": 200,
+      "event_id": "ccb1e0ba240b480a8d82198ad9aacac4",
+      "release": "af1077cd38773334af623d2b4dde4f924e6b0d34",
+      "environment": "production",
+      "release_verification": "true"
+    },
+    "scope": "Synthetic info event from actual built backend instrumentation, not an application error or financial request. Upload receipts confirm accepted artifact bundles; no claim of symbolication of each future error."
+  },
+  "cleanup": {
+    "temporary_old_output_bytes": 323007102,
+    "removed": true,
+    "broken_legacy_backend_current_link_removed": true
+  },
+  "release_gate_corrections": [
+    "Initial Public build identified stale generated contract copies in each frontend sibling shared directory; copied exact Git blobs and rebuilt Admin/Public; Admin no-emit passed.",
+    "Prisma generated index.d.ts differed in whitespace only, verified diff -w then restored exact tracked declaration; all 610 source manifest hashes matched after build.",
+    "Initial binary favicon HTTP readback used text decoding; retried with bytes, without restarting healthy Backend/Admin."
+  ],
+  "proof_limits": "No restore, migration, manual job replay, test campaign, financial operation or real wallet-device acceptance. Application startup may resume configured ordinary schedulers. Native DEV graph refresh not included. No environment secrets copied into repository. Previous 136 acceptance classifications preserved."
+}
