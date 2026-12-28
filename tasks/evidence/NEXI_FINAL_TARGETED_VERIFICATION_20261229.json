@@ -1,0 +1,109 @@
+{
+  "release": "592ec6d24c50a03e3aa25ab4664b347f1039fb99",
+  "source_head": "325e4fa5580df732048058db989641c49af25e60",
+  "checked_at_utc": "2026-12-28T23:32:32.464496+00:00",
+  "phase": "TARGETED_GUEST_VERIFICATION_AND_CONFIRMED_DEV_ONLY_CLEANUP",
+  "browser": {
+    "provider": "TinyBrowser remote Chromium via CDP",
+    "session_termination": 204,
+    "usage_status": "ended",
+    "duration_ms": 500863,
+    "scope": "guest only; Coinbase email challenge delivered, authentication not completed",
+    "records": [
+      {
+        "label": "spot",
+        "viewport": [
+          320,
+          450
+        ],
+        "document_overflow_x": 0,
+        "screenshot_sha256": "aab41797f90ee6492a679f516a4fb52dded3c6f1d062624aad8e5cc89bc6a905"
+      },
+      {
+        "label": "spot-disclosure",
+        "viewport": [
+          320,
+          450
+        ],
+        "document_overflow_x": 0,
+        "screenshot_sha256": "0d293d36502101689e77413dee8f629e3ce5f500dd0748994b6b2923113967b9"
+      },
+      {
+        "label": "options",
+        "viewport": [
+          320,
+          450
+        ],
+        "document_overflow_x": 0,
+        "screenshot_sha256": "c8e1a2d90442d34f014a2a7ead82837a3aada6f6a71127e9c8e3eb62f1fa1388"
+      },
+      {
+        "label": "asset",
+        "viewport": [
+          360,
+          780
+        ],
+        "document_overflow_x": 0,
+        "screenshot_sha256": "a12bc5979ea1fb90e2175dad92c93812fd84604fdc8c46610779b7b4890ed796"
+      },
+      {
+        "label": "asset",
+        "viewport": [
+          390,
+          844
+        ],
+        "document_overflow_x": 0,
+        "screenshot_sha256": "04f34e2b5a4d5f248b06dd6514b524ce82d72e690b4cba2aed0db778b8caac33"
+      }
+    ]
+  },
+  "correction_proofs": {
+    "VIS-05": {
+      "status": "SCOPED_RENDERED_PASS",
+      "spot_header_position": "static",
+      "spot_height": 83,
+      "options_header_position": "static",
+      "options_height": 101,
+      "viewport": "320x450",
+      "limit": "multirow flow, not 48px sticky rail"
+    },
+    "VIS-06": {
+      "status": "SCOPED_PARTIAL",
+      "observed": "Open Options CTA at 360 and 390 widths: label and icon vertically aligned, no document overflow; authenticated Open Spot/Margin not tested"
+    },
+    "VIS-08": {
+      "status": "SCOPED_RENDERED_PASS",
+      "display": "list-item",
+      "marker": "normal",
+      "opened_after_click": true
+    },
+    "VIS-01,02,03,04,07": "Source corrected and deployed; authenticated rendered regression pending fresh test wallet login",
+    "FUNC-SPOT,LOAN": "Source and isolated fixtures passed; live new exact receipt not tested, no prior financial intent replay",
+    "FUNC-REDIS": "Source fault fixture passed, exact-release Sentry zero issues at release and 05:44; continued network behavior not guaranteed"
+  },
+  "manual_owner": "Owner previously reported Deposit and Withdrawal worked on earlier release, not promoted to exact new candidate proof",
+  "cleanup": {
+    "package_cache": "ordinary npm _cacache expunged using explicit cache path (RDC cache untouched), pip cache purge 24 files; 1,163,595,776 free-byte gain measured",
+    "superseded_artifacts": [
+      "previous 436ac77 staging outputs-old (326M)",
+      "previous Admin map copy (6.6M)",
+      "older Admin-only server artifact (9.3M)"
+    ],
+    "uv": "prune returned no unused entries",
+    "active_preserved": [
+      "all runtime source/build trees and three package stores",
+      "SQLite and Valkey",
+      "current rollback",
+      "RDC cache 3.7G (active remote service uses it)",
+      "DEV dependency store 2.6G (three checkout node_modules links)",
+      "pinned Puppeteer browsers including 158.0.8127.88 RDC and 158.0.8127.91 Chrome DevTools",
+      "private screenshot and evidence directories",
+      "Graphify tools, DEV watcher and LIVE graph"
+    ],
+    "available_disk_after": "8.7G, vs 7.3G before cleanup",
+    "ready": "HTTP200 READY SQLite/Redis",
+    "vm": "e2-standard-2 asia-southeast1-a, 2 vCPU/7.8GiB usable RAM, 61G disk; downsize not executed, need post-workload headroom evidence before reducing resource capacity"
+  },
+  "original_136_dispositions": "unchanged",
+  "no_financial_operations": true
+}
