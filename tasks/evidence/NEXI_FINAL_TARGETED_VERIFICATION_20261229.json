@@ -78,8 +78,9 @@
       "opened_after_click": true
     },
     "VIS-01,02,03,04,07": "Source corrected and deployed; authenticated rendered regression pending fresh test wallet login",
-    "FUNC-SPOT,LOAN": "Source and isolated fixtures passed; live new exact receipt not tested, no prior financial intent replay",
-    "FUNC-REDIS": "Source fault fixture passed, exact-release Sentry zero issues at release and 05:44; continued network behavior not guaranteed"
+    "FUNC-REDIS": "Source fault fixture passed, exact-release Sentry zero issues at release and 05:44; continued network behavior not guaranteed",
+    "FUNC-SPOT": "Source and isolated fixture passed; live new latest order receipt not tested; no historical order replay",
+    "FUNC-LOAN": "Actual deployed Admin approval and authoritative SQLite exact one Finance credit, idempotency, audit, Activity, LOAN_APPROVED PUBLISHED verified"
   },
   "manual_owner": "Owner previously reported Deposit and Withdrawal worked on earlier release, not promoted to exact new candidate proof",
   "cleanup": {
@@ -105,5 +106,36 @@
     "vm": "e2-standard-2 asia-southeast1-a, 2 vCPU/7.8GiB usable RAM, 61G disk; downsize not executed, need post-workload headroom evidence before reducing resource capacity"
   },
   "original_136_dispositions": "unchanged",
-  "no_financial_operations": true
+  "no_financial_operations": false,
+  "admin_loan_retest": {
+    "status": "RUNTIME_SCOPED_PASS",
+    "release": "592ec6d24c50a03e3aa25ab4664b347f1039fb99",
+    "operator": "authenticated Super Admin",
+    "test_application": "66266251-8dfc-5b9a-8754-1e931329b2fd",
+    "prior_result": "HTTP400 DTO rejection, no posting; PENDING before current click",
+    "approved_at_utc": "2026-12-28T23:34:03Z",
+    "result": "ACTIVE, UI Original loan approval recorded",
+    "exact_single_credit": {
+      "scope": "FINANCE",
+      "asset": "USDT",
+      "amount": "100",
+      "postingId": "45852b55-35dd-44ab-a40c-c801ba079332",
+      "availableDelta": "100",
+      "lockedDelta": "0",
+      "correlationId": "admin:1da7s0z"
+    },
+    "ledger_idempotency": {
+      "id": "2568843b-8608-4972-abc3-88749a7b4ffe",
+      "operation": "CREDIT",
+      "debitPostingId": "45852b55-35dd-44ab-a40c-c801ba079332",
+      "source": "existing single-posting slot name in SQLite gateway, verified actual linkage"
+    },
+    "auditId": "ab2ad89b-50b2-4626-a7a7-bcbcc34943d3",
+    "activityId": "a10e3d93-a9b7-4584-b136-eca78adbf83d",
+    "eventId": "28bb0ba1-066d-47ff-9d3b-3579de59714d",
+    "event_state": "PUBLISHED",
+    "limit": "One previously rejected never-committed owner-approved synthetic loan decision. No replay of an accepted operation, external asset or real collateral."
+  },
+  "financial_operations": "One successful internal synthetic loan approval for previously rejected pending application; no repeat of prior accepted operations.",
+  "updated_at_utc": "2026-12-28T23:35:35.667962+00:00"
 }

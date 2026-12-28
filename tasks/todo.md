@@ -5,7 +5,8 @@
 - [x] Source correction for all eight captured visual/semantic UI findings, including Wallet ordinary refresh.
 - [x] Correct Spot current exact-order ticket readback and Admin loan path/body mismatch; reproduce Sentry Redis tracing unhandled rejection with local fixture and omit only incompatible integration. Three no-emit checks and scoped fixtures passed. [Evidence](evidence/NEXI_ACCEPTANCE_SOURCE_CORRECTIONS_20261229.json).
 - [x] Commit/publish and coordinated release `592ec6d`: 623 inputs hash-matched, three builds, CI 3/3, exact Sentry deployment, all three services READY and external routes 200. [Release evidence](evidence/NEXI_ACCEPTANCE_CORRECTED_RELEASE_20261229.json).
-- [ ] Retest exact corrected candidate geometry, new distinct loan/Spot receipts and monitor Sentry without replaying historical intent. Actual wallet-device acceptance remains separate. Preserve original 136 dispositions.
+- [x] Targeted guest trading header/disclosure and scoped Asset CTA, actual previously rejected synthetic loan approval exact Finance credit/audit/outbox; Sentry follow-up zero issues. [Evidence](evidence/NEXI_FINAL_TARGETED_VERIFICATION_20261229.json)
+- [ ] Authenticated Wallet/Convert/Settings and current Spot ticket receipt follow-through requires fresh wallet login; physical-wallet acceptance remains separate. Preserve 136 historical dispositions and no accepted intent replay.
 
 ## 28 December — Owner-directed Admin and wallet follow-up (released)
 
