@@ -74,7 +74,7 @@ export function depositClaimCreditStatements({id,postingId,adminId,reason,idempo
   });
 }
 
-export function validateDepositClaimAmount({amountValue, minimumValue}: {amountValue:string; minimumValue:string}): void {
+function validateDepositClaimAmount({amountValue, minimumValue}: {amountValue:string; minimumValue:string}): void {
   const amount = assertPositiveDecimal(amountValue);
   if (amount.lt(minimumValue)) throw new BadRequestException('Deposit amount is below the configured minimum');
 }
