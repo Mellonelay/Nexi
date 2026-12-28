@@ -28,8 +28,13 @@ import {
 } from "@/admin/types";
 import { Ban, ShieldCheck, ShieldOff, KeyRound, LogOut, UserRound } from "lucide-react";
 import { VipReferralPolicyEditor } from "./-vip-referral-policy-editor";
+import { isListedClient, parseClientDirectoryArchive } from "@/admin/config/client-directory";
 
 export const Route = createFileRoute("/users")({ component: Page });
+
+const archivedClientCodes = parseClientDirectoryArchive(
+  import.meta.env.VITE_ADMIN_CLIENT_DIRECTORY_ARCHIVE_CODES,
+);
 
 type PendingStatusAction = {
   kind: "status";
@@ -103,6 +108,10 @@ function Inner() {
   } | null>(null);
 
   const users = useMemo(() => usersQ.data ?? [], [usersQ.data]);
+  const directoryClients = useMemo(
+    () => users.filter((user) => isListedClient(user, archivedClientCodes)),
+    [users],
+  );
   const sessions = useMemo(() => sessionsQ.data ?? [], [sessionsQ.data]);
   const wallets = useMemo(() => walletsQ.data ?? [], [walletsQ.data]);
 
@@ -266,7 +275,7 @@ function Inner() {
     },
   ];
 
-  const restrictedCount = users.filter(
+  const restrictedCount = directoryClients.filter(
     (u) => u.status !== "active" && u.status !== "unknown",
   ).length;
 
@@ -281,7 +290,7 @@ function Inner() {
         />
       ) : null}
       <DataTable
-        data={users}
+        data={directoryClients}
         columns={columns}
         filters={filters}
         searchable={(u) =>

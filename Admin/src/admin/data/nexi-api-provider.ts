@@ -1316,6 +1316,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     const code = String(row.userCode ?? "");
     return {
       id: stringValue(row.id),
+      ...(row.role === "USER" || row.role === "ADMIN" ? { accountRole: row.role } : {}),
       userCode: /^[0-9]{6}$/.test(code) ? code : undefined,
       walletAddress: typeof row.walletAddress === "string" ? row.walletAddress : null,
       email: stringValue(row.email),

@@ -53,7 +53,7 @@ Use the dashboard to review operational summaries, monthly deposit and withdrawa
 
 ### Clients — Clients (`/users`), KYC Reviews (`/kyc`)
 
-**Find a customer:** Open Clients, search by six-digit profile ID, name, email, wallet address, or internal UUID, then choose Inspect.
+**Find a customer:** Open Clients, search by six-digit profile ID, name, email, wallet address, or internal UUID, then choose Inspect. The directory excludes operator accounts and the owner-approved archived client profile roster provisioned in the Admin build configuration (`VITE_ADMIN_CLIENT_DIRECTORY_ARCHIVE_CODES`). This is presentation-only; archived identities and their linked records remain intact and existing authenticated reference/deep-link inspection is unchanged. Newly created clients are listed without a new deployment. Keep the non-secret roster in the deployment-local Admin configuration, not source control; never include credentials, wallet addresses or session tokens.
 
 **Customer detail:** Review profile identity, KYC, account status, the five internal account scopes, and Security & Sessions when the role permits. Session status means revoked/not revoked and last-used time; it does not prove current online presence.
 

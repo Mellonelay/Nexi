@@ -150,6 +150,8 @@ export type KycStatus = "unverified" | "pending" | "approved" | "rejected" | "mo
 
 export interface User {
   id: string;
+  /** Persisted account classification, distinct from operator permissions. */
+  accountRole?: "USER" | "ADMIN";
   userCode?: string;
   walletAddress?: string | null;
   email: string;
