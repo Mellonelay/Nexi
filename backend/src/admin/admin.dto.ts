@@ -19,7 +19,7 @@ import {
   IsPositive,
   IsIn,
 } from "class-validator";
-import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from "@nestjs/swagger";
 
 export class AdminFinancialQueueQueryDto {
   @ApiPropertyOptional({ type:"integer", minimum:1, maximum:100, default:10 })
@@ -41,6 +41,10 @@ export class UpdateSystemConfigDto {
   @IsString()
   @Length(1, 10000)
   value!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Exact reviewed configuration snapshot; null means absent. Omission is permitted only for an existing exact legacy receipt replay.' })
+  @IsOptional() @IsString() @Length(1, 10000)
+  expectedValue?: string | null;
 
   @IsOptional()
   @IsString()
@@ -87,6 +91,8 @@ export class CreateCurrencyDto {
 }
 
 export class UpdateCurrencyDto extends PartialType(CreateCurrencyDto) {
+  @ApiPropertyOptional({ description: "Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay." })
+  @IsOptional() @IsString() @Length(1, 32768) expectedConfiguration?: string;
   @IsString()
   @Length(3, 500)
   reason!: string;
@@ -115,6 +121,8 @@ export class CreateWalletNetworkDto {
 }
 
 export class UpdateWalletNetworkDto {
+  @ApiPropertyOptional({ description: "Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay." })
+  @IsOptional() @IsString() @Length(1, 32768) expectedConfiguration?: string;
   @IsOptional() @IsString() @Length(2, 64) name?: string;
   @IsOptional() @IsBoolean() isActive?: boolean;
   @IsOptional() @IsBoolean() depositEnabled?: boolean;
@@ -125,7 +133,16 @@ export class UpdateWalletNetworkDto {
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 
+export class DisableDepositAddressDto {
+  @IsString() @Length(3, 500) reason!: string;
+  @IsString() @Length(8, 128) idempotencyKey!: string;
+  @ApiPropertyOptional({ description: "Exact reviewed wallet configuration token; omitted only for matching legacy replay." })
+  @IsOptional() @IsString() @Length(1, 32768) expectedConfiguration?: string;
+}
+
 export class UpdateDepositAddressStateDto {
+  @ApiPropertyOptional({ description: "Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay." })
+  @IsOptional() @IsString() @Length(1, 32768) expectedConfiguration?: string;
   @IsBoolean() isActive!: boolean;
   @IsString() @Length(3, 500) reason!: string;
   @IsString() @Length(8, 128) idempotencyKey!: string;
@@ -147,7 +164,12 @@ export class CreateMiningPlanDto {
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 
-export class UpdateMiningPlanDto extends PartialType(CreateMiningPlanDto) {}
+export class UpdateMiningPlanDto extends PartialType(OmitType(CreateMiningPlanDto, ["reason", "idempotencyKey"] as const)) {
+  @IsString() @Length(1, 256) reason!: string;
+  @IsString() @Length(8, 128) idempotencyKey!: string;
+  @ApiPropertyOptional({ description: "Plan snapshot captured during operator review." })
+  @IsOptional() @IsString() @Length(1, 2048) expectedPlan?: string;
+}
 
 export class CreateLoanPlanDto {
   @IsString() @Length(1, 128) name!: string;
@@ -162,7 +184,12 @@ export class CreateLoanPlanDto {
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 
-export class UpdateLoanPlanDto extends PartialType(CreateLoanPlanDto) {}
+export class UpdateLoanPlanDto extends PartialType(OmitType(CreateLoanPlanDto, ["reason", "idempotencyKey"] as const)) {
+  @IsString() @Length(1, 256) reason!: string;
+  @IsString() @Length(8, 128) idempotencyKey!: string;
+  @ApiPropertyOptional({ description: "Plan snapshot captured during operator review." })
+  @IsOptional() @IsString() @Length(1, 2048) expectedPlan?: string;
+}
 
 export class UpdatePairRiskDto {
   @IsString() @Length(3, 32) symbol!: string;

@@ -29,6 +29,7 @@ import { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-comman
 import type { AdminFinancialQueueInput } from "../sqlite/admin-financial-queue-query";
 import { SqlitePrismaService } from "../sqlite/sqlite-prisma.service";
 import { executeAdminMutation } from "./admin-mutation-replay";
+import { readAdminSessionRevocationReceipt, type AdminSessionRevocationReceipt } from "../auth/admin-session-revocation-receipt";
 import { AuthSecurityEventsService } from "../auth/auth-security-events.service";
 import { createHash, randomUUID } from "node:crypto";
 import { CommunicationsService } from "../communications/communications.service";
@@ -46,6 +47,7 @@ import {
   AdminPlanMutationContext,
   assertValidMiningPlanValues,
   miningPlanDecimalPatch,
+  loanPlanReviewSnapshot,
   requireMiningPlanMutationContext,
   updateSqliteMiningPlan,
 } from "./admin-mining-plan-configuration";
@@ -123,6 +125,9 @@ function assertVisiblePublicQuotesCategory(value: string): void {
   } catch {
     throw new BadRequestException("Invalid Quotes category configuration");
   }
+  if (!Array.isArray(parsed) || !parsed.every(isPublicQuotesCategory) ||
+    new Set(parsed.map(item => item.id)).size !== parsed.length || new Set(parsed.map(item => item.order)).size !== parsed.length)
+    throw new BadRequestException("Quotes category identities and ordering must be unique and valid");
   if (!hasVisiblePublicQuotesCategory(parsed))
     throw new BadRequestException(
       "At least one Quotes category must remain visible",
@@ -466,7 +471,7 @@ export class AdminService {
     limit?: number;
   }) {
     if (this.d1?.isEnabled())
-      return this.d1.listAdminIncidents(query.limit ?? 50);
+      return this.d1.listAdminIncidents(query);
     const rows = await this.prisma.adminIncident.findMany({
       where: {
         ...(query.active === undefined ? {} : { active: query.active }),
@@ -646,69 +651,7 @@ export class AdminService {
     if (this.d1?.isEnabled()) {
       return this.d1.acknowledgeIncident({ incidentId: id, adminId, ...input });
     }
-    const action = "INCIDENT_ACKNOWLEDGED";
-    const auditId = this.marketMutationAuditId(action, adminId, input.idempotencyKey);
-    return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.adminIncident.findUnique({
-        where: { acknowledgementIdempotencyKey: input.idempotencyKey },
-      });
-      if (existing) {
-        if (existing.id !== id || existing.acknowledgedBy !== adminId ||
-            existing.acknowledgementReason !== input.reason)
-          throw new ConflictException("Incident acknowledgement key belongs to another original request");
-        const previousAudit = await tx.adminAuditLog.findUnique({ where: { id: auditId } }) ??
-          await tx.adminAuditLog.findFirst({
-            where: {
-              adminId,
-              action,
-              target: id,
-              details: { contains: input.idempotencyKey },
-            },
-            orderBy: { createdAt: "desc" },
-          });
-        if (!previousAudit)
-          throw new ConflictException("Original incident acknowledgement audit receipt is unavailable");
-        const previousDetails = JSON.parse(previousAudit.details ?? "{}") as Record<string, unknown>;
-        if (previousAudit.adminId !== adminId || previousAudit.action !== action ||
-            previousAudit.target !== id || previousDetails.reason !== input.reason ||
-            previousDetails.idempotencyKey !== input.idempotencyKey)
-          throw new ConflictException("Incident acknowledgement key belongs to another original request");
-        return { ...existing, auditId: previousAudit.id, replayed: true };
-      }
-      const incident = await tx.adminIncident.findUnique({ where: { id } });
-      if (!incident) throw new NotFoundException("Incident not found");
-      const row = await tx.adminIncident.update({
-        where: { id },
-        data: {
-          acknowledgedAt: new Date(),
-          acknowledgedBy: adminId,
-          acknowledgementReason: input.reason,
-          acknowledgementIdempotencyKey: input.idempotencyKey,
-        },
-      });
-      const audit = await tx.adminAuditLog.create({
-        data: {
-          id: auditId,
-          adminId,
-          action,
-          target: id,
-          details: JSON.stringify({
-            reason: input.reason,
-            idempotencyKey: input.idempotencyKey,
-            before: {
-              acknowledgedAt: incident.acknowledgedAt?.toISOString() ?? null,
-              acknowledgedBy: incident.acknowledgedBy,
-            },
-            after: {
-              acknowledgedAt: row.acknowledgedAt?.toISOString() ?? null,
-              acknowledgedBy: row.acknowledgedBy,
-            },
-            result: "ok",
-          }),
-        },
-      });
-      return { ...row, auditId: audit.id, replayed: false };
-    });
+    throw new ServiceUnavailableException("Incident acknowledgement requires the canonical SQLite command gateway");
   }
 
   async listMaintenanceWindows(query: {
@@ -803,7 +746,7 @@ export class AdminService {
       });
       if (!audit)
         throw new ConflictException("Original maintenance scheduling audit receipt is unavailable");
-      return { ...existing, auditId: audit.id, replayed: true };
+      return { ...existing, ok: true, auditId: audit.id, replayed: true };
     }
     const correlationId = `maintenance:${input.idempotencyKey}`;
     const created = await this.prisma.$transaction(async (tx) => {
@@ -846,9 +789,9 @@ export class AdminService {
           },
         },
       });
-      return { ...row, auditId: audit.id };
+      return { ...row, ok: true, auditId: audit.id };
     });
-    return { ...created, replayed: false };
+    return { ...created, ok: true, replayed: false };
   }
 
   async cancelMaintenanceWindow(
@@ -881,13 +824,29 @@ export class AdminService {
       });
       if (!audit)
         throw new ConflictException("Original maintenance cancellation audit receipt is unavailable");
-      return { ...replay, auditId: audit.id, replayed: true };
+      return { ...replay, ok: true, auditId: audit.id, replayed: true };
     }
     const existing = await this.prisma.adminMaintenanceWindow.findUnique({
       where: { id },
     });
     if (!existing) throw new NotFoundException("Maintenance window not found");
-    if (existing.status === "CANCELLED") throw new ConflictException("Window already cancelled by a different command");
+    const rejectCancelled = async (current: typeof existing, db: Pick<Prisma.TransactionClient, "adminAuditLog" | "adminMaintenanceWindow">): Promise<never> => {
+      const winnerKey = current?.cancelIdempotencyKey;
+      if (current?.status === "CANCELLED" && current.cancelledBy && winnerKey && winnerKey !== input.idempotencyKey &&
+          !(await db.adminMaintenanceWindow.findUnique({ where: { cancelIdempotencyKey: input.idempotencyKey } }))) {
+        const audits = await db.adminAuditLog.findMany({ where: { target: id, adminId: current.cancelledBy, action: "MAINTENANCE_WINDOW_CANCELLED" } });
+        const matching = audits.filter((audit) => {
+          try {
+            const details = JSON.parse(audit.details ?? "{}");
+            return details.idempotencyKey === winnerKey && typeof details.reason === "string" && details.reason.trim() === current.cancelReason;
+          } catch { return false; }
+        });
+        if (matching.length === 1)
+          throw new ConflictException({ code: "MAINTENANCE_ALREADY_CANCELLED", message: "This window was already cancelled by another recorded command.", target: id, requestKey: input.idempotencyKey, winnerAuditId: matching[0].id });
+      }
+      throw new ConflictException("Window already cancelled or original cancellation receipt is unresolved");
+    };
+    if (existing.status === "CANCELLED") return rejectCancelled(existing, this.prisma);
     const updated = await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.adminMaintenanceWindow.updateMany({
         where: { id, status: existing.status, cancelIdempotencyKey: null },
@@ -914,15 +873,12 @@ export class AdminService {
           });
           if (!audit)
             throw new ConflictException("Original maintenance cancellation audit receipt is unavailable");
-          return { ...replay, auditId: audit.id, replayed: true };
+          return { ...replay, ok: true, auditId: audit.id, replayed: true };
         }
         const current = await tx.adminMaintenanceWindow.findUnique({ where: { id } });
         if (!current) throw new NotFoundException("Maintenance window not found");
-        throw new ConflictException(
-          current.status === "CANCELLED"
-            ? "Window already cancelled by a different command"
-            : "Maintenance window changed while cancellation was being applied",
-        );
+        if (current.status === "CANCELLED") return rejectCancelled(current, tx);
+        throw new ConflictException("Maintenance window changed while cancellation was being applied");
       }
       const row = await tx.adminMaintenanceWindow.findUnique({ where: { id } });
       if (!row) throw new NotFoundException("Maintenance window not found");
@@ -967,7 +923,7 @@ export class AdminService {
           },
         },
       });
-      return { ...row, auditId: audit.id, replayed: false };
+      return { ...row, ok: true, auditId: audit.id, replayed: false };
     });
     return updated;
   }
@@ -1041,31 +997,45 @@ export class AdminService {
     reason?: string,
     adminId?: string,
     idempotencyKey?: string,
+    expectedValue?: string | null,
   ) {
     if (!reason?.trim() || !adminId || !idempotencyKey?.trim())
       throw new BadRequestException("Admin config changes require principal, reason and original key");
-    if (key === "admin.frontend.quoteCategories")
-      assertVisiblePublicQuotesCategory(value);
-    if (key === "admin.frontend.routes") assertPublicRouteSettings(value);
-    if (key === "admin.frontend.banners") assertPublicBannerSettings(value);
-    if (key === "admin.frontend.supportEntryPoints")
-      assertSupportEntryPoints(value);
+    // This generic Public configuration route must not bypass domain-specific
+    // validation, permissions, versioning or atomic financial configuration.
+    const publicConfigKeys = new Set(["admin.frontend.routes", "admin.frontend.quoteCategories", "admin.frontend.banners", "admin.frontend.supportEntryPoints", "admin.navigation.items", "admin.localization.translations"]);
+    if (!publicConfigKeys.has(key)) throw new BadRequestException("Configuration must be changed through its owning operation");
+    if (expectedValue !== undefined) {
+      if (key === "admin.frontend.quoteCategories") assertVisiblePublicQuotesCategory(value);
+      if (key === "admin.frontend.routes") assertPublicRouteSettings(value);
+      if (key === "admin.frontend.banners") assertPublicBannerSettings(value);
+      if (key === "admin.frontend.supportEntryPoints") assertSupportEntryPoints(value);
+    }
     if (this.d1?.isEnabled())
       return this.d1.updateSystemConfig({
-        key, value, description, reason, adminId, idempotencyKey,
+        key, value, description, reason, adminId, idempotencyKey, expectedValue,
       });
     const auditId = this.marketMutationAuditId("SYSTEM_CONFIG_UPDATED", adminId, idempotencyKey);
     const details = JSON.stringify({ key, value, description: description ?? null,
-      reason, idempotencyKey });
-    return this.prisma.$transaction(async (tx) => {
+      reason, idempotencyKey, ...(expectedValue !== undefined ? { expectedValue } : {}) });
+    const outcome = await this.prisma.$transaction(async (tx) => {
       const previous = await tx.adminAuditLog.findUnique({ where: { id: auditId } });
       if (previous) {
-        if (previous.adminId !== adminId || previous.action !== "SYSTEM_CONFIG_UPDATED" ||
+        if (previous.adminId !== adminId || !["SYSTEM_CONFIG_UPDATED", "SYSTEM_CONFIG_REJECTED"].includes(previous.action) ||
           previous.target !== key || previous.details !== details)
           throw new ConflictException("System configuration key belongs to another original request");
+        if (previous.action === "SYSTEM_CONFIG_REJECTED") return { rejected: true as const };
         const current = await tx.systemConfig.findUnique({ where: { key } });
         if (!current) throw new NotFoundException("Original configuration no longer exists");
         return { ...current, ok: true, auditId, replayed: true };
+      }
+      if (expectedValue === undefined) throw new BadRequestException({ code: 'CONFIGURATION_REVIEW_REQUIRED', message: 'A current reviewed configuration snapshot is required for a new edit.' });
+      {
+        const current = await tx.systemConfig.findUnique({ where: { key } });
+        if ((current?.value ?? null) !== expectedValue) {
+          await tx.adminAuditLog.create({ data: { id: auditId, adminId, action: "SYSTEM_CONFIG_REJECTED", target: key, details } });
+          return { rejected: true as const };
+        }
       }
       const result = await tx.systemConfig.upsert({
         where: { key }, update: { value, description }, create: { key, value, description },
@@ -1075,6 +1045,8 @@ export class AdminService {
       } });
       return { ...result, ok: true, auditId };
     });
+    if ('rejected' in outcome) throw new ConflictException({ code: 'CONFIGURATION_CHANGED', message: 'Configuration changed after review; refresh before creating a new edit.', auditId });
+    return outcome;
   }
 
   async createGovernanceCommand(input: {
@@ -1685,54 +1657,47 @@ export class AdminService {
   ) {
     if (!reason?.trim() || !idempotencyKey?.trim())
       throw new BadRequestException("Session revocation requires a reason and original request key");
-    let result: { ok: boolean; auditId: string; count: number };
+    const command = { userId, adminId, reason, idempotencyKey };
+    let result: AdminSessionRevocationReceipt;
     if (this.d1?.isEnabled()) {
-      result = await this.d1.revokeAdminUserSessions({
-        userId,
-        adminId,
-        reason,
-        idempotencyKey,
-      }) as { ok: boolean; auditId: string; count: number };
+      result = await this.d1.revokeAdminUserSessions(command);
     } else {
       const action = "ADMIN_USER_SESSIONS_REVOKED";
       const auditId = this.marketMutationAuditId(action, adminId, idempotencyKey);
       result = await this.prisma.$transaction(async (tx) => {
         const previous = await tx.adminAuditLog.findUnique({ where: { id: auditId } });
         if (previous) {
-          const previousDetails = JSON.parse(previous.details ?? "{}") as Record<string, unknown>;
-          const count = previousDetails.count;
-          if (previous.adminId !== adminId || previous.action !== action || previous.target !== userId ||
-              previousDetails.reason !== reason || previousDetails.idempotencyKey !== idempotencyKey ||
-              typeof count !== "number" || !Number.isInteger(count) || count < 0)
+          if (previous.adminId !== adminId || previous.action !== action)
             throw new ConflictException("Session revocation key belongs to another original request");
-          return { ok: true, auditId: previous.id, count };
+          const details = JSON.parse(previous.details ?? "{}") as Record<string, unknown>;
+          return readAdminSessionRevocationReceipt({ id: previous.id, target: previous.target, details }, command, true);
         }
+        const sessions = await tx.authSession.findMany({
+          where: { userId, surface: { in: ["PUBLIC", "ADMIN"] }, revokedAt: null },
+          select: { id: true, surface: true },
+        });
         const updated = await tx.authSession.updateMany({
-          where: { userId, revokedAt: null },
+          where: { userId, id: { in: sessions.map(({ id }) => id) }, revokedAt: null },
           data: { revokedAt: new Date(), revokeReason: reason },
         });
+        if (updated.count !== sessions.length)
+          throw new ConflictException("Session state changed before revocation; retry the original request");
+        const details = { reason, idempotencyKey, count: updated.count, sessions };
         const audit = await tx.adminAuditLog.create({
-          data: {
-            id: auditId,
-            adminId,
-            action,
-            target: userId,
-            details: JSON.stringify({ reason, idempotencyKey, count: updated.count }),
-          },
+          data: { id: auditId, adminId, action, target: userId, details: JSON.stringify(details) },
         });
-        return { ok: true, auditId: audit.id, count: updated.count };
+        return readAdminSessionRevocationReceipt({ id: audit.id, target: userId, details }, command, false);
       });
     }
-    for (const surface of ["PUBLIC", "ADMIN"] as const) {
+    // Re-emitting exact revoked session identities is safe after an ambiguous response.
+    // Count-only legacy receipts have no trustworthy audience and must not broadcast LOGOUT_ALL.
+    for (const revoked of result.sessions) {
       this.authSecurityEvents?.emit({
-        type: "LOGOUT_ALL",
-        occurredAt: new Date(),
-        userId,
-        surface,
-        reason,
+        type: "LOGOUT", occurredAt: new Date(), userId, sessionId: revoked.id,
+        surface: revoked.surface, reason,
       });
     }
-    return result;
+    return { ok: result.ok, auditId: result.auditId, count: result.count, userId: result.userId, replayed: result.replayed };
   }
 
   async setWinRate(userId: string, outcome: string) {
@@ -2580,7 +2545,11 @@ export class AdminService {
         ? this.financialOperations.approveWithdrawal
         : this.financialOperations.rejectWithdrawal
     ).bind(this.financialOperations) as AdminWithdrawalDecision;
-    return operation(id, reason, adminId, idempotencyKey);
+    const result = await operation(id, reason, adminId, idempotencyKey) as {auditId?:unknown;replayed?:unknown;withdrawal?:{id?:unknown;state?:unknown}};
+    if (typeof result.auditId!=="string" || !result.auditId.trim() || typeof result.replayed !== "boolean" || result.withdrawal?.id !== id ||
+        result.withdrawal?.state !== decision.toUpperCase())
+      throw new ServiceUnavailableException("Original withdrawal command receipt needs reconciliation");
+    return {...result,ok:true,acceptedKey:idempotencyKey,acceptedActor:adminId,acceptedTarget:id};
   }
 
   async getAdminTickets() {
@@ -2616,7 +2585,7 @@ export class AdminService {
     // The operator audit must commit with the same SQLite Ledger/Outbox cancellation.
     const result = await this.spotService.cancelOrder(order.userId, id, { adminId, reason, idempotencyKey });
     if (typeof result.adminAuditId !== 'string') throw new Error('Admin cancellation audit was not confirmed');
-    return { ok: true, auditId: result.adminAuditId, state: result.status, replayed: Boolean(result.replayed) };
+    return { ok: true, auditId: result.adminAuditId, state: result.status, replayed: Boolean(result.replayed), acceptedKey:idempotencyKey, acceptedActor:adminId, acceptedTarget:id };
   }
 
   async setSpotPairMaintenance(
@@ -2794,103 +2763,21 @@ export class AdminService {
     return { ok: true, auditId, maintenanceRatio: input.maintenanceRatio, leverages };
   }
 
-  async updateCurrency(id: number, data: any, adminId: string) {
-    const { reason, idempotencyKey, ...patch } = data;
-    if (this.d1?.isEnabled())
-      return this.d1.updateAdminCurrency({
-        id,
-        patch: patch as Record<string, unknown>,
-        adminId,
-        reason,
-        idempotencyKey,
-      });
-    return executeAdminMutation(
-      this.prisma,
-      {
-        action: "CURRENCY_CONFIGURATION_UPDATED",
-        adminId,
-        reason,
-        idempotencyKey,
-        target: String(id),
-        payload: patch,
-      },
-      (tx) => tx.currency.update({ where: { id }, data: patch }),
-      (updated) => String(updated.id),
-      (tx, target) => tx.currency.findUnique({ where: { id: Number(target) } }),
-    );
+  async updateCurrency(id:number,data:any,adminId:string) {
+    const {reason,idempotencyKey,expectedConfiguration,...patch}=data;
+    if (!this.d1?.isEnabled()) throw new ServiceUnavailableException("Canonical wallet configuration is unavailable");
+    return this.d1.updateAdminCurrency({id,patch,adminId,reason,idempotencyKey,expectedConfiguration});
   }
 
-  async addDepositAddress(
-    currencyId: number,
-    network: string,
-    address: string,
-    label: string | undefined,
-    adminId: string,
-    reason: string,
-    idempotencyKey: string,
-  ) {
-    if (this.d1?.isEnabled())
-      return this.d1.createAdminDepositAddress({
-        currencyId,
-        network,
-        address,
-        label,
-        adminId,
-        reason,
-        idempotencyKey,
-      });
-    const payload = { currencyId, network, address, label };
-    return executeAdminMutation(
-      this.prisma,
-      {
-        action: "DEPOSIT_ADDRESS_CREATED",
-        adminId,
-        reason,
-        idempotencyKey,
-        payload,
-      },
-      (tx) => tx.depositAddress.create({ data: payload }),
-      (created) => String(created.id),
-      (tx, target) => tx.depositAddress.findUnique({ where: { id: target } }),
-    );
+  async addDepositAddress(currencyId:number,network:string,address:string,label:string|undefined,adminId:string,reason:string,idempotencyKey:string) {
+    if (!this.d1?.isEnabled()) throw new ServiceUnavailableException("Canonical wallet configuration is unavailable");
+    return this.d1.createAdminDepositAddress({currencyId,network,address,label,adminId,reason,idempotencyKey});
   }
 
-  async deleteDepositAddress(
-    id: string,
-    adminId: string,
-    reason: string,
-    idempotencyKey: string,
-  ) {
-    if (this.d1?.isEnabled())
-      return this.d1.deactivateAdminDepositAddress({
-        id,
-        adminId,
-        reason,
-        idempotencyKey,
-      });
-    return executeAdminMutation(
-      this.prisma,
-      {
-        action: "DEPOSIT_ADDRESS_DISABLED",
-        actionAliases: ["DEPOSIT_ADDRESS_ENABLED", "DEPOSIT_ADDRESS_DISABLED"],
-        identityScope: "DEPOSIT_ADDRESS_STATE",
-        adminId,
-        reason,
-        idempotencyKey,
-        target: id,
-        payload: { isActive: false },
-      },
-      (tx) =>
-        tx.depositAddress.update({
-          where: { id },
-          data: { isActive: false },
-        }),
-      (updated) => String(updated.id),
-      (tx, target) => tx.depositAddress.findUnique({ where: { id: target } }),
-    );
+  async deleteDepositAddress(id:string,adminId:string,reason:string,idempotencyKey:string,expectedConfiguration?:string) {
+    if (!this.d1?.isEnabled()) throw new ServiceUnavailableException("Canonical wallet configuration is unavailable");
+    return this.d1.deactivateAdminDepositAddress({id,adminId,reason,idempotencyKey,expectedConfiguration});
   }
-
-  // --- Mining Management ---
 
   async getMiningPlans() {
     if (this.d1?.isEnabled()) return this.d1.listAdminMiningPlans();
@@ -2936,7 +2823,7 @@ export class AdminService {
         return tx.miningPlan.create({ data: values });
       });
     }
-    return executeAdminMutation(
+    return { ...await executeAdminMutation(
       this.prisma,
       {
         action: "MINING_PLAN_CREATED",
@@ -2953,7 +2840,7 @@ export class AdminService {
       },
       (plan) => String(plan.id),
       (tx, target) => tx.miningPlan.findUnique({ where: { id: target } }),
-    );
+    ), ok: true };
   }
 
   async updateMiningPlan(
@@ -2964,18 +2851,10 @@ export class AdminService {
     const decimalPatch = miningPlanDecimalPatch(data);
     if (this.d1?.isEnabled()) {
       const auditContext = requireMiningPlanMutationContext(context);
-      const existing = await this.d1.getMiningPlan(id);
-      if (!existing) throw new NotFoundException("Mining plan not found");
-      return updateSqliteMiningPlan({
-        d1: this.d1,
-        id,
-        data,
-        existing,
-        context: auditContext,
-      });
+      return updateSqliteMiningPlan({ d1: this.d1, id, data, context: auditContext });
     }
     if (!context) return this.prisma.miningPlan.update({ where: { id }, data: decimalPatch });
-    return executeAdminMutation(
+    return { ...await executeAdminMutation(
       this.prisma,
       {
         action: "MINING_PLAN_UPDATED",
@@ -2988,7 +2867,7 @@ export class AdminService {
       (tx) => tx.miningPlan.update({ where: { id }, data: decimalPatch }),
       (plan) => String(plan.id),
       (tx, target) => tx.miningPlan.findUnique({ where: { id: target } }),
-    );
+    ), ok: true };
   }
 
   // --- Loan Management ---
@@ -3037,6 +2916,8 @@ export class AdminService {
   }
 
   async createLoanPlan(data: any, context?: AdminPlanMutationContext) {
+    if (context && (!context.adminId || !context.reason?.trim() || !context.idempotencyKey?.trim()))
+      throw new BadRequestException("Loan plan audit context is required");
     const currency = String(data.currency ?? "")
       .trim()
       .toUpperCase();
@@ -3047,31 +2928,36 @@ export class AdminService {
       minAmount: String(data.minAmount),
       maxAmount: String(data.maxAmount),
     };
-    this.assertLoanPlanTerms(planData.interestRate, planData.minAmount, planData.maxAmount);
     const auditId = context ? this.loanPlanAuditId("CREATED", context) : null;
-    return this.prisma.$transaction(async (tx) => {
+    const details = context ? JSON.stringify({
+      reason: context.reason, idempotencyKey: context.idempotencyKey, payload: planData,
+    }) : null;
+    const result = await this.prisma.$transaction(async (tx) => {
       if (context && auditId) {
         const prior = await tx.adminAuditLog.findUnique({ where: { id: auditId } });
         if (prior) {
-          const expected = JSON.stringify({
-            reason: context.reason,
-            idempotencyKey: context.idempotencyKey,
-            payload: planData,
-          });
-          if (prior.adminId !== context.adminId || prior.action !== "LOAN_PLAN_CREATED" || prior.details !== expected)
-            throw new BadRequestException(
-              "Loan plan idempotency key was reused with different parameters",
-            );
+          if (prior.adminId !== context.adminId || prior.details !== details ||
+              !["LOAN_PLAN_CREATED","LOAN_PLAN_CREATE_REJECTED"].includes(prior.action))
+            throw new ConflictException("Loan plan idempotency key was reused with different parameters");
+          if (prior.action === "LOAN_PLAN_CREATE_REJECTED") return { configurationRejected: prior.id };
           const existing = await tx.loanPlan.findUnique({
             where: { id: prior.target! },
           });
           if (!existing)
-            throw new NotFoundException("Loan plan replay no longer resolves");
+            throw new ServiceUnavailableException("Original loan plan receipt exists but current plan is unavailable");
           return { ...existing, ok: true, auditId: prior.id, replayed: true };
         }
       }
-      if (currency !== "USDT") throw new BadRequestException("New Finance loan plans must use USDT");
-      await this.assertLoanCurrency(currency);
+      try {
+        if (currency !== "USDT") throw new BadRequestException("New Finance loan plans must use USDT");
+        this.assertLoanPlanTerms(planData.interestRate, planData.minAmount, planData.maxAmount);
+        await this.assertLoanCurrency(currency, tx);
+      } catch (error) {
+        if (!(error instanceof BadRequestException) || !context || !auditId || !details) throw error;
+        await tx.adminAuditLog.create({ data: { id:auditId,adminId:context.adminId,
+          action:"LOAN_PLAN_CREATE_REJECTED",target:"loan-plan:new",details } });
+        return { configurationRejected:auditId };
+      }
       const plan = await tx.loanPlan.create({ data: planData });
       if (!context) return plan;
       const audit = await tx.adminAuditLog.create({
@@ -3080,15 +2966,16 @@ export class AdminService {
           adminId: context.adminId,
           action: "LOAN_PLAN_CREATED",
           target: plan.id,
-          details: JSON.stringify({
-            reason: context.reason,
-            idempotencyKey: context.idempotencyKey,
-            payload: planData,
-          }),
+          details: details!,
         },
       });
       return { ...plan, ok: true, auditId: audit.id };
     });
+    if ("configurationRejected" in result) throw new ConflictException({
+      code:"CONFIGURATION_CHANGED", message:"Loan plan creation was rejected; review eligible asset and terms before another creation.",
+      auditId:result.configurationRejected,
+    });
+    return result;
   }
 
   async updateLoanPlan(
@@ -3096,47 +2983,52 @@ export class AdminService {
     data: any,
     context?: AdminPlanMutationContext,
   ) {
+    if (context && (!context.adminId || !context.reason?.trim() || !context.idempotencyKey?.trim()))
+      throw new BadRequestException("Loan plan audit context is required");
     const planData = { ...data };
-    if (planData.currency !== undefined) {
-      planData.currency = String(planData.currency).trim().toUpperCase();
-      const current = await this.prisma.loanPlan.findUnique({
-        where: { id },
-        select: { currency: true },
-      });
-      if (!current) throw new NotFoundException("Loan plan not found");
-      if (planData.currency !== current.currency)
-        await this.assertLoanCurrency(planData.currency);
-    }
+    if (planData.currency !== undefined) planData.currency = String(planData.currency).trim().toUpperCase();
     for (const field of ["interestRate", "minAmount", "maxAmount"] as const)
       if (planData[field] !== undefined)
         planData[field] = String(planData[field]);
     const auditId = context ? this.loanPlanAuditId("UPDATED", context) : null;
-    return this.prisma.$transaction(async (tx) => {
+    const details = context ? JSON.stringify({
+      reason: context.reason, idempotencyKey: context.idempotencyKey, payload: planData,
+      ...(context.expectedPlan !== undefined ? { expectedPlan: context.expectedPlan } : {}),
+    }) : null;
+    const result = await this.prisma.$transaction(async (tx) => {
       if (context && auditId) {
         const prior = await tx.adminAuditLog.findUnique({ where: { id: auditId } });
         if (prior) {
-          const expected = JSON.stringify({
-            reason: context.reason,
-            idempotencyKey: context.idempotencyKey,
-            payload: planData,
-          });
-          if (prior.adminId !== context.adminId || prior.action !== "LOAN_PLAN_UPDATED" || prior.target !== id || prior.details !== expected)
-            throw new BadRequestException(
-              "Loan plan idempotency key was reused with different parameters",
-            );
+          if (prior.adminId !== context.adminId || prior.target !== id || prior.details !== details ||
+              !["LOAN_PLAN_UPDATED", "LOAN_PLAN_UPDATE_REJECTED"].includes(prior.action))
+            throw new ConflictException("Loan plan idempotency key was reused with different parameters");
+          if (prior.action === "LOAN_PLAN_UPDATE_REJECTED") return { configurationRejected: prior.id };
           const existing = await tx.loanPlan.findUnique({ where: { id } });
           if (!existing)
-            throw new NotFoundException("Loan plan replay no longer resolves");
+            throw new ServiceUnavailableException("Original loan plan receipt exists but current plan is unavailable");
           return { ...existing, ok: true, auditId: prior.id, replayed: true };
         }
       }
       const current = await tx.loanPlan.findUnique({ where: { id } });
+      if (context && auditId && details && (!current ||
+          (context.expectedPlan !== undefined && loanPlanReviewSnapshot(current) !== context.expectedPlan) ||
+          (context.idempotencyKey.startsWith("configuration:") && context.expectedPlan === undefined))) {
+        await tx.adminAuditLog.create({ data: { id: auditId, adminId: context.adminId,
+          action: "LOAN_PLAN_UPDATE_REJECTED", target: id, details } });
+        return { configurationRejected: auditId };
+      }
       if (!current) throw new NotFoundException('Loan plan not found');
-      this.assertLoanPlanTerms(
-        planData.interestRate ?? current.interestRate,
-        planData.minAmount ?? current.minAmount,
-        planData.maxAmount ?? current.maxAmount,
-      );
+      try {
+        if (planData.currency !== undefined && planData.currency !== current.currency)
+          await this.assertLoanCurrency(planData.currency, tx);
+        this.assertLoanPlanTerms(planData.interestRate ?? current.interestRate,
+          planData.minAmount ?? current.minAmount, planData.maxAmount ?? current.maxAmount);
+      } catch (error) {
+        if (!(error instanceof BadRequestException) || !context || !auditId || !details) throw error;
+        await tx.adminAuditLog.create({ data: { id:auditId,adminId:context.adminId,
+          action:"LOAN_PLAN_UPDATE_REJECTED",target:id,details } });
+        return { configurationRejected:auditId };
+      }
       const plan = await tx.loanPlan.update({ where: { id }, data: planData });
       if (!context) return plan;
       const audit = await tx.adminAuditLog.create({
@@ -3145,21 +3037,22 @@ export class AdminService {
           adminId: context.adminId,
           action: "LOAN_PLAN_UPDATED",
           target: id,
-          details: JSON.stringify({
-            reason: context.reason,
-            idempotencyKey: context.idempotencyKey,
-            payload: planData,
-          }),
+          details: details!,
         },
       });
       return { ...plan, ok: true, auditId: audit.id };
     });
+    if ("configurationRejected" in result) throw new ConflictException({
+      code: "CONFIGURATION_CHANGED", message: "Loan plan changed after review; refresh before creating another edit.",
+      auditId: result.configurationRejected,
+    });
+    return result;
   }
 
-  private async assertLoanCurrency(currency: string): Promise<void> {
+  private async assertLoanCurrency(currency: string, database: Prisma.TransactionClient): Promise<void> {
     if (!/^[A-Z0-9._-]{2,20}$/.test(currency))
       throw new BadRequestException("Select a valid loan asset");
-    const asset = await this.marketDatabase().marketAsset.findFirst({
+    const asset = await database.marketAsset.findFirst({
       where: {
         symbol: currency,
         status: "ACTIVE",

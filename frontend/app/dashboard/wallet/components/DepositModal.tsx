@@ -18,6 +18,7 @@ import { sameDepositClaim, uploadDepositProofObject, type PendingDepositClaim } 
 import { getIntentKey } from '../../../lib/intent-key';
 import { clearPendingEconomicIntent, persistPendingEconomicIntent, readPendingEconomicIntent } from '../../../lib/pending-economic-intent';
 import { findAsset } from '../../../lib/asset-registry';
+import { parseDepositDestinations } from '../../../lib/wallet-reference-queries';
 import { decimalAmountWithinBalance, decimalLessThanOrEqual, positiveDecimalAmount } from '../../../lib/trading-states';
 import AssetIcon from '../../../components/AssetIcon';
 
@@ -126,7 +127,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
     api.get<Destination[]>('/financial/deposit-destinations')
       .then((response) => {
         if (!current()) return;
-        if (!Array.isArray(response.data)) throw new Error("Invalid deposit destination response");
+        parseDepositDestinations(response.data);
         setDestinations(response.data);
       })
       .catch(() => {
@@ -331,13 +332,14 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
     }
   };
 
+  const close = () => { if (!submissionLock.current) onClose(); };
   if (!isOpen) return null;
 
   return (
-    <ModalSurface open={isOpen} onClose={onClose} title="Deposit to Funding"><section className="relative flex w-full max-w-lg flex-col rounded-t-3xl border border-violet-300/20 nexi-raised-panel shadow-2xl sm:rounded-3xl">
+    <ModalSurface open={isOpen} onClose={close} title="Deposit to Funding"><section className="relative flex w-full max-w-lg flex-col rounded-t-3xl border border-violet-300/20 nexi-raised-panel shadow-2xl sm:rounded-3xl">
           <div className="flex items-center gap-3 border-b border-violet-300/10 px-4 py-4 sm:px-5">
             {step !== 'asset' && (
-              <button type="button" onClick={() => setStep('asset')} aria-label="Back to deposit assets" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2B2037] bg-[#171022] text-[#C3BBD0]">
+              <button type="button" onClick={() => setStep('asset')} disabled={busy} aria-label="Back to deposit assets" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2B2037] bg-[#171022] text-[#C3BBD0]">
                 <ArrowLeft size={19} />
               </button>
             )}
@@ -345,7 +347,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
               <h2 id="deposit-title" className="break-words text-lg font-semibold text-white sm:text-xl">{step === 'history' ? 'Deposit History' : step === 'asset' ? 'Deposit to Funding' : `Deposit ${selectedCurrency} to Funding`}</h2>
               <p className="mt-0.5 break-words text-xs leading-5 text-[#8C8299]">{step === 'history' ? 'Review your submitted deposit claims' : step === 'asset' ? 'Select an asset to deposit' : (destination ? walletNetworkName(destination.networkName, destination.network) : 'Select a configured network')}</p>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close deposit dialog" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#C3BBD0] hover:bg-white/5"><X size={21} /></button>
+            <button type="button" onClick={close} disabled={busy} aria-label="Close deposit dialog" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#C3BBD0] hover:bg-white/5"><X size={21} /></button>
           </div>
 
           <div className="min-w-0 shrink-0  px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
@@ -353,7 +355,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
               Your deposit claim is still being confirmed. New submissions are unavailable until its status is clear.
               <button type="button" onClick={() => void recheckUnknownClaim(unknownClaimKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck deposit claim</button>
             </div>}
-            {step !== 'history' && <button type="button" onClick={() => setStep('history')} className="mb-3 min-h-11 w-full rounded-xl border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Deposit History</button>}
+            {step !== 'history' && <button type="button" onClick={() => setStep('history')} disabled={busy} className="mb-3 min-h-11 w-full rounded-xl border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Deposit History</button>}
             {step === 'history' ? (
               <div className="space-y-3">
                 {claimHistory.isPending && <p role="status">Loading deposit claims…</p>}
@@ -396,7 +398,7 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                     <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold text-white">{destination.assetName || selectedMeta?.name || destination.asset}</p><p className="mt-0.5 text-xs text-[#8C8299]">{destination.asset} deposit</p></div>
                   </div>
                   {assetDestinations.length > 1 ? (
-                    <div className="mt-3"><WalletChoiceSheet label="Network" value={network}
+                    <div className="mt-3"><WalletChoiceSheet label="Network" disabled={busy || Boolean(unknownClaimKey)} value={network}
                       choices={Array.from(new Map(assetDestinations.map((item) => [item.network, { value: item.network, label: walletNetworkName(item.networkName, item.network) }])).values())}
                       onSelect={(next) => { hapticFeedback('selection'); setNetwork(next); setCopiedFor(null); }} /></div>
                   ) : <div className="mt-4 flex flex-wrap items-start justify-between gap-2 rounded-xl border border-[#2B2037] bg-[#0B0912] px-3 py-2 text-xs"><span className="text-[#8C8299]">Network</span><span className="min-w-0 break-words font-semibold text-white">{walletNetworkName(destination.networkName, destination.network)}</span></div>}
@@ -432,21 +434,21 @@ export default function DepositModal({ isOpen, onClose, selectedCurrency, onSele
                 {destinationEnabled && (
                 <section className="space-y-4 rounded-2xl border border-[#2B2037] bg-[#12101A] p-4">
                   <label className="block text-xs font-medium text-[#C3BBD0]">Recharge amount
-                    <input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Amount in ${destination.asset}`} required />
+                    <input className="nexi-input mt-1 w-full" inputMode="decimal" disabled={busy || Boolean(unknownClaimKey)} value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Amount in ${destination.asset}`} required />
                   </label>
                   {amount.trim() && !withinClaimLimits && <p role="alert" className="text-xs text-amber-200">Enter an amount within the available deposit limits.</p>}
                   <label className="block text-xs font-medium text-[#C3BBD0]">Transaction hash <span className="font-normal text-[#8C8299]">(optional)</span>
-                    <input className="nexi-input mt-1 w-full font-mono" value={txHash} onChange={(event) => setTxHash(event.target.value)} placeholder="TXID / transaction hash" aria-invalid={!referenceValid} aria-describedby={!referenceValid ? "deposit-hash-error" : undefined} />
+                    <input className="nexi-input mt-1 w-full font-mono" disabled={busy || Boolean(unknownClaimKey)} value={txHash} onChange={(event) => setTxHash(event.target.value)} placeholder="TXID / transaction hash" aria-invalid={!referenceValid} aria-describedby={!referenceValid ? "deposit-hash-error" : undefined} />
                   </label>
                   {!referenceValid && <p id="deposit-hash-error" role="alert" className="text-xs text-amber-200">Enter a transaction reference for the selected network or leave it blank.</p>}
                   <label className="block text-xs font-medium text-[#C3BBD0]">Deposit screenshot
                     <span className="mt-1 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-violet-300/25 bg-[#0B0912] px-3 py-4 text-center focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--nexi-focus)]">
                       <ImageIcon size={20} className="text-[#A995FF]" />
                       <span className="mt-2 text-xs text-[#C3BBD0]">{proof ? proof.name : 'Upload PNG, JPEG, WebP or GIF'}</span>
-                      <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => setProof(event.target.files?.[0] ?? null)} required />
+                      <input className="sr-only" type="file" disabled={busy || Boolean(unknownClaimKey)} accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => setProof(event.target.files?.[0] ?? null)} required />
                     </span>
                   </label>
-                  <button type="submit" disabled={busy || !destinationEnabled || !proof || !withinClaimLimits || !referenceValid} className="min-h-12 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,0.22)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Submitting…' : 'Submit deposit claim'}</button>
+                  <button type="submit" disabled={busy || Boolean(unknownClaimKey) || !destinationEnabled || !proof || !withinClaimLimits || !referenceValid} className="min-h-12 w-full rounded-xl bg-[#8B5CF6] px-4 font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,0.22)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Submitting…' : 'Submit deposit claim'}</button>
                 </section>
                 )}
               </form>

@@ -1,4 +1,5 @@
 import { Type } from 'class-transformer';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsOptional, IsString, Length, Min } from 'class-validator';
 
 export class MiningSubscribeDto {
@@ -13,6 +14,12 @@ export class MiningSubscribeDto {
   @IsString()
   @Length(1, 128)
   idempotencyKey!: string;
+
+  @ApiPropertyOptional({ description: "Canonical reviewed plan terms; required for new subscriptions, optional for legacy original-key replay." })
+  @IsOptional()
+  @IsString()
+  @Length(1, 2048)
+  expectedTerms?: string;
 }
 
 export class MiningSubscriptionActionDto {

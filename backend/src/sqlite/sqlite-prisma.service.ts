@@ -78,6 +78,14 @@ export class SqlitePrismaService extends SqlitePrismaClient implements OnModuleI
     return (await this.bridge.batch([...statements])).results;
   }
 
+  /** The same bounded IMMEDIATE bridge as atomicBatch; first RETURNING row fences dependent statements. */
+  async atomicGuardedBatch(statements: readonly SqliteBridgeBatchStatement[]): Promise<SqliteBridgeBatchResult['results']> {
+    if (!this.bridge.isEnabled() || statements.length < 1 || statements.length > 16) throw new Error("Guarded atomic batch unavailable or exceeds statement limit");
+    const bridge=this.bridge as unknown as {batchGuardedByFirstRow?: (rows:SqliteBridgeBatchStatement[])=>Promise<SqliteBridgeBatchResult>};
+    if(!bridge.batchGuardedByFirstRow)throw new Error("Local guarded SQLite batch is unavailable");
+    return (await bridge.batchGuardedByFirstRow([...statements])).results;
+  }
+
   async isReady(): Promise<boolean> {
     if (!this.enabled) return false;
     try {

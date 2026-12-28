@@ -355,7 +355,7 @@ function Inner() {
         <ActionDialog
           key={pending.kind + ":" + pending.row.id}
           action={pending}
-          onClose={() => setPending(null)}
+          onClose={() => setPending((current) => (current === pending ? null : current))}
           provider={provider}
           session={session}
         />
@@ -505,6 +505,7 @@ function ActionDialog({
 
 function ctx(session: ReturnType<typeof useAdminSession>, reason: string) {
   return {
+    actorId: session.actorId ?? undefined,
     actor: session.actorName,
     role: session.roleId,
     environment: session.environment,

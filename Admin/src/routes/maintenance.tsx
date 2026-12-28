@@ -220,6 +220,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
                 reason,
               },
               {
+                actorId: session.actorId ?? undefined,
                 actor: session.actorName,
                 role: session.roleId,
                 environment: session.environment,
@@ -246,15 +247,19 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
           proposedState="cancelled"
           destructive
           onConfirm={async (reason) => {
-            const result = await provider.cancelMaintenanceWindow(pending.item!.id, {
-              actor: session.actorName,
-              role: session.roleId,
-              environment: session.environment,
-              reason,
-            });
-            receipt.record("maintenance.cancel", result);
-            refresh();
-            return result;
+            try {
+              const result = await provider.cancelMaintenanceWindow(pending.item!.id, {
+                actorId: session.actorId ?? undefined,
+                actor: session.actorName,
+                role: session.roleId,
+                environment: session.environment,
+                reason,
+              });
+              receipt.record("maintenance.cancel", result);
+              return result;
+            } finally {
+              refresh();
+            }
           }}
         />
       ) : null}

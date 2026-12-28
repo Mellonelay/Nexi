@@ -51,7 +51,7 @@ export class SpotService {
       if (!sameTerms) {
         throw new ConflictException('Spot order idempotency key was reused with different parameters');
       }
-      if (input.type === Gate2SpotOrderType.MARKET && ['OPEN', 'PARTIALLY_FILLED'].includes(String(replay.status))) {
+      if ((input.type === Gate2SpotOrderType.MARKET || input.type === Gate2SpotOrderType.LIMIT) && ['OPEN', 'PARTIALLY_FILLED'].includes(String(replay.status))) {
         const recovered = await this.finishAcceptedOrder(userId, replay);
         await this.broadcastOrderBook(String(replay.pair));
         return recovered;
@@ -294,14 +294,14 @@ export class SpotService {
     try {
       const before = await this.d1.getSpotOrder(userId, orderId);
       if (!before) throw new ConflictException({ code: 'SPOT_ORDER_READBACK_REQUIRED', message: 'Accepted order readback is unavailable' });
-      if (market && ['FILLED', 'CANCELED'].includes(String(before.status))) return before;
-      await this.matchAvailableOrders(String(before.pair));
+      if (!['OPEN', 'PARTIALLY_FILLED'].includes(String(before.status))) return before;
+      const drained = await this.matchAvailableOrders(String(before.pair));
       const current = await this.d1.getSpotOrder(userId, orderId);
-      if (market && current && ['OPEN', 'PARTIALLY_FILLED'].includes(String(current.status))) {
+      if (market && drained && current && ['OPEN', 'PARTIALLY_FILLED'].includes(String(current.status))) {
         await this.d1.cancelSpotOrder(userId, orderId);
       }
       const final = await this.d1.getSpotOrder(userId, orderId);
-      if (!final || (market && !['FILLED', 'CANCELED'].includes(String(final.status)))) {
+      if (!final || (market && drained && !['FILLED', 'CANCELED'].includes(String(final.status)))) {
         throw new ConflictException({ code: 'SPOT_ORDER_READBACK_REQUIRED', message: 'Accepted order requires readback' });
       }
       return final;
@@ -327,10 +327,12 @@ export class SpotService {
       : livePrice.mul(financialDecimal(1).sub(protection));
   }
 
-  private async matchAvailableOrders(pair: string): Promise<void> {
+  // A bounded processing budget is not evidence that executable liquidity is exhausted.
+  private async matchAvailableOrders(pair: string): Promise<boolean> {
     for (let attempt = 0; attempt < 128; attempt += 1) {
-      if (!await this.d1.matchSpotOrder({ pair })) break;
+      if (!await this.d1.matchSpotOrder({ pair })) return true;
     }
+    return false;
   }
 
   private async broadcastOrderBook(pair: string): Promise<void> {

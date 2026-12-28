@@ -5,6 +5,7 @@ import { AdminSignOutControls } from "@/admin/session/AdminSignOutControls";
 import { cn } from "@/lib/utils";
 import { EnvironmentBadge } from "@/admin/components/EnvironmentBadge";
 import { ProviderBadge } from "@/admin/components/ProviderBadge";
+import { PendingConfigurationRecovery } from "@/admin/components/PendingConfigurationRecovery";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
 import { Bell, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
@@ -232,7 +233,9 @@ function SessionControls() {
       </div>
       <div className="flex flex-col gap-1 text-[11px] text-muted-foreground">
         Role
-        <div className="flex h-8 items-center rounded-md border border-input bg-background px-2 text-sm text-foreground">{s.roleLabel}</div>
+        <div className="flex h-8 items-center rounded-md border border-input bg-background px-2 text-sm text-foreground">
+          {s.roleLabel}
+        </div>
       </div>
       <div
         className={cn(
@@ -344,6 +347,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <ContextualNavigation />
         <main className="flex-1 overflow-x-hidden">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 lg:px-6">
+            <PendingConfigurationRecovery />
             {children}
           </div>
         </main>

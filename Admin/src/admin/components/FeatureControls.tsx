@@ -296,6 +296,8 @@ function Inner({ embedded }: { embedded: boolean }) {
           if (!editing) return;
           await provider.updateFlag(editing.key, patch, {
             actor: session.actorName,
+            actorId: session.actorId,
+            reviewedConfiguration: { key: editing.key, enabled: editing.enabled, env: editing.env },
             role: session.roleId,
             environment: session.environment,
             reason,
@@ -329,12 +331,22 @@ function Inner({ embedded }: { embedded: boolean }) {
           submitLabel={pendingToggle.enabled ? "Disable" : "Enable"}
           successMessage="Flag toggled"
           onConfirm={(reason) =>
-            provider.updateFlag(pendingToggle.key, { enabled: !pendingToggle.enabled }, {
-              actor: session.actorName,
-              role: session.roleId,
-              environment: session.environment,
-              reason,
-            })
+            provider.updateFlag(
+              pendingToggle.key,
+              { enabled: !pendingToggle.enabled },
+              {
+                actor: session.actorName,
+                actorId: session.actorId,
+                reviewedConfiguration: {
+                  key: pendingToggle.key,
+                  enabled: pendingToggle.enabled,
+                  env: pendingToggle.env,
+                },
+                role: session.roleId,
+                environment: session.environment,
+                reason,
+              },
+            )
           }
           onSuccess={() => setPendingToggle(null)}
         />

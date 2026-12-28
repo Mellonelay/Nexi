@@ -1,5 +1,5 @@
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { StatusBadge } from "@/admin/components/StatusBadge";
@@ -7,6 +7,7 @@ import { ProviderBadge } from "@/admin/components/ProviderBadge";
 import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
+import { useConfigurationRecovery } from "@/admin/data/use-configuration-recovery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MiningPlan } from "@/admin/types";
@@ -38,8 +39,10 @@ function Page() {
 function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
-  const query = useAdminQuery('listMiningPlans', (p) => p.listMiningPlans());
-  const subscriptionsQuery = useAdminQuery('listMiningSubscriptions', (p) => p.listMiningSubscriptions());
+  const query = useAdminQuery("listMiningPlans", (p) => p.listMiningPlans());
+  const subscriptionsQuery = useAdminQuery("listMiningSubscriptions", (p) =>
+    p.listMiningSubscriptions(),
+  );
   const reference = useRouterState({
     select: (state) => {
       const value = (state.location.search as { reference?: unknown }).reference;
@@ -47,6 +50,8 @@ function Inner() {
     },
   });
   const [editing, setEditing] = useState<MiningPlan | null>(null);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [name, setName] = useState("");
   const [dailyYield, setDailyYield] = useState("0.001");
   const [lockupPeriod, setLockupPeriod] = useState("30");
@@ -54,6 +59,24 @@ function Inner() {
   const [maxDeposit, setMaxDeposit] = useState("100000");
   const [isActive, setIsActive] = useState(true);
   const [message, setMessage] = useState("");
+  const pendingOriginal = useConfigurationRecovery(
+    session.identityStatus === "ready" ? session.actorId : null,
+    "mining",
+    (resolution) => {
+      if (savingRef.current) return;
+      setEditing(null);
+      setName("");
+      setIsActive(true);
+      setMessage(
+        resolution === "accepted"
+          ? "Original plan request confirmed. Review current plans before another change."
+          : resolution === "rejected"
+            ? "Original plan request rejected. Review current plans before another change."
+            : "Original saved request changed. Review current plans before another change.",
+      );
+      query.refresh();
+    },
+  );
   const canEdit = session.can("mining.edit");
   const planCount = query.data?.length ?? 0;
   useEffect(() => {
@@ -64,6 +87,8 @@ function Inner() {
   if (query.error)
     return <ErrorState title="Could not load mining plans" description={query.error.message} />;
   const ctx = {
+    actorId: session.actorId ?? undefined,
+    reviewedConfiguration: editing,
     actor: session.actorName,
     role: session.roleId,
     environment: session.environment,
@@ -76,6 +101,7 @@ function Inner() {
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (savingRef.current || pendingOriginal) return;
     if (
       !canEdit ||
       (!editing && planCount >= MAX_MINING_PLAN_COUNT) ||
@@ -98,6 +124,8 @@ function Inner() {
       maxDeposit,
       isActive,
     };
+    savingRef.current = true;
+    setSaving(true);
     try {
       const result = editing
         ? await provider.updateMiningPlan(editing.id, payload, ctx)
@@ -110,7 +138,11 @@ function Inner() {
         setMessage("Mining plan was not saved.");
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Mining plan was not saved.");
+      setMessage(error instanceof Error ? error.message : "Mining plan save not confirmed.");
+      query.refresh();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
   return (
@@ -133,7 +165,8 @@ function Inner() {
                 <div>
                   <h2 className="font-semibold">{plan.name}</h2>
                   <p className="text-xs text-muted-foreground">
-                    {plan.currency} · {plan.lockupPeriod} days · daily rate {plan.dailyYield} × principal
+                    {plan.currency} · {plan.lockupPeriod} days · daily rate {plan.dailyYield} ×
+                    principal
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -143,8 +176,9 @@ function Inner() {
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={!canEdit}
+                    disabled={!canEdit || saving || pendingOriginal}
                     onClick={() => {
+                      if (savingRef.current || pendingOriginal) return;
                       setEditing(plan);
                       setName(plan.name);
                       setDailyYield(plan.dailyYield);
@@ -182,7 +216,9 @@ function Inner() {
                   ) : null}
                   <span className="min-w-0 break-words">
                     {row.userEmail || "Customer"} · {row.planName || "Plan unavailable"}
-                    <span className="mt-1 block break-all font-mono text-xs text-muted-foreground">User ID: {row.userId || "unavailable"}</span>
+                    <span className="mt-1 block break-all font-mono text-xs text-muted-foreground">
+                      User ID: {row.userId || "unavailable"}
+                    </span>
                   </span>
                   <span className="font-mono">
                     {row.amount} {row.currency} · rewards {row.totalRewards}
@@ -201,8 +237,16 @@ function Inner() {
         </section>
         <form onSubmit={submit} className="space-y-3 rounded-xl border border-border bg-card p-4">
           <h2 className="font-semibold">{editing ? "Edit plan" : "Create plan"}</h2>
-          <p className="text-xs text-muted-foreground">{planCount} of {MAX_MINING_PLAN_COUNT} plans configured. Disabled plans count toward the limit.</p>
-          {!editing && planCount >= MAX_MINING_PLAN_COUNT && <p role="status" className="text-sm text-amber-700">The seven-plan maximum is reached. Edit an existing plan to change its terms or status.</p>}
+          <p className="text-xs text-muted-foreground">
+            {planCount} of {MAX_MINING_PLAN_COUNT} plans configured. Disabled plans count toward the
+            limit.
+          </p>
+          {!editing && planCount >= MAX_MINING_PLAN_COUNT && (
+            <p role="status" className="text-sm text-amber-700">
+              The seven-plan maximum is reached. Edit an existing plan to change its terms or
+              status.
+            </p>
+          )}
           <label htmlFor="mining-plan-name" className="text-xs font-medium">
             Plan name
           </label>
@@ -211,7 +255,7 @@ function Inner() {
             placeholder="Plan name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            disabled={!canEdit}
+            disabled={!canEdit || saving || pendingOriginal}
           />
           <label htmlFor="mining-daily-payout" className="text-xs font-medium">
             Daily yield rate (fraction of principal per day; 0.005 = 0.5%)
@@ -221,7 +265,7 @@ function Inner() {
             placeholder="Daily yield"
             value={dailyYield}
             onChange={(event) => setDailyYield(event.target.value)}
-            disabled={!canEdit}
+            disabled={!canEdit || saving || pendingOriginal}
           />
           <label htmlFor="mining-plan-duration" className="text-xs font-medium">
             Plan duration (days)
@@ -231,7 +275,7 @@ function Inner() {
             placeholder="Lockup days"
             value={lockupPeriod}
             onChange={(event) => setLockupPeriod(event.target.value)}
-            disabled={!canEdit}
+            disabled={!canEdit || saving || pendingOriginal}
           />
           <label htmlFor="mining-minimum-deposit" className="text-xs font-medium">
             Minimum deposit
@@ -241,7 +285,7 @@ function Inner() {
             placeholder="Minimum deposit"
             value={minDeposit}
             onChange={(event) => setMinDeposit(event.target.value)}
-            disabled={!canEdit}
+            disabled={!canEdit || saving || pendingOriginal}
           />
           <label htmlFor="mining-maximum-deposit" className="text-xs font-medium">
             Maximum deposit
@@ -251,28 +295,50 @@ function Inner() {
             placeholder="Maximum deposit"
             value={maxDeposit}
             onChange={(event) => setMaxDeposit(event.target.value)}
-            disabled={!canEdit}
+            disabled={!canEdit || saving || pendingOriginal}
           />
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={isActive}
               onChange={(event) => setIsActive(event.target.checked)}
-              disabled={!canEdit}
+              disabled={!canEdit || saving || pendingOriginal}
             />
             Plan enabled
           </label>
           <div className="flex gap-2">
-            <Button type="submit" disabled={!canEdit || (!editing && planCount >= MAX_MINING_PLAN_COUNT)}>
+            <Button
+              type="submit"
+              disabled={
+                !canEdit ||
+                saving ||
+                pendingOriginal ||
+                (!editing && planCount >= MAX_MINING_PLAN_COUNT)
+              }
+            >
               {editing ? "Save changes" : "Create plan"}
             </Button>
             {editing && (
-              <Button type="button" variant="outline" onClick={reset}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving || pendingOriginal}
+                onClick={reset}
+              >
                 Cancel
               </Button>
             )}
           </div>
-          {message && <p className="text-sm text-muted-foreground">{message}</p>}
+          {pendingOriginal && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Resolve the original plan request in the recovery panel before another change.
+            </p>
+          )}
+          {message && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {message}
+            </p>
+          )}
         </form>
       </div>
     </div>

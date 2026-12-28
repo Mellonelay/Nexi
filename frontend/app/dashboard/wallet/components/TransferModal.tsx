@@ -59,6 +59,7 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
   const [busy, setBusy] = useState(false);
   const submissionLock = useRef(false);
   const previousGeneration = useRef(-1);
+  const previousPrincipal = useRef<string | null>(null);
   const pendingIntent = useRef<PendingIntentKey | null>(null);
   const [unknownIntentKey, setUnknownIntentKey] = useState<string | null>(null);
   const pendingMode = useRef<'WALLETS' | 'USER' | null>(null);
@@ -69,14 +70,15 @@ export default function TransferModal({ isOpen, onClose, currencies, selectedCur
   useEffect(() => {
     const restore = () => {
       const generation = getSessionGeneration();
-      if (previousGeneration.current === generation) return;
+      const principal = sessionPrincipalId();
+      if (previousGeneration.current === generation && previousPrincipal.current === principal) return;
       previousGeneration.current = generation;
+      previousPrincipal.current = principal;
       submissionLock.current = false;
       setBusy(false);
       setReceipt(null);
       setAmount('');
       setRecipientCode('');
-      const principal = sessionPrincipalId();
       const stored = principal ? readPendingEconomicIntent('transfer', principal) : null;
       pendingIntent.current = stored?.intent ?? null;
       pendingMode.current = stored?.context.mode === 'USER' ? 'USER' : stored ? 'WALLETS' : null;

@@ -66,6 +66,9 @@ import type {
 
 export interface ConsequentialContext {
   actor: string;
+  actorId?: string | null;
+  /** Actual data reviewed before constructing a configuration change. */
+  reviewedConfiguration?: unknown;
   role: RoleId;
   environment: Environment;
   reason: string;
@@ -77,6 +80,8 @@ export interface MutationResult {
   auditId: string;
   /** True when the backend returned the original idempotent operation receipt. */
   replayed?: boolean;
+  /** Exact count revoked by the original user-session command, not a current session count. */
+  revokedSessionCount?: number;
 }
 
 export interface VipAdminLevel {
@@ -163,6 +168,7 @@ export interface AdminFinancialQueuePage<T> {
 }
 
 export interface AdminDataProvider {
+  resumeConfigurationMutation?(actorId: string, requestKey: string): Promise<MutationResult>;
   /** Reports whether an optional Admin operation has a canonical live authority. */
   supports?(operation: keyof AdminDataProvider): boolean;
   /** Live Admin authentication boundary. Mock providers may omit this. */
@@ -233,7 +239,11 @@ export interface AdminDataProvider {
     enabled: boolean,
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
-  toggleAssetVisibility(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
+  setAssetVisibility(
+    id: string,
+    visible: boolean,
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult>;
   updateAsset(
     id: string,
     patch: Partial<Pick<Asset, "name" | "order" | "spot" | "binary" | "mining" | "loans">>,
@@ -246,7 +256,15 @@ export interface AdminDataProvider {
 
   listNetworks(): Promise<Network[]>;
   /** Currency catalog backing deposit destinations, distinct from market assets. */
-  listDepositAssets?(): Promise<Array<{ id: number; symbol: string; name: string; logo?: string }>>;
+  listDepositAssets?(): Promise<
+    Array<{
+      id: number;
+      symbol: string;
+      name: string;
+      logo?: string;
+      reviewedConfiguration?: string;
+    }>
+  >;
   createDepositAsset?(
     payload: { symbol: string; name: string; logo?: string },
     ctx: ConsequentialContext,
@@ -260,7 +278,7 @@ export interface AdminDataProvider {
     payload: { currencyId: number; code: string; name: string },
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
-  toggleNetwork(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
+  toggleNetwork(id: string, enabled: boolean, ctx: ConsequentialContext): Promise<MutationResult>;
   updateNetwork(
     id: string,
     patch: Partial<
@@ -288,6 +306,16 @@ export interface AdminDataProvider {
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
   disableDepositAddress(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
+  setDepositAddressState?(
+    id: string,
+    isActive: boolean,
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult>;
+  updateWalletNetworkCapabilities?(
+    id: string,
+    patch: { depositEnabled?: boolean; withdrawEnabled?: boolean },
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult>;
 
   listFeeds(): Promise<MarketFeed[]>;
   getMarketRuntime?(): Promise<MarketProviderRuntime[]>;
@@ -376,7 +404,11 @@ export interface AdminDataProvider {
   ): Promise<MutationResult>;
 
   listQuotesCategories(): Promise<QuotesCategory[]>;
-  toggleQuotesCategory(id: string, ctx: ConsequentialContext): Promise<MutationResult>;
+  toggleQuotesCategory(
+    id: string,
+    visible: boolean,
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult>;
   reorderQuotesCategories(
     orderMap: Record<string, number>,
     ctx: ConsequentialContext,
@@ -547,12 +579,12 @@ export interface AdminDataProvider {
       title?: string;
       body?: string;
       targeting?: unknown;
-      localizations?: Record<string, unknown>;
+      localizations?: Record<string, unknown> | null;
       published?: boolean;
       pinned?: boolean;
       pinOrder?: number;
-      startsAt?: string;
-      endsAt?: string;
+      startsAt?: string | null;
+      endsAt?: string | null;
     },
     ctx: ConsequentialContext,
   ): Promise<MutationResult>;
@@ -633,11 +665,11 @@ export interface AdminDataProvider {
     payload: {
       title?: string;
       body?: string;
-      summary?: string;
-      localizations?: Record<string, unknown>;
+      summary?: string | null;
+      localizations?: Record<string, unknown> | null;
       status?: string;
-      categoryId?: string;
-      scheduledAt?: string;
+      categoryId?: string | null;
+      scheduledAt?: string | null;
       tags?: string[];
       media?: Array<{ url: string; altText?: string; provider?: string; metadata?: unknown }>;
     },

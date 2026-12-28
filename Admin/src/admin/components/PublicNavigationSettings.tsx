@@ -24,6 +24,7 @@ export function PublicNavigationSettings({ embedded = false }: { embedded?: bool
 }
 
 function Inner({ embedded }: { embedded: boolean }) {
+  const session = useAdminSession();
   const navQ = useAdminQuery("listNavItems", (p) => p.listNavItems());
 
   if (navQ.loading)
@@ -58,14 +59,14 @@ function Inner({ embedded }: { embedded: boolean }) {
           <SurfaceEditor
             surface="bottom"
             items={items.filter((i) => i.surface === "bottom")}
-            key={`b-${navQ.data?.length ?? 0}`}
+            key={`b-${session.actorId ?? session.roleId}`}
           />
         </TabsContent>
         <TabsContent value="drawer">
           <SurfaceEditor
             surface="drawer"
             items={items.filter((i) => i.surface === "drawer")}
-            key={`d-${navQ.data?.length ?? 0}`}
+            key={`d-${session.actorId ?? session.roleId}`}
           />
         </TabsContent>
         <TabsContent value="audit">
@@ -121,23 +122,21 @@ function SurfaceEditor({ surface, items }: { surface: NavSurface; items: NavItem
   const session = useAdminSession();
   const canEdit = session.can("navigation.edit");
 
-  const [staged, setStaged] = useState<NavItem[]>([]);
-  const [confirmSave, setConfirmSave] = useState(false);
-
-  useEffect(() => {
-    setStaged(
-      [...items].sort((a, b) => a.order - b.order).map((i, idx) => ({ ...i, order: idx + 1 })),
-    );
-  }, [items]);
-
-  const dirty = useMemo(
-    () =>
-      JSON.stringify(staged) !==
-      JSON.stringify(
-        [...items].sort((a, b) => a.order - b.order).map((i, idx) => ({ ...i, order: idx + 1 })),
-      ),
-    [staged, items],
+  const incoming = useMemo(
+    () => [...items].sort((a, b) => a.order - b.order).map((i, idx) => ({ ...i, order: idx + 1 })),
+    [items],
   );
+  const [baseline, setBaseline] = useState<NavItem[]>(incoming);
+  const [staged, setStaged] = useState<NavItem[]>(incoming);
+  const [confirmSave, setConfirmSave] = useState(false);
+  const dirty = JSON.stringify(staged) !== JSON.stringify(baseline);
+  const changedSinceReview = JSON.stringify(incoming) !== JSON.stringify(baseline);
+  useEffect(() => {
+    if (!dirty && changedSinceReview) {
+      setBaseline(incoming);
+      setStaged(incoming);
+    }
+  }, [dirty, changedSinceReview, incoming]);
 
   function move(id: string, dir: -1 | 1) {
     setStaged((prev) => {
@@ -157,9 +156,8 @@ function SurfaceEditor({ surface, items }: { surface: NavSurface; items: NavItem
     setStaged((prev) => prev.map((i) => (i.id === id ? { ...i, audience } : i)));
   }
   function revert() {
-    setStaged(
-      [...items].sort((a, b) => a.order - b.order).map((i, idx) => ({ ...i, order: idx + 1 })),
-    );
+    setBaseline(incoming);
+    setStaged(incoming);
   }
 
   if (staged.length === 0) {
@@ -175,7 +173,11 @@ function SurfaceEditor({ surface, items }: { surface: NavSurface; items: NavItem
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2">
         <div className="text-xs text-muted-foreground">
-          {dirty ? (
+          {dirty && changedSinceReview ? (
+            <span className="text-warning">
+              Navigation changed since review. Revert to the current layout before saving.
+            </span>
+          ) : dirty ? (
             <span className="text-warning">You have unsaved changes.</span>
           ) : (
             <span>All changes saved.</span>
@@ -195,7 +197,7 @@ function SurfaceEditor({ surface, items }: { surface: NavSurface; items: NavItem
           <Button
             size="sm"
             data-testid={`nav-save-${surface}`}
-            disabled={!canEdit || !dirty}
+            disabled={!canEdit || !dirty || changedSinceReview}
             onClick={() => setConfirmSave(true)}
           >
             Save {surface}
@@ -302,17 +304,23 @@ function SurfaceEditor({ surface, items }: { surface: NavSurface; items: NavItem
                 : `${staged.length} items · ${staged.filter((i) => i.visible).length} visible`}
             </span>
           }
+          confirmationReady={!changedSinceReview && dirty}
           submitLabel={`Save ${surface}`}
           successMessage="Navigation updated"
           onConfirm={(reason) =>
             provider.updateNavItems(surface, staged, {
               actor: session.actorName,
+              actorId: session.actorId,
+              reviewedConfiguration: baseline,
               role: session.roleId,
               environment: session.environment,
               reason,
             })
           }
-          onSuccess={() => setConfirmSave(false)}
+          onSuccess={() => {
+            setBaseline(staged);
+            setConfirmSave(false);
+          }}
         />
       ) : null}
     </div>

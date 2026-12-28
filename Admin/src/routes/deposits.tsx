@@ -470,9 +470,12 @@ function Inner() {
           }
           proposedState={<StatusBadge tone="success">CREDITED</StatusBadge>}
           submitLabel="Accept & credit"
-          successMessage="Deposit accepted and credited"
+          successMessage={
+            pending.row.manualClaim ? "Deposit accepted and credited" : "Deposit credited"
+          }
           onConfirm={async (reason) => {
             const ctx = {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
@@ -482,7 +485,11 @@ function Inner() {
               if (!pending.row.manualClaim)
                 return await provider.confirmDeposit(pending.row.id, ctx);
               if (provider.acceptDeposit) return await provider.acceptDeposit(pending.row.id, ctx);
-              await provider.confirmDeposit(pending.row.id, ctx);
+              const approval = await provider.confirmDeposit(pending.row.id, ctx);
+              if (!approval.ok || !approval.auditId)
+                throw new Error(
+                  "Deposit approval receipt not confirmed. Credit was not requested.",
+                );
               return await provider.creditDeposit(pending.row.id, ctx);
             } catch (error) {
               q.refresh();
@@ -515,6 +522,7 @@ function Inner() {
           successMessage="Deposit credited"
           onConfirm={(reason) =>
             provider.creditDeposit(pending.row.id, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
@@ -552,6 +560,7 @@ function Inner() {
           successMessage="Deposit marked failed"
           onConfirm={(reason) =>
             provider.failDeposit(pending.row.id, reason, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,

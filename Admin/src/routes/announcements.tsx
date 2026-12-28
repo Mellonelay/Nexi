@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useConfigurationRecovery } from "@/admin/data/use-configuration-recovery";
+import { contentLocalInput, reviewedSchedule } from "@/admin/data/content-schedule";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { StatusBadge } from "@/admin/components/StatusBadge";
@@ -59,6 +61,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     void queryClient.invalidateQueries({ queryKey, exact: true });
   }, [queryClient, queryKey]);
   const [editId, setEditId] = useState<string | null>(null);
+  const [review, setReview] = useState<Announcement | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [startsAt, setStartsAt] = useState("");
@@ -69,10 +72,13 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   const [pinOrder, setPinOrder] = useState("0");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const canPublish = session.can("announcements.publish");
-  const ctx = () => ({
+  const ctx = (reviewedConfiguration?: string) => ({
     actor: session.actorName,
+    actorId: session.actorId ?? undefined,
+    reviewedConfiguration,
     role: session.roleId,
     environment: session.environment,
     reason: reason.trim(),
@@ -80,6 +86,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
 
   const reset = () => {
     setEditId(null);
+    setReview(null);
     setTitle("");
     setBody("");
     setStartsAt("");
@@ -89,59 +96,105 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     setPinned(false);
     setPinOrder("0");
   };
+  const pendingOriginal = useConfigurationRecovery(
+    session.actorId ?? null,
+    "announcement",
+    (resolution, kind) => {
+      if (resolution !== "rejected" && kind !== "announcement-publish") reset();
+      setFeedback(
+        resolution === "accepted"
+          ? "Original announcement request recorded."
+          : resolution === "rejected"
+            ? "Original announcement request rejected. Refresh and review the current state."
+            : "Original request changed in another tab. Review the current state.",
+      );
+      refresh();
+    },
+  );
   const save = async () => {
+    if (busyRef.current || pendingOriginal) return;
     if (!canPublish || !title.trim() || !body.trim() || !reason.trim()) {
       setFeedback("Title, body, permission, and audit reason are required.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setFeedback(null);
     try {
-      const targetingValue = targeting.trim() ? JSON.parse(targeting) : undefined;
-      const localizationValue = localizations.trim() ? JSON.parse(localizations) : undefined;
-      const lifecycle = {
-        ...(localizationValue !== undefined ? { localizations: localizationValue } : {}),
+      const targetingValue = targeting.trim() ? JSON.parse(targeting) : null;
+      const localizationValue = localizations.trim() ? JSON.parse(localizations) : null;
+      if (
+        localizationValue !== null &&
+        (typeof localizationValue !== "object" || Array.isArray(localizationValue))
+      )
+        throw new Error("Localizations must be a JSON object.");
+      const start = reviewedSchedule(startsAt, review?.scheduledAt);
+      const end = reviewedSchedule(endsAt, review?.endsAt);
+      if (start && end && Date.parse(end) <= Date.parse(start))
+        throw new Error("Announcement end must be after start.");
+      const base = {
+        title: title.trim(),
+        body: body.trim(),
         pinned,
         pinOrder: Number(pinOrder || 0),
-        ...(startsAt ? { startsAt: new Date(startsAt).toISOString() } : {}),
-        ...(endsAt ? { endsAt: new Date(endsAt).toISOString() } : {}),
-        ...(targetingValue !== undefined ? { targeting: targetingValue } : {}),
       };
-      if (editId)
-        await provider.updateAnnouncement(
-          editId,
-          { title: title.trim(), body: body.trim(), ...lifecycle },
-          ctx(),
-        );
-      else
-        await provider.createAnnouncement(
-          { title: title.trim(), body: body.trim(), published: false, ...lifecycle },
-          ctx(),
-        );
+      const result = editId
+        ? await provider.updateAnnouncement(
+            editId,
+            {
+              ...base,
+              startsAt: start,
+              endsAt: end,
+              targeting: targetingValue,
+              localizations: localizationValue,
+            },
+            ctx(review?.reviewedConfiguration),
+          )
+        : await provider.createAnnouncement(
+            {
+              ...base,
+              published: false,
+              ...(start ? { startsAt: start } : {}),
+              ...(end ? { endsAt: end } : {}),
+              ...(targetingValue !== null ? { targeting: targetingValue } : {}),
+              ...(localizationValue !== null ? { localizations: localizationValue } : {}),
+            },
+            ctx(),
+          );
+      if (!result.ok || !result.auditId)
+        throw new Error("Original announcement receipt not confirmed.");
       reset();
       refresh();
       setFeedback(editId ? "Announcement updated." : "Draft announcement created.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Announcement mutation failed.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
+      refresh();
     }
   };
   const publish = async (item: Announcement) => {
+    if (busyRef.current || pendingOriginal) return;
     if (!canPublish || !reason.trim()) {
       setFeedback("Publish permission and audit reason are required.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setFeedback(null);
     try {
-      await provider.publishAnnouncement(item.id, ctx());
+      const result = await provider.publishAnnouncement(item.id, ctx(item.reviewedConfiguration));
+      if (!result.ok || !result.auditId)
+        throw new Error("Original publication receipt not confirmed.");
       refresh();
       setFeedback("Announcement published.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Announcement publish failed.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
+      refresh();
     }
   };
 
@@ -211,7 +264,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -220,7 +273,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Audit reason"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
@@ -229,7 +282,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Announcement body"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <Input
@@ -237,14 +290,14 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
             value={startsAt}
             onChange={(e) => setStartsAt(e.target.value)}
             aria-label="Announcement starts at"
-            disabled={!canPublish || busy}
+            disabled={!canPublish || busy || pendingOriginal}
           />
           <Input
             type="datetime-local"
             value={endsAt}
             onChange={(e) => setEndsAt(e.target.value)}
             aria-label="Announcement ends at"
-            disabled={!canPublish || busy}
+            disabled={!canPublish || busy || pendingOriginal}
           />
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
             Targeting JSON
@@ -252,7 +305,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               value={targeting}
               onChange={(e) => setTargeting(e.target.value)}
               placeholder='Optional targeting JSON, for example {"roles":["VIP"]}'
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
@@ -261,7 +314,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               value={localizations}
               onChange={(e) => setLocalizations(e.target.value)}
               placeholder='Localized content JSON, for example {"my":{"title":"…","body":"…"}}'
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex min-h-10 items-center gap-2 text-sm">
@@ -269,7 +322,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               type="checkbox"
               checked={pinned}
               onChange={(e) => setPinned(e.target.checked)}
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
             Pin announcement
           </label>
@@ -279,10 +332,10 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
             value={pinOrder}
             onChange={(e) => setPinOrder(e.target.value)}
             aria-label="Announcement pin order"
-            disabled={!canPublish || busy}
+            disabled={!canPublish || busy || pendingOriginal}
           />
           <div className="flex gap-2 md:col-span-2">
-            <Button onClick={() => void save()} disabled={!canPublish || busy}>
+            <Button onClick={() => void save()} disabled={!canPublish || busy || pendingOriginal}>
               {editId ? "Save update" : "Create draft"}
             </Button>
             {editId && (
@@ -308,13 +361,14 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!canPublish || busy}
+                disabled={!canPublish || busy || pendingOriginal}
                 onClick={() => {
                   setEditId(a.id);
+                  setReview(a);
                   setTitle(a.title);
                   setBody(a.body ?? "");
-                  setStartsAt(a.scheduledAt ? a.scheduledAt.slice(0, 16) : "");
-                  setEndsAt(a.endsAt ? a.endsAt.slice(0, 16) : "");
+                  setStartsAt(contentLocalInput(a.scheduledAt));
+                  setEndsAt(contentLocalInput(a.endsAt));
                   setTargeting(
                     a.targeting === undefined || a.targeting === null
                       ? ""
@@ -327,8 +381,12 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
               >
                 Edit
               </Button>
-              {a.status !== "published" && (
-                <Button size="sm" disabled={!canPublish || busy} onClick={() => void publish(a)}>
+              {!a.published && (
+                <Button
+                  size="sm"
+                  disabled={!canPublish || busy || pendingOriginal}
+                  onClick={() => void publish(a)}
+                >
                   Publish
                 </Button>
               )}

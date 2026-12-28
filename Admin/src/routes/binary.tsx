@@ -410,6 +410,7 @@ function PairsPanel({
           successMessage="Pair availability updated"
           onConfirm={(reason) =>
             provider.pauseBinaryPair(pausing.id, !pausing.maintenance, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,

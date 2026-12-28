@@ -95,6 +95,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
 
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const moderationInFlight = useRef(false);
   const [recipientId, setRecipientId] = useState("");
   const [selectedConversationId, setSelectedConversationId] = useState("");
   const [conversationSearch, setConversationSearch] = useState("");
@@ -113,6 +114,7 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
   const composeInFlight = useRef(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const ctx = () => ({
+    actorId: session.actorId ?? undefined,
     actor: session.actorName,
     role: session.roleId,
     environment: session.environment,
@@ -124,14 +126,16 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
     status: "OPEN" | "RESOLVED",
     conversationState?: "ACTIVE" | "RESTRICTED",
   ) => {
+    if (moderationInFlight.current || !session.can("messages.send")) return;
     if (!reason.trim()) {
       setFeedback("Audit reason is required.");
       return;
     }
+    moderationInFlight.current = true;
     setBusy(true);
     setFeedback(null);
     try {
-      await provider.resolveMessageModeration(
+      const receipt = await provider.resolveMessageModeration(
         item.id,
         {
           status,
@@ -140,12 +144,14 @@ function Inner({ queryScope }: { queryScope: AdminQueryScope }) {
         },
         ctx(),
       );
-      setFeedback("Moderation state updated.");
+      if (!receipt.ok || !receipt.auditId) throw new Error("Moderation receipt not confirmed");
+      setFeedback("Original moderation decision recorded.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Moderation update failed.");
     } finally {
       refreshModeration();
       refreshMessages();
+      moderationInFlight.current = false;
       setBusy(false);
     }
   };

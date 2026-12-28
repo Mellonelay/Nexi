@@ -18,7 +18,7 @@ const tagsSchema = wireArray(tagsItemSchema);
 
 const mediaItemSchema = wireObject({ id: wireString, articleId: wireNullableString, revisionId: wireNullableString, url: wireString, altText: wireNullableString, provider: wireNullableString, metadata: wireNullableString, createdAt: wireString });
 
-const createLearnCategorySchema = wireObject({ id: wireString, slug: wireString, name: wireString, description: wireNullableString, sortOrder: wireInteger, status: wireString, createdAt: wireString, updatedAt: wireString, auditId: wireString, replayed: wireBoolean, ok: wireBoolean }, ["id", "slug", "name", "description", "sortOrder", "status", "createdAt", "updatedAt"]);
+const createLearnCategorySchema = wireObject({ id: wireString, slug: wireString, name: wireString, description: wireNullableString, sortOrder: wireInteger, status: wireString, createdAt: wireString, updatedAt: wireString, auditId: wireString, replayed: wireBoolean, ok: wireBoolean, acceptedKey:wireString }, ["id", "slug", "name", "description", "sortOrder", "status", "createdAt", "updatedAt", "auditId", "replayed", "ok", "acceptedKey"]);
 
 const mediaSchema = wireArray(mediaItemSchema);
 
@@ -26,7 +26,7 @@ const messagesItemSchema = wireObject({ id: wireString, conversationId: wireNull
 
 const messagesSchema = wireArray(messagesItemSchema);
 
-const createAnnouncementSchema = wireObject({ id: wireString, title: wireString, body: wireString, targeting: wireNullableString, localizations: wireNullableString, startsAt: wireNullableString, endsAt: wireNullableString, published: wireBoolean, pinned: wireBoolean, pinOrder: wireInteger, createdAt: wireString, updatedAt: wireString, auditId: wireString, replayed: wireBoolean, ok: wireBoolean }, ["id", "title", "body", "targeting", "localizations", "startsAt", "endsAt", "published", "pinned", "pinOrder", "createdAt", "updatedAt"]);
+const createAnnouncementSchema = wireObject({ id: wireString, title: wireString, body: wireString, targeting: wireNullableString, localizations: wireNullableString, startsAt: wireNullableString, endsAt: wireNullableString, published: wireBoolean, pinned: wireBoolean, pinOrder: wireInteger, createdAt: wireString, updatedAt: wireString, auditId: wireString, replayed: wireBoolean, ok: wireBoolean, acceptedKey:wireString }, ["id", "title", "body", "targeting", "localizations", "startsAt", "endsAt", "published", "pinned", "pinOrder", "createdAt", "updatedAt", "auditId", "replayed", "ok", "acceptedKey"]);
 
 const revisionsItemSchema = wireObject({ id: wireString, articleId: wireString, revision: wireInteger, title: wireString, body: wireString, summary: wireNullableString, localizations: wireNullableString, status: wireString, attachments: wireNullableString, scheduledAt: wireNullableString, publishedAt: wireNullableString, archivedAt: wireNullableString, createdBy: wireNullableString, createdAt: wireString });
 
@@ -36,7 +36,7 @@ const learnItemSchema = wireObject({ id: wireString, slug: wireString, title: wi
 
 const learnSchema = wireArray(learnItemSchema);
 
-const createLearnSchema = wireObject({ id: wireString, slug: wireString, title: wireString, body: wireString, summary: wireNullableString, localizations: wireNullableString, status: wireString, attachments: wireNullableString, categoryId: wireNullableString, scheduledAt: wireNullableString, publishedAt: wireNullableString, archivedAt: wireNullableString, createdAt: wireString, updatedAt: wireString, category: categorySchema, tags: tagsSchema, media: mediaSchema, revisions: revisionsSchema, auditId: wireString, replayed: wireBoolean, ok: wireBoolean }, ["id", "slug", "title", "body", "summary", "localizations", "status", "attachments", "categoryId", "scheduledAt", "publishedAt", "archivedAt", "createdAt", "updatedAt", "category", "tags", "media"]);
+const createLearnSchema = wireObject({ id: wireString, slug: wireString, title: wireString, body: wireString, summary: wireNullableString, localizations: wireNullableString, status: wireString, attachments: wireNullableString, categoryId: wireNullableString, scheduledAt: wireNullableString, publishedAt: wireNullableString, archivedAt: wireNullableString, createdAt: wireString, updatedAt: wireString, category: categorySchema, tags: tagsSchema, media: mediaSchema, revisions: revisionsSchema, auditId: wireString, replayed: wireBoolean, ok: wireBoolean, acceptedKey:wireString }, ["id", "slug", "title", "body", "summary", "localizations", "status", "attachments", "categoryId", "scheduledAt", "publishedAt", "archivedAt", "createdAt", "updatedAt", "category", "tags", "media", "auditId", "replayed", "ok", "acceptedKey"]);
 
 export const communicationsResponseSchemas = {
   messages: messagesSchema,
@@ -47,12 +47,12 @@ export const communicationsResponseSchemas = {
   announcements: wireArray(wireObject({ id: wireString, title: wireString, body: wireString, targeting: wireNullableString, localizations: { type: "object", additionalProperties: true }, startsAt: wireNullableString, endsAt: wireNullableString, published: wireBoolean, pinned: wireBoolean, pinOrder: wireInteger, createdAt: wireString, updatedAt: wireString }, ["localizations"])),
   learn: learnSchema,
   learnCategories: learnCategoriesSchema,
-  adminLearnCategories: learnCategoriesSchema,
+  adminLearnCategories: wireArray(wireObject({id:wireString,slug:wireString,name:wireString,description:wireNullableString,sortOrder:wireInteger,status:wireString,createdAt:wireString,updatedAt:wireString,reviewedConfiguration:wireString})),
   learnDetail: learnItemSchema,
   createAnnouncement: createAnnouncementSchema,
   updateAnnouncement: createAnnouncementSchema,
   publishAnnouncement: createAnnouncementSchema,
-  sendAdminNotification: wireObject({ id: wireString, userId: wireString, type: wireString, title: wireString, body: wireString, readAt: wireNullableString, metadata: wireNullableString, createdAt: wireString, auditId: wireString, replayed: wireBoolean, ok: wireBoolean }, ["id", "userId", "type", "title", "body", "readAt", "metadata", "createdAt"]),
+  sendAdminNotification: wireObject({ id: wireString, userId: wireString, type: wireString, title: wireString, body: wireString, readAt: wireNullableString, metadata: wireNullableString, createdAt: wireString, auditId: wireString, replayed: wireBoolean, ok: wireBoolean }, ["id", "userId", "type", "title", "body", "readAt", "metadata", "createdAt", "auditId", "ok", "replayed"]),
   adminLearnArticles: learnSchema,
   createLearnCategory: createLearnCategorySchema,
   updateLearnCategoryStatus: createLearnCategorySchema,

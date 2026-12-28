@@ -55,6 +55,7 @@ import {
   CreateWalletNetworkDto,
   UpdateWalletNetworkDto,
   UpdateDepositAddressStateDto,
+  DisableDepositAddressDto,
   CreateLoanPlanDto,
   CreateMiningPlanDto,
   UpdateCurrencyDto,
@@ -321,7 +322,14 @@ export class AdminController {
     schema: {
       type: "object",
       additionalProperties: true,
+      required: ["ok","id","acknowledgedAt","acknowledgedBy","acknowledgementReason","acknowledgementIdempotencyKey","auditId","replayed"],
       properties: {
+        ok: { type: "boolean", enum: [true] },
+        id: { type: "string", format: "uuid" },
+        acknowledgedAt: { type: "string", format: "date-time" },
+        acknowledgedBy: { type: "string", format: "uuid" },
+        acknowledgementReason: { type: "string" },
+        acknowledgementIdempotencyKey: { type: "string" },
         auditId: { type: "string", format: "uuid", description: "Persisted AdminAuditLog receipt identifier" },
         replayed: { type: "boolean", description: "True when returning the original operation result" },
       },
@@ -329,7 +337,7 @@ export class AdminController {
   })
   @ApiBadRequestResponse({ description: "Invalid acknowledgement request" })
   @ApiNotFoundResponse({ description: "Incident not found" })
-  @ApiResponse({ status: 409, description: "Conflicting or unrecoverable acknowledgement replay" })
+  @ApiResponse({ status: 409, description: "Conflicting or unrecoverable acknowledgement replay; a verified competing winner has exact target, request key and winner audit receipt.", schema: { type:"object",properties:{code:{type:"string"},message:{type:"string"},target:{type:"string"},requestKey:{type:"string"},winnerAuditId:{type:"string"}} } })
   @RequireAdminPermission("health.acknowledge")
   acknowledgeIncident(
     @Param("id", ParseUUIDPipe) id: string,
@@ -354,7 +362,10 @@ export class AdminController {
     schema: {
       type: "object",
       additionalProperties: true,
+      required: ["ok", "id", "auditId", "replayed"],
       properties: {
+        ok: { type: "boolean" },
+        id: { type: "string", format: "uuid" },
         auditId: { type: "string", format: "uuid", description: "Persisted AdminAuditLog receipt identifier" },
         replayed: { type: "boolean", description: "True when returning the original operation result" },
       },
@@ -381,7 +392,10 @@ export class AdminController {
     schema: {
       type: "object",
       additionalProperties: true,
+      required: ["ok", "id", "auditId", "replayed"],
       properties: {
+        ok: { type: "boolean" },
+        id: { type: "string", format: "uuid" },
         auditId: { type: "string", format: "uuid", description: "Persisted AdminAuditLog receipt identifier" },
         replayed: { type: "boolean", description: "True when returning the original operation result" },
       },
@@ -391,7 +405,7 @@ export class AdminController {
     description: "Invalid maintenance cancellation request",
   })
   @ApiNotFoundResponse({ description: "Maintenance window not found" })
-  @ApiResponse({ status: 409, description: "Conflicting cancellation or unrecoverable replay" })
+  @ApiConflictResponse({ description: "Conflicting cancellation or unrecoverable replay. MAINTENANCE_ALREADY_CANCELLED includes exact request/target and the winning audit receipt.", schema: { type: "object", properties: { code: { type: "string" }, message: { type: "string" }, target: { type: "string" }, requestKey: { type: "string" }, winnerAuditId: { type: "string" } } } })
   @RequireAdminPermission("maintenance.edit")
   cancelMaintenanceWindow(
     @Param("id", ParseUUIDPipe) id: string,
@@ -485,6 +499,8 @@ export class AdminController {
   @Post("system-config")
   @RequireAdminPermission("flags.edit")
   @ApiCreatedResponse({ schema: adminResponseSchemas.updateSystemConfig })
+  @ApiBadRequestResponse({ description: "Unsupported owner, invalid configuration or missing reviewed snapshot for a new request." })
+  @ApiConflictResponse({ description: "An existing intent differs or the reviewed configuration changed. CONFIGURATION_CHANGED with an auditId is a durable rejection.", schema: { type: "object", properties: { code: { type: "string" }, message: { type: "string" }, auditId: { type: "string" } } } })
   updateSystemConfig(
     @Body() body: UpdateSystemConfigDto,
     @Req() request: AuthenticatedRequest,
@@ -496,6 +512,7 @@ export class AdminController {
       body.reason,
       request.user.userId,
       body.idempotencyKey,
+      body.expectedValue,
     );
   }
 
@@ -775,7 +792,8 @@ export class AdminController {
 
   @Post("users/:id/sessions/revoke")
   @RequireAdminPermission("sessions.revoke")
-  @ApiCreatedResponse({ description: "Persisted session revocation and audit receipt", schema: { type: "object", required: ["ok", "auditId", "count"], properties: { ok: { type: "boolean" }, auditId: { type: "string", format: "uuid" }, count: { type: "integer" } } } })
+  @ApiCreatedResponse({ description: "Persisted original session revocation and audit receipt", schema: { type: "object", required: ["ok", "auditId", "count", "userId", "replayed"], properties: { ok: { type: "boolean" }, auditId: { type: "string", format: "uuid" }, count: { type: "integer", minimum: 0 }, userId: { type: "string", format: "uuid" }, replayed: { type: "boolean" } } } })
+  @ApiConflictResponse({ description: "The original revocation receipt cannot be reconciled with this request." })
   revokeUserSessions(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: AdminIncidentAcknowledgeDto,
@@ -925,9 +943,10 @@ export class AdminController {
   @ApiCreatedResponse({
     schema: {
       type: "object",
-      required: ["ok", "auditId", "state", "replayed"],
+      required: ["ok", "auditId", "state", "replayed", "acceptedKey", "acceptedActor", "acceptedTarget"],
       properties: {
-        ok: { type: "boolean" },
+        ok: { type: "boolean", enum: [true] },
+        acceptedKey:{type:"string"},acceptedActor:{type:"string"},acceptedTarget:{type:"string"},
         auditId: { type: "string" },
         state: { type: "string" },
         replayed: { type: "boolean" },
@@ -936,6 +955,7 @@ export class AdminController {
   })
   @ApiBadRequestResponse({ description: "The cancellation request is invalid or cannot be reconciled with the order state." })
   @ApiNotFoundResponse({ description: "Spot order not found." })
+  @ApiResponse({status:409,description:"Unresolved or verified competing terminal state",schema:{type:"object",properties:{code:{type:"string"},message:{type:"string"},target:{type:"string"},requestKey:{type:"string"},winnerState:{type:"string"},winnerReceiptId:{type:"string"},receiptKind:{type:"string"}}}})
   @RequireAdminPermission("spot.cancel_order")
   cancelAdminSpotOrder(
     @Param("id", ParseUUIDPipe) id: string,
@@ -1082,9 +1102,10 @@ export class AdminController {
     description: "Approved deposit claim and replay indicator.",
     schema: {
       type: "object",
-      required: ["claim", "replayed"],
+      required: ["claim", "auditId", "replayed"],
       properties: {
         claim: { type: "object", additionalProperties: true },
+        auditId: { type: "string", format: "uuid" },
         replayed: { type: "boolean" },
       },
     },
@@ -1108,9 +1129,10 @@ export class AdminController {
     description: "Credited deposit claim and replay indicator.",
     schema: {
       type: "object",
-      required: ["claim", "replayed"],
+      required: ["claim", "auditId", "replayed"],
       properties: {
         claim: { type: "object", additionalProperties: true },
+        auditId: { type: "string", format: "uuid" },
         replayed: { type: "boolean" },
       },
     },
@@ -1134,9 +1156,10 @@ export class AdminController {
     description: "Rejected deposit claim and replay indicator.",
     schema: {
       type: "object",
-      required: ["claim", "replayed"],
+      required: ["claim", "auditId", "replayed"],
       properties: {
         claim: { type: "object", additionalProperties: true },
+        auditId: { type: "string", format: "uuid" },
         replayed: { type: "boolean" },
       },
     },
@@ -1245,8 +1268,9 @@ export class AdminController {
       "Approved withdrawal and persisted Admin audit receipt. A successful response requires exactly one matching internal approval Ledger posting; it does not confirm an external payment.",
     schema: {
       type: "object",
-      required: ["withdrawal", "replayed", "auditId"],
+      required: ["ok", "withdrawal", "replayed", "auditId", "acceptedKey", "acceptedActor", "acceptedTarget"],
       properties: {
+        ok:{type:"boolean",enum:[true]},acceptedKey:{type:"string"},acceptedActor:{type:"string"},acceptedTarget:{type:"string"},
         withdrawal: {
           type: "object",
           description: "Persisted withdrawal in the APPROVED state.",
@@ -1259,8 +1283,7 @@ export class AdminController {
         },
         auditId: {
           type: "string",
-          nullable: true,
-          description: "Persisted AdminAuditLog receipt identifier, when available.",
+          description: "Persisted AdminAuditLog receipt identifier.",
         },
       },
     },
@@ -1273,6 +1296,7 @@ export class AdminController {
   @ApiResponse({ status: 404, description: "Withdrawal request not found." })
   @ApiResponse({
     status: 409,
+    schema:{type:"object",properties:{code:{type:"string"},message:{type:"string"},target:{type:"string"},requestKey:{type:"string"},winnerState:{type:"string"},winnerAuditId:{type:"string"}}},
     description:
       "The request is not actionable, the original approval audit is ambiguous, or no unique matching internal approval posting exists.",
   })
@@ -1298,8 +1322,9 @@ export class AdminController {
       "Rejected withdrawal and persisted Admin audit receipt. A successful rejection releases the original internal reservation; it does not report or require an external payment.",
     schema: {
       type: "object",
-      required: ["withdrawal", "replayed", "auditId"],
+      required: ["ok", "withdrawal", "replayed", "auditId", "acceptedKey", "acceptedActor", "acceptedTarget"],
       properties: {
+        ok:{type:"boolean",enum:[true]},acceptedKey:{type:"string"},acceptedActor:{type:"string"},acceptedTarget:{type:"string"},
         withdrawal: {
           type: "object",
           description: "Persisted withdrawal in the REJECTED state.",
@@ -1312,8 +1337,7 @@ export class AdminController {
         },
         auditId: {
           type: "string",
-          nullable: true,
-          description: "Persisted AdminAuditLog receipt identifier, when available.",
+          description: "Persisted AdminAuditLog receipt identifier.",
         },
       },
     },
@@ -1326,6 +1350,7 @@ export class AdminController {
   @ApiResponse({ status: 404, description: "Withdrawal request not found." })
   @ApiResponse({
     status: 409,
+    schema:{type:"object",properties:{code:{type:"string"},message:{type:"string"},target:{type:"string"},requestKey:{type:"string"},winnerState:{type:"string"},winnerAuditId:{type:"string"}}},
     description:
       "The request is not actionable, its original release posting or audit receipt is missing, or the release is ambiguous.",
   })
@@ -1396,14 +1421,11 @@ export class AdminController {
   @ApiCreatedResponse({ schema: adminResponseSchemas.deleteDepositAddress })
   deleteDepositAddress(
     @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: AdminIncidentAcknowledgeDto,
+    @Body() body: DisableDepositAddressDto,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.adminService.deleteDepositAddress(
-      id,
-      request.user.userId,
-      body.reason,
-      body.idempotencyKey,
+      id, request.user.userId, body.reason, body.idempotencyKey, body.expectedConfiguration,
     );
   }
 
@@ -1468,6 +1490,7 @@ export class AdminController {
   @Post("mining-plans")
   @RequireAdminPermission("mining.edit")
   @ApiCreatedResponse({ schema: adminResponseSchemas.createMiningPlan })
+  @ApiConflictResponse({ description: "Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.", schema: { type:"object",properties:{ code:{type:"string"},message:{type:"string"},auditId:{type:"string"} } } })
   createMiningPlan(
     @Req() request: AuthenticatedRequest,
     @Body() body: CreateMiningPlanDto,
@@ -1483,16 +1506,18 @@ export class AdminController {
   @Patch("mining-plans/:id")
   @RequireAdminPermission("mining.edit")
   @ApiOkResponse({ schema: adminResponseSchemas.updateMiningPlan })
+  @ApiConflictResponse({ description: "Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.", schema: { type:"object",properties:{ code:{type:"string"},message:{type:"string"},auditId:{type:"string"} } } })
   updateMiningPlan(
     @Req() request: AuthenticatedRequest,
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: UpdateMiningPlanDto,
   ) {
-    const { reason, idempotencyKey, ...patch } = body;
+    const { reason, idempotencyKey, expectedPlan, ...patch } = body;
     return this.adminService.updateMiningPlan(id, patch, {
       adminId: request.user.userId,
       reason,
       idempotencyKey,
+      expectedPlan,
     });
   }
 
@@ -1514,6 +1539,7 @@ export class AdminController {
   @Post("loan-plans")
   @RequireAdminPermission("loans.edit")
   @ApiCreatedResponse({ schema: adminResponseSchemas.createLoanPlan })
+  @ApiConflictResponse({ description: "Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.", schema: { type:"object",properties:{ code:{type:"string"},message:{type:"string"},auditId:{type:"string"} } } })
   createLoanPlan(
     @Req() request: AuthenticatedRequest,
     @Body() body: CreateLoanPlanDto,
@@ -1529,16 +1555,18 @@ export class AdminController {
   @Patch("loan-plans/:id")
   @RequireAdminPermission("loans.edit")
   @ApiOkResponse({ schema: adminResponseSchemas.updateLoanPlan })
+  @ApiConflictResponse({ description: "Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.", schema: { type:"object",properties:{ code:{type:"string"},message:{type:"string"},auditId:{type:"string"} } } })
   updateLoanPlan(
     @Req() request: AuthenticatedRequest,
     @Param("id", ParseUUIDPipe) id: string,
     @Body() body: UpdateLoanPlanDto,
   ) {
-    const { reason, idempotencyKey, ...patch } = body;
+    const { reason, idempotencyKey, expectedPlan, ...patch } = body;
     return this.adminService.updateLoanPlan(id, patch, {
       adminId: request.user.userId,
       reason,
       idempotencyKey,
+      expectedPlan,
     });
   }
 

@@ -1148,7 +1148,15 @@ export default function WalletPage() {
       document.removeEventListener('visibilitychange', refreshWalletRecoveries);
     };
   }, [refreshWalletRecoveries]);
-  const closeWalletAction = () => { setAction(null); setOptionsFundingDraft(false); refreshWalletRecoveries(); };
+  const activeWalletAction = useRef<Action | null>(null);
+  const closeWalletAction = (expected: Action) => {
+    if (activeWalletAction.current === expected) {
+      activeWalletAction.current = null;
+      setAction(null);
+      setOptionsFundingDraft(false);
+    }
+    refreshWalletRecoveries();
+  };
   const refreshWalletAfterOperation = async () => { await loadWallet(); refreshWalletRecoveries(); };
   const { marketPairs, metal, shares, forex } = useFreshMarketData();
   const [action, setAction] = useState<Action | null>(null);
@@ -1186,6 +1194,7 @@ export default function WalletPage() {
     fundingActionOpened.current = true;
     setOptionsFundingDraft(true);
     setCurrency('USDT');
+    activeWalletAction.current = 'Transfer';
     setAction('Transfer');
   }, [optionsReturn, userId, actionsReady]);
 
@@ -1249,6 +1258,7 @@ export default function WalletPage() {
 
   const selectAction = (next: Action) => {
     setOptionsFundingDraft(false);
+    activeWalletAction.current = next;
     setAction(next);
     if (next === 'Deposit' || next === 'Withdraw') {
       setCurrency(fundingCurrencies[0]?.symbol ?? '');
@@ -1333,10 +1343,10 @@ export default function WalletPage() {
         </Panel> : <WalletAssets tab={tab} category={assetCategory} categories={categories} onCategoryChange={setCategory} state={holdingsState} denied={Boolean(walletDenied)} onRetry={() => { void loadWallet(); if (tab === 'Funding') void depositDestinationsQuery.refetch(); }} visibleAssets={visibleAssets} search={assetSearch} onSearchChange={setAssetSearch} hideZero={hideZero} onHideZeroChange={setHideZero} concealed={walletAmountsHidden} onOpenAsset={openAsset} />}
         <WalletActivityHistory state={activityState} activityScope={activityScope} activities={activities} typeFilter={activityTypeFilter} assetFilter={focusedAsset ?? activityAssetFilter} focusedAsset={focusedAsset} statusFilter={activityStatusFilter} referenceFilter={activityReferenceFilter} onTypeFilter={setActivityTypeFilter} onAssetFilter={setActivityAssetFilter} onStatusFilter={setActivityStatusFilter} onReferenceFilter={(value) => { setActivityTypeFilter(''); setActivityAssetFilter(''); setActivityStatusFilter(''); setActivityReferenceFilter(value); }} concealed={walletAmountsHidden} onRetry={retryActivity} onLoadMore={loadMoreActivity} hasMore={activityHasMore} loadingMore={loadingMoreActivity} loadMoreError={activityNextPageError} />
       </div></section>
-      <DepositModal isOpen={action === 'Deposit'} onClose={closeWalletAction} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} concealed={walletAmountsHidden} />
-      <WithdrawModal isOpen={action === 'Withdraw'} availableByAsset={transferBalances.MAIN} onClose={closeWalletAction} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} />
-      <TransferModal isOpen={action === 'Transfer'} onClose={closeWalletAction} currencies={transferCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} availableByScope={transferBalances} walletReadReady={actionsReady} initialSourceScope={activityScope === 'SPOT' || activityScope === 'MARGIN' || activityScope === 'BINARY' || activityScope === 'FINANCE' ? activityScope : 'MAIN'} onViewReceipt={showTransferReceipt} onViewHistory={showTransferHistory} concealed={walletAmountsHidden} initialDestinationScope={optionsFundingDraft ? 'BINARY' : undefined} onCompleted={refreshWalletAfterOperation} />
-      <ConvertModal isOpen={action === 'Convert'} onClose={closeWalletAction} eligiblePairs={conversionPairs} balancesByScope={conversionBalancesByScope} walletReadState={actionsReady ? 'LIVE' : state === 'LIVE' || state === 'STALE' ? 'ERROR' : state} eligibilityStatus={conversionPairState} onRetryEligibility={() => setConversionRefreshKey((current) => current + 1)} selectedCurrency={currency} initialScope={activityScope === 'SPOT' ? 'SPOT' : 'MAIN'} concealed={walletAmountsHidden} onCompleted={refreshWalletAfterOperation} />
+      <DepositModal isOpen={action === 'Deposit'} onClose={() => closeWalletAction('Deposit')} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} concealed={walletAmountsHidden} />
+      <WithdrawModal isOpen={action === 'Withdraw'} availableByAsset={transferBalances.MAIN} onClose={() => closeWalletAction('Withdraw')} currencies={fundingCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} onCompleted={refreshWalletAfterOperation} />
+      <TransferModal isOpen={action === 'Transfer'} onClose={() => closeWalletAction('Transfer')} currencies={transferCurrencies} selectedCurrency={currency} onSelectCurrency={setCurrency} availableByScope={transferBalances} walletReadReady={actionsReady} initialSourceScope={activityScope === 'SPOT' || activityScope === 'MARGIN' || activityScope === 'BINARY' || activityScope === 'FINANCE' ? activityScope : 'MAIN'} onViewReceipt={showTransferReceipt} onViewHistory={showTransferHistory} concealed={walletAmountsHidden} initialDestinationScope={optionsFundingDraft ? 'BINARY' : undefined} onCompleted={refreshWalletAfterOperation} />
+      <ConvertModal isOpen={action === 'Convert'} onClose={() => closeWalletAction('Convert')} eligiblePairs={conversionPairs} balancesByScope={conversionBalancesByScope} walletReadState={actionsReady ? 'LIVE' : state === 'LIVE' || state === 'STALE' ? 'ERROR' : state} eligibilityStatus={conversionPairState} onRetryEligibility={() => setConversionRefreshKey((current) => current + 1)} selectedCurrency={currency} initialScope={activityScope === 'SPOT' ? 'SPOT' : 'MAIN'} concealed={walletAmountsHidden} onCompleted={refreshWalletAfterOperation} />
     </WalletDashboardLayout>
   </PageShell>;
 }

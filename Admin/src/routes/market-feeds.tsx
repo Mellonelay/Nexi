@@ -36,7 +36,10 @@ function Inner() {
   const provider = useAdminData();
   const session = useAdminSession();
   const q = useAdminQuery("listFeeds", (p) => p.listFeeds());
-  const runtimeQ = useAdminQuery("getMarketRuntime", (p) => p.getMarketRuntime?.() ?? Promise.resolve([]));
+  const runtimeQ = useAdminQuery(
+    "getMarketRuntime",
+    (p) => p.getMarketRuntime?.() ?? Promise.resolve([]),
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
 
@@ -61,6 +64,20 @@ function Inner() {
 
   const canEdit = session.can("feeds.edit");
   const canFailover = canEdit && provider.supports?.("failoverFeed") !== false;
+  const canSetProvider = (row: MarketFeed) =>
+    canEdit && !!row.providerId && row.providerLifecycle !== "UNKNOWN";
+  const affectedPairs =
+    pending?.kind === "status"
+      ? [
+          ...new Set(
+            feeds
+              .filter(
+                (row) => row.providerId === pending.row.providerId && row.symbolEnabled !== null,
+              )
+              .map((row) => row.pair),
+          ),
+        ]
+      : [];
   const liveCount = feeds.filter((f) => f.status === "LIVE").length;
   const staleCount = feeds.filter((f) => f.status === "STALE").length;
   const downCount = feeds.filter((f) => f.status === "UNAVAILABLE").length;
@@ -103,8 +120,18 @@ function Inner() {
       cell: (f) => <span className={ageClass(f.ageMs, f.status)}>{formatAge(f.ageMs)}</span>,
     },
     {
+      key: "providerLifecycle",
+      header: "Provider gate",
+      sortValue: (f) => f.providerLifecycle,
+      cell: (f) => (
+        <StatusBadge tone={f.providerLifecycle === "ACTIVE" ? "success" : "neutral"}>
+          {f.providerLifecycle}
+        </StatusBadge>
+      ),
+    },
+    {
       key: "status",
-      header: "Status",
+      header: "Quote status",
       sortValue: (f) => f.status,
       cell: (f) => <StatusBadge tone={feedTone(f.status)}>{f.status}</StatusBadge>,
     },
@@ -143,7 +170,7 @@ function Inner() {
             >
               Inspect
             </Button>
-            {f.status !== "DISABLED" ? (
+            {f.providerLifecycle === "ACTIVE" ? (
               <>
                 {f.fallback ? (
                   <Button
@@ -160,20 +187,20 @@ function Inner() {
                   variant="destructive"
                   size="sm"
                   data-testid={`feed-disable-${f.id}`}
-                  disabled={!canEdit}
+                  disabled={!canSetProvider(f)}
                   onClick={() => setPending({ kind: "status", row: f, next: "DISABLED" })}
                 >
-                  <ZapOff className="mr-1 h-3.5 w-3.5" /> Disable
+                  <ZapOff className="mr-1 h-3.5 w-3.5" /> Disable provider
                 </Button>
               </>
             ) : (
               <Button
                 size="sm"
                 data-testid={`feed-enable-${f.id}`}
-                disabled={!canEdit}
+                disabled={!canSetProvider(f)}
                 onClick={() => setPending({ kind: "status", row: f, next: "UNAVAILABLE" })}
               >
-                <Zap className="mr-1 h-3.5 w-3.5" /> Re-enable
+                <Zap className="mr-1 h-3.5 w-3.5" /> Re-enable provider
               </Button>
             )}
           </div>
@@ -204,13 +231,23 @@ function Inner() {
                     { label: "Fallback provider", value: selected.fallback ?? "—", mono: true },
                     { label: "Latency", value: `${selected.latencyMs} ms`, mono: true },
                     { label: "Age", value: formatAge(selected.ageMs), mono: true },
-                    { label: "Status", value: selected.status, mono: true },
+                    { label: "Provider gate", value: selected.providerLifecycle, mono: true },
+                    {
+                      label: "Symbol configured",
+                      value:
+                        selected.symbolEnabled === null
+                          ? "—"
+                          : selected.symbolEnabled
+                            ? "Enabled"
+                            : "Disabled",
+                    },
+                    { label: "Quote status", value: selected.status, mono: true },
                   ],
                 },
                 {
                   id: "audit",
                   title: "Audit timeline",
-                  content: <AuditTimeline targetId={selected.id} heading="" limit={15} />,
+                  content: <AuditTimeline targetId={selected.provider} heading="" limit={15} />,
                 },
               ]
             : []
@@ -229,24 +266,24 @@ function Inner() {
                   <Radio className="mr-1 h-3.5 w-3.5" /> Failover
                 </Button>
               ) : null}
-              {selected.status === "DISABLED" ? (
+              {selected.providerLifecycle !== "ACTIVE" ? (
                 <Button
                   size="sm"
                   data-testid="feed-detail-enable"
-                  disabled={!canEdit}
+                  disabled={!canSetProvider(selected)}
                   onClick={() => setPending({ kind: "status", row: selected, next: "UNAVAILABLE" })}
                 >
-                  <Zap className="mr-1 h-3.5 w-3.5" /> Re-enable
+                  <Zap className="mr-1 h-3.5 w-3.5" /> Re-enable provider
                 </Button>
               ) : (
                 <Button
                   variant="destructive"
                   size="sm"
                   data-testid="feed-detail-disable"
-                  disabled={!canEdit}
+                  disabled={!canSetProvider(selected)}
                   onClick={() => setPending({ kind: "status", row: selected, next: "DISABLED" })}
                 >
-                  <ShieldOff className="mr-1 h-3.5 w-3.5" /> Disable
+                  <ShieldOff className="mr-1 h-3.5 w-3.5" /> Disable provider
                 </Button>
               )}
             </>
@@ -260,21 +297,34 @@ function Inner() {
           onOpenChange={(o) => {
             if (!o) setPending(null);
           }}
-          title={pending.next === "DISABLED" ? "Disable market feed" : "Re-enable market feed"}
-          description="Disabled feeds do not power public quotes or order routing on this pair."
-          target={<span className="mono">{pending.row.pair}</span>}
-          targetId={pending.row.id}
+          title={
+            pending.next === "DISABLED" ? "Disable market provider" : "Re-enable market provider"
+          }
+          description="This changes the entire provider across its configured symbols, not only the selected pair. Enabling a provider does not enable a disabled symbol or guarantee live quotes."
+          target={
+            <span className="mono">
+              {pending.row.provider} · {affectedPairs.length} configured pairs
+            </span>
+          }
+          targetId={pending.row.providerId}
           action={`feeds.set_status:${pending.next}`}
           permission="feeds.edit"
           currentState={
-            <StatusBadge tone={feedTone(pending.row.status)}>{pending.row.status}</StatusBadge>
+            <StatusBadge tone={pending.row.providerLifecycle === "ACTIVE" ? "success" : "neutral"}>
+              {pending.row.providerLifecycle}
+            </StatusBadge>
           }
-          proposedState={<StatusBadge tone={feedTone(pending.next)}>{pending.next}</StatusBadge>}
+          proposedState={
+            <StatusBadge tone={pending.next === "DISABLED" ? "neutral" : "success"}>
+              {pending.next === "DISABLED" ? "DISABLED" : "ACTIVE"}
+            </StatusBadge>
+          }
           destructive={pending.next === "DISABLED"}
           submitLabel={pending.next === "DISABLED" ? "Disable" : "Re-enable"}
-          successMessage="Feed status updated"
+          successMessage="Provider availability updated"
           onConfirm={(reason) =>
-            provider.setFeedStatus(pending.row.id, pending.next, {
+            provider.setFeedStatus(pending.row.providerId, pending.next, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
@@ -401,13 +451,21 @@ function RuntimePanel({ rows, error }: { rows: MarketProviderRuntime[]; error?: 
                   {row.runtimeActive ? "ACTIVE" : "INACTIVE"}
                 </StatusBadge>
               </div>
-              <div className="mt-2 text-xs text-muted-foreground">{row.displayName} · priority {row.priority}</div>
-              <div className="mt-2 flex flex-wrap gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                {Object.entries(row.capabilities).filter(([, enabled]) => enabled).map(([name]) => (
-                  <span key={name} className="rounded border border-border/60 px-1.5 py-0.5">{name}</span>
-                ))}
+              <div className="mt-2 text-xs text-muted-foreground">
+                {row.displayName} · priority {row.priority}
               </div>
-              <div className="mono mt-2 text-xs text-muted-foreground">{row.symbols.length} symbols</div>
+              <div className="mt-2 flex flex-wrap gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                {Object.entries(row.capabilities)
+                  .filter(([, enabled]) => enabled)
+                  .map(([name]) => (
+                    <span key={name} className="rounded border border-border/60 px-1.5 py-0.5">
+                      {name}
+                    </span>
+                  ))}
+              </div>
+              <div className="mono mt-2 text-xs text-muted-foreground">
+                {row.symbols.length} symbols
+              </div>
             </div>
           ))}
         </div>

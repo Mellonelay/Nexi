@@ -453,6 +453,7 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
         onSubmit={async (patch, reason) => {
           if (!editing) return;
           await provider.updateSpotPair(editing.id, patch, {
+            actorId: session.actorId ?? undefined,
             actor: session.actorName,
             role: session.roleId,
             environment: session.environment,
@@ -488,6 +489,7 @@ function PairsPanel({ pairs }: { pairs: SpotPair[] }) {
           successMessage="Pair state updated"
           onConfirm={(reason) =>
             provider.pauseSpotPair(pausing.id, !pausing.maintenance, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
@@ -507,8 +509,8 @@ async function marginConfigurationSaveMessage(update: () => Promise<unknown>): P
     return "Margin configuration updated.";
   } catch (error) {
     return error instanceof Error
-      ? `Margin configuration update failed: ${error.message}`
-      : "Margin configuration update failed.";
+      ? `Margin configuration not confirmed: ${error.message}`
+      : "Margin configuration not confirmed.";
   }
 }
 
@@ -612,6 +614,7 @@ function MarginConfigurationPanel() {
                   leverages: [...new Set(parsedLeverages)].sort((a, b) => a - b),
                 },
                 {
+                  actorId: session.actorId ?? undefined,
                   actor: session.actorName,
                   role: session.roleId,
                   environment: session.environment,
@@ -761,6 +764,7 @@ function OrdersPanel({ orders }: { orders: SpotOrder[] }) {
           successMessage="Order cancelled"
           onConfirm={(reason) =>
             provider.cancelSpotOrder(pending.id, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,

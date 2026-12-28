@@ -289,12 +289,19 @@ export interface Network {
   depositEnabled?: boolean;
   withdrawEnabled?: boolean;
   currencyId?: number;
+  currencyReviewedConfiguration?: string;
+  networkReviewedConfiguration?: string;
+  currencyDepositEnabled?: boolean;
+  currencyWithdrawEnabled?: boolean;
+  networkDepositEnabled?: boolean;
+  networkWithdrawEnabled?: boolean;
   depositAddresses?: Array<{
     id: string;
     network: string;
     address: string;
     label?: string;
     isActive: boolean;
+    reviewedConfiguration?: string;
   }>;
   enabled: boolean;
 }
@@ -322,6 +329,9 @@ export interface MarketFeed {
   id: string;
   pair: string;
   provider: string;
+  providerId: string;
+  providerLifecycle: "ACTIVE" | "DISABLED" | "MAINTENANCE" | "UNKNOWN";
+  symbolEnabled: boolean | null;
   fallback?: string;
   latencyMs: number;
   ageMs: number;
@@ -863,6 +873,8 @@ export interface Announcement {
   title: string;
   body?: string;
   status: "draft" | "scheduled" | "published" | "archived";
+  published?: boolean;
+  reviewedConfiguration?: string;
   targeting?: unknown;
   localizations?: Record<string, { title?: string; body?: string }>;
   scheduledAt?: string;
@@ -952,6 +964,7 @@ export interface AdminLearnArticle {
     metadata?: unknown;
   }>;
   revisions: Array<{ id?: string; revision?: number; createdAt?: string }>;
+  reviewedRevision?: number;
   updatedAt: string;
 }
 
@@ -962,6 +975,7 @@ export interface AdminLearnCategory {
   description?: string;
   sortOrder: number;
   status: string;
+  reviewedConfiguration?: string;
 }
 
 export interface HealthCheck {

@@ -2276,7 +2276,11 @@
                     "pinned",
                     "pinOrder",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "acceptedKey"
                   ],
                   "properties": {
                     "id": {
@@ -2327,6 +2331,9 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "acceptedKey": {
+                      "type": "string"
                     }
                   },
                   "additionalProperties": true
@@ -2387,7 +2394,11 @@
                     "pinned",
                     "pinOrder",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "acceptedKey"
                   ],
                   "properties": {
                     "id": {
@@ -2438,6 +2449,9 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "acceptedKey": {
+                      "type": "string"
                     }
                   },
                   "additionalProperties": true
@@ -2474,7 +2488,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminMutationDto"
+                "$ref": "#/components/schemas/AnnouncementPublishDto"
               }
             }
           }
@@ -2498,7 +2512,11 @@
                     "pinned",
                     "pinOrder",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "acceptedKey"
                   ],
                   "properties": {
                     "id": {
@@ -2549,6 +2567,9 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "acceptedKey": {
+                      "type": "string"
                     }
                   },
                   "additionalProperties": true
@@ -2738,7 +2759,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageModerationCaseResponseDto"
+                  "$ref": "#/components/schemas/MessageModerationMutationResponseDto"
                 }
               }
             }
@@ -2751,6 +2772,9 @@
           },
           "404": {
             "description": "Moderation case not found"
+          },
+          "409": {
+            "description": "Original moderation request or audit does not match."
           }
         },
         "security": [
@@ -2878,7 +2902,10 @@
                     "body",
                     "readAt",
                     "metadata",
-                    "createdAt"
+                    "createdAt",
+                    "auditId",
+                    "ok",
+                    "replayed"
                   ],
                   "properties": {
                     "id": {
@@ -2918,6 +2945,27 @@
                     }
                   },
                   "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Original request conflicts or recipient does not exist; NOTIFICATION_RECIPIENT_UNAVAILABLE with auditId is a durable rejection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "auditId": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -3541,7 +3589,8 @@
                       "sortOrder",
                       "status",
                       "createdAt",
-                      "updatedAt"
+                      "updatedAt",
+                      "reviewedConfiguration"
                     ],
                     "properties": {
                       "id": {
@@ -3567,6 +3616,9 @@
                         "type": "string"
                       },
                       "updatedAt": {
+                        "type": "string"
+                      },
+                      "reviewedConfiguration": {
                         "type": "string"
                       }
                     },
@@ -3614,7 +3666,11 @@
                     "sortOrder",
                     "status",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "acceptedKey"
                   ],
                   "properties": {
                     "id": {
@@ -3650,6 +3706,9 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "acceptedKey": {
+                      "type": "string"
                     }
                   },
                   "additionalProperties": true
@@ -3706,7 +3765,11 @@
                     "sortOrder",
                     "status",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "acceptedKey"
                   ],
                   "properties": {
                     "id": {
@@ -3742,6 +3805,9 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "acceptedKey": {
+                      "type": "string"
                     }
                   },
                   "additionalProperties": true
@@ -3798,7 +3864,11 @@
                     "updatedAt",
                     "category",
                     "tags",
-                    "media"
+                    "media",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "acceptedKey"
                   ],
                   "properties": {
                     "id": {
@@ -4070,6 +4140,9 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "acceptedKey": {
+                      "type": "string"
                     }
                   },
                   "additionalProperties": true
@@ -4135,7 +4208,11 @@
                     "updatedAt",
                     "category",
                     "tags",
-                    "media"
+                    "media",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "acceptedKey"
                   ],
                   "properties": {
                     "id": {
@@ -4407,6 +4484,9 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "acceptedKey": {
+                      "type": "string"
                     }
                   },
                   "additionalProperties": true
@@ -4443,7 +4523,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminMutationDto"
+                "$ref": "#/components/schemas/LearnPublishDto"
               }
             }
           }
@@ -4472,7 +4552,11 @@
                     "updatedAt",
                     "category",
                     "tags",
-                    "media"
+                    "media",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "acceptedKey"
                   ],
                   "properties": {
                     "id": {
@@ -4744,6 +4828,9 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "acceptedKey": {
+                      "type": "string"
                     }
                   },
                   "additionalProperties": true
@@ -10394,6 +10481,76 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Original intent rejected or changed. A durable rejection includes code and auditId."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Mining"
+        ]
+      }
+    },
+    "/mining/subscription-status": {
+      "get": {
+        "operationId": "MiningController_getSubscriptionStatus",
+        "parameters": [
+          {
+            "name": "idempotencyKey",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "state",
+                    "idempotencyKey"
+                  ],
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ACCEPTED",
+                        "REJECTED",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "idempotencyKey": {
+                      "type": "string"
+                    },
+                    "planId": {
+                      "type": "string"
+                    },
+                    "referenceId": {
+                      "type": "string"
+                    },
+                    "auditId": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -10677,7 +10834,9 @@
                     "maxDepositDecimal",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "ok"
                   ],
                   "properties": {
                     "id": {
@@ -10731,8 +10890,10 @@
                       "type": "string"
                     },
                     "auditId": {
-                      "type": "string",
-                      "nullable": true
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
                     },
                     "replayed": {
                       "type": "boolean"
@@ -10742,6 +10903,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Original request differs or plan limit reached. CONFIGURATION_CHANGED with auditId is a durable rejection."
           }
         },
         "security": [
@@ -13083,7 +13247,41 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": true,
+                  "required": [
+                    "ok",
+                    "id",
+                    "acknowledgedAt",
+                    "acknowledgedBy",
+                    "acknowledgementReason",
+                    "acknowledgementIdempotencyKey",
+                    "auditId",
+                    "replayed"
+                  ],
                   "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "acknowledgedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "acknowledgedBy": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "acknowledgementReason": {
+                      "type": "string"
+                    },
+                    "acknowledgementIdempotencyKey": {
+                      "type": "string"
+                    },
                     "auditId": {
                       "type": "string",
                       "format": "uuid",
@@ -13105,7 +13303,31 @@
             "description": "Incident not found"
           },
           "409": {
-            "description": "Conflicting or unrecoverable acknowledgement replay"
+            "description": "Conflicting or unrecoverable acknowledgement replay; a verified competing winner has exact target, request key and winner audit receipt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "requestKey": {
+                      "type": "string"
+                    },
+                    "winnerAuditId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -13261,7 +13483,20 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": true,
+                  "required": [
+                    "ok",
+                    "id",
+                    "auditId",
+                    "replayed"
+                  ],
                   "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
                     "auditId": {
                       "type": "string",
                       "format": "uuid",
@@ -13325,7 +13560,20 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": true,
+                  "required": [
+                    "ok",
+                    "id",
+                    "auditId",
+                    "replayed"
+                  ],
                   "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
                     "auditId": {
                       "type": "string",
                       "format": "uuid",
@@ -13347,7 +13595,31 @@
             "description": "Maintenance window not found"
           },
           "409": {
-            "description": "Conflicting cancellation or unrecoverable replay"
+            "description": "Conflicting cancellation or unrecoverable replay. MAINTENANCE_ALREADY_CANCELLED includes exact request/target and the winning audit receipt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "requestKey": {
+                      "type": "string"
+                    },
+                    "winnerAuditId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -13578,6 +13850,30 @@
                     }
                   },
                   "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported owner, invalid configuration or missing reviewed snapshot for a new request."
+          },
+          "409": {
+            "description": "An existing intent differs or the reviewed configuration changed. CONFIGURATION_CHANGED with an auditId is a durable rejection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "auditId": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -15276,7 +15572,7 @@
         },
         "responses": {
           "201": {
-            "description": "Persisted session revocation and audit receipt",
+            "description": "Persisted original session revocation and audit receipt",
             "content": {
               "application/json": {
                 "schema": {
@@ -15284,7 +15580,9 @@
                   "required": [
                     "ok",
                     "auditId",
-                    "count"
+                    "count",
+                    "userId",
+                    "replayed"
                   ],
                   "properties": {
                     "ok": {
@@ -15295,12 +15593,23 @@
                       "format": "uuid"
                     },
                     "count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "replayed": {
+                      "type": "boolean"
                     }
                   }
                 }
               }
             }
+          },
+          "409": {
+            "description": "The original revocation receipt cannot be reconciled with this request."
           }
         },
         "security": [
@@ -15344,6 +15653,7 @@
                       "isActive",
                       "createdAt",
                       "updatedAt",
+                      "reviewedConfiguration",
                       "depositAddresses"
                     ],
                     "properties": {
@@ -15432,6 +15742,9 @@
                       "updatedAt": {
                         "type": "string"
                       },
+                      "reviewedConfiguration": {
+                        "type": "string"
+                      },
                       "depositAddresses": {
                         "type": "array",
                         "items": {
@@ -15444,7 +15757,8 @@
                             "label",
                             "isActive",
                             "createdAt",
-                            "updatedAt"
+                            "updatedAt",
+                            "reviewedConfiguration"
                           ],
                           "properties": {
                             "id": {
@@ -15485,6 +15799,9 @@
                               "type": "string"
                             },
                             "updatedAt": {
+                              "type": "string"
+                            },
+                            "reviewedConfiguration": {
                               "type": "string"
                             }
                           },
@@ -15545,7 +15862,14 @@
                     "decimals",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "reviewedConfiguration",
+                    "acceptedTarget",
+                    "acceptedPayload",
+                    "acceptedExpectedConfiguration"
                   ],
                   "properties": {
                     "id": {
@@ -15641,6 +15965,20 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "reviewedConfiguration": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
+                    },
+                    "acceptedPayload": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "acceptedExpectedConfiguration": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "additionalProperties": true
@@ -17084,11 +17422,26 @@
                     "ok",
                     "auditId",
                     "state",
-                    "replayed"
+                    "replayed",
+                    "acceptedKey",
+                    "acceptedActor",
+                    "acceptedTarget"
                   ],
                   "properties": {
                     "ok": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "acceptedKey": {
+                      "type": "string"
+                    },
+                    "acceptedActor": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
                     },
                     "auditId": {
                       "type": "string"
@@ -17109,6 +17462,39 @@
           },
           "404": {
             "description": "Spot order not found."
+          },
+          "409": {
+            "description": "Unresolved or verified competing terminal state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "requestKey": {
+                      "type": "string"
+                    },
+                    "winnerState": {
+                      "type": "string"
+                    },
+                    "winnerReceiptId": {
+                      "type": "string"
+                    },
+                    "receiptKind": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -18264,12 +18650,17 @@
                   "type": "object",
                   "required": [
                     "claim",
+                    "auditId",
                     "replayed"
                   ],
                   "properties": {
                     "claim": {
                       "type": "object",
                       "additionalProperties": true
+                    },
+                    "auditId": {
+                      "type": "string",
+                      "format": "uuid"
                     },
                     "replayed": {
                       "type": "boolean"
@@ -18322,12 +18713,17 @@
                   "type": "object",
                   "required": [
                     "claim",
+                    "auditId",
                     "replayed"
                   ],
                   "properties": {
                     "claim": {
                       "type": "object",
                       "additionalProperties": true
+                    },
+                    "auditId": {
+                      "type": "string",
+                      "format": "uuid"
                     },
                     "replayed": {
                       "type": "boolean"
@@ -18380,12 +18776,17 @@
                   "type": "object",
                   "required": [
                     "claim",
+                    "auditId",
                     "replayed"
                   ],
                   "properties": {
                     "claim": {
                       "type": "object",
                       "additionalProperties": true
+                    },
+                    "auditId": {
+                      "type": "string",
+                      "format": "uuid"
                     },
                     "replayed": {
                       "type": "boolean"
@@ -18440,6 +18841,7 @@
                       "type": "object",
                       "required": [
                         "claim",
+                        "auditId",
                         "replayed"
                       ],
                       "properties": {
@@ -18500,6 +18902,9 @@
                             }
                           },
                           "additionalProperties": true
+                        },
+                        "auditId": {
+                          "type": "string"
                         },
                         "replayed": {
                           "type": "boolean"
@@ -18664,6 +19069,7 @@
                       "type": "object",
                       "required": [
                         "claim",
+                        "auditId",
                         "replayed"
                       ],
                       "properties": {
@@ -18724,6 +19130,9 @@
                             }
                           },
                           "additionalProperties": true
+                        },
+                        "auditId": {
+                          "type": "string"
                         },
                         "replayed": {
                           "type": "boolean"
@@ -18888,6 +19297,7 @@
                       "type": "object",
                       "required": [
                         "claim",
+                        "auditId",
                         "replayed"
                       ],
                       "properties": {
@@ -18948,6 +19358,9 @@
                             }
                           },
                           "additionalProperties": true
+                        },
+                        "auditId": {
+                          "type": "string"
                         },
                         "replayed": {
                           "type": "boolean"
@@ -19413,11 +19826,30 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "ok",
                     "withdrawal",
                     "replayed",
-                    "auditId"
+                    "auditId",
+                    "acceptedKey",
+                    "acceptedActor",
+                    "acceptedTarget"
                   ],
                   "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "acceptedKey": {
+                      "type": "string"
+                    },
+                    "acceptedActor": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
+                    },
                     "withdrawal": {
                       "type": "object",
                       "description": "Persisted withdrawal in the APPROVED state.",
@@ -19429,8 +19861,7 @@
                     },
                     "auditId": {
                       "type": "string",
-                      "nullable": true,
-                      "description": "Persisted AdminAuditLog receipt identifier, when available."
+                      "description": "Persisted AdminAuditLog receipt identifier."
                     }
                   }
                 }
@@ -19447,7 +19878,34 @@
             "description": "Withdrawal request not found."
           },
           "409": {
-            "description": "The request is not actionable, the original approval audit is ambiguous, or no unique matching internal approval posting exists."
+            "description": "The request is not actionable, the original approval audit is ambiguous, or no unique matching internal approval posting exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "requestKey": {
+                      "type": "string"
+                    },
+                    "winnerState": {
+                      "type": "string"
+                    },
+                    "winnerAuditId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -19491,11 +19949,30 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "ok",
                     "withdrawal",
                     "replayed",
-                    "auditId"
+                    "auditId",
+                    "acceptedKey",
+                    "acceptedActor",
+                    "acceptedTarget"
                   ],
                   "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "acceptedKey": {
+                      "type": "string"
+                    },
+                    "acceptedActor": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
+                    },
                     "withdrawal": {
                       "type": "object",
                       "description": "Persisted withdrawal in the REJECTED state.",
@@ -19507,8 +19984,7 @@
                     },
                     "auditId": {
                       "type": "string",
-                      "nullable": true,
-                      "description": "Persisted AdminAuditLog receipt identifier, when available."
+                      "description": "Persisted AdminAuditLog receipt identifier."
                     }
                   }
                 }
@@ -19525,7 +20001,34 @@
             "description": "Withdrawal request not found."
           },
           "409": {
-            "description": "The request is not actionable, its original release posting or audit receipt is missing, or the release is ambiguous."
+            "description": "The request is not actionable, its original release posting or audit receipt is missing, or the release is ambiguous.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "requestKey": {
+                      "type": "string"
+                    },
+                    "winnerState": {
+                      "type": "string"
+                    },
+                    "winnerAuditId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -19555,6 +20058,7 @@
                       "id",
                       "title",
                       "body",
+                      "reviewedConfiguration",
                       "targeting",
                       "localizations",
                       "startsAt",
@@ -19573,6 +20077,9 @@
                         "type": "string"
                       },
                       "body": {
+                        "type": "string"
+                      },
+                      "reviewedConfiguration": {
                         "type": "string"
                       },
                       "targeting": {
@@ -19693,7 +20200,14 @@
                     "decimals",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "reviewedConfiguration",
+                    "acceptedTarget",
+                    "acceptedPayload",
+                    "acceptedExpectedConfiguration"
                   ],
                   "properties": {
                     "id": {
@@ -19789,6 +20303,20 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "reviewedConfiguration": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
+                    },
+                    "acceptedPayload": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "acceptedExpectedConfiguration": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "additionalProperties": true
@@ -19845,7 +20373,14 @@
                     "label",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "reviewedConfiguration",
+                    "acceptedTarget",
+                    "acceptedPayload",
+                    "acceptedExpectedConfiguration"
                   ],
                   "properties": {
                     "id": {
@@ -19896,6 +20431,20 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "reviewedConfiguration": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
+                    },
+                    "acceptedPayload": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "acceptedExpectedConfiguration": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "additionalProperties": true
@@ -19932,7 +20481,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminIncidentAcknowledgeDto"
+                "$ref": "#/components/schemas/DisableDepositAddressDto"
               }
             }
           }
@@ -19952,7 +20501,14 @@
                     "label",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "reviewedConfiguration",
+                    "acceptedTarget",
+                    "acceptedPayload",
+                    "acceptedExpectedConfiguration"
                   ],
                   "properties": {
                     "id": {
@@ -20003,6 +20559,20 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "reviewedConfiguration": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
+                    },
+                    "acceptedPayload": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "acceptedExpectedConfiguration": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "additionalProperties": true
@@ -20045,7 +20615,8 @@
                       "notice",
                       "instructions",
                       "createdAt",
-                      "updatedAt"
+                      "updatedAt",
+                      "reviewedConfiguration"
                     ],
                     "properties": {
                       "id": {
@@ -20114,6 +20685,9 @@
                         "type": "string"
                       },
                       "updatedAt": {
+                        "type": "string"
+                      },
+                      "reviewedConfiguration": {
                         "type": "string"
                       },
                       "asset": {
@@ -20277,7 +20851,14 @@
                     "notice",
                     "instructions",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "reviewedConfiguration",
+                    "acceptedTarget",
+                    "acceptedPayload",
+                    "acceptedExpectedConfiguration"
                   ],
                   "properties": {
                     "id": {
@@ -20356,6 +20937,20 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "reviewedConfiguration": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
+                    },
+                    "acceptedPayload": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "acceptedExpectedConfiguration": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "additionalProperties": true
@@ -20415,7 +21010,14 @@
                     "notice",
                     "instructions",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "reviewedConfiguration",
+                    "acceptedTarget",
+                    "acceptedPayload",
+                    "acceptedExpectedConfiguration"
                   ],
                   "properties": {
                     "id": {
@@ -20494,6 +21096,20 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "reviewedConfiguration": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
+                    },
+                    "acceptedPayload": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "acceptedExpectedConfiguration": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "additionalProperties": true
@@ -20550,7 +21166,14 @@
                     "label",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "replayed",
+                    "ok",
+                    "reviewedConfiguration",
+                    "acceptedTarget",
+                    "acceptedPayload",
+                    "acceptedExpectedConfiguration"
                   ],
                   "properties": {
                     "id": {
@@ -20601,6 +21224,20 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "reviewedConfiguration": {
+                      "type": "string"
+                    },
+                    "acceptedTarget": {
+                      "type": "string"
+                    },
+                    "acceptedPayload": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "acceptedExpectedConfiguration": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "additionalProperties": true
@@ -20748,7 +21385,9 @@
                     "maxDepositDecimal",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "ok"
                   ],
                   "properties": {
                     "id": {
@@ -20815,6 +21454,27 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "auditId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -20870,7 +21530,9 @@
                     "maxDepositDecimal",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "ok"
                   ],
                   "properties": {
                     "id": {
@@ -20934,6 +21596,27 @@
                     }
                   },
                   "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "auditId": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -21063,7 +21746,9 @@
                     "maxAmount",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "ok"
                   ],
                   "properties": {
                     "id": {
@@ -21118,6 +21803,27 @@
                     }
                   },
                   "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "auditId": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -21215,7 +21921,9 @@
                     "maxAmount",
                     "isActive",
                     "createdAt",
-                    "updatedAt"
+                    "updatedAt",
+                    "auditId",
+                    "ok"
                   ],
                   "properties": {
                     "id": {
@@ -21270,6 +21978,27 @@
                     }
                   },
                   "additionalProperties": true
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "auditId": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -24673,6 +25402,71 @@
         ]
       }
     },
+    "/financial/conversion/acceptance-status": {
+      "post": {
+        "operationId": "FinancialOperationsController_conversionAcceptanceStatus",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Gate2ConversionAcceptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reconciles the original conversion acceptance; only durably expires an unaccepted quote, does not execute conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "quoteId",
+                    "accountScope",
+                    "acceptanceKey",
+                    "state"
+                  ],
+                  "properties": {
+                    "quoteId": {
+                      "type": "string"
+                    },
+                    "accountScope": {
+                      "type": "string",
+                      "enum": [
+                        "MAIN",
+                        "SPOT"
+                      ]
+                    },
+                    "acceptanceKey": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ACCEPTED",
+                        "EXPIRED_UNACCEPTED",
+                        "UNRESOLVED"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Financial Operations"
+        ]
+      }
+    },
     "/financial/deposits": {
       "get": {
         "operationId": "FinancialOperationsController_deposits",
@@ -26512,6 +27306,19 @@
       "UpdateAnnouncementDto": {
         "type": "object",
         "properties": {
+          "expectedConfiguration": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 262144
+          },
+          "startsAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "nullable": true
+          },
           "title": {
             "type": "string",
             "minLength": 1,
@@ -26538,12 +27345,6 @@
             "type": "number",
             "minimum": 0
           },
-          "startsAt": {
-            "type": "string"
-          },
-          "endsAt": {
-            "type": "string"
-          },
           "reason": {
             "type": "string",
             "minLength": 1,
@@ -26559,9 +27360,14 @@
           "idempotencyKey"
         ]
       },
-      "AdminMutationDto": {
+      "AnnouncementPublishDto": {
         "type": "object",
         "properties": {
+          "expectedConfiguration": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 262144
+          },
           "reason": {
             "type": "string",
             "minLength": 1,
@@ -26741,6 +27547,12 @@
       "ResolveMessageModerationDto": {
         "type": "object",
         "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Required for a new moderation decision. Omission is accepted only for exact historical receipt replay."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -26771,7 +27583,7 @@
           "idempotencyKey"
         ]
       },
-      "MessageModerationCaseResponseDto": {
+      "MessageModerationMutationResponseDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -26814,10 +27626,37 @@
             "format": "date-time"
           },
           "auditId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           },
           "replayed": {
             "type": "boolean"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "acceptedStatus": {
+            "enum": [
+              "OPEN",
+              "RESOLVED"
+            ],
+            "type": "string"
+          },
+          "acceptedConversationState": {
+            "enum": [
+              "ACTIVE",
+              "RESTRICTED"
+            ],
+            "type": "string",
+            "nullable": true
+          },
+          "acceptedResolution": {
+            "type": "string",
+            "nullable": true
+          },
+          "acceptedReason": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -26831,7 +27670,12 @@
           "resolution",
           "reviewedById",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "ok",
+          "acceptedStatus",
+          "acceptedConversationState",
+          "acceptedResolution",
+          "acceptedReason"
         ]
       },
       "SendNotificationDto": {
@@ -26872,6 +27716,7 @@
           "type",
           "title",
           "body",
+          "reason",
           "idempotencyKey"
         ]
       },
@@ -26921,6 +27766,11 @@
       "UpdateLearnCategoryStatusDto": {
         "type": "object",
         "properties": {
+          "expectedConfiguration": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768
+          },
           "expectedStatus": {
             "type": "string",
             "enum": [
@@ -27052,6 +27902,25 @@
       "UpdateLearnContentDto": {
         "type": "object",
         "properties": {
+          "expectedRevision": {
+            "type": "number",
+            "minimum": 0
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 0,
+            "maxLength": 500
+          },
+          "categoryId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "nullable": true
+          },
           "title": {
             "type": "string",
             "minLength": 1,
@@ -27072,11 +27941,6 @@
             "minLength": 1,
             "maxLength": 50000
           },
-          "summary": {
-            "type": "string",
-            "minLength": 0,
-            "maxLength": 500
-          },
           "localizations": {
             "type": "object"
           },
@@ -27085,13 +27949,6 @@
           },
           "attachments": {
             "type": "object"
-          },
-          "categoryId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "scheduledAt": {
-            "type": "string"
           },
           "tags": {
             "type": "array",
@@ -27108,6 +27965,28 @@
         },
         "required": [
           "reason",
+          "idempotencyKey"
+        ]
+      },
+      "LearnPublishDto": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
           "idempotencyKey"
         ]
       },
@@ -28211,6 +29090,12 @@
       "MiningSubscribeDto": {
         "type": "object",
         "properties": {
+          "expectedTerms": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "description": "Canonical reviewed plan terms; required for new subscriptions, optional for legacy original-key replay."
+          },
           "planId": {
             "type": "string",
             "minLength": 1,
@@ -28621,6 +29506,13 @@
       "UpdateSystemConfigDto": {
         "type": "object",
         "properties": {
+          "expectedValue": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 10000,
+            "description": "Exact reviewed configuration snapshot; null means absent. Omission is permitted only for an existing exact legacy receipt replay."
+          },
           "key": {
             "type": "string",
             "minLength": 1,
@@ -29202,6 +30094,22 @@
       "UpdateCurrencyDto": {
         "type": "object",
         "properties": {
+          "expectedConfiguration": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768,
+            "description": "Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
           "symbol": {
             "type": "string",
             "minLength": 2,
@@ -29262,16 +30170,6 @@
           },
           "isActive": {
             "type": "boolean"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 500
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "minLength": 8,
-            "maxLength": 128
           }
         }
       },
@@ -29307,6 +30205,31 @@
         "required": [
           "network",
           "address",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
+      "DisableDepositAddressDto": {
+        "type": "object",
+        "properties": {
+          "expectedConfiguration": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768,
+            "description": "Exact reviewed wallet configuration token; omitted only for matching legacy replay."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
           "reason",
           "idempotencyKey"
         ]
@@ -29361,6 +30284,12 @@
       "UpdateWalletNetworkDto": {
         "type": "object",
         "properties": {
+          "expectedConfiguration": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768,
+            "description": "Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay."
+          },
           "name": {
             "type": "string",
             "minLength": 2,
@@ -29404,6 +30333,12 @@
       "UpdateDepositAddressStateDto": {
         "type": "object",
         "properties": {
+          "expectedConfiguration": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768,
+            "description": "Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay."
+          },
           "isActive": {
             "type": "boolean"
           },
@@ -29484,6 +30419,22 @@
       "UpdateMiningPlanDto": {
         "type": "object",
         "properties": {
+          "expectedPlan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "description": "Plan snapshot captured during operator review."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
           "name": {
             "type": "string",
             "minLength": 1,
@@ -29516,18 +30467,12 @@
           },
           "isActive": {
             "type": "boolean"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "minLength": 8,
-            "maxLength": 128
           }
-        }
+        },
+        "required": [
+          "reason",
+          "idempotencyKey"
+        ]
       },
       "CreateLoanPlanDto": {
         "type": "object",
@@ -29593,6 +30538,22 @@
       "UpdateLoanPlanDto": {
         "type": "object",
         "properties": {
+          "expectedPlan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "description": "Plan snapshot captured during operator review."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
           "name": {
             "type": "string",
             "minLength": 1,
@@ -29628,18 +30589,12 @@
           },
           "isActive": {
             "type": "boolean"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "minLength": 8,
-            "maxLength": 128
           }
-        }
+        },
+        "required": [
+          "reason",
+          "idempotencyKey"
+        ]
       },
       "LoanAdminDecisionDto": {
         "type": "object",
@@ -30165,11 +31120,11 @@
         "type": "object",
         "properties": {
           "accountScope": {
-            "type": "string",
             "enum": [
               "SPOT",
               "MAIN"
-            ]
+            ],
+            "type": "string"
           },
           "quoteId": {
             "type": "string",

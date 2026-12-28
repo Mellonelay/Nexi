@@ -99,6 +99,16 @@ export class MessageModerationCaseResponseDto {
   @ApiPropertyOptional() replayed?: boolean;
 }
 
+export class MessageModerationMutationResponseDto extends MessageModerationCaseResponseDto {
+  @ApiProperty() ok!: boolean;
+  @ApiProperty({ format: "uuid" }) declare auditId: string;
+  @ApiProperty() declare replayed: boolean;
+  @ApiProperty({ enum: ["OPEN", "RESOLVED"] }) acceptedStatus!: "OPEN" | "RESOLVED";
+  @ApiProperty({ type: String, enum: ["ACTIVE", "RESTRICTED"], nullable: true }) acceptedConversationState!: "ACTIVE" | "RESTRICTED" | null;
+  @ApiProperty({ type: String, nullable: true }) acceptedResolution!: string | null;
+  @ApiProperty({ type: String, nullable: true }) acceptedReason!: string | null;
+}
+
 export class AdminMessageModerationCaseResponseDto extends MessageModerationCaseResponseDto {
   @ApiProperty({ type: MessageModerationConversationResponseDto })
   conversation!: MessageModerationConversationResponseDto;
@@ -121,6 +131,8 @@ export class ReportConversationDto {
 }
 
 export class ResolveMessageModerationDto {
+  @ApiPropertyOptional({ description: "Required for a new moderation decision. Omission is accepted only for exact historical receipt replay." })
+  @IsOptional() @IsString() @Length(1, 500) reason?: string;
   @IsIn(["OPEN", "RESOLVED"]) status!: "OPEN" | "RESOLVED";
   @IsOptional() @IsString() @Length(1, 2000) resolution?: string;
   @IsOptional() @IsIn(["ACTIVE", "RESTRICTED"]) conversationState?: "ACTIVE" | "RESTRICTED";
@@ -142,6 +154,7 @@ export class CreateAnnouncementDto {
 }
 
 export class UpdateAnnouncementDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 262144) expectedConfiguration?:string;
   @IsOptional() @IsString() @Length(1, 200) title?: string;
   @IsOptional() @IsString() @Length(1, 20000) body?: string;
   @IsOptional() targeting?: unknown;
@@ -149,8 +162,8 @@ export class UpdateAnnouncementDto {
   @IsOptional() @IsBoolean() published?: boolean;
   @IsOptional() @IsBoolean() pinned?: boolean;
   @IsOptional() @IsInt() @Min(0) pinOrder?: number;
-  @IsOptional() @IsDateString() startsAt?: string;
-  @IsOptional() @IsDateString() endsAt?: string;
+  @ApiPropertyOptional({type:String,nullable:true}) @IsOptional() @IsDateString() startsAt?: string | null;
+  @ApiPropertyOptional({type:String,nullable:true}) @IsOptional() @IsDateString() endsAt?: string | null;
   @IsOptional() @IsString() @Length(1, 500) reason?: string;
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
@@ -159,13 +172,19 @@ export class AdminMutationDto {
   @IsOptional() @IsString() @Length(1, 500) reason?: string;
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
+export class AnnouncementPublishDto extends AdminMutationDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 262144) expectedConfiguration?:string;
+}
+export class LearnPublishDto extends AdminMutationDto {
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) expectedRevision?:number;
+}
 
 export class SendNotificationDto {
   @IsUUID() userId!: string;
   @IsString() @Length(1, 32) type!: string;
   @IsString() @Length(1, 200) title!: string;
   @IsString() @Length(1, 10000) body!: string;
-  @IsOptional() @IsString() @Length(1, 500) reason?: string;
+  @IsString() @Length(1, 500) reason!: string;
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 
@@ -186,16 +205,20 @@ export class CreateLearnContentDto {
 }
 
 export class UpdateLearnContentDto {
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) expectedRevision?:number;
   @IsOptional() @IsString() @Length(1, 200) title?: string;
   @IsString() @Length(1, 500) reason!: string;
   @IsString() @Length(8, 128) idempotencyKey!: string;
   @IsOptional() @IsString() @Length(1, 50000) body?: string;
-  @IsOptional() @IsString() @Length(0, 500) summary?: string;
+  @ApiPropertyOptional({type:String,nullable:true})
+  @IsOptional() @IsString() @Length(0, 500) summary?: string | null;
   @IsOptional() localizations?: unknown;
   @IsOptional() @IsIn(['DRAFT', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED']) status?: string;
   @IsOptional() attachments?: unknown;
-  @IsOptional() @IsUUID() categoryId?: string;
-  @IsOptional() @IsDateString() scheduledAt?: string;
+  @ApiPropertyOptional({type:String,nullable:true})
+  @IsOptional() @IsUUID() categoryId?: string | null;
+  @ApiPropertyOptional({type:String,nullable:true})
+  @IsOptional() @IsDateString() scheduledAt?: string | null;
   @IsOptional() @IsArray() @IsString({ each: true }) tags?: string[];
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => LearnMediaAssetDto) media?: LearnMediaAssetDto[];
 }
@@ -218,6 +241,7 @@ export class CreateLearnCategoryDto {
 }
 
 export class UpdateLearnCategoryStatusDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1,32768) expectedConfiguration?:string;
   @IsIn(['ACTIVE', 'INACTIVE']) expectedStatus!: 'ACTIVE' | 'INACTIVE';
   @IsIn(['ACTIVE', 'INACTIVE']) status!: 'ACTIVE' | 'INACTIVE';
   @IsString() @Length(1, 500) reason!: string;

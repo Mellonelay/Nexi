@@ -67,10 +67,14 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
   const [unknownAcceptKey, setUnknownAcceptKey] = useState<string | null>(null);
   const pendingAcceptedQuoteId = useRef<string | null>(null);
   const pendingPrincipal = useRef<string | null>(null);
+  const restoredSession = useRef<{ principal: string | null; generation: number } | null>(null);
 
   useEffect(() => {
     const restore = () => {
       const principal = sessionPrincipalId();
+      const generation = getSessionGeneration();
+      if (restoredSession.current?.principal === principal && restoredSession.current.generation === generation) return;
+      restoredSession.current = { principal, generation };
       // A quote belongs to the principal and session that requested it.
       pendingQuoteIntent.current = null;
       // Previous session requests cannot retain this principal's submission lock.
@@ -87,12 +91,8 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
       setUnknownAcceptKey(stored?.intent.key ?? null);
     };
     restore();
-    const onSessionChange = (event: Event) => {
-      const kind = (event as CustomEvent<string>).detail;
-      // Refresh and profile updates preserve the same principal and login
-      // generation. Invalidate a quote only when the login identity changes.
-      if (kind === 'login' || kind === 'logout') restore();
-    };
+    // Bootstrap can arrive as a refresh event with a previously absent principal.
+    const onSessionChange = () => restore();
     window.addEventListener('nexi:wallet-session', onSessionChange);
     return () => window.removeEventListener('nexi:wallet-session', onSessionChange);
   }, []);
@@ -130,6 +130,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
   const quoteExpiry = quote ? Date.parse(quote.expiresAt) : Number.NaN;
   const quoteExpired = Boolean(quote) && (!Number.isFinite(quoteExpiry) || quoteExpiry <= now);
   const close = () => {
+    if (submissionLock.current) return;
     if (!unknownAcceptKey) {
       pendingQuoteIntent.current = null;
       pendingAcceptIntent.current = null;
@@ -148,6 +149,21 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
     try {
       const correlationId = `gate2:conversion:${quoteId}`;
       const acceptedScope = readPendingEconomicIntent("conversion", principal)?.context.accountScope ?? "MAIN";
+      // Both authoritative reads are independent: expiry can be proven even if
+      // Activity is unavailable, and Activity can corroborate an actual acceptance.
+      const status = await api.post<{ quoteId?: string; accountScope?: string; acceptanceKey?: string; state?: string }>('/financial/conversion/acceptance-status', { quoteId, accountScope: acceptedScope, acceptanceKey: key }).catch(() => null);
+      if (getSessionGeneration() !== generation || sessionPrincipalId() !== principal || pendingAcceptIntent.current?.key !== key) return;
+      if (status?.data?.quoteId === quoteId && status.data.accountScope === acceptedScope && status.data.acceptanceKey === key && status.data.state === 'EXPIRED_UNACCEPTED') {
+        if (!clearPendingEconomicIntent('conversion', principal, key)) return;
+        pendingAcceptIntent.current = null;
+        pendingAcceptedQuoteId.current = null;
+        pendingPrincipal.current = null;
+        pendingQuoteIntent.current = null;
+        setUnknownAcceptKey(null);
+        setQuote(null);
+        setFeedback('The original quote expired without acceptance. Request a new quote.');
+        return;
+      }
       const response = await api.get<{ activities: Array<{
         type?: string; status?: string; idempotencyKey?: string; referenceId?: string; ledgerCorrelationId?: string;
         details?: string; relatedLedgerPostings?: Array<{ id?: string; kind?: string; referenceId?: string; correlationId?: string }>;
@@ -170,7 +186,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
             && posting.referenceId === quoteId && posting.correlationId === correlationId);
       });
       if (!confirmed) {
-        setFeedback('Conversion outcome is unresolved. Do not accept another quote; review Wallet activity or contact Support.');
+        setFeedback('Conversion outcome is unresolved. Check the original acceptance again before accepting another quote.');
         return;
       }
       if (!clearPendingEconomicIntent('conversion', principal, key)) {
@@ -259,7 +275,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
 
   const accept = async () => {
     if (!quote || submissionLock.current || unknownAcceptKey) return;
-    if (quoteExpired) {
+    if (quoteExpired || !Number.isFinite(quoteExpiry) || quoteExpiry <= Date.now()) {
       setFeedback('This quote expired. Request a fresh quote to continue.');
       return;
     }
@@ -298,31 +314,19 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
       setUnknownAcceptKey(null);
       toast.success('Conversion completed.', { description: concealed ? undefined : `${displaySpendableAmount(quote.inputAmount, quote.fromAsset)} ${quote.fromAsset} to ${displaySpendableAmount(quote.outputAmount, quote.toAsset)} ${quote.toAsset}` });
       setQuote(null);
-      close();
+      pendingQuoteIntent.current = null;
+      onClose();
       try {
         await onCompleted?.();
       } catch {
         toast.warning('Conversion completed, but Wallet could not refresh. Reload balances and activity before starting another conversion.');
       }
-    } catch (error) {
+    } catch {
       if (getSessionGeneration() !== acceptGeneration || sessionPrincipalId() !== principal) return;
-      const status = (error as { response?: { status?: number } } | null)?.response?.status;
-      if ([400, 401, 403, 404, 422].includes(status ?? -1)) {
-        if (!clearPendingEconomicIntent('conversion', principal, intent.key)) {
-          setUnknownAcceptKey(intent.key);
-          setFeedback('Your conversion was rejected, but its status needs confirmation. Recheck before trying again.');
-          return;
-        }
-        pendingAcceptIntent.current = null;
-        pendingAcceptedQuoteId.current = null;
-        pendingPrincipal.current = null;
-        const message = conversionFailureMessage(error, 'accept');
-        setFeedback(message);
-      } else {
-        setUnknownAcceptKey(intent.key);
-        setFeedback('Conversion outcome is unknown. Recheck Wallet activity before accepting another quote.');
-        void recheckUnknownConversion(intent.key);
-      }
+      // An HTTP error does not establish the outcome of a concurrent or earlier acceptance.
+      setUnknownAcceptKey(intent.key);
+      setFeedback('The original conversion outcome needs confirmation before requesting another quote.');
+      void recheckUnknownConversion(intent.key);
     } finally {
       if (getSessionGeneration() === acceptGeneration && sessionPrincipalId() === principal) {
         submissionLock.current = false;
@@ -357,7 +361,7 @@ export default function ConvertModal({ isOpen, onClose, eligiblePairs, balancesB
   const loadingPairs = eligibilityStatus === 'IDLE' || eligibilityStatus === 'LOADING';
   return <ModalSurface open={isOpen} onClose={close} title="Convert">
     <section className="relative flex min-h-0 w-full max-w-md flex-col rounded-2xl border border-violet-300/20 nexi-execution-surface shadow-2xl">
-      <div className="flex items-center justify-between gap-2 border-b border-violet-300/10 px-4 py-2 sm:px-6"><h2 id="convert-title" className="text-xl font-bold text-white">Convert</h2><button type="button" onClick={close} aria-label="Close conversion dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22} /></button></div>
+      <div className="flex items-center justify-between gap-2 border-b border-violet-300/10 px-4 py-2 sm:px-6"><h2 id="convert-title" className="text-xl font-bold text-white">Convert</h2><button type="button" onClick={close} disabled={busy} aria-label="Close conversion dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22} /></button></div>
       {unknownAcceptKey && <div role="alert" className="mx-4 mt-4 rounded-lg border border-amber-300/25 p-3 text-sm text-amber-100">
         Conversion acceptance outcome is unresolved. Further acceptance is disabled.
         <button type="button" onClick={() => void recheckUnknownConversion(unknownAcceptKey)} className="mt-2 block min-h-11 rounded-lg border border-amber-300/30 px-3 font-semibold">Recheck conversion</button>

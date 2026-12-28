@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useConfigurationRecovery } from "@/admin/data/use-configuration-recovery";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { StatusBadge } from "@/admin/components/StatusBadge";
@@ -37,7 +38,8 @@ function Inner() {
   const session = useAdminSession();
   const q = useAdminQuery("listNetworks", (p) => p.listNetworks());
   const assetsQ = useAdminQuery(
-    "listDepositAssets", (p) =>
+    "listDepositAssets",
+    (p) =>
       session.can("assets.view") && p.listDepositAssets
         ? p.listDepositAssets()
         : Promise.resolve([]),
@@ -54,6 +56,7 @@ function Inner() {
     symbol: string;
     name: string;
     logo?: string;
+    reviewedConfiguration?: string;
   } | null>(null);
   const [editAssetName, setEditAssetName] = useState("");
   const [editAssetLogo, setEditAssetLogo] = useState("");
@@ -69,7 +72,34 @@ function Inner() {
     network: Network;
     addressId: string;
     address: string;
+    isActive: boolean;
+    reviewedConfiguration?: string;
   } | null>(null);
+  const [capabilityChange, setCapabilityChange] = useState<{
+    net: Network;
+    direction: "deposit" | "withdraw";
+  } | null>(null);
+
+  const pendingOriginal = useConfigurationRecovery(
+    session.actorId ?? null,
+    "wallet",
+    (resolution, kind) => {
+      if (resolution !== "rejected") {
+        if (kind === "wallet-currency-create" || kind === "wallet-network-create")
+          setCreating(null);
+        if (kind === "wallet-currency-update") {
+          setEditingAsset(null);
+          setEditing(null);
+        }
+        if (kind === "network-state") setToggling(null);
+        if (kind === "wallet-network-update") setCapabilityChange(null);
+        if (kind === "wallet-address-create") setAddingAddress(null);
+        if (kind === "wallet-address-state") setDisablingAddress(null);
+      }
+      q.refresh();
+      assetsQ.refresh();
+    },
+  );
 
   const nets = useMemo(() => q.data ?? [], [q.data]);
   const selected = useMemo(
@@ -175,11 +205,16 @@ function Inner() {
 
   return (
     <Shell>
-      {!canEdit && <p role="status" className="mb-3 text-sm text-muted-foreground">Only Super Admin can modify Deposit Wallet Settings. You can inspect the current configuration.</p>}
+      {!canEdit && (
+        <p role="status" className="mb-3 text-sm text-muted-foreground">
+          Only Super Admin can modify Deposit Wallet Settings. You can inspect the current
+          configuration.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
-          disabled={!canCreate}
+          disabled={!canCreate || pendingOriginal}
           onClick={() => {
             setCreating("asset");
             setCreateError("");
@@ -192,7 +227,7 @@ function Inner() {
           Add deposit asset
         </Button>
         <Button
-          disabled={!canCreate || assetsQ.loading || !assetsQ.data?.length}
+          disabled={!canCreate || pendingOriginal || assetsQ.loading || !assetsQ.data?.length}
           onClick={() => {
             setCreating("network");
             setCreateError("");
@@ -248,7 +283,12 @@ function Inner() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!canEdit || !provider.updateDepositAsset}
+                  disabled={
+                    !canEdit ||
+                    pendingOriginal ||
+                    !provider.updateDepositAsset ||
+                    !asset.reviewedConfiguration
+                  }
                   onClick={() => {
                     setEditingAsset(asset);
                     setEditAssetName(asset.name);
@@ -272,12 +312,13 @@ function Inner() {
         title={creating === "asset" ? "Add deposit asset" : "Add deposit network"}
         description="Configure a deposit destination from canonical wallet assets. New assets start with deposits and withdrawals disabled."
         submitLabel="Create"
-        submitDisabled={!createValid || !canCreate}
+        submitDisabled={!createValid || !canCreate || pendingOriginal}
         testId="create-deposit-configuration"
         onSubmit={async () => {
           if (!canCreate || !creating || !createValid) return;
           const ctx = {
             actor: session.actorName,
+            actorId: session.actorId ?? undefined,
             role: session.roleId,
             environment: session.environment,
             reason: createReason.trim(),
@@ -301,7 +342,8 @@ function Inner() {
                     },
                     ctx,
                   );
-            if (!result?.ok) throw new Error("Configuration was not saved");
+            if (!result?.ok || !result.auditId)
+              throw new Error("Configuration receipt was not confirmed");
             assetsQ.refresh();
             q.refresh();
             setCreating(null);
@@ -398,6 +440,8 @@ function Inner() {
         submitLabel="Save asset"
         submitDisabled={
           !editingAsset ||
+          !editingAsset.reviewedConfiguration ||
+          pendingOriginal ||
           !canEdit ||
           editAssetName.trim().length < 2 ||
           editAssetReason.trim().length < 6 ||
@@ -412,12 +456,14 @@ function Inner() {
               { name: editAssetName.trim(), logo: editAssetLogo.trim() || null },
               {
                 actor: session.actorName,
+                actorId: session.actorId ?? undefined,
                 role: session.roleId,
                 environment: session.environment,
                 reason: editAssetReason.trim(),
+                reviewedConfiguration: editingAsset.reviewedConfiguration,
               },
             );
-            if (!result.ok) throw new Error("Asset was not saved");
+            if (!result.ok || !result.auditId) throw new Error("Asset receipt was not confirmed");
             assetsQ.refresh();
             q.refresh();
             setEditingAsset(null);
@@ -481,7 +527,7 @@ function Inner() {
               variant="outline"
               size="sm"
               data-testid={`net-edit-${n.id}`}
-              disabled={!canEdit}
+              disabled={!canEdit || pendingOriginal}
               onClick={() => setEditing(n)}
             >
               Edit
@@ -489,7 +535,7 @@ function Inner() {
             <Button
               variant={n.enabled ? "destructive" : "default"}
               size="sm"
-              disabled={!canEdit}
+              disabled={!canEdit || pendingOriginal}
               data-testid={`net-toggle-${n.id}`}
               onClick={() => setToggling(n)}
             >
@@ -563,17 +609,75 @@ function Inner() {
                     {
                       label: "Deposit state",
                       value: (
-                        <StatusBadge tone={selected.enabled ? "success" : "neutral"}>
-                          {selected.enabled ? "accepting" : "paused"}
+                        <StatusBadge tone={selected.depositEnabled ? "success" : "neutral"}>
+                          {selected.depositEnabled ? "enabled" : "disabled"}
                         </StatusBadge>
                       ),
                     },
                     {
                       label: "Withdrawal state",
                       value: (
-                        <StatusBadge tone={selected.enabled ? "success" : "neutral"}>
-                          {selected.enabled ? "processing" : "paused"}
+                        <StatusBadge tone={selected.withdrawEnabled ? "success" : "neutral"}>
+                          {selected.withdrawEnabled ? "enabled" : "disabled"}
                         </StatusBadge>
+                      ),
+                    },
+                  ],
+                },
+                {
+                  id: "capabilities",
+                  title: "Asset and network gates",
+                  fields: [
+                    {
+                      label: "Asset-wide deposit gate",
+                      value: selected.currencyDepositEnabled === true ? "Enabled" : "Disabled",
+                    },
+                    {
+                      label: "Asset-wide withdrawal gate",
+                      value: selected.currencyWithdrawEnabled === true ? "Enabled" : "Disabled",
+                    },
+                    {
+                      label: "Network deposit gate",
+                      value: (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            !canEdit ||
+                            pendingOriginal ||
+                            !selected.networkReviewedConfiguration ||
+                            !provider.updateWalletNetworkCapabilities
+                          }
+                          onClick={() =>
+                            setCapabilityChange({ net: selected, direction: "deposit" })
+                          }
+                        >
+                          {selected.networkDepositEnabled
+                            ? "Disable network deposits"
+                            : "Enable network deposits"}
+                        </Button>
+                      ),
+                    },
+                    {
+                      label: "Network withdrawal gate",
+                      value: (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            !canEdit ||
+                            pendingOriginal ||
+                            !selected.networkReviewedConfiguration ||
+                            !provider.updateWalletNetworkCapabilities
+                          }
+                          onClick={() =>
+                            setCapabilityChange({ net: selected, direction: "withdraw" })
+                          }
+                        >
+                          {selected.networkWithdrawEnabled
+                            ? "Disable network withdrawals"
+                            : "Enable network withdrawals"}
+                        </Button>
                       ),
                     },
                   ],
@@ -583,44 +687,53 @@ function Inner() {
                   title: "Deposit destinations",
                   content: (
                     <div className="space-y-2">
-                      {(selected.depositAddresses ?? []).filter((item) => item.isActive).length ===
-                      0 ? (
+                      {(selected.depositAddresses ?? []).length === 0 ? (
                         <p className="text-xs text-muted-foreground">
-                          No active deposit address is configured.
+                          No deposit address is configured.
                         </p>
                       ) : (
-                        (selected.depositAddresses ?? [])
-                          .filter((item) => item.isActive)
-                          .map((item) => (
-                            <div
-                              key={item.id}
-                              className="flex items-start justify-between gap-3 rounded-md border border-border/60 bg-background/40 p-3"
-                            >
-                              <div className="min-w-0">
-                                <p className="text-xs font-medium">
-                                  {item.network}
-                                  {item.label ? ` · ${item.label}` : ""}
-                                </p>
-                                <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
-                                  {item.address}
-                                </p>
-                              </div>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={!canEdit}
-                                onClick={() =>
-                                  setDisablingAddress({
-                                    network: selected,
-                                    addressId: item.id,
-                                    address: item.address,
-                                  })
-                                }
-                              >
-                                Disable
-                              </Button>
+                        (selected.depositAddresses ?? []).map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-start justify-between gap-3 rounded-md border border-border/60 bg-background/40 p-3"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium">
+                                {item.network}
+                                {item.label ? ` · ${item.label}` : ""}
+                                <span className="ml-2">
+                                  <StatusBadge tone={item.isActive ? "success" : "neutral"}>
+                                    {item.isActive ? "active" : "disabled"}
+                                  </StatusBadge>
+                                </span>
+                              </p>
+                              <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
+                                {item.address}
+                              </p>
                             </div>
-                          ))
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={
+                                !canEdit ||
+                                pendingOriginal ||
+                                !item.reviewedConfiguration ||
+                                !provider.setDepositAddressState
+                              }
+                              onClick={() =>
+                                setDisablingAddress({
+                                  network: selected,
+                                  addressId: item.id,
+                                  address: item.address,
+                                  isActive: item.isActive,
+                                  reviewedConfiguration: item.reviewedConfiguration,
+                                })
+                              }
+                            >
+                              {item.isActive ? "Disable" : "Enable"}
+                            </Button>
+                          </div>
+                        ))
                       )}
                     </div>
                   ),
@@ -648,7 +761,7 @@ function Inner() {
                 variant="outline"
                 size="sm"
                 data-testid="net-detail-edit"
-                disabled={!canEdit}
+                disabled={!canEdit || pendingOriginal}
                 onClick={() => setEditing(selected)}
               >
                 Edit
@@ -656,7 +769,7 @@ function Inner() {
               <Button
                 variant={selected.enabled ? "destructive" : "default"}
                 size="sm"
-                disabled={!canEdit}
+                disabled={!canEdit || pendingOriginal}
                 data-testid="net-detail-toggle"
                 onClick={() => setToggling(selected)}
               >
@@ -672,13 +785,18 @@ function Inner() {
         onClose={() => setAddingAddress(null)}
         onSubmit={async (input, reason) => {
           if (!canEdit || !addingAddress?.currencyId) return;
-          await provider.addDepositAddress(addingAddress.currencyId, input, {
-            actor: session.actorName,
-            role: session.roleId,
-            environment: session.environment,
-            reason,
-          });
-          q.refresh();
+          try {
+            const result = await provider.addDepositAddress(addingAddress.currencyId, input, {
+              actor: session.actorName,
+              actorId: session.actorId ?? undefined,
+              role: session.roleId,
+              environment: session.environment,
+              reason,
+            });
+            if (!result.ok || !result.auditId) throw new Error("Destination receipt not confirmed");
+          } finally {
+            q.refresh();
+          }
         }}
       />
 
@@ -688,25 +806,45 @@ function Inner() {
           onOpenChange={(open) => {
             if (!open) setDisablingAddress(null);
           }}
-          title="Disable deposit address"
-          description="This removes the address from Public deposit destinations without deleting its audit history."
+          title={disablingAddress.isActive ? "Disable deposit address" : "Enable deposit address"}
+          description="Change this destination without deleting its history. Public availability also depends on the asset and network gates."
           target={<span className="break-all font-mono text-xs">{disablingAddress.address}</span>}
           targetId={disablingAddress.addressId}
-          action="networks.deposit-address.disable"
+          action="networks.deposit-address.state"
           permission="deposit_wallet.edit"
-          currentState={<StatusBadge tone="success">active</StatusBadge>}
-          proposedState={<StatusBadge tone="neutral">disabled</StatusBadge>}
-          destructive
-          submitLabel="Disable address"
-          successMessage="Deposit address disabled"
-          onConfirm={(reason) =>
-            provider.disableDepositAddress(disablingAddress.addressId, {
-              actor: session.actorName,
-              role: session.roleId,
-              environment: session.environment,
-              reason,
-            })
+          currentState={
+            <StatusBadge tone={disablingAddress.isActive ? "success" : "neutral"}>
+              {disablingAddress.isActive ? "active" : "disabled"}
+            </StatusBadge>
           }
+          proposedState={
+            <StatusBadge tone={disablingAddress.isActive ? "neutral" : "success"}>
+              {disablingAddress.isActive ? "disabled" : "active"}
+            </StatusBadge>
+          }
+          destructive={disablingAddress.isActive}
+          submitLabel={disablingAddress.isActive ? "Disable address" : "Enable address"}
+          successMessage="Deposit address change recorded"
+          onConfirm={async (reason) => {
+            if (!provider.setDepositAddressState)
+              throw new Error("Deposit address state control unavailable");
+            try {
+              return await provider.setDepositAddressState(
+                disablingAddress.addressId,
+                !disablingAddress.isActive,
+                {
+                  actor: session.actorName,
+                  actorId: session.actorId ?? undefined,
+                  role: session.roleId,
+                  environment: session.environment,
+                  reason,
+                  reviewedConfiguration: disablingAddress.reviewedConfiguration,
+                },
+              );
+            } finally {
+              q.refresh();
+            }
+          }}
           onSuccess={() => {
             setDisablingAddress(null);
             q.refresh();
@@ -716,18 +854,87 @@ function Inner() {
 
       <NetworkEditForm
         net={canEdit ? editing : null}
+        pendingOriginal={pendingOriginal}
         onClose={() => setEditing(null)}
         onSubmit={async (patch, reason) => {
           if (!canEdit || !editing) return;
-          await provider.updateNetwork(editing.id, patch, {
-            actor: session.actorName,
-            role: session.roleId,
-            environment: session.environment,
-            reason,
-          });
+          try {
+            const result = await provider.updateNetwork(editing.id, patch, {
+              actor: session.actorName,
+              actorId: session.actorId ?? undefined,
+              role: session.roleId,
+              environment: session.environment,
+              reason,
+              reviewedConfiguration: {
+                networkId: editing.id,
+                currencyId: editing.currencyId,
+                token: editing.currencyReviewedConfiguration,
+              },
+            });
+            if (!result.ok || !result.auditId)
+              throw new Error("Asset-wide wallet configuration receipt not confirmed");
+          } finally {
+            q.refresh();
+            assetsQ.refresh();
+          }
         }}
       />
 
+      {canEdit && capabilityChange && provider.updateWalletNetworkCapabilities ? (
+        <ConsequentialActionDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setCapabilityChange(null);
+          }}
+          title={`Change network ${capabilityChange.direction === "deposit" ? "deposit" : "withdrawal"} gate`}
+          description="This changes only the selected network capability. It does not change the asset-wide setting or other networks."
+          target={`${capabilityChange.net.assetSymbol} · ${capabilityChange.net.name}`}
+          targetId={capabilityChange.net.id}
+          action="networks.capability"
+          permission="deposit_wallet.edit"
+          currentState={
+            (
+              capabilityChange.direction === "deposit"
+                ? capabilityChange.net.networkDepositEnabled
+                : capabilityChange.net.networkWithdrawEnabled
+            )
+              ? "enabled"
+              : "disabled"
+          }
+          proposedState={
+            (
+              capabilityChange.direction === "deposit"
+                ? capabilityChange.net.networkDepositEnabled
+                : capabilityChange.net.networkWithdrawEnabled
+            )
+              ? "disabled"
+              : "enabled"
+          }
+          onConfirm={async (reason) => {
+            const n = capabilityChange.net;
+            const deposit = capabilityChange.direction === "deposit";
+            try {
+              return await provider.updateWalletNetworkCapabilities!(
+                n.id,
+                deposit
+                  ? { depositEnabled: !n.networkDepositEnabled }
+                  : { withdrawEnabled: !n.networkWithdrawEnabled },
+                {
+                  actor: session.actorName,
+                  actorId: session.actorId ?? undefined,
+                  role: session.roleId,
+                  environment: session.environment,
+                  reason,
+                  reviewedConfiguration: n.networkReviewedConfiguration,
+                },
+              );
+            } finally {
+              q.refresh();
+            }
+          }}
+          onSuccess={() => setCapabilityChange(null)}
+        />
+      ) : null}
       {canEdit && toggling ? (
         <ConsequentialActionDialog
           open
@@ -735,7 +942,7 @@ function Inner() {
             if (!o) setToggling(null);
           }}
           title={toggling.enabled ? "Disable network" : "Enable network"}
-          description="Disabling stops both deposits and withdrawals for this network."
+          description="Disabling stops both capabilities for this network. Enabling restores its network gate without changing individual capability or asset-wide settings."
           target={
             <span>
               {toggling.name} · {toggling.assetSymbol}
@@ -758,14 +965,19 @@ function Inner() {
           submitLabel={toggling.enabled ? "Disable network" : "Enable network"}
           successMessage="Network updated"
           onConfirm={(reason) =>
-            provider.toggleNetwork(toggling.id, {
+            provider.toggleNetwork(toggling.id, !toggling.enabled, {
               actor: session.actorName,
+              actorId: session.actorId,
               role: session.roleId,
               environment: session.environment,
               reason,
+              reviewedConfiguration: toggling.networkReviewedConfiguration,
             })
           }
-          onSuccess={() => setToggling(null)}
+          onSuccess={() => {
+            setToggling(null);
+            q.refresh();
+          }}
         />
       ) : null}
     </Shell>
@@ -804,10 +1016,12 @@ function decimalAtLeast(value: string, minimum: string): boolean {
 
 function NetworkEditForm({
   net,
+  pendingOriginal,
   onClose,
   onSubmit,
 }: {
   net: Network | null;
+  pendingOriginal: boolean;
   onClose: () => void;
   onSubmit: (
     patch: Partial<
@@ -850,8 +1064,8 @@ function NetworkEditForm({
         maxWithdrawal: net.maxWithdrawal ?? "",
         withdrawalFee: net.withdrawalFee,
         confirmations: net.confirmations,
-        depositEnabled: net.depositEnabled !== false,
-        withdrawEnabled: net.withdrawEnabled !== false,
+        depositEnabled: net.currencyDepositEnabled === true,
+        withdrawEnabled: net.currencyWithdrawEnabled === true,
       });
       setReason("");
     }
@@ -871,10 +1085,17 @@ function NetworkEditForm({
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
-      title={net ? `Wallet config — ${net.assetSymbol}` : ""}
-      description="Edit the user-facing deposit/withdraw limits, fee, confirmations, precision and enablement."
+      title={net ? `Asset-wide wallet config — ${net.assetSymbol}` : ""}
+      description="These limits, precision, fees and asset gates apply to every network of this asset. Network capabilities are controlled separately."
       submitLabel="Save wallet config"
-      submitDisabled={!reasonOk || !limitsValid}
+      submitDisabled={
+        pendingOriginal ||
+        !reasonOk ||
+        !limitsValid ||
+        !net?.currencyReviewedConfiguration ||
+        net.currencyDepositEnabled === undefined ||
+        net.currencyWithdrawEnabled === undefined
+      }
       onSubmit={async () => {
         await onSubmit(
           {
@@ -896,14 +1117,14 @@ function NetworkEditForm({
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2">
-          <span className="text-sm">Deposits enabled</span>
+          <span className="text-sm">Asset-wide deposits enabled</span>
           <Switch
             checked={state.depositEnabled}
             onCheckedChange={(v) => setState((s) => ({ ...s, depositEnabled: !!v }))}
           />
         </label>
         <label className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2">
-          <span className="text-sm">Withdrawals enabled</span>
+          <span className="text-sm">Asset-wide withdrawals enabled</span>
           <Switch
             checked={state.withdrawEnabled}
             onCheckedChange={(v) => setState((s) => ({ ...s, withdrawEnabled: !!v }))}

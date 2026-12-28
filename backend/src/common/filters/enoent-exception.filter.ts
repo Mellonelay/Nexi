@@ -36,7 +36,21 @@ export class EnoentExceptionFilter extends BaseExceptionFilter implements Except
     }
     // These Admin commands require truthful typed rejection/conflict receipts.
     if (host.getType() === "http" && exception instanceof HttpException &&
-        /^\/(?:api\/)?admin\/(?:financial-corrections|durable-jobs)(?:\/|$)/.test(host.switchToHttp().getRequest<Request>().path)) {
+        /^\/(?:api\/)?admin\/(?:financial-corrections|durable-jobs|system-config|feature-flags|wallet-networks|mining-plans|loan-plans|market\/(?:assets\/visibility|networks\/visibility|feeds\/status)|spot\/(?:pairs\/maintenance|margin\/config|orders\/[^/]+\/cancel)|withdrawals\/[^/]+\/(?:approve|reject)|incidents\/[^/]+\/acknowledge|binary\/pairs\/maintenance|users\/[^/]+\/sessions\/revoke|maintenance-windows|currencies|address)(?:\/|$)/.test(host.switchToHttp().getRequest<Request>().path)) {
+      super.catch(exception, host);
+      return;
+    }
+    if (host.getType() === "http" && exception instanceof HttpException &&
+        /^\/(?:api\/)?communications\/admin\/(?:notifications|messages\/moderation\/[^/]+|announcements(?:\/[^/]+(?:\/publish)?)?|learn(?:\/[^/]+(?:\/publish)?|\/categories(?:\/[^/]+)?)?)\/?$/.test(host.switchToHttp().getRequest<Request>().path)) {
+      super.catch(exception, host);
+      return;
+    }
+    if (host.getType() === "http" && exception instanceof HttpException &&
+        /^\/(?:api\/)?mining\/(?:admin\/plan|subscribe|subscription-status)\/?$/.test(host.switchToHttp().getRequest<Request>().path)) {
+      super.catch(exception, host);
+      return;
+    }
+    if (host.getType() === "http" && exception instanceof HttpException && /^\/(?:api\/)?financial\/(?:conversion\/(?:accept|acceptance-status)|admin\/withdrawals\/(?:approve|reject))(?:\/|$)/.test(host.switchToHttp().getRequest<Request>().path)) {
       super.catch(exception, host);
       return;
     }

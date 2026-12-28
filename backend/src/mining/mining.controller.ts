@@ -7,8 +7,10 @@ import {
   Param,
   UseGuards,
   Req,
+  Query,
+  BadRequestException,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiOkResponse, ApiTags, ApiCreatedResponse } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiOkResponse, ApiTags, ApiCreatedResponse, ApiConflictResponse, ApiQuery } from "@nestjs/swagger";
 import { Role } from "../prisma/sqlite-client";
 import type { AuthenticatedRequest } from "../auth/auth.types";
 import { DevelopmentOnlyGuard } from "../auth/development-only.guard";
@@ -81,6 +83,7 @@ export class MiningController {
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")
   @ApiCreatedResponse({ schema: { ...miningSubscriptionResponseSchema, properties: { ...miningSubscriptionResponseSchema.properties, replayed: { type: "boolean" } } } })
+  @ApiConflictResponse({description:"Original intent rejected or changed. A durable rejection includes code and auditId."})
   async subscribe(
     @Body() body: MiningSubscribeDto,
     @Req() request: AuthenticatedRequest,
@@ -90,7 +93,22 @@ export class MiningController {
       body.planId,
       body.amount,
       body.idempotencyKey,
+      body.expectedTerms,
     );
+  }
+
+  @ApiBearerAuth()
+  @Get("subscription-status")
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
+  @RequireAuthSurface("PUBLIC")
+  @ApiQuery({name:"idempotencyKey",required:true,type:String})
+  @ApiOkResponse({schema:{type:"object",required:["state","idempotencyKey"],properties:{
+    state:{type:"string",enum:["ACCEPTED","REJECTED","UNKNOWN"]},idempotencyKey:{type:"string"},
+    planId:{type:"string"},referenceId:{type:"string"},auditId:{type:"string"},code:{type:"string"},message:{type:"string"},
+  }}})
+  async getSubscriptionStatus(@Query("idempotencyKey") key:string,@Req() request:AuthenticatedRequest) {
+    if (typeof key !== "string" || !key.trim() || key.length>128) throw new BadRequestException("Original subscription key is required");
+    return this.miningService.getSubscriptionOutcome(request.user.userId,key);
   }
 
   @ApiBearerAuth()
@@ -128,7 +146,8 @@ export class MiningController {
   @RequireAuthSurface("ADMIN")
   @Roles(Role.ADMIN)
   @RequireAdminPermission("mining.edit")
-  @ApiCreatedResponse({ schema: { ...miningPlanResponseSchema, properties: { ...miningPlanResponseSchema.properties, auditId: { type: "string", nullable: true }, replayed: { type: "boolean" } } } })
+  @ApiCreatedResponse({ schema: { ...miningPlanResponseSchema, required: [...miningPlanResponseSchema.required, "auditId", "ok"], properties: { ...miningPlanResponseSchema.properties, auditId: { type: "string" }, ok: {type:"boolean"}, replayed: { type: "boolean" } } } })
+  @ApiConflictResponse({ description:"Original request differs or plan limit reached. CONFIGURATION_CHANGED with auditId is a durable rejection." })
   async createPlan(
     @Body() body: CreateMiningPlanRequestDto,
     @Req() request: AuthenticatedRequest,

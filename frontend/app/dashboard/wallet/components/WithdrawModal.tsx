@@ -73,12 +73,17 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   const pendingIntent = useRef<PendingIntentKey | null>(null);
   const [sessionGeneration, setSessionGeneration] = useState(getSessionGeneration);
   const previousGeneration = useRef(-1);
+  const previousPrincipal = useRef<string | null>(null);
 
   useEffect(() => {
     const restore = () => {
       const generation = getSessionGeneration();
-      if (previousGeneration.current === generation) return;
+      const principal = sessionPrincipalId();
+      if (previousGeneration.current === generation && previousPrincipal.current === principal) return;
       previousGeneration.current = generation;
+      previousPrincipal.current = principal;
+      submissionLock.current = false;
+      setBusy(false);
       setSessionGeneration(generation);
       setAddress('');
       setAmount('');
@@ -87,7 +92,6 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
       setSecurity(null);
       setCapabilities([]);
       setReviewOpen(false);
-      const principal = sessionPrincipalId();
       const stored = principal ? readPendingEconomicIntent('withdrawal', principal) : null;
       pendingIntent.current = stored?.intent ?? null;
       setUnknownIntentKey(stored?.intent.key ?? null);
@@ -136,6 +140,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
   }, [selectedCurrency, capabilities]);
 
   const close = () => {
+    if (submissionLock.current) return;
     setReviewOpen(false);
     // Preserve an unresolved economic intent across closing/reopening this modal.
     if (!unknownIntentKey) pendingIntent.current = null;
@@ -169,6 +174,10 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
       pendingIntent.current = null;
       setUnknownIntentKey(null);
       setReviewOpen(false);
+      setSecurityPassword('');
+      setMfaToken('');
+      setAddress('');
+      setAmount('');
       toast.success('Your withdrawal request is confirmed.');
       try { await onCompleted?.(); }
       catch { toast.warning('Your withdrawal is confirmed, but Wallet could not refresh.'); }
@@ -227,7 +236,10 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
       pendingIntent.current = null;
       setUnknownIntentKey(null);
       toast.success('Withdrawal submitted for review.');
-      close();
+      setReviewOpen(false);
+      setSecurityPassword('');
+      setMfaToken('');
+      onClose();
       try {
         await onCompleted?.();
       } catch {
@@ -265,11 +277,20 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         }
       } else {
         setUnknownIntentKey(intent.key);
+        setSecurityPassword('');
+        setMfaToken('');
         toast.warning('Withdrawal submission outcome is unknown. Recheck account history before another request.');
         void recheckUnknownWithdrawal(intent.key);
       }
     }
-    finally { submissionLock.current = false; setBusy(false); }
+    finally {
+      if (getSessionGeneration() === generation && sessionPrincipalId() === principal) {
+        submissionLock.current = false;
+        setBusy(false);
+        setSecurityPassword('');
+        setMfaToken('');
+      }
+    }
   };
 
   if (!isOpen) return null;
@@ -277,7 +298,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
     <section className="relative flex min-h-0 w-full max-w-md flex-col rounded-2xl border border-violet-300/20 nexi-execution-surface shadow-2xl">
       <div className="flex items-center justify-between border-b border-violet-300/10 p-4 sm:p-6">
         <h2 id="withdraw-title" className="text-xl font-bold text-white">Withdraw {selectedCurrency} from Funding</h2>
-        <button type="button" onClick={close} aria-label="Close withdrawal dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22} /></button>
+        <button type="button" onClick={close} disabled={busy} aria-label="Close withdrawal dialog" className="inline-flex h-11 w-11 items-center justify-center text-[#C3BBD0]"><X size={22} /></button>
       </div>
       <form onSubmit={submit} className="min-w-0 shrink-0 space-y-3  p-3 pb-4 sm:space-y-4 sm:p-6">
         {securityError && <p role="alert" className="text-sm text-amber-200">Withdrawal security verification is unavailable. Close and reopen Withdraw to retry before submitting a request.</p>}
@@ -286,10 +307,10 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
         {capabilitiesError && <p role="alert" className="text-sm text-amber-200">Withdrawal fees and limits are unavailable. Submission is disabled until configuration loads.</p>}
         {!capabilitiesLoading && !capabilitiesError && selectableAssets.length === 0 && <p role="status" className="text-sm text-amber-200">No withdrawal networks are currently enabled.</p>}
         <div className="flex gap-2 overflow-x-auto">
-          {selectableAssets.map((symbol) => <button key={symbol} type="button" aria-pressed={selectedCurrency === symbol} data-haptic="selection" onClick={() => { setReviewOpen(false); onSelectCurrency(symbol); }}
+          {selectableAssets.map((symbol) => <button key={symbol} type="button" disabled={busy || Boolean(unknownIntentKey)} aria-pressed={selectedCurrency === symbol} data-haptic="selection" onClick={() => { setReviewOpen(false); onSelectCurrency(symbol); }}
             className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold ${selectedCurrency === symbol ? 'border-[#FF7A8A] bg-[#3A1821] text-white' : 'border-violet-300/15 bg-[#171022] text-[#C3BBD0]'}`}>{symbol}</button>)}
         </div>
-        {availableCapabilities.length > 0 && <WalletChoiceSheet label="Network" value={network}
+        {availableCapabilities.length > 0 && <WalletChoiceSheet label="Network" disabled={busy || Boolean(unknownIntentKey)} value={network}
           choices={availableCapabilities.map((entry) => ({ value: entry.network, label: walletNetworkName(entry.networkName, entry.network) }))}
           onSelect={(next) => { hapticFeedback('selection'); setReviewOpen(false); setNetwork(next); }} />}
         {selectedCapability && <div className="rounded-xl border border-violet-300/15 bg-[#171022] p-3 text-xs text-[#C3BBD0]">
@@ -306,21 +327,21 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           </details>
         )}
         <label className="block text-xs text-[#C3BBD0]">Destination address
-          <input className="nexi-input mt-1 w-full font-mono" value={address} onChange={(event) => { setReviewOpen(false); setAddress(event.target.value); }} required />
+          <input className="nexi-input mt-1 w-full font-mono" disabled={busy || Boolean(unknownIntentKey)} value={address} onChange={(event) => { setReviewOpen(false); setAddress(event.target.value); }} required />
         </label>
         {address.trim() && !addressValid && <p role="alert" className="text-xs text-amber-200">Enter a valid {selectedCurrency} address for the selected network.</p>}
         <label className="block text-xs text-[#C3BBD0]">Amount ({selectedCurrency})
-          <input className="nexi-input mt-1 w-full" inputMode="decimal" value={amount} onChange={(event) => { setReviewOpen(false); setAmount(event.target.value); }}
+          <input className="nexi-input mt-1 w-full" inputMode="decimal" disabled={busy || Boolean(unknownIntentKey)} value={amount} onChange={(event) => { setReviewOpen(false); setAmount(event.target.value); }}
             placeholder="Enter amount" required />
         </label>
         {selectedCapability && amount.trim() && !amountInRange &&
           <p role="alert" className="text-xs text-amber-200">Enter an amount within the withdrawal limits.</p>}
         <label className="block text-xs text-[#C3BBD0]">Security password
-          <input className="nexi-input mt-1 w-full" type="password" autoComplete="current-password" value={securityPassword} onChange={(event) => { setReviewOpen(false); setSecurityPassword(event.target.value); }} required />
+          <input className="nexi-input mt-1 w-full" type="password" autoComplete="current-password" disabled={busy || Boolean(unknownIntentKey)} value={securityPassword} onChange={(event) => { setReviewOpen(false); setSecurityPassword(event.target.value); }} required />
         </label>
         {security?.passwordSet && !securityPassword.trim() && <p className="text-xs text-[var(--nexi-text-secondary)]">Enter your security password to review the withdrawal.</p>}
         {security?.mfa.enabled && <label className="block text-xs text-[#C3BBD0]">TOTP or recovery code
-          <input className="nexi-input mt-1 w-full" inputMode="text" autoCapitalize="characters" autoComplete="one-time-code" maxLength={64} value={mfaToken} onChange={(event) => { setReviewOpen(false); setMfaToken(event.target.value); }} required />
+          <input className="nexi-input mt-1 w-full" inputMode="text" autoCapitalize="characters" autoComplete="one-time-code" maxLength={64} disabled={busy || Boolean(unknownIntentKey)} value={mfaToken} onChange={(event) => { setReviewOpen(false); setMfaToken(event.target.value); }} required />
         </label>}
         {selectedCapability && available === undefined && <p role="status" className="text-xs text-amber-200">Funding balance could not be confirmed. Refresh Wallet before reviewing.</p>}
         {insufficient && <p role="alert" className="text-xs text-amber-200">Your Funding balance does not cover the amount and fee.</p>}
@@ -332,7 +353,7 @@ export default function WithdrawModal({ isOpen, onClose, currencies, selectedCur
           <p>Fee: <span className="font-mono text-white">{displayWalletAmount(selectedCapability.withdrawalFee)} {selectedCurrency}</span></p>
           <p>Expected amount plus fee: <span className="break-words font-mono text-white">{expectedDebit ? displayWalletAmount(expectedDebit) : 'Unavailable'} {selectedCurrency}</span></p>
           <p className="text-amber-100">Confirming reserves the amount plus fee for manual review. No payment is sent by this action.</p>
-          <button type="button" className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3" onClick={() => setReviewOpen(false)}>Edit request</button>
+          <button type="button" className="mt-2 min-h-11 rounded-lg border border-violet-300/20 px-3" disabled={busy || Boolean(unknownIntentKey)} onClick={() => setReviewOpen(false)}>Edit request</button>
         </section>}
         {unknownIntentKey && <div role="alert" className="rounded-lg border border-amber-300/25 p-3 text-sm text-amber-100">
           We couldn’t confirm your withdrawal status. Check Wallet activity before submitting another request.

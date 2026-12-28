@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
@@ -9,6 +9,7 @@ import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { DataTable, type DataTableColumn } from "@/admin/components/DataTable";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
+import { useConfigurationRecovery } from "@/admin/data/use-configuration-recovery";
 import type {
   AdminNotification,
   AdminOperatorAlert,
@@ -42,17 +43,46 @@ function CustomerNotifications() {
   const [body, setBody] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const pendingOriginal = useConfigurationRecovery(
+    session.identityStatus === "ready" ? session.actorId : null,
+    "notification",
+    (resolution) => {
+      if (busyRef.current) return;
+      if (resolution !== "rejected") {
+        setTitle("");
+        setBody("");
+      }
+      setFeedback(
+        resolution === "accepted"
+          ? "Original notification durably confirmed."
+          : resolution === "rejected"
+            ? "Original notification was rejected. Review recipient and content before another send."
+            : "Original saved request changed. Review notification history before another send.",
+      );
+      q.refresh();
+    },
+  );
   const canSend = session.can("notifications.send");
   const send = async () => {
-    if (!canSend || !userId.trim() || !title.trim() || !body.trim() || !reason.trim()) {
+    if (busyRef.current || pendingOriginal) return;
+    if (
+      !canSend ||
+      !session.actorId ||
+      !userId.trim() ||
+      !title.trim() ||
+      !body.trim() ||
+      !reason.trim()
+    ) {
       setFeedback("User ID, title, body, permission, and audit reason are required.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setFeedback(null);
     try {
-      await provider.sendNotification(
+      const result = await provider.sendNotification(
         {
           userId: userId.trim(),
           type: type.trim() || "info",
@@ -60,19 +90,23 @@ function CustomerNotifications() {
           body: body.trim(),
         },
         {
+          actorId: session.actorId,
           actor: session.actorName,
           role: session.roleId,
           environment: session.environment,
           reason: reason.trim(),
         },
       );
+      if (!result.ok || !result.auditId)
+        throw new Error("Original notification receipt is not confirmed.");
       setTitle("");
       setBody("");
       q.refresh();
-      setFeedback("Notification durably submitted.");
+      setFeedback("Notification durably confirmed.");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "Notification send failed.");
+      setFeedback(error instanceof Error ? error.message : "Original notification not confirmed.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -142,7 +176,7 @@ function CustomerNotifications() {
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
               placeholder="Recipient user UUID"
-              disabled={!canSend || busy}
+              disabled={!canSend || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -151,7 +185,7 @@ function CustomerNotifications() {
               value={type}
               onChange={(e) => setType(e.target.value)}
               placeholder="Type"
-              disabled={!canSend || busy}
+              disabled={!canSend || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -160,7 +194,7 @@ function CustomerNotifications() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title"
-              disabled={!canSend || busy}
+              disabled={!canSend || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -169,7 +203,7 @@ function CustomerNotifications() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Audit reason"
-              disabled={!canSend || busy}
+              disabled={!canSend || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
@@ -178,14 +212,19 @@ function CustomerNotifications() {
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Notification body"
-              disabled={!canSend || busy}
+              disabled={!canSend || busy || pendingOriginal}
             />
           </label>
           <div className="md:col-span-2">
-            <Button onClick={() => void send()} disabled={!canSend || busy}>
+            <Button onClick={() => void send()} disabled={!canSend || busy || pendingOriginal}>
               Send notification
             </Button>
           </div>
+          {pendingOriginal && (
+            <p className="text-sm text-muted-foreground md:col-span-2" role="status">
+              Resolve the original notification in the recovery panel before another send.
+            </p>
+          )}
           {feedback && (
             <p className="text-sm text-muted-foreground md:col-span-2" role="status">
               {feedback}

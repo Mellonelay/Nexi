@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@ne
 import { ConfigService } from '@nestjs/config';
 import { Queue, Worker } from 'bullmq';
 import { CommunicationsService } from '../communications/communications.service';
+import { financialDecimal } from '../financial/exact-financial-decimal';
 import { ReferralVipService } from '../referral-vip/referral-vip.service';
 import { SqliteBridgeService } from '../sqlite/sqlite-bridge.service';
 import { LocalSqliteBridgeService } from '../sqlite/local-sqlite-bridge.service';
@@ -120,7 +121,12 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   private async notifyAccountTransfer(event: NexiEventEnvelope): Promise<void> {
-    const { userId, asset, amount, sourceScope, destinationScope } = event.payload;
+    const { userId, asset, amount: rawAmount, sourceScope, destinationScope } = event.payload;
+    // Older committed transfer events use Decimal.toString(), which emits
+    // exponent notation for dust. Keep existing plain text receipts unchanged.
+    const amount = typeof rawAmount === 'string' && /^(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(rawAmount)
+      ? financialDecimal(rawAmount) : null;
+    const amountText = amount?.gt(0) ? (/[eE]/.test(String(rawAmount)) ? amount.toFixed() : String(rawAmount)) : null;
     if (userId === undefined && sourceScope === undefined && destinationScope === undefined) {
       const { fromUserId, toUserId } = event.payload;
       const transferReference = event.aggregateType === "INTERNAL_TRANSFER"
@@ -133,18 +139,17 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
       if (typeof fromUserId !== 'string' || !fromUserId.trim()
         || typeof toUserId !== 'string' || !toUserId.trim() || fromUserId === toUserId
         || typeof asset !== 'string' || !/^[A-Z0-9]{1,20}$/.test(asset)
-        || typeof amount !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(amount)
-        || Number(amount) <= 0) throw new Error('Invalid recipient transfer notification event');
+        || amountText === null) throw new Error('Invalid recipient transfer notification event');
       if (!this.communications) throw new Error('Communications are required for transfer notification delivery');
       await this.communications.sendSystemNotification({
         userId: fromUserId, type: 'TRANSFER_COMPLETED', title: 'Transfer sent',
-        body: `${amount} ${asset} sent to another NEXI user.`,
+        body: `${amountText} ${asset} sent to another NEXI user.`,
         idempotencyKey: `${event.idempotencyKey}:sent`,
         ...transferMetadata,
       });
       await this.communications.sendSystemNotification({
         userId: toUserId, type: 'TRANSFER_COMPLETED', title: 'Transfer received',
-        body: `${amount} ${asset} received from another NEXI user.`,
+        body: `${amountText} ${asset} received from another NEXI user.`,
         idempotencyKey: `${event.idempotencyKey}:received`,
         ...transferMetadata,
       });
@@ -154,8 +159,7 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
     const scopes = ['MAIN', 'SPOT', 'MARGIN', 'BINARY', 'FINANCE'];
     if (!scopes.includes(String(sourceScope)) || !scopes.includes(String(destinationScope))
       || typeof asset !== 'string' || !/^[A-Z0-9]{1,20}$/.test(asset)
-      || typeof amount !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(amount)
-      || Number(amount) <= 0) throw new Error('Invalid wallet transfer notification event');
+      || amountText === null) throw new Error('Invalid wallet transfer notification event');
     if (!this.communications) throw new Error('Communications are required for transfer notification delivery');
     const account = (scope: string) => scope === 'MAIN' ? 'Funding' : scope === 'BINARY' ? 'Options' : scope.charAt(0) + scope.slice(1).toLowerCase();
     const transferReference = event.aggregateType === "INTERNAL_TRANSFER"
@@ -164,7 +168,7 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
     await this.communications.sendSystemNotification({
       userId, type: 'TRANSFER_COMPLETED',
       title: 'Wallet transfer completed',
-      body: `${amount} ${asset} transferred from ${account(String(sourceScope))} to ${account(String(destinationScope))}.`,
+      body: `${amountText} ${asset} transferred from ${account(String(sourceScope))} to ${account(String(destinationScope))}.`,
       idempotencyKey: event.idempotencyKey,
       ...(transferReference ? { metadata: { activityReferenceId: transferReference, sourceRecordType: "INTERNAL_TRANSFER" } } : {}),
     });

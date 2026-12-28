@@ -327,6 +327,20 @@ export class FinancialOperationsController {
   }
 
   @ApiBearerAuth()
+  @Post("conversion/acceptance-status")
+  @ApiCreatedResponse({ description: "Reconciles the original conversion acceptance; only durably expires an unaccepted quote, does not execute conversion.", schema: {
+    type: "object", required: ["quoteId", "accountScope", "acceptanceKey", "state"], properties: {
+      quoteId: { type: "string" }, accountScope: { type: "string", enum: ["MAIN", "SPOT"] }, acceptanceKey: { type: "string" },
+      state: { type: "string", enum: ["ACCEPTED", "EXPIRED_UNACCEPTED", "UNRESOLVED"] },
+    },
+  } })
+  @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
+  @RequireAuthSurface("PUBLIC")
+  conversionAcceptanceStatus(@Body() body: Gate2ConversionAcceptDto, @Req() request: AuthenticatedRequest) {
+    return this.financial.conversionAcceptanceStatus(request.user.userId, body.quoteId, body.acceptanceKey, body.accountScope);
+  }
+
+  @ApiBearerAuth()
   @Get("deposits")
   @UseGuards(JwtAuthGuard, AuthSurfaceGuard)
   @RequireAuthSurface("PUBLIC")

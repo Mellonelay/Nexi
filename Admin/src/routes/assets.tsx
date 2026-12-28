@@ -156,6 +156,7 @@ function MarketNetworkControlsInner() {
           successMessage="Market network availability updated"
           onConfirm={(reason) =>
             provider.setMarketNetworkEnabled(pending.id, pending.status !== "ACTIVE", {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
@@ -515,30 +516,29 @@ function Inner() {
             if (!o) setVisibilityPending(null);
           }}
           title={
-            visibilityPending.visible
-              ? "Hide asset from public surface"
-              : "Show asset on public surface"
+            visibilityPending.visible ? "Place asset in maintenance" : "Restore asset availability"
           }
-          description="Hidden assets stay tradable for existing holders but are removed from listings."
+          description="Maintenance removes the asset from active market availability, including new orders and conversions that require active assets. Existing balances and records are retained."
           target={<span className="mono">{visibilityPending.symbol}</span>}
           targetId={visibilityPending.id}
           action="assets.toggle_visibility"
           permission="assets.edit"
           currentState={
             <StatusBadge tone={visibilityPending.visible ? "success" : "neutral"}>
-              {visibilityPending.visible ? "visible" : "hidden"}
+              {visibilityPending.visible ? "active" : "not active"}
             </StatusBadge>
           }
           proposedState={
             <StatusBadge tone={visibilityPending.visible ? "neutral" : "success"}>
-              {visibilityPending.visible ? "hidden" : "visible"}
+              {visibilityPending.visible ? "maintenance" : "active"}
             </StatusBadge>
           }
           destructive={visibilityPending.visible}
-          submitLabel={visibilityPending.visible ? "Hide" : "Show"}
-          successMessage="Asset visibility updated"
+          submitLabel={visibilityPending.visible ? "Place in maintenance" : "Restore"}
+          successMessage="Asset availability updated"
           onConfirm={(reason) =>
-            provider.toggleAssetVisibility(visibilityPending.id, {
+            provider.setAssetVisibility(visibilityPending.id, !visibilityPending.visible, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,

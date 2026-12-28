@@ -96,6 +96,9 @@ export type CreateAnnouncementDto = {
 };
 
 export type UpdateAnnouncementDto = {
+    expectedConfiguration?: string;
+    startsAt?: string | null;
+    endsAt?: string | null;
     title?: string;
     body?: string;
     targeting?: {
@@ -107,13 +110,12 @@ export type UpdateAnnouncementDto = {
     published?: boolean;
     pinned?: boolean;
     pinOrder?: number;
-    startsAt?: string;
-    endsAt?: string;
     reason?: string;
     idempotencyKey: string;
 };
 
-export type AdminMutationDto = {
+export type AnnouncementPublishDto = {
+    expectedConfiguration?: string;
     reason?: string;
     idempotencyKey: string;
 };
@@ -161,13 +163,17 @@ export type AdminMessageModerationCaseResponseDto = {
 };
 
 export type ResolveMessageModerationDto = {
+    /**
+     * Required for a new moderation decision. Omission is accepted only for exact historical receipt replay.
+     */
+    reason?: string;
     status: 'OPEN' | 'RESOLVED';
     resolution?: string;
     conversationState?: 'ACTIVE' | 'RESTRICTED';
     idempotencyKey: string;
 };
 
-export type MessageModerationCaseResponseDto = {
+export type MessageModerationMutationResponseDto = {
     id: string;
     conversationId: string;
     messageId: string | null;
@@ -181,6 +187,11 @@ export type MessageModerationCaseResponseDto = {
     updatedAt: string;
     auditId?: string;
     replayed?: boolean;
+    ok: boolean;
+    acceptedStatus: 'OPEN' | 'RESOLVED';
+    acceptedConversationState: 'ACTIVE' | 'RESTRICTED';
+    acceptedResolution: string | null;
+    acceptedReason: string | null;
 };
 
 export type SendNotificationDto = {
@@ -188,7 +199,7 @@ export type SendNotificationDto = {
     type: string;
     title: string;
     body: string;
-    reason?: string;
+    reason: string;
     idempotencyKey: string;
 };
 
@@ -203,6 +214,7 @@ export type CreateLearnCategoryDto = {
 };
 
 export type UpdateLearnCategoryStatusDto = {
+    expectedConfiguration?: string;
     expectedStatus: 'ACTIVE' | 'INACTIVE';
     status: 'ACTIVE' | 'INACTIVE';
     reason: string;
@@ -239,11 +251,14 @@ export type CreateLearnContentDto = {
 };
 
 export type UpdateLearnContentDto = {
+    expectedRevision?: number;
+    summary?: string | null;
+    categoryId?: string | null;
+    scheduledAt?: string | null;
     title?: string;
     reason: string;
     idempotencyKey: string;
     body?: string;
-    summary?: string;
     localizations?: {
         [key: string]: unknown;
     };
@@ -251,10 +266,14 @@ export type UpdateLearnContentDto = {
     attachments?: {
         [key: string]: unknown;
     };
-    categoryId?: string;
-    scheduledAt?: string;
     tags?: Array<string>;
     media?: Array<LearnMediaAssetDto>;
+};
+
+export type LearnPublishDto = {
+    expectedRevision?: number;
+    reason?: string;
+    idempotencyKey: string;
 };
 
 export type WalletChallengeDto = {
@@ -568,6 +587,10 @@ export type MarketDepthResponseDto = {
 };
 
 export type MiningSubscribeDto = {
+    /**
+     * Canonical reviewed plan terms; required for new subscriptions, optional for legacy original-key replay.
+     */
+    expectedTerms?: string;
     planId: string;
     amount: string;
     idempotencyKey: string;
@@ -668,6 +691,10 @@ export type CancelMaintenanceWindowDto = {
 };
 
 export type UpdateSystemConfigDto = {
+    /**
+     * Exact reviewed configuration snapshot; null means absent. Omission is permitted only for an existing exact legacy receipt replay.
+     */
+    expectedValue?: string | null;
     key: string;
     value: string;
     description?: string;
@@ -801,6 +828,12 @@ export type CreateCurrencyDto = {
 };
 
 export type UpdateCurrencyDto = {
+    /**
+     * Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay.
+     */
+    expectedConfiguration?: string;
+    reason?: string;
+    idempotencyKey?: string;
     symbol?: string;
     name?: string;
     logo?: string;
@@ -815,14 +848,21 @@ export type UpdateCurrencyDto = {
     confirmationCount?: number;
     decimals?: number;
     isActive?: boolean;
-    reason?: string;
-    idempotencyKey?: string;
 };
 
 export type CreateDepositAddressDto = {
     network: string;
     address: string;
     label?: string;
+    reason: string;
+    idempotencyKey: string;
+};
+
+export type DisableDepositAddressDto = {
+    /**
+     * Exact reviewed wallet configuration token; omitted only for matching legacy replay.
+     */
+    expectedConfiguration?: string;
     reason: string;
     idempotencyKey: string;
 };
@@ -838,6 +878,10 @@ export type CreateWalletNetworkDto = {
 };
 
 export type UpdateWalletNetworkDto = {
+    /**
+     * Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay.
+     */
+    expectedConfiguration?: string;
     name?: string;
     isActive?: boolean;
     depositEnabled?: boolean;
@@ -849,6 +893,10 @@ export type UpdateWalletNetworkDto = {
 };
 
 export type UpdateDepositAddressStateDto = {
+    /**
+     * Exact reviewed wallet configuration token; required for new updates, omitted only for matching legacy replay.
+     */
+    expectedConfiguration?: string;
     isActive: boolean;
     reason: string;
     idempotencyKey: string;
@@ -867,6 +915,12 @@ export type CreateMiningPlanDto = {
 };
 
 export type UpdateMiningPlanDto = {
+    /**
+     * Plan snapshot captured during operator review.
+     */
+    expectedPlan?: string;
+    reason: string;
+    idempotencyKey: string;
     name?: string;
     currency?: string;
     lockupPeriod?: number;
@@ -874,8 +928,6 @@ export type UpdateMiningPlanDto = {
     minDeposit?: string;
     maxDeposit?: string;
     isActive?: boolean;
-    reason?: string;
-    idempotencyKey?: string;
 };
 
 export type CreateLoanPlanDto = {
@@ -891,6 +943,12 @@ export type CreateLoanPlanDto = {
 };
 
 export type UpdateLoanPlanDto = {
+    /**
+     * Plan snapshot captured during operator review.
+     */
+    expectedPlan?: string;
+    reason: string;
+    idempotencyKey: string;
     name?: string;
     currency?: string;
     durationDays?: number;
@@ -898,8 +956,6 @@ export type UpdateLoanPlanDto = {
     minAmount?: string;
     maxAmount?: string;
     isActive?: boolean;
-    reason?: string;
-    idempotencyKey?: string;
 };
 
 export type LoanAdminDecisionDto = {
@@ -1930,9 +1986,10 @@ export type CommunicationsControllerCreateAnnouncementResponses = {
         pinOrder: number;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        acceptedKey: string;
         [key: string]: unknown;
     };
 };
@@ -1962,9 +2019,10 @@ export type CommunicationsControllerUpdateAnnouncementResponses = {
         pinOrder: number;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        acceptedKey: string;
         [key: string]: unknown;
     };
 };
@@ -1972,7 +2030,7 @@ export type CommunicationsControllerUpdateAnnouncementResponses = {
 export type CommunicationsControllerUpdateAnnouncementResponse = CommunicationsControllerUpdateAnnouncementResponses[keyof CommunicationsControllerUpdateAnnouncementResponses];
 
 export type CommunicationsControllerPublishAnnouncementData = {
-    body: AdminMutationDto;
+    body: AnnouncementPublishDto;
     path: {
         id: string;
     };
@@ -1994,9 +2052,10 @@ export type CommunicationsControllerPublishAnnouncementResponses = {
         pinOrder: number;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        acceptedKey: string;
         [key: string]: unknown;
     };
 };
@@ -2084,10 +2143,14 @@ export type CommunicationsControllerResolveMessageModerationErrors = {
      * Moderation case not found
      */
     404: unknown;
+    /**
+     * Original moderation request or audit does not match.
+     */
+    409: unknown;
 };
 
 export type CommunicationsControllerResolveMessageModerationResponses = {
-    200: MessageModerationCaseResponseDto;
+    200: MessageModerationMutationResponseDto;
 };
 
 export type CommunicationsControllerResolveMessageModerationResponse = CommunicationsControllerResolveMessageModerationResponses[keyof CommunicationsControllerResolveMessageModerationResponses];
@@ -2125,6 +2188,19 @@ export type CommunicationsControllerSendAdminNotificationData = {
     url: '/communications/admin/notifications';
 };
 
+export type CommunicationsControllerSendAdminNotificationErrors = {
+    /**
+     * Original request conflicts or recipient does not exist; NOTIFICATION_RECIPIENT_UNAVAILABLE with auditId is a durable rejection.
+     */
+    409: {
+        code?: string;
+        message?: string;
+        auditId?: string;
+    };
+};
+
+export type CommunicationsControllerSendAdminNotificationError = CommunicationsControllerSendAdminNotificationErrors[keyof CommunicationsControllerSendAdminNotificationErrors];
+
 export type CommunicationsControllerSendAdminNotificationResponses = {
     201: {
         id: string;
@@ -2135,9 +2211,9 @@ export type CommunicationsControllerSendAdminNotificationResponses = {
         readAt: string | null;
         metadata: string | null;
         createdAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
         [key: string]: unknown;
     };
 };
@@ -2323,6 +2399,7 @@ export type CommunicationsControllerAdminLearnCategoriesResponses = {
         status: string;
         createdAt: string;
         updatedAt: string;
+        reviewedConfiguration: string;
         [key: string]: unknown;
     }>;
 };
@@ -2346,9 +2423,10 @@ export type CommunicationsControllerCreateLearnCategoryResponses = {
         status: string;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        acceptedKey: string;
         [key: string]: unknown;
     };
 };
@@ -2374,9 +2452,10 @@ export type CommunicationsControllerUpdateLearnCategoryStatusResponses = {
         status: string;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        acceptedKey: string;
         [key: string]: unknown;
     };
 };
@@ -2458,9 +2537,10 @@ export type CommunicationsControllerCreateLearnResponses = {
             createdAt: string;
             [key: string]: unknown;
         }>;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        acceptedKey: string;
         [key: string]: unknown;
     };
 };
@@ -2544,9 +2624,10 @@ export type CommunicationsControllerUpdateLearnResponses = {
             createdAt: string;
             [key: string]: unknown;
         }>;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        acceptedKey: string;
         [key: string]: unknown;
     };
 };
@@ -2554,7 +2635,7 @@ export type CommunicationsControllerUpdateLearnResponses = {
 export type CommunicationsControllerUpdateLearnResponse = CommunicationsControllerUpdateLearnResponses[keyof CommunicationsControllerUpdateLearnResponses];
 
 export type CommunicationsControllerPublishLearnData = {
-    body: AdminMutationDto;
+    body: LearnPublishDto;
     path: {
         id: string;
     };
@@ -2630,9 +2711,10 @@ export type CommunicationsControllerPublishLearnResponses = {
             createdAt: string;
             [key: string]: unknown;
         }>;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        acceptedKey: string;
         [key: string]: unknown;
     };
 };
@@ -4631,6 +4713,13 @@ export type MiningControllerSubscribeData = {
     url: '/mining/subscribe';
 };
 
+export type MiningControllerSubscribeErrors = {
+    /**
+     * Original intent rejected or changed. A durable rejection includes code and auditId.
+     */
+    409: unknown;
+};
+
 export type MiningControllerSubscribeResponses = {
     201: {
         id: string;
@@ -4657,6 +4746,29 @@ export type MiningControllerSubscribeResponses = {
 };
 
 export type MiningControllerSubscribeResponse = MiningControllerSubscribeResponses[keyof MiningControllerSubscribeResponses];
+
+export type MiningControllerGetSubscriptionStatusData = {
+    body?: never;
+    path?: never;
+    query: {
+        idempotencyKey: string;
+    };
+    url: '/mining/subscription-status';
+};
+
+export type MiningControllerGetSubscriptionStatusResponses = {
+    200: {
+        state: 'ACCEPTED' | 'REJECTED' | 'UNKNOWN';
+        idempotencyKey: string;
+        planId?: string;
+        referenceId?: string;
+        auditId?: string;
+        code?: string;
+        message?: string;
+    };
+};
+
+export type MiningControllerGetSubscriptionStatusResponse = MiningControllerGetSubscriptionStatusResponses[keyof MiningControllerGetSubscriptionStatusResponses];
 
 export type MiningControllerGetMySubsData = {
     body?: never;
@@ -4734,6 +4846,13 @@ export type MiningControllerCreatePlanData = {
     url: '/mining/admin/plan';
 };
 
+export type MiningControllerCreatePlanErrors = {
+    /**
+     * Original request differs or plan limit reached. CONFIGURATION_CHANGED with auditId is a durable rejection.
+     */
+    409: unknown;
+};
+
 export type MiningControllerCreatePlanResponses = {
     201: {
         id: string;
@@ -4749,7 +4868,8 @@ export type MiningControllerCreatePlanResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string | null;
+        auditId: string;
+        ok: boolean;
         replayed?: boolean;
         [key: string]: unknown;
     };
@@ -5446,24 +5566,38 @@ export type AdminControllerAcknowledgeIncidentErrors = {
      */
     404: unknown;
     /**
-     * Conflicting or unrecoverable acknowledgement replay
+     * Conflicting or unrecoverable acknowledgement replay; a verified competing winner has exact target, request key and winner audit receipt.
      */
-    409: unknown;
+    409: {
+        code?: string;
+        message?: string;
+        target?: string;
+        requestKey?: string;
+        winnerAuditId?: string;
+    };
 };
+
+export type AdminControllerAcknowledgeIncidentError = AdminControllerAcknowledgeIncidentErrors[keyof AdminControllerAcknowledgeIncidentErrors];
 
 export type AdminControllerAcknowledgeIncidentResponses = {
     /**
      * Incident acknowledgement result with persisted audit receipt
      */
     201: {
+        ok: true;
+        id: string;
+        acknowledgedAt: string;
+        acknowledgedBy: string;
+        acknowledgementReason: string;
+        acknowledgementIdempotencyKey: string;
         /**
          * Persisted AdminAuditLog receipt identifier
          */
-        auditId?: string;
+        auditId: string;
         /**
          * True when returning the original operation result
          */
-        replayed?: boolean;
+        replayed: boolean;
         [key: string]: unknown;
     };
 };
@@ -5526,14 +5660,16 @@ export type AdminControllerCreateMaintenanceWindowResponses = {
      * Maintenance window result with persisted audit receipt
      */
     201: {
+        ok: boolean;
+        id: string;
         /**
          * Persisted AdminAuditLog receipt identifier
          */
-        auditId?: string;
+        auditId: string;
         /**
          * True when returning the original operation result
          */
-        replayed?: boolean;
+        replayed: boolean;
         [key: string]: unknown;
     };
 };
@@ -5559,24 +5695,34 @@ export type AdminControllerCancelMaintenanceWindowErrors = {
      */
     404: unknown;
     /**
-     * Conflicting cancellation or unrecoverable replay
+     * Conflicting cancellation or unrecoverable replay. MAINTENANCE_ALREADY_CANCELLED includes exact request/target and the winning audit receipt.
      */
-    409: unknown;
+    409: {
+        code?: string;
+        message?: string;
+        target?: string;
+        requestKey?: string;
+        winnerAuditId?: string;
+    };
 };
+
+export type AdminControllerCancelMaintenanceWindowError = AdminControllerCancelMaintenanceWindowErrors[keyof AdminControllerCancelMaintenanceWindowErrors];
 
 export type AdminControllerCancelMaintenanceWindowResponses = {
     /**
      * Maintenance cancellation result with persisted audit receipt
      */
     201: {
+        ok: boolean;
+        id: string;
         /**
          * Persisted AdminAuditLog receipt identifier
          */
-        auditId?: string;
+        auditId: string;
         /**
          * True when returning the original operation result
          */
-        replayed?: boolean;
+        replayed: boolean;
         [key: string]: unknown;
     };
 };
@@ -5646,6 +5792,23 @@ export type AdminControllerUpdateSystemConfigData = {
     query?: never;
     url: '/admin/system-config';
 };
+
+export type AdminControllerUpdateSystemConfigErrors = {
+    /**
+     * Unsupported owner, invalid configuration or missing reviewed snapshot for a new request.
+     */
+    400: unknown;
+    /**
+     * An existing intent differs or the reviewed configuration changed. CONFIGURATION_CHANGED with an auditId is a durable rejection.
+     */
+    409: {
+        code?: string;
+        message?: string;
+        auditId?: string;
+    };
+};
+
+export type AdminControllerUpdateSystemConfigError = AdminControllerUpdateSystemConfigErrors[keyof AdminControllerUpdateSystemConfigErrors];
 
 export type AdminControllerUpdateSystemConfigResponses = {
     201: {
@@ -6233,14 +6396,23 @@ export type AdminControllerRevokeUserSessionsData = {
     url: '/admin/users/{id}/sessions/revoke';
 };
 
+export type AdminControllerRevokeUserSessionsErrors = {
+    /**
+     * The original revocation receipt cannot be reconciled with this request.
+     */
+    409: unknown;
+};
+
 export type AdminControllerRevokeUserSessionsResponses = {
     /**
-     * Persisted session revocation and audit receipt
+     * Persisted original session revocation and audit receipt
      */
     201: {
         ok: boolean;
         auditId: string;
         count: number;
+        userId: string;
+        replayed: boolean;
     };
 };
 
@@ -6272,6 +6444,7 @@ export type AdminControllerGetCurrenciesResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
+        reviewedConfiguration: string;
         depositAddresses: Array<{
             id: string;
             currencyId: number;
@@ -6282,6 +6455,7 @@ export type AdminControllerGetCurrenciesResponses = {
             isActive: 0 | 1 | boolean;
             createdAt: string;
             updatedAt: string;
+            reviewedConfiguration: string;
             [key: string]: unknown;
         }>;
         [key: string]: unknown;
@@ -6316,9 +6490,15 @@ export type AdminControllerCreateCurrencyResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        reviewedConfiguration: string;
+        acceptedTarget: string;
+        acceptedPayload: {
+            [key: string]: unknown;
+        };
+        acceptedExpectedConfiguration: string | null;
         [key: string]: unknown;
     };
 };
@@ -6751,11 +6931,28 @@ export type AdminControllerCancelAdminSpotOrderErrors = {
      * Spot order not found.
      */
     404: unknown;
+    /**
+     * Unresolved or verified competing terminal state
+     */
+    409: {
+        code?: string;
+        message?: string;
+        target?: string;
+        requestKey?: string;
+        winnerState?: string;
+        winnerReceiptId?: string;
+        receiptKind?: string;
+    };
 };
+
+export type AdminControllerCancelAdminSpotOrderError = AdminControllerCancelAdminSpotOrderErrors[keyof AdminControllerCancelAdminSpotOrderErrors];
 
 export type AdminControllerCancelAdminSpotOrderResponses = {
     201: {
-        ok: boolean;
+        ok: true;
+        acceptedKey: string;
+        acceptedActor: string;
+        acceptedTarget: string;
         auditId: string;
         state: string;
         replayed: boolean;
@@ -7142,6 +7339,7 @@ export type AdminControllerConfirmDepositClaimResponses = {
         claim: {
             [key: string]: unknown;
         };
+        auditId: string;
         replayed: boolean;
     };
 };
@@ -7165,6 +7363,7 @@ export type AdminControllerCreditDepositClaimResponses = {
         claim: {
             [key: string]: unknown;
         };
+        auditId: string;
         replayed: boolean;
     };
 };
@@ -7188,6 +7387,7 @@ export type AdminControllerRejectDepositClaimResponses = {
         claim: {
             [key: string]: unknown;
         };
+        auditId: string;
         replayed: boolean;
     };
 };
@@ -7223,6 +7423,7 @@ export type AdminControllerConfirmAdminDepositResponses = {
             replayed?: boolean;
             [key: string]: unknown;
         };
+        auditId: string;
         replayed: boolean;
         [key: string]: unknown;
     } | {
@@ -7286,6 +7487,7 @@ export type AdminControllerCreditAdminDepositResponses = {
             replayed?: boolean;
             [key: string]: unknown;
         };
+        auditId: string;
         replayed: boolean;
         [key: string]: unknown;
     } | {
@@ -7349,6 +7551,7 @@ export type AdminControllerFailAdminDepositResponses = {
             replayed?: boolean;
             [key: string]: unknown;
         };
+        auditId: string;
         replayed: boolean;
         [key: string]: unknown;
     } | {
@@ -7501,14 +7704,27 @@ export type AdminControllerApproveAdminWithdrawalErrors = {
     /**
      * The request is not actionable, the original approval audit is ambiguous, or no unique matching internal approval posting exists.
      */
-    409: unknown;
+    409: {
+        code?: string;
+        message?: string;
+        target?: string;
+        requestKey?: string;
+        winnerState?: string;
+        winnerAuditId?: string;
+    };
 };
+
+export type AdminControllerApproveAdminWithdrawalError = AdminControllerApproveAdminWithdrawalErrors[keyof AdminControllerApproveAdminWithdrawalErrors];
 
 export type AdminControllerApproveAdminWithdrawalResponses = {
     /**
      * Approved withdrawal and persisted Admin audit receipt. A successful response requires exactly one matching internal approval Ledger posting; it does not confirm an external payment.
      */
     201: {
+        ok: true;
+        acceptedKey: string;
+        acceptedActor: string;
+        acceptedTarget: string;
         /**
          * Persisted withdrawal in the APPROVED state.
          */
@@ -7520,9 +7736,9 @@ export type AdminControllerApproveAdminWithdrawalResponses = {
          */
         replayed: boolean;
         /**
-         * Persisted AdminAuditLog receipt identifier, when available.
+         * Persisted AdminAuditLog receipt identifier.
          */
-        auditId: string | null;
+        auditId: string;
     };
 };
 
@@ -7553,14 +7769,27 @@ export type AdminControllerRejectAdminWithdrawalErrors = {
     /**
      * The request is not actionable, its original release posting or audit receipt is missing, or the release is ambiguous.
      */
-    409: unknown;
+    409: {
+        code?: string;
+        message?: string;
+        target?: string;
+        requestKey?: string;
+        winnerState?: string;
+        winnerAuditId?: string;
+    };
 };
+
+export type AdminControllerRejectAdminWithdrawalError = AdminControllerRejectAdminWithdrawalErrors[keyof AdminControllerRejectAdminWithdrawalErrors];
 
 export type AdminControllerRejectAdminWithdrawalResponses = {
     /**
      * Rejected withdrawal and persisted Admin audit receipt. A successful rejection releases the original internal reservation; it does not report or require an external payment.
      */
     201: {
+        ok: true;
+        acceptedKey: string;
+        acceptedActor: string;
+        acceptedTarget: string;
         /**
          * Persisted withdrawal in the REJECTED state.
          */
@@ -7572,9 +7801,9 @@ export type AdminControllerRejectAdminWithdrawalResponses = {
          */
         replayed: boolean;
         /**
-         * Persisted AdminAuditLog receipt identifier, when available.
+         * Persisted AdminAuditLog receipt identifier.
          */
-        auditId: string | null;
+        auditId: string;
     };
 };
 
@@ -7592,6 +7821,7 @@ export type AdminControllerGetAdminAnnouncementsResponses = {
         id: string;
         title: string;
         body: string;
+        reviewedConfiguration: string;
         targeting: string | null;
         localizations: string | null;
         startsAt: string | null;
@@ -7635,9 +7865,15 @@ export type AdminControllerUpdateCurrencyResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        reviewedConfiguration: string;
+        acceptedTarget: string;
+        acceptedPayload: {
+            [key: string]: unknown;
+        };
+        acceptedExpectedConfiguration: string | null;
         [key: string]: unknown;
     };
 };
@@ -7664,9 +7900,15 @@ export type AdminControllerAddDepositAddressResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        reviewedConfiguration: string;
+        acceptedTarget: string;
+        acceptedPayload: {
+            [key: string]: unknown;
+        };
+        acceptedExpectedConfiguration: string | null;
         [key: string]: unknown;
     };
 };
@@ -7674,7 +7916,7 @@ export type AdminControllerAddDepositAddressResponses = {
 export type AdminControllerAddDepositAddressResponse = AdminControllerAddDepositAddressResponses[keyof AdminControllerAddDepositAddressResponses];
 
 export type AdminControllerDeleteDepositAddressData = {
-    body: AdminIncidentAcknowledgeDto;
+    body: DisableDepositAddressDto;
     path: {
         id: string;
     };
@@ -7693,9 +7935,15 @@ export type AdminControllerDeleteDepositAddressResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        reviewedConfiguration: string;
+        acceptedTarget: string;
+        acceptedPayload: {
+            [key: string]: unknown;
+        };
+        acceptedExpectedConfiguration: string | null;
         [key: string]: unknown;
     };
 };
@@ -7722,6 +7970,7 @@ export type AdminControllerGetWalletNetworksResponses = {
         instructions: string | null;
         createdAt: string;
         updatedAt: string;
+        reviewedConfiguration: string;
         asset?: string;
         currency?: {
             id: number;
@@ -7769,9 +8018,15 @@ export type AdminControllerCreateWalletNetworkResponses = {
         instructions: string | null;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        reviewedConfiguration: string;
+        acceptedTarget: string;
+        acceptedPayload: {
+            [key: string]: unknown;
+        };
+        acceptedExpectedConfiguration: string | null;
         [key: string]: unknown;
     };
 };
@@ -7800,9 +8055,15 @@ export type AdminControllerUpdateWalletNetworkResponses = {
         instructions: string | null;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        reviewedConfiguration: string;
+        acceptedTarget: string;
+        acceptedPayload: {
+            [key: string]: unknown;
+        };
+        acceptedExpectedConfiguration: string | null;
         [key: string]: unknown;
     };
 };
@@ -7829,9 +8090,15 @@ export type AdminControllerUpdateDepositAddressStateResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
-        replayed?: boolean;
-        ok?: boolean;
+        auditId: string;
+        replayed: boolean;
+        ok: boolean;
+        reviewedConfiguration: string;
+        acceptedTarget: string;
+        acceptedPayload: {
+            [key: string]: unknown;
+        };
+        acceptedExpectedConfiguration: string | null;
         [key: string]: unknown;
     };
 };
@@ -7873,6 +8140,19 @@ export type AdminControllerCreateMiningPlanData = {
     url: '/admin/mining-plans';
 };
 
+export type AdminControllerCreateMiningPlanErrors = {
+    /**
+     * Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.
+     */
+    409: {
+        code?: string;
+        message?: string;
+        auditId?: string;
+    };
+};
+
+export type AdminControllerCreateMiningPlanError = AdminControllerCreateMiningPlanErrors[keyof AdminControllerCreateMiningPlanErrors];
+
 export type AdminControllerCreateMiningPlanResponses = {
     201: {
         id: string;
@@ -7888,9 +8168,9 @@ export type AdminControllerCreateMiningPlanResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
+        auditId: string;
         replayed?: boolean;
-        ok?: boolean;
+        ok: boolean;
         [key: string]: unknown;
     };
 };
@@ -7905,6 +8185,19 @@ export type AdminControllerUpdateMiningPlanData = {
     query?: never;
     url: '/admin/mining-plans/{id}';
 };
+
+export type AdminControllerUpdateMiningPlanErrors = {
+    /**
+     * Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.
+     */
+    409: {
+        code?: string;
+        message?: string;
+        auditId?: string;
+    };
+};
+
+export type AdminControllerUpdateMiningPlanError = AdminControllerUpdateMiningPlanErrors[keyof AdminControllerUpdateMiningPlanErrors];
 
 export type AdminControllerUpdateMiningPlanResponses = {
     200: {
@@ -7921,9 +8214,9 @@ export type AdminControllerUpdateMiningPlanResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
+        auditId: string;
         replayed?: boolean;
-        ok?: boolean;
+        ok: boolean;
         [key: string]: unknown;
     };
 };
@@ -7962,6 +8255,19 @@ export type AdminControllerCreateLoanPlanData = {
     url: '/admin/loan-plans';
 };
 
+export type AdminControllerCreateLoanPlanErrors = {
+    /**
+     * Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.
+     */
+    409: {
+        code?: string;
+        message?: string;
+        auditId?: string;
+    };
+};
+
+export type AdminControllerCreateLoanPlanError = AdminControllerCreateLoanPlanErrors[keyof AdminControllerCreateLoanPlanErrors];
+
 export type AdminControllerCreateLoanPlanResponses = {
     201: {
         id: string;
@@ -7974,9 +8280,9 @@ export type AdminControllerCreateLoanPlanResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
+        auditId: string;
         replayed?: boolean;
-        ok?: boolean;
+        ok: boolean;
         [key: string]: unknown;
     };
 };
@@ -8009,6 +8315,19 @@ export type AdminControllerUpdateLoanPlanData = {
     url: '/admin/loan-plans/{id}';
 };
 
+export type AdminControllerUpdateLoanPlanErrors = {
+    /**
+     * Original request differs or plan review no longer qualifies. CONFIGURATION_CHANGED with auditId is a durable rejection.
+     */
+    409: {
+        code?: string;
+        message?: string;
+        auditId?: string;
+    };
+};
+
+export type AdminControllerUpdateLoanPlanError = AdminControllerUpdateLoanPlanErrors[keyof AdminControllerUpdateLoanPlanErrors];
+
 export type AdminControllerUpdateLoanPlanResponses = {
     200: {
         id: string;
@@ -8021,9 +8340,9 @@ export type AdminControllerUpdateLoanPlanResponses = {
         isActive: 0 | 1 | boolean;
         createdAt: string;
         updatedAt: string;
-        auditId?: string;
+        auditId: string;
         replayed?: boolean;
-        ok?: boolean;
+        ok: boolean;
         [key: string]: unknown;
     };
 };
@@ -9149,6 +9468,27 @@ export type FinancialOperationsControllerAcceptResponses = {
 };
 
 export type FinancialOperationsControllerAcceptResponse = FinancialOperationsControllerAcceptResponses[keyof FinancialOperationsControllerAcceptResponses];
+
+export type FinancialOperationsControllerConversionAcceptanceStatusData = {
+    body: Gate2ConversionAcceptDto;
+    path?: never;
+    query?: never;
+    url: '/financial/conversion/acceptance-status';
+};
+
+export type FinancialOperationsControllerConversionAcceptanceStatusResponses = {
+    /**
+     * Reconciles the original conversion acceptance; only durably expires an unaccepted quote, does not execute conversion.
+     */
+    201: {
+        quoteId: string;
+        accountScope: 'MAIN' | 'SPOT';
+        acceptanceKey: string;
+        state: 'ACCEPTED' | 'EXPIRED_UNACCEPTED' | 'UNRESOLVED';
+    };
+};
+
+export type FinancialOperationsControllerConversionAcceptanceStatusResponse = FinancialOperationsControllerConversionAcceptanceStatusResponses[keyof FinancialOperationsControllerConversionAcceptanceStatusResponses];
 
 export type FinancialOperationsControllerDepositsData = {
     body?: never;

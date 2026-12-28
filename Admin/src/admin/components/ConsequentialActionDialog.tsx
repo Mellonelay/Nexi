@@ -111,7 +111,11 @@ export function ConsequentialActionDialog({
         return;
       }
       toast.success(successMessage ?? "Action recorded", {
-        description: simplified ? undefined : `${action} · ${targetId}`,
+        description: simplified
+          ? undefined
+          : typeof result?.revokedSessionCount === "number"
+            ? `${result.revokedSessionCount} sessions revoked by the original request · ${targetId}`
+            : `${action} · ${targetId}`,
       });
       onSuccess?.(result ?? undefined);
       onOpenChange(false);

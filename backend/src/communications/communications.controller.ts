@@ -23,6 +23,7 @@ import {
   ApiBadRequestResponse,
   ApiConsumes,
   ApiCreatedResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiNotFoundResponse,
@@ -48,7 +49,8 @@ import { CommunicationsService } from "./communications.service";
 import { AdminOperatorAlertsService } from "./admin-operator-alerts.service";
 import { SUPPORT_ATTACHMENT_MAX_BYTES, type SupportUpload } from "./support-attachment-storage.service";
 import {
-  AdminMutationDto,
+  AnnouncementPublishDto,
+  LearnPublishDto,
   CreateAnnouncementDto,
   CreateLearnCategoryDto,
   CreateLearnContentDto,
@@ -59,7 +61,7 @@ import {
   SendSupportMessageDto,
   AdminMessageResponseDto,
   AdminMessageModerationCaseResponseDto,
-  MessageModerationCaseResponseDto,
+  MessageModerationMutationResponseDto,
   MessageReadResponseDto,
   SupportAttachmentResponseDto,
   SupportMessageResponseDto,
@@ -313,8 +315,8 @@ export class CommunicationsController {
   @Roles(Role.ADMIN)
   @RequireAdminPermission("announcements.publish")
   @ApiCreatedResponse({ schema: communicationsResponseSchemas.publishAnnouncement })
-  publishAnnouncement(@Param("id") id: string, @Body() dto: AdminMutationDto, @Req() req: AuthenticatedRequest) {
-    return this.service.publishAnnouncement(id, dto.idempotencyKey, dto.reason, req.user.userId);
+  publishAnnouncement(@Param("id") id: string, @Body() dto: AnnouncementPublishDto, @Req() req: AuthenticatedRequest) {
+    return this.service.publishAnnouncement(id, dto.idempotencyKey, dto.reason, req.user.userId, dto.expectedConfiguration);
   }
   @Get("admin/messages")
   @ApiBearerAuth()
@@ -357,7 +359,8 @@ export class CommunicationsController {
   @Roles(Role.ADMIN)
   @RequireAdminPermission("messages.send")
   @ApiBearerAuth()
-  @ApiOkResponse({ type: MessageModerationCaseResponseDto })
+  @ApiOkResponse({ type: MessageModerationMutationResponseDto })
+  @ApiConflictResponse({ description: "Original moderation request or audit does not match." })
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
   @ApiNotFoundResponse({ description: "Moderation case not found" })
@@ -383,10 +386,10 @@ export class CommunicationsController {
   @Roles(Role.ADMIN)
   @RequireAdminPermission("notifications.send")
   @ApiCreatedResponse({ schema: communicationsResponseSchemas.sendAdminNotification })
-  sendAdminNotification(@Body() dto: SendNotificationDto, @Req() req?: AuthenticatedRequest) {
-    return req?.user?.userId
-      ? this.service.sendAdminNotification(dto, req.user.userId)
-      : this.service.sendAdminNotification(dto);
+  @ApiConflictResponse({description:"Original request conflicts or recipient does not exist; NOTIFICATION_RECIPIENT_UNAVAILABLE with auditId is a durable rejection.",
+    schema:{type:"object",properties:{code:{type:"string"},message:{type:"string"},auditId:{type:"string"}}}})
+  sendAdminNotification(@Body() dto: SendNotificationDto, @Req() req: AuthenticatedRequest) {
+    return this.service.sendAdminNotification(dto, req.user.userId);
   }
   @ApiBearerAuth()
   @Get("admin/operator-alerts")
@@ -510,9 +513,9 @@ export class CommunicationsController {
   @Roles(Role.ADMIN)
   @RequireAdminPermission("learn.publish")
   @ApiCreatedResponse({ schema: communicationsResponseSchemas.publishLearn })
-  publishLearn(@Param("id") id: string, @Body() dto: AdminMutationDto, @Req() req?: AuthenticatedRequest) {
+  publishLearn(@Param("id") id: string, @Body() dto: LearnPublishDto, @Req() req?: AuthenticatedRequest) {
     return req?.user?.userId
-      ? this.service.publishLearn(id, dto.idempotencyKey, req.user.userId, dto.reason)
+      ? this.service.publishLearn(id, dto.idempotencyKey, req.user.userId, dto.reason, dto.expectedRevision)
       : this.service.publishLearn(id, dto.idempotencyKey);
   }
 }

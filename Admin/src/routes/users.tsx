@@ -57,18 +57,21 @@ function Inner() {
       return typeof value === "string" ? value : undefined;
     },
   });
-  const usersQ = useAdminQuery('listUsers', (p, signal) => p.listUsers(signal));
-  const sessionsQ = useAdminQuery('listSessions',
+  const usersQ = useAdminQuery("listUsers", (p, signal) => p.listUsers(signal));
+  const sessionsQ = useAdminQuery(
+    "listSessions",
     (p, signal) => (session.can("sessions.view") ? p.listSessions(signal) : Promise.resolve([])),
     [session.roleId],
   );
-  const walletsQ = useAdminQuery('listWallets',
+  const walletsQ = useAdminQuery(
+    "listWallets",
     (p, signal) => (session.can("wallets.view") ? p.listWallets(signal) : Promise.resolve([])),
     [session.roleId],
   );
   const [selectedId, setSelectedId] = useState<string | null>(reference ?? null);
   const selectedUserCode = Number(usersQ.data?.find((user) => user.id === selectedId)?.userCode);
-  const vipReferralQ = useAdminQuery('getVipReferralCustomer',
+  const vipReferralQ = useAdminQuery(
+    "getVipReferralCustomer",
     (p) =>
       Number.isSafeInteger(selectedUserCode) &&
       selectedUserCode >= 100000 &&
@@ -77,7 +80,7 @@ function Inner() {
         : Promise.resolve(null),
     [selectedUserCode],
   );
-  const vipSettingsQ = useAdminQuery('getVipReferralAdminSettings', (p) =>
+  const vipSettingsQ = useAdminQuery("getVipReferralAdminSettings", (p) =>
     p.getVipReferralAdminSettings ? p.getVipReferralAdminSettings() : Promise.resolve(null),
   );
   const [vipLevelDraft, setVipLevelDraft] = useState("");
@@ -112,10 +115,11 @@ function Inner() {
   // product entitlement flag. Read the existing guarded Admin subscription
   // authority only while inspecting a customer with mining.view permission.
   const miningSubscriptionsQ = useAdminQuery(
-    'selectedCustomerMiningSubscriptions',
-    (p) => selected?.id && session.can('mining.view')
-      ? p.listMiningSubscriptions(selected.id)
-      : Promise.resolve([]),
+    "selectedCustomerMiningSubscriptions",
+    (p) =>
+      selected?.id && session.can("mining.view")
+        ? p.listMiningSubscriptions(selected.id)
+        : Promise.resolve([]),
     [selected?.id, session.roleId],
   );
   const selectedMiningSubscriptions = useMemo(
@@ -394,8 +398,18 @@ function Inner() {
                                         <span className="font-medium text-foreground">
                                           {account.asset}
                                         </span>
-                                        : <BalanceAmount value={account.available} asset={account.asset} available /> available ·{" "}
-                                        <BalanceAmount value={account.locked} asset={account.asset} /> locked · {account.status ?? "unknown"}
+                                        :{" "}
+                                        <BalanceAmount
+                                          value={account.available}
+                                          asset={account.asset}
+                                          available
+                                        />{" "}
+                                        available ·{" "}
+                                        <BalanceAmount
+                                          value={account.locked}
+                                          asset={account.asset}
+                                        />{" "}
+                                        locked · {account.status ?? "unknown"}
                                       </div>
                                     ))
                                   ) : (
@@ -613,7 +627,9 @@ function Inner() {
                                     {formatDate(item.createdAt)}
                                   </p>
                                   <details className="mt-1 text-xs text-muted-foreground">
-                                    <summary className="cursor-pointer font-mono">Session reference {item.id.slice(0, 8)}</summary>
+                                    <summary className="cursor-pointer font-mono">
+                                      Session reference {item.id.slice(0, 8)}
+                                    </summary>
                                     <p className="break-all font-mono">{item.id}</p>
                                   </details>
                                 </div>
@@ -628,40 +644,83 @@ function Inner() {
                     ]
                   : []),
                 ...(session.can("mining.view")
-                  ? [{
-                      id: "mining-subscriptions",
-                      title: "Mining subscriptions (durable holdings)",
-                      description: "A plan subscription is not a product-access entitlement.",
-                      content: miningSubscriptionsQ.error ? (
-                        <p className="text-sm text-destructive">Mining subscriptions could not be retrieved.</p>
-                      ) : miningSubscriptionsQ.loading ? (
-                        <p className="text-sm text-muted-foreground">Loading mining subscriptions…</p>
-                      ) : selectedMiningSubscriptions.length ? (
-                        <div className="space-y-2">
-                          {selectedMiningSubscriptions.map((item) => (
-                            <div key={item.id} className="rounded-md border border-border/60 p-3 text-sm">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-medium">{item.planName || item.id}</span>
-                                <span className="font-mono">{item.status}</span>
+                  ? [
+                      {
+                        id: "mining-subscriptions",
+                        title: "Mining subscriptions (durable holdings)",
+                        description: "A plan subscription is not a product-access entitlement.",
+                        content: miningSubscriptionsQ.error ? (
+                          <p className="text-sm text-destructive">
+                            Mining subscriptions could not be retrieved.
+                          </p>
+                        ) : miningSubscriptionsQ.loading ? (
+                          <p className="text-sm text-muted-foreground">
+                            Loading mining subscriptions…
+                          </p>
+                        ) : selectedMiningSubscriptions.length ? (
+                          <div className="space-y-2">
+                            {selectedMiningSubscriptions.map((item) => (
+                              <div
+                                key={item.id}
+                                className="rounded-md border border-border/60 p-3 text-sm"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-medium">{item.planName || item.id}</span>
+                                  <span className="font-mono">{item.status}</span>
+                                </div>
+                                <p className="mt-1 font-mono tabular-nums">
+                                  {item.amount} {item.currency}
+                                </p>
+                                <p className="mt-1 break-all text-xs text-muted-foreground">
+                                  Receipt {item.id}
+                                </p>
                               </div>
-                              <p className="mt-1 font-mono tabular-nums">{item.amount} {item.currency}</p>
-                              <p className="mt-1 break-all text-xs text-muted-foreground">Receipt {item.id}</p>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">No mining subscriptions reported for this customer.</p>
-                      ),
-                    }]
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            No mining subscriptions reported for this customer.
+                          </p>
+                        ),
+                      },
+                    ]
                   : []),
                 {
                   id: "entitlements",
                   title: "Product access flags (not holdings)",
                   fields: [
-                    { label: "Spot", value: selected.entitlementAuthority?.spot ? <BoolPill on={selected.entitlements.spot} /> : "Not reported" },
-                    { label: "Binary", value: selected.entitlementAuthority?.binary ? <BoolPill on={selected.entitlements.binary} /> : "Not reported" },
-                    { label: "Mining access", value: selected.entitlementAuthority?.mining ? <BoolPill on={selected.entitlements.mining} /> : "Not reported" },
-                    { label: "Loans access", value: selected.entitlementAuthority?.loans ? <BoolPill on={selected.entitlements.loans} /> : "Not reported" },
+                    {
+                      label: "Spot",
+                      value: selected.entitlementAuthority?.spot ? (
+                        <BoolPill on={selected.entitlements.spot} />
+                      ) : (
+                        "Not reported"
+                      ),
+                    },
+                    {
+                      label: "Binary",
+                      value: selected.entitlementAuthority?.binary ? (
+                        <BoolPill on={selected.entitlements.binary} />
+                      ) : (
+                        "Not reported"
+                      ),
+                    },
+                    {
+                      label: "Mining access",
+                      value: selected.entitlementAuthority?.mining ? (
+                        <BoolPill on={selected.entitlements.mining} />
+                      ) : (
+                        "Not reported"
+                      ),
+                    },
+                    {
+                      label: "Loans access",
+                      value: selected.entitlementAuthority?.loans ? (
+                        <BoolPill on={selected.entitlements.loans} />
+                      ) : (
+                        "Not reported"
+                      ),
+                    },
                   ],
                 },
                 {
@@ -670,8 +729,8 @@ function Inner() {
                   content: (
                     <div className="flex flex-wrap items-end gap-2">
                       <p className="max-w-md text-xs text-muted-foreground">
-                        Applies to future Options positions using the same Options balance.
-                        Normal follows the market; Win or Loss uses the audited research outcome.
+                        Applies to future Options positions using the same Options balance. Normal
+                        follows the market; Win or Loss uses the audited research outcome.
                       </p>
                       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                         Default for future Options positions
@@ -958,13 +1017,16 @@ function Inner() {
           targetId={pending.user.id}
           action="sessions.revoke_all"
           permission="sessions.revoke"
-          currentState={<span className="mono">{pending.activeSessions} active</span>}
-          proposedState={<span className="mono">0 active</span>}
+          currentState={
+            <span className="mono">{pending.activeSessions} active in current list</span>
+          }
+          proposedState={<span>Revoke sessions present at execution</span>}
           destructive
           submitLabel="Revoke sessions"
-          successMessage="Sessions revoked"
+          successMessage="Session revocation recorded"
           onConfirm={(reason) =>
             provider.revokeUserSessions(pending.user.id, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
@@ -1047,7 +1109,12 @@ function Inner() {
           }}
           title="Save Binary default"
           description="Applies to future Options positions on this client’s existing Options balance. The choice is audited."
-          target={<span>{pendingBinaryDefault.user.displayName} · {pendingBinaryDefault.user.userCode ?? pendingBinaryDefault.user.id.slice(0, 8)}</span>}
+          target={
+            <span>
+              {pendingBinaryDefault.user.displayName} ·{" "}
+              {pendingBinaryDefault.user.userCode ?? pendingBinaryDefault.user.id.slice(0, 8)}
+            </span>
+          }
           targetId={pendingBinaryDefault.user.id}
           action="binary.research_account_default"
           permission="binary.edit"
@@ -1167,8 +1234,11 @@ function EntitlementsForm({
                 <div className="flex flex-col">
                   <span className="text-sm capitalize text-foreground">{k}</span>
                   <span className="text-[10px] text-muted-foreground">
-                    Currently {user.entitlementAuthority?.[k]
-                      ? (user.entitlements[k] ? "enabled" : "disabled")
+                    Currently{" "}
+                    {user.entitlementAuthority?.[k]
+                      ? user.entitlements[k]
+                        ? "enabled"
+                        : "disabled"
                       : "not reported by Backend"}
                   </span>
                 </div>
@@ -1363,17 +1433,27 @@ function LedgerFreezeForm({
   );
 }
 
-type CorrectionIntent = Parameters<NonNullable<ReturnType<typeof useAdminData>["applyFinancialCorrection"]>>[0];
+type CorrectionIntent = Parameters<
+  NonNullable<ReturnType<typeof useAdminData>["applyFinancialCorrection"]>
+>[0];
 
 function readCorrectionIntent(key: string): CorrectionIntent | null {
   const raw = localStorage.getItem(key);
   if (raw === null) return null;
   const value = JSON.parse(raw) as Partial<CorrectionIntent>;
-  if (!value || typeof value.userId !== "string" || typeof value.idempotencyKey !== "string"
-    || typeof value.asset !== "string" || typeof value.amount !== "string" || typeof value.reason !== "string"
-    || !["CREDIT", "DEBIT"].includes(String(value.direction))
-    || !["MAIN", "SPOT", "MARGIN", "BINARY", "FINANCE"].includes(String(value.scope))) {
-    throw new Error("The saved original correction cannot be read. Do not create another correction.");
+  if (
+    !value ||
+    typeof value.userId !== "string" ||
+    typeof value.idempotencyKey !== "string" ||
+    typeof value.asset !== "string" ||
+    typeof value.amount !== "string" ||
+    typeof value.reason !== "string" ||
+    !["CREDIT", "DEBIT"].includes(String(value.direction)) ||
+    !["MAIN", "SPOT", "MARGIN", "BINARY", "FINANCE"].includes(String(value.scope))
+  ) {
+    throw new Error(
+      "The saved original correction cannot be read. Do not create another correction.",
+    );
   }
   return value as CorrectionIntent;
 }
@@ -1396,21 +1476,31 @@ function FinancialCorrectionForm({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const storageKey = session.actorId ? `nexi:admin:financial-correction:${session.actorId}` : null;
-  const [saved, setSaved] = useState<{ key: string; intent: CorrectionIntent | null; blocked: boolean } | null>(null);
+  const [saved, setSaved] = useState<{
+    key: string;
+    intent: CorrectionIntent | null;
+    blocked: boolean;
+  } | null>(null);
   const currentSaved = saved?.key === storageKey ? saved : null;
   const pending = currentSaved?.intent ?? null;
   useEffect(() => {
     if (!storageKey) return;
     const refresh = () => {
-      try { setSaved({ key: storageKey, intent: readCorrectionIntent(storageKey), blocked: false }); }
-      catch { setSaved({ key: storageKey, intent: null, blocked: true }); }
+      try {
+        setSaved({ key: storageKey, intent: readCorrectionIntent(storageKey), blocked: false });
+      } catch {
+        setSaved({ key: storageKey, intent: null, blocked: true });
+      }
     };
     refresh();
-    const changed = (event: StorageEvent) => { if (event.key === storageKey || event.key === null) refresh(); };
+    const changed = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null) refresh();
+    };
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
   }, [storageKey]);
-  const optionsQ = useAdminQuery('getFinancialCorrectionOptions',
+  const optionsQ = useAdminQuery(
+    "getFinancialCorrectionOptions",
     (p) =>
       user && session.can("ledger.adjust") && p.getFinancialCorrectionOptions
         ? p.getFinancialCorrectionOptions(user.id)
@@ -1444,74 +1534,121 @@ function FinancialCorrectionForm({
       onCancel={onClose}
       title="Adjust user balance"
       description="Posts a direct balance adjustment to the selected ledger account, with an administrator audit record."
-      submitLabel={pending ? "Reconcile original correction" : direction === "CREDIT" ? "Credit account" : "Debit account"}
+      submitLabel={
+        pending
+          ? "Reconcile original correction"
+          : direction === "CREDIT"
+            ? "Credit account"
+            : "Debit account"
+      }
       submitDisabled={
         !user ||
         !session.can("ledger.adjust") ||
         !provider.applyFinancialCorrection ||
-        !storageKey || !currentSaved || currentSaved.blocked ||
-        (pending ? pending.userId !== user?.id :
-          optionsQ.loading || !!optionsQ.error || !scopedAssets.some((item) => item.asset === asset))
+        !storageKey ||
+        !currentSaved ||
+        currentSaved.blocked ||
+        (pending
+          ? pending.userId !== user?.id
+          : optionsQ.loading ||
+            !!optionsQ.error ||
+            !scopedAssets.some((item) => item.asset === asset))
       }
       testId="financial-correction-form"
       onSubmit={async () => {
-        if (!user || !provider.applyFinancialCorrection || !storageKey || !session.can("ledger.adjust")) return;
+        if (
+          !user ||
+          !provider.applyFinancialCorrection ||
+          !storageKey ||
+          !session.can("ledger.adjust")
+        )
+          return;
         setError(null);
         // Serialize read/persist/dispatch across tabs for this operator. The
         // persisted request survives drawer unmount, navigation and reload.
         if (!navigator.locks) {
-          setError("Safe correction recovery requires browser locking. No correction was submitted.");
+          setError(
+            "Safe correction recovery requires browser locking. No correction was submitted.",
+          );
           return;
         }
         try {
-          await navigator.locks.request(storageKey, { ifAvailable: true }, async lock => {
-            if (!lock) throw new Error("Another correction is being reconciled in this browser. Wait for its outcome.");
+          await navigator.locks.request(storageKey, { ifAvailable: true }, async (lock) => {
+            if (!lock)
+              throw new Error(
+                "Another correction is being reconciled in this browser. Wait for its outcome.",
+              );
             const original = readCorrectionIntent(storageKey);
             if (pending && original?.idempotencyKey !== pending.idempotencyKey)
-              throw new Error("The saved request changed. Review its current status before submitting again.");
+              throw new Error(
+                "The saved request changed. Review its current status before submitting again.",
+              );
             if (original && original.userId !== user.id) {
-              throw new Error("An earlier correction for another user is unresolved. Reopen that user to reconcile it.");
+              throw new Error(
+                "An earlier correction for another user is unresolved. Reopen that user to reconcile it.",
+              );
             }
             let intent = original;
             if (!intent) {
               const canonicalAmount = amount.trim();
-              if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(canonicalAmount) ||
-                  !/[1-9]/.test(canonicalAmount) || canonicalAmount.length > 128)
+              if (
+                !/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(canonicalAmount) ||
+                !/[1-9]/.test(canonicalAmount) ||
+                canonicalAmount.length > 128
+              )
                 throw new Error("Enter a positive decimal amount of at most 128 characters.");
-              if (!scopedAssets.some(item => item.asset === asset && item.scopes.includes(scope)))
+              if (!scopedAssets.some((item) => item.asset === asset && item.scopes.includes(scope)))
                 throw new Error("Choose an active configured asset and customer account scope.");
               if (!/^[A-Z0-9._-]{2,20}$/.test(asset.trim()))
                 throw new Error("Enter a valid uppercase asset code.");
               if (reason.trim().length < 3 || reason.trim().length > 500)
                 throw new Error("Enter a reason between 3 and 500 characters.");
-              intent = { userId: user.id, asset: asset.trim(), scope, amount: canonicalAmount,
-                direction, reason: reason.trim(), idempotencyKey: crypto.randomUUID() };
+              intent = {
+                userId: user.id,
+                asset: asset.trim(),
+                scope,
+                amount: canonicalAmount,
+                direction,
+                reason: reason.trim(),
+                idempotencyKey: crypto.randomUUID(),
+              };
               localStorage.setItem(storageKey, JSON.stringify(intent));
             }
             setSaved({ key: storageKey, intent, blocked: false });
             try {
               const receipt = await provider.applyFinancialCorrection!(intent);
-              if (!receipt.ok || !receipt.auditId) throw new Error("Original correction receipt is unconfirmed.");
+              if (!receipt.ok || !receipt.auditId)
+                throw new Error("Original correction receipt is unconfirmed.");
               localStorage.removeItem(storageKey);
               setSaved({ key: storageKey, intent: null, blocked: false });
               onClose();
             } catch (cause) {
               // Only a durable, original-key rejection receipt is terminal.
               // Other failures, including later generic 4xx, remain unknown.
-              if (cause instanceof Error && "code" in cause &&
-                  cause.code === "FINANCIAL_CORRECTION_REJECTED" && "auditId" in cause &&
-                  typeof cause.auditId === "string" && cause.auditId.trim()) {
+              if (
+                cause instanceof Error &&
+                "code" in cause &&
+                cause.code === "FINANCIAL_CORRECTION_REJECTED" &&
+                "auditId" in cause &&
+                typeof cause.auditId === "string" &&
+                cause.auditId.trim()
+              ) {
                 localStorage.removeItem(storageKey);
                 setSaved({ key: storageKey, intent: null, blocked: false });
                 throw new Error(`Rejected: ${cause.message} (audit ${cause.auditId})`);
               }
-              throw new Error("Outcome unknown. The original request is retained. Reconcile it without changing its terms. " +
-                (cause instanceof Error ? cause.message : ""));
+              throw new Error(
+                "Outcome unknown. The original request is retained. Reconcile it without changing its terms. " +
+                  (cause instanceof Error ? cause.message : ""),
+              );
             }
           });
         } catch (cause) {
-          try { setSaved({ key: storageKey, intent: readCorrectionIntent(storageKey), blocked: false }); }
-          catch { setSaved({ key: storageKey, intent: null, blocked: true }); }
+          try {
+            setSaved({ key: storageKey, intent: readCorrectionIntent(storageKey), blocked: false });
+          } catch {
+            setSaved({ key: storageKey, intent: null, blocked: true });
+          }
           setError(cause instanceof Error ? cause.message : "Correction was not confirmed.");
         }
       }}
@@ -1521,117 +1658,129 @@ function FinancialCorrectionForm({
           {user.displayName} · Profile {user.userCode ?? "—"}
         </p>
       ) : null}
-      {currentSaved?.blocked ? <p role="alert" className="text-sm text-destructive">Saved correction recovery is unavailable. Do not submit a new correction.</p> : null}
+      {currentSaved?.blocked ? (
+        <p role="alert" className="text-sm text-destructive">
+          Saved correction recovery is unavailable. Do not submit a new correction.
+        </p>
+      ) : null}
       {pending ? (
         <div role="status" className="space-y-1 rounded-md border p-3 text-sm">
           <p className="font-medium">Original correction not yet resolved</p>
-          <p>Target: {pending.userId} · {pending.scope}</p>
-          <p>{pending.direction} {pending.amount} {pending.asset}</p>
+          <p>
+            Target: {pending.userId} · {pending.scope}
+          </p>
+          <p>
+            {pending.direction} {pending.amount} {pending.asset}
+          </p>
           <p>Reason: {pending.reason}</p>
           <p className="break-all">Request: {pending.idempotencyKey}</p>
-          {pending.userId !== user?.id ? <p>Reopen the original user before submitting another correction.</p> : null}
+          {pending.userId !== user?.id ? (
+            <p>Reopen the original user before submitting another correction.</p>
+          ) : null}
         </div>
-      ) : !currentSaved?.blocked ? <>
-      <label className="flex flex-col gap-1 text-xs">
-        Asset
-        <input
-          required
-          list="financial-correction-assets"
-          value={asset}
-          disabled={optionsQ.loading || !!optionsQ.error || scopedAssets.length === 0}
-          placeholder={
-            scopedAssets.length ? "Search configured assets" : "No eligible configured asset"
-          }
-          onChange={(e) => {
-            setAsset(e.target.value.trim().toUpperCase());
-          }}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-        />
-        <datalist id="financial-correction-assets">
-          {scopedAssets.map((item) => (
-            <option key={item.asset} value={item.asset} label={item.name} />
-          ))}
-        </datalist>
-      </label>
-      <label className="flex flex-col gap-1 text-xs">
-        Amount
-        <input
-          required
-          inputMode="decimal"
-          value={amount}
-          onChange={(e) => {
-            setAmount(e.target.value);
-          }}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-xs">
-        Account scope
-        <select
-          value={availableScopes.includes(scope) ? scope : ""}
-          disabled={optionsQ.loading || !!optionsQ.error || availableScopes.length === 0}
-          onChange={(e) => {
-            setScope(e.target.value as typeof scope);
-          }}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-        >
-          {availableScopes.map((value) => (
-            <option key={value} value={value}>
-              {
-                {
-                  MAIN: "MAIN · Funding",
-                  SPOT: "SPOT · Spot",
-                  MARGIN: "MARGIN · Margin",
-                  BINARY: "BINARY · Options",
-                  FINANCE: "FINANCE · Finance",
-                }[value]
+      ) : !currentSaved?.blocked ? (
+        <>
+          <label className="flex flex-col gap-1 text-xs">
+            Asset
+            <input
+              required
+              list="financial-correction-assets"
+              value={asset}
+              disabled={optionsQ.loading || !!optionsQ.error || scopedAssets.length === 0}
+              placeholder={
+                scopedAssets.length ? "Search configured assets" : "No eligible configured asset"
               }
-            </option>
-          ))}
-        </select>
-      </label>
-      {optionsQ.loading ? (
-        <p className="text-xs text-muted-foreground">Loading eligible customer accounts…</p>
+              onChange={(e) => {
+                setAsset(e.target.value.trim().toUpperCase());
+              }}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            />
+            <datalist id="financial-correction-assets">
+              {scopedAssets.map((item) => (
+                <option key={item.asset} value={item.asset} label={item.name} />
+              ))}
+            </datalist>
+          </label>
+          <label className="flex flex-col gap-1 text-xs">
+            Amount
+            <input
+              required
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+              }}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs">
+            Account scope
+            <select
+              value={availableScopes.includes(scope) ? scope : ""}
+              disabled={optionsQ.loading || !!optionsQ.error || availableScopes.length === 0}
+              onChange={(e) => {
+                setScope(e.target.value as typeof scope);
+              }}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {availableScopes.map((value) => (
+                <option key={value} value={value}>
+                  {
+                    {
+                      MAIN: "MAIN · Funding",
+                      SPOT: "SPOT · Spot",
+                      MARGIN: "MARGIN · Margin",
+                      BINARY: "BINARY · Options",
+                      FINANCE: "FINANCE · Finance",
+                    }[value]
+                  }
+                </option>
+              ))}
+            </select>
+          </label>
+          {optionsQ.loading ? (
+            <p className="text-xs text-muted-foreground">Loading eligible customer accounts…</p>
+          ) : null}
+          {optionsQ.error ? (
+            <p role="alert" className="text-xs text-destructive">
+              Could not load eligible account assets. Refresh the customer detail before adjusting a
+              balance.
+            </p>
+          ) : null}
+          {!optionsQ.loading && !optionsQ.error && scopedAssets.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No active customer account is available for this scope and configured asset.
+            </p>
+          ) : null}
+          <label className="flex flex-col gap-1 text-xs">
+            Direction
+            <select
+              value={direction}
+              onChange={(e) => {
+                setDirection(e.target.value as typeof direction);
+              }}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="CREDIT">Credit</option>
+              <option value="DEBIT">Debit</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs">
+            Reason
+            <textarea
+              required
+              minLength={3}
+              maxLength={500}
+              rows={3}
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+              }}
+              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+        </>
       ) : null}
-      {optionsQ.error ? (
-        <p role="alert" className="text-xs text-destructive">
-          Could not load eligible account assets. Refresh the customer detail before adjusting a
-          balance.
-        </p>
-      ) : null}
-      {!optionsQ.loading && !optionsQ.error && scopedAssets.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          No active customer account is available for this scope and configured asset.
-        </p>
-      ) : null}
-      <label className="flex flex-col gap-1 text-xs">
-        Direction
-        <select
-          value={direction}
-          onChange={(e) => {
-            setDirection(e.target.value as typeof direction);
-          }}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-        >
-          <option value="CREDIT">Credit</option>
-          <option value="DEBIT">Debit</option>
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-xs">
-        Reason
-        <textarea
-          required
-          minLength={3}
-          maxLength={500}
-          rows={3}
-          value={reason}
-          onChange={(e) => {
-            setReason(e.target.value);
-          }}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-        />
-      </label>
-      </> : null}
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -1685,16 +1834,31 @@ function kycTone(k: string) {
       return "neutral" as const;
   }
 }
-function BalanceAmount({ value, asset, available = false }: { value: string; asset: string; available?: boolean }) {
+function BalanceAmount({
+  value,
+  asset,
+  available = false,
+}: {
+  value: string;
+  asset: string;
+  available?: boolean;
+}) {
   const exact = /^([0-9]+)(?:\.([0-9]+))?$/.exec(value);
   if (!exact) return <span>Unavailable</span>;
   const fraction = (exact[2] ?? "").replace(/0+$/, "");
-  const decimals = asset === "USDT" ? (available ? 4 : 2) : asset === "BTC" || asset === "ETH" ? 8 : 6;
+  const decimals =
+    asset === "USDT" ? (available ? 4 : 2) : asset === "BTC" || asset === "ETH" ? 8 : 6;
   const visible = fraction.slice(0, decimals).replace(/0+$/, "");
   const whole = exact[1].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const dust = whole === "0" && !visible && fraction.length > 0;
-  const display = dust ? "<0." + "0".repeat(decimals - 1) + "1" : whole + (visible ? "." + visible : "");
-  return <bdi className="font-mono tabular-nums" title={value + " " + asset}>{display}</bdi>;
+  const display = dust
+    ? "<0." + "0".repeat(decimals - 1) + "1"
+    : whole + (visible ? "." + visible : "");
+  return (
+    <bdi className="font-mono tabular-nums" title={value + " " + asset}>
+      {display}
+    </bdi>
+  );
 }
 
 function formatDate(iso: string) {

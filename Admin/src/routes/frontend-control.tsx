@@ -136,7 +136,7 @@ function Inner() {
               onRetry={catsQ.refresh}
             />
           ) : (
-            <QuotesPanel cats={cats} />
+            <QuotesPanel cats={cats} refresh={catsQ.refresh} />
           )}
         </TabsContent>
         <TabsContent value="banners">
@@ -152,7 +152,14 @@ function Inner() {
               }}
             />
           ) : (
-            <BannersPanel banners={banners} incidents={incidents} />
+            <BannersPanel
+              banners={banners}
+              incidents={incidents}
+              refresh={() => {
+                bannersQ.refresh();
+                incidentsQ.refresh();
+              }}
+            />
           )}
         </TabsContent>
         <TabsContent value="support">
@@ -222,9 +229,11 @@ function PublicRoutesPanel({ routes, refresh }: { routes: PublicRoute[]; refresh
     try {
       await provider.reorderPublicRoutes(orderMap, {
         actor: session.actorName,
+        actorId: session.actorId,
         role: session.roleId,
         environment: session.environment,
         reason: `Reordered ${id} ${dir === -1 ? "up" : "down"}`,
+        reviewedConfiguration: routes,
       });
       const saved = await provider.listPublicRoutes();
       if (
@@ -333,6 +342,8 @@ function PublicRoutesPanel({ routes, refresh }: { routes: PublicRoute[]; refresh
           if (!editing) return;
           await provider.setPublicRouteState(editing.id, state, message, {
             actor: session.actorName,
+            actorId: session.actorId,
+            reviewedConfiguration: editing,
             role: session.roleId,
             environment: session.environment,
             reason,
@@ -431,7 +442,7 @@ function PublicRouteStateForm({
 }
 
 /* --------------- Quotes categories --------------- */
-function QuotesPanel({ cats }: { cats: QuotesCategory[] }) {
+function QuotesPanel({ cats, refresh }: { cats: QuotesCategory[]; refresh: () => void }) {
   const provider = useAdminData();
   const session = useAdminSession();
   const canEdit = session.can("frontend.edit");
@@ -443,16 +454,24 @@ function QuotesPanel({ cats }: { cats: QuotesCategory[] }) {
     const idx = sorted.findIndex((c) => c.id === id);
     const other = sorted[idx + dir];
     if (!other) return;
-    await provider.reorderQuotesCategories(
-      { [id]: other.order, [other.id]: sorted[idx].order },
-      {
-        actor: session.actorName,
-        role: session.roleId,
-        environment: session.environment,
-        reason: `Reordered category ${id}`,
-      },
-    );
-    toast.success("Order updated");
+    try {
+      await provider.reorderQuotesCategories(
+        { [id]: other.order, [other.id]: sorted[idx].order },
+        {
+          actor: session.actorName,
+          actorId: session.actorId,
+          role: session.roleId,
+          environment: session.environment,
+          reason: `Reordered category ${id}`,
+          reviewedConfiguration: cats,
+        },
+      );
+      toast.success("Order updated");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Order was not confirmed");
+    } finally {
+      refresh();
+    }
   }
 
   const columns: DataTableColumn<QuotesCategory>[] = [
@@ -555,8 +574,10 @@ function QuotesPanel({ cats }: { cats: QuotesCategory[] }) {
           submitLabel={pendingToggle.visible ? "Hide" : "Show"}
           successMessage="Category updated"
           onConfirm={(reason) =>
-            provider.toggleQuotesCategory(pendingToggle.id, {
+            provider.toggleQuotesCategory(pendingToggle.id, !pendingToggle.visible, {
               actor: session.actorName,
+              actorId: session.actorId,
+              reviewedConfiguration: pendingToggle,
               role: session.roleId,
               environment: session.environment,
               reason,
@@ -573,13 +594,16 @@ function QuotesPanel({ cats }: { cats: QuotesCategory[] }) {
 function BannersPanel({
   banners,
   incidents,
+  refresh,
 }: {
   banners: PublicBanner[];
   incidents: IncidentMessage[];
+  refresh: () => void;
 }) {
   const provider = useAdminData();
   const session = useAdminSession();
   const canEdit = session.can("frontend.edit");
+  const canAcknowledgeIncident = session.can("health.acknowledge");
   const [sortedBanners, setSortedBanners] = useState(banners);
   const [pending, setPending] = useState<
     { kind: "banner"; row: PublicBanner } | { kind: "incident"; row: IncidentMessage } | null
@@ -593,16 +617,21 @@ function BannersPanel({
     if (!other) return;
     const order = sortedBanners.map((banner) => banner.id);
     [order[index], order[index + direction]] = [order[index + direction], order[index]];
-    await provider.reorderBanners(order, {
-      actor: session.actorName,
-      role: session.roleId,
-      environment: session.environment,
-      reason: `Reordered banner ${id}`,
-    });
-    setSortedBanners(
-      order.map((bannerId) => sortedBanners.find((banner) => banner.id === bannerId)!),
-    );
-    toast.success("Banner order updated");
+    try {
+      await provider.reorderBanners(order, {
+        actor: session.actorName,
+        actorId: session.actorId,
+        role: session.roleId,
+        environment: session.environment,
+        reason: `Reordered banner ${id}`,
+        reviewedConfiguration: sortedBanners,
+      });
+      toast.success("Banner order updated");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Banner order was not confirmed");
+    } finally {
+      refresh();
+    }
   }
 
   const bColumns: DataTableColumn<PublicBanner>[] = [
@@ -668,6 +697,15 @@ function BannersPanel({
         </StatusBadge>
       ),
     },
+    {
+      key: "acknowledged",
+      header: "Acknowledgement",
+      cell: (i) => (
+        <StatusBadge tone={i.acknowledgedAt ? "success" : "neutral"}>
+          {i.acknowledgedAt ? "Acknowledged" : "Not acknowledged"}
+        </StatusBadge>
+      ),
+    },
   ];
 
   return (
@@ -727,13 +765,13 @@ function BannersPanel({
           rowKey={(i) => i.id}
           rowActions={(i) => (
             <Button
-              variant={i.active ? "outline" : "default"}
+              variant="outline"
               size="sm"
               data-testid={`incident-toggle-${i.id}`}
-              disabled={!canEdit}
+              disabled={!canAcknowledgeIncident || Boolean(i.acknowledgedAt)}
               onClick={() => setPending({ kind: "incident", row: i })}
             >
-              {i.active ? "Mark resolved" : "Repost"}
+              {i.acknowledgedAt ? "Acknowledged" : "Acknowledge"}
             </Button>
           )}
         />
@@ -766,6 +804,8 @@ function BannersPanel({
           onConfirm={(reason) =>
             provider.setBannerActive(pending.row.id, !pending.row.active, {
               actor: session.actorName,
+              actorId: session.actorId,
+              reviewedConfiguration: pending.row,
               role: session.roleId,
               environment: session.environment,
               reason,
@@ -792,32 +832,29 @@ function BannersPanel({
           onOpenChange={(o) => {
             if (!o) setPending(null);
           }}
-          title={pending.row.active ? "Mark incident resolved" : "Repost incident"}
+          title="Acknowledge incident"
+          description="Record this acknowledgement without changing the incident's operational state."
           target={<span>{pending.row.title}</span>}
           targetId={pending.row.id}
-          action="frontend.incident_active"
-          permission="frontend.edit"
-          currentState={
-            <StatusBadge tone={pending.row.active ? "destructive" : "neutral"}>
-              {pending.row.active ? "active" : "resolved"}
-            </StatusBadge>
-          }
-          proposedState={
-            <StatusBadge tone={pending.row.active ? "neutral" : "destructive"}>
-              {pending.row.active ? "resolved" : "active"}
-            </StatusBadge>
-          }
-          destructive={!pending.row.active}
-          submitLabel={pending.row.active ? "Mark resolved" : "Repost"}
-          successMessage="Incident updated"
-          onConfirm={(reason) =>
-            provider.setIncidentActive(pending.row.id, !pending.row.active, {
-              actor: session.actorName,
-              role: session.roleId,
-              environment: session.environment,
-              reason,
-            })
-          }
+          action="health.acknowledge"
+          permission="health.acknowledge"
+          currentState={<StatusBadge tone="neutral">Not acknowledged</StatusBadge>}
+          proposedState={<StatusBadge tone="success">Acknowledged</StatusBadge>}
+          submitLabel="Acknowledge"
+          successMessage="Incident acknowledged"
+          onConfirm={async (reason) => {
+            try {
+              return await provider.setIncidentActive(pending.row.id, false, {
+                actor: session.actorName,
+                actorId: session.actorId,
+                role: session.roleId,
+                environment: session.environment,
+                reason,
+              });
+            } finally {
+              refresh();
+            }
+          }}
           onSuccess={() => setPending(null)}
         />
       ) : null}
@@ -915,9 +952,11 @@ function SupportEntryPanel({
                   { telegramUrl: savedTelegramUrl, email },
                   {
                     actor: session.actorName,
+                    actorId: session.actorId,
                     role: session.roleId,
                     environment: session.environment,
                     reason: contactReason.trim(),
+                    reviewedConfiguration: supports,
                   },
                 );
                 const persisted = await provider.listSupportEntryPoints();

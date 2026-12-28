@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { AuthSurface } from './auth.types';
 import { AuthSecurityEventsService } from './auth-security-events.service';
@@ -110,15 +110,7 @@ export class AuthSessionService {
       this.securityEvents.emit({ type: 'REFRESH_REJECTED', occurredAt: now, surface, reason: 'NOT_FOUND_OR_SURFACE_MISMATCH' });
       throw new UnauthorizedException('Refresh token is invalid');
     }
-    if (current.revokedAt) {
-      if (current.revokeReason === 'ROTATED') await this.d1.revokeAllAuthSessions(current.userId, surface, now.toISOString());
-      this.securityEvents.emit({ type: current.revokeReason === 'ROTATED' ? 'REFRESH_REUSE_DETECTED' : 'REFRESH_REJECTED', occurredAt: now, userId: current.userId, sessionId: current.id, surface, reason: current.revokeReason ?? 'REVOKED' });
-      // Reuse revokes every active session on this surface, not just the stale
-      // predecessor. Disconnect successor sockets only after the durable revoke.
-      if (current.revokeReason === 'ROTATED')
-        this.securityEvents.emit({ type: 'LOGOUT_ALL', occurredAt: now, userId: current.userId, surface, reason: 'REFRESH_REUSE_DETECTED' });
-      throw new UnauthorizedException(current.revokeReason === 'ROTATED' ? 'Refresh token reuse detected' : 'Refresh token is revoked');
-    }
+    if (current.revokedAt) return this.rejectRevokedRefresh(current, surface, now);
     const policy = sqlitePolicyRecord(current);
     const validation = validateAuthSession(policy, now);
     if (validation.valid === false) {
@@ -133,8 +125,37 @@ export class AuthSessionService {
       createdAt: now.toISOString(), lastUsedAt: now.toISOString(), absoluteExpiresAt: current.absoluteExpiresAt, idleExpiresAt: nextIdleExpiry(now, policy.absoluteExpiresAt).toISOString(),
       userAgentHash: current.userAgentHash, ipHash: current.ipHash,
     }, now.toISOString());
+    if (!successor) {
+      const latest = await this.d1.getAuthSessionByHash(refreshTokenHash);
+      if (latest && latest.id === current.id && latest.surface === surface && latest.revokedAt)
+        return this.rejectRevokedRefresh(latest, surface, now);
+      // The CAS lost without a verified revoked predecessor. Do not create or
+      // replay a token, and do not infer malicious reuse from missing evidence.
+      throw new ServiceUnavailableException('Refresh state could not be reconciled');
+    }
+    if (successor.revokedAt) throw new UnauthorizedException('Refresh session is revoked');
     this.securityEvents.emit({ type: 'REFRESH_ROTATED', occurredAt: now, userId: current.userId, sessionId: current.id, surface, reason: 'ROTATED' });
     this.securityEvents.emit({ type: 'REFRESH_SUCCEEDED', occurredAt: now, userId: successor.userId, sessionId: successor.id, surface });
     return { sessionId: successor.id, userId: successor.userId, surface, tokenFamilyId: successor.tokenFamilyId, refreshToken: generated.token };
   }
+
+  private async rejectRevokedRefresh(current: SqliteAuthSessionRow, surface: AuthSurface, now: Date): Promise<never> {
+    const reuse = current.revokeReason === 'ROTATED';
+    // Existing rows may use epoch milliseconds or SQLite UTC text rather than ISO.
+    // A malformed historical timestamp must not bypass the confirmed reuse fence.
+    const raw: unknown = current.revokedAt;
+    const normalized = typeof raw === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(raw)
+      ? raw.replace(' ', 'T') + 'Z' : raw;
+    const instant = typeof normalized === 'number' || (typeof normalized === 'string' && /^-?\d+$/.test(normalized))
+      ? Number(normalized) : Date.parse(String(normalized));
+    const occurredAt = new Date(Number.isFinite(instant) ? Math.max(now.getTime(), instant) : now.getTime());
+    if (reuse) await this.d1.revokeAllAuthSessions(current.userId, surface, occurredAt.toISOString());
+    this.securityEvents.emit({ type: reuse ? 'REFRESH_REUSE_DETECTED' : 'REFRESH_REJECTED', occurredAt, userId: current.userId, sessionId: current.id, surface, reason: current.revokeReason ?? 'REVOKED' });
+    // Preserve existing surface-wide revocation policy for both serial and
+    // concurrent reuse. A bearer token cannot identify a benign racing caller.
+    if (reuse)
+      this.securityEvents.emit({ type: 'LOGOUT_ALL', occurredAt, userId: current.userId, surface, reason: 'REFRESH_REUSE_DETECTED' });
+    throw new UnauthorizedException(reuse ? 'Refresh token reuse detected' : 'Refresh token is revoked');
+  }
+
 }

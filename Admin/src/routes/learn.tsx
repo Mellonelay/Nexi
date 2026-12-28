@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useConfigurationRecovery } from "@/admin/data/use-configuration-recovery";
+import { contentLocalInput, reviewedSchedule } from "@/admin/data/content-schedule";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { StatusBadge } from "@/admin/components/StatusBadge";
@@ -22,6 +24,7 @@ function Page() {
   const q = useAdminQuery("listLearnArticles", (p) => p.listLearnArticles());
   const categoriesQ = useAdminQuery("listLearnCategories", (p) => p.listLearnCategories());
   const [editId, setEditId] = useState<string | null>(null);
+  const [review, setReview] = useState<AdminLearnArticle | null>(null);
   const [slug, setSlug] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -38,10 +41,13 @@ function Page() {
   const [categoryReason, setCategoryReason] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const canPublish = session.can("learn.publish");
-  const ctx = (auditReason = reason) => ({
+  const ctx = (auditReason = reason, reviewedConfiguration?: unknown) => ({
     actor: session.actorName,
+    actorId: session.actorId ?? undefined,
+    reviewedConfiguration,
     role: session.roleId,
     environment: session.environment,
     reason: auditReason.trim(),
@@ -49,6 +55,7 @@ function Page() {
 
   const reset = () => {
     setEditId(null);
+    setReview(null);
     setSlug("");
     setTitle("");
     setBody("");
@@ -61,32 +68,82 @@ function Page() {
     setMedia("");
   };
 
+  const pendingOriginal = useConfigurationRecovery(
+    session.actorId ?? null,
+    "learn",
+    (resolution, kind) => {
+      if (resolution !== "rejected") {
+        if (kind === "learn-article-create" || kind === "learn-article-update") reset();
+        if (kind === "learn-category-create") {
+          setCategorySlug("");
+          setCategoryName("");
+          setCategoryDescription("");
+        }
+      }
+      setFeedback(
+        resolution === "accepted"
+          ? "Original Learn request recorded."
+          : resolution === "rejected"
+            ? "Original Learn request rejected. Refresh and review the current state."
+            : "Original request changed in another tab. Review the current state.",
+      );
+      q.refresh();
+      categoriesQ.refresh();
+    },
+  );
+
+  const mediaText = (article: AdminLearnArticle) =>
+    article.media.length
+      ? JSON.stringify(
+          article.media.map(({ url, altText, provider, metadata }) => ({
+            url,
+            altText,
+            provider,
+            metadata,
+          })),
+          null,
+          2,
+        )
+      : "";
+  const tagText = (article: AdminLearnArticle) =>
+    article.tags
+      .map((item) => item.tag?.name)
+      .filter(Boolean)
+      .join(", ");
   const articlePayload = () => {
     const parsedMedia = media.trim() ? JSON.parse(media) : [];
     if (!Array.isArray(parsedMedia)) throw new Error("Media must be a JSON array.");
-    const localizationValue = localizations.trim() ? JSON.parse(localizations) : undefined;
+    const localizationValue = localizations.trim() ? JSON.parse(localizations) : null;
+    if (
+      localizationValue !== null &&
+      (typeof localizationValue !== "object" || Array.isArray(localizationValue))
+    )
+      throw new Error("Localizations must be a JSON object.");
+    const schedule = reviewedSchedule(scheduledAt, review?.scheduledAt);
+    const content = { title: title.trim(), body: body.trim(), status };
+    const parsedTags = tags
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const selectedMedia = parsedMedia as Array<{
+      url: string;
+      altText?: string;
+      provider?: string;
+      metadata?: unknown;
+    }>;
     return {
-      title: title.trim(),
-      body: body.trim(),
-      ...(summary.trim() ? { summary: summary.trim() } : {}),
-      ...(localizationValue !== undefined ? { localizations: localizationValue } : {}),
-      status,
-      ...(categoryId ? { categoryId } : {}),
-      ...(scheduledAt ? { scheduledAt: new Date(scheduledAt).toISOString() } : {}),
-      tags: tags
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean),
-      media: parsedMedia as Array<{
-        url: string;
-        altText?: string;
-        provider?: string;
-        metadata?: unknown;
-      }>,
+      content,
+      summary: summary.trim() || null,
+      localizations: localizationValue,
+      categoryId: categoryId || null,
+      scheduledAt: schedule,
+      tags: parsedTags,
+      media: selectedMedia,
     };
   };
 
   const save = async () => {
+    if (busyRef.current || pendingOriginal) return;
     if (
       !canPublish ||
       !title.trim() ||
@@ -103,34 +160,63 @@ function Page() {
       setFeedback("Scheduled Learn content requires a schedule time.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setFeedback(null);
     try {
       const payload = articlePayload();
-      if (editId) {
-        await provider.updateLearnArticle(editId, payload, ctx());
-      } else {
-        await provider.createLearnArticle({ slug: slug.trim(), ...payload }, ctx());
-      }
+      const result = editId
+        ? await provider.updateLearnArticle(
+            editId,
+            {
+              ...payload.content,
+              summary: payload.summary,
+              localizations: payload.localizations,
+              categoryId: payload.categoryId,
+              scheduledAt: payload.scheduledAt,
+              ...(!review || tags !== tagText(review) ? { tags: payload.tags } : {}),
+              ...(!review || media !== mediaText(review) ? { media: payload.media } : {}),
+            },
+            ctx(reason, review?.reviewedRevision),
+          )
+        : await provider.createLearnArticle(
+            {
+              slug: slug.trim(),
+              ...payload.content,
+              ...(payload.summary ? { summary: payload.summary } : {}),
+              ...(payload.localizations !== null ? { localizations: payload.localizations } : {}),
+              ...(payload.categoryId ? { categoryId: payload.categoryId } : {}),
+              ...(payload.scheduledAt ? { scheduledAt: payload.scheduledAt } : {}),
+              tags: payload.tags,
+              media: payload.media,
+            },
+            ctx(),
+          );
+      if (!result.ok || !result.auditId) throw new Error("Original article receipt not confirmed.");
       reset();
       q.refresh();
       setFeedback(editId ? "Learn article updated." : "Draft Learn article created.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Learn mutation failed.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
+      q.refresh();
+      categoriesQ.refresh();
     }
   };
 
   const createCategory = async () => {
+    if (busyRef.current || pendingOriginal) return;
     if (!canPublish || !categorySlug.trim() || !categoryName.trim() || !categoryReason.trim()) {
       setFeedback("Category slug, name, permission, and category audit reason are required.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setFeedback(null);
     try {
-      await provider.createLearnCategory(
+      const result = await provider.createLearnCategory(
         {
           slug: categorySlug.trim(),
           name: categoryName.trim(),
@@ -139,6 +225,7 @@ function Page() {
         },
         ctx(categoryReason),
       );
+      if (!result.ok || !result.auditId) throw new Error("Category receipt not confirmed.");
       setCategorySlug("");
       setCategoryName("");
       setCategoryDescription("");
@@ -147,53 +234,73 @@ function Page() {
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Learn category creation failed.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
+      q.refresh();
+      categoriesQ.refresh();
     }
   };
 
-  const updateCategoryStatus = async (categoryId: string, currentStatus: "ACTIVE" | "INACTIVE") => {
+  const updateCategoryStatus = async (
+    categoryId: string,
+    currentStatus: "ACTIVE" | "INACTIVE",
+    reviewedConfiguration?: string,
+  ) => {
+    if (busyRef.current || pendingOriginal) return;
     if (!canPublish || !categoryReason.trim()) {
       setFeedback("Learn publish permission and a category audit reason are required.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setFeedback(null);
     try {
       const { expectedStatus, status } = learnCategoryStatusUpdate(currentStatus);
-      await provider.updateLearnCategoryStatus(
+      const result = await provider.updateLearnCategoryStatus(
         categoryId,
         expectedStatus,
         status,
-        ctx(categoryReason),
+        ctx(categoryReason, reviewedConfiguration),
       );
+      if (!result.ok || !result.auditId)
+        throw new Error("Category decision receipt not confirmed.");
       categoriesQ.refresh();
-      setFeedback(
-        status === "INACTIVE"
-          ? "Category hidden from Public Learn."
-          : "Category visible on Public Learn.",
-      );
+      setFeedback("Original category decision recorded.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Learn category update failed.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
+      q.refresh();
+      categoriesQ.refresh();
     }
   };
 
   const publish = async (article: AdminLearnArticle) => {
+    if (busyRef.current || pendingOriginal) return;
     if (!canPublish || !reason.trim()) {
       setFeedback("Publish permission and audit reason are required.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setFeedback(null);
     try {
-      await provider.publishLearnArticle(article.id, ctx());
+      const result = await provider.publishLearnArticle(
+        article.id,
+        ctx(reason, article.reviewedRevision),
+      );
+      if (!result.ok || !result.auditId)
+        throw new Error("Original publication receipt not confirmed.");
       q.refresh();
-      setFeedback("Learn article published.");
+      setFeedback("Original Learn publication recorded.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Learn publish failed.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
+      q.refresh();
+      categoriesQ.refresh();
     }
   };
 
@@ -275,7 +382,7 @@ function Page() {
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="Slug"
-              disabled={!canPublish || busy || !!editId}
+              disabled={!canPublish || busy || pendingOriginal || !!editId}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -284,7 +391,7 @@ function Page() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Audit reason"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
@@ -293,7 +400,7 @@ function Page() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
@@ -302,7 +409,7 @@ function Page() {
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Summary"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
@@ -311,7 +418,7 @@ function Page() {
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Article body"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
@@ -320,14 +427,14 @@ function Page() {
               value={localizations}
               onChange={(e) => setLocalizations(e.target.value)}
               placeholder='Localized content JSON, e.g. {"my":{"title":"…","body":"…","summary":"…"}}'
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <select
             className="min-h-10 rounded-md border border-border bg-background px-3 text-sm"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            disabled={!canPublish || busy}
+            disabled={!canPublish || busy || pendingOriginal}
             aria-label="Learn status"
           >
             {["DRAFT", "SCHEDULED", "PUBLISHED", "ARCHIVED"].map((value) => (
@@ -340,7 +447,7 @@ function Page() {
             className="min-h-10 rounded-md border border-border bg-background px-3 text-sm"
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
-            disabled={!canPublish || busy}
+            disabled={!canPublish || busy || pendingOriginal}
             aria-label="Learn category"
           >
             <option value="">No category</option>
@@ -356,7 +463,7 @@ function Page() {
             type="datetime-local"
             value={scheduledAt}
             onChange={(e) => setScheduledAt(e.target.value)}
-            disabled={!canPublish || busy}
+            disabled={!canPublish || busy || pendingOriginal}
             aria-label="Learn scheduled at"
           />
           <label className="flex flex-col gap-1.5 text-xs">
@@ -365,7 +472,7 @@ function Page() {
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               placeholder="Tags, comma separated"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs md:col-span-2">
@@ -374,11 +481,11 @@ function Page() {
               value={media}
               onChange={(e) => setMedia(e.target.value)}
               placeholder='Media JSON array, e.g. [{"url":"https://…","altText":"…"}]'
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <div className="flex gap-2 md:col-span-2">
-            <Button onClick={() => void save()} disabled={!canPublish || busy}>
+            <Button onClick={() => void save()} disabled={!canPublish || busy || pendingOriginal}>
               {editId ? "Save update" : "Create article"}
             </Button>
             {editId && (
@@ -399,7 +506,7 @@ function Page() {
               value={categoryReason}
               onChange={(e) => setCategoryReason(e.target.value)}
               placeholder="Category status audit reason"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -408,7 +515,7 @@ function Page() {
               value={categorySlug}
               onChange={(e) => setCategorySlug(e.target.value)}
               placeholder="Category slug"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -417,7 +524,7 @@ function Page() {
               value={categoryName}
               onChange={(e) => setCategoryName(e.target.value)}
               placeholder="Category name"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -426,14 +533,14 @@ function Page() {
               value={categoryDescription}
               onChange={(e) => setCategoryDescription(e.target.value)}
               placeholder="Category description"
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             />
           </label>
           <div className="md:col-span-3">
             <Button
               variant="outline"
               onClick={() => void createCategory()}
-              disabled={!canPublish || busy}
+              disabled={!canPublish || busy || pendingOriginal}
             >
               Create category
             </Button>
@@ -457,9 +564,13 @@ function Page() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!canPublish || busy || !categoryReason.trim()}
+                  disabled={!canPublish || busy || pendingOriginal || !categoryReason.trim()}
                   onClick={() =>
-                    void updateCategoryStatus(category.id, category.status as "ACTIVE" | "INACTIVE")
+                    void updateCategoryStatus(
+                      category.id,
+                      category.status as "ACTIVE" | "INACTIVE",
+                      category.reviewedConfiguration,
+                    )
                   }
                 >
                   {category.status === "ACTIVE" ? "Hide from Public" : "Show on Public"}
@@ -486,9 +597,10 @@ function Page() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!canPublish || busy}
+                disabled={!canPublish || busy || pendingOriginal}
                 onClick={() => {
                   setEditId(a.id);
+                  setReview(a);
                   setSlug(a.slug);
                   setTitle(a.title);
                   setBody(a.body);
@@ -496,33 +608,19 @@ function Page() {
                   setLocalizations(a.localizations ? JSON.stringify(a.localizations, null, 2) : "");
                   setStatus(a.status || "DRAFT");
                   setCategoryId(a.categoryId ?? "");
-                  setScheduledAt(a.scheduledAt ? a.scheduledAt.slice(0, 16) : "");
-                  setTags(
-                    a.tags
-                      .map((item) => item.tag?.name)
-                      .filter(Boolean)
-                      .join(", "),
-                  );
-                  setMedia(
-                    a.media.length
-                      ? JSON.stringify(
-                          a.media.map(({ url, altText, provider, metadata }) => ({
-                            url,
-                            altText,
-                            provider,
-                            metadata,
-                          })),
-                          null,
-                          2,
-                        )
-                      : "",
-                  );
+                  setScheduledAt(contentLocalInput(a.scheduledAt));
+                  setTags(tagText(a));
+                  setMedia(mediaText(a));
                 }}
               >
                 Edit
               </Button>
               {a.status !== "PUBLISHED" && (
-                <Button size="sm" disabled={!canPublish || busy} onClick={() => void publish(a)}>
+                <Button
+                  size="sm"
+                  disabled={!canPublish || busy || pendingOriginal}
+                  onClick={() => void publish(a)}
+                >
                   Publish
                 </Button>
               )}

@@ -1,6 +1,7 @@
-import { ConflictException, Injectable, Optional } from "@nestjs/common";
+import { announcementReviewSql, learnCategoryReviewSql, adminContentDate } from "../communications/content-review";
+import { BadRequestException, ConflictException, Injectable, Optional, ServiceUnavailableException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import {
   SqliteBridgeBatchStatement,
   SqliteBridgeService,
@@ -12,6 +13,11 @@ type NotificationEvent = {
   aggregateId: string;
   eventType: string;
   payload: Record<string, unknown>;
+};
+
+type NotificationCommand = {
+  id:string; userId:string; type:string; title:string; body:string; eventType?:string;
+  idempotencyKey:string; metadata?:Record<string,unknown>; adminId?:string; reason?:string;
 };
 
 /** Native SQLite command boundary for communication mutations that publish events. */
@@ -74,19 +80,77 @@ export class SqliteCommunicationsCommandGateway {
     return Number(result.results[0]?.meta?.changes ?? 0) === 1;
   }
 
-  async createNotification(input: {
-    id: string;
-    userId: string;
-    type: string;
-    title: string;
-    body: string;
-    eventType?: string;
-    idempotencyKey: string;
-    metadata?: Record<string, unknown>;
-    adminId?: string;
-    reason?: string;
-  }): Promise<{ replayed: boolean }> {
+  /** Admin sends own a durable audit receipt, including definite recipient rejection.
+   * Recipient admission, notification, and projection are serialized by the existing IMMEDIATE bridge.
+   * A retained original receipt is reconciled before any mutable recipient check.
+   */
+  private async createAdminNotification(input: NotificationCommand & {adminId:string}): Promise<{replayed:boolean;auditId:string}> {
+    if (!input.adminId || !input.reason?.trim() || !input.idempotencyKey?.trim())
+      throw new BadRequestException("Admin notification requires actor, reason and original key");
+    const metadata = input.metadata ? JSON.stringify(input.metadata) : null;
+    const eventType = input.eventType ?? "NOTIFICATION_CREATED";
+    const eventPayload = JSON.stringify({userId:input.userId,type:input.type});
+    // Preserve the existing accepted audit detail format for historical receipts.
+    const evidence = {reason:input.reason.trim(),idempotencyKey:input.idempotencyKey,userId:input.userId,type:input.type};
+    const acceptedDetails = JSON.stringify(evidence);
+    const rejectedDetails = JSON.stringify({...evidence,
+      requestHash:createHash("sha256").update(JSON.stringify([input.title,input.body,metadata,eventType])).digest("hex")});
+    const guard = `NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=?)
+      AND NOT EXISTS (SELECT 1 FROM "Notification" WHERE "id"=?)
+      AND NOT EXISTS (SELECT 1 FROM "EventOutbox" WHERE "idempotencyKey"=?)`;
+    const guardParams = [input.id,input.id,input.idempotencyKey];
+    const result = await this.bridge.batch([
+      {
+        sql:`INSERT INTO "Notification" ("id","userId","type","title","body","metadata","createdAt")
+          SELECT ?,?,?,?,?,?,CURRENT_TIMESTAMP WHERE ${guard} AND EXISTS (SELECT 1 FROM "User" WHERE "id"=?)`,
+        params:[input.id,input.userId,input.type,input.title,input.body,metadata,...guardParams,input.userId],
+      },
+      {
+        sql:`INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
+          SELECT ?,?,'ADMIN_NOTIFICATION_SENT',?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
+        params:[input.id,input.adminId,input.id,acceptedDetails],
+      },
+      this.eventOutboxStatement({idempotencyKey:input.idempotencyKey,aggregateId:input.id,eventType,
+        payload:{userId:input.userId,type:input.type}}, "changes()=1", [], true),
+      {
+        sql:`INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
+          SELECT ?,?,'ADMIN_NOTIFICATION_REJECTED',?,?,CURRENT_TIMESTAMP
+          WHERE ${guard} AND NOT EXISTS (SELECT 1 FROM "User" WHERE "id"=?)`,
+        params:[input.id,input.adminId,input.id,rejectedDetails,...guardParams,input.userId],
+      },
+      {
+        sql:`SELECT a."id" AS "auditId",a."adminId",a."action",a."target",a."details",
+          n."id" AS "notificationId",n."userId",n."type",n."title",n."body",n."metadata",
+          o."idempotencyKey" AS "outboxKey",o."aggregateType",o."aggregateId",o."eventType",o."payload"
+          FROM "AdminAuditLog" a LEFT JOIN "Notification" n ON n."id"=a."id"
+          LEFT JOIN "EventOutbox" o ON o."idempotencyKey"=? WHERE a."id"=?`,
+        params:[input.idempotencyKey,input.id],
+      },
+    ]);
+    const row = result.results[4]?.results?.[0] as Record<string,unknown> | undefined;
+    const changed = result.results[0]?.meta?.changes;
+    if (!row || (changed !== 0 && changed !== 1))
+      throw new ConflictException("Original notification receipt requires reconciliation");
+    if (row.auditId !== input.id || row.adminId !== input.adminId || row.target !== input.id)
+      throw new ConflictException("Notification original key belongs to another request");
+    if (row.action === "ADMIN_NOTIFICATION_REJECTED") {
+      if (row.details !== rejectedDetails || row.notificationId !== null || row.outboxKey !== null)
+        throw new ConflictException("Original notification rejection receipt differs");
+      throw new ConflictException({code:"NOTIFICATION_RECIPIENT_UNAVAILABLE",
+        message:"Recipient does not exist. No notification was sent.",auditId:input.id});
+    }
+    if (row.action !== "ADMIN_NOTIFICATION_SENT" || row.details !== acceptedDetails ||
+        row.notificationId !== input.id || row.userId !== input.userId || row.type !== input.type ||
+        row.title !== input.title || row.body !== input.body || String(row.metadata ?? "") !== (metadata ?? "") ||
+        row.outboxKey !== input.idempotencyKey || row.aggregateType !== "NOTIFICATION" ||
+        row.aggregateId !== input.id || row.eventType !== eventType || row.payload !== eventPayload)
+      throw new ConflictException("Original notification receipt does not match");
+    return {replayed:changed===0,auditId:input.id};
+  }
+
+  async createNotification(input: NotificationCommand): Promise<{ replayed: boolean; auditId?:string }> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    if (input.adminId !== undefined) return this.createAdminNotification({...input,adminId:input.adminId});
     const metadata = input.metadata ? JSON.stringify(input.metadata) : null;
     const eventType = input.eventType ?? "NOTIFICATION_CREATED";
     const eventPayload = JSON.stringify({ userId: input.userId, type: input.type });
@@ -96,10 +160,6 @@ export class SqliteCommunicationsCommandGateway {
       eventType,
       payload: { userId: input.userId, type: input.type },
     });
-    const auditDetails = input.adminId ? JSON.stringify({
-      reason: input.reason?.trim() ?? "", idempotencyKey: input.idempotencyKey,
-      userId: input.userId, type: input.type,
-    }) : null;
     const statements: SqliteBridgeBatchStatement[] = [
       {
         sql: 'INSERT OR IGNORE INTO "Notification" ("id","userId","type","title","body","metadata","createdAt") VALUES (?,?,?,?,?,?,CURRENT_TIMESTAMP)',
@@ -107,21 +167,13 @@ export class SqliteCommunicationsCommandGateway {
       },
       originalOutbox,
     ];
-    if (input.adminId) {
-      statements.push({
-        sql: 'INSERT OR IGNORE INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,\'ADMIN_NOTIFICATION_SENT\',?,?,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "Notification" WHERE "id"=?)',
-        params: [input.id, input.adminId, input.id, auditDetails, input.id],
-      });
-    }
     statements.push({
         // Both materialized notification and canonical outbox must match the
         // original key. Fail in the transaction, not after committing an event.
-        sql: 'INSERT INTO "Notification" ("id","userId","type","title","body") SELECT ?,NULL,NULL,NULL,NULL WHERE NOT EXISTS (SELECT 1 FROM "Notification" WHERE "id"=? AND "userId"=? AND "type"=? AND "title"=? AND "body"=? AND COALESCE("metadata",\'\')=COALESCE(?,\'\')) OR NOT EXISTS (SELECT 1 FROM "EventOutbox" WHERE "idempotencyKey"=? AND "aggregateType"=\'NOTIFICATION\' AND "aggregateId"=? AND "eventType"=? AND "payload"=?)' +
-          (input.adminId ? ' OR NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=? AND "adminId"=? AND "action"=\'ADMIN_NOTIFICATION_SENT\' AND "target"=? AND "details"=?)' : ''),
+        sql: 'INSERT INTO "Notification" ("id","userId","type","title","body") SELECT ?,NULL,NULL,NULL,NULL WHERE NOT EXISTS (SELECT 1 FROM "Notification" WHERE "id"=? AND "userId"=? AND "type"=? AND "title"=? AND "body"=? AND COALESCE("metadata",\'\')=COALESCE(?,\'\')) OR NOT EXISTS (SELECT 1 FROM "EventOutbox" WHERE "idempotencyKey"=? AND "aggregateType"=\'NOTIFICATION\' AND "aggregateId"=? AND "eventType"=? AND "payload"=?)',
         params: ["notification-intent-guard:" + randomUUID(),
           input.id, input.userId, input.type, input.title, input.body, metadata,
-          input.idempotencyKey, input.id, eventType, eventPayload,
-          ...(input.adminId ? [input.id, input.adminId, input.id, auditDetails] : [])],
+          input.idempotencyKey, input.id, eventType, eventPayload],
       });
     try {
       const result = await this.bridge.batch(statements);
@@ -143,6 +195,7 @@ export class SqliteCommunicationsCommandGateway {
     conversationId: string;
     adminId: string;
     status: "OPEN" | "RESOLVED";
+    reason?: string;
     resolution?: string;
     conversationState?: "ACTIVE" | "RESTRICTED";
     idempotencyKey: string;
@@ -163,8 +216,8 @@ export class SqliteCommunicationsCommandGateway {
     const original = 'EXISTS (SELECT 1 FROM "EventOutbox" WHERE "id"=? AND "idempotencyKey"=?)';
     const statements: SqliteBridgeBatchStatement[] = [
       {
-        sql: 'INSERT OR IGNORE INTO "EventOutbox" ("id","idempotencyKey","aggregateType","aggregateId","eventType","eventVersion","correlationId","payload","state","availableAt","createdAt","updatedAt") SELECT ?,?,\'MESSAGE_MODERATION\',?,\'MESSAGE_MODERATION_RESOLVED\',1,?,?,\'PENDING\',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "MessageModerationCase" WHERE "id"=? AND "conversationId"=?)',
-        params: [eventId, eventKey, input.id, eventKey, payload, input.id, input.conversationId],
+        sql: 'INSERT OR IGNORE INTO "EventOutbox" ("id","idempotencyKey","aggregateType","aggregateId","eventType","eventVersion","correlationId","payload","state","availableAt","createdAt","updatedAt") SELECT ?,?,\'MESSAGE_MODERATION\',?,\'MESSAGE_MODERATION_RESOLVED\',1,?,?,\'PENDING\',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE ?=1 AND EXISTS (SELECT 1 FROM "MessageModerationCase" WHERE "id"=? AND "conversationId"=?)',
+        params: [eventId, eventKey, input.id, eventKey, payload, input.reason?.trim() ? 1 : 0, input.id, input.conversationId],
       },
       {
         sql: 'UPDATE "MessageModerationCase" SET "status"=?,"resolution"=COALESCE(?, "resolution"),"reviewedById"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "conversationId"=? AND ' + original,
@@ -290,14 +343,35 @@ export class SqliteCommunicationsCommandGateway {
     id: string; key: string; intentHash: string; mode: "create" | "update";
     values: Record<string, string | number | null>;
     published?: boolean;
+    expectedConfiguration?: string;
     auditId: string;
     adminId: string;
     reason?: string;
-  }): Promise<void> {
+  }): Promise<boolean> {
     if (!this.isEnabled()) throw new Error("SQLite communications gateway disabled");
     const eventKey = input.mode === "create" ? "announcement:" + input.id
       : "announcement:" + input.id + ":" + input.key;
     const eventId = randomUUID();
+    const auditAction = input.mode === "create" ? "ANNOUNCEMENT_CREATED" : "ANNOUNCEMENT_MUTATED";
+    const auditDetails = JSON.stringify({reason:input.reason??null,idempotencyKey:input.key,intentHash:input.intentHash});
+    const rejected = (await this.bridge.select<Record<string,unknown>>('SELECT "id","adminId","action","target","details" FROM "AdminAuditLog" WHERE "id"=? LIMIT 1',[input.auditId])).results[0];
+    if (rejected?.action===auditAction+"_REJECTED") {
+      if(rejected.adminId!==input.adminId||rejected.target!==input.id||rejected.details!==auditDetails)throw new ConflictException("Announcement original intent differs");
+      throw new ConflictException({code:"CONFIGURATION_CHANGED",message:"Announcement changed since review.",auditId:input.auditId});
+    }
+    const prior=(await this.bridge.select<{id:string}>('SELECT "id" FROM "EventOutbox" WHERE "idempotencyKey"=?',[eventKey])).results[0];
+    if(!prior) {
+      if(!input.reason?.trim())throw new BadRequestException("An audit reason is required for a new announcement decision");
+      if(input.mode==="update"&&!input.expectedConfiguration)throw new BadRequestException("Reviewed announcement configuration is required for new updates");
+      if(input.mode==="create" || input.expectedConfiguration) {
+        const current=input.mode==="update"?(await this.bridge.select<Record<string,unknown>>(`SELECT *,${announcementReviewSql} AS "reviewedConfiguration" FROM "Announcement" WHERE "id"=?`,[input.id])).results[0]:null;
+        if(input.mode==="create"||current?.reviewedConfiguration===input.expectedConfiguration) {
+          const merged={...current,...input.values};
+          const start=adminContentDate(merged.startsAt),end=adminContentDate(merged.endsAt);
+          if(start&&end&&Date.parse(end)<=Date.parse(start))throw new BadRequestException("Announcement end must be after start");
+        }
+      }
+    }
     const eventType = "ANNOUNCEMENT_CREATED";
     const payload = JSON.stringify({ published: input.published, intentHash: input.intentHash });
     const columns = Object.keys(input.values);
@@ -324,11 +398,11 @@ export class SqliteCommunicationsCommandGateway {
         'WHEN ? IS NOT NULL AND "published"=1 AND ?=0 THEN \'ANNOUNCEMENT_UNPUBLISHED\' ' +
         'ELSE \'ANNOUNCEMENT_UPDATED\' END,1,?,' +
         'json_object(\'published\',json(CASE WHEN COALESCE(?,"published")<>0 THEN \'true\' ELSE \'false\' END),\'intentHash\',?),\'PENDING\',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP ' +
-        'FROM "Announcement" WHERE "id"=?',
+        'FROM "Announcement" WHERE "id"=? AND ' + announcementReviewSql + '=? AND NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=?)',
       params: [
         eventId, eventKey, input.id, desiredPublished, desiredPublished,
         desiredPublished, desiredPublished, eventKey, desiredPublished,
-        input.intentHash, input.id,
+        input.intentHash, input.id, input.expectedConfiguration ?? null, input.auditId,
       ],
     };
     const statements: SqliteBridgeBatchStatement[] = [];
@@ -350,12 +424,6 @@ export class SqliteCommunicationsCommandGateway {
     }
     // Only a newly recorded event may create the corresponding audit receipt.
     // A legacy event without a matching audit fails closed on replay.
-    const auditAction = input.mode === "create" ? "ANNOUNCEMENT_CREATED" : "ANNOUNCEMENT_MUTATED";
-    const auditDetails = JSON.stringify({
-      reason: input.reason ?? null,
-      idempotencyKey: input.key,
-      intentHash: input.intentHash,
-    });
     statements.push({
       sql: 'INSERT OR IGNORE INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") ' +
         'SELECT ?,?,?,?,?,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "EventOutbox" WHERE "id"=? AND "idempotencyKey"=? AND "aggregateId"=?)',
@@ -374,25 +442,42 @@ export class SqliteCommunicationsCommandGateway {
         input.auditId, input.adminId, auditAction, input.id, auditDetails],
     });
     try {
-      await this.bridge.batch(statements);
+      const result=await this.bridge.batch(statements);
+      return Number(result.results[input.mode==="create"?1:0]?.meta?.changes??0)===0;
     } catch (error) {
       if (error instanceof Error && /NOT NULL constraint failed: Announcement\.(title|body)/i.test(error.message)) {
+        if(input.mode==="update" && input.expectedConfiguration) {
+          await this.bridge.batch([{sql:`INSERT OR IGNORE INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
+            SELECT ?,?,?,?,?,CURRENT_TIMESTAMP FROM "Announcement" WHERE "id"=? AND ${announcementReviewSql}<>? AND NOT EXISTS (SELECT 1 FROM "EventOutbox" WHERE "idempotencyKey"=?)`,
+            params:[input.auditId,input.adminId,auditAction+"_REJECTED",input.id,auditDetails,input.id,input.expectedConfiguration,eventKey]}]);
+          const receipt=(await this.bridge.select<Record<string,unknown>>('SELECT "id","adminId","action","target","details" FROM "AdminAuditLog" WHERE "id"=? LIMIT 1',[input.auditId])).results[0];
+          if(receipt?.adminId===input.adminId&&receipt.action===auditAction+"_REJECTED"&&receipt.target===input.id&&receipt.details===auditDetails)
+            throw new ConflictException({code:"CONFIGURATION_CHANGED",message:"Announcement changed since review.",auditId:input.auditId});
+        }
         throw new ConflictException("Announcement original request intent does not match");
       }
       throw error;
     }
   }
 
+  async listAdminLearnCategories() {
+    const rows=await this.bridge.select<Record<string,unknown>>(
+      `SELECT *,${learnCategoryReviewSql} AS "reviewedConfiguration" FROM "LearnCategory" ORDER BY "sortOrder","name"`,[]);
+    return rows.results.map(row=>({...row,createdAt:adminContentDate(row.createdAt),updatedAt:adminContentDate(row.updatedAt)}));
+  }
+
   private eventOutboxStatement(
     event: NotificationEvent,
     condition?: string,
     conditionParams: SqliteBridgeBatchStatement["params"] = [],
+    strict = false,
   ): SqliteBridgeBatchStatement {
     const values = `?,?,?,?,?,?,?,?`;
+    const insert = strict ? "INSERT" : "INSERT OR IGNORE";
     return {
       sql: condition
-        ? `INSERT OR IGNORE INTO "EventOutbox" ("id","idempotencyKey","aggregateType","aggregateId","eventType","eventVersion","correlationId","payload","state","availableAt","createdAt","updatedAt") SELECT ${values},'PENDING',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE ${condition}`
-        : `INSERT OR IGNORE INTO "EventOutbox" ("id","idempotencyKey","aggregateType","aggregateId","eventType","eventVersion","correlationId","payload","state","availableAt","createdAt","updatedAt") VALUES (${values},'PENDING',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+        ? `${insert} INTO "EventOutbox" ("id","idempotencyKey","aggregateType","aggregateId","eventType","eventVersion","correlationId","payload","state","availableAt","createdAt","updatedAt") SELECT ${values},'PENDING',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE ${condition}`
+        : `${insert} INTO "EventOutbox" ("id","idempotencyKey","aggregateType","aggregateId","eventType","eventVersion","correlationId","payload","state","availableAt","createdAt","updatedAt") VALUES (${values},'PENDING',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
       params: [
         randomUUID(),
         event.idempotencyKey,

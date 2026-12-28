@@ -83,6 +83,22 @@ import {
 } from "../types";
 import { isPublishedAnnouncement } from "./announcement-status";
 import { buildFeatureFlagUpdate, readFeatureFlags } from "./feature-flag-update";
+import {
+  readConfigurationIntent,
+  readConfigurationIntents,
+  configurationScope,
+  isTerminalIntent,
+  storeConfigurationIntent,
+  clearConfigurationIntent,
+  withConfigurationLock,
+  validConfigurationReceipt,
+  configurationEndpoint,
+  configurationMethod,
+  planReviewSnapshot,
+  plainStoredPlanDecimal,
+  type ConfigurationIntent,
+  type ConfigurationKind,
+} from "./configuration-intent";
 
 type ApiConfig = {
   baseUrl: string;
@@ -181,6 +197,12 @@ const UNSUPPORTED_OPERATIONS = new Set<keyof AdminDataProvider>([
   "setAdminStatus",
 ]);
 
+function planActive(value: unknown): boolean {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+  throw new Error("Finance plan active status is invalid");
+}
+
 function boundedIdempotencyKey(prefix: string, values: string[]): string {
   const input = values.join(":");
   let hash = 2166136261;
@@ -197,6 +219,12 @@ class NexiAdminApiError extends Error {
     message: string,
     public readonly code?: string,
     public readonly auditId?: string,
+    public readonly target?: string,
+    public readonly requestKey?: string,
+    public readonly winnerAuditId?: string,
+    public readonly winnerState?: string,
+    public readonly winnerReceiptId?: string,
+    public readonly receiptKind?: string,
   ) {
     super(message);
     this.name = "NexiAdminApiError";
@@ -770,6 +798,22 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           typeof detail === "string" ? detail : `Admin API request failed (${response.status})`,
           typeof record(payload).code === "string" ? String(record(payload).code) : undefined,
           typeof record(payload).auditId === "string" ? String(record(payload).auditId) : undefined,
+          typeof record(payload).target === "string" ? String(record(payload).target) : undefined,
+          typeof record(payload).requestKey === "string"
+            ? String(record(payload).requestKey)
+            : undefined,
+          typeof record(payload).winnerAuditId === "string"
+            ? String(record(payload).winnerAuditId)
+            : undefined,
+          typeof record(payload).winnerState === "string"
+            ? String(record(payload).winnerState)
+            : undefined,
+          typeof record(payload).winnerReceiptId === "string"
+            ? String(record(payload).winnerReceiptId)
+            : undefined,
+          typeof record(payload).receiptKind === "string"
+            ? String(record(payload).receiptKind)
+            : undefined,
         );
       }
       if (record(payload).ok === false) invalidate = false;
@@ -811,27 +855,47 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     method: "POST" | "PATCH" = "POST",
     idempotencyKey?: string,
     includeReason = true,
+    validateReceipt?: (result: JsonRecord) => boolean,
   ): Promise<MutationResult> {
     const intentPayload = Object.keys(payload)
       .filter((key) => key !== "reason" && key !== "idempotencyKey" && payload[key] !== undefined)
       .sort()
       .map((key) => [key, payload[key]]);
-    const result = await this.request<JsonRecord>(path, {
-      method,
-      body: JSON.stringify({
-        ...payload,
-        ...(includeReason ? { reason: ctx.reason } : {}),
-        idempotencyKey:
-          idempotencyKey ??
-          boundedIdempotencyKey("admin", [
-            path,
-            ctx.actor,
-            ctx.reason,
-            ...keyValues,
-            ...(intentPayload.length ? [JSON.stringify(intentPayload)] : []),
-          ]),
-      }),
-    });
+    if (
+      validateReceipt &&
+      (!ctx.actorId || ctx.actorId !== jwtPrincipal(await this.config.getToken()))
+    )
+      throw new NexiAdminApiError(401, "Admin principal changed before submission");
+    const result = await this.request<JsonRecord>(
+      path,
+      {
+        method,
+        body: JSON.stringify({
+          ...payload,
+          ...(includeReason ? { reason: ctx.reason } : {}),
+          idempotencyKey:
+            idempotencyKey ??
+            boundedIdempotencyKey("admin", [
+              path,
+              ctx.actor,
+              ctx.reason,
+              ...keyValues,
+              ...(intentPayload.length ? [JSON.stringify(intentPayload)] : []),
+            ]),
+        }),
+      },
+      validateReceipt ? (ctx.actorId ?? undefined) : undefined,
+    );
+    if (
+      validateReceipt &&
+      (!validateReceipt(result) ||
+        !stringValue(result.auditId).trim() ||
+        typeof result.replayed !== "boolean")
+    )
+      throw new NexiAdminApiError(
+        502,
+        "Original financial operation receipt could not be confirmed. Reconcile its authoritative record.",
+      );
     if (!includeReason && (result.ok !== true || !stringValue(result.auditId))) {
       throw new NexiAdminApiError(
         502,
@@ -849,6 +913,14 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     const payload = await this.request<{ config?: Record<string, unknown> }>(
       "/admin/system-config",
     );
+    if (
+      !payload?.config ||
+      typeof payload.config !== "object" ||
+      Array.isArray(payload.config) ||
+      Object.values(payload.config).some((value) => typeof value !== "string")
+    ) {
+      throw new NexiAdminApiError(502, "Invalid system configuration response");
+    }
     const config = record(payload.config);
     return Object.fromEntries(
       Object.entries(config).flatMap(([key, value]) =>
@@ -857,15 +929,184 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     );
   }
 
-  private async readJsonConfig<T>(key: string, fallback: T): Promise<T> {
+  private assertReviewedConfiguration(current: unknown, ctx: ConsequentialContext) {
+    if (ctx.reviewedConfiguration === undefined) return;
+    const stable = (value: unknown): unknown =>
+      Array.isArray(value)
+        ? value.map(stable)
+        : value && typeof value === "object"
+          ? Object.fromEntries(
+              Object.entries(value as JsonRecord)
+                .filter(([, entry]) => entry !== undefined)
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([key, entry]) => [key, stable(entry)]),
+            )
+          : value;
+    if (JSON.stringify(stable(current)) !== JSON.stringify(stable(ctx.reviewedConfiguration))) {
+      // Nothing has been sent. Require review of the current value, not a blind overwrite.
+      throw new NexiAdminApiError(
+        409,
+        "Configuration changed since review. Refresh before making a new change.",
+      );
+    }
+  }
+  private async readConfigSnapshot<T>(
+    key: string,
+    fallback: T,
+  ): Promise<{ value: T; raw: string | null }> {
     const config = await this.getSystemConfigMap();
-    const raw = config[key];
-    if (!raw) return fallback;
+    const raw = config[key] ?? null;
+    if (raw === null) return { value: fallback, raw };
     try {
-      return JSON.parse(raw) as T;
+      const value: unknown = JSON.parse(raw);
+      if (Array.isArray(fallback) && !Array.isArray(value))
+        throw new Error("Invalid config collection");
+      return { value: value as T, raw };
     } catch {
       throw new NexiAdminApiError(502, `Invalid JSON stored for system config ${key}`);
     }
+  }
+  private async readJsonConfig<T>(key: string, fallback: T): Promise<T> {
+    return (await this.readConfigSnapshot(key, fallback)).value;
+  }
+  private async sendConfigurationIntent(
+    intent: ConfigurationIntent,
+    fresh: boolean,
+  ): Promise<MutationResult> {
+    const path = configurationEndpoint(intent);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20_000);
+    try {
+      const result = validConfigurationReceipt(
+        await this.request(
+          path,
+          {
+            method: configurationMethod(intent.kind),
+            body: JSON.stringify(intent.body),
+            signal: controller.signal,
+          },
+          intent.actorId,
+        ),
+        intent,
+      );
+      clearConfigurationIntent(intent, "accepted");
+      return result;
+    } catch (error) {
+      const terminalRejected =
+        error instanceof NexiAdminApiError &&
+        error.status === 409 &&
+        error.target === intent.target &&
+        error.requestKey === intent.key &&
+        (((intent.kind === "withdrawal-approve" || intent.kind === "withdrawal-reject") &&
+          error.code === "WITHDRAWAL_ALREADY_DECIDED" &&
+          ["APPROVED", "REJECTED"].includes(String(error.winnerState)) &&
+          Boolean(error.winnerAuditId?.trim())) ||
+          (intent.kind === "spot-cancel" &&
+            error.code === "SPOT_ORDER_ALREADY_TERMINAL" &&
+            Boolean(error.winnerReceiptId?.trim()) &&
+            ((error.winnerState === "CANCELED" &&
+              ["AUDIT", "ACTIVITY"].includes(String(error.receiptKind))) ||
+              (["FILLED", "REJECTED"].includes(String(error.winnerState)) &&
+                error.receiptKind === "ORDER" &&
+                error.winnerReceiptId === intent.target))));
+      const rejected =
+        terminalRejected ||
+        (!isTerminalIntent(intent.kind) &&
+          error instanceof NexiAdminApiError &&
+          ((error.code === "CONFIGURATION_CHANGED" && error.auditId) ||
+            (intent.kind === "customer-notification" &&
+              error.code === "NOTIFICATION_RECIPIENT_UNAVAILABLE" &&
+              error.auditId) ||
+            (((intent.kind === "maintenance-cancel" &&
+              error.code === "MAINTENANCE_ALREADY_CANCELLED") ||
+              (intent.kind === "incident-acknowledge" &&
+                error.code === "INCIDENT_ALREADY_ACKNOWLEDGED")) &&
+              error.status === 409 &&
+              error.target === intent.target &&
+              error.requestKey === intent.key &&
+              Boolean(error.winnerAuditId?.trim())) ||
+            (fresh &&
+              !isTerminalIntent(intent.kind) &&
+              [400, 403, 404, 422].includes(error.status))));
+      if (rejected) clearConfigurationIntent(intent, "rejected");
+      if (
+        terminalRejected ||
+        (error instanceof NexiAdminApiError && error.code === "CONFIGURATION_CHANGED")
+      ) {
+        for (const listener of this.listeners) {
+          try {
+            listener();
+          } catch {
+            /* Isolate refresh observers. */
+          }
+        }
+      }
+      if (rejected) throw error;
+      throw new Error(
+        "Original change not confirmed. Use the saved configuration recovery before sending another change.",
+        { cause: error },
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  private async beginConfigurationMutation(
+    kind: ConfigurationKind,
+    target: string,
+    body: JsonRecord,
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult> {
+    const actorId = ctx.actorId;
+    if (!actorId || actorId !== jwtPrincipal(await this.config.getToken()))
+      throw new NexiAdminApiError(401, "Admin principal changed before configuration submission");
+    const scope = configurationScope({ kind, target });
+    return withConfigurationLock(
+      actorId,
+      async () => {
+        if (actorId !== jwtPrincipal(await this.config.getToken()))
+          throw new NexiAdminApiError(
+            401,
+            "Admin principal changed before configuration submission",
+          );
+        const key = `configuration:${crypto.randomUUID()}`;
+        const intent = {
+          actorId,
+          kind,
+          target,
+          key,
+          body: { ...body, reason: ctx.reason, idempotencyKey: key },
+        };
+        storeConfigurationIntent(intent);
+        return this.sendConfigurationIntent(intent, true);
+      },
+      scope,
+    );
+  }
+  async resumeConfigurationMutation(actorId: string, requestKey: string): Promise<MutationResult> {
+    if (actorId !== jwtPrincipal(await this.config.getToken()))
+      throw new NexiAdminApiError(401, "Admin principal changed before recovery");
+    const saved = readConfigurationIntents(actorId).intents.find(
+      (intent) => intent.key === requestKey,
+    );
+    if (!saved)
+      throw new NexiAdminApiError(
+        409,
+        "The original saved request changed. Refresh before retrying.",
+      );
+    const scope = configurationScope(saved);
+    return withConfigurationLock(
+      actorId,
+      async () => {
+        const intent = readConfigurationIntent(actorId, scope);
+        if (!intent || intent.key !== requestKey)
+          throw new NexiAdminApiError(
+            409,
+            "The original saved request changed. Refresh before retrying.",
+          );
+        return this.sendConfigurationIntent(intent, false);
+      },
+      scope,
+    );
   }
 
   private async writeJsonConfig<T>(
@@ -873,22 +1114,13 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     value: T,
     description: string,
     ctx: ConsequentialContext,
+    expectedValue: string | null,
   ): Promise<MutationResult> {
-    // Preserve the pre-payload fallback identity so retries from the prior
-    // provider version resolve to the same persisted SystemConfig audit receipt.
-    const idempotencyKey = boundedIdempotencyKey("admin", [
-      "/admin/system-config",
-      ctx.actor,
-      ctx.reason,
+    return this.beginConfigurationMutation(
+      "system-config",
       key,
-    ]);
-    return this.requestMutation(
-      "/admin/system-config",
+      { key, value: JSON.stringify(value), description, expectedValue },
       ctx,
-      { key, value: JSON.stringify(value), description },
-      [key],
-      "POST",
-      idempotencyKey,
     );
   }
 
@@ -1425,7 +1657,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return this.requestMutation(`/admin/sessions/${encodeURIComponent(id)}/revoke`, ctx);
   }
   async revokeUserSessions(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    return this.requestMutation(`/admin/users/${encodeURIComponent(id)}/sessions/revoke`, ctx);
+    return this.beginConfigurationMutation("revoke-user-sessions", id, {}, ctx);
   }
   async listAssets(): Promise<Asset[]> {
     const rows = await this.request<unknown[]>("/admin/market/assets");
@@ -1458,14 +1690,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       };
     });
   }
-  async toggleAssetVisibility(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    const assets = await this.listAssets();
-    const asset = assets.find((item) => item.id === id);
-    if (!asset) throw new NexiAdminApiError(404, "Market asset not found");
-    return this.requestMutation("/admin/market/assets/visibility", ctx, {
-      id,
-      visible: !asset.visible,
-    });
+  setAssetVisibility(
+    id: string,
+    visible: boolean,
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult> {
+    return this.beginConfigurationMutation("asset-visibility", id, { id, visible }, ctx);
   }
   async listMarketNetworks(): Promise<MarketNetworkAdmin[]> {
     const rows = await this.request<unknown[]>("/admin/market/networks");
@@ -1502,7 +1732,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     enabled: boolean,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation("/admin/market/networks/visibility", ctx, { id, enabled }, [id]);
+    return this.beginConfigurationMutation("market-network", id, { id, enabled }, ctx);
   }
 
   async listDepositAssets(): Promise<
@@ -1517,6 +1747,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           symbol: stringValue(row.symbol),
           name: stringValue(row.name),
           ...(typeof row.logo === "string" ? { logo: row.logo } : {}),
+          reviewedConfiguration:
+            typeof row.reviewedConfiguration === "string" ? row.reviewedConfiguration : undefined,
         };
       })
       .filter((item) => Number.isSafeInteger(item.id) && item.id > 0 && item.symbol);
@@ -1525,18 +1757,19 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     payload: { symbol: string; name: string; logo?: string },
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation(
-      "/admin/currencies",
-      ctx,
+    const symbol = payload.symbol.trim().toUpperCase();
+    return this.beginConfigurationMutation(
+      "wallet-currency-create",
+      symbol,
       {
-        symbol: payload.symbol.trim().toUpperCase(),
+        symbol,
         name: payload.name.trim(),
         ...(payload.logo?.trim() ? { logo: payload.logo.trim() } : {}),
         isActive: true,
         depositEnabled: false,
         withdrawEnabled: false,
       },
-      [payload.symbol.trim().toUpperCase()],
+      ctx,
     );
   }
   updateDepositAsset(
@@ -1544,26 +1777,37 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     patch: { name?: string; logo?: string | null },
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const payload = {
-      ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
-      ...(patch.logo !== undefined ? { logo: patch.logo?.trim() || null } : {}),
-    };
-    return this.requestMutation(`/admin/currencies/${id}`, ctx, payload, [String(id)], "PATCH");
+    const expectedConfiguration = this.requireWalletReview(ctx);
+    return this.beginConfigurationMutation(
+      "wallet-currency-update",
+      String(id),
+      {
+        ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+        ...(patch.logo !== undefined ? { logo: patch.logo?.trim() || null } : {}),
+        expectedConfiguration,
+      },
+      ctx,
+    );
   }
   createDepositNetwork(
     payload: { currencyId: number; code: string; name: string },
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation(
-      "/admin/wallet-networks",
+    const code = payload.code.trim().toUpperCase();
+    return this.beginConfigurationMutation(
+      "wallet-network-create",
+      `${payload.currencyId}:${code}`,
+      { currencyId: payload.currencyId, code, name: payload.name.trim() },
       ctx,
-      {
-        currencyId: payload.currencyId,
-        code: payload.code.trim().toUpperCase(),
-        name: payload.name.trim(),
-      },
-      [String(payload.currencyId), payload.code.trim().toUpperCase()],
     );
+  }
+  private requireWalletReview(ctx: ConsequentialContext): string {
+    if (typeof ctx.reviewedConfiguration !== "string" || !ctx.reviewedConfiguration)
+      throw new NexiAdminApiError(
+        409,
+        "Reviewed wallet configuration unavailable. Refresh before changing it.",
+      );
+    return ctx.reviewedConfiguration;
   }
   async listNetworks() {
     const [networkRows, currencyRows] = await Promise.all([
@@ -1595,10 +1839,25 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         maxWithdrawal: stringValue(currency.maxWithdrawal, "0"),
         withdrawalFee: stringValue(currency.withdrawalFee, "0"),
         confirmations: Number(currency.confirmationCount ?? 0),
+        currencyReviewedConfiguration:
+          typeof currency.reviewedConfiguration === "string"
+            ? currency.reviewedConfiguration
+            : undefined,
+        networkReviewedConfiguration:
+          typeof row.reviewedConfiguration === "string" ? row.reviewedConfiguration : undefined,
+        currencyDepositEnabled: currency.depositEnabled === true || currency.depositEnabled === 1,
+        currencyWithdrawEnabled:
+          currency.withdrawEnabled === true || currency.withdrawEnabled === 1,
+        networkDepositEnabled: row.depositEnabled === true || row.depositEnabled === 1,
+        networkWithdrawEnabled: row.withdrawEnabled === true || row.withdrawEnabled === 1,
         depositEnabled:
+          (row.isActive === true || row.isActive === 1) &&
+          (currency.isActive === true || currency.isActive === 1) &&
           (row.depositEnabled === true || row.depositEnabled === 1) &&
           (currency.depositEnabled === true || currency.depositEnabled === 1),
         withdrawEnabled:
+          (row.isActive === true || row.isActive === 1) &&
+          (currency.isActive === true || currency.isActive === 1) &&
           (row.withdrawEnabled === true || row.withdrawEnabled === 1) &&
           (currency.withdrawEnabled === true || currency.withdrawEnabled === 1),
         currencyId: Number(row.currencyId ?? currency.id),
@@ -1614,6 +1873,10 @@ export class NexiAdminApiProvider implements AdminDataProvider {
                 address: stringValue(address.address),
                 label: typeof address.label === "string" ? address.label : undefined,
                 isActive: address.isActive === true || address.isActive === 1,
+                reviewedConfiguration:
+                  typeof address.reviewedConfiguration === "string"
+                    ? address.reviewedConfiguration
+                    : undefined,
               }))
           : [],
         enabled: row.isActive === true || row.isActive === 1,
@@ -1625,37 +1888,54 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     input: { network: string; address: string; label?: string },
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const result = await this.request<JsonRecord>(`/admin/currencies/${currencyId}/address`, {
-      method: "POST",
-      body: JSON.stringify({
-        ...input,
-        reason: ctx.reason,
-        idempotencyKey: boundedIdempotencyKey("deposit-address", [
-          String(currencyId),
-          input.network,
-          input.address,
-          ctx.actor,
-          ctx.reason,
-        ]),
-      }),
-    });
-    return { ok: result.ok !== false, auditId: stringValue(result.auditId) };
-  }
-
-  async disableDepositAddress(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    return this.requestMutation(`/admin/address/${encodeURIComponent(id)}/disable`, ctx, {}, [id]);
-  }
-
-  async toggleNetwork(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    const networks = await this.listNetworks();
-    const network = networks.find((item) => item.id === id);
-    if (!network) throw new NexiAdminApiError(404, "Deposit network not found");
-    return this.requestMutation(
-      `/admin/wallet-networks/${encodeURIComponent(id)}`,
+    return this.beginConfigurationMutation(
+      "wallet-address-create",
+      String(currencyId),
+      {
+        network: input.network.trim().toUpperCase(),
+        address: input.address,
+        ...(input.label !== undefined ? { label: input.label } : {}),
+      },
       ctx,
-      { isActive: !network.enabled },
-      [id, String(!network.enabled)],
-      "PATCH",
+    );
+  }
+  async disableDepositAddress(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
+    return this.setDepositAddressState(id, false, ctx);
+  }
+  async setDepositAddressState(
+    id: string,
+    isActive: boolean,
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult> {
+    return this.beginConfigurationMutation(
+      "wallet-address-state",
+      id,
+      { isActive, expectedConfiguration: this.requireWalletReview(ctx) },
+      ctx,
+    );
+  }
+  async updateWalletNetworkCapabilities(
+    id: string,
+    patch: { depositEnabled?: boolean; withdrawEnabled?: boolean },
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult> {
+    return this.beginConfigurationMutation(
+      "wallet-network-update",
+      id,
+      { ...patch, expectedConfiguration: this.requireWalletReview(ctx) },
+      ctx,
+    );
+  }
+  async toggleNetwork(
+    id: string,
+    enabled: boolean,
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult> {
+    return this.beginConfigurationMutation(
+      "network-state",
+      id,
+      { isActive: enabled, expectedConfiguration: this.requireWalletReview(ctx) },
+      ctx,
     );
   }
   private marketFeedFromRow(providerRow: JsonRecord, symbolValue: unknown): MarketFeed {
@@ -1663,7 +1943,14 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     const pair = record(symbol.pair);
     const latest = record(pair.latest);
     const provider = stringValue(providerRow.key);
-    const active = stringValue(providerRow.status) === "ACTIVE" && symbol.enabled !== false;
+    const rawLifecycle = stringValue(providerRow.status);
+    const providerLifecycle =
+      rawLifecycle === "ACTIVE" || rawLifecycle === "DISABLED" || rawLifecycle === "MAINTENANCE"
+        ? rawLifecycle
+        : "UNKNOWN";
+    const symbolEnabled =
+      symbolValue === null ? null : symbol.enabled === true || symbol.enabled === 1;
+    const active = providerLifecycle === "ACTIVE" && symbolEnabled === true;
     const observedAt = Date.parse(stringValue(latest.observedAt));
     const receivedAt = Date.parse(stringValue(latest.receivedAt));
     const latestState = stringValue(latest.state);
@@ -1673,6 +1960,9 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       id: stringValue(symbol.id, stringValue(providerRow.id)),
       pair: stringValue(pair.symbol, "UNKNOWN"),
       provider,
+      providerId: stringValue(providerRow.id),
+      providerLifecycle,
+      symbolEnabled,
       fallback: undefined,
       latencyMs:
         Number.isFinite(receivedAt) && Number.isFinite(observedAt)
@@ -1731,7 +2021,9 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     status: MarketFeed["status"],
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation("/admin/market/feeds/status", ctx, { id, status });
+    if (status !== "DISABLED" && status !== "UNAVAILABLE")
+      throw new NexiAdminApiError(400, "Only provider availability is configurable");
+    return this.beginConfigurationMutation("feed-status", id, { id, status }, ctx);
   }
   listSpotPairs(): Promise<SpotPair[]> {
     return this.request<unknown[]>("/admin/spot/pairs").then((rows) =>
@@ -1805,11 +2097,10 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     paused: boolean,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const path = "/admin/spot/pairs/maintenance";
-    return this.requestMutation(path, ctx, { symbol: id, enabled: !paused });
+    return this.beginConfigurationMutation("spot-pair", id, { symbol: id, enabled: !paused }, ctx);
   }
   async cancelSpotOrder(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    return this.requestMutation(`/admin/spot/orders/${encodeURIComponent(id)}/cancel`, ctx);
+    return this.beginConfigurationMutation("spot-cancel", id, {}, ctx);
   }
   getMarginConfiguration(): Promise<{ maintenanceRatio: number; leverages: number[] }> {
     return this.request<{ maintenanceRatio: number; leverages: number[] }>(
@@ -1820,10 +2111,15 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     config: { maintenanceRatio: number; leverages: number[] },
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation("/admin/spot/margin/config", ctx, {
-      maintenanceRatio: config.maintenanceRatio,
-      leverages: config.leverages.join(","),
-    });
+    return this.beginConfigurationMutation(
+      "margin-config",
+      "isolated-margin",
+      {
+        maintenanceRatio: config.maintenanceRatio,
+        leverages: [...new Set(config.leverages)].sort((a, b) => a - b).join(","),
+      },
+      ctx,
+    );
   }
   getBinaryGlobalConfiguration(signal?: AbortSignal): Promise<BinaryGlobalConfiguration> {
     return this.request<AdminControllerGetBinaryGlobalConfigurationResponse>(
@@ -1942,9 +2238,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     paused: boolean,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const pair = (await this.listBinaryPairs()).find((item) => item.id === id);
-    const path = "/admin/binary/pairs/maintenance";
-    return this.requestMutation(path, ctx, { symbol: pair?.symbol ?? id, enabled: !paused });
+    return this.beginConfigurationMutation(
+      "binary-pair",
+      id,
+      { symbol: id, enabled: !paused },
+      ctx,
+    );
   }
   async settleBinaryPosition(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
     return this.requestMutation(`/admin/binary/positions/${encodeURIComponent(id)}/settle`, ctx);
@@ -2105,12 +2404,44 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     await this.assertCurrentResponsePrincipal(token);
     return blob;
   }
+  private depositMutationReceipt(id: string, action: "confirm" | "credit" | "fail") {
+    return (result: JsonRecord) => {
+      const claim = record(result.claim);
+      const observed = record(result.deposit);
+      return (
+        result.ok !== false &&
+        ((claim.id === id &&
+          (action === "confirm"
+            ? ["APPROVED", "CREDITED"].includes(String(claim.state))
+            : action === "credit"
+              ? claim.state === "CREDITED"
+              : claim.state === "REJECTED")) ||
+          (observed.id === id &&
+            (action === "confirm"
+              ? observed.state === "CREDITED"
+              : action === "credit"
+                ? observed.state === "CREDITED"
+                : observed.state === "REJECTED")))
+      );
+    };
+  }
   async acceptDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    await this.confirmDeposit(id, ctx);
+    const approval = await this.confirmDeposit(id, ctx);
+    if (!approval.ok || !approval.auditId)
+      throw new Error("Deposit approval receipt not confirmed. Credit was not requested.");
     return this.creditDeposit(id, ctx);
   }
   confirmDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    return this.requestMutation(`/admin/deposits/${encodeURIComponent(id)}/confirm`, ctx, {}, [id]);
+    return this.requestMutation(
+      `/admin/deposits/${encodeURIComponent(id)}/confirm`,
+      ctx,
+      {},
+      [id],
+      "POST",
+      undefined,
+      true,
+      this.depositMutationReceipt(id, "confirm"),
+    );
   }
   private async monthlyLedgerTotals(
     path: string,
@@ -2199,11 +2530,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     decision: "approved" | "rejected",
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation(
-      `/admin/withdrawals/${encodeURIComponent(id)}/${decision === "approved" ? "approve" : "reject"}`,
-      ctx,
+    return this.beginConfigurationMutation(
+      decision === "approved" ? "withdrawal-approve" : "withdrawal-reject",
+      id,
       {},
-      [id, decision],
+      ctx,
     );
   }
   listAdmins(signal?: AbortSignal): Promise<AdminUser[]> {
@@ -2329,29 +2660,51 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     });
   }
   async listMiningPlans(): Promise<MiningPlan[]> {
-    return this.request<MiningPlan[]>("/admin/mining-plans");
+    const rows = await this.request<
+      (MiningPlan & {
+        dailyYieldDecimal?: string;
+        minDepositDecimal?: string;
+        maxDepositDecimal?: string;
+      })[]
+    >("/admin/mining-plans");
+    if (!Array.isArray(rows)) throw new Error("Mining plans response is invalid");
+    return rows.map((row) => ({
+      ...row,
+      isActive: planActive(row.isActive),
+      dailyYield: plainStoredPlanDecimal(row.dailyYieldDecimal ?? row.dailyYield),
+      minDeposit: plainStoredPlanDecimal(row.minDepositDecimal ?? row.minDeposit),
+      maxDeposit: plainStoredPlanDecimal(row.maxDepositDecimal ?? row.maxDeposit),
+    }));
   }
   async createMiningPlan(
     payload: Omit<MiningPlan, "id">,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation("/admin/mining-plans", ctx, payload as JsonRecord, [payload.name]);
+    return this.beginConfigurationMutation(
+      "mining-create",
+      payload.name,
+      payload as JsonRecord,
+      ctx,
+    );
   }
   async updateMiningPlan(
     id: string,
     patch: Partial<Omit<MiningPlan, "id">>,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation(
-      `/admin/mining-plans/${encodeURIComponent(id)}`,
+    const reviewed = record(ctx.reviewedConfiguration);
+    if (reviewed.id !== id) throw new Error("Review the current Mining plan before editing.");
+    return this.beginConfigurationMutation(
+      "mining-update",
+      id,
+      { ...patch, expectedPlan: planReviewSnapshot("mining", reviewed) },
       ctx,
-      patch as JsonRecord,
-      [id],
-      "PATCH",
     );
   }
   async listLoanPlans(): Promise<LoanPlan[]> {
-    return this.request<LoanPlan[]>("/admin/loan-plans");
+    const rows = await this.request<LoanPlan[]>("/admin/loan-plans");
+    if (!Array.isArray(rows)) throw new Error("Loan plans response is invalid");
+    return rows.map((row) => ({ ...row, isActive: planActive(row.isActive) }));
   }
   async listLoanAssets(): Promise<Array<{ symbol: string; name: string }>> {
     const rows = await this.request<unknown[]>("/admin/loan-assets");
@@ -2366,19 +2719,20 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     payload: Omit<LoanPlan, "id">,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation("/admin/loan-plans", ctx, payload as JsonRecord, [payload.name]);
+    return this.beginConfigurationMutation("loan-create", payload.name, payload as JsonRecord, ctx);
   }
   async updateLoanPlan(
     id: string,
     patch: Partial<Omit<LoanPlan, "id">>,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation(
-      `/admin/loan-plans/${encodeURIComponent(id)}`,
+    const reviewed = record(ctx.reviewedConfiguration);
+    if (reviewed.id !== id) throw new Error("Review the current Loan plan before editing.");
+    return this.beginConfigurationMutation(
+      "loan-update",
+      id,
+      { ...patch, expectedPlan: planReviewSnapshot("loan", reviewed) },
       ctx,
-      patch as JsonRecord,
-      [id],
-      "PATCH",
     );
   }
   async listMiningSubscriptions(userId?: string): Promise<MiningSubscriptionAdmin[]> {
@@ -2424,6 +2778,13 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       ctx,
       { loanId: id },
       [id],
+      "POST",
+      undefined,
+      true,
+      (result) =>
+        result.id === id &&
+        ["ACTIVE", "APPROVED", "PAID", "OVERDUE", "DEFAULTED"].includes(String(result.status)) &&
+        result.ok !== false,
     );
   }
   async rejectLoanApplication(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
@@ -2432,6 +2793,10 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       ctx,
       {},
       [id],
+      "POST",
+      undefined,
+      true,
+      (result) => result.id === id && result.status === "REJECTED" && result.ok !== false,
     );
   }
   async listFlags() {
@@ -2440,11 +2805,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   async toggleFlag(key: string, ctx: ConsequentialContext): Promise<MutationResult> {
     const current = (await this.listFlags()).find((flag) => flag.key === key);
     if (!current) return { ok: false, auditId: "" };
-    return this.requestMutation(
-      "/admin/feature-flags",
-      ctx,
+    return this.beginConfigurationMutation(
+      "feature-flag",
+      key,
       buildFeatureFlagUpdate(current, { enabled: !current.enabled }, ctx.reason),
-      [key, String(current.enabled)],
+      ctx,
     );
   }
   async updateFlag(
@@ -2454,8 +2819,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
   ): Promise<MutationResult> {
     const current = (await this.listFlags()).find((flag) => flag.key === key);
     if (!current) return { ok: false, auditId: "" };
+    this.assertReviewedConfiguration(
+      { key: current.key, enabled: current.enabled, env: current.env },
+      ctx,
+    );
     const payload = buildFeatureFlagUpdate(current, patch, ctx.reason);
-    return this.requestMutation("/admin/feature-flags", ctx, payload, [key]);
+    return this.beginConfigurationMutation("feature-flag", key, payload, ctx);
   }
   updateAsset(
     id: string,
@@ -2479,9 +2848,19 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     patch: Parameters<AdminDataProvider["updateNetwork"]>[1],
     ctx: ConsequentialContext,
   ) {
-    const network = (await this.listNetworks()).find((item) => item.id === id);
-    if (!network?.currencyId)
-      throw new NexiAdminApiError(404, "Canonical currency configuration not found for network");
+    // Limit/fee form edits Currency, not the network capability gates. Bind the exact asset and reviewed snapshot at form opening.
+    const review = record(ctx.reviewedConfiguration);
+    if (
+      review.networkId !== id ||
+      !Number.isSafeInteger(review.currencyId) ||
+      Number(review.currencyId) <= 0 ||
+      typeof review.token !== "string" ||
+      !review.token
+    )
+      throw new NexiAdminApiError(
+        409,
+        "Reviewed asset-wide wallet configuration unavailable. Refresh before changing it.",
+      );
     const payload: JsonRecord = {};
     if (patch.decimals !== undefined) payload.decimals = patch.decimals;
     if (patch.minDeposit !== undefined) payload.minDeposit = patch.minDeposit;
@@ -2492,13 +2871,13 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     if (patch.confirmations !== undefined) payload.confirmationCount = patch.confirmations;
     if (patch.depositEnabled !== undefined) payload.depositEnabled = patch.depositEnabled;
     if (patch.withdrawEnabled !== undefined) payload.withdrawEnabled = patch.withdrawEnabled;
-    if (Object.keys(payload).length === 0) return { ok: true, auditId: "" };
-    return this.requestMutation(
-      `/admin/currencies/${network.currencyId}`,
+    if (!Object.keys(payload).length)
+      throw new NexiAdminApiError(400, "No supported asset-wide fields supplied");
+    return this.beginConfigurationMutation(
+      "wallet-currency-update",
+      String(review.currencyId),
+      { ...payload, expectedConfiguration: review.token },
       ctx,
-      payload,
-      [network.assetSymbol],
-      "PATCH",
     );
   }
   failoverFeed(id: string, _ctx: ConsequentialContext) {
@@ -2515,8 +2894,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     const keys = Object.keys(patch);
     if (keys.length === 0) return Promise.resolve({ ok: true, auditId: "" });
     if (keys.length === 1 && "enabled" in patch) {
-      const path = "/admin/spot/pairs/maintenance";
-      return this.requestMutation(path, ctx, { symbol: id, enabled: patch.enabled }, [id]);
+      return this.pauseSpotPair(id, !patch.enabled, ctx);
     }
     return this.unsupportedAuthority(
       "updateSpotPair",
@@ -2534,12 +2912,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         "Binary pair-level changes are limited to availability.",
       );
     }
-    const pair = (await this.listBinaryPairs()).find(
-      (item) => item.id === id || item.symbol === id,
+    return this.beginConfigurationMutation(
+      "binary-pair",
+      id,
+      { symbol: id, enabled: patch.enabled },
+      ctx,
     );
-    const symbol = pair?.symbol ?? id;
-    const path = "/admin/binary/pairs/maintenance";
-    return this.requestMutation(path, ctx, { symbol, enabled: patch.enabled }, [symbol]);
   }
   listSettlements(signal?: AbortSignal): Promise<SettlementRecord[]> {
     return this.request<unknown[]>("/admin/binary/settlements", { signal }).then((rows) =>
@@ -2629,7 +3007,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     return [...spot, ...binary];
   }
   async listPublicRoutes(): Promise<PublicRoute[]> {
-    const configured = await this.readJsonConfig<unknown>("admin.frontend.routes", []);
+    return this.publicRoutesFromConfig(
+      await this.readJsonConfig<unknown>("admin.frontend.routes", []),
+    );
+  }
+  private publicRoutesFromConfig(configured: unknown): PublicRoute[] {
     const entries = Array.isArray(configured) ? configured : [];
     const byId = new Map<string, Record<string, unknown>>();
     for (const entry of entries) {
@@ -2671,24 +3053,35 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     message: string | undefined,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const routes = await this.listPublicRoutes();
+    const snapshot = await this.readConfigSnapshot<unknown>("admin.frontend.routes", []);
+    const routes = this.publicRoutesFromConfig(snapshot.value);
     const index = routes.findIndex((item) => item.id === id);
     if (index < 0) throw new NexiAdminApiError(404, `Public route ${id} not found`);
+    this.assertReviewedConfiguration(routes[index], ctx);
     routes[index] = { ...routes[index], state, unavailableMessage: message };
     return this.writeJsonConfig(
       "admin.frontend.routes",
       routes,
       "Public route visibility and maintenance state",
       ctx,
+      snapshot.raw,
     );
   }
   async reorderPublicRoutes(
     orderMap: Record<string, number>,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const routes = await this.listPublicRoutes();
+    const snapshot = await this.readConfigSnapshot<unknown>("admin.frontend.routes", []);
+    const routes = this.publicRoutesFromConfig(snapshot.value);
+    this.assertReviewedConfiguration(routes, ctx);
     const next = routes.map((item) => ({ ...item, order: orderMap[item.id] ?? item.order }));
-    return this.writeJsonConfig("admin.frontend.routes", next, "Public route ordering", ctx);
+    return this.writeJsonConfig(
+      "admin.frontend.routes",
+      next,
+      "Public route ordering",
+      ctx,
+      snapshot.raw,
+    );
   }
   listQuotesCategories(): Promise<QuotesCategory[]> {
     return this.readJsonConfig(
@@ -2696,62 +3089,90 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       DEFAULT_QUOTES_CATEGORIES.map((category) => ({ ...category })),
     );
   }
-  async toggleQuotesCategory(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    const categories = await this.listQuotesCategories();
+  async toggleQuotesCategory(
+    id: string,
+    visible: boolean,
+    ctx: ConsequentialContext,
+  ): Promise<MutationResult> {
+    const snapshot = await this.readConfigSnapshot<QuotesCategory[]>(
+      "admin.frontend.quoteCategories",
+      DEFAULT_QUOTES_CATEGORIES.map((category) => ({ ...category })),
+    );
+    const categories = snapshot.value;
     const index = categories.findIndex((item) => item.id === id);
     if (index < 0) throw new NexiAdminApiError(404, `Quote category ${id} not found`);
-    categories[index] = { ...categories[index], visible: !categories[index].visible };
+    this.assertReviewedConfiguration(categories[index], ctx);
+    categories[index] = { ...categories[index], visible };
     return this.writeJsonConfig(
       "admin.frontend.quoteCategories",
       categories,
       "Quotes category visibility",
       ctx,
+      snapshot.raw,
     );
   }
   async reorderQuotesCategories(
     orderMap: Record<string, number>,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const categories = await this.listQuotesCategories();
+    const snapshot = await this.readConfigSnapshot<QuotesCategory[]>(
+      "admin.frontend.quoteCategories",
+      DEFAULT_QUOTES_CATEGORIES.map((category) => ({ ...category })),
+    );
+    const categories = snapshot.value;
+    this.assertReviewedConfiguration(categories, ctx);
     const next = categories.map((item) => ({ ...item, order: orderMap[item.id] ?? item.order }));
     return this.writeJsonConfig(
       "admin.frontend.quoteCategories",
       next,
       "Quotes category ordering",
       ctx,
+      snapshot.raw,
     );
   }
   listBanners(): Promise<PublicBanner[]> {
     return this.readJsonConfig<PublicBanner[]>("admin.frontend.banners", []);
   }
   async reorderBanners(order: string[], ctx: ConsequentialContext): Promise<MutationResult> {
-    const banners = reorderByIds(await this.listBanners(), order);
+    const snapshot = await this.readConfigSnapshot<PublicBanner[]>("admin.frontend.banners", []);
+    this.assertReviewedConfiguration(snapshot.value, ctx);
+    const banners = reorderByIds(snapshot.value, order);
     if (!banners) {
       throw new NexiAdminApiError(
         400,
         "Banner order must include every configured banner exactly once",
       );
     }
-    return this.writeJsonConfig("admin.frontend.banners", banners, "Public banner ordering", ctx);
+    return this.writeJsonConfig(
+      "admin.frontend.banners",
+      banners,
+      "Public banner ordering",
+      ctx,
+      snapshot.raw,
+    );
   }
   async setBannerActive(
     id: string,
     active: boolean,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const banners = await this.listBanners();
+    const snapshot = await this.readConfigSnapshot<PublicBanner[]>("admin.frontend.banners", []);
+    const banners = snapshot.value;
     const index = banners.findIndex((item) => item.id === id);
     if (index < 0) throw new NexiAdminApiError(404, `Banner ${id} not found`);
+    this.assertReviewedConfiguration(banners[index], ctx);
     banners[index] = { ...banners[index], active };
     return this.writeJsonConfig(
       "admin.frontend.banners",
       banners,
       "Public banner configuration",
       ctx,
+      snapshot.raw,
     );
   }
   async upsertBanner(banner: PublicBanner, ctx: ConsequentialContext): Promise<MutationResult> {
-    const banners = await this.listBanners();
+    const snapshot = await this.readConfigSnapshot<PublicBanner[]>("admin.frontend.banners", []);
+    const banners = snapshot.value;
     const index = banners.findIndex((item) => item.id === banner.id);
     if (index < 0) banners.push(banner);
     else banners[index] = banner;
@@ -2760,6 +3181,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       banners,
       "Public banner configuration",
       ctx,
+      snapshot.raw,
     );
   }
   async listIncidents(): Promise<IncidentMessage[]> {
@@ -2792,13 +3214,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
         409,
         "Reopening an incident is not available in the current live contract",
       );
-    const path = `/admin/incidents/${encodeURIComponent(id)}/acknowledge`;
-    const result = await this.requestMutation(path, ctx);
-    if (result.auditId) return result;
-    const audit = (await this.listAudit()).find(
-      (entry) => entry.action === "INCIDENT_ACKNOWLEDGED" && entry.target === id,
-    );
-    return { ...result, auditId: audit?.id ?? "" };
+    return this.beginConfigurationMutation("incident-acknowledge", id, {}, ctx);
   }
   listSupportEntryPoints(): Promise<SupportEntryPoint[]> {
     return this.readJsonConfig<SupportEntryPoint[]>("admin.frontend.supportEntryPoints", []);
@@ -2807,7 +3223,12 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     contacts: { telegramUrl: string; email: string },
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const items = await this.listSupportEntryPoints();
+    const snapshot = await this.readConfigSnapshot<SupportEntryPoint[]>(
+      "admin.frontend.supportEntryPoints",
+      [],
+    );
+    const items = snapshot.value;
+    this.assertReviewedConfiguration(items, ctx);
     const contactEntries = [
       ["telegram", contacts.telegramUrl, "Telegram support"],
       ["email", contacts.email, "Email support"],
@@ -2832,6 +3253,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       nextItems,
       "Public support contact settings",
       ctx,
+      snapshot.raw,
     );
   }
   async updateSupportEntryPoint(
@@ -2839,7 +3261,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     patch: Partial<Pick<SupportEntryPoint, "label" | "target" | "channel" | "visible" | "order">>,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const items = await this.listSupportEntryPoints();
+    const snapshot = await this.readConfigSnapshot<SupportEntryPoint[]>(
+      "admin.frontend.supportEntryPoints",
+      [],
+    );
+    const items = snapshot.value;
     const index = items.findIndex((item) => item.id === id);
     if (index < 0) throw new NexiAdminApiError(404, `Support entry point ${id} not found`);
     items[index] = { ...items[index], ...patch };
@@ -2848,6 +3274,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       items,
       "Public support entry-point configuration",
       ctx,
+      snapshot.raw,
     );
   }
   listNavItems(): Promise<NavItem[]> {
@@ -2858,7 +3285,18 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     items: NavItem[],
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const current = await this.listNavItems();
+    const snapshot = await this.readConfigSnapshot<NavItem[]>(
+      "admin.navigation.items",
+      DEFAULT_NAV_ITEMS,
+    );
+    const current = snapshot.value;
+    this.assertReviewedConfiguration(
+      current
+        .filter((item) => item.surface === surface)
+        .sort((a, b) => a.order - b.order)
+        .map((item, index) => ({ ...item, order: index + 1 })),
+      ctx,
+    );
     const next = [
       ...current.filter((item) => item.surface !== surface),
       ...items.map((item) => ({ ...item, surface })),
@@ -2868,6 +3306,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       next,
       "Admin-controlled Public navigation configuration",
       ctx,
+      snapshot.raw,
     );
   }
   listTranslationKeys(): Promise<TranslationKey[]> {
@@ -2879,7 +3318,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     value: string,
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    const keys = await this.listTranslationKeys();
+    const snapshot = await this.readConfigSnapshot<TranslationKey[]>(
+      "admin.localization.translations",
+      [],
+    );
+    const keys = snapshot.value;
     const index = keys.findIndex((item) => item.id === id);
     if (index < 0) throw new NexiAdminApiError(404, `Translation key ${id} not found`);
     keys[index] = {
@@ -2893,10 +3336,20 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       keys,
       "Admin localization catalog",
       ctx,
+      snapshot.raw,
     );
   }
   creditDeposit(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    return this.requestMutation(`/admin/deposits/${encodeURIComponent(id)}/credit`, ctx, {}, [id]);
+    return this.requestMutation(
+      `/admin/deposits/${encodeURIComponent(id)}/credit`,
+      ctx,
+      {},
+      [id],
+      "POST",
+      undefined,
+      true,
+      this.depositMutationReceipt(id, "credit"),
+    );
   }
   failDeposit(id: string, reason: string, ctx: ConsequentialContext): Promise<MutationResult> {
     return this.requestMutation(
@@ -2904,6 +3357,10 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       { ...ctx, reason },
       {},
       [id, reason],
+      "POST",
+      undefined,
+      true,
+      this.depositMutationReceipt(id, "fail"),
     );
   }
   async listFailedDurableJobs(
@@ -3065,18 +3522,45 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       rows.map((value) => {
         const row = record(value);
         const published = isPublishedAnnouncement(row.published);
-        const status = published ? "published" : row.startsAt ? "scheduled" : "draft";
+        const start = typeof row.startsAt === "string" ? row.startsAt : undefined;
+        const end = typeof row.endsAt === "string" ? row.endsAt : undefined;
+        const now = Date.now();
+        const status = !published
+          ? "draft"
+          : end && Date.parse(end) <= now
+            ? "archived"
+            : start && Date.parse(start) > now
+              ? "scheduled"
+              : "published";
+        const storedJson = (value: unknown): unknown => {
+          if (value === null || value === undefined) return undefined;
+          if (typeof value !== "string") return value;
+          try {
+            return JSON.parse(value);
+          } catch {
+            throw new NexiAdminApiError(502, "Stored announcement JSON is unreadable");
+          }
+        };
+        const localized = storedJson(row.localizations);
+        if (
+          localized !== undefined &&
+          localized !== null &&
+          (typeof localized !== "object" || Array.isArray(localized))
+        )
+          throw new NexiAdminApiError(502, "Stored announcement localizations are invalid");
         return {
           id: stringValue(row.id),
           title: stringValue(row.title),
           body: stringValue(row.body),
           status,
-          targeting: row.targeting,
-          localizations: jsonRecordValue(row.localizations),
-          scheduledAt: typeof row.startsAt === "string" ? row.startsAt : undefined,
-          endsAt: typeof row.endsAt === "string" ? row.endsAt : undefined,
-          publishedAt: typeof row.updatedAt === "string" && published ? row.updatedAt : undefined,
-          pinned: row.pinned === true,
+          published,
+          reviewedConfiguration:
+            typeof row.reviewedConfiguration === "string" ? row.reviewedConfiguration : undefined,
+          targeting: storedJson(row.targeting),
+          localizations: localized ?? undefined,
+          scheduledAt: start,
+          endsAt: end,
+          pinned: row.pinned === true || row.pinned === 1,
           pinOrder: Number(row.pinOrder ?? 0),
         } as Announcement;
       }),
@@ -3096,7 +3580,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     },
     ctx: ConsequentialContext,
   ) {
-    return this.requestMutation("/communications/admin/announcements", ctx, payload);
+    return this.beginConfigurationMutation("announcement-create", "announcement", payload, ctx);
   }
   updateAnnouncement(
     id: string,
@@ -3104,29 +3588,28 @@ export class NexiAdminApiProvider implements AdminDataProvider {
       title?: string;
       body?: string;
       targeting?: unknown;
-      localizations?: Record<string, unknown>;
+      localizations?: Record<string, unknown> | null;
       published?: boolean;
       pinned?: boolean;
       pinOrder?: number;
-      startsAt?: string;
-      endsAt?: string;
+      startsAt?: string | null;
+      endsAt?: string | null;
     },
     ctx: ConsequentialContext,
   ) {
-    return this.requestMutation(
-      `/communications/admin/announcements/${encodeURIComponent(id)}`,
+    return this.beginConfigurationMutation(
+      "announcement-update",
+      id,
+      { ...payload, expectedConfiguration: this.requireWalletReview(ctx) },
       ctx,
-      payload,
-      [id],
-      "PATCH",
     );
   }
   publishAnnouncement(id: string, ctx: ConsequentialContext) {
-    return this.requestMutation(
-      `/communications/admin/announcements/${encodeURIComponent(id)}/publish`,
+    return this.beginConfigurationMutation(
+      "announcement-publish",
+      id,
+      { expectedConfiguration: this.requireWalletReview(ctx) },
       ctx,
-      {},
-      [id],
     );
   }
   async listMessages(signal?: AbortSignal): Promise<AdminMessage[]> {
@@ -3232,13 +3715,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     },
     ctx: ConsequentialContext,
   ) {
-    return this.requestMutation(
-      `/communications/admin/messages/moderation/${encodeURIComponent(id)}`,
-      ctx,
-      payload,
-      [id, payload.status, payload.conversationState ?? ""],
-      "PATCH",
-    );
+    return this.beginConfigurationMutation("message-moderation", id, payload, ctx);
   }
   subscribeToOperatorAlerts(onChange: () => void): () => void {
     return this.subscribeToCommunications(onChange);
@@ -3309,10 +3786,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     payload: { userId: string; type: string; title: string; body: string },
     ctx: ConsequentialContext,
   ) {
-    return this.requestMutation("/communications/admin/notifications", ctx, payload, [
-      payload.userId,
-      payload.title,
-    ]);
+    return this.beginConfigurationMutation("customer-notification", payload.userId, payload, ctx);
   }
   listLearnArticles(): Promise<AdminLearnArticle[]> {
     return this.request<unknown[]>("/communications/admin/learn/articles").then((rows) =>
@@ -3334,6 +3808,13 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           media: Array.isArray(r.media)
             ? (r.media.map((item) => record(item)) as AdminLearnArticle["media"])
             : [],
+          reviewedRevision:
+            Array.isArray(r.revisions) &&
+            r.revisions.every(
+              (x) => Number.isSafeInteger(record(x).revision) && Number(record(x).revision) > 0,
+            )
+              ? Math.max(0, ...r.revisions.map((x) => Number(record(x).revision)))
+              : undefined,
           revisions: Array.isArray(r.revisions)
             ? (r.revisions.map((item) => record(item)) as AdminLearnArticle["revisions"])
             : [],
@@ -3353,6 +3834,8 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           description: typeof row.description === "string" ? row.description : undefined,
           sortOrder: Number(row.sortOrder ?? 0),
           status: stringValue(row.status, "ACTIVE"),
+          reviewedConfiguration:
+            typeof row.reviewedConfiguration === "string" ? row.reviewedConfiguration : undefined,
         };
       }),
     );
@@ -3367,7 +3850,7 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     },
     ctx: ConsequentialContext,
   ) {
-    return this.requestMutation("/communications/admin/learn/categories", ctx, payload);
+    return this.beginConfigurationMutation("learn-category-create", payload.slug, payload, ctx);
   }
   updateLearnCategoryStatus(
     id: string,
@@ -3375,12 +3858,11 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     status: "ACTIVE" | "INACTIVE",
     ctx: ConsequentialContext,
   ) {
-    return this.requestMutation(
-      `/communications/admin/learn/categories/${encodeURIComponent(id)}`,
+    return this.beginConfigurationMutation(
+      "learn-category-state",
+      id,
+      { expectedStatus, status, expectedConfiguration: this.requireWalletReview(ctx) },
       ctx,
-      { expectedStatus, status },
-      [id, expectedStatus, status],
-      "PATCH",
     );
   }
   createLearnArticle(
@@ -3398,38 +3880,46 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     },
     ctx: ConsequentialContext,
   ) {
-    return this.requestMutation("/communications/admin/learn", ctx, payload);
+    return this.beginConfigurationMutation("learn-article-create", payload.slug, payload, ctx);
   }
   updateLearnArticle(
     id: string,
     payload: {
       title?: string;
       body?: string;
-      summary?: string;
-      localizations?: Record<string, unknown>;
+      summary?: string | null;
+      localizations?: Record<string, unknown> | null;
       status?: string;
-      categoryId?: string;
-      scheduledAt?: string;
+      categoryId?: string | null;
+      scheduledAt?: string | null;
       tags?: string[];
       media?: Array<{ url: string; altText?: string; provider?: string; metadata?: unknown }>;
     },
     ctx: ConsequentialContext,
   ) {
-    return this.requestMutation(
-      `/communications/admin/learn/${encodeURIComponent(id)}`,
+    return this.beginConfigurationMutation(
+      "learn-article-update",
+      id,
+      { ...payload, expectedRevision: this.requireLearnReview(ctx) },
       ctx,
-      payload,
-      [id],
-      "PATCH",
     );
   }
   publishLearnArticle(id: string, ctx: ConsequentialContext) {
-    return this.requestMutation(
-      `/communications/admin/learn/${encodeURIComponent(id)}/publish`,
+    return this.beginConfigurationMutation(
+      "learn-article-publish",
+      id,
+      { expectedRevision: this.requireLearnReview(ctx) },
       ctx,
-      {},
-      [id],
     );
+  }
+  private requireLearnReview(ctx: ConsequentialContext): number {
+    const revision = ctx.reviewedConfiguration;
+    if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0)
+      throw new NexiAdminApiError(
+        409,
+        "Reviewed article revision unavailable. Refresh before editing.",
+      );
+    return revision;
   }
   async listHealth(): Promise<HealthCheck[]> {
     const started = performance.now();
@@ -3674,24 +4164,15 @@ export class NexiAdminApiProvider implements AdminDataProvider {
     },
     ctx: ConsequentialContext,
   ): Promise<MutationResult> {
-    return this.requestMutation(
-      "/admin/maintenance-windows",
+    return this.beginConfigurationMutation(
+      "maintenance-schedule",
+      payload.target.trim(),
+      { ...payload, target: payload.target.trim(), environment: ctx.environment },
       ctx,
-      {
-        ...payload,
-        environment: ctx.environment,
-        reason: ctx.reason,
-      },
-      [payload.scope, payload.target, payload.scheduledAt, payload.endsAt],
     );
   }
   async cancelMaintenanceWindow(id: string, ctx: ConsequentialContext): Promise<MutationResult> {
-    return this.requestMutation(
-      "/admin/maintenance-windows/" + encodeURIComponent(id) + "/cancel",
-      ctx,
-      {},
-      [id],
-    );
+    return this.beginConfigurationMutation("maintenance-cancel", id, {}, ctx);
   }
   subscribe(fn: () => void) {
     this.listeners.add(fn);

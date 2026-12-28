@@ -109,8 +109,6 @@ export class FinancialOperationsService {
     if (!reason?.trim()) throw new BadRequestException('Review reason is required');
     const withdrawal: any = await this.d1.getWithdrawalById(id);
     if (!withdrawal) throw new NotFoundException('Withdrawal not found');
-    if (!["APPROVED", "PENDING_REVIEW", "ADDITIONAL_REVIEW"].includes(String(withdrawal.state)))
-      throw new BadRequestException('Withdrawal is not pending review');
     const approved = await this.d1.approveWithdrawal(id, reason, adminId, idempotencyKey);
     return { withdrawal: approved, replayed: approved.replayed === true, auditId: approved.auditId ?? null };
   }
@@ -119,8 +117,6 @@ export class FinancialOperationsService {
     if (!reason?.trim()) throw new BadRequestException('Rejection reason is required');
     const withdrawal: any = await this.d1.getWithdrawalById(id);
     if (!withdrawal) throw new NotFoundException('Withdrawal not found');
-    if (!["REJECTED", "PENDING_REVIEW", "ADDITIONAL_REVIEW"].includes(String(withdrawal.state)))
-      throw new BadRequestException('Withdrawal is not pending review');
     const released = await this.d1.releaseWithdrawal(id, reason, adminId, 'REJECTED', idempotencyKey);
     return { withdrawal: released, replayed: released.replayed === true, auditId: released.auditId ?? null };
   }
@@ -322,7 +318,14 @@ export class FinancialOperationsService {
       return { quote: this.conversionQuoteReadback(quote), replayed: true };
     }
     if (String(quote.state) !== Gate2ConversionQuoteState.OPEN) throw new BadRequestException('Conversion quote is not open');
-    if (new Date(String(quote.expiresAt)).getTime() <= Date.now()) { await this.d1.expireConversionQuote(quoteId, userId); throw new BadRequestException('Conversion quote expired'); }
+    if (new Date(String(quote.expiresAt)).getTime() <= Date.now()) {
+      const resolved = await this.d1.expireConversionQuote(quoteId, userId, accountScope);
+      if (resolved && String(resolved.userId) === userId && this.conversionAccountScope(resolved.accountScope) === accountScope &&
+        String(resolved.state) === Gate2ConversionQuoteState.ACCEPTED && String(resolved.acceptanceKey) === acceptanceKey) {
+        return { quote: this.conversionQuoteReadback(resolved), replayed: true };
+      }
+      throw new BadRequestException('Conversion quote expired or acceptance requires reconciliation');
+    }
     try {
       const accepted = await this.d1.acceptConversion({
         quoteId, userId, acceptanceKey, accountScope, fromAsset: String(quote.fromAsset),
@@ -349,6 +352,24 @@ export class FinancialOperationsService {
         return { quote: this.conversionQuoteReadback(committed), replayed: true };
       throw error;
     }
+  }
+
+  /** Reconcile original acceptance without executing or replaying its economic command. */
+  async conversionAcceptanceStatus(userId: string, quoteId: string, acceptanceKey: string, requestedScope?: ConversionAccountScope) {
+    this.assertIdempotencyKey(acceptanceKey);
+    const accountScope = this.conversionAccountScope(requestedScope);
+    const owned = (row: any) => row && String(row.userId) === userId && this.conversionAccountScope(row.accountScope) === accountScope;
+    const initial = await this.d1.getConversionQuoteById(quoteId);
+    if (!owned(initial)) throw new NotFoundException('Conversion quote not found');
+    // Serialize terminal expiry against the acceptance transaction using the
+    // existing SQLite writer and DB-clock guard. A read alone cannot prove it.
+    const row = initial.state === Gate2ConversionQuoteState.OPEN
+      ? await this.d1.expireConversionQuote(quoteId, userId, accountScope) : initial;
+    if (!owned(row)) throw new NotFoundException('Conversion quote not found');
+    const state = row.state === Gate2ConversionQuoteState.ACCEPTED && row.acceptanceKey === acceptanceKey
+      ? 'ACCEPTED' as const : row.state === Gate2ConversionQuoteState.EXPIRED && row.acceptanceKey == null
+        ? 'EXPIRED_UNACCEPTED' as const : 'UNRESOLVED' as const;
+    return { quoteId, accountScope, acceptanceKey, state };
   }
 
   async getDepositDestinations() {
@@ -455,9 +476,14 @@ export class FinancialOperationsService {
     if (!this.localProofs) throw new ServiceUnavailableException('Private deposit proof storage is unavailable');
     return this.localProofs.read(claim.proofObjectKey);
   }
-  async confirmDepositClaim(id: string, reason: string, adminId: string, idempotencyKey: string) { if (!reason?.trim()) throw new BadRequestException('Confirmation reason is required'); const claim: any = await this.d1.updateDepositClaimState(id, 'APPROVED', adminId, reason, idempotencyKey); return { claim, replayed: Boolean(claim.replayed) }; }
-  async creditDepositClaim(id: string, reason: string, adminId: string, idempotencyKey: string) { if (!reason?.trim()) throw new BadRequestException('Credit reason is required'); const claim: any = await this.d1.creditDepositClaim(id, adminId, reason, idempotencyKey); return { claim, replayed: Boolean(claim.replayed) }; }
-  async rejectDepositClaim(id: string, reason: string, adminId: string, idempotencyKey: string) { if (!reason?.trim()) throw new BadRequestException('Rejection reason is required'); const claim: any = await this.d1.updateDepositClaimState(id, 'REJECTED', adminId, reason, idempotencyKey); return { claim, replayed: Boolean(claim.replayed) }; }
+  private adminDepositClaimReceipt(claim: Record<string, unknown>) {
+    if (typeof claim.auditId !== "string" || !claim.auditId || typeof claim.replayed !== "boolean")
+      throw new ServiceUnavailableException("Deposit claim audit receipt is unresolved");
+    return { claim, auditId: claim.auditId, replayed: claim.replayed };
+  }
+  async confirmDepositClaim(id: string, reason: string, adminId: string, idempotencyKey: string) { if (!reason?.trim()) throw new BadRequestException('Confirmation reason is required'); const claim: any = await this.d1.updateDepositClaimState(id, 'APPROVED', adminId, reason, idempotencyKey); return this.adminDepositClaimReceipt(claim); }
+  async creditDepositClaim(id: string, reason: string, adminId: string, idempotencyKey: string) { if (!reason?.trim()) throw new BadRequestException('Credit reason is required'); const claim: any = await this.d1.creditDepositClaim(id, adminId, reason, idempotencyKey); return this.adminDepositClaimReceipt(claim); }
+  async rejectDepositClaim(id: string, reason: string, adminId: string, idempotencyKey: string) { if (!reason?.trim()) throw new BadRequestException('Rejection reason is required'); const claim: any = await this.d1.updateDepositClaimState(id, 'REJECTED', adminId, reason, idempotencyKey); return this.adminDepositClaimReceipt(claim); }
   getDeposits(userId: string) { return this.d1.listDeposits(userId); }
   async getWithdrawals(userId: string, requestKey?: string) {
     if (requestKey !== undefined) this.assertIdempotencyKey(requestKey);

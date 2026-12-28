@@ -1,3 +1,4 @@
+import { miningPlanPlainTerm, miningPlanReviewFingerprint, miningPlanCurrentFingerprint, miningPlanOriginalMatches, miningPlanWritable } from "../mining/mining-plan-terms";
 import { financialDecimal, ExactFinancialDecimal } from '../financial/exact-financial-decimal';
 export type { SqliteDepositObservationCommand } from "./deposit-commands";
 import {
@@ -11,6 +12,8 @@ import {
   validateDepositClaimAmount,
   assertDepositClaimDestination,
 } from "./deposit-commands";
+import { readAdminSessionRevocationReceipt, type AdminSessionRevocationReceipt } from "../auth/admin-session-revocation-receipt";
+import { announcementReviewSql, adminContentDate } from "../communications/content-review";
 import { findCommandByIdempotencyKey } from "./sqlite-command-queries";
 import { readAdminFinancialQueue, type AdminFinancialQueueInput } from "./admin-financial-queue-query";
 import {
@@ -85,7 +88,18 @@ type SqliteAdminCurrencyCommand = {
   idempotencyKey: string;
 };
 
-type SqliteAdminMiningPlanCommand = {
+type MiningSubscriptionIntent = {
+  subscriptionId:string; userId:string; planId:string; amount:string; idempotencyKey:string; expectedTerms?:string;
+};
+type MiningSubscriptionRejection = "MINING_PLAN_TERMS_CHANGED" | "MINING_SUBSCRIPTION_REJECTED";
+type MiningPlanAction = "MINING_PLAN_CREATED" | "MINING_PLAN_UPDATED";
+type MiningPlanIntent = {
+  id: string; adminId: string; reason: string; idempotencyKey: string;
+  requestPatch?: Record<string, string | number | boolean>;
+  expectedPlan?: string;
+};
+
+type SqliteAdminMiningPlanCommand = MiningPlanIntent & {
   id: string;
   name: string;
   currency: string;
@@ -646,15 +660,15 @@ export class SqliteFinancialCommandGateway {
       ipHash: string | null;
     },
     now: string,
-  ): Promise<SqliteAuthSessionRow> {
+  ): Promise<SqliteAuthSessionRow | null> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    const result = await this.bridge.batch([
+    const result = await this.batchWithRequiredProjections([
       {
-        sql: `UPDATE "AuthSession" SET "revokedAt"=? ,"revokeReason"='ROTATED',"replacedById"=? ,"lastUsedAt"=? WHERE "id"=? AND "revokedAt" IS NULL`,
+        sql: `UPDATE "AuthSession" SET "revokedAt"=? ,"revokeReason"='ROTATED',"replacedById"=? ,"lastUsedAt"=? WHERE "id"=? AND "revokedAt" IS NULL RETURNING "id"`,
         params: [now, replacement.id, now, currentId],
       },
       {
-        sql: `INSERT INTO "AuthSession" ("id","userId","surface","tokenFamilyId","refreshTokenHash","createdAt","lastUsedAt","absoluteExpiresAt","idleExpiresAt","userAgentHash","ipHash") SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1`,
+        sql: `INSERT INTO "AuthSession" ("id","userId","surface","tokenFamilyId","refreshTokenHash","createdAt","lastUsedAt","absoluteExpiresAt","idleExpiresAt","userAgentHash","ipHash") VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
         params: [
           replacement.id,
           replacement.userId,
@@ -669,13 +683,10 @@ export class SqliteFinancialCommandGateway {
           replacement.ipHash,
         ],
       },
-      // The successor INSERT depends on changes() from the preceding
-      // predecessor UPDATE. Guard only *after* that dependent INSERT so the
-      // first session is not left revoked by a silent successor omission.
-      this.rollbackIfNoChanges(replacement.id, "AUTH_SESSION_SUCCESSOR"),
-    ]);
-    this.requireChanges(result, 0, "D1 auth session rotation");
-    this.requireChanges(result, 1, "D1 auth successor creation");
+    ], replacement.id, [1], { guardFirstRow: true });
+    // A compare-and-set loser is distinct from a failed persistence operation.
+    // No successor can be inserted unless the predecessor was changed.
+    if (result.results[0]?.results?.length !== 1) return null;
     const row = await this.getAuthSessionByHash(replacement.refreshTokenHash);
     if (!row)
       throw new BadRequestException(
@@ -798,12 +809,12 @@ export class SqliteFinancialCommandGateway {
     return quote;
   }
 
-  async expireConversionQuote(quoteId: string, userId: string): Promise<any> {
+  async expireConversionQuote(quoteId: string, userId: string, accountScope: "MAIN" | "SPOT"): Promise<any> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     await this.bridge.batch([
       {
-        sql: `UPDATE "Gate2ConversionQuote" SET "state"='EXPIRED',"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "userId"=? AND "state"='OPEN'`,
-        params: [quoteId, userId],
+        sql: `UPDATE "Gate2ConversionQuote" SET "state"='EXPIRED',"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "userId"=? AND "accountScope"=? AND "state"='OPEN' AND "acceptanceKey" IS NULL AND julianday("expiresAt")<=julianday('now')`,
+        params: [quoteId, userId, accountScope],
       },
     ]);
     return this.getConversionQuoteById(quoteId);
@@ -2409,7 +2420,16 @@ export class SqliteFinancialCommandGateway {
     const result = await this.bridge.select<Record<string, unknown>>(
       `SELECT * FROM "MiningPlan" WHERE "isActive"=1 ORDER BY "createdAt" DESC`,
     );
-    return result.results;
+    return result.results.map(row => {
+      try {
+        const dailyYield = miningPlanPlainTerm(row.dailyYieldDecimal ?? row.dailyYield);
+        const minDeposit = miningPlanPlainTerm(row.minDepositDecimal ?? row.minDeposit);
+        const maxDeposit = miningPlanPlainTerm(row.maxDepositDecimal ?? row.maxDeposit);
+        return {...row,dailyYield,dailyYieldDecimal:dailyYield,minDeposit,minDepositDecimal:minDeposit,maxDeposit,maxDepositDecimal:maxDeposit};
+      } catch {
+        throw new ServiceUnavailableException("Mining plan terms cannot be represented exactly");
+      }
+    });
   }
 
   async listAdminMiningPlans(): Promise<Record<string, unknown>[]> {
@@ -2434,220 +2454,191 @@ export class SqliteFinancialCommandGateway {
     };
   }
 
-  private async findAdminMiningPlanReplay(
-    action: "MINING_PLAN_CREATED" | "MINING_PLAN_UPDATED",
-    command: SqliteAdminMiningPlanCommand,
-    payload: SqliteAdminMiningPlanPayload,
-  ): Promise<Record<string, unknown> | null> {
-    const replay = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "adminId","target","details" FROM "AdminAuditLog" WHERE "action"=? AND json_extract("details",'$.idempotencyKey')=? ORDER BY "createdAt" DESC LIMIT 1`,
-      [action, command.idempotencyKey],
-    );
-    const audit = replay.results[0];
-    if (!audit) return null;
-    let details: Record<string, unknown>;
-    try {
-      details = JSON.parse(String(audit.details ?? "{}")) as Record<
-        string,
-        unknown
-      >;
-    } catch {
-      throw new BadRequestException(
-        "Mining plan idempotency record is invalid",
-      );
-    }
-    if (
-      audit.adminId !== command.adminId ||
-      details.reason !== command.reason ||
-      JSON.stringify(details.payload) !== JSON.stringify(payload)
-    ) {
-      throw new BadRequestException(
-        "Mining plan idempotency key was already used",
-      );
-    }
-    const existing = await this.getMiningPlan(
-      String(audit.target ?? command.id),
-    );
-    if (!existing)
-      throw new BadRequestException("Mining plan replay no longer resolves");
-    return existing;
+  private miningPlanRejectedAction(action: MiningPlanAction): string {
+    return action === "MINING_PLAN_CREATED" ? "MINING_PLAN_CREATE_REJECTED" : "MINING_PLAN_UPDATE_REJECTED";
   }
 
-  private miningPlanAdminAuditStatement(
-    action: "MINING_PLAN_CREATED" | "MINING_PLAN_UPDATED",
-    command: SqliteAdminMiningPlanCommand,
-    payload: Record<string, unknown>,
-  ): SqliteBridgeBatchStatement {
+  private miningPlanIntentGuard(action: MiningPlanAction, key: string): {
+    sql: string; params: SqliteBridgeParameter[];
+  } {
     return {
-      sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,?, ?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
-      params: [
-        randomUUID(),
-        command.adminId,
-        action,
-        command.id,
-        JSON.stringify({
-          reason: command.reason,
-          idempotencyKey: command.idempotencyKey,
-          payload,
-        }),
-      ],
+      sql: `NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "action" IN (?,?) AND json_extract("details",'$.idempotencyKey')=?)`,
+      params: [action, this.miningPlanRejectedAction(action), key],
     };
   }
 
-  private async replayOrThrowMiningPlanMutation(
-    action: "MINING_PLAN_CREATED" | "MINING_PLAN_UPDATED",
+  private miningPlanAuditDetails(command: MiningPlanIntent, payload?: SqliteAdminMiningPlanPayload): string {
+    return JSON.stringify({
+      reason: command.reason,
+      idempotencyKey: command.idempotencyKey,
+      ...(payload ? { payload } : {}),
+      ...(command.requestPatch ? { requestPatch: command.requestPatch } : {}),
+      ...(command.expectedPlan !== undefined ? { expectedPlan: command.expectedPlan } : {}),
+    });
+  }
+
+  private async findAdminMiningPlanReplay(
+    action: MiningPlanAction,
+    command: MiningPlanIntent,
+    payload?: SqliteAdminMiningPlanPayload,
+  ): Promise<Record<string, unknown> | null> {
+    const replay = await this.bridge.select<Record<string, unknown>>(
+      `SELECT "id","adminId","action","target","details" FROM "AdminAuditLog" WHERE "action" IN (?,?) AND json_extract("details",'$.idempotencyKey')=? ORDER BY "createdAt" DESC LIMIT 2`,
+      [action, this.miningPlanRejectedAction(action), command.idempotencyKey],
+    );
+    const audit = replay.results[0];
+    if (!audit) return null;
+    if (replay.results.length !== 1 || typeof audit.id !== "string" || typeof audit.target !== "string")
+      throw new ConflictException("Original mining plan receipt is ambiguous");
+    let details: Record<string, unknown>;
+    try {
+      details = JSON.parse(String(audit.details ?? "{}")) as Record<string, unknown>;
+    } catch {
+      throw new ConflictException("Mining plan idempotency record is invalid");
+    }
+    if (!details || audit.adminId !== command.adminId ||
+        details.reason !== command.reason ||
+        (action === "MINING_PLAN_UPDATED" && audit.target !== command.id))
+      throw new ConflictException("Mining plan key belongs to another original request");
+    const sameRequest = action === "MINING_PLAN_CREATED"
+      ? JSON.stringify(details.payload) === JSON.stringify(payload)
+      : details.requestPatch !== undefined
+        ? JSON.stringify(details.requestPatch) === JSON.stringify(command.requestPatch) &&
+          details.expectedPlan === command.expectedPlan
+        // Legacy audits stored the full resulting payload, not the original partial patch.
+        // Only the exact full legacy payload is independently identifiable.
+        : command.expectedPlan === undefined &&
+          JSON.stringify(details.payload) === JSON.stringify(command.requestPatch);
+    if (!sameRequest)
+      throw new ConflictException("Mining plan key cannot establish this original request");
+    if (audit.action === this.miningPlanRejectedAction(action))
+      throw new ConflictException({
+        code: "CONFIGURATION_CHANGED",
+        message: typeof details.rejectionMessage === "string" ? details.rejectionMessage : action === "MINING_PLAN_CREATED"
+          ? "Mining plan limit reached; review the current plans before another creation."
+          : "Mining plan changed after review; refresh before creating another edit.",
+        auditId: audit.id,
+      });
+    const existing = await this.getMiningPlan(audit.target);
+    if (!existing) throw new ServiceUnavailableException("Original mining plan receipt exists but current plan is unavailable");
+    return { ...existing, ok: true, auditId: audit.id, replayed: true };
+  }
+
+  async findAdminMiningPlanUpdateReceipt(command: MiningPlanIntent): Promise<Record<string, unknown> | null> {
+    return this.findAdminMiningPlanReplay("MINING_PLAN_UPDATED", command);
+  }
+
+  private miningPlanAdminAuditStatement(
+    action: MiningPlanAction,
     command: SqliteAdminMiningPlanCommand,
     payload: SqliteAdminMiningPlanPayload,
-  ): Promise<Record<string, unknown>> {
-    const replay = await this.findAdminMiningPlanReplay(
-      action,
-      command,
-      payload,
-    );
-    if (replay) return replay;
-    if (action === "MINING_PLAN_CREATED") {
-      throw new BadRequestException(
-        "Mining plan already exists or idempotency key is invalid",
-      );
-    }
-    throw new NotFoundException(
-      "Mining plan not found or idempotency key was invalid",
-    );
+  ): SqliteBridgeBatchStatement {
+    return {
+      sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,?,?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
+      params: [randomUUID(), command.adminId, action, command.id, this.miningPlanAuditDetails(command,payload)],
+    };
+  }
+
+  private miningPlanRejectionStatement(action: MiningPlanAction, command: MiningPlanIntent,
+    payload?: SqliteAdminMiningPlanPayload, rejectionMessage?: string): SqliteBridgeBatchStatement {
+    const guard = this.miningPlanIntentGuard(action, command.idempotencyKey);
+    // The rejected key remains terminal even if the plan later returns to the reviewed state.
+    const capGuard = action === "MINING_PLAN_CREATED" && !rejectionMessage ? ` AND (SELECT COUNT(*) FROM "MiningPlan") >= ${MAX_MINING_PLAN_COUNT}` : "";
+    const details = this.miningPlanAuditDetails(command,payload);
+    const receiptDetails = rejectionMessage ? JSON.stringify({...JSON.parse(details),rejectionMessage}) : details;
+    return {
+      sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,?,?,?,CURRENT_TIMESTAMP WHERE ${guard.sql}${capGuard}`,
+      params: [randomUUID(),command.adminId,this.miningPlanRejectedAction(action),command.id,receiptDetails,...guard.params],
+    };
+  }
+
+  async rejectAdminMiningPlanUpdate(command: MiningPlanIntent): Promise<Record<string, unknown>> {
+    await this.bridge.batch([this.miningPlanRejectionStatement("MINING_PLAN_UPDATED", command)]);
+    const prior = await this.findAdminMiningPlanUpdateReceipt(command);
+    if (prior) return prior;
+    throw new ServiceUnavailableException("Mining plan rejection receipt is unavailable");
   }
 
   private async completeAdminMiningPlanMutation(
-    action: "MINING_PLAN_CREATED" | "MINING_PLAN_UPDATED",
+    action: MiningPlanAction,
     command: SqliteAdminMiningPlanCommand,
     payload: SqliteAdminMiningPlanPayload,
     result: SqliteBridgeBatchResult,
   ): Promise<Record<string, unknown>> {
-    if (Number(result.results[0]?.meta?.changes ?? 0) !== 1) {
-      if (action === "MINING_PLAN_CREATED") {
-        const replay = await this.findAdminMiningPlanReplay(action, command, payload);
-        if (replay) return replay;
-        const count = await this.bridge.select<{ count: number }>(`SELECT COUNT(*) AS "count" FROM "MiningPlan"`);
-        if (Number(count.results[0]?.count ?? 0) >= MAX_MINING_PLAN_COUNT) {
-          throw new ConflictException(`Mining plans are limited to ${MAX_MINING_PLAN_COUNT} total, including disabled plans`);
-        }
-      }
-      return this.replayOrThrowMiningPlanMutation(action, command, payload);
+    const applied = Number(result.results[0]?.meta?.changes ?? 0) === 1;
+    if (applied) {
+      this.requireChanges(result,1,"Mining plan audit");
+      this.requireChanges(result,2,"Mining plan outbox");
     }
-    this.requireChanges(
-      result,
-      1,
-      `D1 mining plan ${action === "MINING_PLAN_CREATED" ? "creation" : "update"} audit`,
-    );
-    this.requireChanges(
-      result,
-      2,
-      `D1 mining plan ${action === "MINING_PLAN_CREATED" ? "creation" : "update"} outbox`,
-    );
-    const row = await this.getMiningPlan(command.id);
-    if (!row) {
-      const message =
-        action === "MINING_PLAN_CREATED"
-          ? "D1 mining plan was not materialized"
-          : "D1 mining plan update was not materialized";
-      throw new BadRequestException(message);
-    }
-    return row;
+    // Read the actual audit rather than inventing a receipt from the current plan.
+    const prior = await this.findAdminMiningPlanReplay(action, command, payload);
+    if (!prior) throw new ServiceUnavailableException("Original mining plan receipt is unavailable");
+    return { ...prior, replayed: !applied };
   }
 
-  async createMiningPlan(
-    command: SqliteAdminMiningPlanCommand,
-  ): Promise<Record<string, unknown>> {
+  async createMiningPlan(command: SqliteAdminMiningPlanCommand): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const payload = this.miningPlanPayload(command);
-    if (payload.currency !== "USDT") {
-      const prior = await this.findAdminMiningPlanReplay("MINING_PLAN_CREATED", command, payload);
-      if (prior) return prior;
-      throw new BadRequestException("New Finance mining plans must use USDT");
+    const action = "MINING_PLAN_CREATED";
+    const prior = await this.findAdminMiningPlanReplay(action, command, payload);
+    if (prior) return prior;
+    if (payload.currency !== "USDT" || !miningPlanWritable(payload)) {
+      const message = payload.currency !== "USDT" ? "New Finance mining plans must use USDT"
+        : "Mining plan terms exceed supported exact representation or duration";
+      await this.bridge.batch([this.miningPlanRejectionStatement(action,command,payload,message)]);
+      const resolved = await this.findAdminMiningPlanReplay(action,command,payload);
+      if (resolved) return resolved;
+      throw new ServiceUnavailableException("Mining plan rejection receipt is unavailable");
     }
+    const guard = this.miningPlanIntentGuard(action, command.idempotencyKey);
     const result = await this.bridge.batch([
       {
-        sql: `INSERT OR IGNORE INTO "MiningPlan" ("id","name","currency","lockupPeriod","dailyYield","dailyYieldDecimal","minDeposit","minDepositDecimal","maxDeposit","maxDepositDecimal","isActive","createdAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "action"='MINING_PLAN_CREATED' AND json_extract("details",'$.idempotencyKey')=?) AND (SELECT COUNT(*) FROM "MiningPlan") < ${MAX_MINING_PLAN_COUNT}`,
-        params: [
-          command.id,
-          payload.name,
-          payload.currency,
-          payload.lockupPeriod,
-          payload.dailyYield,
-          payload.dailyYield,
-          payload.minDeposit,
-          payload.minDeposit,
-          payload.maxDeposit,
-          payload.maxDeposit,
-          payload.isActive ? 1 : 0,
-          command.idempotencyKey,
-        ],
+        sql: `INSERT INTO "MiningPlan" ("id","name","currency","lockupPeriod","dailyYield","dailyYieldDecimal","minDeposit","minDepositDecimal","maxDeposit","maxDepositDecimal","isActive","createdAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE ${guard.sql} AND (SELECT COUNT(*) FROM "MiningPlan") < ${MAX_MINING_PLAN_COUNT}`,
+        params: [command.id,payload.name,payload.currency,payload.lockupPeriod,payload.dailyYield,payload.dailyYield,payload.minDeposit,payload.minDeposit,payload.maxDeposit,payload.maxDeposit,payload.isActive ? 1 : 0,...guard.params],
       },
-      this.miningPlanAdminAuditStatement(
-        "MINING_PLAN_CREATED",
-        command,
-        payload,
-      ),
+      this.miningPlanAdminAuditStatement(action,command,payload),
       this.eventOutboxStatement({
         idempotencyKey: `event:mining-plan:create:${command.idempotencyKey}`,
-        aggregateType: "MINING_PLAN",
-        aggregateId: command.id,
-        eventType: "MINING_PLAN_CREATED",
-        correlationId: command.idempotencyKey,
-        payload,
-        guard: { sql: "changes()=1", params: [] },
+        aggregateType:"MINING_PLAN",aggregateId:command.id,eventType:action,
+        correlationId:command.idempotencyKey,payload,guard:{sql:"changes()=1",params:[]},strict:true,
       }),
+      this.miningPlanRejectionStatement(action,command,payload),
     ]);
-    return this.completeAdminMiningPlanMutation(
-      "MINING_PLAN_CREATED",
-      command,
-      payload,
-      result,
-    );
+    return this.completeAdminMiningPlanMutation(action,command,payload,result);
   }
 
-  async updateMiningPlan(
-    command: SqliteAdminMiningPlanCommand,
-  ): Promise<Record<string, unknown>> {
+  async updateMiningPlan(command: SqliteAdminMiningPlanCommand & {
+    requestPatch: Record<string,string|number|boolean>; expectedRow: Record<string,unknown>;
+  }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const action = "MINING_PLAN_UPDATED";
+    const prior = await this.findAdminMiningPlanUpdateReceipt(command);
+    if (prior) return prior;
     const payload = this.miningPlanPayload(command);
+    if (!miningPlanWritable(payload)) return this.rejectAdminMiningPlanUpdate(command);
+    const guard = this.miningPlanIntentGuard(action,command.idempotencyKey);
+    const fields = ["name","currency","lockupPeriod","dailyYield","dailyYieldDecimal","minDeposit","minDepositDecimal","maxDeposit","maxDepositDecimal","isActive"] as const;
+    const values = fields.map((field): SqliteBridgeParameter => {
+      const value = command.expectedRow[field];
+      if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean" && value !== null)
+        throw new ServiceUnavailableException("Mining plan comparison snapshot is unavailable");
+      return value as SqliteBridgeParameter;
+    });
+    const comparison = fields.map(field => `"${field}" IS ?`).join(" AND ");
     const result = await this.bridge.batch([
       {
-        sql: `UPDATE "MiningPlan" SET "name"=?,"currency"=?,"lockupPeriod"=?,"dailyYield"=?,"dailyYieldDecimal"=?,"minDeposit"=?,"minDepositDecimal"=?,"maxDeposit"=?,"maxDepositDecimal"=?,"isActive"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "action"='MINING_PLAN_UPDATED' AND json_extract("details",'$.idempotencyKey')=?)`,
-        params: [
-          payload.name,
-          payload.currency,
-          payload.lockupPeriod,
-          payload.dailyYield,
-          payload.dailyYield,
-          payload.minDeposit,
-          payload.minDeposit,
-          payload.maxDeposit,
-          payload.maxDeposit,
-          payload.isActive ? 1 : 0,
-          command.id,
-          command.idempotencyKey,
-        ],
+        sql: `UPDATE "MiningPlan" SET "name"=?,"currency"=?,"lockupPeriod"=?,"dailyYield"=?,"dailyYieldDecimal"=?,"minDeposit"=?,"minDepositDecimal"=?,"maxDeposit"=?,"maxDepositDecimal"=?,"isActive"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND ${guard.sql} AND ${comparison}`,
+        params:[payload.name,payload.currency,payload.lockupPeriod,payload.dailyYield,payload.dailyYield,payload.minDeposit,payload.minDeposit,payload.maxDeposit,payload.maxDeposit,payload.isActive ? 1:0,command.id,...guard.params,...values],
       },
-      this.miningPlanAdminAuditStatement(
-        "MINING_PLAN_UPDATED",
-        command,
-        payload,
-      ),
+      this.miningPlanAdminAuditStatement(action,command,payload),
       this.eventOutboxStatement({
-        idempotencyKey: `event:mining-plan:update:${command.idempotencyKey}`,
-        aggregateType: "MINING_PLAN",
-        aggregateId: command.id,
-        eventType: "MINING_PLAN_UPDATED",
-        correlationId: command.idempotencyKey,
-        payload,
-        guard: { sql: "changes()=1", params: [] },
+        idempotencyKey:`event:mining-plan:update:${command.idempotencyKey}`,
+        aggregateType:"MINING_PLAN",aggregateId:command.id,eventType:action,
+        correlationId:command.idempotencyKey,payload,guard:{sql:"changes()=1",params:[]},strict:true,
       }),
+      this.miningPlanRejectionStatement(action,command,payload),
     ]);
-    return this.completeAdminMiningPlanMutation(
-      "MINING_PLAN_UPDATED",
-      command,
-      payload,
-      result,
-    );
+    return this.completeAdminMiningPlanMutation(action,command,payload,result);
   }
 
   // Subscription terms were locked when the Finance principal was reserved.
@@ -2720,6 +2711,77 @@ export class SqliteFinancialCommandGateway {
     return subscription;
   }
 
+  async getMiningSubscriptionOutcome(userId:string,idempotencyKey:string):Promise<Record<string,unknown>> {
+    const accepted=await this.getMiningSubscriptionForIntent(userId,idempotencyKey);
+    const rows=await this.bridge.select<Record<string,unknown>>(
+      `SELECT "id","operationId","details" FROM "Gate2OperationAudit" WHERE "userId"=? AND "operationType"='MINING_SUBSCRIPTION' AND "eventType"='MINING_SUBSCRIPTION_REJECTED' AND "idempotencyKey"=? LIMIT 2`,
+      [userId,idempotencyKey],
+    );
+    if (rows.results.length > 1 || (accepted && rows.results.length))
+      throw new ConflictException("Original mining subscription receipts conflict");
+    if (accepted) return {state:"ACCEPTED",idempotencyKey,planId:accepted.planId,referenceId:accepted.id};
+    const row=rows.results[0];
+    if (!row) return {state:"UNKNOWN",idempotencyKey};
+    let details:Record<string,unknown>;
+    try { details=JSON.parse(String(row.details)) as Record<string,unknown>; }
+    catch { throw new ServiceUnavailableException("Mining rejection receipt is unreadable"); }
+    if (!details || typeof row.id !== "string" || typeof details.planId !== "string" ||
+        typeof details.message !== "string" || !["MINING_PLAN_TERMS_CHANGED","MINING_SUBSCRIPTION_REJECTED"].includes(String(details.code)))
+      throw new ServiceUnavailableException("Mining rejection receipt is invalid");
+    return {state:"REJECTED",idempotencyKey,planId:details.planId,auditId:row.id,code:details.code,message:details.message};
+  }
+
+  private miningSubscriptionIntentDetails(command: MiningSubscriptionIntent): Record<string,unknown> {
+    return { planId:command.planId,amount:this.decimal(command.amount).toString(),expectedTerms:command.expectedTerms ?? null };
+  }
+
+  async reconcileMiningSubscriptionIntent(command: MiningSubscriptionIntent): Promise<Record<string,unknown>|null> {
+    const prior = await this.getMiningSubscriptionForIntent(command.userId,command.idempotencyKey);
+    const rows = await this.bridge.select<Record<string,unknown>>(
+      `SELECT "id","operationId","details" FROM "Gate2OperationAudit" WHERE "userId"=? AND "operationType"='MINING_SUBSCRIPTION' AND "eventType"='MINING_SUBSCRIPTION_REJECTED' AND "idempotencyKey"=? LIMIT 2`,
+      [command.userId,command.idempotencyKey],
+    );
+    if (rows.results.length > 1 || (prior && rows.results.length))
+      throw new ConflictException("Original mining subscription receipts conflict");
+    if (prior) {
+      if (String(prior.planId) !== command.planId ||
+          !this.decimal(String(prior.amountDecimal ?? prior.amount)).eq(command.amount) ||
+          !miningPlanOriginalMatches(prior,command.expectedTerms))
+        throw new ConflictException("Mining original key belongs to different terms");
+      return {...prior,replayed:true};
+    }
+    const rejected = rows.results[0];
+    if (!rejected) return null;
+    let details:Record<string,unknown>;
+    try { details = JSON.parse(String(rejected.details)) as Record<string,unknown>; }
+    catch { throw new ConflictException("Original mining rejection receipt is unreadable"); }
+    const expected = this.miningSubscriptionIntentDetails(command);
+    if (!details || rejected.operationId !== command.subscriptionId ||
+        details.planId !== expected.planId || details.amount !== expected.amount ||
+        details.expectedTerms !== expected.expectedTerms || typeof rejected.id !== "string" ||
+        !["MINING_PLAN_TERMS_CHANGED","MINING_SUBSCRIPTION_REJECTED"].includes(String(details.code)) ||
+        typeof details.message !== "string")
+      throw new ConflictException("Original mining rejection receipt differs");
+    throw new ConflictException({code:details.code,message:details.message,auditId:rejected.id});
+  }
+
+  async rejectMiningSubscription(command:MiningSubscriptionIntent, code:MiningSubscriptionRejection, message:string):Promise<Record<string,unknown>> {
+    // Non-economic audit only. Share the same source-key serialization fence as reservation.
+    // If an accepted Activity won first, never manufacture a rejection.
+    await this.bridge.batch([{
+      sql:`INSERT INTO "Gate2OperationAudit" ("id","userId","operationType","operationId","eventType","idempotencyKey","details","createdAt")
+        SELECT ?,?,'MINING_SUBSCRIPTION',?,'MINING_SUBSCRIPTION_REJECTED',?,?,CURRENT_TIMESTAMP
+        WHERE NOT EXISTS (SELECT 1 FROM "Activity" WHERE "idempotencyKey"=?)
+        AND NOT EXISTS (SELECT 1 FROM "Gate2OperationAudit" WHERE "userId"=? AND "operationType"='MINING_SUBSCRIPTION' AND "eventType"='MINING_SUBSCRIPTION_REJECTED' AND "idempotencyKey"=?)`,
+      params:[randomUUID(),command.userId,command.subscriptionId,command.idempotencyKey,
+        JSON.stringify({...this.miningSubscriptionIntentDetails(command),code,message}),
+        command.idempotencyKey,command.userId,command.idempotencyKey],
+    }]);
+    const prior = await this.reconcileMiningSubscriptionIntent(command);
+    if (prior) return prior;
+    throw new ServiceUnavailableException("Original mining subscription outcome remains unresolved");
+  }
+
   async listMiningSubscriptions(
     userId: string,
   ): Promise<Record<string, unknown>[]> {
@@ -2753,35 +2815,20 @@ export class SqliteFinancialCommandGateway {
     return result.results.map((row) => this.withMiningSubscriptionTerms(row));
   }
 
-  async subscribeMining(command: {
-    subscriptionId: string;
-    userId: string;
-    planId: string;
-    amount: string;
-    endDate: string;
-    planSnapshot: Record<string, unknown>;
-    idempotencyKey: string;
+  async subscribeMining(command: MiningSubscriptionIntent & {
+    endDate:string; planSnapshot:Record<string,unknown>;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    const prior = await this.getMiningSubscriptionForIntent(
-      command.userId,
-      command.idempotencyKey,
-    );
-    if (prior) {
-      // The customer intent contains plan identity and principal, not a fresh
-      // catalog snapshot. On replay, honor the previously accepted locked
-      // terms even when the operator has since edited the product.
-      if (String(prior.planId) !== command.planId ||
-          !this.decimal(String(prior.amountDecimal ?? prior.amount)).eq(command.amount))
-        throw new BadRequestException("Mining original key belongs to different terms");
-      return { ...prior, replayed: true };
-    }
+    const prior = await this.reconcileMiningSubscriptionIntent(command);
+    if (prior) return prior;
     if (await this.getMiningSubscription(command.subscriptionId, command.userId))
       throw new BadRequestException("Mining subscription exists without matching original receipt");
     const plan: any = await this.getMiningPlan(command.planId);
     if (!plan || !plan.isActive)
-      throw new NotFoundException("Mining plan not found");
+      return this.rejectMiningSubscription(command,"MINING_PLAN_TERMS_CHANGED","Mining plan is no longer available; review current plans");
     const locked = command.planSnapshot;
+    if (command.expectedTerms === undefined || miningPlanReviewFingerprint(locked) !== command.expectedTerms)
+      return this.rejectMiningSubscription(command,"MINING_PLAN_TERMS_CHANGED","Review the current mining plan before subscribing");
     // Exact accepted start and end share a single instant, unlike legacy
     // CURRENT_TIMESTAMP plus an independently computed service timestamp.
     const startDate = new Date();
@@ -2791,12 +2838,12 @@ export class SqliteFinancialCommandGateway {
       throw new BadRequestException("Invalid accepted mining reward schedule");
     // The operator may edit a plan after Public displayed its terms.
     // A new economic reserve must not capture those stale original terms.
-    if (String(locked.currency) !== String(plan.currency) ||
+    if (String(locked.name) !== String(plan.name) || String(locked.currency) !== String(plan.currency) ||
         Number(locked.lockupPeriod) !== Number(plan.lockupPeriod) ||
         !this.nonNegativeDecimal(String(locked.dailyYield)).eq(String(plan.dailyYieldDecimal)) ||
         !this.nonNegativeDecimal(String(locked.minDeposit)).eq(String(plan.minDepositDecimal)) ||
         !this.nonNegativeDecimal(String(locked.maxDeposit)).eq(String(plan.maxDepositDecimal)))
-      throw new ConflictException({ code: "MINING_PLAN_TERMS_CHANGED", message: "Mining plan terms changed; refresh before subscribing" });
+      return this.rejectMiningSubscription(command,"MINING_PLAN_TERMS_CHANGED","Mining plan terms changed; refresh before subscribing");
     const account = await this.getAccountForUser(
       command.userId,
       String(plan.currency),
@@ -2809,14 +2856,16 @@ export class SqliteFinancialCommandGateway {
     // Reject unrepresentable accepted term totals before locking principal.
     this.miningExactContext(acceptedReward.toFixed(), acceptedReward.times(termDays).toFixed());
     if (this.nonNegativeDecimal(current.available).lt(amount))
-      throw new BadRequestException("Insufficient available Finance balance for mining subscription");
+      return this.rejectMiningSubscription(command,"MINING_SUBSCRIPTION_REJECTED","Insufficient available Finance balance for mining subscription");
     const idem = `mining-reserve:${command.subscriptionId}`;
     const ledgerId = randomUUID();
     const postingId = randomUUID();
+    try {
     const result = await this.batchWithRequiredProjections([
       {
         sql: `INSERT OR IGNORE INTO "LedgerIdempotency" ("id","idempotencyKey","operation","accountId","createdAt","updatedAt") SELECT ?,?,'RESERVE',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=?) AND NOT EXISTS (SELECT 1 FROM "Activity" WHERE "idempotencyKey"=?) AND EXISTS (SELECT 1 FROM "LedgerAccount" WHERE "id"=? AND "asset"=? AND "available"=? AND "locked"=?)
-          AND EXISTS (SELECT 1 FROM "MiningPlan" WHERE "id"=? AND "isActive"=1 AND "currency"=? AND "dailyYieldDecimal"=? AND "lockupPeriod"=? AND "minDepositDecimal"=? AND "maxDepositDecimal"=?)`,
+          AND NOT EXISTS (SELECT 1 FROM "Gate2OperationAudit" WHERE "userId"=? AND "operationType"='MINING_SUBSCRIPTION' AND "eventType"='MINING_SUBSCRIPTION_REJECTED' AND "idempotencyKey"=?)
+          AND EXISTS (SELECT 1 FROM "MiningPlan" WHERE "id"=? AND "isActive"=1 AND "name"=? AND "currency"=? AND "dailyYieldDecimal"=? AND "lockupPeriod"=? AND "minDepositDecimal"=? AND "maxDepositDecimal"=?)`,
         params: [
           ledgerId,
           idem,
@@ -2827,7 +2876,10 @@ export class SqliteFinancialCommandGateway {
           String(plan.currency),
           current.available,
           current.locked,
+          command.userId,
+          command.idempotencyKey,
           command.planId,
+          String(plan.name),
           String(plan.currency),
           String(plan.dailyYieldDecimal),
           Number(plan.lockupPeriod),
@@ -2935,6 +2987,17 @@ export class SqliteFinancialCommandGateway {
         "D1 mining subscription was not materialized",
       );
     return row;
+    } catch (error) {
+      const recovered = await this.reconcileMiningSubscriptionIntent(command);
+      if (recovered) return recovered;
+      const latest = await this.getMiningPlan(command.planId);
+      if (!latest || !latest.isActive || miningPlanCurrentFingerprint(latest) !== command.expectedTerms)
+        return this.rejectMiningSubscription(command,"MINING_PLAN_TERMS_CHANGED","Mining plan changed; review before subscribing");
+      const currentAccount = await this.findAccount(account.id);
+      if (this.nonNegativeDecimal(currentAccount.available).lt(amount))
+        return this.rejectMiningSubscription(command,"MINING_SUBSCRIPTION_REJECTED","Insufficient available Finance balance for mining subscription");
+      throw error; // transport/transaction uncertainty is not a known rejection
+    }
   }
 
   private miningExactContext(...values: string[]) {
@@ -3708,7 +3771,7 @@ export class SqliteFinancialCommandGateway {
     const loan: any = await this.getLoanApplication(command.loanId);
     if (!loan) throw new NotFoundException("Loan application not found");
     const key = `loan-disbursement:${command.loanId}:${command.idempotencyKey}`;
-    if (["ACTIVE", "APPROVED"].includes(String(loan.status))) {
+    if (["ACTIVE", "APPROVED", "PAID", "OVERDUE", "DEFAULTED"].includes(String(loan.status))) {
       const postings = await this.bridge.select<Record<string, unknown>>(
         `SELECT "id","amount","metadata" FROM "LedgerPosting" WHERE "referenceType"='LOAN_DISBURSEMENT' AND "referenceId"=? AND "idempotencyKey"=? ORDER BY "createdAt" DESC LIMIT 2`,
         [loan.id, key],
@@ -3879,8 +3942,8 @@ export class SqliteFinancialCommandGateway {
     this.requireChanges(result, 3, "D1 loan disbursement posting");
     this.requireChanges(result, 7, "D1 loan activation");
     const row = await this.getLoanApplication(loan.id);
-    if (!row || !["ACTIVE", "APPROVED"].includes(String(row.status)))
-      throw new BadRequestException("D1 approved loan was not materialized");
+    if (!row || !["ACTIVE", "APPROVED", "PAID", "OVERDUE", "DEFAULTED"].includes(String(row.status)))
+      throw new ServiceUnavailableException("Loan approval readback is unresolved");
     const posting = await this.bridge.select<Record<string, unknown>>(
       `SELECT "id","amount","metadata" FROM "LedgerPosting" WHERE "referenceType"='LOAN_DISBURSEMENT' AND "referenceId"=? AND "idempotencyKey"=? LIMIT 2`,
       [loan.id, key],
@@ -4601,66 +4664,60 @@ export class SqliteFinancialCommandGateway {
     adminId: string;
     reason: string;
     idempotencyKey: string;
-  }): Promise<Record<string, unknown>> {
+  }): Promise<AdminSessionRevocationReceipt> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const action = "ADMIN_USER_SESSIONS_REVOKED";
-    const previous = await this.findAdminSessionMutationReceipt(
-      action,
-      command.adminId,
-      command.idempotencyKey,
-    );
-    if (previous) {
-      const count = previous.details.count;
-      if (previous.target !== command.userId ||
-          previous.details.reason !== command.reason ||
-          typeof count !== "number" ||
-          !Number.isInteger(count) ||
-          count < 0)
-        throw new ConflictException("Session revocation key belongs to another original request");
-      return { ok: true, auditId: previous.id, count, replayed: true };
-    }
+    const previous = await this.findAdminSessionMutationReceipt(action, command.adminId, command.idempotencyKey);
+    if (previous) return readAdminSessionRevocationReceipt(previous, command, true);
 
-    const auditId = this.adminSessionMutationAuditId(
-      action,
-      command.adminId,
-      command.idempotencyKey,
-    );
+    const auditId = this.adminSessionMutationAuditId(action, command.adminId, command.idempotencyKey);
     const revokedAt = new Date().toISOString();
+    const executionNonce = randomUUID();
+    // Capture exactly the affected session IDs under the bridge's IMMEDIATE writer transaction.
+    // An original-key replay cannot revoke a session created after the original execution.
     const result = await this.bridge.batch([
       {
-        sql: `UPDATE "AuthSession" SET "revokedAt"=?,"revokeReason"='LOGOUT_ALL' WHERE "userId"=? AND "surface" IN ('PUBLIC','ADMIN') AND "revokedAt" IS NULL AND NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=?)`,
-        params: [revokedAt, command.userId, auditId],
+        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
+          SELECT ?,?,?,?,json_object('reason',?,'idempotencyKey',?,'executionNonce',?,
+            'count',COUNT(*),'sessions',json_group_array(json_object('id',"id",'surface',"surface"))),CURRENT_TIMESTAMP
+          FROM "AuthSession" WHERE "userId"=? AND "surface" IN ('PUBLIC','ADMIN') AND "revokedAt" IS NULL
+          HAVING NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=?)`,
+        params: [auditId, command.adminId, action, command.userId, command.reason, command.idempotencyKey, executionNonce, command.userId, auditId],
       },
       {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,json_object('reason',?,'idempotencyKey',?,'count',changes()),CURRENT_TIMESTAMP) ON CONFLICT("id") DO NOTHING`,
-        params: [auditId, command.adminId, action, command.userId, command.reason, command.idempotencyKey],
+        sql: `UPDATE "AuthSession" SET "revokedAt"=?,"revokeReason"='LOGOUT_ALL'
+          WHERE "userId"=? AND "surface" IN ('PUBLIC','ADMIN') AND "revokedAt" IS NULL AND changes()=1
+          AND "id" IN (SELECT json_extract(value,'$.id') FROM json_each(
+            (SELECT json_extract("details",'$.sessions') FROM "AdminAuditLog"
+             WHERE "id"=? AND "adminId"=? AND "action"=? AND json_extract("details",'$.executionNonce')=?)))`,
+        params: [revokedAt, command.userId, auditId, command.adminId, action, executionNonce],
+      },
+      {
+        // Roll back the transaction rather than retaining an audit for a mismatched effect count.
+        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
+          SELECT ?,NULL,?,?,NULL,CURRENT_TIMESTAMP FROM "AdminAuditLog"
+          WHERE "id"=? AND json_extract("details",'$.executionNonce')=?
+            AND json_extract("details",'$.count')<>changes()`,
+        params: [randomUUID(), action, command.userId, auditId, executionNonce],
       },
       {
         sql: `SELECT "id","target","details" FROM "AdminAuditLog" WHERE "id"=? AND "adminId"=? AND "action"=? LIMIT 1`,
         params: [auditId, command.adminId, action],
       },
     ]);
-    const changes = Number(result.results[1]?.meta?.changes ?? 0);
-    const persisted = result.results[2]?.results?.[0] as
-      | { id: string; target: string; details: string }
-      | undefined;
-    if (!persisted)
-      throw new NotFoundException("User session revocation receipt was not persisted");
+    const persisted = result.results[3]?.results?.[0] as { id: string; target: string; details: string } | undefined;
+    if (!persisted) throw new ServiceUnavailableException("User session revocation receipt is unresolved");
     let details: Record<string, unknown>;
     try {
       details = JSON.parse(persisted.details) as Record<string, unknown>;
+      if (!details || typeof details !== "object" || Array.isArray(details)) throw new Error("invalid receipt");
     } catch {
       throw new ConflictException("User session revocation receipt is unreadable");
     }
-    const count = details.count;
-    if (persisted.target !== command.userId ||
-        details.reason !== command.reason ||
-        details.idempotencyKey !== command.idempotencyKey ||
-        typeof count !== "number" ||
-        !Number.isInteger(count) ||
-        count < 0)
-      throw new ConflictException("Session revocation key belongs to another original request");
-    return { ok: true, auditId: persisted.id, count, replayed: changes === 0 };
+    return readAdminSessionRevocationReceipt(
+      { id: persisted.id, target: persisted.target, details }, command,
+      Number(result.results[0]?.meta?.changes ?? 0) === 0,
+    );
   }
 
   async listAdminTickets(): Promise<Record<string, unknown>[]> {
@@ -4689,10 +4746,10 @@ export class SqliteFinancialCommandGateway {
   async listAdminAnnouncements(): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Announcement" ORDER BY "updatedAt" DESC LIMIT 500`,
+      `SELECT *,${announcementReviewSql} AS "reviewedConfiguration" FROM "Announcement" ORDER BY "updatedAt" DESC LIMIT 500`,
       [],
     );
-    return result.results;
+    return result.results.map(row=>({...row,startsAt:adminContentDate(row.startsAt),endsAt:adminContentDate(row.endsAt),createdAt:adminContentDate(row.createdAt),updatedAt:adminContentDate(row.updatedAt),published:row.published===1||row.published===true,pinned:row.pinned===1||row.pinned===true}));
   }
 
   async listAdminWallets(): Promise<Record<string, unknown>[]> {
@@ -4948,117 +5005,69 @@ export class SqliteFinancialCommandGateway {
   }
 
   async acknowledgeIncident(command: {
-    incidentId: string;
-    adminId: string;
-    reason: string;
-    idempotencyKey: string;
+    incidentId: string; adminId: string; reason: string; idempotencyKey: string;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     if (!command.reason?.trim() || !command.idempotencyKey?.trim())
       throw new BadRequestException("Incident acknowledgement requires a reason and original request key");
-    const replay = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "AdminIncident" WHERE "acknowledgementIdempotencyKey"=? ORDER BY "updatedAt" DESC LIMIT 2`,
-      [command.idempotencyKey],
-    );
-    if (replay.results.length) {
-      const row = replay.results[0];
-      const audits = await this.bridge.select<Record<string, unknown>>(
-        `SELECT "id","adminId","action","target","details" FROM "AdminAuditLog" WHERE "action"='INCIDENT_ACKNOWLEDGED' AND "target"=? AND "adminId"=? AND json_valid("details") AND json_extract("details",'$.idempotencyKey')=? ORDER BY "createdAt" DESC LIMIT 2`,
-        [command.incidentId, command.adminId, command.idempotencyKey],
-      );
-      let details: Record<string, unknown> | null = null;
-      try {
-        details = audits.results[0] ? JSON.parse(String(audits.results[0].details ?? "{}")) as Record<string, unknown> : null;
-      } catch {
-        throw new ConflictException("Incident acknowledgement receipt is unreadable; reconcile before retrying");
+    const reason=command.reason.trim();
+    const correlationId="incident:"+command.incidentId+":"+command.idempotencyKey;
+    const readWinner=async (row:Record<string,unknown>)=>{
+      const key=String(row.acknowledgementIdempotencyKey??"");
+      if(!key || !row.acknowledgedAt || !row.acknowledgedBy) throw new ConflictException("Incident acknowledgement state requires reconciliation");
+      const audits=await this.bridge.select<Record<string,unknown>>(
+        `SELECT "id","adminId","details" FROM "AdminAuditLog" WHERE "action"='INCIDENT_ACKNOWLEDGED' AND "target"=? AND "adminId"=? AND json_valid("details") AND json_extract("details",'$.idempotencyKey')=? LIMIT 2`,
+        [command.incidentId,String(row.acknowledgedBy),key]);
+      let details:Record<string,unknown>;
+      try {details=JSON.parse(String(audits.results[0]?.details??"{}"));}catch{throw new ConflictException("Incident acknowledgement audit unreadable");}
+      const event=await this.bridge.select<{id:string;payload:string}>(
+        `SELECT "id","payload" FROM "EventOutbox" WHERE "idempotencyKey"=? AND "aggregateType"='ADMIN_INCIDENT' AND "aggregateId"=? AND "eventType"='INCIDENT_ACKNOWLEDGED' AND "correlationId"=? LIMIT 2`,
+        ["event:incident:ack:"+command.incidentId+":"+key,command.incidentId,"incident:"+command.incidentId+":"+key]);
+      let eventPayload:Record<string,unknown>|null=null;
+      try {eventPayload=JSON.parse(event.results[0]?.payload??"null");}catch {/* Unreadable proof is not a receipt. */}
+      if(audits.results.length!==1 || details.reason!==row.acknowledgementReason || details.idempotencyKey!==key || details.correlationId!=="incident:"+command.incidentId+":"+key ||
+        event.results.length!==1 || eventPayload?.adminId!==row.acknowledgedBy || Object.keys(eventPayload??{}).length!==1)
+        throw new ServiceUnavailableException("Original incident acknowledgement audit/outbox requires reconciliation");
+      return String(audits.results[0].id);
+    };
+    const original=async()=>{
+      const rows=await this.bridge.select<Record<string,unknown>>('SELECT * FROM "AdminIncident" WHERE "acknowledgementIdempotencyKey"=? LIMIT 2',[command.idempotencyKey]);
+      if(!rows.results.length)return null;
+      const row=rows.results[0];
+      if(rows.results.length!==1||row.id!==command.incidentId||row.acknowledgedBy!==command.adminId||row.acknowledgementReason!==reason)
+        throw new ConflictException("Incident acknowledgement key belongs to a different original request");
+      return {...row,acknowledgedAt:adminContentDate(row.acknowledgedAt),postedAt:adminContentDate(row.postedAt),ok:true,auditId:await readWinner(row),replayed:true};
+    };
+    const rejectIfTerminal=async()=>{
+      const row=(await this.bridge.select<Record<string,unknown>>('SELECT * FROM "AdminIncident" WHERE "id"=? LIMIT 1',[command.incidentId])).results[0];
+      if(!row)throw new NotFoundException("Incident not found");
+      if(row.acknowledgedAt||row.acknowledgementIdempotencyKey){
+        // The original may have committed between the earlier key lookup and this row read.
+        const same=await original(); if(same)return same;
+        if(row.acknowledgementIdempotencyKey===command.idempotencyKey)
+          throw new ServiceUnavailableException("Original incident acknowledgement needs reconciliation");
+        const winnerAuditId=await readWinner(row);
+        throw new ConflictException({code:"INCIDENT_ALREADY_ACKNOWLEDGED",message:"Incident already acknowledged by another request.",target:command.incidentId,requestKey:command.idempotencyKey,winnerAuditId});
       }
-      if (replay.results.length !== 1 ||
-          String(row.id) !== command.incidentId ||
-          String(row.acknowledgedBy) !== command.adminId ||
-          String(row.acknowledgementReason) !== command.reason.trim() ||
-          audits.results.length !== 1 ||
-          String(audits.results[0].adminId) !== command.adminId ||
-          String(audits.results[0].target) !== command.incidentId ||
-          details?.reason !== command.reason.trim() ||
-          details?.idempotencyKey !== command.idempotencyKey)
-        throw new ConflictException("Incident acknowledgement key belongs to another original request or its audit receipt is unavailable");
-      return { ...row, auditId: audits.results[0].id, replayed: true };
-    }
-    const incident = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "AdminIncident" WHERE "id"=? LIMIT 1`,
-      [command.incidentId],
-    );
-    if (!incident.results[0]) throw new NotFoundException("Incident not found");
-    if (incident.results[0].acknowledgementIdempotencyKey || incident.results[0].acknowledgedAt)
-      throw new ConflictException("Incident was acknowledged by a different command; reconcile before retrying");
-    const auditId = randomUUID();
-    const correlationId =
-      "incident:" + command.incidentId + ":" + command.idempotencyKey;
-    const result = await this.bridge.batch([
-      {
-        sql: `UPDATE "AdminIncident" SET "acknowledgedAt"=CURRENT_TIMESTAMP,"acknowledgedBy"=?,"acknowledgementReason"=?,"acknowledgementIdempotencyKey"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "acknowledgementIdempotencyKey" IS NULL`,
-        params: [
-          command.adminId,
-          command.reason.trim(),
-          command.idempotencyKey,
-          command.incidentId,
-        ],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)`,
-        params: [
-          auditId,
-          command.adminId,
-          "INCIDENT_ACKNOWLEDGED",
-          command.incidentId,
-          JSON.stringify({
-            reason: command.reason.trim(),
-            idempotencyKey: command.idempotencyKey,
-            correlationId,
-          }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey:
-          "event:incident:ack:" +
-          command.incidentId +
-          ":" +
-          command.idempotencyKey,
-        aggregateType: "ADMIN_INCIDENT",
-        aggregateId: command.incidentId,
-        eventType: "INCIDENT_ACKNOWLEDGED",
-        correlationId,
-        payload: { adminId: command.adminId },
-      }),
-    ]);
-    this.requireChanges(result, 0, "D1 incident acknowledgement");
-    const row = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "AdminIncident" WHERE "id"=? LIMIT 1`,
-      [command.incidentId],
-    );
-    const audit = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "id","adminId","action","target","details" FROM "AdminAuditLog" WHERE "id"=? LIMIT 1`,
-      [auditId],
-    );
-    const current = row.results[0];
-    let auditDetails: Record<string, unknown> | null = null;
-    try {
-      auditDetails = audit.results[0] ? JSON.parse(String(audit.results[0].details ?? "{}")) as Record<string, unknown> : null;
-    } catch {
-      throw new ConflictException("Incident acknowledgement audit receipt is unreadable after commit");
-    }
-    if (!current ||
-        String(current.acknowledgementIdempotencyKey) !== command.idempotencyKey ||
-        String(current.acknowledgedBy) !== command.adminId ||
-        String(current.acknowledgementReason) !== command.reason.trim() ||
-        !audit.results[0] ||
-        String(audit.results[0].adminId) !== command.adminId ||
-        String(audit.results[0].action) !== "INCIDENT_ACKNOWLEDGED" ||
-        String(audit.results[0].target) !== command.incidentId ||
-        auditDetails?.reason !== command.reason.trim() ||
-        auditDetails?.idempotencyKey !== command.idempotencyKey)
-      throw new ConflictException("Incident acknowledgement did not persist its exact mutation and audit receipt");
-    return { ...current, auditId, replayed: false };
+      return null;
+    };
+    const replay=await original(); if(replay)return replay;
+    const existing=await rejectIfTerminal(); if(existing)return existing;
+    const auditId=randomUUID();
+    const result=await this.batchWithRequiredProjections([
+      {sql:`UPDATE "AdminIncident" SET "acknowledgedAt"=CURRENT_TIMESTAMP,"acknowledgedBy"=?,"acknowledgementReason"=?,"acknowledgementIdempotencyKey"=?,"updatedAt"=CURRENT_TIMESTAMP
+        WHERE "id"=? AND "acknowledgedAt" IS NULL AND "acknowledgementIdempotencyKey" IS NULL
+        AND NOT EXISTS (SELECT 1 FROM "AdminIncident" WHERE "acknowledgementIdempotencyKey"=?) RETURNING "id"`,
+        params:[command.adminId,reason,command.idempotencyKey,command.incidentId,command.idempotencyKey]},
+      {sql:'INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)',
+        params:[auditId,command.adminId,"INCIDENT_ACKNOWLEDGED",command.incidentId,JSON.stringify({reason,idempotencyKey:command.idempotencyKey,correlationId})]},
+      this.eventOutboxStatement({idempotencyKey:"event:incident:ack:"+command.incidentId+":"+command.idempotencyKey,
+        aggregateType:"ADMIN_INCIDENT",aggregateId:command.incidentId,eventType:"INCIDENT_ACKNOWLEDGED",correlationId,payload:{adminId:command.adminId},strict:true}),
+    ],command.idempotencyKey,[1,2],{guardFirstRow:true});
+    const accepted=await original();
+    if(accepted)return {...accepted,replayed:result.results[0]?.results?.length!==1};
+    const terminal=await rejectIfTerminal(); if(terminal)return terminal;
+    throw new ConflictException("Original incident acknowledgement not confirmed");
   }
 
   async createMaintenanceWindow(command: {
@@ -5097,13 +5106,13 @@ export class SqliteFinancialCommandGateway {
         throw new ConflictException(
           "Maintenance mutation receipt is missing; reconcile before retrying",
         );
-      return { ...prior, auditId, replayed: true };
+      return { ...prior, ok: true, auditId, replayed: true };
     }
     const correlationId = "maintenance:" + command.idempotencyKey,
       auditId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.guardedFinancialBatch([
       {
-        sql: `INSERT INTO "AdminMaintenanceWindow" ("id","scope","target","scheduledAt","endsAt","reason","environment","createdBy","idempotencyKey","correlationId","createdAt","updatedAt") VALUES (?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+        sql: `INSERT INTO "AdminMaintenanceWindow" ("id","scope","target","scheduledAt","endsAt","reason","environment","createdBy","idempotencyKey","correlationId","createdAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "AdminMaintenanceWindow" WHERE "idempotencyKey"=?) RETURNING "id"`,
         params: [
           command.id,
           command.scope.toUpperCase(),
@@ -5115,6 +5124,7 @@ export class SqliteFinancialCommandGateway {
           command.createdBy,
           command.idempotencyKey,
           correlationId,
+          command.idempotencyKey,
         ],
       },
       {
@@ -5137,6 +5147,7 @@ export class SqliteFinancialCommandGateway {
         aggregateId: command.id,
         eventType: "MAINTENANCE_WINDOW_SCHEDULED",
         correlationId,
+        strict: true,
         payload: {
           scope: command.scope.toUpperCase(),
           target: command.target,
@@ -5144,12 +5155,31 @@ export class SqliteFinancialCommandGateway {
         },
       }),
     ]);
-    this.requireChanges(result, 0, "D1 maintenance creation");
+    if (result.results[0]?.results?.length !== 1) {
+      // Another identical key may have committed while this request waited for SQLite.
+      const prior = await this.bridge.select<Record<string, unknown>>(
+        'SELECT * FROM "AdminMaintenanceWindow" WHERE "idempotencyKey"=? LIMIT 1',
+        [command.idempotencyKey],
+      );
+      const row = prior.results[0];
+      if (!row || row.createdBy !== command.createdBy || row.scope !== command.scope.toUpperCase() ||
+          row.target !== command.target.trim() || row.reason !== command.reason.trim() ||
+          row.environment !== command.environment || new Date(String(row.scheduledAt)).getTime() !== new Date(command.scheduledAt).getTime() ||
+          new Date(String(row.endsAt)).getTime() !== new Date(command.endsAt).getTime())
+        throw new ConflictException("Maintenance scheduling key belongs to a different original request");
+      const audit = await this.bridge.select<{ id: string }>(
+        'SELECT "id" FROM "AdminAuditLog" WHERE "action"=? AND "target"=? AND "adminId"=? AND json_valid("details") AND json_extract("details",?)=? LIMIT 1',
+        ["MAINTENANCE_WINDOW_SCHEDULED", String(row.id), command.createdBy, "$.idempotencyKey", command.idempotencyKey],
+      );
+      if (!audit.results[0]?.id) throw new ServiceUnavailableException("Maintenance scheduling receipt is unresolved");
+      return { ...row, ok: true, auditId: audit.results[0].id, replayed: true };
+    }
     const row = await this.bridge.select<Record<string, unknown>>(
       `SELECT * FROM "AdminMaintenanceWindow" WHERE "id"=? LIMIT 1`,
       [command.id],
     );
-    return { ...(row.results[0] ?? {}), auditId, replayed: false };
+    if (!row.results[0]) throw new ServiceUnavailableException("Maintenance scheduling receipt is unresolved");
+    return { ...row.results[0], ok: true, auditId, replayed: false };
   }
 
   async cancelMaintenanceWindow(command: {
@@ -5178,7 +5208,7 @@ export class SqliteFinancialCommandGateway {
         throw new ConflictException(
           "Maintenance mutation receipt is missing; reconcile before retrying",
         );
-      return { ...prior, auditId, replayed: true };
+      return { ...prior, ok: true, auditId, replayed: true };
     }
     const existing = await this.bridge.select<Record<string, unknown>>(
       `SELECT * FROM "AdminMaintenanceWindow" WHERE "id"=? LIMIT 1`,
@@ -5189,14 +5219,15 @@ export class SqliteFinancialCommandGateway {
     const correlationId =
         "maintenance:" + command.windowId + ":" + command.idempotencyKey,
       auditId = randomUUID();
-    const result = await this.bridge.batch([
+    const result = await this.guardedFinancialBatch([
       {
-        sql: `UPDATE "AdminMaintenanceWindow" SET "status"='CANCELLED',"cancelledAt"=CURRENT_TIMESTAMP,"cancelledBy"=?,"cancelReason"=?,"cancelIdempotencyKey"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status" <> 'CANCELLED'`,
+        sql: `UPDATE "AdminMaintenanceWindow" SET "status"='CANCELLED',"cancelledAt"=CURRENT_TIMESTAMP,"cancelledBy"=?,"cancelReason"=?,"cancelIdempotencyKey"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND "status" <> 'CANCELLED' AND "cancelIdempotencyKey" IS NULL AND NOT EXISTS (SELECT 1 FROM "AdminMaintenanceWindow" WHERE "cancelIdempotencyKey"=?) RETURNING "id"`,
         params: [
           command.adminId,
           command.reason.trim(),
           command.idempotencyKey,
           command.windowId,
+          command.idempotencyKey,
         ],
       },
       {
@@ -5223,15 +5254,44 @@ export class SqliteFinancialCommandGateway {
         aggregateId: command.windowId,
         eventType: "MAINTENANCE_WINDOW_CANCELLED",
         correlationId,
+        strict: true,
         payload: { adminId: command.adminId },
       }),
     ]);
-    this.requireChanges(result, 0, "D1 maintenance cancellation");
+    if (result.results[0]?.results?.length !== 1) {
+      const prior = await this.bridge.select<Record<string, unknown>>(
+        'SELECT * FROM "AdminMaintenanceWindow" WHERE "cancelIdempotencyKey"=? LIMIT 1', [command.idempotencyKey]);
+      const row = prior.results[0];
+      if (!row) {
+        // A different, durably cancelled window cannot later accept this original request.
+        // Only a verified winning audit and absence of this key authorize clearing recovery.
+        const winner = await this.bridge.select<{ winnerAuditId: string }>(
+          `SELECT a."id" AS "winnerAuditId" FROM "AdminMaintenanceWindow" w JOIN "AdminAuditLog" a
+             ON a."target"=w."id" AND a."adminId"=w."cancelledBy" AND a."action"='MAINTENANCE_WINDOW_CANCELLED'
+             AND json_valid(a."details") AND json_extract(a."details",'$.idempotencyKey')=w."cancelIdempotencyKey"
+             AND trim(json_extract(a."details",'$.reason'))=w."cancelReason"
+             WHERE w."id"=? AND w."status"='CANCELLED' AND w."cancelIdempotencyKey"<>?
+             AND NOT EXISTS (SELECT 1 FROM "AdminMaintenanceWindow" WHERE "cancelIdempotencyKey"=?) LIMIT 2`,
+          [command.windowId, command.idempotencyKey, command.idempotencyKey],
+        );
+        if (winner.results.length === 1)
+          throw new ConflictException({ code: "MAINTENANCE_ALREADY_CANCELLED", message: "This window was already cancelled by another recorded command.", target: command.windowId, requestKey: command.idempotencyKey, winnerAuditId: winner.results[0].winnerAuditId });
+      }
+      if (!row || row.id !== command.windowId || row.cancelledBy !== command.adminId ||
+          row.cancelReason !== command.reason.trim() || row.status !== "CANCELLED")
+        throw new ConflictException("Maintenance window changed or was cancelled by a different command");
+      const audit = await this.bridge.select<{ id: string }>(
+        'SELECT "id" FROM "AdminAuditLog" WHERE "action"=? AND "target"=? AND "adminId"=? AND json_valid("details") AND json_extract("details",?)=? LIMIT 1',
+        ["MAINTENANCE_WINDOW_CANCELLED", command.windowId, command.adminId, "$.idempotencyKey", command.idempotencyKey]);
+      if (!audit.results[0]?.id) throw new ServiceUnavailableException("Maintenance cancellation receipt is unresolved");
+      return { ...row, ok: true, auditId: audit.results[0].id, replayed: true };
+    }
     const row = await this.bridge.select<Record<string, unknown>>(
       `SELECT * FROM "AdminMaintenanceWindow" WHERE "id"=? LIMIT 1`,
       [command.windowId],
     );
-    return { ...(row.results[0] ?? {}), auditId, replayed: false };
+    if (!row.results[0]) throw new ServiceUnavailableException("Maintenance cancellation receipt is unresolved");
+    return { ...row.results[0], ok: true, auditId, replayed: false };
   }
 
   async getAdminStats(): Promise<Record<string, unknown>> {
@@ -5354,13 +5414,13 @@ export class SqliteFinancialCommandGateway {
     return result.results;
   }
 
-  async listAdminIncidents(limit = 50): Promise<Record<string, unknown>[]> {
+  async listAdminIncidents(query: {active?:boolean;environment?:string;limit?:number} = {}): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "AdminIncident" ORDER BY "postedAt" DESC LIMIT ?`,
-      [Math.min(Math.max(limit, 1), 500)],
+      `SELECT * FROM "AdminIncident" WHERE (? IS NULL OR "active"=?) AND (? IS NULL OR "environment"=?) ORDER BY "postedAt" DESC,"id" ASC LIMIT ?`,
+      [query.active===undefined?null:Number(query.active),query.active===undefined?null:Number(query.active),query.environment??null,query.environment??null,Math.min(Math.max(query.limit??50,1),500)],
     );
-    return result.results;
+    return result.results.map(row=>({...row,active:row.active===true||row.active===1,postedAt:adminContentDate(row.postedAt),acknowledgedAt:adminContentDate(row.acknowledgedAt)}));
   }
 
   async listAdminMaintenance(query: { status?: string; environment?: string; limit?: number } = {}) {
@@ -5694,15 +5754,140 @@ export class SqliteFinancialCommandGateway {
     return result.results;
   }
 
+  private walletConfigReviewSql(table: "Currency" | "WalletNetwork" | "DepositAddress", alias: string = table): string {
+    const fields = table === "Currency"
+      ? ["id","symbol","name","logo","rate","minDeposit","maxDeposit","minWithdrawal","maxWithdrawal","withdrawalFee","depositEnabled","withdrawEnabled","confirmationCount","decimals","isActive"]
+      : table === "WalletNetwork"
+        ? ["id","currencyId","code","name","isActive","depositEnabled","withdrawEnabled","notice","instructions"]
+        : ["id","currencyId","walletNetworkId","network","address","label","isActive"];
+    const actions = table === "Currency" ? "'CURRENCY_CONFIGURATION_UPDATED'" :
+      table === "WalletNetwork" ? "'WALLET_NETWORK_UPDATED'" : "'DEPOSIT_ADDRESS_ENABLED','DEPOSIT_ADDRESS_DISABLED'";
+    const ref = `"${alias}"`;
+    return `json_array(${fields.map(field => `${ref}."${field}"`).join(",")},
+      (SELECT a."id" FROM "AdminAuditLog" a WHERE a."target"=CAST(${ref}."id" AS TEXT) AND a."action" IN (${actions}) ORDER BY a.rowid DESC LIMIT 1))`;
+  }
+
+  private walletConfigAuditActions(): string {
+    return "'CURRENCY_CREATED','CURRENCY_CONFIGURATION_UPDATED','WALLET_NETWORK_CREATED','WALLET_NETWORK_UPDATED','DEPOSIT_ADDRESS_CREATED','DEPOSIT_ADDRESS_ENABLED','DEPOSIT_ADDRESS_DISABLED','CURRENCY_CONFIGURATION_UPDATED_REJECTED','WALLET_NETWORK_UPDATED_REJECTED','DEPOSIT_ADDRESS_ENABLED_REJECTED','DEPOSIT_ADDRESS_DISABLED_REJECTED','CURRENCY_CREATED_REJECTED','WALLET_NETWORK_CREATED_REJECTED','DEPOSIT_ADDRESS_CREATED_REJECTED'";
+  }
+
+  private walletConfigKeyFence(): string {
+    return `NOT EXISTS (SELECT 1 FROM "AdminAuditLog" a WHERE a."action" IN (${this.walletConfigAuditActions()})
+      AND CASE WHEN json_valid(a."details") THEN json_extract(a."details",'$.idempotencyKey') END=?)`;
+  }
+
+  private async walletConfigReceipt(table: "Currency" | "WalletNetwork" | "DepositAddress",
+    action: string, target: string | undefined,
+    command: { adminId: string; reason: string; idempotencyKey: string; expectedConfiguration?: string },
+    payload: Record<string, unknown>, replayed = true): Promise<Record<string, unknown> | null> {
+    const rows = await this.bridge.select<Record<string, unknown>>(
+      `SELECT a."id",a."action",a."target",a."adminId",a."details" FROM "AdminAuditLog" a WHERE
+        a."action" IN (${this.walletConfigAuditActions()})
+        AND CASE WHEN json_valid(a."details") THEN json_extract(a."details",'$.idempotencyKey') END=? LIMIT 2`,
+      [command.idempotencyKey]);
+    if (!rows.results.length) return null;
+    if (rows.results.length !== 1) throw new ConflictException("Wallet configuration has ambiguous audit receipts");
+    const audit = rows.results[0];
+    let details: Record<string, unknown>;
+    try { details = JSON.parse(String(audit.details)); } catch { throw new ConflictException("Wallet configuration audit is unreadable"); }
+    if (!details || typeof details !== "object" || audit.adminId !== command.adminId || (target !== undefined && audit.target !== target) ||
+        details.reason !== command.reason || details.idempotencyKey !== command.idempotencyKey ||
+        JSON.stringify(details.payload) !== JSON.stringify(payload) ||
+        details.expectedConfiguration !== command.expectedConfiguration ||
+        (audit.action !== action && audit.action !== action + "_REJECTED"))
+      throw new ConflictException("Wallet configuration key belongs to a different original request");
+    if (audit.action === action + "_REJECTED")
+      throw new ConflictException({ code: "CONFIGURATION_CHANGED", message: action.endsWith("_CREATED") ? "Wallet resource could not be created because it already exists or its parent is unavailable. Refresh and review." : "Wallet configuration changed since review. Refresh and review current values.", auditId: audit.id });
+    const persistedTarget = String(audit.target);
+    const event = await this.bridge.select<{ id: string }>(
+      'SELECT "id" FROM "EventOutbox" WHERE "idempotencyKey"=? AND "aggregateType"=? AND "aggregateId"=? AND "eventType"=? AND "correlationId"=? LIMIT 2',
+      ["event:" + command.idempotencyKey, table, persistedTarget, action, command.idempotencyKey]);
+    if (event.results.length !== 1) throw new ServiceUnavailableException("Original wallet audit/outbox receipt needs reconciliation");
+    const key = table === "Currency" && action === "CURRENCY_CREATED" ? "symbol" : "id";
+    const current = (await this.bridge.select<Record<string, unknown>>(
+      `SELECT *,${this.walletConfigReviewSql(table)} AS "reviewedConfiguration" FROM "${table}" WHERE "${key}"=? LIMIT 1`,
+      [persistedTarget])).results[0];
+    if (!current) throw new ServiceUnavailableException("Original wallet resource no longer resolves");
+    if ((action === "WALLET_NETWORK_CREATED" && (current.currencyId !== payload.currencyId || current.code !== payload.code)) ||
+        (action === "DEPOSIT_ADDRESS_CREATED" && (current.currencyId !== payload.currencyId || current.network !== payload.network || current.address !== payload.address)))
+      throw new ConflictException("Original wallet resource identity does not match its receipt");
+    return { ...current, ok: true, auditId: audit.id, replayed, acceptedTarget: persistedTarget,
+      acceptedPayload: payload, acceptedExpectedConfiguration: command.expectedConfiguration ?? null };
+  }
+
+  private async requireWalletConfigReceipt(table: "Currency" | "WalletNetwork" | "DepositAddress",
+    action: string, target: string | undefined,
+    command: { adminId: string; reason: string; idempotencyKey: string; expectedConfiguration?: string },
+    payload: Record<string, unknown>, replayed: boolean): Promise<Record<string, unknown>> {
+    const result = await this.walletConfigReceipt(table, action, target, command, payload, replayed);
+    if (!result) throw new ServiceUnavailableException("Wallet configuration receipt is unresolved");
+    return result;
+  }
+
+  private async rejectWalletConfigCreate(table:"Currency"|"WalletNetwork"|"DepositAddress",action:string,target:string,command:{adminId:string;reason:string;idempotencyKey:string},payload:Record<string,unknown>):Promise<Record<string,unknown>> {
+    await this.bridge.batch([{sql:`INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,?,?,?,CURRENT_TIMESTAMP WHERE ${this.walletConfigKeyFence()}`,params:[randomUUID(),command.adminId,action+"_REJECTED",target,JSON.stringify({reason:command.reason,idempotencyKey:command.idempotencyKey,payload}),command.idempotencyKey]}]);
+    return this.requireWalletConfigReceipt(table,action,table==="Currency"?target:undefined,command,payload,true);
+  }
+
+  private async persistReviewedWalletConfig(table: "Currency" | "WalletNetwork" | "DepositAddress",
+    action: string, id: number | string,
+    command: { adminId: string; reason: string; idempotencyKey: string; expectedConfiguration?: string },
+    entries: Array<[string, SqliteBridgeParameter]>, payload: Record<string, unknown>, eventPayload: Record<string, unknown> = payload,
+  ): Promise<Record<string, unknown>> {
+    const replay = await this.walletConfigReceipt(table, action, String(id), command, payload);
+    if (replay) return replay;
+    if (!command.expectedConfiguration) throw new BadRequestException("Reviewed wallet configuration is required for a new update");
+    const before = (await this.bridge.select<Record<string, unknown>>(
+      `SELECT *,${this.walletConfigReviewSql(table)} AS "reviewedConfiguration" FROM "${table}" WHERE "id"=? LIMIT 1`, [id])).results[0];
+    if (!before) throw new NotFoundException("Wallet configuration not found");
+    if (before.reviewedConfiguration === command.expectedConfiguration && table === "Currency" &&
+        entries.some(([field]) => ["minDeposit","maxDeposit","minWithdrawal","maxWithdrawal","withdrawalFee"].includes(field))) {
+      this.assertWalletCurrencyLimits({ ...before, ...Object.fromEntries(entries) });
+    }
+    const sets = entries.map(([field]) => `"${field}"=?`).join(",");
+    const result = await this.batchWithRequiredProjections([
+      { sql: `UPDATE "${table}" SET ${sets},"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=? AND ${this.walletConfigReviewSql(table)}=? AND ${this.walletConfigKeyFence()} RETURNING "id"`,
+        params: [...entries.map(([,value]) => value), id, command.expectedConfiguration, command.idempotencyKey] },
+      { sql: 'INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)',
+        params: [randomUUID(),command.adminId,action,String(id),JSON.stringify({reason:command.reason,idempotencyKey:command.idempotencyKey,payload,expectedConfiguration:command.expectedConfiguration})] },
+      this.eventOutboxStatement({ idempotencyKey: "event:" + command.idempotencyKey, aggregateType: table,
+        aggregateId: String(id), eventType: action, correlationId: command.idempotencyKey, payload: eventPayload, strict: true }),
+    ], command.idempotencyKey, [1,2], {guardFirstRow:true});
+    if (result.results[0]?.results?.length === 1)
+      return this.requireWalletConfigReceipt(table,action,String(id),command,payload,false);
+    // A rejection is itself durable and exact. It cannot overwrite newer values or silently become eligible on replay.
+    await this.bridge.batch([{
+      sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt")
+        SELECT ?,?,?,?,?,CURRENT_TIMESTAMP FROM "${table}" WHERE "id"=? AND
+        ${this.walletConfigReviewSql(table)}<>? AND ${this.walletConfigKeyFence()}`,
+      params: [randomUUID(), command.adminId, action + "_REJECTED", String(id),
+        JSON.stringify({ reason: command.reason, idempotencyKey: command.idempotencyKey, payload, expectedConfiguration: command.expectedConfiguration }),
+        id, command.expectedConfiguration, command.idempotencyKey],
+    }]);
+    const concurrent = await this.walletConfigReceipt(table,action,String(id),command,payload);
+    if (concurrent) return concurrent;
+    throw new ConflictException("Wallet configuration was not changed; reconcile original request");
+  }
+
+  private assertWalletCurrencyLimits(row: Record<string, unknown>) {
+    const minDeposit = this.nonNegativeDecimal(String(row.minDeposit));
+    const maxDeposit = this.nonNegativeDecimal(String(row.maxDeposit));
+    const minWithdrawal = this.nonNegativeDecimal(String(row.minWithdrawal));
+    const maxWithdrawal = this.nonNegativeDecimal(String(row.maxWithdrawal));
+    this.nonNegativeDecimal(String(row.withdrawalFee));
+    if (minDeposit.gt(maxDeposit) || minWithdrawal.gt(maxWithdrawal))
+      throw new BadRequestException("Minimum amount must not exceed maximum amount");
+  }
+
   async listAdminCurrencies(): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const [currencies, addresses] = await Promise.all([
       this.bridge.select<Record<string, unknown>>(
-        `SELECT "id","symbol","name","logo","rate","minDeposit","maxDeposit","minWithdrawal","maxWithdrawal","withdrawalFee","depositEnabled","withdrawEnabled","confirmationCount","decimals","isActive","createdAt","updatedAt" FROM "Currency" ORDER BY "id" ASC`,
+        `SELECT "id","symbol","name","logo","rate","minDeposit","maxDeposit","minWithdrawal","maxWithdrawal","withdrawalFee","depositEnabled","withdrawEnabled","confirmationCount","decimals","isActive","createdAt","updatedAt",${this.walletConfigReviewSql("Currency")} AS "reviewedConfiguration" FROM "Currency" ORDER BY "id" ASC`,
         [],
       ),
       this.bridge.select<Record<string, unknown>>(
-        `SELECT "id","currencyId","network","address","label","isActive","createdAt","updatedAt" FROM "DepositAddress" ORDER BY "createdAt" DESC`,
+        `SELECT "id","currencyId","network","address","label","isActive","createdAt","updatedAt",${this.walletConfigReviewSql("DepositAddress")} AS "reviewedConfiguration" FROM "DepositAddress" ORDER BY "createdAt" DESC`,
         [],
       ),
     ]);
@@ -5751,140 +5936,19 @@ export class SqliteFinancialCommandGateway {
     };
   }
 
-  // A resource id is not an audit receipt. Resolve the durable audit
-  // written in the same SQLite command before acknowledging Admin mutations.
-  private async withAdminMutationAuditReceipt(
-    action: string,
-    target: string,
-    command: { adminId: string; idempotencyKey: string },
-    row: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const audit = await this.bridge.select<{ id: string }>(
-      "SELECT \"id\" FROM \"AdminAuditLog\" WHERE \"action\"=? AND \"target\"=? AND \"adminId\"=? AND json_extract(\"details\",'$.idempotencyKey')=? ORDER BY \"createdAt\" DESC LIMIT 1",
-      [action, target, command.adminId, command.idempotencyKey],
-    );
-    if (!audit.results[0]?.id)
-      throw new ServiceUnavailableException("Admin mutation audit receipt is unavailable");
-    return { ...row, auditId: audit.results[0].id };
-  }
-
-  private async findAdminCurrencyReplay(
-    command: SqliteAdminCurrencyCommand,
-    payload: SqliteAdminCurrencyPayload,
-  ): Promise<Record<string, unknown> | null> {
-    const replay = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "adminId","details" FROM "AdminAuditLog" WHERE "action"='CURRENCY_CREATED' AND json_extract("details",'$.idempotencyKey')=? ORDER BY "createdAt" DESC LIMIT 1`,
-      [command.idempotencyKey],
-    );
-    const audit = replay.results[0];
-    if (!audit) return null;
-
-    let details: Record<string, unknown>;
-    try {
-      details = JSON.parse(String(audit.details ?? "{}")) as Record<
-        string,
-        unknown
-      >;
-    } catch {
-      throw new BadRequestException(
-        "Currency creation idempotency record is invalid",
-      );
-    }
-    if (
-      audit.adminId !== command.adminId ||
-      details.reason !== command.reason ||
-      JSON.stringify(details.payload) !== JSON.stringify(payload)
-    ) {
-      throw new BadRequestException(
-        "Currency creation idempotency key was already used",
-      );
-    }
-
-    const existing = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Currency" WHERE "symbol"=? LIMIT 1`,
-      [payload.symbol],
-    );
-    if (!existing.results[0])
-      throw new BadRequestException(
-        "Currency creation replay no longer resolves",
-      );
-    return this.withAdminMutationAuditReceipt("CURRENCY_CREATED", payload.symbol, command, existing.results[0]);
-  }
-
-  private adminCurrencyCreateStatements(
-    command: SqliteAdminCurrencyCommand,
-    payload: SqliteAdminCurrencyPayload,
-  ): SqliteBridgeBatchStatement[] {
-    return [
-      {
-        sql: `INSERT OR IGNORE INTO "Currency" ("symbol","name","logo","rate","minDeposit","maxDeposit","minWithdrawal","maxWithdrawal","withdrawalFee","depositEnabled","withdrawEnabled","confirmationCount","decimals","isActive","createdAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "action"='CURRENCY_CREATED' AND json_extract("details",'$.idempotencyKey')=?)`,
-        params: [
-          payload.symbol,
-          payload.name,
-          payload.logo,
-          payload.rate,
-          payload.minDeposit,
-          payload.maxDeposit,
-          payload.minWithdrawal,
-          payload.maxWithdrawal,
-          payload.withdrawalFee,
-          payload.depositEnabled ? 1 : 0,
-          payload.withdrawEnabled ? 1 : 0,
-          payload.confirmationCount,
-          payload.decimals,
-          payload.isActive ? 1 : 0,
-          command.idempotencyKey,
-        ],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,'CURRENCY_CREATED',?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
-        params: [
-          randomUUID(),
-          command.adminId,
-          payload.symbol,
-          JSON.stringify({
-            reason: command.reason,
-            idempotencyKey: command.idempotencyKey,
-            payload,
-          }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: `event:${command.idempotencyKey}`,
-        aggregateType: "Currency",
-        aggregateId: payload.symbol,
-        eventType: "CURRENCY_CREATED",
-        correlationId: command.idempotencyKey,
-        payload: { symbol: payload.symbol, name: payload.name },
-        guard: { sql: "changes()=1", params: [] },
-      }),
-    ];
-  }
-
-  private async insertAdminCurrency(
-    command: SqliteAdminCurrencyCommand,
-    payload: SqliteAdminCurrencyPayload,
-  ): Promise<Record<string, unknown>> {
-    const result = await this.bridge.batch(
-      this.adminCurrencyCreateStatements(command, payload),
-    );
-    if (Number(result.results[0]?.meta?.changes ?? 0) !== 1) {
-      const replay = await this.findAdminCurrencyReplay(command, payload);
-      if (replay) return replay;
-      throw new BadRequestException("Currency symbol already exists");
-    }
-    this.requireChanges(result, 1, "D1 currency creation audit");
-    this.requireChanges(result, 2, "D1 currency creation outbox");
-
-    const created = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Currency" WHERE "symbol"=? LIMIT 1`,
-      [payload.symbol],
-    );
-    if (!created.results[0])
-      throw new BadRequestException(
-        "D1 currency creation was not materialized",
-      );
-    return this.withAdminMutationAuditReceipt("CURRENCY_CREATED", payload.symbol, command, created.results[0]);
+  private async insertAdminCurrency(command: SqliteAdminCurrencyCommand,payload: SqliteAdminCurrencyPayload): Promise<Record<string,unknown>> {
+    this.assertWalletCurrencyLimits({...payload});
+    const result = await this.batchWithRequiredProjections([
+      { sql: `INSERT OR IGNORE INTO "Currency" ("symbol","name","logo","rate","minDeposit","maxDeposit","minWithdrawal","maxWithdrawal","withdrawalFee","depositEnabled","withdrawEnabled","confirmationCount","decimals","isActive","createdAt","updatedAt") SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE ${this.walletConfigKeyFence()} RETURNING "id"`,
+        params: [payload.symbol,payload.name,payload.logo,payload.rate,payload.minDeposit,payload.maxDeposit,payload.minWithdrawal,payload.maxWithdrawal,payload.withdrawalFee,payload.depositEnabled?1:0,payload.withdrawEnabled?1:0,payload.confirmationCount,payload.decimals,payload.isActive?1:0,command.idempotencyKey]},
+      { sql: 'INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)',
+        params: [randomUUID(),command.adminId,"CURRENCY_CREATED",payload.symbol,JSON.stringify({reason:command.reason,idempotencyKey:command.idempotencyKey,payload})]},
+      this.eventOutboxStatement({idempotencyKey:"event:"+command.idempotencyKey,aggregateType:"Currency",aggregateId:payload.symbol,eventType:"CURRENCY_CREATED",correlationId:command.idempotencyKey,payload:{symbol:payload.symbol,name:payload.name},strict:true}),
+    ],command.idempotencyKey,[1,2],{guardFirstRow:true});
+    if (result.results[0]?.results?.length === 1) return this.requireWalletConfigReceipt("Currency","CURRENCY_CREATED",payload.symbol,command,{...payload},false);
+    const replay = await this.walletConfigReceipt("Currency","CURRENCY_CREATED",payload.symbol,command,{...payload});
+    if (replay) return replay;
+    return this.rejectWalletConfigCreate("Currency","CURRENCY_CREATED",payload.symbol,command,{...payload});
   }
 
   private assertAdminCurrencyCreateContext(
@@ -5907,7 +5971,7 @@ export class SqliteFinancialCommandGateway {
     this.assertAdminCurrencyCreateContext(command);
 
     const payload = this.adminCurrencyPayload(command);
-    const replay = await this.findAdminCurrencyReplay(command, payload);
+    const replay = await this.walletConfigReceipt("Currency","CURRENCY_CREATED",payload.symbol,command,{...payload});
     if (replay) return replay;
     return this.insertAdminCurrency(command, payload);
   }
@@ -5935,6 +5999,7 @@ export class SqliteFinancialCommandGateway {
       "withdrawEnabled",
       "isActive",
     ]);
+    if (Object.entries(patch).some(([key,value])=>allowed.has(key)&&key!=="logo"&&value===null)) throw new BadRequestException("Currency fields cannot be null");
     return Object.entries(patch)
       .filter(([key, value]) => allowed.has(key) && value !== undefined)
       .map(([key, value]) => [
@@ -5943,118 +6008,16 @@ export class SqliteFinancialCommandGateway {
       ]);
   }
 
-  private async findAdminCurrencyUpdateReplay(
-    command: {
-      id: number;
-      adminId: string;
-      reason: string;
-      idempotencyKey: string;
-    },
-    payload: Record<string, unknown>,
-  ): Promise<Record<string, unknown> | null> {
-    const replay = await this.bridge.select<{ target: string }>(
-      `SELECT "target" FROM "AdminAuditLog" WHERE "action"='CURRENCY_CONFIGURATION_UPDATED' AND json_extract("details",'$.idempotencyKey')=? LIMIT 1`,
-      [command.idempotencyKey],
-    );
-    if (!replay.results[0]) return null;
-    const exact = await this.bridge.select<{ target: string }>(
-      `SELECT "target" FROM "AdminAuditLog" WHERE "action"='CURRENCY_CONFIGURATION_UPDATED' AND json_extract("details",'$.idempotencyKey')=? AND "adminId"=? AND json_extract("details",'$.reason')=? AND json_extract("details",'$.payload')=? LIMIT 1`,
-      [
-        command.idempotencyKey,
-        command.adminId,
-        command.reason,
-        JSON.stringify(payload),
-      ],
-    );
-    if (!exact.results[0])
-      throw new BadRequestException(
-        "Currency idempotency key was already used",
-      );
-    const row = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Currency" WHERE "id"=? LIMIT 1`,
-      [command.id],
-    );
-    if (!row.results[0])
-      throw new BadRequestException(
-        "Currency update replay no longer resolves",
-      );
-    return this.withAdminMutationAuditReceipt("CURRENCY_CONFIGURATION_UPDATED", String(command.id), command, row.results[0]);
-  }
-
-  private async persistAdminCurrencyUpdate(
-    command: {
-      id: number;
-      adminId: string;
-      reason: string;
-      idempotencyKey: string;
-    },
-    entries: Array<[string, unknown]>,
-    payload: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const assignments = entries.map(([key]) => `"${key}"=?`).join(",");
-    const params = entries.map(([, value]) => value as SqliteBridgeParameter);
-    const before = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Currency" WHERE "id"=? LIMIT 1`,
-      [command.id],
-    );
-    if (!before.results[0]) throw new BadRequestException("Currency not found");
-    const result = await this.bridge.batch([
-      {
-        sql: `UPDATE "Currency" SET ${assignments},"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=?`,
-        params: [...params, command.id],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,'CURRENCY_CONFIGURATION_UPDATED',?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
-        params: [
-          randomUUID(),
-          command.adminId,
-          String(command.id),
-          JSON.stringify({
-            reason: command.reason,
-            idempotencyKey: command.idempotencyKey,
-            payload,
-          }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: `event:${command.idempotencyKey}`,
-        aggregateType: "Currency",
-        aggregateId: String(command.id),
-        eventType: "CURRENCY_CONFIGURATION_UPDATED",
-        correlationId: command.idempotencyKey,
-        payload,
-        guard: { sql: "changes()=1", params: [] },
-      }),
-    ]);
-    this.requireChanges(result, 0, "D1 currency configuration update");
-    this.requireChanges(result, 1, "D1 currency audit");
-    this.requireChanges(result, 2, "D1 currency outbox");
-    const row = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "Currency" WHERE "id"=? LIMIT 1`,
-      [command.id],
-    );
-    if (!row.results[0]) throw new ServiceUnavailableException("Updated currency is unavailable");
-    return this.withAdminMutationAuditReceipt("CURRENCY_CONFIGURATION_UPDATED", String(command.id), command, row.results[0]);
-  }
-
   async updateAdminCurrency(command: {
-    id: number;
-    patch: Record<string, unknown>;
-    adminId: string;
-    reason: string;
-    idempotencyKey: string;
+    id: number; patch: Record<string, unknown>; adminId: string; reason: string; idempotencyKey: string; expectedConfiguration?: string;
   }): Promise<Record<string, unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     this.assertAdminMutationContext(command.reason, command.idempotencyKey);
     const entries = this.adminCurrencyUpdateEntries(command.patch);
-    if (!entries.length)
-      throw new BadRequestException(
-        "No supported currency fields were supplied",
-      );
+    if (!entries.length) throw new BadRequestException("No supported currency fields were supplied");
     const payload = { id: command.id, ...Object.fromEntries(entries) };
-    const replay = await this.findAdminCurrencyUpdateReplay(command, payload);
-    if (replay) return replay;
-    return this.persistAdminCurrencyUpdate(command, entries, payload);
+    return this.persistReviewedWalletConfig("Currency","CURRENCY_CONFIGURATION_UPDATED",command.id,command,
+      entries.map(([field,value]) => [field,value as SqliteBridgeParameter]),payload);
   }
 
   async listAdminWalletNetworks(
@@ -6062,7 +6025,7 @@ export class SqliteFinancialCommandGateway {
   ): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<Record<string, unknown>>(
-      `SELECT w.*,c."symbol" AS "asset" FROM "WalletNetwork" w JOIN "Currency" c ON c."id"=w."currencyId" WHERE (? IS NULL OR w."currencyId"=?) ORDER BY c."symbol",w."code"`,
+      `SELECT w.*,c."symbol" AS "asset",${this.walletConfigReviewSql("WalletNetwork","w")} AS "reviewedConfiguration" FROM "WalletNetwork" w JOIN "Currency" c ON c."id"=w."currencyId" WHERE (? IS NULL OR w."currencyId"=?) ORDER BY c."symbol",w."code"`,
       [currencyId ?? null, currencyId ?? null],
     );
     return result.results;
@@ -6119,397 +6082,80 @@ export class SqliteFinancialCommandGateway {
       throw new BadRequestException("Reason and idempotency key are required");
   }
 
-  private async findWalletMutationReplay(
-    table: "WalletNetwork" | "DepositAddress",
-    entity: "network" | "address",
-    action: string,
-    command: { adminId: string; reason: string; idempotencyKey: string },
-    payload: Record<string, unknown>,
-  ): Promise<Record<string, unknown> | null> {
-    const replay = await this.bridge.select<{ target: string }>(
-      `SELECT "target" FROM "AdminAuditLog" WHERE "action"=? AND json_extract("details",'$.idempotencyKey')=? LIMIT 1`,
-      [action, command.idempotencyKey],
-    );
-    const target = replay.results[0]?.target;
-    if (!target) return null;
-    const exact = await this.bridge.select<{ target: string }>(
-      `SELECT "target" FROM "AdminAuditLog" WHERE "action"=? AND json_extract("details",'$.idempotencyKey')=? AND "adminId"=? AND json_extract("details",'$.reason')=? AND json_extract("details",'$.payload')=? LIMIT 1`,
-      [
-        action,
-        command.idempotencyKey,
-        command.adminId,
-        command.reason,
-        JSON.stringify(payload),
-      ],
-    );
-    if (!exact.results[0])
-      throw new BadRequestException(
-        `Wallet ${entity} idempotency key was already used`,
-      );
-    const row = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "${table}" WHERE "id"=? LIMIT 1`,
-      [String(target)],
-    );
-    if (!row.results[0])
-      throw new BadRequestException(
-        `Wallet ${entity} replay no longer resolves`,
-      );
-    return this.withAdminMutationAuditReceipt(action, String(target), command, row.results[0]);
-  }
-
-  private async insertAdminWalletNetwork(
-    command: {
-      currencyId: number;
-      adminId: string;
-      reason: string;
-      idempotencyKey: string;
-    },
-    payload: ReturnType<SqliteFinancialCommandGateway["walletNetworkPayload"]>,
-  ): Promise<Record<string, unknown>> {
-    const currency = await this.bridge.select<{ id: number }>(
-      `SELECT "id" FROM "Currency" WHERE "id"=? LIMIT 1`,
-      [command.currencyId],
-    );
-    if (!currency.results[0])
-      throw new NotFoundException("Wallet asset not found");
-    const id = randomUUID();
-    const result = await this.bridge.batch([
-      {
-        sql: `INSERT OR IGNORE INTO "WalletNetwork" ("id","currencyId","code","name","isActive","depositEnabled","withdrawEnabled","notice","instructions","createdAt","updatedAt") VALUES (?,?,?,?,0,0,0,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-        params: [
-          id,
-          payload.currencyId,
-          payload.code,
-          payload.name,
-          payload.notice,
-          payload.instructions,
-        ],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,'WALLET_NETWORK_CREATED',?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
-        params: [
-          randomUUID(),
-          command.adminId,
-          id,
-          JSON.stringify({
-            reason: command.reason,
-            idempotencyKey: command.idempotencyKey,
-            payload,
-          }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: `event:${command.idempotencyKey}`,
-        aggregateType: "WalletNetwork",
-        aggregateId: id,
-        eventType: "WALLET_NETWORK_CREATED",
-        correlationId: command.idempotencyKey,
-        payload,
-        guard: { sql: "changes()=1", params: [] },
-      }),
-    ]);
-    if (Number(result.results[0]?.meta?.changes ?? 0) !== 1)
-      throw new BadRequestException("Wallet network already exists");
-    this.requireChanges(result, 1, "Wallet network audit");
-    this.requireChanges(result, 2, "Wallet network outbox");
-    const row = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "WalletNetwork" WHERE "id"=? LIMIT 1`,
-      [id],
-    );
-    if (!row.results[0]) throw new ServiceUnavailableException("Created wallet network is unavailable");
-    return this.withAdminMutationAuditReceipt("WALLET_NETWORK_CREATED", id, command, row.results[0]);
-  }
-
   async createAdminWalletNetwork(command: {
-    currencyId: number;
-    code: string;
-    name: string;
-    notice?: string;
-    instructions?: string;
-    adminId: string;
-    reason: string;
-    idempotencyKey: string;
-  }): Promise<Record<string, unknown>> {
+    currencyId: number; code: string; name: string; notice?: string; instructions?: string; adminId: string; reason: string; idempotencyKey: string;
+  }): Promise<Record<string,unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    this.assertAdminMutationContext(command.reason, command.idempotencyKey);
+    this.assertAdminMutationContext(command.reason,command.idempotencyKey);
     const payload = this.walletNetworkPayload(command);
-    const replay = await this.findWalletMutationReplay(
-      "WalletNetwork",
-      "network",
-      "WALLET_NETWORK_CREATED",
-      command,
-      payload,
-    );
+    const prior = await this.walletConfigReceipt("WalletNetwork","WALLET_NETWORK_CREATED",undefined,command,payload);
+    if (prior) return prior;
+    const id = randomUUID();
+    const result = await this.batchWithRequiredProjections([
+      { sql: `INSERT OR IGNORE INTO "WalletNetwork" ("id","currencyId","code","name","isActive","depositEnabled","withdrawEnabled","notice","instructions","createdAt","updatedAt") SELECT ?,?,?,?,0,0,0,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE EXISTS (SELECT 1 FROM "Currency" WHERE "id"=?) AND ${this.walletConfigKeyFence()} RETURNING "id"`,
+        params:[id,payload.currencyId,payload.code,payload.name,payload.notice,payload.instructions,payload.currencyId,command.idempotencyKey]},
+      {sql:'INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)',
+        params:[randomUUID(),command.adminId,"WALLET_NETWORK_CREATED",id,JSON.stringify({reason:command.reason,idempotencyKey:command.idempotencyKey,payload})]},
+      this.eventOutboxStatement({idempotencyKey:"event:"+command.idempotencyKey,aggregateType:"WalletNetwork",aggregateId:id,eventType:"WALLET_NETWORK_CREATED",correlationId:command.idempotencyKey,payload,strict:true}),
+    ],command.idempotencyKey,[1,2],{guardFirstRow:true});
+    if (result.results[0]?.results?.length === 1) return this.requireWalletConfigReceipt("WalletNetwork","WALLET_NETWORK_CREATED",id,command,payload,false);
+    const replay = await this.walletConfigReceipt("WalletNetwork","WALLET_NETWORK_CREATED",undefined,command,payload);
     if (replay) return replay;
-    return this.insertAdminWalletNetwork(command, payload);
-  }
-
-  private async persistAdminWalletNetworkUpdate(
-    command: {
-      id: string;
-      adminId: string;
-      reason: string;
-      idempotencyKey: string;
-    },
-    entries: Array<[string, unknown]>,
-    payload: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
-    const current = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "WalletNetwork" WHERE "id"=? LIMIT 1`,
-      [command.id],
-    );
-    if (!current.results[0])
-      throw new NotFoundException("Wallet network not found");
-    const sets = entries.map(([key]) => `"${key}"=?`).join(",");
-    const parameters = entries.map(([key, value]) =>
-      ["isActive", "depositEnabled", "withdrawEnabled"].includes(key)
-        ? value === true
-          ? 1
-          : 0
-        : (value as SqliteBridgeParameter),
-    );
-    const result = await this.bridge.batch([
-      {
-        sql: `UPDATE "WalletNetwork" SET ${sets},"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=?`,
-        params: [...parameters, command.id],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,'WALLET_NETWORK_UPDATED',?,?,CURRENT_TIMESTAMP WHERE changes()=1`,
-        params: [
-          randomUUID(),
-          command.adminId,
-          command.id,
-          JSON.stringify({
-            reason: command.reason,
-            idempotencyKey: command.idempotencyKey,
-            payload,
-          }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: `event:${command.idempotencyKey}`,
-        aggregateType: "WalletNetwork",
-        aggregateId: command.id,
-        eventType: "WALLET_NETWORK_UPDATED",
-        correlationId: command.idempotencyKey,
-        payload,
-        guard: { sql: "changes()=1", params: [] },
-      }),
-    ]);
-    this.requireChanges(result, 0, "Wallet network update");
-    this.requireChanges(result, 1, "Wallet network audit");
-    this.requireChanges(result, 2, "Wallet network outbox");
-    const row = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "WalletNetwork" WHERE "id"=? LIMIT 1`,
-      [command.id],
-    );
-    if (!row.results[0]) throw new ServiceUnavailableException("Updated wallet network is unavailable");
-    return this.withAdminMutationAuditReceipt("WALLET_NETWORK_UPDATED", command.id, command, row.results[0]);
+    return this.rejectWalletConfigCreate("WalletNetwork","WALLET_NETWORK_CREATED",`${payload.currencyId}:${payload.code}`,command,payload);
   }
 
   async updateAdminWalletNetwork(command: {
-    id: string;
-    patch: Record<string, unknown>;
-    adminId: string;
-    reason: string;
-    idempotencyKey: string;
-  }): Promise<Record<string, unknown>> {
+    id: string; patch: Record<string,unknown>; adminId:string;reason:string;idempotencyKey:string;expectedConfiguration?:string;
+  }): Promise<Record<string,unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    this.assertAdminMutationContext(command.reason, command.idempotencyKey);
-    const allowed = new Set([
-      "name",
-      "isActive",
-      "depositEnabled",
-      "withdrawEnabled",
-      "notice",
-      "instructions",
-    ]);
-    const entries = Object.entries(command.patch).filter(
-      ([key, value]) => allowed.has(key) && value !== undefined,
-    );
-    if (!entries.length)
-      throw new BadRequestException(
-        "No supported Wallet network fields supplied",
-      );
-    const payload = { id: command.id, ...Object.fromEntries(entries) };
-    const replay = await this.findWalletMutationReplay(
-      "WalletNetwork",
-      "network",
-      "WALLET_NETWORK_UPDATED",
-      command,
-      payload,
-    );
-    if (replay) return replay;
-    return this.persistAdminWalletNetworkUpdate(command, entries, payload);
+    this.assertAdminMutationContext(command.reason,command.idempotencyKey);
+    const allowed = new Set(["name","isActive","depositEnabled","withdrawEnabled","notice","instructions"]);
+    if (Object.entries(command.patch).some(([key,value])=>allowed.has(key)&&key!=="notice"&&key!=="instructions"&&value===null)) throw new BadRequestException("Wallet network fields cannot be null");
+    const entries = Object.entries(command.patch).filter(([key,value])=>allowed.has(key)&&value!==undefined);
+    if (!entries.length) throw new BadRequestException("No supported Wallet network fields supplied");
+    const payload = {id:command.id,...Object.fromEntries(entries)};
+    const parameters: Array<[string,SqliteBridgeParameter]> = entries.map(([key,value]) => [key,["isActive","depositEnabled","withdrawEnabled"].includes(key)?(value===true?1:0):value as SqliteBridgeParameter]);
+    return this.persistReviewedWalletConfig("WalletNetwork","WALLET_NETWORK_UPDATED",command.id,command,parameters,payload);
   }
 
   async createAdminDepositAddress(command: {
-    currencyId: number;
-    network: string;
-    address: string;
-    label?: string;
-    adminId: string;
-    reason: string;
-    idempotencyKey: string;
-  }): Promise<Record<string, unknown>> {
+    currencyId:number;network:string;address:string;label?:string;adminId:string;reason:string;idempotencyKey:string;
+  }): Promise<Record<string,unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    this.assertAdminMutationContext(command.reason, command.idempotencyKey);
-    const currency = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "id","symbol" FROM "Currency" WHERE "id"=? LIMIT 1`,
-      [command.currencyId],
-    );
-    if (!currency.results[0])
-      throw new BadRequestException("Currency not found");
-    const walletNetwork = await this.bridge.select<Record<string, unknown>>(
-      `SELECT "id","code" FROM "WalletNetwork" WHERE "currencyId"=? AND "code"=? LIMIT 1`,
-      [command.currencyId, command.network.trim().toUpperCase()],
-    );
-    if (!walletNetwork.results[0])
-      throw new BadRequestException(
-        "Wallet network is not configured for this asset",
-      );
-    const payload = {
-      currencyId: command.currencyId,
-      network: String(walletNetwork.results[0].code),
-      address: command.address,
-      label: command.label ?? null,
-    };
-    const replay = await this.findWalletMutationReplay(
-      "DepositAddress",
-      "address",
-      "DEPOSIT_ADDRESS_CREATED",
-      command,
-      payload,
-    );
-    if (replay) return replay;
+    this.assertAdminMutationContext(command.reason,command.idempotencyKey);
+    const payload = {currencyId:command.currencyId,network:command.network.trim().toUpperCase(),address:command.address,label:command.label??null};
+    const prior = await this.walletConfigReceipt("DepositAddress","DEPOSIT_ADDRESS_CREATED",undefined,command,payload);
+    if (prior) return prior;
     const id = randomUUID();
-    const auditId = randomUUID();
     const result = await this.batchWithRequiredProjections([
-      {
-        sql: `INSERT INTO "DepositAddress" ("id","currencyId","walletNetworkId","network","address","label","isActive","createdAt","updatedAt") VALUES (?,?,?,?,?,?,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-        params: [
-          id,
-          command.currencyId,
-          String(walletNetwork.results[0].id),
-          String(walletNetwork.results[0].code),
-          command.address,
-          command.label ?? null,
-        ],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)`,
-        params: [
-          auditId,
-          command.adminId,
-          "DEPOSIT_ADDRESS_CREATED",
-          id,
-          JSON.stringify({
-            reason: command.reason,
-            idempotencyKey: command.idempotencyKey,
-            payload,
-          }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: `event:${command.idempotencyKey}`,
-        aggregateType: "DepositAddress",
-        aggregateId: id,
-        eventType: "DEPOSIT_ADDRESS_CREATED",
-        correlationId: command.idempotencyKey,
-        payload: {
-          depositAddressId: id,
-          currencyId: command.currencyId,
-          network: command.network,
-        },
-        strict: true,
-      }),
-    ], command.idempotencyKey, [0, 1, 2]);
-    this.requireChanges(result, 0, "D1 deposit address create");
-    this.requireChanges(result, 2, "D1 deposit address outbox");
-    const row = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "DepositAddress" WHERE "id"=? LIMIT 1`,
-      [id],
-    );
-    return { ...(row.results[0] ?? {}), auditId };
+      {sql:`INSERT OR IGNORE INTO "DepositAddress" ("id","currencyId","walletNetworkId","network","address","label","isActive","createdAt","updatedAt")
+        SELECT ?,w."currencyId",w."id",w."code",?,?,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM "WalletNetwork" w
+        WHERE w."currencyId"=? AND w."code"=? AND ${this.walletConfigKeyFence()} RETURNING "id"`,
+       params:[id,payload.address,payload.label,payload.currencyId,payload.network,command.idempotencyKey]},
+      {sql:'INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)',
+       params:[randomUUID(),command.adminId,"DEPOSIT_ADDRESS_CREATED",id,JSON.stringify({reason:command.reason,idempotencyKey:command.idempotencyKey,payload})]},
+      this.eventOutboxStatement({idempotencyKey:"event:"+command.idempotencyKey,aggregateType:"DepositAddress",aggregateId:id,eventType:"DEPOSIT_ADDRESS_CREATED",correlationId:command.idempotencyKey,payload:{depositAddressId:id,currencyId:command.currencyId,network:command.network},strict:true}),
+    ],command.idempotencyKey,[1,2],{guardFirstRow:true});
+    if (result.results[0]?.results?.length === 1) return this.requireWalletConfigReceipt("DepositAddress","DEPOSIT_ADDRESS_CREATED",id,command,payload,false);
+    const replay=await this.walletConfigReceipt("DepositAddress","DEPOSIT_ADDRESS_CREATED",undefined,command,payload);
+    if (replay) return replay;
+    return this.rejectWalletConfigCreate("DepositAddress","DEPOSIT_ADDRESS_CREATED",String(payload.currencyId),command,payload);
   }
 
   async updateAdminDepositAddressState(command: {
-    id: string;
-    isActive: boolean;
-    adminId: string;
-    reason: string;
-    idempotencyKey: string;
-  }): Promise<Record<string, unknown>> {
+    id:string;isActive:boolean;adminId:string;reason:string;idempotencyKey:string;expectedConfiguration?:string;
+  }): Promise<Record<string,unknown>> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    this.assertAdminMutationContext(command.reason, command.idempotencyKey);
-    const current = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "DepositAddress" WHERE "id"=? LIMIT 1`,
-      [command.id],
-    );
-    if (!current.results[0])
-      throw new NotFoundException("Deposit address not found");
-    const action = command.isActive
-      ? "DEPOSIT_ADDRESS_ENABLED"
-      : "DEPOSIT_ADDRESS_DISABLED";
-    const payload = {
-      depositAddressId: command.id,
-      isActive: command.isActive,
-    };
-    const replay = await this.findWalletMutationReplay(
-      "DepositAddress",
-      "address",
-      action,
-      command,
-      { id: command.id, isActive: command.isActive },
-    );
-    if (replay) return replay;
-    const result = await this.batchWithRequiredProjections([
-      {
-        sql: `UPDATE "DepositAddress" SET "isActive"=?,"updatedAt"=CURRENT_TIMESTAMP WHERE "id"=?`,
-        params: [command.isActive ? 1 : 0, command.id],
-      },
-      {
-        sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,?,?, ?,CURRENT_TIMESTAMP WHERE changes()=1`,
-        params: [
-          randomUUID(),
-          command.adminId,
-          action,
-          command.id,
-          JSON.stringify({
-            reason: command.reason,
-            idempotencyKey: command.idempotencyKey,
-            payload: { id: command.id, isActive: command.isActive },
-          }),
-        ],
-      },
-      this.eventOutboxStatement({
-        idempotencyKey: `event:${command.idempotencyKey}`,
-        aggregateType: "DepositAddress",
-        aggregateId: command.id,
-        eventType: action,
-        correlationId: command.idempotencyKey,
-        payload,
-        guard: { sql: "changes()=1", params: [] },
-      }),
-    ], command.idempotencyKey, [2]);
-    this.requireChanges(result, 0, "Deposit address state update");
-    this.requireChanges(result, 1, "Deposit address audit");
-    this.requireChanges(result, 2, "Deposit address outbox");
-    const row = await this.bridge.select<Record<string, unknown>>(
-      `SELECT * FROM "DepositAddress" WHERE "id"=? LIMIT 1`,
-      [command.id],
-    );
-    if (!row.results[0]) throw new ServiceUnavailableException("Updated deposit address is unavailable");
-    return this.withAdminMutationAuditReceipt(action, command.id, command, row.results[0]);
+    this.assertAdminMutationContext(command.reason,command.idempotencyKey);
+    const action=command.isActive?"DEPOSIT_ADDRESS_ENABLED":"DEPOSIT_ADDRESS_DISABLED";
+    return this.persistReviewedWalletConfig("DepositAddress",action,command.id,command,[["isActive",command.isActive?1:0]],
+      {id:command.id,isActive:command.isActive},{depositAddressId:command.id,isActive:command.isActive});
   }
 
   async deactivateAdminDepositAddress(command: {
-    id: string;
-    adminId: string;
-    reason: string;
-    idempotencyKey: string;
-  }): Promise<Record<string, unknown>> {
-    return this.updateAdminDepositAddressState({ ...command, isActive: false });
+    id:string;adminId:string;reason:string;idempotencyKey:string;expectedConfiguration?:string;
+  }): Promise<Record<string,unknown>> {
+    return this.updateAdminDepositAddressState({...command,isActive:false});
   }
 
   async touchUserLastActive(userId: string): Promise<void> {
@@ -6714,45 +6360,72 @@ export class SqliteFinancialCommandGateway {
     return result.results;
   }
 
+  private systemConfigAuditId(command: { adminId: string; idempotencyKey: string }): string {
+    const hex = createHash("sha256").update(JSON.stringify([
+      "market-admin", "SYSTEM_CONFIG_UPDATED", command.adminId, command.idempotencyKey,
+    ])).digest("hex");
+    return [hex.slice(0, 8), hex.slice(8, 12), "4" + hex.slice(13, 16), "8" + hex.slice(17, 20), hex.slice(20, 32)].join("-");
+  }
+
   async updateSystemConfig(command: {
-    key: string; value: string; description?: string;
+    key: string; value: string; description?: string; expectedValue?: string | null;
     adminId: string; reason: string; idempotencyKey: string;
   }): Promise<Record<string, unknown>> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    if (command.expectedValue === undefined) {
+      // Omitted snapshot is supported only for exact already-recorded legacy
+      // receipt recovery. It must never become a new unconditional edit.
+      const auditId = this.systemConfigAuditId(command);
+      const details = JSON.stringify({ key: command.key, value: command.value, description: command.description ?? null,
+        reason: command.reason, idempotencyKey: command.idempotencyKey });
+      const prior = await this.bridge.select<{ id: string }>(
+        `SELECT "id" FROM "AdminAuditLog" WHERE "id"=? AND "adminId"=? AND "action"='SYSTEM_CONFIG_UPDATED' AND "target"=? AND "details"=? LIMIT 1`,
+        [auditId, command.adminId, command.key, details]);
+      if (!prior.results[0]) throw new BadRequestException({ code: 'CONFIGURATION_REVIEW_REQUIRED', message: 'A current reviewed configuration snapshot is required for a new edit.' });
+      const rows = await this.bridge.select<Record<string, unknown>>('SELECT * FROM "SystemConfig" WHERE "key"=? LIMIT 1', [command.key]);
+      if (!rows.results[0]) throw new NotFoundException('Original configuration no longer exists');
+      return { ...rows.results[0], ok: true, auditId, replayed: true };
+    }
     const [result] = await this.updateSystemConfigsAtomically([command]);
     return result;
   }
 
   async updateSystemConfigsAtomically(commands: Array<{
-    key: string; value: string; description?: string;
+    key: string; value: string; description?: string; expectedValue?: string | null;
     adminId: string; reason: string; idempotencyKey: string;
   }>): Promise<Record<string, unknown>[]> {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
-    if (commands.length < 1 || commands.length > 4)
+    if (commands.length < 1 || commands.length > 4 || (commands.length > 1 && commands.some(command => command.expectedValue !== undefined)))
       throw new BadRequestException("System config batch size is invalid");
     const statements: SqliteBridgeBatchStatement[] = [];
     const auditIds: string[] = [];
     for (const command of commands) {
-      const hex = createHash("sha256").update(JSON.stringify([
-        "market-admin", "SYSTEM_CONFIG_UPDATED", command.adminId, command.idempotencyKey,
-      ])).digest("hex");
-      const auditId = [hex.slice(0, 8), hex.slice(8, 12), "4" + hex.slice(13, 16),
-        "8" + hex.slice(17, 20), hex.slice(20, 32)].join("-");
+      const auditId = this.systemConfigAuditId(command);
       auditIds.push(auditId);
       const details = JSON.stringify({ key: command.key, value: command.value,
         description: command.description ?? null, reason: command.reason,
-        idempotencyKey: command.idempotencyKey });
+        idempotencyKey: command.idempotencyKey, ...(command.expectedValue !== undefined ? { expectedValue: command.expectedValue } : {}) });
+      const guarded = command.expectedValue !== undefined;
+      // Preserve the existing audit identity. A stale reviewed snapshot is a
+      // durable terminal rejection, not a retry that may later overwrite a newer edit.
+      const matches = command.expectedValue === null
+        ? 'NOT EXISTS (SELECT 1 FROM "SystemConfig" WHERE "key"=?)'
+        : 'EXISTS (SELECT 1 FROM "SystemConfig" WHERE "key"=? AND "value"=?)';
       statements.push(
-        {
+        guarded ? {
+          sql: `INSERT OR IGNORE INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") SELECT ?,?,CASE WHEN ${matches} THEN 'SYSTEM_CONFIG_UPDATED' ELSE 'SYSTEM_CONFIG_REJECTED' END,?,?,CURRENT_TIMESTAMP`,
+          params: [auditId, command.adminId, command.key, ...(command.expectedValue === null ? [] : [command.expectedValue!]), command.key, details],
+        } : {
           sql: 'INSERT OR IGNORE INTO "AdminAuditLog" ("id","adminId","action","target","details","createdAt") VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)',
           params: [auditId, command.adminId, "SYSTEM_CONFIG_UPDATED", command.key, details],
         },
         {
-          sql: 'INSERT INTO "SystemConfig" ("id","key","value","description","updatedAt") SELECT ?,?,?,?,CURRENT_TIMESTAMP WHERE changes()=1 ON CONFLICT("key") DO UPDATE SET "value"=excluded."value","description"=excluded."description","updatedAt"=CURRENT_TIMESTAMP',
-          params: [randomUUID(), command.key, command.value, command.description ?? null],
+          sql: `INSERT INTO "SystemConfig" ("id","key","value","description","updatedAt") SELECT ?,?,?,?,CURRENT_TIMESTAMP WHERE changes()=1 AND EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=? AND "action"='SYSTEM_CONFIG_UPDATED') ON CONFLICT("key") DO UPDATE SET "value"=excluded."value","description"=excluded."description","updatedAt"=CURRENT_TIMESTAMP`,
+          params: [randomUUID(), command.key, command.value, command.description ?? null, auditId],
         },
         {
-          sql: 'INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details") SELECT ?,NULL,NULL,NULL,NULL WHERE NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=? AND "adminId"=? AND "action"=? AND "target"=? AND "details"=?)',
-          params: [randomUUID(), auditId, command.adminId, "SYSTEM_CONFIG_UPDATED", command.key, details],
+          sql: `INSERT INTO "AdminAuditLog" ("id","adminId","action","target","details") SELECT ?,NULL,NULL,NULL,NULL WHERE NOT EXISTS (SELECT 1 FROM "AdminAuditLog" WHERE "id"=? AND "adminId"=? AND "action" IN ('SYSTEM_CONFIG_UPDATED'${guarded ? ",'SYSTEM_CONFIG_REJECTED'" : ""}) AND "target"=? AND "details"=?)`,
+          params: [randomUUID(), auditId, command.adminId, command.key, details],
         },
       );
     }
@@ -6768,6 +6441,11 @@ export class SqliteFinancialCommandGateway {
     }
     const results: Record<string, unknown>[] = [];
     for (let i = 0; i < commands.length; i++) {
+      if (commands[i].expectedValue !== undefined) {
+        const audit = await this.bridge.select<{ action: string }>('SELECT "action" FROM "AdminAuditLog" WHERE "id"=? LIMIT 1', [auditIds[i]]);
+        if (audit.results[0]?.action === 'SYSTEM_CONFIG_REJECTED') throw new ConflictException({ code: 'CONFIGURATION_CHANGED', message: 'Configuration changed after review; refresh before creating a new edit.', auditId: auditIds[i] });
+        if (audit.results[0]?.action !== 'SYSTEM_CONFIG_UPDATED') throw new ConflictException('Configuration receipt is unavailable');
+      }
       const row = await this.bridge.select<Record<string, unknown>>(
         'SELECT * FROM "SystemConfig" WHERE "key"=? LIMIT 1', [commands[i].key],
       );
@@ -8822,25 +8500,64 @@ export class SqliteFinancialCommandGateway {
     adminId: string,
     reason: string,
     idempotencyKey: string,
-  ): Promise<void> {
-    const prior = await this.bridge.select<{ adminId: string; details: string }>(
-      `SELECT "adminId","details" FROM "AdminAuditLog" WHERE "action"=? AND "target"=? ORDER BY "createdAt" DESC LIMIT 1`,
+    expectedPostingId?: string,
+  ): Promise<string> {
+    const prior = await this.bridge.select<{ id: string; adminId: string; details: string }>(
+      `SELECT "id","adminId","details" FROM "AdminAuditLog" WHERE "action"=? AND "target"=? ORDER BY "createdAt" DESC LIMIT 2`,
       [action, id],
     );
-    if (!prior.results[0])
-      throw new BadRequestException("Deposit claim replay audit is missing");
+    if (prior.results.length !== 1 || !prior.results[0]?.id)
+      throw new ServiceUnavailableException("Deposit claim audit receipt is unresolved");
     let details: Record<string, unknown>;
     try {
       details = JSON.parse(String(prior.results[0].details ?? "{}")) as Record<string, unknown>;
     } catch {
-      throw new BadRequestException("Deposit claim replay audit is invalid");
+      throw new ConflictException("Deposit claim replay audit is invalid");
     }
     if (
       prior.results[0].adminId !== adminId ||
       details.reason !== reason ||
-      details.idempotencyKey !== idempotencyKey
+      details.idempotencyKey !== idempotencyKey ||
+      (expectedPostingId !== undefined && details.postingId !== expectedPostingId)
     )
-      throw new BadRequestException("Deposit claim idempotency key was reused with different parameters");
+      throw new ConflictException("Deposit claim idempotency key was reused with different parameters");
+    return prior.results[0].id;
+  }
+
+  private async assertDepositClaimCreditPosting(claim: Record<string, unknown>, postingId: string): Promise<void> {
+    const id = String(claim.id);
+    const key = `deposit-claim:credit:${id}`;
+    const result = await this.bridge.select<Record<string, unknown>>(
+      `SELECT p."amount",p."availableDelta",p."lockedDelta" FROM "LedgerPosting" p
+        JOIN "LedgerIdempotency" i ON i."debitPostingId"=p."id" AND i."accountId"=p."accountId" AND i."operation"='CREDIT' AND i."idempotencyKey"=?
+        JOIN "LedgerAccount" a ON a."id"=p."accountId" AND a."userId"=? AND a."asset"=? AND a."scope"='MAIN'
+        WHERE p."id"=? AND p."kind"='CREDIT' AND p."asset"=? AND p."referenceType"='MANUAL_DEPOSIT_CLAIM_CREDIT'
+          AND p."referenceId"=? AND p."idempotencyKey"=? LIMIT 2`,
+      [key, String(claim.userId), String(claim.asset), postingId, String(claim.asset), id, key],
+    );
+    const posting = result.results[0];
+    if (result.results.length !== 1 || !posting ||
+        this.decimal(String(posting.amount)).comparedTo(String(claim.claimedAmount)) !== 0 ||
+        this.decimal(String(posting.availableDelta)).comparedTo(String(claim.claimedAmount)) !== 0 ||
+        !this.nonNegativeDecimal(String(posting.lockedDelta)).isZero())
+      throw new ConflictException("Deposit claim credit does not have a matching persisted Ledger posting");
+  }
+
+  private async depositClaimMutationReceipt(id: string, state: string, adminId: string,
+    reason: string, idempotencyKey: string, replayed: boolean): Promise<Record<string, unknown>> {
+    const row = (await this.bridge.select<Record<string, unknown>>(
+      'SELECT * FROM "DepositClaim" WHERE "id"=? LIMIT 1', [id])).results[0];
+    if (!row || (row.state !== state && !(state === "APPROVED" && row.state === "CREDITED")))
+      throw new ServiceUnavailableException("Deposit claim mutation readback is unresolved");
+    let postingId: string | undefined;
+    if (state === "CREDITED") {
+      if (typeof row.creditedLedgerPostingId !== "string" || !row.creditedLedgerPostingId)
+        throw new ServiceUnavailableException("Deposit claim credit posting identity is unresolved");
+      postingId = row.creditedLedgerPostingId;
+      await this.assertDepositClaimCreditPosting(row, postingId);
+    }
+    const auditId = await this.assertDepositClaimReplayAudit(id, "DEPOSIT_CLAIM_" + state, adminId, reason, idempotencyKey, postingId);
+    return { ...row, auditId, replayed };
   }
 
   async updateDepositClaimState(
@@ -8858,11 +8575,8 @@ export class SqliteFinancialCommandGateway {
       )
     ).results[0];
     if (!claim) throw new NotFoundException("Deposit claim not found");
-    if (String(claim.state) === state) {
-      await this.assertDepositClaimReplayAudit(
-        id, "DEPOSIT_CLAIM_" + state, adminId, reason, idempotencyKey,
-      );
-      return { ...claim, replayed: true };
+    if (String(claim.state) === state || (state === "APPROVED" && claim.state === "CREDITED")) {
+      return this.depositClaimMutationReceipt(id, state, adminId, reason, idempotencyKey, true);
     }
     assertDepositClaimReview(String(claim.state));
     const result = await this.batchWithRequiredProjections(
@@ -8884,7 +8598,7 @@ export class SqliteFinancialCommandGateway {
     this.requireChanges(result, 0, "D1 deposit claim state transition");
     this.requireChanges(result, 1, "D1 deposit claim audit");
     this.requireChanges(result, 2, "D1 deposit claim outbox");
-    return readDepositClaim({ bridge: this.bridge, id });
+    return this.depositClaimMutationReceipt(id, state, adminId, reason, idempotencyKey, false);
   }
 
   async creditDepositClaim(
@@ -8902,10 +8616,7 @@ export class SqliteFinancialCommandGateway {
     ).results[0];
     if (!claim) throw new NotFoundException("Deposit claim not found");
     if (String(claim.state) === "CREDITED") {
-      await this.assertDepositClaimReplayAudit(
-        id, "DEPOSIT_CLAIM_CREDITED", adminId, reason, idempotencyKey,
-      );
-      return { ...claim, replayed: true };
+      return this.depositClaimMutationReceipt(id, "CREDITED", adminId, reason, idempotencyKey, true);
     }
     if (String(claim.state) !== "APPROVED")
       throw new BadRequestException(
@@ -8926,6 +8637,9 @@ export class SqliteFinancialCommandGateway {
         throw new BadRequestException(
           "Deposit claim credit is still completing",
         );
+      // Historical partial projection may reuse only an existing exact owned posting.
+      // Never attest a credit from an idempotency row alone.
+      await this.assertDepositClaimCreditPosting(claim, existing.debitPostingId);
       const result = await this.batchWithRequiredProjections(
         depositClaimCreditStatements(
           {
@@ -8941,6 +8655,7 @@ export class SqliteFinancialCommandGateway {
             aggregateId: id,
             eventType: "DEPOSIT_CLAIM_CREDITED",
             correlationId: idempotencyKey,
+            strict: true,
             payload: {
               depositId: id,
               userId: claim.userId,
@@ -8959,10 +8674,7 @@ export class SqliteFinancialCommandGateway {
       );
       this.requireChanges(result, 0, "D1 deposit claim credit");
       this.requireChanges(result, 2, "D1 deposit claim outbox");
-      return {
-        ...(await readDepositClaim({ bridge: this.bridge, id })),
-        replayed: true,
-      };
+      return this.depositClaimMutationReceipt(id, "CREDITED", adminId, reason, idempotencyKey, true);
     }
     const accountRow = await this.findAccount(account.id);
     const amount = this.decimal(String(claim.claimedAmount));
@@ -9002,6 +8714,7 @@ export class SqliteFinancialCommandGateway {
           aggregateId: id,
           eventType: "DEPOSIT_CLAIM_CREDITED",
           correlationId: idempotencyKey,
+          strict: true,
           payload: {
             depositId: id,
             userId: claim.userId,
@@ -9026,10 +8739,7 @@ export class SqliteFinancialCommandGateway {
     this.requireChanges(result, 3, "D1 deposit claim ledger posting");
     this.requireChanges(result, 7, "D1 deposit claim state transition");
     this.requireChanges(result, 9, "D1 deposit claim outbox");
-    return {
-      ...(await readDepositClaim({ bridge: this.bridge, id })),
-      replayed: false,
-    };
+    return this.depositClaimMutationReceipt(id, "CREDITED", adminId, reason, idempotencyKey, false);
   }
 
   async getWithdrawalById(
@@ -9275,8 +8985,9 @@ export class SqliteFinancialCommandGateway {
     if (!this.isEnabled()) throw new Error("SQLite runtime is disabled");
     const withdrawal: any = await this.getWithdrawalById(requestId);
     if (!withdrawal) throw new NotFoundException("Withdrawal not found");
-    if (String(withdrawal.state) === terminalState) {
-      return this.replayReleasedWithdrawal(withdrawal, requestId, reason, actorId, terminalState, requestedIdempotencyKey);
+    if (["APPROVED","REJECTED"].includes(String(withdrawal.state))) {
+      return this.reconcileTerminalWithdrawal(withdrawal,terminalState,reason,actorId,
+        requestedIdempotencyKey?.trim() || `gate2:withdrawal:${terminalState.toLowerCase()}:${requestId}`);
     }
     const expectedStates = ["PENDING_REVIEW", "ADDITIONAL_REVIEW"];
     if (!expectedStates.includes(String(withdrawal.state)))
@@ -9400,8 +9111,8 @@ export class SqliteFinancialCommandGateway {
     ], key, [3,4,5,6,7,8,9], { guardFirstRow: true });
     if ((result.results[0]?.results?.length ?? 0) !== 1) {
       const latest = await this.getWithdrawalById(requestId);
-      if (latest?.state === terminalState)
-        return this.releaseWithdrawal(requestId, reason, actorId, terminalState, requestedIdempotencyKey);
+      if (latest && ["APPROVED","REJECTED"].includes(String(latest.state)))
+        return this.reconcileTerminalWithdrawal(latest,terminalState,reason,actorId,key);
       throw new ConflictException("Withdrawal release state or original reservation changed; reconcile before retrying");
     }
     this.requireChanges(result, 1, "SQLite withdrawal release account transition");
@@ -9422,15 +9133,10 @@ export class SqliteFinancialCommandGateway {
     const originalKey =
       requestedIdempotencyKey?.trim() ||
       `gate2:withdrawal:${terminalState.toLowerCase()}:${requestId}`;
-    const originalPosting = await this.bridge.select<{ metadata: string }>(
-      `SELECT "metadata" FROM "LedgerPosting" WHERE "referenceType"='GATE2_WITHDRAWAL_RELEASE' AND "referenceId"=? AND "idempotencyKey"=? AND "kind"='RELEASE' LIMIT 1`,
-      [requestId, originalKey],
-    );
-    if (!originalPosting.results[0])
-      throw new BadRequestException("Withdrawal release original intent does not match");
+    const originalPosting = await this.originalWithdrawalTerminalPosting(withdrawal, "RELEASE", originalKey);
     let original: Record<string, unknown>;
     try {
-      original = JSON.parse(String(originalPosting.results[0].metadata ?? "{}")) as Record<string, unknown>;
+      original = JSON.parse(String(originalPosting.metadata ?? "{}")) as Record<string, unknown>;
     } catch {
       throw new BadRequestException("Withdrawal release original posting metadata is invalid");
     }
@@ -9485,6 +9191,62 @@ export class SqliteFinancialCommandGateway {
     return { id: row.id, accountId: row.accountId };
   }
 
+  /** Verify the exact terminal receipt against the reserved funds, never only its existence. */
+  private async originalWithdrawalTerminalPosting(
+    withdrawal: Record<string, unknown>, operation: "SETTLEMENT" | "RELEASE", key: string,
+  ): Promise<{ id: string; metadata: string }> {
+    const original = await this.originalWithdrawalReservation(withdrawal);
+    const amount = this.decimal(String(withdrawal.reservedAmount));
+    const referenceType = operation === "SETTLEMENT" ? "GATE2_WITHDRAWAL_APPROVAL" : "GATE2_WITHDRAWAL_RELEASE";
+    const all = await this.bridge.select<{ id: string }>(
+      `SELECT "id" FROM "LedgerPosting" WHERE "referenceId"=? AND "referenceType" IN ('GATE2_WITHDRAWAL_APPROVAL','GATE2_WITHDRAWAL_SETTLEMENT','GATE2_WITHDRAWAL_RELEASE') LIMIT 2`,
+      [String(withdrawal.id)],
+    );
+    const matches = await this.bridge.select<{ id: string; amount: string; availableDelta: string; lockedDelta: string; metadata: string }>(
+      `SELECT p."id",p."amount",p."availableDelta",p."lockedDelta",p."metadata" FROM "LedgerPosting" p
+        JOIN "LedgerIdempotency" i ON i."debitPostingId"=p."id" AND i."accountId"=p."accountId" AND i."idempotencyKey"=p."idempotencyKey"
+        JOIN "LedgerAccount" a ON a."id"=p."accountId" AND a."asset"=p."asset"
+        WHERE i."operation"=? AND a."userId"=? AND a."scope"='MAIN' AND p."referenceId"=? AND p."referenceType"=?
+        AND p."kind"=? AND p."idempotencyKey"=? AND p."accountId"=? AND p."asset"=? LIMIT 2`,
+      [operation,String(withdrawal.userId),String(withdrawal.id),referenceType,operation,key,original.accountId,this.normalizeAsset(String(withdrawal.asset))],
+    );
+    const row = matches.results[0];
+    if(all.results.length !== 1 || matches.results.length !== 1 || !row || all.results[0].id!==row.id ||
+        !this.decimal(row.amount).eq(amount) ||
+        !this.nonNegativeOrSignedDecimal(row.availableDelta).eq(operation==="SETTLEMENT"?"0":amount) ||
+        !this.nonNegativeOrSignedDecimal(row.lockedDelta).eq(amount.negated()))
+      throw new ConflictException("Original withdrawal terminal posting is missing, contradictory or does not match the reservation");
+    return row;
+  }
+
+  /** A terminal decision is immutable. Distinguish the same original from a verified competing decision. */
+  private async reconcileTerminalWithdrawal(
+    withdrawal: Record<string, unknown>, decision: "APPROVED" | "REJECTED",
+    reason: string, actorId: string, requestKey: string,
+  ): Promise<Record<string, unknown>> {
+    const target=String(withdrawal.id), winnerState=String(withdrawal.state);
+    if(winnerState!=="APPROVED" && winnerState!=="REJECTED")
+      throw new ConflictException("Withdrawal terminal state needs reconciliation");
+    const rows=await this.bridge.select<{id:string;adminId:string;action:string;details:string}>(
+      `SELECT "id","adminId","action","details" FROM "AdminAuditLog" WHERE "target"=? AND "action" IN ('WITHDRAWAL_APPROVED','WITHDRAWAL_REJECTED') LIMIT 2`,[target]);
+    const winner=rows.results[0];
+    let details:Record<string,unknown>|null=null;
+    try {details=JSON.parse(winner?.details??"null");}catch {/* unreadable historical receipt remains unresolved */}
+    const winnerKey=details?.idempotencyKey, winnerReason=details?.reason;
+    if(rows.results.length!==1 || !winner || winner.action!=="WITHDRAWAL_"+winnerState || !winner.adminId ||
+      typeof winnerKey!=="string" || !winnerKey || typeof winnerReason!=="string" || !winnerReason.trim())
+      throw new ConflictException("Original withdrawal terminal audit needs reconciliation");
+    const receipt=winnerState==="APPROVED"
+      ? await this.replayApprovedWithdrawal(winner,target,winnerReason,winner.adminId)
+      : await this.replayReleasedWithdrawal(withdrawal,target,winnerReason,winner.adminId,"REJECTED",winnerKey);
+    if(winnerKey===requestKey) {
+      if(winnerState!==decision || winner.adminId!==actorId || winnerReason!==reason)
+        throw new ConflictException("Withdrawal key belongs to a different original request");
+      return receipt;
+    }
+    throw new ConflictException({code:"WITHDRAWAL_ALREADY_DECIDED",message:"Withdrawal already decided by another verified request.",target,requestKey,winnerAuditId:winner.id,winnerState});
+  }
+
   async approveWithdrawal(
     requestId: string,
     reason: string,
@@ -9500,9 +9262,11 @@ export class SqliteFinancialCommandGateway {
       [requestId, idempotencyKey],
     );
     if (prior.results.length > 1) throw new ConflictException("Ambiguous original withdrawal approval audit receipts");
-    if (prior.results[0]) return this.replayApprovedWithdrawal(prior.results[0], requestId, reason, adminId);
     const withdrawal = await this.getWithdrawalById(requestId);
     if (!withdrawal) throw new NotFoundException("Withdrawal not found");
+    if (["APPROVED","REJECTED"].includes(String(withdrawal.state)))
+      return this.reconcileTerminalWithdrawal(withdrawal,"APPROVED",reason,adminId,idempotencyKey);
+    if (prior.results[0]) throw new ConflictException("Withdrawal approval audit is inconsistent with pending state");
     if (!["PENDING_REVIEW", "ADDITIONAL_REVIEW"].includes(String(withdrawal.state)))
       throw new ConflictException("Only a pending withdrawal can be newly approved");
     const original = await this.originalWithdrawalReservation(withdrawal);
@@ -9617,8 +9381,8 @@ export class SqliteFinancialCommandGateway {
     ], key, [3, 4, 5, 8, 9, 10], { guardFirstRow: true });
     if ((result.results[0]?.results?.length ?? 0) !== 1) {
       const latest = await this.getWithdrawalById(requestId);
-      if (latest?.state === "APPROVED")
-        throw new ConflictException("Withdrawal already has an approval; no new accounting was applied");
+      if (latest && ["APPROVED","REJECTED"].includes(String(latest.state)))
+        return this.reconcileTerminalWithdrawal(latest,"APPROVED",reason,adminId,idempotencyKey);
       throw new ConflictException("Withdrawal state or original reservation changed; reconcile before retrying");
     }
     this.requireChanges(result, 1, "SQLite withdrawal approval balance");
@@ -9646,19 +9410,7 @@ export class SqliteFinancialCommandGateway {
     if (withdrawal.state !== "APPROVED") {
       throw new ConflictException("Withdrawal approval audit does not match the persisted decision state");
     }
-    const approvalPostings = await this.bridge.select<{ id: string }>(
-      `SELECT "id" FROM "LedgerPosting"
-       WHERE "referenceId"=? AND "referenceType"='GATE2_WITHDRAWAL_APPROVAL'
-         AND "kind"='SETTLEMENT' LIMIT 2`,
-      [requestId],
-    );
-    if (approvalPostings.results.length !== 1) {
-      throw new ConflictException(
-        approvalPostings.results.length === 0
-          ? "Withdrawal approval audit has no matching internal Ledger posting; debit is not established"
-          : "Withdrawal approval has multiple matching internal Ledger postings",
-      );
-    }
+    await this.originalWithdrawalTerminalPosting(withdrawal, "SETTLEMENT", `gate2:withdrawal:approve:${requestId}`);
     // A historical audit is replayable only when its single internal debit is persisted.
     // This read-only check never creates or repairs financial history.
     return { ...withdrawal, auditId: prior.id, replayed: true };
@@ -10487,6 +10239,72 @@ export class SqliteFinancialCommandGateway {
     }
   }
 
+  private async reconcileAdminSpotCancellation(
+    order: Record<string,unknown>, request: {adminId:string;reason:string;idempotencyKey:string},
+  ): Promise<Record<string,unknown>> {
+    const target=String(order.id), winnerState=String(order.status), userId=String(order.userId);
+    const audits=await this.bridge.select<{id:string;adminId:string;details:string}>(
+      `SELECT "id","adminId","details" FROM "AdminAuditLog" WHERE "target"=? AND "action"='ADMIN_SPOT_ORDER_CANCELLED' LIMIT 2`,[target]);
+    if(audits.results.length>1)throw new ConflictException("Ambiguous Spot cancellation audit receipts");
+    const audit=audits.results[0];
+    let details:Record<string,unknown>|null=null;
+    if(audit){try{details=JSON.parse(audit.details);}catch {/* historical proof unreadable */}}
+    if(audit && (!audit.adminId || typeof details?.idempotencyKey!=="string" || !details.idempotencyKey || typeof details.reason!=="string" || !details.reason.trim()))
+      throw new ConflictException("Spot cancellation audit receipt needs reconciliation");
+    const different=(winnerReceiptId:string,receiptKind:"AUDIT"|"ACTIVITY"|"ORDER")=>{
+      throw new ConflictException({code:"SPOT_ORDER_ALREADY_TERMINAL",message:"Spot order is terminal; the original cancellation did not win.",target,requestKey:request.idempotencyKey,winnerState,winnerReceiptId,receiptKind});
+    };
+    if(winnerState==="FILLED" || winnerState==="REJECTED"){
+      if(audit)throw new ConflictException("Spot terminal state conflicts with a cancellation audit");
+      return different(target,"ORDER");
+    }
+    if(winnerState!=="CANCELED" || !this.nonNegativeDecimal(String(order.reservedAmount)).isZero())
+      throw new ConflictException("Spot cancellation terminal state needs reconciliation");
+    const activities=await this.bridge.select<Record<string,unknown>>(
+      `SELECT * FROM "Activity" WHERE "idempotencyKey"=? AND "userId"=? AND "type"='GATE2_SPOT_ORDER' AND "status"='COMPLETED' AND "referenceId"=? AND "ledgerCorrelationId"=? AND "asset"=? LIMIT 2`,
+      ["activity:gate2:spot:cancel:"+target,userId,target,String(order.correlationId),String(order.reserveAsset).toUpperCase()]);
+    const activity=activities.results[0];
+    if(activities.results.length!==1||!activity||typeof activity.id!=="string"||!activity.id)
+      throw new ConflictException("Original Spot cancellation activity needs reconciliation");
+    const events=await this.bridge.select<{id:string;payload:string}>(
+      `SELECT "id","payload" FROM "EventOutbox" WHERE "idempotencyKey"=? AND "aggregateType"='SPOT_ORDER' AND "aggregateId"=? AND "eventType"='SPOT_ORDER_CANCELLED' AND "correlationId"=? LIMIT 2`,
+      ["event:spot:cancel:"+target,target,String(order.correlationId)]);
+    let eventPayload:Record<string,unknown>|null=null;
+    try {eventPayload=JSON.parse(events.results[0]?.payload??"null");} catch {/* missing proof remains uncertain */}
+    if(events.results.length!==1||eventPayload?.orderId!==target||eventPayload.userId!==userId)
+      throw new ConflictException("Original Spot cancellation event needs reconciliation");
+    const amount=this.nonNegativeDecimal(String(activity.amount));
+    const allReleases=await this.bridge.select<{id:string}>(
+      `SELECT "id" FROM "LedgerPosting" WHERE ("referenceId"=? AND "referenceType"='GATE2_SPOT_ORDER_CANCEL_RELEASE') OR "idempotencyKey"=? LIMIT 2`,
+      [target,"gate2:spot:cancel-release:"+target]);
+    if(amount.isZero()){
+      if(activity.referenceType!=="GATE2_SPOT_ORDER_CANCEL" || activity.ledgerPostingId!==null || allReleases.results.length!==0 ||
+        (eventPayload.released!==undefined && !this.nonNegativeDecimal(String(eventPayload.released)).isZero()))
+        throw new ConflictException("Zero Spot cancellation receipt is inconsistent");
+    }else{
+      if(activity.referenceType!=="GATE2_SPOT_ORDER_CANCEL_RELEASE" || typeof activity.ledgerPostingId!=="string" ||
+        allReleases.results.length!==1 || allReleases.results[0].id!==activity.ledgerPostingId ||
+        eventPayload.asset!==String(order.reserveAsset).toUpperCase() ||
+        !this.nonNegativeDecimal(String(eventPayload.released)).eq(amount))
+        throw new ConflictException("Spot cancellation release receipt is inconsistent");
+      const rows=await this.bridge.select<{amount:string;availableDelta:string;lockedDelta:string}>(
+        `SELECT p."amount",p."availableDelta",p."lockedDelta" FROM "LedgerPosting" p
+          JOIN "LedgerIdempotency" i ON i."debitPostingId"=p."id" AND i."accountId"=p."accountId" AND i."idempotencyKey"=p."idempotencyKey"
+          JOIN "LedgerAccount" a ON a."id"=p."accountId" AND a."asset"=p."asset"
+          WHERE p."id"=? AND a."userId"=? AND a."scope"=? AND p."asset"=? AND p."referenceId"=? AND p."referenceType"='GATE2_SPOT_ORDER_CANCEL_RELEASE' AND p."kind"='RELEASE' AND i."operation"='RELEASE' AND i."idempotencyKey"=? LIMIT 2`,
+        [activity.ledgerPostingId,userId,String(order.reserveScope??"MAIN"),String(order.reserveAsset).toUpperCase(),target,"gate2:spot:cancel-release:"+target]);
+      const posting=rows.results[0];
+      if(rows.results.length!==1||!posting||!this.decimal(posting.amount).eq(amount)||!this.nonNegativeDecimal(posting.availableDelta).eq(amount)||!this.nonNegativeOrSignedDecimal(posting.lockedDelta).eq(amount.negated()))
+        throw new ConflictException("Spot cancellation release posting needs reconciliation");
+    }
+    if(audit && details?.idempotencyKey===request.idempotencyKey){
+      if(audit.adminId!==request.adminId||details.reason!==request.reason)
+        throw new ConflictException("Spot cancellation key belongs to a different original request");
+      return {...order,replayed:true,adminAuditId:audit.id};
+    }
+    return audit?different(audit.id,"AUDIT"):different(String(activity.id),"ACTIVITY");
+  }
+
   async cancelSpotOrder(
     userId: string,
     orderId: string,
@@ -10507,14 +10325,11 @@ export class SqliteFinancialCommandGateway {
       throw new BadRequestException("Margin orders must be managed from the Margin position");
     if (order.status === "CANCELED") {
       if (!adminAudit) return { ...order, replayed: true };
-      const prior = await this.bridge.select<{ id: string }>(
-        `SELECT "id" FROM "AdminAuditLog" WHERE "adminId"=? AND "target"=? AND "action"='ADMIN_SPOT_ORDER_CANCELLED' AND json_extract("details", '$.idempotencyKey')=? AND json_extract("details", '$.reason')=? LIMIT 1`,
-        [adminAudit.adminId, orderId, adminAudit.idempotencyKey, adminAudit.reason],
-      );
-      if (!prior.results[0]) throw new BadRequestException("Order was already cancelled by a different request");
-      return { ...order, replayed: true, adminAuditId: prior.results[0].id };
+      return this.reconcileAdminSpotCancellation(order,adminAudit);
     }
     if (!["OPEN", "PARTIALLY_FILLED"].includes(String(order.status))) {
+      if(adminAudit && ["FILLED","REJECTED"].includes(String(order.status)))
+        return this.reconcileAdminSpotCancellation(order,adminAudit);
       throw new BadRequestException("Order is already terminal");
     }
     if (
@@ -11615,6 +11430,22 @@ export class SqliteFinancialCommandGateway {
        ORDER BY "id" LIMIT ?`, [afterId, Math.max(1, Math.min(25, take))],
     );
     return result.results;
+  }
+
+  /** Recover a pair with two potentially matchable owners without coercing decimal prices to SQLite REAL. */
+  async listPendingSpotLimitPairs(afterPair = "", take = 25): Promise<string[]> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const result = await this.bridge.select<{ pair: string }>(
+      `SELECT DISTINCT o."pair" AS "pair" FROM "Gate2SpotOrder" o
+       WHERE o."type"='LIMIT' AND o."reserveScope"='SPOT' AND o."status" IN ('OPEN','PARTIALLY_FILLED')
+         AND o."pair">? AND o."price" IS NOT NULL AND EXISTS (
+           SELECT 1 FROM "Gate2SpotOrder" p WHERE p."pair"=o."pair" AND p."userId"<>o."userId"
+             AND ((o."side"='BUY' AND p."side"='SELL') OR (o."side"='SELL' AND p."side"='BUY'))
+             AND p."status" IN ('OPEN','PARTIALLY_FILLED') AND p."price" IS NOT NULL
+             AND (p."type"<>'STOP' OR p."triggeredAt" IS NOT NULL))
+       ORDER BY o."pair" LIMIT ?`, [afterPair, Math.max(1, Math.min(25, take))],
+    );
+    return result.results.map(row => row.pair);
   }
 
   private async readMarginFillTotals(order: { id: string; pair: string; side: string; baseAsset: string; quoteAsset: string }, expectedQuantity: Prisma.Decimal): Promise<{quantity: Prisma.Decimal; notional: Prisma.Decimal}> {
@@ -12729,7 +12560,7 @@ export class SqliteFinancialCommandGateway {
         correlationId: command.correlationId ?? command.idempotencyKey,
         payload: {
           asset,
-          amount: amount.toString(),
+          amount: amount.toFixed(),
           debitAccountId: command.debitAccountId,
           creditAccountId: command.creditAccountId,
           ...(command.sameUserTransfer

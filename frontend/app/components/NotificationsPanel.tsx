@@ -533,6 +533,9 @@ export function NotificationsPanel({
       )
         return;
       setReadErrors((errors) => ({ ...errors, [id]: true }));
+      // A lost response can follow a committed receipt. Read, never replay, here.
+      void loadUnreadCount();
+      if (openRef.current) void loadNotifications();
     } finally {
       if (requestSession === sessionGenerationRef.current)
         readRequestIds.current.delete(id);

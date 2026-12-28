@@ -1,11 +1,13 @@
 import { BadRequestException } from "@nestjs/common";
 import { Prisma } from "../prisma/sqlite-client";
+import { miningPlanCurrentFingerprint } from "../mining/mining-plan-terms";
 import type { SqliteFinancialCommandGateway } from "../sqlite/sqlite-financial-command.gateway";
 
 export type AdminPlanMutationContext = {
   adminId: string;
   reason: string;
   idempotencyKey: string;
+  expectedPlan?: string;
 };
 
 export function requireMiningPlanMutationContext(
@@ -19,6 +21,38 @@ export function requireMiningPlanMutationContext(
     throw new BadRequestException("Mining plan audit context is required");
   }
   return context;
+}
+
+// Fixed-order snapshots use the fields the Admin actually reviewed; no float conversion.
+export function miningPlanReviewSnapshot(row: Record<string, unknown>): string {
+  const terms = JSON.parse(miningPlanCurrentFingerprint(row)) as unknown[];
+  return JSON.stringify([...terms,row.isActive === true || row.isActive === 1]);
+}
+export function loanPlanReviewSnapshot(row: Record<string, unknown>): string {
+  return JSON.stringify([row.name, row.currency, row.durationDays, String(row.interestRate),
+    String(row.minAmount), String(row.maxAmount), row.isActive === true || row.isActive === 1]);
+}
+
+export function canonicalMiningPlanPatch(data: Record<string, unknown>): Record<string, string | number | boolean> {
+  const patch: Record<string, string | number | boolean> = {};
+  for (const field of ["name", "currency", "lockupPeriod", "dailyYield", "minDeposit", "maxDeposit", "isActive"] as const) {
+    const value = data[field];
+    if (value === undefined) continue;
+    if (value === null) throw new BadRequestException("Mining plan fields cannot be null");
+    if (field === "name" || field === "currency") {
+      patch[field] = field === "currency" ? String(value).trim().toUpperCase() : String(value).trim();
+    } else if (field === "lockupPeriod") {
+      patch[field] = Number(value);
+    } else if (field === "isActive") {
+      if (typeof value !== "boolean") throw new BadRequestException("Mining plan status must be boolean");
+      patch[field] = value;
+    } else {
+      const decimal = new Prisma.Decimal(String(value));
+      if (!decimal.isFinite() || decimal.isNegative()) throw new BadRequestException("Mining plan values are invalid");
+      patch[field] = decimal.toString();
+    }
+  }
+  return patch;
 }
 
 export function assertValidMiningPlanValues(
@@ -71,38 +105,53 @@ export async function updateSqliteMiningPlan(input: {
   d1: SqliteFinancialCommandGateway;
   id: string;
   data: any;
-  existing: any;
   context: AdminPlanMutationContext;
 }) {
-  const { d1, id, data, existing, context } = input;
+  const { d1, id, data, context } = input;
+  const requestPatch = canonicalMiningPlanPatch(data);
+  const intent = { id, ...context, requestPatch };
+  const prior = await d1.findAdminMiningPlanUpdateReceipt(intent);
+  if (prior) return prior;
+  const existing = await d1.getMiningPlan(id);
+  if (!existing || (context.expectedPlan !== undefined && miningPlanReviewSnapshot(existing) !== context.expectedPlan))
+    return d1.rejectAdminMiningPlanUpdate(intent);
+  if (context.idempotencyKey.startsWith("configuration:") && context.expectedPlan === undefined)
+    return d1.rejectAdminMiningPlanUpdate(intent);
   const dailyYield = miningPlanDecimal(
-    data.dailyYield,
+    requestPatch.dailyYield,
     existing.dailyYieldDecimal ?? existing.dailyYield,
   );
   const minDeposit = miningPlanDecimal(
-    data.minDeposit,
+    requestPatch.minDeposit,
     existing.minDepositDecimal ?? existing.minDeposit,
   );
   const maxDeposit = miningPlanDecimal(
-    data.maxDeposit,
+    requestPatch.maxDeposit,
     existing.maxDepositDecimal ?? existing.maxDeposit,
   );
-  const lockupPeriod = Number(data.lockupPeriod ?? existing.lockupPeriod);
-  assertValidMiningPlanValues(dailyYield, minDeposit, maxDeposit, lockupPeriod);
+  const lockupPeriod = Number(requestPatch.lockupPeriod ?? existing.lockupPeriod);
+  try { assertValidMiningPlanValues(dailyYield, minDeposit, maxDeposit, lockupPeriod); }
+  catch (error) {
+    if (!(error instanceof BadRequestException)) throw error;
+    return d1.rejectAdminMiningPlanUpdate(intent);
+  }
   return d1.updateMiningPlan({
     id,
-    name: String(data.name ?? existing.name).trim(),
-    currency: String(data.currency ?? existing.currency).trim().toUpperCase(),
+    name: String(requestPatch.name ?? existing.name).trim(),
+    currency: String(requestPatch.currency ?? existing.currency).trim().toUpperCase(),
     lockupPeriod,
     dailyYield: dailyYield.toString(),
     minDeposit: minDeposit.toString(),
     maxDeposit: maxDeposit.toString(),
     isActive:
-      data.isActive === undefined
+      requestPatch.isActive === undefined
         ? Boolean(Number(existing.isActive))
-        : Boolean(data.isActive),
+        : Boolean(requestPatch.isActive),
     adminId: context.adminId,
     reason: context.reason,
     idempotencyKey: context.idempotencyKey,
+    expectedPlan: context.expectedPlan,
+    requestPatch,
+    expectedRow: existing,
   });
 }

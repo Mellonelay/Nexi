@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../prisma/sqlite-client';
+import { miningPlanPlainTerm, miningPlanReviewFingerprint } from './mining-plan-terms';
 import { createHash, randomUUID } from 'crypto';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { RedisService } from '../redis/redis.service';
@@ -88,17 +89,19 @@ export class MiningService {
 
   async getPlans() { return this.d1.listMiningPlans(); }
 
-  async subscribe(userId: string, planId: string, amountText: string, idempotencyKey: string) {
+  async getSubscriptionOutcome(userId:string, idempotencyKey:string) {
+    return this.d1.getMiningSubscriptionOutcome(userId,idempotencyKey);
+  }
+
+  async subscribe(userId: string, planId: string, amountText: string, idempotencyKey: string, expectedTerms?: string) {
     if (!idempotencyKey?.trim()) throw new BadRequestException('Idempotency key is required');
     const d1 = this.requireSqliteFinancialAuthority();
     const amount = this.decimal(amountText, 'amount');
     const subscriptionId = this.idempotentId(`mining:${userId}:${planId}`, idempotencyKey);
+    const intent = {subscriptionId,userId,planId,amount:amount.toString(),idempotencyKey,expectedTerms};
     const fixedTerm = (value: unknown) => {
-      const decimal = new Prisma.Decimal(String(value));
-      const expanded = Math.max(1, decimal.e + 1) + decimal.decimalPlaces() + 2;
-      if (!decimal.isFinite() || !Number.isFinite(expanded) || expanded > 512)
-        throw new ServiceUnavailableException('Mining plan terms exceed supported exact representation');
-      return decimal.toFixed();
+      try { return miningPlanPlainTerm(value); }
+      catch { throw new ServiceUnavailableException('Mining plan terms exceed supported exact representation'); }
     };
     const planSnapshot = (current: any) => ({
       name: current.name,
@@ -109,15 +112,11 @@ export class MiningService {
       minDeposit: fixedTerm(current.minDepositDecimal),
       maxDeposit: fixedTerm(current.maxDepositDecimal),
     });
-    const prior = await d1.getMiningSubscriptionForIntent(userId, idempotencyKey);
-    if (prior) {
-      if (String(prior.planId) !== planId ||
-          !new Prisma.Decimal(String(prior.amountDecimal ?? prior.amount)).eq(amount))
-        throw new BadRequestException('Mining original request key belongs to different subscription terms');
-      return { ...prior, replayed: true };
-    }
+    const prior = await d1.reconcileMiningSubscriptionIntent(intent);
+    if (prior) return prior;
     const plan: any = await d1.getMiningPlan(planId);
-    if (!plan || !plan.isActive) throw new NotFoundException('Mining plan not found');
+    if (!plan || !plan.isActive)
+      return d1.rejectMiningSubscription(intent,"MINING_PLAN_TERMS_CHANGED","Mining plan is no longer available; review current plans");
     let min: Prisma.Decimal;
     let max: Prisma.Decimal;
     let dailyYield: Prisma.Decimal;
@@ -134,13 +133,17 @@ export class MiningService {
       || !Number.isSafeInteger(lockupPeriod) || lockupPeriod < 1) {
       throw new ServiceUnavailableException('Mining plan financial terms are invalid');
     }
-    if (amount.lt(min) || amount.gt(max)) throw new BadRequestException('Amount is outside plan limits');
+    const snapshot = planSnapshot(plan);
+    if (expectedTerms === undefined || miningPlanReviewFingerprint(snapshot) !== expectedTerms)
+      return d1.rejectMiningSubscription(intent,"MINING_PLAN_TERMS_CHANGED","Mining plan terms changed; review before subscribing");
+    if (amount.lt(min) || amount.gt(max))
+      return d1.rejectMiningSubscription(intent,"MINING_SUBSCRIPTION_REJECTED","Amount is outside plan limits");
     const startDate = new Date();
     const endDate = new Date(startDate.getTime() + lockupPeriod * 86400000);
     if (!Number.isFinite(endDate.getTime())) {
       throw new ServiceUnavailableException('Mining plan lockup period is invalid');
     }
-    return d1.subscribeMining({ subscriptionId, userId, planId, amount: amount.toString(), endDate: endDate.toISOString(), idempotencyKey, planSnapshot: planSnapshot(plan) });
+    return d1.subscribeMining({ subscriptionId, userId, planId, amount: amount.toString(), endDate: endDate.toISOString(), idempotencyKey, planSnapshot: snapshot, expectedTerms });
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT, { timeZone: "UTC" })

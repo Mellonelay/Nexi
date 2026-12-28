@@ -17,7 +17,8 @@ export function createConfiguredAdminProvider(): AdminDataProvider {
       sessionStorage.setItem("nexi.admin.refresh_token", refreshToken);
     },
     clearTokens: (expectedAccessToken) => {
-      if ((sessionStorage.getItem("nexi.admin.access_token") ?? "") !== expectedAccessToken) return false;
+      if ((sessionStorage.getItem("nexi.admin.access_token") ?? "") !== expectedAccessToken)
+        return false;
       sessionStorage.removeItem("nexi.admin.access_token");
       sessionStorage.removeItem("nexi.admin.refresh_token");
       return true;
@@ -43,7 +44,13 @@ export function AdminDataProviderScope({
   const session = useAdminSession();
   const permissionScope = useMemo(
     () => JSON.stringify(adminQueryScope(session)),
-    [session.actorId, session.effectivePermissions, session.environment, session.identityStatus, session.roleId],
+    [
+      session.actorId,
+      session.effectivePermissions,
+      session.environment,
+      session.identityStatus,
+      session.roleId,
+    ],
   );
 
   useEffect(() => {
@@ -55,19 +62,26 @@ export function AdminDataProviderScope({
     return provider.subscribe(invalidateLegacyAdminReads);
   }, [permissionScope, provider, queryClient]);
 
-  useEffect(() => () => {
-    const scope = JSON.parse(permissionScope) as unknown[];
-    const scopedQueries = queryClient.getQueryCache().getAll().filter(({ queryKey }) =>
-      queryKey[0] === "admin" && (
-        queryKey[2] === permissionScope ||
-        (queryKey.length >= 6 && queryKey.slice(-4).every((part, index) => part === scope[index]))
-      ),
-    );
-    for (const query of scopedQueries) {
-      void queryClient.cancelQueries({ queryKey: query.queryKey, exact: true });
-      queryClient.removeQueries({ queryKey: query.queryKey, exact: true });
-    }
-  }, [permissionScope, provider, queryClient]);
+  useEffect(
+    () => () => {
+      const scope = JSON.parse(permissionScope) as unknown[];
+      const scopedQueries = queryClient
+        .getQueryCache()
+        .getAll()
+        .filter(
+          ({ queryKey }) =>
+            queryKey[0] === "admin" &&
+            (queryKey[2] === permissionScope ||
+              (queryKey.length >= 7 &&
+                queryKey.slice(3, 7).every((part, index) => part === scope[index]))),
+        );
+      for (const query of scopedQueries) {
+        void queryClient.cancelQueries({ queryKey: query.queryKey, exact: true });
+        queryClient.removeQueries({ queryKey: query.queryKey, exact: true });
+      }
+    },
+    [permissionScope, provider, queryClient],
+  );
 
   return <AdminDataContext.Provider value={provider}>{children}</AdminDataContext.Provider>;
 }
@@ -103,11 +117,16 @@ export function useAdminQuery<T>(
   });
 
   return {
-    data: session.identityStatus === "ready" || session.identityStatus === "local"
-      ? (isAdminAuthorizationError(query.error) ? undefined : query.data)
-      : undefined,
+    data:
+      session.identityStatus === "ready" || session.identityStatus === "local"
+        ? isAdminAuthorizationError(query.error)
+          ? undefined
+          : query.data
+        : undefined,
     loading: query.isPending,
     error: query.error ?? undefined,
-    refresh: () => { void query.refetch(); },
+    refresh: () => {
+      void query.refetch();
+    },
   };
 }

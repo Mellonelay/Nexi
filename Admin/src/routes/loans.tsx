@@ -1,5 +1,5 @@
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/admin/components/PageHeader";
 import { RouteGuard } from "@/admin/components/RouteGuard";
 import { StatusBadge } from "@/admin/components/StatusBadge";
@@ -7,6 +7,7 @@ import { ProviderBadge } from "@/admin/components/ProviderBadge";
 import { LoadingSkeleton, ErrorState } from "@/admin/components/states";
 import { useAdminData, useAdminQuery } from "@/admin/data/context";
 import { useAdminSession } from "@/admin/session/session";
+import { useConfigurationRecovery } from "@/admin/data/use-configuration-recovery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { LoanApplicationAdmin, LoanPlan } from "@/admin/types";
@@ -45,6 +46,8 @@ function Inner() {
     },
   });
   const [editing, setEditing] = useState<LoanPlan | null>(null);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState("");
   const [days, setDays] = useState("30");
@@ -53,6 +56,24 @@ function Inner() {
   const [max, setMax] = useState("100000");
   const [isActive, setIsActive] = useState(true);
   const [message, setMessage] = useState("");
+  const pendingOriginal = useConfigurationRecovery(
+    session.identityStatus === "ready" ? session.actorId : null,
+    "loan",
+    (resolution) => {
+      if (savingRef.current) return;
+      setEditing(null);
+      setName("");
+      setIsActive(true);
+      setMessage(
+        resolution === "accepted"
+          ? "Original plan request confirmed. Review current plans before another change."
+          : resolution === "rejected"
+            ? "Original plan request rejected. Review current plans before another change."
+            : "Original saved request changed. Review current plans before another change.",
+      );
+      query.refresh();
+    },
+  );
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const canEdit = session.can("loans.edit");
   const loanAssets = useMemo(() => loanAssetsQuery.data ?? [], [loanAssetsQuery.data]);
@@ -67,6 +88,8 @@ function Inner() {
   if (query.error)
     return <ErrorState title="Could not load loan plans" description={query.error.message} />;
   const ctx = {
+    actorId: session.actorId ?? undefined,
+    reviewedConfiguration: editing,
     actor: session.actorName,
     role: session.roleId,
     environment: session.environment,
@@ -89,29 +112,36 @@ function Inner() {
       const result =
         decision === "approve"
           ? await provider.approveLoanApplication(application.id, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
               reason: "Loan application approval",
             })
           : await provider.rejectLoanApplication(application.id, {
+              actorId: session.actorId ?? undefined,
               actor: session.actorName,
               role: session.roleId,
               environment: session.environment,
               reason: "Loan application rejection",
             });
       setMessage(
-        result.ok ? `Loan application ${decision}d.` : `Loan application was not ${decision}d.`,
+        result.ok && result.auditId
+          ? `Original loan ${decision === "approve" ? "approval" : "rejection"} recorded.`
+          : "Original loan decision receipt not confirmed.",
       );
-      applicationsQuery.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : `Loan application was not ${decision}d.`);
+      setMessage(
+        error instanceof Error ? error.message : "Original loan decision is not confirmed.",
+      );
     } finally {
+      applicationsQuery.refresh();
       setReviewingId(null);
     }
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (savingRef.current || pendingOriginal) return;
     const durationDays = Number(days);
     if (
       !canEdit ||
@@ -136,15 +166,23 @@ function Inner() {
       maxAmount: max.trim(),
       isActive,
     };
+    savingRef.current = true;
+    setSaving(true);
     try {
       const result = editing
         ? await provider.updateLoanPlan(editing.id, payload, ctx)
         : await provider.createLoanPlan(payload, ctx);
-      setMessage(result.ok ? "Loan plan saved." : "Loan plan was not saved.");
+      if (result.ok) {
+        reset();
+        setMessage("Loan plan saved.");
+      } else setMessage("Loan plan was not saved.");
       query.refresh();
-      reset();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Loan plan was not saved.");
+      setMessage(error instanceof Error ? error.message : "Loan plan save not confirmed.");
+      query.refresh();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
   return (
@@ -178,8 +216,9 @@ function Inner() {
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={!canEdit}
+                    disabled={!canEdit || saving || pendingOriginal}
                     onClick={() => {
+                      if (savingRef.current || pendingOriginal) return;
                       setEditing(plan);
                       setName(plan.name);
                       setCurrency(plan.currency);
@@ -303,7 +342,7 @@ function Inner() {
             <select
               value={currency}
               onChange={(event) => setCurrency(event.target.value)}
-              disabled={!canEdit || loanAssetsQuery.loading}
+              disabled={!canEdit || saving || pendingOriginal || loanAssetsQuery.loading}
               className="h-10 rounded-md border border-input bg-background px-3 text-sm"
             >
               <option value="">Select supported asset</option>
@@ -323,7 +362,7 @@ function Inner() {
               placeholder="Plan name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              disabled={!canEdit}
+              disabled={!canEdit || saving || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -332,7 +371,7 @@ function Inner() {
               placeholder="Duration days"
               value={days}
               onChange={(event) => setDays(event.target.value)}
-              disabled={!canEdit}
+              disabled={!canEdit || saving || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -341,7 +380,7 @@ function Inner() {
               placeholder="e.g. 0.10"
               value={rate}
               onChange={(event) => setRate(event.target.value)}
-              disabled={!canEdit}
+              disabled={!canEdit || saving || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -350,7 +389,7 @@ function Inner() {
               placeholder="Minimum amount"
               value={min}
               onChange={(event) => setMin(event.target.value)}
-              disabled={!canEdit}
+              disabled={!canEdit || saving || pendingOriginal}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs">
@@ -359,7 +398,7 @@ function Inner() {
               placeholder="Maximum amount"
               value={max}
               onChange={(event) => setMax(event.target.value)}
-              disabled={!canEdit}
+              disabled={!canEdit || saving || pendingOriginal}
             />
           </label>
           <label className="flex items-center gap-2 text-sm">
@@ -367,7 +406,7 @@ function Inner() {
               type="checkbox"
               checked={isActive}
               onChange={(event) => setIsActive(event.target.checked)}
-              disabled={!canEdit}
+              disabled={!canEdit || saving || pendingOriginal}
             />
             Plan enabled
           </label>
@@ -375,18 +414,35 @@ function Inner() {
             <Button
               type="submit"
               disabled={
-                !canEdit || loanAssetsQuery.loading || (!editing && loanAssets.length === 0)
+                !canEdit ||
+                saving ||
+                loanAssetsQuery.loading ||
+                (!editing && loanAssets.length === 0)
               }
             >
               {editing ? "Save changes" : "Create plan"}
             </Button>
             {editing && (
-              <Button type="button" variant="outline" onClick={reset}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving || pendingOriginal}
+                onClick={reset}
+              >
                 Cancel
               </Button>
             )}
           </div>
-          {message && <p className="text-sm text-muted-foreground">{message}</p>}
+          {pendingOriginal && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Resolve the original plan request in the recovery panel before another change.
+            </p>
+          )}
+          {message && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {message}
+            </p>
+          )}
         </form>
       </div>
     </div>
