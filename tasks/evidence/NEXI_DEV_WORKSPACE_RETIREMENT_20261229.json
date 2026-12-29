@@ -1,0 +1,143 @@
+{
+  "before": {
+    "nexi-api": {
+      "MainPID": "589058",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-admin": {
+      "MainPID": "589086",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-public": {
+      "MainPID": "675108",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-valkey": {
+      "MainPID": "400",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-jaeger": {
+      "MainPID": "398",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nginx": {
+      "MainPID": "670",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "sentinelx-cloud-core": {
+      "MainPID": "383",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-python-observer": {
+      "MainPID": "408",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    }
+  },
+  "after": {
+    "nexi-api": {
+      "MainPID": "589058",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-admin": {
+      "MainPID": "589086",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-public": {
+      "MainPID": "675108",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-valkey": {
+      "MainPID": "400",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-jaeger": {
+      "MainPID": "398",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nginx": {
+      "MainPID": "670",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "sentinelx-cloud-core": {
+      "MainPID": "383",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    },
+    "nexi-python-observer": {
+      "MainPID": "408",
+      "NRestarts": "0",
+      "ActiveState": "active"
+    }
+  },
+  "database_inode_unchanged": true,
+  "runtime_dependency_targets": [
+    "/srv/nexi/public/shared/node_modules",
+    "/srv/nexi/admin/shared/node_modules",
+    "/srv/nexi/backend/shared/node_modules"
+  ],
+  "external_readbacks": {
+    "https://api.nexitrading.app/readyz": "200",
+    "https://admin.nexitrading.app/overview": "200",
+    "https://www.nexitrading.app/dashboard/learn": "200",
+    "https://www.nexitrading.app/dashboard/support": "200"
+  },
+  "original_workspace_absent": true,
+  "workspace_quarantine_retained": true,
+  "removed": [
+    "/home/mellonelay1999/.cache/nexi-dev-deps-20261202",
+    "/home/mellonelay1999/nexi-deposit-tutorial-20261229/video-deps",
+    "/tmp/nexi-public-c68e794-79r08ehh/previous-next",
+    "/tmp/nexi-public-f23512a-c35o60ng/previous-next"
+  ],
+  "moved_private_archive": [
+    [
+      "/home/mellonelay1999/workspaces/.nexi-edit-backups",
+      ".nexi-edit-backups"
+    ],
+    [
+      "/home/mellonelay1999/.cache/nexi-dev-49d4c40-final",
+      "nexi-dev-49d4c40-final"
+    ]
+  ],
+  "free_before_bytes": 7937679360,
+  "free_after_bytes": 10839785472,
+  "source_revision": "c1614f6663c706fa3d84627d7435c4a1b6988b58",
+  "latest_graph_archive_sha256": "4a6db02b65e143f13a84bb8ba22511f869b4e7afbb69c9dabaf17ea23cc0e6c0",
+  "live_graph_recreated": false,
+  "archive_verification": {
+    "historical_git_refs_unchanged": 91,
+    "published_refs_advanced": 3,
+    "ignored_evidence_files_byte_exact": 59,
+    "native_graph_archive_entries": 1819,
+    "native_graph_archive_bytes": 19416824,
+    "live_learn_archive_entries": 12,
+    "live_learn_archive_sha256": "16ed16bd4ecfa01b5e338660853a488aae4abd7d08f929f43e5399caf7458a48",
+    "private_archives_saved_in_owner_library": true,
+    "credential_bearing_local_configuration_preserved_privately_on_vm": true
+  },
+  "retained_runtime": {
+    "public": "902e2f95d6e182c38cf2de970c16302702e07776",
+    "api_admin": "592ec6d",
+    "immediate_public_rollback_retained": true,
+    "live_graph_unchanged": true,
+    "knowledge_live_chrome_devtools_mcpc_restarted_from_home": true
+  },
+  "dev_watcher_disabled": true,
+  "dev_analysis_sessions_closed": true,
+  "final_quarantine_removal_gate": "Remove after this documentation commit push and exact remote/main readback.",
+  "resize": "Assessment only. No VM stop, resize, disk migration, data mutation or new billable resource."
+}

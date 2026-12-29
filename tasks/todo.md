@@ -1,5 +1,11 @@
 # NEXI — active engineering and release queue
 
+## 29 December — owner-approved DEV retirement
+
+- [x] Final Learn/Help release and all application/documentation GitHub workflows green. Historical/private Git and ignored evidence archived; final native DEV graph and live guest mobile evidence privately saved.
+- [x] Disable DEV watcher; close checkout analysis sessions; preserve/reconnect Knowledge, LIVE and Chrome DevTools from engineering home. Original DEV path detached, development-only store and obsolete Public rollback builds removed. Canonical runtime links and eight service PIDs unchanged; four HTTPS routes 200; SQLite inode preserved. [Receipt](evidence/NEXI_DEV_WORKSPACE_RETIREMENT_20261229.json).
+- Final one-time source quarantine remains only until this documentation is published and read back, then remove. GitHub main is source authority; no persistent workspace restoration without new owner direction. VM sizing assessment separate; no resize or new cloud resources authorized.
+
 ## 29 December — Learn and Help content (published; guest read correction)
 
 - [x] 13 draft lessons (two captioned videos, 11 illustrations), ten searchable FAQs, accessible native navigation/media, compact mobile reading layout. Existing CMS permissions and financial behavior preserved.
