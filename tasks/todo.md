@@ -1,5 +1,12 @@
 # NEXI — active engineering and release queue
 
+## 29 December — Learn and Help content (release held)
+
+- [x] 13 draft lessons (two captioned videos, 11 illustrations), ten searchable FAQs, accessible native navigation/media, compact mobile reading layout. Existing CMS permissions and financial behavior preserved.
+- [x] Public route typegen/TypeScript, scoped ESLint, Impeccable detector, 13 media and 10 FAQ roundtrip checks passed; Fallow new-change gate passed with estimated-coverage warnings, React Doctor zero errors/five warnings, CodeScene 9/9; maintainability findings recorded separately. [Evidence](evidence/NEXI_LEARN_SUPPORT_SOURCE_20261229.json).
+- [ ] Initial actual local fixture views reviewed; final rendered proof remains partial (see receipt), not physical-device acceptance.
+- [ ] Owner approval before release or live Admin Learn content publication. Do not publish articles, create live categories or deploy during the hold.
+
 ## 29 December — Acceptance-derived DEV corrections
 
 - [x] Source correction for all eight captured visual/semantic UI findings, including Wallet ordinary refresh.

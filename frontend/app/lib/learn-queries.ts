@@ -1,5 +1,11 @@
 import { queryOptions } from '@tanstack/react-query';
 import api from './api';
+import { isAxiosError } from 'axios';
+
+// A definitive denial differs from a failed background refresh.
+export function isLearnAccessDenied(error: unknown) {
+  return isAxiosError(error) && [401, 403, 404].includes(error.response?.status ?? 0);
+}
 
 export type LearnArticle = {
   id?: unknown;
@@ -9,10 +15,27 @@ export type LearnArticle = {
   body?: unknown;
   category?: { name?: unknown } | unknown;
   status?: unknown;
+  media?: unknown;
 };
-export type LearnCategory = { id?: unknown; name?: unknown };
+type LearnCategory = { id?: unknown; name?: unknown };
 
-export const learnQueryKeys = {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isLearnArticle(value: unknown): value is LearnArticle {
+  return isRecord(value) && typeof value.slug === 'string' && value.slug.length > 0;
+}
+
+function validatedList<T>(value: unknown, valid: (item: unknown) => item is T, label: string): T[] {
+  if (!Array.isArray(value) || !value.every(valid)) throw new Error(`Invalid ${label} response.`);
+  return value;
+}
+function isLearnCategory(value: unknown): value is LearnCategory {
+  return isRecord(value) && typeof value.name === 'string';
+}
+
+const learnQueryKeys = {
   articles: (locale: string) => ['public', 'learn', 'articles', locale] as const,
   categories: ['public', 'learn', 'categories'] as const,
   article: (locale: string, slug: string | null) => ['public', 'learn', 'article', locale, slug] as const,
@@ -23,7 +46,7 @@ export function learnArticlesQueryOptions(locale: string) {
     queryKey: learnQueryKeys.articles(locale),
     queryFn: async ({ signal }) => {
       const response = await api.get('/communications/learn', { params: { locale }, signal });
-      return Array.isArray(response.data) ? response.data as LearnArticle[] : [];
+      return validatedList(response.data, isLearnArticle, 'learning article');
     },
     staleTime: 60_000,
     retry: false,
@@ -35,7 +58,7 @@ export function learnCategoriesQueryOptions() {
     queryKey: learnQueryKeys.categories,
     queryFn: async ({ signal }) => {
       const response = await api.get('/communications/learn/categories', { signal });
-      return Array.isArray(response.data) ? response.data as LearnCategory[] : [];
+      return validatedList(response.data, isLearnCategory, 'learning category');
     },
     staleTime: 60_000,
     retry: false,
@@ -51,9 +74,8 @@ export function learnArticleQueryOptions(locale: string, slug: string | null) {
         params: { locale },
         signal,
       });
-      return response.data && typeof response.data === 'object'
-        ? response.data as LearnArticle
-        : null;
+      if (!isLearnArticle(response.data) || response.data.slug !== slug) throw new Error('Invalid learning article detail.');
+      return response.data;
     },
     enabled: Boolean(slug),
     staleTime: 60_000,

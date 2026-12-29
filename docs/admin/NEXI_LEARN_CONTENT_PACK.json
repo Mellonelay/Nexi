@@ -1,0 +1,423 @@
+{
+  "draft_only": true,
+  "source_revision": "791d85010ada6370fbb24a89573d05fcb0148e3c",
+  "categories": [
+    {
+      "slug": "getting-started",
+      "name": "Getting Started"
+    },
+    {
+      "slug": "trading-essentials",
+      "name": "Trading Essentials"
+    },
+    {
+      "slug": "margin-options",
+      "name": "Margin & Options"
+    },
+    {
+      "slug": "wallet-finance",
+      "name": "Wallet & Finance"
+    },
+    {
+      "slug": "security",
+      "name": "Security"
+    }
+  ],
+  "articles": [
+    {
+      "slug": "how-to-deposit",
+      "title": "How to deposit into Funding",
+      "summary": "Choose an asset and network, then submit your deposit evidence for review.",
+      "body": "1. In Wallet, tap Deposit. Select the asset and matching network.\n\n2. View the configured address and QR code. Check the minimum deposit and required confirmations. Always use the details displayed in the current deposit screen, not a tutorial image.\n\n3. If you have completed a transfer, enter its amount. Add a transaction reference when available and attach the actual deposit screenshot. Check the information, then submit the claim for review.\n\n4. Follow Deposit History. A submitted claim is not the same as a credited balance. Funding is credited when the claim is accepted.",
+      "categorySlug": "wallet-finance",
+      "tags": [
+        "wallet",
+        "deposit",
+        "video"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/how-to-deposit.mp4",
+          "altText": "Captioned guide showing deposit asset selection, network, address, evidence form and Deposit History.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "video",
+            "width": 720,
+            "height": 1280,
+            "duration": 48,
+            "poster": "/assets/learn/how-to-deposit-poster.jpg",
+            "captions": "/assets/learn/how-to-deposit.vtt"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "how-to-withdraw",
+      "title": "How to request a withdrawal",
+      "summary": "Choose the asset and network, check the fee, then review the withdrawal request.",
+      "body": "1. In Wallet, tap Withdraw. Choose the asset and receiving network. Check the displayed withdrawal minimum, maximum and percentage fee.\n\n2. Enter the recipient’s destination address and requested amount. Ensure the network and address match. NEXI displays the fee and total debit; Funding must cover both.\n\n3. Enter your security password privately, and any additional verification required by your account settings. Review the request and confirm only when the details are correct. Confirmation reserves the amount plus fee for manual review; it does not send an external payment.\n\n4. Check Wallet Activity for the recorded request status. Approved requests finalize the internal debit; rejected requests release the reservation.",
+      "categorySlug": "wallet-finance",
+      "tags": [
+        "wallet",
+        "withdraw",
+        "video"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/how-to-withdraw.mp4",
+          "altText": "Captioned guide highlighting withdrawal asset, network, limits, destination, amount, fee example, security password, review and Wallet activity.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "video",
+            "width": 720,
+            "height": 1280,
+            "duration": 41,
+            "poster": "/assets/learn/how-to-withdraw-poster.jpg",
+            "captions": "/assets/learn/how-to-withdraw.vtt"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "wallet-scopes",
+      "title": "Know your wallets",
+      "summary": "Five account scopes, one connected wallet. Understand what is available before moving funds.",
+      "categorySlug": "getting-started",
+      "body": "Five account scopes, one connected wallet. Understand what is available before moving funds.\n\n1. Open Wallet and select a scope. Overview combines account information.\n\n2. Funding is used for deposits and withdrawals; Spot, Margin, Options and Finance support their respective features.\n\n3. Available is spendable. Locked or committed balances have a different purpose. Check Activity for recorded movements.\n\nRemember: Your Profile ID identifies your NEXI profile; your connected Ethereum address is a separate identifier.",
+      "tags": [
+        "getting-started"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/wallet-scopes.jpg",
+          "altText": "Actual Wallet account scope tabs: Overview, Funding, Spot, Margin, Options and Finance.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 790,
+            "height": 231
+          }
+        }
+      ],
+      "source": "D01–D02; frontend/app/dashboard/wallet/page.tsx"
+    },
+    {
+      "slug": "transfer-between-wallets",
+      "title": "Move funds between wallets",
+      "summary": "Transfer changes the account scope, not the selected asset.",
+      "categorySlug": "wallet-finance",
+      "body": "Transfer changes the account scope, not the selected asset.\n\n1. In Wallet, tap Transfer, then Between My Wallets.\n\n2. Choose From, To and Asset. Check the available amount in the source scope; use Swap accounts to reverse direction.\n\n3. Enter the amount and confirm. Check the receipt and Activity. To Another NEXI User is a separate recipient-transfer mode.\n\nRemember: A movement between your own scopes is not a blockchain withdrawal.",
+      "tags": [
+        "wallet-finance"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/transfer-between-wallets.jpg",
+          "altText": "Transfer controls for From, To, swap and asset. No account amounts shown.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 542,
+            "height": 506
+          }
+        }
+      ],
+      "source": "D04; frontend/app/dashboard/wallet/components/TransferModal.tsx"
+    },
+    {
+      "slug": "convert-assets",
+      "title": "Convert one asset into another",
+      "summary": "Get a directional quote before accepting a conversion.",
+      "categorySlug": "wallet-finance",
+      "body": "Get a directional quote before accepting a conversion.\n\n1. Open Convert, choose Funding or Spot, then From asset and To asset.\n\n2. Enter an amount within available funds. Tap Get quote. Reverse swaps the direction.\n\n3. Review the returned output, terms and validity before accepting. If the quote expires, request a new one. Check your receipt and balances.\n\nRemember: A quote is not yet a conversion; prices may change before acceptance.",
+      "tags": [
+        "wallet-finance"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/convert-assets.jpg",
+          "altText": "Current Convert controls: account, source asset, reverse and target asset.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 623,
+            "height": 506
+          }
+        }
+      ],
+      "source": "D04; frontend/app/dashboard/wallet/components/ConvertModal.tsx"
+    },
+    {
+      "slug": "read-market-charts",
+      "title": "Read a market chart",
+      "summary": "A candlestick shows the open, high, low and close for a selected interval.",
+      "categorySlug": "trading-essentials",
+      "body": "A candlestick shows the open, high, low and close for a selected interval.\n\n1. Select a trading pair and timeframe. Each candle summarizes that interval.\n\n2. The body connects open and close; the wick reaches the high and low. A rising candle closes above its open.\n\n3. A chart is market context, not a guarantee of execution price or future movement.\n\nRemember: Use timeframe and pair labels to interpret what you see.",
+      "tags": [
+        "trading-essentials"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/read-market-charts.jpg",
+          "altText": "Original labeled rising and falling candle anatomy diagram.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 810,
+            "height": 410
+          }
+        }
+      ],
+      "source": "D11; frontend/app/dashboard/spot/SpotMarketPanels.tsx"
+    },
+    {
+      "slug": "spot-order-types",
+      "title": "Market vs limit orders",
+      "summary": "Understand the difference between immediate execution and a price condition.",
+      "categorySlug": "trading-essentials",
+      "body": "Understand the difference between immediate execution and a price condition.\n\n1. Open Spot/Margin, select Spot and choose a pair and Buy or Sell.\n\n2. Market seeks available execution; Limit sets a price condition and may remain open or fill only partially.\n\n3. Review quantity, price/estimated cost and terms before confirming. Check Open orders, History and trades; canceling an open remainder does not undo fills.\n\nRemember: Execution, fees and available liquidity determine actual results. Unsupported order types are not usable.",
+      "tags": [
+        "trading-essentials"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/spot-order-types.jpg",
+          "altText": "Comparison of Market and Limit order conditions.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 810,
+            "height": 410
+          }
+        }
+      ],
+      "source": "D06; frontend/app/dashboard/spot/SpotOrderTicket.tsx"
+    },
+    {
+      "slug": "isolated-margin",
+      "title": "Understand isolated Margin",
+      "summary": "Margin adds borrowing and risk to a position; gains and losses can be amplified.",
+      "categorySlug": "margin-options",
+      "body": "Margin adds borrowing and risk to a position; gains and losses can be amplified.\n\n1. Select Margin from Spot/Margin and check collateral, exposure, leverage and available funds.\n\n2. Review the pair and configured terms before opening. Pending and Open are different states.\n\n3. When closing, a position may remain Closing until exit fills. Review realized P&L, debt and collateral in the final record.\n\nRemember: Liquidation is possible if risk thresholds are reached. Leverage is not a promise of returns.",
+      "tags": [
+        "margin-options"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/isolated-margin.jpg",
+          "altText": "Actual Margin tab and chart/timeframe area.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 790,
+            "height": 474
+          }
+        }
+      ],
+      "source": "D07; frontend/app/dashboard/spot/SpotPageClient.tsx"
+    },
+    {
+      "slug": "options-positions",
+      "title": "Learn the Options workflow",
+      "summary": "Options use selected direction, stake, duration and accepted configured terms.",
+      "categorySlug": "margin-options",
+      "body": "Options use selected direction, stake, duration and accepted configured terms.\n\n1. Open Options, choose a pair, duration and direction. Review the current payout and stake limits.\n\n2. An accepted position retains its entry and terms; monitor the countdown in Active.\n\n3. At expiry, settlement may still be pending. Check the position outcome and History instead of treating a countdown or chart move as final.\n\nRemember: This is research education; an Options stake can be lost. No outcome or payout is promised.",
+      "tags": [
+        "margin-options"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/options-positions.jpg",
+          "altText": "Actual Options pair, Trade/Active/History tabs and timeframe controls.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 790,
+            "height": 483
+          }
+        }
+      ],
+      "source": "D05; frontend/app/dashboard/binary/BinaryPageClient.tsx"
+    },
+    {
+      "slug": "mining-subscriptions",
+      "title": "Explore Mining subscriptions",
+      "summary": "Mining is a Finance-account subscription with configured terms and maturity.",
+      "categorySlug": "wallet-finance",
+      "body": "Mining is a Finance-account subscription with configured terms and maturity.\n\n1. Open Earn and choose Mining. Compare the available plan currency, amount limits, term and daily yield.\n\n2. Review estimated rewards and principal commitment; new plans use USDT. Funds are committed in Finance after acceptance.\n\n3. Track the subscription and posted rewards. Redemption is maturity-only; early cancellation is not available.\n\nRemember: Displayed estimates and plan availability are not proof of posted rewards. Review the accepted terms.",
+      "tags": [
+        "wallet-finance"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/mining-subscriptions.jpg",
+          "altText": "Plan, committed principal, posted rewards and maturity diagram.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 810,
+            "height": 410
+          }
+        }
+      ],
+      "source": "D08; frontend/app/dashboard/mining/page.tsx"
+    },
+    {
+      "slug": "loan-applications",
+      "title": "Understand Loan applications",
+      "summary": "An application, an approval and an available balance are separate events.",
+      "categorySlug": "wallet-finance",
+      "body": "An application, an approval and an available balance are separate events.\n\n1. Open Earn and Loan; review the active plan, principal, term and total repayment terms.\n\n2. Enter requested amount and duration, collateral details and document reference. Submit only when ready for review.\n\n3. Track the decision, outstanding liability and repayment records. A disbursement is distinct from application approval.\n\nRemember: A loan is a repayment obligation. Review the accepted total and duration; terms can differ between plans.",
+      "tags": [
+        "wallet-finance"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/loan-applications.jpg",
+          "altText": "Application review, disbursement, repayment lifecycle diagram.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 810,
+            "height": 410
+          }
+        }
+      ],
+      "source": "D08; frontend/app/dashboard/loans/page.tsx"
+    },
+    {
+      "slug": "account-security",
+      "title": "Keep your account secure",
+      "summary": "Use your own wallet, read signature prompts and protect your credentials.",
+      "categorySlug": "security",
+      "body": "Use your own wallet, read signature prompts and protect your credentials.\n\n1. Connect a supported wallet on Ethereum Mainnet. Review and sign the NEXI sign-in message only if the origin and purpose match.\n\n2. Open Settings to see profile and identity verification; Security contains session controls.\n\n3. Do not share wallet recovery phrases, private keys, passwords or login codes. Revoke an unfamiliar session and contact support.\n\nRemember: A public Profile ID is not a wallet secret or a payment destination.",
+      "tags": [
+        "security"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/account-security.jpg",
+          "altText": "Settings heading and Profile, Security, Notifications and About tabs.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 755,
+            "height": 506
+          }
+        }
+      ],
+      "source": "D01,D12; frontend/app/dashboard/settings/page.tsx"
+    },
+    {
+      "slug": "get-help",
+      "title": "Find help and contact NEXI",
+      "summary": "Use the Help Center for topics, and Messages for your own conversation.",
+      "categorySlug": "getting-started",
+      "body": "Use the Help Center for topics, and Messages for your own conversation.\n\n1. Open Help/Support and search or filter topics by Wallet, Account, Trading, Finance or Security.\n\n2. If you need individual assistance, use Messages. Describe what you were doing and the specific issue.\n\n3. Include the relevant reference or safe screenshot when useful. Check message history before retrying a send.\n\nRemember: Never include a password, recovery phrase, private key or one-time code in a message or attachment.",
+      "tags": [
+        "getting-started"
+      ],
+      "status": "DRAFT",
+      "media": [
+        {
+          "url": "/assets/learn/get-help.jpg",
+          "altText": "Original illustration: search help, read an answer, message support.",
+          "provider": "NEXI",
+          "metadata": {
+            "kind": "image",
+            "width": 810,
+            "height": 410
+          }
+        }
+      ],
+      "source": "D10; frontend/app/dashboard/support/page.tsx and messages/page.tsx"
+    }
+  ],
+  "support_faqs": [
+    {
+      "question": "Where can I track a deposit?",
+      "answer": "Open Wallet → Deposit → Deposit History. A submitted claim is reviewed manually. Funding credit follows an accepted claim.",
+      "id": "faq-1",
+      "category": "Wallet",
+      "lesson": "how-to-deposit"
+    },
+    {
+      "question": "Where can I track a withdrawal?",
+      "answer": "Open Wallet Activity. A pending withdrawal is awaiting review; Approved means the NEXI internal balance debit is finalized, not proof that an external payment was sent. Rejected requests do not produce a final debit.",
+      "id": "faq-2",
+      "category": "Wallet",
+      "lesson": "how-to-withdraw"
+    },
+    {
+      "question": "Why is a balance locked?",
+      "answer": "Locked or committed amounts are allocated to an existing request, order, position or subscription. They are not available to spend.",
+      "id": "faq-3",
+      "category": "Wallet",
+      "lesson": "wallet-scopes"
+    },
+    {
+      "question": "Transfer or Convert?",
+      "answer": "Transfer moves the same asset between supported accounts or to another NEXI user. Convert exchanges one asset for another using a quote.",
+      "id": "faq-4",
+      "category": "Wallet",
+      "lesson": "convert-assets"
+    },
+    {
+      "question": "Can an open Spot order be cancelled?",
+      "answer": "Cancel an eligible open remainder. Earlier fills remain recorded; check order status and Activity.",
+      "id": "faq-5",
+      "category": "Trading",
+      "lesson": "spot-order-types"
+    },
+    {
+      "question": "What if my Options timer ends?",
+      "answer": "Wait for the recorded outcome in Active or History. An ended countdown is not proof of final settlement.",
+      "id": "faq-6",
+      "category": "Trading",
+      "lesson": "options-positions"
+    },
+    {
+      "question": "Can I redeem Mining early?",
+      "answer": "No. Redemption is maturity-only under the accepted terms; check the subscription and posted rewards.",
+      "id": "faq-7",
+      "category": "Finance",
+      "lesson": "mining-subscriptions"
+    },
+    {
+      "question": "Does loan approval mean money is already available?",
+      "answer": "No. Application decision and disbursement are separate. Check the owned loan and Finance records.",
+      "id": "faq-8",
+      "category": "Finance",
+      "lesson": "loan-applications"
+    },
+    {
+      "question": "How do I identify my account to support?",
+      "answer": "Use your six-digit Profile ID in Settings and the relevant operation reference. Never send a password, private key, recovery phrase or login code.",
+      "id": "faq-9",
+      "category": "Account",
+      "lesson": "account-security"
+    },
+    {
+      "question": "What if an action seems to have timed out?",
+      "answer": "Check the original receipt, relevant history or Activity. Use the offered recovery action when available rather than submitting a second financial request.",
+      "id": "faq-10",
+      "category": "Account",
+      "lesson": "get-help"
+    }
+  ],
+  "notes": [
+    "Editorial input for explicit Admin-controlled publication only. Resolve category IDs; use normal guarded API/confirmation and original-key receipts. Media uses release-bundled first-party assets; do not publish before asset availability. Support FAQs are Public-owned source, not database content."
+  ]
+}

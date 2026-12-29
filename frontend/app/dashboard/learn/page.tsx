@@ -5,7 +5,7 @@ import LearnContent from './LearnContent';
 export default function LearnPage() {
   return (
     <PageShell>
-      <PageHeader eyebrow="Education" title="Learn" description="Browse published articles and topics." />
+      <PageHeader eyebrow="Education" title="Learn" description="Quick videos, illustrated guides and trading essentials." />
       <Suspense fallback={<Panel><DataStatePanel state="LOADING" title="Loading articles" /></Panel>}>
         <LearnContent />
       </Suspense>

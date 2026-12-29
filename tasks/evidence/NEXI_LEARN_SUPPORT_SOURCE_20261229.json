@@ -1,0 +1,1478 @@
+{
+  "phase": "LOCAL_CANDIDATE_RELEASE_HELD",
+  "base_sha": "791d85010ada6370fbb24a89573d05fcb0148e3c",
+  "prior_active_public": "f23512a34338893b36883643cb1772da85452008",
+  "prior_active_admin_api": "592ec6d",
+  "owner_directive": "29 Dec 17:42 Myanmar: do not release; complete local commit, fit existing NEXI Public UI and apply frontend knowledge.",
+  "draft_content": {
+    "categories": 5,
+    "articles": 13,
+    "illustrated": 11,
+    "captioned_videos": 2,
+    "FAQ": 10,
+    "assets": 17,
+    "publication": "not performed; existing Admin Learn publishing/permissions remain the authority"
+  },
+  "design_and_source_decisions": [
+    "Existing NEXI PageShell/PageHeader/Panel/SegmentedButton, colors, type and responsive detail columns; no redesign or new library.",
+    "Mobile detail selection encoded in existing route query, native links, retained list filter/search, selected heading and return focus; desktop existing split layout.",
+    "Canonical published article response; first-party path validation, bounded dimensions/metadata, meaningful alt, native paused inline video with controls and captions; written alternative.",
+    "Plain-text numbered steps as semantic ordered lists, reading measure, genuine empty/error distinctions and definitive denial versus retained confirmed cache; no routine market-status labels.",
+    "Searchable native FAQ disclosure, populated categories, related Learn deep links, Messages primary contact; optional contacts validated, none invented.",
+    "No financial mutations, backend/schema/API wire changes or new publication policy."
+  ],
+  "knowledge": {
+    "masterdev_retrieved": "SentinelX sxc_RFARHC44 revision 11; Framework Integration and Public Mobile Design Space",
+    "applied": [
+      "Type State Implementation and state optimization: distinguish initial/confirmed/failed read; derive filters, keep URL selection and server cache separate.",
+      "Avoiding Cascading Effects and TanStack server state: independent queries, abort signal, stable locale keys, derived filtering, preserve confirmed content on failed refresh.",
+      "Focus States, Form inputs, Tailwind anti-patterns and content-fit/container layouts: visible focus, native 16px search, min-width and wrapping, existing tokens, compact illustrations, no fixed card height.",
+      "Keeping Development in Mind / design system and Next.js source guidance: reuse canonical primitives, scoped client components, standard Link and native HTML media/FAQ, no unnecessary dependencies."
+    ],
+    "impeccable": "Cached skill 4.13.8 critique/audit/layout/adapt/typeset/harden/polish guidance applied qualitatively; context resolved DESIGN/PRODUCT, detector separate. No claim detector is visual acceptance.",
+    "modern_web_guidance": "Installed project skill plus card, accordion, typography, lazy-load-video-and-audio guides: semantic links/disclosures, readable line measure, on-demand native media with intrinsic sizing. No blanket modernization.",
+    "vm_guidance": "frontend/.agents skills design, design-system, UI styling, UI UX Pro Max, Next dev loop and React Doctor; Next 16.4.5 React 19.3 Tailwind v3.4.19. Native DEV graph traced learn-queries consumers; Knowledge MCPC search timed out, fallback existing Space and official sources."
+  },
+  "checks": {
+    "typecheck": {
+      "exit": 0,
+      "seconds": 55.13
+    },
+    "eslint": {
+      "exit": 0,
+      "seconds": 10.33
+    },
+    "impeccable": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "fallow": {
+      "exit": 0,
+      "seconds": 3.38
+    },
+    "codescene": {
+      "exit": 0,
+      "seconds": 6.29
+    },
+    "diff-check": {
+      "exit": 0,
+      "seconds": 0.01
+    },
+    "final_staged_whitespace": {
+      "exit": 0,
+      "note": "Only trailing blank lines removed from TSX and VTT; no semantic change."
+    }
+  },
+  "react_doctor": {
+    "version": "0.9.14",
+    "summary": {
+      "errorCount": 0,
+      "warningCount": 5,
+      "affectedFileCount": 2,
+      "totalDiagnosticCount": 5,
+      "score": null,
+      "scoreLabel": null
+    },
+    "warnings_disposition": "Non-component lessonCategory export affects development Fast Refresh only; four keys are positions in stateless plain prose inside a keyed article, not reordered interactive inputs. No error or observed product defect. Scanner findings retained."
+  },
+  "maintainability_disposition": "Fallow verdict warn, exit 0; zero dead-code, unresolved import, cycle, duplication or new enforced critical findings. Estimated-coverage complexity warnings retained; CodeScene 9/9 files assessed, complexity improvement for Learn and Help, remaining data parsing/queries/prose advisory. No artificial suppressions or retired tests restored.",
+  "scan_notes": {
+    "fallow_output": {
+      "kind": "audit",
+      "schema_version": 14,
+      "version": "3.53.0",
+      "command": "audit",
+      "verdict": "warn",
+      "changed_files_count": 27,
+      "base_ref": "HEAD",
+      "head_sha": "791d850",
+      "elapsed_ms": 2707,
+      "summary": {
+        "dead_code_issues": 0,
+        "dead_code_has_errors": false,
+        "complexity_findings": 15,
+        "max_cyclomatic": 14,
+        "duplication_clone_groups": 0
+      },
+      "attribution": {
+        "gate": "new-only",
+        "worsened": "warn",
+        "dead_code_introduced": 0,
+        "dead_code_inherited": 0,
+        "complexity_introduced": 11,
+        "complexity_inherited": 4,
+        "complexity_worsened": 0,
+        "duplication_introduced": 0,
+        "duplication_inherited": 0,
+        "styling_introduced": 0,
+        "styling_inherited": 0,
+        "duplication_demoted": 0,
+        "diff_risk_introduced": 0
+      },
+      "gate_outcomes": {
+        "audit-verdict": {
+          "status": "warn",
+          "enforced": true
+        }
+      },
+      "dead_code": {
+        "schema_version": 11,
+        "version": "3.53.0",
+        "elapsed_ms": 577,
+        "total_issues": 0,
+        "entry_points": {
+          "total": 207,
+          "sources": {
+            "default_index": 1,
+            "package.json": 9,
+            "plugin": 197
+          }
+        },
+        "summary": {
+          "total_issues": 0,
+          "unused_files": 0,
+          "unused_exports": 0,
+          "unused_types": 0,
+          "private_type_leaks": 0,
+          "deprecated_exports_in_use": 0,
+          "unused_dependencies": 0,
+          "unused_enum_members": 0,
+          "unused_class_members": 0,
+          "unused_namespace_members": 0,
+          "unused_store_members": 0,
+          "unprovided_injects": 0,
+          "unrendered_components": 0,
+          "unused_component_props": 0,
+          "absent_component_props": 0,
+          "unused_component_emits": 0,
+          "unused_component_inputs": 0,
+          "unused_component_outputs": 0,
+          "unused_svelte_events": 0,
+          "unused_effect_layers": 0,
+          "unused_tagged_errors": 0,
+          "unproduced_catch_tags": 0,
+          "unused_server_actions": 0,
+          "unused_load_data_keys": 0,
+          "unresolved_imports": 0,
+          "unlisted_dependencies": 0,
+          "unlisted_binaries": 0,
+          "duplicate_exports": 0,
+          "duplicate_export_aliases": 0,
+          "type_only_dependencies": 0,
+          "test_only_dependencies": 0,
+          "dev_dependencies_in_production": 0,
+          "circular_dependencies": 0,
+          "re_export_cycles": 0,
+          "package_cycles": 0,
+          "boundary_violations": 0,
+          "boundary_coverage_violations": 0,
+          "boundary_call_violations": 0,
+          "policy_violations": 0,
+          "stale_suppressions": 0,
+          "unused_catalog_entries": 0,
+          "empty_catalog_groups": 0,
+          "unresolved_catalog_references": 0,
+          "unused_dependency_overrides": 0,
+          "misconfigured_dependency_overrides": 0,
+          "invalid_client_exports": 0,
+          "mixed_client_server_barrels": 0,
+          "misplaced_directives": 0,
+          "route_collisions": 0,
+          "dynamic_segment_name_conflicts": 0
+        },
+        "unused_files": [],
+        "unused_exports": [],
+        "unused_types": [],
+        "private_type_leaks": [],
+        "deprecated_exports_in_use": [],
+        "unused_dependencies": [],
+        "unused_dev_dependencies": [],
+        "unused_optional_dependencies": [],
+        "unused_enum_members": [],
+        "unused_class_members": [],
+        "unresolved_imports": [],
+        "unlisted_dependencies": [],
+        "unlisted_binaries": [],
+        "duplicate_exports": [],
+        "type_only_dependencies": [],
+        "test_only_dependencies": [],
+        "dev_dependencies_in_production": [],
+        "circular_dependencies": [],
+        "re_export_cycles": [],
+        "package_cycles": [],
+        "boundary_violations": [],
+        "boundary_coverage_violations": [],
+        "boundary_call_violations": [],
+        "policy_violations": [],
+        "stale_suppressions": [],
+        "unused_catalog_entries": [],
+        "empty_catalog_groups": [],
+        "unresolved_catalog_references": [],
+        "unused_dependency_overrides": [],
+        "misconfigured_dependency_overrides": [],
+        "invalid_client_exports": [],
+        "mixed_client_server_barrels": [],
+        "misplaced_directives": [],
+        "route_collisions": [],
+        "dynamic_segment_name_conflicts": [],
+        "cascade_hidden": 2,
+        "workspace_diagnostics": [
+          {
+            "path": "node_modules",
+            "kind": "node-modules-missing",
+            "message": "'node_modules' does not exist. Package exports and conditional exports cannot be read, framework plugins that activate on an installed package stay inactive, and dependency classification degrades, so imports and dependencies can be misreported. Run npm install / pnpm install / yarn / bun install first.",
+            "degrades_analysis": true
+          },
+          {
+            "path": ".",
+            "kind": "rule-packs-not-configured",
+            "message": "No rule packs are configured, so the policy detector did not run and its violation counts are zero because nothing was measured. Add `rulePacks` to the config, or set `policy-violation` to off to state that the check is not wanted."
+          }
+        ]
+      },
+      "duplication": {
+        "clone_groups": [],
+        "clone_families": [],
+        "stats": {
+          "total_files": 410,
+          "files_with_clones": 0,
+          "total_lines": 96049,
+          "duplicated_lines": 0,
+          "total_tokens": 622969,
+          "duplicated_tokens": 0,
+          "clone_groups": 0,
+          "clone_families": 0,
+          "clone_instances": 0,
+          "duplication_percentage": 0.0
+        }
+      },
+      "complexity": {
+        "findings": [
+          {
+            "path": "frontend/app/dashboard/support/page.tsx",
+            "name": "SupportPage",
+            "line": 41,
+            "col": 15,
+            "cyclomatic": 14,
+            "cognitive": 19,
+            "line_count": 72,
+            "param_count": 0,
+            "react_hook_count": 4,
+            "react_jsx_max_depth": 7,
+            "react_hook_profile": {
+              "state": 2,
+              "effect": 0,
+              "memo": 1,
+              "callback": 0,
+              "custom": 1
+            },
+            "exceeded": "cognitive_crap",
+            "severity": "critical",
+            "effective_severity": "error",
+            "crap": 210.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `SupportPage` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "refactor-function",
+                "auto_fixable": false,
+                "description": "Refactor `SupportPage` to make it easier to read (use guard clauses, a named predicate, a lookup table, or one branch for cases that repeat)",
+                "note": "The goal is a function that a new reader can follow; a lower score is welcome, but it is not the goal. Add or confirm tests that pin the current behavior before the refactor. Do not extract a helper only to pass the threshold: a helper with one call site that takes many locals of the caller, or that writes to the state of the caller, is worse than the original. When a part is complex because the problem is complex, that part can stay"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": false,
+            "attribution": "inherited"
+          },
+          {
+            "path": "frontend/app/lib/learn-media.ts",
+            "name": "parseMedia",
+            "line": 48,
+            "col": 0,
+            "cyclomatic": 12,
+            "cognitive": 9,
+            "line_count": 15,
+            "param_count": 1,
+            "exceeded": "crap",
+            "severity": "critical",
+            "effective_severity": "warn",
+            "crap": 156.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `parseMedia` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/dashboard/learn/LearnContent.tsx",
+            "name": "LearnPage",
+            "line": 68,
+            "col": 15,
+            "cyclomatic": 10,
+            "cognitive": 19,
+            "line_count": 41,
+            "param_count": 0,
+            "react_hook_count": 11,
+            "react_jsx_max_depth": 4,
+            "react_hook_profile": {
+              "state": 0,
+              "effect": 1,
+              "memo": 1,
+              "callback": 0,
+              "custom": 9,
+              "max_effect_dep_arity": 1
+            },
+            "exceeded": "cognitive_crap",
+            "severity": "critical",
+            "effective_severity": "error",
+            "crap": 110.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `LearnPage` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "refactor-function",
+                "auto_fixable": false,
+                "description": "Refactor `LearnPage` to make it easier to read (use guard clauses, a named predicate, a lookup table, or one branch for cases that repeat)",
+                "note": "The goal is a function that a new reader can follow; a lower score is welcome, but it is not the goal. Add or confirm tests that pin the current behavior before the refactor. Do not extract a helper only to pass the threshold: a helper with one call site that takes many locals of the caller, or that writes to the state of the caller, is worse than the original. When a part is complex because the problem is complex, that part can stay"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": false,
+            "attribution": "inherited"
+          },
+          {
+            "path": "frontend/app/dashboard/support/page.tsx",
+            "name": "configuredTelegramUrl",
+            "line": 17,
+            "col": 0,
+            "cyclomatic": 10,
+            "cognitive": 4,
+            "line_count": 8,
+            "param_count": 1,
+            "exceeded": "crap",
+            "severity": "critical",
+            "effective_severity": "warn",
+            "crap": 110.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `configuredTelegramUrl` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": false,
+            "attribution": "inherited"
+          },
+          {
+            "path": "frontend/app/dashboard/learn/LessonProse.tsx",
+            "name": "blocks",
+            "line": 5,
+            "col": 0,
+            "cyclomatic": 9,
+            "cognitive": 7,
+            "line_count": 18,
+            "param_count": 1,
+            "exceeded": "crap",
+            "severity": "high",
+            "effective_severity": "warn",
+            "crap": 90.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `blocks` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/dashboard/learn/LearnContent.tsx",
+            "name": "LessonsList",
+            "line": 48,
+            "col": 0,
+            "cyclomatic": 8,
+            "cognitive": 14,
+            "line_count": 19,
+            "param_count": 1,
+            "react_hook_count": 3,
+            "react_jsx_max_depth": 3,
+            "react_prop_count": 9,
+            "react_hook_profile": {
+              "state": 2,
+              "effect": 0,
+              "memo": 1,
+              "callback": 0,
+              "custom": 0
+            },
+            "exceeded": "crap",
+            "severity": "high",
+            "effective_severity": "warn",
+            "crap": 72.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `LessonsList` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/dashboard/learn/LearnContent.tsx",
+            "name": "ArticleCard",
+            "line": 28,
+            "col": 0,
+            "cyclomatic": 7,
+            "cognitive": 7,
+            "line_count": 14,
+            "param_count": 1,
+            "react_jsx_max_depth": 4,
+            "react_prop_count": 4,
+            "exceeded": "crap",
+            "severity": "high",
+            "effective_severity": "warn",
+            "crap": 56.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `ArticleCard` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/dashboard/learn/LessonDetail.tsx",
+            "name": "LessonBody",
+            "line": 38,
+            "col": 0,
+            "cyclomatic": 7,
+            "cognitive": 4,
+            "line_count": 7,
+            "param_count": 1,
+            "react_jsx_max_depth": 2,
+            "react_prop_count": 1,
+            "exceeded": "crap",
+            "severity": "high",
+            "effective_severity": "warn",
+            "crap": 56.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `LessonBody` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/dashboard/learn/LessonMedia.tsx",
+            "name": "LessonArtwork",
+            "line": 8,
+            "col": 7,
+            "cyclomatic": 6,
+            "cognitive": 6,
+            "line_count": 9,
+            "param_count": 1,
+            "react_hook_count": 1,
+            "react_jsx_max_depth": 3,
+            "react_prop_count": 1,
+            "react_hook_profile": {
+              "state": 1,
+              "effect": 0,
+              "memo": 0,
+              "callback": 0,
+              "custom": 0
+            },
+            "exceeded": "crap",
+            "severity": "moderate",
+            "effective_severity": "warn",
+            "crap": 42.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `LessonArtwork` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/dashboard/learn/LearnContent.tsx",
+            "name": "<arrow>",
+            "line": 89,
+            "col": 12,
+            "cyclomatic": 5,
+            "cognitive": 4,
+            "line_count": 7,
+            "param_count": 0,
+            "exceeded": "crap",
+            "severity": "moderate",
+            "effective_severity": "warn",
+            "crap": 30.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `<arrow>` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": false,
+            "attribution": "inherited"
+          },
+          {
+            "path": "frontend/app/dashboard/learn/LessonDetail.tsx",
+            "name": "LessonReadNotice",
+            "line": 29,
+            "col": 0,
+            "cyclomatic": 5,
+            "cognitive": 4,
+            "line_count": 9,
+            "param_count": 1,
+            "react_jsx_max_depth": 2,
+            "react_prop_count": 2,
+            "exceeded": "crap",
+            "severity": "moderate",
+            "effective_severity": "warn",
+            "crap": 30.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `LessonReadNotice` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/dashboard/learn/LessonMedia.tsx",
+            "name": "LessonMediaItem",
+            "line": 18,
+            "col": 0,
+            "cyclomatic": 5,
+            "cognitive": 6,
+            "line_count": 20,
+            "param_count": 1,
+            "react_hook_count": 1,
+            "react_jsx_max_depth": 3,
+            "react_prop_count": 1,
+            "react_hook_profile": {
+              "state": 1,
+              "effect": 0,
+              "memo": 0,
+              "callback": 0,
+              "custom": 0
+            },
+            "exceeded": "crap",
+            "severity": "moderate",
+            "effective_severity": "warn",
+            "crap": 30.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `LessonMediaItem` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/lib/learn-media.ts",
+            "name": "learnAssetPath",
+            "line": 20,
+            "col": 0,
+            "cyclomatic": 5,
+            "cognitive": 4,
+            "line_count": 5,
+            "param_count": 1,
+            "exceeded": "crap",
+            "severity": "moderate",
+            "effective_severity": "warn",
+            "crap": 30.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `learnAssetPath` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/lib/learn-media.ts",
+            "name": "positiveInteger",
+            "line": 30,
+            "col": 0,
+            "cyclomatic": 5,
+            "cognitive": 2,
+            "line_count": 3,
+            "param_count": 2,
+            "exceeded": "crap",
+            "severity": "moderate",
+            "effective_severity": "warn",
+            "crap": 30.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `positiveInteger` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          },
+          {
+            "path": "frontend/app/lib/learn-media.ts",
+            "name": "resolveLearnMedia",
+            "line": 65,
+            "col": 7,
+            "cyclomatic": 5,
+            "cognitive": 5,
+            "line_count": 9,
+            "param_count": 1,
+            "exceeded": "crap",
+            "severity": "moderate",
+            "effective_severity": "warn",
+            "crap": 30.0,
+            "coverage_tier": "none",
+            "coverage_source": "estimated",
+            "actions": [
+              {
+                "type": "add-tests",
+                "auto_fixable": false,
+                "description": "Add test coverage for `resolveLearnMedia` to lower its CRAP score (coverage reduces risk even without refactoring)",
+                "note": "CRAP = CC^2 * (1 - cov/100)^3 + CC; higher coverage is the fastest way to bring CRAP under threshold. `fallow health --coverage-gaps` lists the files and exports that no test reaches; `fallow mutation` shows the code changes that no test detects"
+              },
+              {
+                "type": "suppress-line",
+                "auto_fixable": false,
+                "description": "Suppress with an inline comment above the function declaration",
+                "comment": "// fallow-ignore-next-line complexity",
+                "placement": "above-function-declaration"
+              }
+            ],
+            "introduced": true,
+            "attribution": "introduced"
+          }
+        ],
+        "summary": {
+          "files_analyzed": 9,
+          "functions_analyzed": 77,
+          "functions_above_threshold": 15,
+          "max_cyclomatic_threshold": 20,
+          "max_cognitive_threshold": 15,
+          "max_crap_threshold": 30.0,
+          "max_unit_size_threshold": 60,
+          "coverage_source_consistency": "uniform",
+          "severity_critical_count": 4,
+          "severity_high_count": 4,
+          "severity_moderate_count": 7
+        },
+        "sections": [
+          "complexity",
+          "vital-signs",
+          "css"
+        ],
+        "vital_signs": {
+          "dead_file_pct": 0.0,
+          "dead_export_pct": 0.0,
+          "avg_cyclomatic": 3.0,
+          "critical_complexity_pct": 0.0,
+          "p90_cyclomatic": 7,
+          "cyclomatic_population": {
+            "functions": {
+              "count": 77,
+              "sum": 229,
+              "max": 14
+            },
+            "modules": {
+              "count": 0,
+              "sum": 0,
+              "max": null
+            },
+            "templates": {
+              "count": 0,
+              "sum": 0,
+              "max": null
+            }
+          },
+          "maintainability_avg": 84.9,
+          "maintainability_low_pct": 0.0,
+          "unused_dep_count": 0,
+          "unused_deps_per_k_files": 0.0,
+          "circular_dep_count": 0,
+          "circular_deps_per_k_files": 0.0,
+          "counts": {
+            "total_files": 9,
+            "total_exports": 16,
+            "dead_files": 0,
+            "dead_exports": 0,
+            "total_lines": 615,
+            "files_scored": 8,
+            "total_deps": 0
+          },
+          "unit_size_profile": {
+            "low_risk": 92.2,
+            "medium_risk": 5.2,
+            "high_risk": 1.3,
+            "very_high_risk": 1.3
+          },
+          "functions_over_60_loc_per_k": 13.0,
+          "unit_interfacing_profile": {
+            "low_risk": 96.1,
+            "medium_risk": 3.9,
+            "high_risk": 0.0,
+            "very_high_risk": 0.0
+          },
+          "p95_fan_in": 3,
+          "coupling_high_pct": 0.0,
+          "p95_render_fan_in": 12,
+          "render_fan_in_high_pct": 4.5,
+          "max_render_fan_in": 51,
+          "top_render_fan_in": [
+            {
+              "component": "StatusBadge",
+              "path": "Admin/src/admin/components/StatusBadge.tsx",
+              "render_sites": 185,
+              "distinct_parents": 51
+            },
+            {
+              "component": "Button",
+              "path": "Admin/src/components/ui/button.tsx",
+              "render_sites": 154,
+              "distinct_parents": 42
+            },
+            {
+              "component": "RouteGuard",
+              "path": "Admin/src/admin/components/RouteGuard.tsx",
+              "render_sites": 31,
+              "distinct_parents": 25
+            },
+            {
+              "component": "Panel",
+              "path": "frontend/app/components/PagePrimitives.tsx",
+              "render_sites": 38,
+              "distinct_parents": 24
+            },
+            {
+              "component": "DataTable",
+              "path": "Admin/src/admin/components/DataTable.tsx",
+              "render_sites": 26,
+              "distinct_parents": 24
+            },
+            {
+              "component": "PageHeader",
+              "path": "Admin/src/admin/components/PageHeader.tsx",
+              "render_sites": 22,
+              "distinct_parents": 22
+            },
+            {
+              "component": "ProviderBadge",
+              "path": "Admin/src/admin/components/ProviderBadge.tsx",
+              "render_sites": 22,
+              "distinct_parents": 22
+            },
+            {
+              "component": "ConsequentialActionDialog",
+              "path": "Admin/src/admin/components/ConsequentialActionDialog.tsx",
+              "render_sites": 30,
+              "distinct_parents": 19
+            },
+            {
+              "component": "Input",
+              "path": "Admin/src/components/ui/input.tsx",
+              "render_sites": 64,
+              "distinct_parents": 18
+            },
+            {
+              "component": "AuditTimeline",
+              "path": "Admin/src/admin/components/AuditTimeline.tsx",
+              "render_sites": 18,
+              "distinct_parents": 17
+            },
+            {
+              "component": "PanelHeading",
+              "path": "frontend/app/components/PagePrimitives.tsx",
+              "render_sites": 28,
+              "distinct_parents": 16
+            },
+            {
+              "component": "LocalDateTime",
+              "path": "frontend/app/components/LocalDateTime.tsx",
+              "render_sites": 15,
+              "distinct_parents": 15
+            },
+            {
+              "component": "TechnicalReference",
+              "path": "Admin/src/admin/components/TechnicalReference.tsx",
+              "render_sites": 21,
+              "distinct_parents": 14
+            },
+            {
+              "component": "FormDrawer",
+              "path": "Admin/src/admin/components/FormDrawer.tsx",
+              "render_sites": 14,
+              "distinct_parents": 13
+            },
+            {
+              "component": "DetailDrawer",
+              "path": "Admin/src/admin/components/DetailDrawer.tsx",
+              "render_sites": 13,
+              "distinct_parents": 13
+            },
+            {
+              "component": "DataStatePanel",
+              "path": "frontend/app/components/PagePrimitives.tsx",
+              "render_sites": 42,
+              "distinct_parents": 12
+            },
+            {
+              "component": "ModalSurface",
+              "path": "frontend/app/components/ModalSurface.tsx",
+              "render_sites": 14,
+              "distinct_parents": 12
+            },
+            {
+              "component": "Label",
+              "path": "Admin/src/components/ui/label.tsx",
+              "render_sites": 19,
+              "distinct_parents": 11
+            },
+            {
+              "component": "AssetIcon",
+              "path": "frontend/app/components/AssetIcon.tsx",
+              "render_sites": 13,
+              "distinct_parents": 9
+            },
+            {
+              "component": "PageShell",
+              "path": "frontend/app/components/PagePrimitives.tsx",
+              "render_sites": 11,
+              "distinct_parents": 7
+            }
+          ],
+          "total_loc": 615
+        },
+        "framework_health": {
+          "detected_frameworks": [
+            "next",
+            "react"
+          ],
+          "detectors": [
+            {
+              "id": "invalid-client-export",
+              "framework": "next",
+              "status": "active"
+            },
+            {
+              "id": "mixed-client-server-barrel",
+              "framework": "next",
+              "status": "active"
+            },
+            {
+              "id": "misplaced-directive",
+              "framework": "next",
+              "status": "active"
+            },
+            {
+              "id": "route-collision",
+              "framework": "next",
+              "status": "active"
+            },
+            {
+              "id": "dynamic-segment-name-conflict",
+              "framework": "next",
+              "status": "active"
+            },
+            {
+              "id": "unused-server-action",
+              "framework": "next",
+              "status": "active"
+            },
+            {
+              "id": "unused-component-prop",
+              "framework": "react",
+              "status": "active"
+            },
+            {
+              "id": "prop-drilling",
+              "framework": "react",
+              "status": "disabled_by_config",
+              "reason": "disabled_by_config"
+            },
+            {
+              "id": "thin-wrapper",
+              "framework": "react",
+              "status": "disabled_by_config",
+              "reason": "disabled_by_config"
+            },
+            {
+              "id": "duplicate-prop-shape",
+              "framework": "react",
+              "status": "disabled_by_config",
+              "reason": "disabled_by_config"
+            }
+          ]
+        },
+        "css_analytics": {
+          "files": [],
+          "summary": {
+            "files_analyzed": 4,
+            "total_rules": 283,
+            "total_declarations": 828,
+            "important_declarations": 4,
+            "empty_rules": 0,
+            "max_nesting_depth": 0,
+            "unique_colors": 178,
+            "unique_font_sizes": 8,
+            "unique_z_indexes": 2,
+            "unique_box_shadows": 18,
+            "unique_border_radii": 6,
+            "unique_line_heights": 2,
+            "custom_properties_defined": 198,
+            "custom_properties_unreferenced": 85,
+            "custom_properties_undefined": 13,
+            "keyframes_defined": 0,
+            "keyframes_unreferenced": 0,
+            "keyframes_undefined": 0,
+            "keyframes_unchecked": 0,
+            "scoped_unused_classes": 0,
+            "duplicate_declaration_blocks": 0,
+            "duplicate_declarations_total": 0,
+            "tailwind_arbitrary_values": 0,
+            "tailwind_arbitrary_value_uses": 0,
+            "preprocessor_stylesheets": 0,
+            "preprocessor_reachability_abstained": false,
+            "raw_style_values": 0,
+            "unused_property_registrations": 0,
+            "unused_layers": 0,
+            "unresolved_class_references": 0,
+            "unreferenced_css_classes": 14,
+            "unused_font_faces": 0,
+            "unused_theme_tokens": 0,
+            "near_duplicate_theme_tokens": 0,
+            "near_duplicate_css_in_js_tokens": 0,
+            "font_size_units_used": 2,
+            "notable_truncated_files": 0
+          },
+          "font_size_unit_mix": {
+            "axis": "Font sizes",
+            "notations": [
+              {
+                "notation": "rem",
+                "count": 5
+              },
+              {
+                "notation": "px",
+                "count": 1
+              }
+            ],
+            "actions": [
+              {
+                "type": "standardize",
+                "auto_fixable": false,
+                "description": "Font sizes are authored in several notations; standardize on one (rem is the most common) so the scale is a single source of truth, unless this is an intentional migration in progress."
+              }
+            ]
+          }
+        },
+        "styling_health": {
+          "formula_version": 3,
+          "score": 96.2,
+          "grade": "A",
+          "penalties": {
+            "duplication": 0.0,
+            "dead_surface": 2.5,
+            "broken_references": 0.0,
+            "token_erosion": 1.3,
+            "structural": 0.0
+          },
+          "confidence": "high"
+        }
+      },
+      "next_steps": [
+        {
+          "id": "complexity-breakdown",
+          "command": "fallow health --complexity-breakdown",
+          "reason": "see per-decision-point contributions for a hotspot"
+        }
+      ],
+      "_meta": {
+        "telemetry": {
+          "analysis_run_id": "run_03ae3cf6c973fae7"
+        }
+      }
+    },
+    "codescene_output": {
+      "metadata": {
+        "status": "issues-found",
+        "total-modified-file-count": 9,
+        "code-health-eligible-file-count": 9,
+        "checked-file-count": 9
+      },
+      "results": [
+        {
+          "name": "frontend/app/dashboard/learn/LearnContent.tsx",
+          "findings": [
+            {
+              "category": "Complex Method",
+              "change-type": "improved",
+              "old-pp": 3.51,
+              "new-pp": 1.44,
+              "change-details": [
+                {
+                  "change-type": "improved",
+                  "description": "LearnPage decreases in cyclomatic complexity from 39 to 16, threshold = 10",
+                  "value": 16,
+                  "value-before": 39,
+                  "locations": [
+                    {
+                      "function": "LearnPage",
+                      "start-line-before": 18,
+                      "end-line-before": 90,
+                      "start-line": 68,
+                      "end-line": 108
+                    }
+                  ]
+                }
+              ],
+              "threshold": 10
+            }
+          ],
+          "old-score": 8.95,
+          "new-score": 9.55
+        },
+        {
+          "name": "frontend/app/dashboard/support/page.tsx",
+          "findings": [
+            {
+              "category": "Complex Method",
+              "change-type": "improved",
+              "old-pp": 2.61,
+              "new-pp": 2.34,
+              "change-details": [
+                {
+                  "change-type": "improved",
+                  "description": "SupportPage decreases in cyclomatic complexity from 19 to 16, threshold = 10",
+                  "value": 16,
+                  "value-before": 19,
+                  "locations": [
+                    {
+                      "function": "SupportPage",
+                      "start-line-before": 44,
+                      "end-line-before": 117,
+                      "start-line": 41,
+                      "end-line": 112
+                    }
+                  ]
+                }
+              ],
+              "threshold": 10
+            }
+          ],
+          "old-score": 9.2,
+          "new-score": 9.28
+        },
+        {
+          "name": "frontend/app/lib/learn-media.ts",
+          "findings": [
+            {
+              "category": "Complex Method",
+              "change-type": "introduced",
+              "new-pp": 1.0,
+              "change-details": [
+                {
+                  "change-type": "introduced",
+                  "description": "parseMedia has a cyclomatic complexity of 10, threshold = 9",
+                  "value": 10,
+                  "locations": [
+                    {
+                      "start-line": 48,
+                      "end-line": 62,
+                      "function": "parseMedia"
+                    }
+                  ]
+                }
+              ],
+              "threshold": 9
+            },
+            {
+              "category": "Overall Code Complexity",
+              "change-type": "introduced",
+              "new-pp": 2.0,
+              "change-details": [
+                {
+                  "description": "This module has a mean cyclomatic complexity of 4.88 across 8 functions. The mean complexity threshold is 4",
+                  "change-type": "introduced",
+                  "value": 4.875
+                }
+              ],
+              "threshold": 4
+            }
+          ],
+          "old-score": null,
+          "new-score": 9.09
+        },
+        {
+          "name": "frontend/app/lib/learn-queries.ts",
+          "findings": [
+            {
+              "category": "Code Duplication",
+              "change-type": "introduced",
+              "new-pp": 2.0,
+              "change-details": [
+                {
+                  "description": "The module contains 2 functions with similar structure: learnArticlesQueryOptions,learnCategoriesQueryOptions",
+                  "change-type": "introduced",
+                  "locations": [
+                    {
+                      "start-line": 44,
+                      "end-line": 54,
+                      "function": "learnArticlesQueryOptions"
+                    },
+                    {
+                      "start-line": 56,
+                      "end-line": 66,
+                      "function": "learnCategoriesQueryOptions"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "old-score": 10.0,
+          "new-score": 9.38
+        },
+        {
+          "name": "frontend/app/dashboard/learn/LessonProse.tsx",
+          "findings": [
+            {
+              "category": "Complex Conditional",
+              "change-type": "introduced",
+              "new-pp": 1.0,
+              "change-details": [
+                {
+                  "change-type": "introduced",
+                  "description": "blocks has 1 complex conditionals with 2 branches, threshold = 2",
+                  "value": 2,
+                  "locations": [
+                    {
+                      "start-line": 11,
+                      "end-line": 11,
+                      "function": "blocks"
+                    }
+                  ]
+                }
+              ],
+              "threshold": 2
+            }
+          ],
+          "old-score": null,
+          "new-score": 9.68
+        }
+      ]
+    },
+    "impeccable_output": []
+  },
+  "isolated_checks": {
+    "media_unsafe_paths_rejected": 11,
+    "media_roundtrip": 13,
+    "asset_count": 17,
+    "FAQ_manifest_parity": 10,
+    "actual_image_dimensions_match": 11,
+    "original_video_sha256_match": 2,
+    "source_derived_lesson_read_states": 9
+  },
+  "first_preview": {
+    "method": "Next.js development on localhost, Chromium, intercepted approved content pack, no live API or authentication",
+    "observed": "390x844 list, 48s video metadata/controls/inline/paused/caption track, back focus, illustration, Help and keyboard disclosure passed; 360 and 440 lists passed; 440 video passed. Initial 320 navigation timed out; 360 navigation timed out; 390 search count checked prematurely and related navigation timed out; driver elapsed timeout prevented complete receipt. Actual screenshots reviewed, followed by compact artwork, native Link and layout/cache refinements. Not acceptance."
+  },
+  "focused_preview": {
+    "fixture": "approved content manifest; all API calls intercepted; no production interaction; one Chromium context resizes, not physical device certification",
+    "receipts": [
+      {
+        "name": "preview-step",
+        "passed": false,
+        "detail": "locator.waitFor: Timeout 45000ms exceeded."
+      },
+      {
+        "name": "browser-page-errors",
+        "passed": true,
+        "detail": []
+      }
+    ],
+    "findings": [
+      {
+        "name": "preview-step",
+        "detail": "locator.waitFor: Timeout 45000ms exceeded."
+      }
+    ]
+  },
+  "final_preview": {
+    "fixture": "approved content manifest; all API calls intercepted; no production interaction; one Chromium context resizes, not physical device certification",
+    "receipts": [
+      {
+        "name": "preview-step",
+        "passed": false,
+        "detail": "page.evaluate: Target page, context or browser has been closed"
+      },
+      {
+        "name": "browser-page-errors",
+        "passed": true,
+        "detail": []
+      }
+    ],
+    "findings": [
+      {
+        "name": "preview-step",
+        "detail": "page.evaluate: Target page, context or browser has been closed"
+      }
+    ]
+  },
+  "assets": {
+    "frontend/public/assets/learn/account-security.jpg": {
+      "bytes": 44482,
+      "sha256": "a963450c7a5cef33f2474d92db734ab23f6e4483a49c398fd7f999c1f85c05ba"
+    },
+    "frontend/public/assets/learn/convert-assets.jpg": {
+      "bytes": 31799,
+      "sha256": "38cb1ed9283b7d8f43f3c5e6fe80da7f13dc1dcb18387d4a615bfc788d8e4e6b"
+    },
+    "frontend/public/assets/learn/get-help.jpg": {
+      "bytes": 36381,
+      "sha256": "1652e304921d8c8ce3da635bf8528cbe634ba06bbd33c1a5da00b1eb94854011"
+    },
+    "frontend/public/assets/learn/how-to-deposit-poster.jpg": {
+      "bytes": 32841,
+      "sha256": "609a695cd2c02d5babda31eb2701e4b892abe1a10b5a89bb5c8d9e51b7194d6e"
+    },
+    "frontend/public/assets/learn/how-to-deposit.mp4": {
+      "bytes": 717710,
+      "sha256": "5dbb079a7d5d2f1d0c9e15c3518c887f3534ab0b2cbd2dac6822bd690a79557d"
+    },
+    "frontend/public/assets/learn/how-to-deposit.vtt": {
+      "bytes": 826,
+      "sha256": "b2c477b8c5d6677f536a414f5e6398f88ba93c05b3bbf00b060474c38a62d80d"
+    },
+    "frontend/public/assets/learn/how-to-withdraw-poster.jpg": {
+      "bytes": 33161,
+      "sha256": "dc2a685a4e838b57feb8cc362f1de62568c6a696bb4a3716dda0c5c0342a01a5"
+    },
+    "frontend/public/assets/learn/how-to-withdraw.mp4": {
+      "bytes": 485313,
+      "sha256": "d314aa3334a3e2025f3935ae09e387f59f7624398b5d0d520022a8ddcddad82b"
+    },
+    "frontend/public/assets/learn/how-to-withdraw.vtt": {
+      "bytes": 715,
+      "sha256": "615024e1d1d9b0a04f025f1bcada64daea30c00798d38271e45d9ac45c5fdc86"
+    },
+    "frontend/public/assets/learn/isolated-margin.jpg": {
+      "bytes": 37887,
+      "sha256": "ad3d90368cdcf305b49ca6c43475a90b5cb6fdd133775f4a687932e98705b9c2"
+    },
+    "frontend/public/assets/learn/loan-applications.jpg": {
+      "bytes": 36618,
+      "sha256": "6e1f5bf8749cf156cbedf1528974b8c0ff460c0221251de6833cbc454c188b64"
+    },
+    "frontend/public/assets/learn/mining-subscriptions.jpg": {
+      "bytes": 35070,
+      "sha256": "0210a308d74fce98adbf059391551ed058fded995a26bcd2c10ac3ab63b42734"
+    },
+    "frontend/public/assets/learn/options-positions.jpg": {
+      "bytes": 49344,
+      "sha256": "97b1a6d83648fcaf9ca686915e83fb212b3bc26d48131ced47a5fbd7bc9fded0"
+    },
+    "frontend/public/assets/learn/read-market-charts.jpg": {
+      "bytes": 21430,
+      "sha256": "066022d9d97959239e15462cb289cb191f52963b0a06575258c737396877ce19"
+    },
+    "frontend/public/assets/learn/spot-order-types.jpg": {
+      "bytes": 27261,
+      "sha256": "9ed7471fd36c2fdc1488c71ae1a0d3353d37221d20020bbaf84ce2b0ffd9e68d"
+    },
+    "frontend/public/assets/learn/transfer-between-wallets.jpg": {
+      "bytes": 32250,
+      "sha256": "06bf5ee9c987f7d08ccdb169d418aaa689c66b514c4d2bd91940f43de78fa5cd"
+    },
+    "frontend/public/assets/learn/wallet-scopes.jpg": {
+      "bytes": 22103,
+      "sha256": "bf28aafe7ea21864c5d3d8a9ff9d11bdc3a08d2fbc0d9a8c86629e25683ed530"
+    }
+  },
+  "source_sha256": {
+    "frontend/app/dashboard/learn/LearnContent.tsx": "c041b27787e123d568efbedc3a1bc8e49582a887339bb3afe6516c3fe65859a9",
+    "frontend/app/dashboard/learn/LessonDetail.tsx": "376833b83a862c8c580eee7d12cd17d1470914ec9439ee15f579afbc7904ac98",
+    "frontend/app/dashboard/learn/LessonMedia.tsx": "b1dcf3d72db99ab406743ebb99f1183150a3b57c14dc6e0d8d6ec4cddabd695a",
+    "frontend/app/dashboard/learn/LessonProse.tsx": "7a38654fca25683487f725c6cab0eaab4b2cc62097845e5c8503c18b7a3ed9b9",
+    "frontend/app/dashboard/learn/page.tsx": "692abf9c98e77a1d625423a0715e52b8b98d8067119d634b5198f7af08d57d56",
+    "frontend/app/dashboard/support/page.tsx": "7cd09cff6ea8049db7b5d536f7fa47fb72226a52d051569c6338993e8c7f5854",
+    "frontend/app/dashboard/support/help-topics.ts": "8ca67b45e649fde33d076105360adad3a8aec6224dfbe83135a960c5350be11c",
+    "frontend/app/lib/learn-queries.ts": "d944e59f5bd1412c9592141a6167154a3be178ff9d18db0483d0af191dc2a1ed",
+    "frontend/app/lib/learn-media.ts": "0426fe8260d248ca4223120ee364c2cd28ccd172b24734a86fd487c9664e0f11",
+    "docs/admin/NEXI_LEARN_CONTENT_PACK.json": "03a76376fd32a2330fd6fd6b100d6986023d68a0d31f7fd5b61db7e2ff7d1625",
+    "frontend/DESIGN.md": "d08a485d126181649d929964ec48fd8b1bfecc745c605c426213e767c63d900e",
+    "docs/admin/NEXI_ADMIN_OPERATOR_USAGE_GUIDE.md": "13d9ffe3665c0460c81015c5d230e8478805336a126dd7a21d45332435f17c5d"
+  },
+  "preview_disposition": "First preview showed actual NEXI UI and playback at 390/440. Final cold local Next dev encountered fixture/read timeout; one attempt intentionally stopped to avoid repeated VM resource contention. The focused warm attempt showed genuine list-read failure with retry, no uncaught browser page errors; no claim of final populated layout acceptance. Both private dev/browser processes stopped. No production changes.",
+  "excluded": [
+    "release, source sync, production service restart, live CMS publication or any database/financial mutation",
+    "physical wallet-browser acceptance",
+    "historical 136 acceptance classifications unchanged"
+  ]
+}
