@@ -4,7 +4,9 @@
 
 - [x] 13 draft lessons (two captioned videos, 11 illustrations), ten searchable FAQs, accessible native navigation/media, compact mobile reading layout. Existing CMS permissions and financial behavior preserved.
 - [x] Public route typegen/TypeScript, scoped ESLint, Impeccable detector, 13 media and 10 FAQ roundtrip checks passed; Fallow new-change gate passed with estimated-coverage warnings, React Doctor zero errors/five warnings, CodeScene 9/9; maintainability findings recorded separately. [Evidence](evidence/NEXI_LEARN_SUPPORT_SOURCE_20261229.json).
-- [ ] Initial actual local fixture views reviewed; final rendered proof remains partial (see receipt), not physical-device acceptance.
+- [x] GitHub application candidate c68e794, exact CI 3/3, exact Cloud Graphify; zero open issue/PR, no new CodeQL alerts on candidate. Existing alerts retained as separate diagnostic leads.
+- [x] Final isolated committed-component fixture 43/43, 20 responsive geometry checks (320–1280); native videos, all 13 lessons, search/disclosure, focus and deep-link checked. Minimal frame/route adapters and mock CMS are not full Next runtime or physical-device acceptance. [Receipt](evidence/NEXI_LEARN_SUPPORT_GITHUB_RETIREMENT_READINESS_20261229.json).
+- [x] Preserve historical local Git refs/stash and 59 ignored evidence files privately off-VM; only regenerable DEV cache/duplicate staging bundle removed. Retain checkout, DEV/LIVE graphs, all runtime and financial state until owner-approved retirement.
 - [ ] Owner approval before release or live Admin Learn content publication. Do not publish articles, create live categories or deploy during the hold.
 
 ## 29 December — Acceptance-derived DEV corrections

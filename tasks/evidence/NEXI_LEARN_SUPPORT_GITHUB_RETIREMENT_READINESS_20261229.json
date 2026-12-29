@@ -1,0 +1,490 @@
+{
+  "application_commit": "c68e79400c329ddd503eba666a5238e4f5bf7d67",
+  "prior_application_public": "f23512a34338893b36883643cb1772da85452008",
+  "prior_application_api_admin": "592ec6d24c50a03e3aa25ab4664b347f1039fb99",
+  "github_main_verified_at_application_commit": true,
+  "github": {
+    "open_issues": 0,
+    "open_pull_requests": 0,
+    "workflows": [
+      {
+        "name": "React Doctor",
+        "id": 52514144713,
+        "conclusion": "success"
+      },
+      {
+        "name": "NEXI CodeQL",
+        "id": 52514144701,
+        "conclusion": "success"
+      },
+      {
+        "name": "NEXI VPS Source CI",
+        "id": 52514144828,
+        "conclusion": "success"
+      }
+    ],
+    "alerts": {
+      "codeql_total": 239,
+      "by_rule": {
+        "js/property-access-on-non-object": 190,
+        "js/unused-local-variable": 11,
+        "js/whitespace-contradicts-precedence": 2,
+        "js/comparison-between-incompatible-types": 2,
+        "js/trivial-conditional": 2,
+        "js/automatic-semicolon-insertion": 6,
+        "js/missing-await": 1,
+        "js/xss-through-dom": 2,
+        "py/empty-except": 2,
+        "py/unused-import": 2,
+        "py/implicit-string-concatenation-in-list": 1,
+        "actions/unnecessary-use-of-advanced-config": 1,
+        "js/missing-origin-check": 1,
+        "js/remote-property-injection": 1,
+        "js/http-to-file-access": 2,
+        "py/imprecise-assert": 5,
+        "py/mixed-returns": 1,
+        "py/repeated-import": 1,
+        "py/import-and-import-from": 1,
+        "py/unused-global-variable": 1,
+        "py/uninitialized-local-variable": 1,
+        "py/unused-local-variable": 3
+      },
+      "by_severity": {
+        "error": 191,
+        "note": 34,
+        "warning": 8,
+        "high": 3,
+        "medium": 3
+      },
+      "new_since_push": [],
+      "current_learn_help_paths": [],
+      "dependabot": {
+        "medium": 21,
+        "high": 5,
+        "low": 2,
+        "critical": 1
+      }
+    },
+    "disposition": "No new CodeQL alerts since candidate push, none on changed Learn/Help paths. 239 pre-existing open scan findings are not 239 independently confirmed product defects. 190 property-access findings require model/source reconciliation (sample actual Decimal and Prisma enum APIs), 6 security-severity findings include two historical non-deployed prototype DOM findings and four existing worker/attachment/feedback leads. Worker is dedicated same-origin and generation-fenced; file paths use owner-hashed directories, server UUID and MIME allowlists/guards. These limited source checks are not wholesale dismissals or proof of all alerts. 29 pre-existing dependency advisories; no blanket upgrade/dismissal."
+  },
+  "graphify_cloud": {
+    "commit": "c68e79400c329ddd503eba666a5238e4f5bf7d67",
+    "nodes": 7611,
+    "edges": 21885,
+    "communities": 264,
+    "note": "Published code graph, not native DEV semantic completeness; LIVE unchanged."
+  },
+  "final_fixture": {
+    "sha": "c68e79400c329ddd503eba666a5238e4f5bf7d67",
+    "scope": "Actual committed React Learn/Help, PagePrimitives, queries and compiled NEXI CSS; intercepted CMS fixture, minimal shell and Next navigation/image adapters. Not real Next server, production or physical wallet acceptance.",
+    "receipts": [
+      {
+        "name": "installed-Geist-font",
+        "passed": true,
+        "data": {
+          "font": true,
+          "computed": "NexiGeist, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+        }
+      },
+      {
+        "name": "all-lesson-cards",
+        "passed": true,
+        "data": 13
+      },
+      {
+        "name": "learn-list-320x450",
+        "passed": true,
+        "data": {
+          "width": 320,
+          "scroll": 320,
+          "main": 320,
+          "mainWidth": 320
+        }
+      },
+      {
+        "name": "learn-list-360x780",
+        "passed": true,
+        "data": {
+          "width": 360,
+          "scroll": 360,
+          "main": 360,
+          "mainWidth": 360
+        }
+      },
+      {
+        "name": "learn-list-390x844",
+        "passed": true,
+        "data": {
+          "width": 390,
+          "scroll": 390,
+          "main": 390,
+          "mainWidth": 390
+        }
+      },
+      {
+        "name": "learn-list-440x956",
+        "passed": true,
+        "data": {
+          "width": 440,
+          "scroll": 440,
+          "main": 440,
+          "mainWidth": 440
+        }
+      },
+      {
+        "name": "learn-list-1280x800",
+        "passed": true,
+        "data": {
+          "width": 1280,
+          "scroll": 1280,
+          "main": 1280,
+          "mainWidth": 1280
+        }
+      },
+      {
+        "name": "deposit-video",
+        "passed": true,
+        "data": {
+          "duration": 48,
+          "paused": true,
+          "inline": true,
+          "controls": true,
+          "track": 1,
+          "advanced": true
+        }
+      },
+      {
+        "name": "video-320x450",
+        "passed": true,
+        "data": {
+          "width": 320,
+          "scroll": 320,
+          "main": 320,
+          "mainWidth": 320
+        }
+      },
+      {
+        "name": "video-360x780",
+        "passed": true,
+        "data": {
+          "width": 360,
+          "scroll": 360,
+          "main": 360,
+          "mainWidth": 360
+        }
+      },
+      {
+        "name": "video-390x844",
+        "passed": true,
+        "data": {
+          "width": 390,
+          "scroll": 390,
+          "main": 390,
+          "mainWidth": 390
+        }
+      },
+      {
+        "name": "video-440x956",
+        "passed": true,
+        "data": {
+          "width": 440,
+          "scroll": 440,
+          "main": 440,
+          "mainWidth": 440
+        }
+      },
+      {
+        "name": "video-1280x800",
+        "passed": true,
+        "data": {
+          "width": 1280,
+          "scroll": 1280,
+          "main": 1280,
+          "mainWidth": 1280
+        }
+      },
+      {
+        "name": "return-focus",
+        "passed": true,
+        "data": "native link focused"
+      },
+      {
+        "name": "lesson-how-to-deposit",
+        "passed": true,
+        "data": {
+          "source": "/assets/learn/how-to-deposit.mp4",
+          "captions": 1
+        }
+      },
+      {
+        "name": "lesson-how-to-withdraw",
+        "passed": true,
+        "data": {
+          "source": "/assets/learn/how-to-withdraw.mp4",
+          "captions": 1
+        }
+      },
+      {
+        "name": "lesson-wallet-scopes",
+        "passed": true,
+        "data": {
+          "width": 790,
+          "height": 231,
+          "alt": "Actual Wallet account scope tabs: Overview, Funding, Spot, Margin, Options and Finance."
+        }
+      },
+      {
+        "name": "lesson-transfer-between-wallets",
+        "passed": true,
+        "data": {
+          "width": 542,
+          "height": 506,
+          "alt": "Transfer controls for From, To, swap and asset. No account amounts shown."
+        }
+      },
+      {
+        "name": "lesson-convert-assets",
+        "passed": true,
+        "data": {
+          "width": 623,
+          "height": 506,
+          "alt": "Current Convert controls: account, source asset, reverse and target asset."
+        }
+      },
+      {
+        "name": "lesson-read-market-charts",
+        "passed": true,
+        "data": {
+          "width": 810,
+          "height": 410,
+          "alt": "Original labeled rising and falling candle anatomy diagram."
+        }
+      },
+      {
+        "name": "lesson-spot-order-types",
+        "passed": true,
+        "data": {
+          "width": 810,
+          "height": 410,
+          "alt": "Comparison of Market and Limit order conditions."
+        }
+      },
+      {
+        "name": "lesson-isolated-margin",
+        "passed": true,
+        "data": {
+          "width": 790,
+          "height": 474,
+          "alt": "Actual Margin tab and chart/timeframe area."
+        }
+      },
+      {
+        "name": "lesson-options-positions",
+        "passed": true,
+        "data": {
+          "width": 790,
+          "height": 483,
+          "alt": "Actual Options pair, Trade/Active/History tabs and timeframe controls."
+        }
+      },
+      {
+        "name": "lesson-mining-subscriptions",
+        "passed": true,
+        "data": {
+          "width": 810,
+          "height": 410,
+          "alt": "Plan, committed principal, posted rewards and maturity diagram."
+        }
+      },
+      {
+        "name": "lesson-loan-applications",
+        "passed": true,
+        "data": {
+          "width": 810,
+          "height": 410,
+          "alt": "Application review, disbursement, repayment lifecycle diagram."
+        }
+      },
+      {
+        "name": "lesson-account-security",
+        "passed": true,
+        "data": {
+          "width": 755,
+          "height": 506,
+          "alt": "Settings heading and Profile, Security, Notifications and About tabs."
+        }
+      },
+      {
+        "name": "lesson-get-help",
+        "passed": true,
+        "data": {
+          "width": 810,
+          "height": 410,
+          "alt": "Original illustration: search help, read an answer, message support."
+        }
+      },
+      {
+        "name": "illustration-320x450",
+        "passed": true,
+        "data": {
+          "width": 320,
+          "scroll": 320,
+          "main": 320,
+          "mainWidth": 320
+        }
+      },
+      {
+        "name": "illustration-360x780",
+        "passed": true,
+        "data": {
+          "width": 360,
+          "scroll": 360,
+          "main": 360,
+          "mainWidth": 360
+        }
+      },
+      {
+        "name": "illustration-390x844",
+        "passed": true,
+        "data": {
+          "width": 390,
+          "scroll": 390,
+          "main": 390,
+          "mainWidth": 390
+        }
+      },
+      {
+        "name": "illustration-440x956",
+        "passed": true,
+        "data": {
+          "width": 440,
+          "scroll": 440,
+          "main": 440,
+          "mainWidth": 440
+        }
+      },
+      {
+        "name": "illustration-1280x800",
+        "passed": true,
+        "data": {
+          "width": 1280,
+          "scroll": 1280,
+          "main": 1280,
+          "mainWidth": 1280
+        }
+      },
+      {
+        "name": "whole-FAQ",
+        "passed": true,
+        "data": 10
+      },
+      {
+        "name": "help-320x450",
+        "passed": true,
+        "data": {
+          "width": 320,
+          "scroll": 320,
+          "main": 320,
+          "mainWidth": 320
+        }
+      },
+      {
+        "name": "help-360x780",
+        "passed": true,
+        "data": {
+          "width": 360,
+          "scroll": 360,
+          "main": 360,
+          "mainWidth": 360
+        }
+      },
+      {
+        "name": "help-390x844",
+        "passed": true,
+        "data": {
+          "width": 390,
+          "scroll": 390,
+          "main": 390,
+          "mainWidth": 390
+        }
+      },
+      {
+        "name": "help-440x956",
+        "passed": true,
+        "data": {
+          "width": 440,
+          "scroll": 440,
+          "main": 440,
+          "mainWidth": 440
+        }
+      },
+      {
+        "name": "help-1280x800",
+        "passed": true,
+        "data": {
+          "width": 1280,
+          "scroll": 1280,
+          "main": 1280,
+          "mainWidth": 1280
+        }
+      },
+      {
+        "name": "native-FAQ-keyboard",
+        "passed": true,
+        "data": true
+      },
+      {
+        "name": "FAQ search",
+        "passed": true,
+        "data": 1
+      },
+      {
+        "name": "FAQ category",
+        "passed": true,
+        "data": 2
+      },
+      {
+        "name": "withdrawal-linked-video",
+        "passed": true,
+        "data": {
+          "duration": 41,
+          "paused": true,
+          "controls": true,
+          "inline": true,
+          "tracks": 1
+        }
+      },
+      {
+        "name": "uncaught-browser-errors",
+        "passed": true,
+        "data": []
+      }
+    ],
+    "errors": []
+  },
+  "rendered_review": "Actual committed Learn/Help components, actual compiled NEXI CSS and installed Geist variable font; mock CMS data, minimal frame, explicit Next adapter. All 43 checks passed, 20 geometry states 320x450 through 1280x800, no horizontal overflow, all 13 media articles and 10 FAQs, deposit playback advanced, withdrawal metadata and captions available, keyboard/filter/deep-link/focus. 390px screenshots visually reviewed. Initial full Next dev previews had scoped success and timeouts; source fixture does not certify Next server/CMS/physical wallet runtime.",
+  "private_retention": {
+    "git_bundle": "Saved verified self-contained 94-ref Git archive including old stash, checked in empty bare repo; private owner Library, not public GitHub (includes obsolete browser snapshots).",
+    "git_zip_bytes": 67218114,
+    "git_zip_sha256": "a0f2d86d1938852b064884efbbe8a796e67580b72b43769f881c70eaec2872bb",
+    "ignored_evidence_files": 59,
+    "private_evidence_archive_files": 101,
+    "private_evidence_zip_bytes": 1690024,
+    "private_evidence_zip_sha256": "ace23a23020effd0bb10c03c02611d0fe0dae66d1d8dc19b4d55643a1fb5f22c",
+    "note": "Private evidence and historical local branches are not current source. All refs/working files remain preserved on VM; no forced push, branch or stash deletion. Private archive links intentionally excluded from public repository."
+  },
+  "cleanup": {
+    "generated_DEV_next_cache_removed": true,
+    "redundant_bundle_removed": true,
+    "measured_bytes_reclaimed": 350097408,
+    "source_and_runtime_dependencies_preserved": true,
+    "current_dev_checkout_retained": true,
+    "services_active": [
+      "nexi-public",
+      "nexi-admin",
+      "nexi-api"
+    ],
+    "no_source_sync_or_release": true
+  },
+  "next_gate": "Review final exact CMS/production content after separately authorized Public-only release; existing Admin Learn publish remains separately controlled. Do not retire the DEV workspace until runtime source/artifact identities are reconciled and remaining private files are protected. No production mutation."
+}
