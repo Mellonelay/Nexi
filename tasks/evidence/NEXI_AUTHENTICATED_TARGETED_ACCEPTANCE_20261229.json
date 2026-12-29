@@ -1,0 +1,956 @@
+{
+  "release": "592ec6d24c50a03e3aa25ab4664b347f1039fb99",
+  "source_head": "abc6b3d27a71dcd7ce7f15ff439f54b82247053a",
+  "checked_at_utc": "2026-12-29T05:55:50.659325+00:00",
+  "scope": "Targeted authenticated regressions on deployed Public, remote Chromium CDP, test account; original 136 historical dispositions unchanged. Physical wallet browser proof separate.",
+  "browser": {
+    "session_termination_http": 204,
+    "screenshots_count": 23,
+    "private_screenshot_hashes": [
+      {
+        "name": "asset-auth-360.png",
+        "sha256": "9c563b013b3b4b7a759738f61641fa8ed2f96dae38a97cfe4e2d6b12bcb800b8",
+        "bytes": 81297
+      },
+      {
+        "name": "asset-auth-390.png",
+        "sha256": "9fe5483afa468e2497d05450a86524e02f3f89ab44ea48c106b29cb2d105eb26",
+        "bytes": 84794
+      },
+      {
+        "name": "asset-auth-440.png",
+        "sha256": "e94d47dccb4d17a967968c270f0b67e2efae167789556486c42e827cd39a01c7",
+        "bytes": 91933
+      },
+      {
+        "name": "asset-verified-360.png",
+        "sha256": "b30c58f6935e167239f8c9033d55fdf23f6cdc88a6d7a9aeb2768ff12f6567ed",
+        "bytes": 82546
+      },
+      {
+        "name": "asset-verified-390.png",
+        "sha256": "e67fa9d02527d5fea3281a8344f86fe0f370ef6e9d986abb8e014ba3b8f8865c",
+        "bytes": 85176
+      },
+      {
+        "name": "asset-verified-440.png",
+        "sha256": "61b4577b3b0467c8791b3299ee9d2b524940f8df9b28ffe7255861de476135cb",
+        "bytes": 92431
+      },
+      {
+        "name": "convert-ada-zero.png",
+        "sha256": "bb5cade7c2cddf6bdc9ccd8dfbbe7af311fd29436025b0a07cbddad6bab0063c",
+        "bytes": 63249
+      },
+      {
+        "name": "convert-nested-picker.png",
+        "sha256": "4673185d2ad509454c0227988ce4200b611e7f2601ff62ff7e0bde3297310a6d",
+        "bytes": 64968
+      },
+      {
+        "name": "settings-320.png",
+        "sha256": "4d3752751b6146664c288e3b8bc1f62017cd985ccf6dfcb47805c37b3f0fb9af",
+        "bytes": 90566
+      },
+      {
+        "name": "settings-360.png",
+        "sha256": "44eb2cd6c78c2096e235cf066344749076a28fe3b498a3b90e99dc43cffd8e0f",
+        "bytes": 99186
+      },
+      {
+        "name": "settings-390.png",
+        "sha256": "7eefeeb3552db7a47ed2af53a5182bde0fb8f439634625cae0e833f2c4c37d9c",
+        "bytes": 102887
+      },
+      {
+        "name": "settings-412.png",
+        "sha256": "a0a4845a06626562d648bca529d9faab88a41eb285cc20a6e4bc3a80261546ab",
+        "bytes": 104817
+      },
+      {
+        "name": "settings-440.png",
+        "sha256": "f3d7dcf299539c2bd4d936858aa890590af803fd57cde42de5a4aad45d0d7277",
+        "bytes": 107325
+      },
+      {
+        "name": "spot-new-canceled.png",
+        "sha256": "2a5ff919c1050cf2f073dc1c99d47057a6747546d5ed97a1661d4dbec28a5a76",
+        "bytes": 72067
+      },
+      {
+        "name": "spot-new-readback.png",
+        "sha256": "78de36679958f6a69c419920c1d24ef7caf3b76419732803d4b85e28013ea453",
+        "bytes": 66498
+      },
+      {
+        "name": "spot-new-review.png",
+        "sha256": "c788445daa5f8675ff56b1f1cff9223dd6b03b2dd4c6e28d3fe5d6e682f01535",
+        "bytes": 59152
+      },
+      {
+        "name": "transfer-nested-picker.png",
+        "sha256": "f9dbdf612d2a244eb8ca066a9dcaa8ea3ec9c292537422385df49eaae08fd074",
+        "bytes": 61498
+      },
+      {
+        "name": "wallet-360-tabs.png",
+        "sha256": "ea01bb9f09e126fbc536e1dc08cd0a80f124edfc533cf0da6a409308540ef567",
+        "bytes": 93921
+      },
+      {
+        "name": "wallet-390-tabs.png",
+        "sha256": "7a5f034a97cad211313e3b4c7cac13a373268408115f4ceaabb0a15ea9c15d43",
+        "bytes": 97223
+      },
+      {
+        "name": "wallet-390.png",
+        "sha256": "e886533e8e2acc826b996727e3f158182a66fa7559a0ca26d3517b4f03bd3317",
+        "bytes": 96499
+      },
+      {
+        "name": "wallet-412-tabs.png",
+        "sha256": "9d9a7a5035328f3753ed781ea3d05895593e425ce33dd6294566a31816b085ae",
+        "bytes": 99649
+      },
+      {
+        "name": "wallet-440-tabs.png",
+        "sha256": "c491c234b12c679a6e5bb71c52fa3be3a997d72382cec09f1d17fbd917aeba30",
+        "bytes": 101669
+      },
+      {
+        "name": "wallet-after-focus.png",
+        "sha256": "48827d7d4efc42be2d50a6a12ed223209e5f77497c4eecfa993e5a4fed297ae2",
+        "bytes": 96679
+      }
+    ],
+    "geometry": [
+      {
+        "label": "wallet-390",
+        "url": "/dashboard/wallet",
+        "w": 390,
+        "h": 844,
+        "scroll": 390,
+        "body": 390,
+        "visual": 390
+      },
+      {
+        "label": "wallet-360-tabs",
+        "url": "/dashboard/wallet",
+        "w": 360,
+        "h": 844,
+        "scroll": 360,
+        "body": 360,
+        "visual": 360
+      },
+      {
+        "label": "wallet-390-tabs",
+        "url": "/dashboard/wallet",
+        "w": 390,
+        "h": 844,
+        "scroll": 390,
+        "body": 390,
+        "visual": 390
+      },
+      {
+        "label": "wallet-412-tabs",
+        "url": "/dashboard/wallet",
+        "w": 412,
+        "h": 844,
+        "scroll": 412,
+        "body": 412,
+        "visual": 412
+      },
+      {
+        "label": "wallet-440-tabs",
+        "url": "/dashboard/wallet",
+        "w": 440,
+        "h": 844,
+        "scroll": 440,
+        "body": 440,
+        "visual": 440
+      },
+      {
+        "label": "convert-ada-zero",
+        "url": "/dashboard/wallet",
+        "w": 390,
+        "h": 844,
+        "scroll": 390,
+        "body": 390,
+        "visual": 390
+      },
+      {
+        "label": "convert-nested-picker",
+        "url": "/dashboard/wallet",
+        "w": 390,
+        "h": 844,
+        "scroll": 390,
+        "body": 390,
+        "visual": 390
+      },
+      {
+        "label": "transfer-nested-picker",
+        "url": "/dashboard/wallet",
+        "w": 390,
+        "h": 844,
+        "scroll": 390,
+        "body": 390,
+        "visual": 390
+      },
+      {
+        "label": "settings-320",
+        "url": "/dashboard/settings",
+        "w": 320,
+        "h": 780,
+        "scroll": 320,
+        "body": 320,
+        "visual": 320
+      },
+      {
+        "label": "settings-360",
+        "url": "/dashboard/settings",
+        "w": 360,
+        "h": 780,
+        "scroll": 360,
+        "body": 360,
+        "visual": 360
+      },
+      {
+        "label": "settings-390",
+        "url": "/dashboard/settings",
+        "w": 390,
+        "h": 780,
+        "scroll": 390,
+        "body": 390,
+        "visual": 390
+      },
+      {
+        "label": "settings-412",
+        "url": "/dashboard/settings",
+        "w": 412,
+        "h": 780,
+        "scroll": 412,
+        "body": 412,
+        "visual": 412
+      },
+      {
+        "label": "settings-440",
+        "url": "/dashboard/settings",
+        "w": 440,
+        "h": 780,
+        "scroll": 440,
+        "body": 440,
+        "visual": 440
+      }
+    ]
+  },
+  "correction_proofs": {
+    "VIS-01": {
+      "status": "SCOPED_RENDERED_PASS",
+      "observed": "Funding Convert ADA Available: 0 ADA; picker ADA zero; not unavailable"
+    },
+    "VIS-02": {
+      "status": "SCOPED_RENDERED_PASS",
+      "observed": {
+        "samples": 219,
+        "missing": 0,
+        "refreshCopy": 0,
+        "loading": 0,
+        "visibility": [
+          "visible"
+        ],
+        "network": [
+          {
+            "path": "/wallet/overview",
+            "status": 200,
+            "method": "GET"
+          },
+          {
+            "path": "/wallet/activity",
+            "status": 200,
+            "method": "GET"
+          },
+          {
+            "path": "/wallet/overview",
+            "status": 200,
+            "method": "GET"
+          }
+        ],
+        "errors": []
+      },
+      "limit": "Foreground refetch observed; document visibility remained visible despite other tab; not native background lifecycle proof"
+    },
+    "VIS-03": {
+      "status": "SCOPED_RENDERED_PASS",
+      "overview": [
+        {
+          "w": 360,
+          "overview": [
+            {
+              "text": "Overview",
+              "lines": [
+                {
+                  "x": 40.5,
+                  "y": 439.15625,
+                  "width": 55,
+                  "height": 16
+                }
+              ],
+              "w": 104
+            }
+          ]
+        },
+        {
+          "w": 390,
+          "overview": [
+            {
+              "text": "Overview",
+              "lines": [
+                {
+                  "x": 45.5,
+                  "y": 439.15625,
+                  "width": 55,
+                  "height": 16
+                }
+              ],
+              "w": 114
+            }
+          ]
+        },
+        {
+          "w": 412,
+          "overview": [
+            {
+              "text": "Overview",
+              "lines": [
+                {
+                  "x": 49.15625,
+                  "y": 439.15625,
+                  "width": 55,
+                  "height": 16
+                }
+              ],
+              "w": 121
+            }
+          ]
+        },
+        {
+          "w": 440,
+          "overview": [
+            {
+              "text": "Overview",
+              "lines": [
+                {
+                  "x": 53.828125,
+                  "y": 439.15625,
+                  "width": 55,
+                  "height": 16
+                }
+              ],
+              "w": 131
+            }
+          ]
+        }
+      ]
+    },
+    "VIS-04": {
+      "status": "SCOPED_RENDERED_PASS",
+      "observed": "Convert and Transfer nested sheets computed opaque rgb(8,7,32), Convert screenshot inspected without underlying form text through picker; both close via Escape"
+    },
+    "VIS-06": {
+      "status": "SCOPED_RENDERED_PASS",
+      "geometry": [
+        {
+          "width": 360,
+          "doc": 360,
+          "controls": [
+            {
+              "text": "Open Spot / Margin",
+              "rect": {
+                "x": 12,
+                "y": 669.15625,
+                "width": 332,
+                "height": 48,
+                "top": 669.15625,
+                "right": 344,
+                "bottom": 717.15625,
+                "left": 12
+              },
+              "children": [
+                {
+                  "tag": "SPAN",
+                  "rect": {
+                    "x": 100.5,
+                    "y": 683.15625,
+                    "width": 131,
+                    "height": 20,
+                    "top": 683.15625,
+                    "right": 231.5,
+                    "bottom": 703.15625,
+                    "left": 100.5
+                  }
+                },
+                {
+                  "tag": "svg",
+                  "rect": {
+                    "x": 239.5,
+                    "y": 685.15625,
+                    "width": 16,
+                    "height": 16,
+                    "top": 685.15625,
+                    "right": 255.5,
+                    "bottom": 701.15625,
+                    "left": 239.5
+                  }
+                }
+              ]
+            },
+            {
+              "text": "Open Options",
+              "rect": {
+                "x": 12,
+                "y": 725.15625,
+                "width": 332,
+                "height": 48,
+                "top": 725.15625,
+                "right": 344,
+                "bottom": 773.15625,
+                "left": 12
+              },
+              "children": [
+                {
+                  "tag": "SPAN",
+                  "rect": {
+                    "x": 119.5,
+                    "y": 739.15625,
+                    "width": 93,
+                    "height": 20,
+                    "top": 739.15625,
+                    "right": 212.5,
+                    "bottom": 759.15625,
+                    "left": 119.5
+                  }
+                },
+                {
+                  "tag": "svg",
+                  "rect": {
+                    "x": 220.5,
+                    "y": 741.15625,
+                    "width": 16,
+                    "height": 16,
+                    "top": 741.15625,
+                    "right": 236.5,
+                    "bottom": 757.15625,
+                    "left": 220.5
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width": 390,
+          "doc": 390,
+          "controls": [
+            {
+              "text": "Open Spot / Margin",
+              "rect": {
+                "x": 12,
+                "y": 669.15625,
+                "width": 362,
+                "height": 48,
+                "top": 669.15625,
+                "right": 374,
+                "bottom": 717.15625,
+                "left": 12
+              },
+              "children": [
+                {
+                  "tag": "SPAN",
+                  "rect": {
+                    "x": 115.5,
+                    "y": 683.15625,
+                    "width": 131,
+                    "height": 20,
+                    "top": 683.15625,
+                    "right": 246.5,
+                    "bottom": 703.15625,
+                    "left": 115.5
+                  }
+                },
+                {
+                  "tag": "svg",
+                  "rect": {
+                    "x": 254.5,
+                    "y": 685.15625,
+                    "width": 16,
+                    "height": 16,
+                    "top": 685.15625,
+                    "right": 270.5,
+                    "bottom": 701.15625,
+                    "left": 254.5
+                  }
+                }
+              ]
+            },
+            {
+              "text": "Open Options",
+              "rect": {
+                "x": 12,
+                "y": 725.15625,
+                "width": 362,
+                "height": 48,
+                "top": 725.15625,
+                "right": 374,
+                "bottom": 773.15625,
+                "left": 12
+              },
+              "children": [
+                {
+                  "tag": "SPAN",
+                  "rect": {
+                    "x": 134.5,
+                    "y": 739.15625,
+                    "width": 93,
+                    "height": 20,
+                    "top": 739.15625,
+                    "right": 227.5,
+                    "bottom": 759.15625,
+                    "left": 134.5
+                  }
+                },
+                {
+                  "tag": "svg",
+                  "rect": {
+                    "x": 235.5,
+                    "y": 741.15625,
+                    "width": 16,
+                    "height": 16,
+                    "top": 741.15625,
+                    "right": 251.5,
+                    "bottom": 757.15625,
+                    "left": 235.5
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width": 440,
+          "doc": 440,
+          "controls": [
+            {
+              "text": "Open Spot / Margin",
+              "rect": {
+                "x": 12,
+                "y": 669.15625,
+                "width": 202,
+                "height": 48,
+                "top": 669.15625,
+                "right": 214,
+                "bottom": 717.15625,
+                "left": 12
+              },
+              "children": [
+                {
+                  "tag": "SPAN",
+                  "rect": {
+                    "x": 35.5,
+                    "y": 683.15625,
+                    "width": 131,
+                    "height": 20,
+                    "top": 683.15625,
+                    "right": 166.5,
+                    "bottom": 703.15625,
+                    "left": 35.5
+                  }
+                },
+                {
+                  "tag": "svg",
+                  "rect": {
+                    "x": 174.5,
+                    "y": 685.15625,
+                    "width": 16,
+                    "height": 16,
+                    "top": 685.15625,
+                    "right": 190.5,
+                    "bottom": 701.15625,
+                    "left": 174.5
+                  }
+                }
+              ]
+            },
+            {
+              "text": "Open Options",
+              "rect": {
+                "x": 222,
+                "y": 669.15625,
+                "width": 202,
+                "height": 48,
+                "top": 669.15625,
+                "right": 424,
+                "bottom": 717.15625,
+                "left": 222
+              },
+              "children": [
+                {
+                  "tag": "SPAN",
+                  "rect": {
+                    "x": 264.5,
+                    "y": 683.15625,
+                    "width": 93,
+                    "height": 20,
+                    "top": 683.15625,
+                    "right": 357.5,
+                    "bottom": 703.15625,
+                    "left": 264.5
+                  }
+                },
+                {
+                  "tag": "svg",
+                  "rect": {
+                    "x": 365.5,
+                    "y": 685.15625,
+                    "width": 16,
+                    "height": 16,
+                    "top": 685.15625,
+                    "right": 381.5,
+                    "bottom": 701.15625,
+                    "left": 365.5
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "VIS-07": {
+      "status": "SCOPED_RENDERED_PASS",
+      "geometry": [
+        {
+          "w": 320,
+          "tabs": [
+            {
+              "text": "Profile",
+              "x": 10,
+              "y": 274,
+              "w": 144
+            },
+            {
+              "text": "Security",
+              "x": 162,
+              "y": 274,
+              "w": 144
+            },
+            {
+              "text": "Notifications",
+              "x": 10,
+              "y": 326,
+              "w": 144
+            },
+            {
+              "text": "About",
+              "x": 162,
+              "y": 326,
+              "w": 144
+            }
+          ],
+          "address": [
+            [
+              {
+                "w": 42,
+                "y": 482
+              },
+              {
+                "w": 7,
+                "y": 482
+              },
+              {
+                "w": 28,
+                "y": 482
+              }
+            ]
+          ]
+        },
+        {
+          "w": 360,
+          "tabs": [
+            {
+              "text": "Profile",
+              "x": 10,
+              "y": 254,
+              "w": 164
+            },
+            {
+              "text": "Security",
+              "x": 182,
+              "y": 254,
+              "w": 164
+            },
+            {
+              "text": "Notifications",
+              "x": 10,
+              "y": 306,
+              "w": 164
+            },
+            {
+              "text": "About",
+              "x": 182,
+              "y": 306,
+              "w": 164
+            }
+          ],
+          "address": [
+            [
+              {
+                "w": 42,
+                "y": 462
+              },
+              {
+                "w": 7,
+                "y": 462
+              },
+              {
+                "w": 28,
+                "y": 462
+              }
+            ]
+          ]
+        },
+        {
+          "w": 390,
+          "tabs": [
+            {
+              "text": "Profile",
+              "x": 10,
+              "y": 254,
+              "w": 179
+            },
+            {
+              "text": "Security",
+              "x": 197,
+              "y": 254,
+              "w": 179
+            },
+            {
+              "text": "Notifications",
+              "x": 10,
+              "y": 306,
+              "w": 179
+            },
+            {
+              "text": "About",
+              "x": 197,
+              "y": 306,
+              "w": 179
+            }
+          ],
+          "address": [
+            [
+              {
+                "w": 42,
+                "y": 462
+              },
+              {
+                "w": 7,
+                "y": 462
+              },
+              {
+                "w": 28,
+                "y": 462
+              }
+            ]
+          ]
+        },
+        {
+          "w": 412,
+          "tabs": [
+            {
+              "text": "Profile",
+              "x": 10,
+              "y": 254,
+              "w": 190
+            },
+            {
+              "text": "Security",
+              "x": 208,
+              "y": 254,
+              "w": 190
+            },
+            {
+              "text": "Notifications",
+              "x": 10,
+              "y": 306,
+              "w": 190
+            },
+            {
+              "text": "About",
+              "x": 208,
+              "y": 306,
+              "w": 190
+            }
+          ],
+          "address": [
+            [
+              {
+                "w": 42,
+                "y": 462
+              },
+              {
+                "w": 7,
+                "y": 462
+              },
+              {
+                "w": 28,
+                "y": 462
+              }
+            ]
+          ]
+        },
+        {
+          "w": 440,
+          "tabs": [
+            {
+              "text": "Profile",
+              "x": 10,
+              "y": 254,
+              "w": 204
+            },
+            {
+              "text": "Security",
+              "x": 222,
+              "y": 254,
+              "w": 204
+            },
+            {
+              "text": "Notifications",
+              "x": 10,
+              "y": 306,
+              "w": 204
+            },
+            {
+              "text": "About",
+              "x": 222,
+              "y": 306,
+              "w": 204
+            }
+          ],
+          "address": [
+            [
+              {
+                "w": 42,
+                "y": 462
+              },
+              {
+                "w": 7,
+                "y": 462
+              },
+              {
+                "w": 28,
+                "y": 462
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    "FUNC-SPOT": {
+      "status": "SCOPED_RUNTIME_PASS",
+      "review": "New synthetic BTCUSDT LIMIT BUY 0.0003 at 30000; one submit, one cancel; no prior accepted intent replay. Response listener expected a different path and timed out; no re-submit; authoritative UI OPEN and SQLite exact order proved acceptance.",
+      "ui_final": "Cancelled; available balance restored to 18.9157 USDT; cancel POST 201, open orders and wallet GET 200",
+      "order": [
+        {
+          "id": "050bcbae-9cb0-4424-b64c-f74c542906e7",
+          "pair": "BTCUSDT",
+          "side": "BUY",
+          "type": "LIMIT",
+          "price": "30000",
+          "amount": "0.0003",
+          "filled": "0",
+          "remaining": "0.0003",
+          "status": "CANCELED",
+          "reservedAmount": "0",
+          "createdAt": "2026-12-29 05:51:53",
+          "updatedAt": "2026-12-29 05:53:00",
+          "correlationId": "spot:f88229d0-9830-4ea1-8a03-3614c623e076"
+        }
+      ],
+      "activity": [
+        {
+          "id": "7cf7982a-cf32-4796-b3d7-44689be7a1ba",
+          "type": "GATE2_SPOT_ORDER",
+          "status": "COMPLETED",
+          "referenceType": "GATE2_SPOT_ORDER_CANCEL_RELEASE",
+          "referenceId": "050bcbae-9cb0-4424-b64c-f74c542906e7",
+          "ledgerCorrelationId": "spot:f88229d0-9830-4ea1-8a03-3614c623e076",
+          "ledgerPostingId": "3b405d4f-2c75-4d3a-ace7-e344e593f4d8",
+          "asset": "USDT",
+          "amount": "9.009"
+        }
+      ],
+      "ledger": {
+        "postings": [
+          {
+            "id": "3cd1dc08-3ca2-4fab-a3b4-2cb5d878c473",
+            "asset": "USDT",
+            "kind": "RESERVE",
+            "amount": "9.009",
+            "availableDelta": "-9.009",
+            "lockedDelta": "9.009",
+            "referenceType": "GATE2_SPOT_ORDER_RESERVE",
+            "referenceId": "spot:f88229d0-9830-4ea1-8a03-3614c623e076",
+            "correlationId": "spot:f88229d0-9830-4ea1-8a03-3614c623e076"
+          },
+          {
+            "id": "3b405d4f-2c75-4d3a-ace7-e344e593f4d8",
+            "asset": "USDT",
+            "kind": "RELEASE",
+            "amount": "9.009",
+            "availableDelta": "9.009",
+            "lockedDelta": "-9.009",
+            "referenceType": "GATE2_SPOT_ORDER_CANCEL_RELEASE",
+            "referenceId": "050bcbae-9cb0-4424-b64c-f74c542906e7",
+            "correlationId": "spot:f88229d0-9830-4ea1-8a03-3614c623e076"
+          }
+        ],
+        "outbox": [
+          {
+            "id": "1ab91d07-59f4-4636-81ff-08222c8c0a36",
+            "eventType": "SPOT_ORDER_RESERVED",
+            "state": "PUBLISHED",
+            "aggregateId": "050bcbae-9cb0-4424-b64c-f74c542906e7",
+            "correlationId": "spot:f88229d0-9830-4ea1-8a03-3614c623e076"
+          },
+          {
+            "id": "afe4a40b-bf8b-4721-a871-66d60b131e8f",
+            "eventType": "SPOT_ORDER_CANCELLED",
+            "state": "PUBLISHED",
+            "aggregateId": "050bcbae-9cb0-4424-b64c-f74c542906e7",
+            "correlationId": "spot:f88229d0-9830-4ea1-8a03-3614c623e076"
+          }
+        ]
+      }
+    }
+  },
+  "sentry": {
+    "release": "592ec6d",
+    "issue_groups": [
+      "NEXI-1X",
+      "NEXI-1Y"
+    ],
+    "total_events": 3,
+    "exception": "TypeError: e.toggleAttribute is not a function",
+    "first_seen_utc": "2026-12-29T01:40:38Z",
+    "browser_tags": "Chrome 145 Windows >=10",
+    "stack_evidence": "one event includes <obscura:bootstrap> and ext:core/01_core.js; mapped Next head manager createContext line is not direct callsite. Five source toggleAttribute calls in AppHeader, BottomNav and Wallet. Chromium element/header/dock verified function; no error reproduced. Exact origin unresolved.",
+    "status": "OPEN_DIAGNOSTIC_NOT_REPRODUCED"
+  },
+  "historical_dispositions": "unchanged",
+  "financial_scope": "Single new synthetic Spot reserve/release only.",
+  "limits": [
+    "Physical Trust Wallet/iOS embedded browser, native keyboard/audio and external-device acceptance not implied.",
+    "Mining maturity separate scheduled check.",
+    "Native DEV semantic extraction incomplete; good prior graph preserved."
+  ]
+}
