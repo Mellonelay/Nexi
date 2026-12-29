@@ -9,7 +9,7 @@
 - [x] Preserve historical local Git refs/stash and 59 ignored evidence files privately off-VM; only regenerable DEV cache/duplicate staging bundle removed. Retain checkout, DEV/LIVE graphs, all runtime and financial state until owner-approved retirement.
 - [x] Owner authorized Public-only release c68e794 and live publishing: 227 input hashes, Sentry release, 17 exact external media files, 5 categories, 13 lessons and exact public API/audit proof; Admin/API unchanged.
 - [x] Reproduce first-load Learn guest session-fence cancellation and qualify narrow independent public-content Axios reads (7 actual-source delayed adapter cases, no wallet-fence change). [Evidence](evidence/NEXI_LEARN_SUPPORT_PUBLICATION_AND_GUEST_READ_FIX_20261229.json).
-- [ ] Synchronize/build and release corrected Public only; verify actual populated 320–440px mobile and delayed guest refresh ordering before closure.
+- [x] Corrected Public-only release `902e2f9`: 227 tracked inputs, 17 exact media hashes, Sentry deployment, Admin/API unchanged. Actual live Chromium 34/34 checks (320–440px, populated Learn, videos, illustration, Help/FAQ, forced guest 401-before-content), zero page errors or retry; Graphify Cloud exact application. [Receipt](evidence/NEXI_LEARN_SUPPORT_FINAL_PUBLIC_RELEASE_20261229.json). Physical wallet-browser acceptance remains separate; no content replay or financial operation.
 
 ## 29 December — Acceptance-derived DEV corrections
 

@@ -1,0 +1,873 @@
+{
+  "checked_utc": "2026-12-29T12:30:50.654277+00:00",
+  "release": {
+    "sha": "902e2f95d6e182c38cf2de970c16302702e07776",
+    "previous_public_release": "c68e79400c329ddd503eba666a5238e4f5bf7d67",
+    "phase": "complete",
+    "started_utc": "2026-12-29T12:26:33.901579+00:00",
+    "scope": "Public only; no DB or Admin/API changes",
+    "services_before": {
+      "nexi-public.service": {
+        "MainPID": "672478",
+        "NRestarts": "0",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "nexi-api.service": {
+        "MainPID": "589058",
+        "NRestarts": "0",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "nexi-admin.service": {
+        "MainPID": "589086",
+        "NRestarts": "0",
+        "ActiveState": "active",
+        "SubState": "running"
+      }
+    },
+    "manifest_count": 227,
+    "changed_inputs": [
+      "app/lib/api.ts",
+      "app/lib/learn-queries.ts",
+      "app/lib/public-reference-queries.ts"
+    ],
+    "source_hashes": {
+      "app/api/binary/config/route.ts": "f5be3534617bd9a396483766af5ced2043566e0f91f6b1eae4eb456a9be1d74d",
+      "app/api/market/klines/route.ts": "50363262501cfa3a509902460a11110ff5af21073a443e3dc0d240ae19f1a77d",
+      "app/api/market/prices/route.ts": "71a260b4f24b4d0112b1a628502daba9df4dd230b7ddfa3a77fc1df458e42958",
+      "app/api/prices/route.ts": "fff279b32e43aa1cf9b6ae7d8bba5d02aed5f4dbd158c5f128a0f35cef59b297",
+      "app/components/AccountIdentityHeader.tsx": "6bba4824c46bbd658444eb12b36d3b26c7183327d7c2987794dff7f554688ce7",
+      "app/components/AppHeader.tsx": "392359f75fb91e4c04724aa49ea012572ad380b7f32638e14089938fc60a242a",
+      "app/components/AssetIcon.tsx": "38acb246eb6959d62a51fef67837f852117112ce3b8a58a430bc76bc046fc2b8",
+      "app/components/BottomNav.tsx": "5dece750cc949b0603d321bb705399f922a5d5e24fdb78a134aa854cf28b8b38",
+      "app/components/LocalDateTime.tsx": "e898e1708df2e2d0f64b4b78c8924c8a1075544e571878f583de16f2f3895ee2",
+      "app/components/ModalSurface.tsx": "4a557307160acc3c8681b8b5f6775ee32a404cef76f9e8ae332f372724d8ac60",
+      "app/components/NavigationDrawer.tsx": "c6beea4e62574ba3c19a66bbdc3d96242a7c36c55c4dd0884e732442210577c0",
+      "app/components/NexiPrimitives.tsx": "70164c72844a08370595478b8c8516fe3b0a7b92f18f175920bdcbf49902407a",
+      "app/components/NotificationsPanel.tsx": "3e18c411c2a416760c86970e346acb8f04e2ca1b11e8d8a5b67f13ec224859ae",
+      "app/components/PagePrimitives.tsx": "87e840631ad05baf8686140cccdfee3eb8b48b1b147802c73f5a65dcbc10ce87",
+      "app/components/PublicBanners.tsx": "0ad61f73e4f8bba94d26e6cdc1357afab109acff81ba5ec1d610996a21e76d62",
+      "app/components/PublicRouteGate.tsx": "70aef070dd1a9b710d4c44cb9b293d758bc326f657c153fccadaed589cc9ee8e",
+      "app/components/RealtimeTradingChart.tsx": "5b9e07ca25c715245d40dafe2052174cd03ab0ef5523d1632c7ea868956e1ad6",
+      "app/components/RootClientRuntime.tsx": "aa747ee817936d4ad146ec6a9c2c78d680e41147834c346972a410f4cd0ad2fd",
+      "app/components/SafeBackButton.tsx": "d5fbc0e61f277c2429ceb4fb9d0db4f5efc674b6f022f39fa71eab8706111146",
+      "app/components/Sidebar.tsx": "46e49898b68588b58c47e54d3138515f49c566cbbc3c75b7dcbbbac2b0da9013",
+      "app/components/SymbolSelector.tsx": "09d349918e014b9eaf203b77c3fd2e71a0ec63424e57321ee887fafb739f93d3",
+      "app/components/TimeframeSelector.tsx": "9ee0a8f76fd29cebf773aca9fc70aff66155eab5797cd1608f790b9ba349cec2",
+      "app/components/TradingChart.tsx": "f2517cd2e7da5dc77aba728a22fd6398ad09c0f256639f2041380fa83e494df7",
+      "app/components/TradingChartLoading.tsx": "7fdd1ed549f6cccafd83548d7afe42d1087ed6f7853c6761305c89a3afc903ff",
+      "app/components/TradingRouteShell.tsx": "61ea6d41d7186837b46903b3abffd43df8a80f1b7103037462730f472e1d60da",
+      "app/components/TradingWorkspaceError.tsx": "46b469937c79bb1fd329443c3ec1246ee2e61e763ceb9ce84d51032aa1e3f5ec",
+      "app/components/TradingWorkspaceLoading.tsx": "e707376533a5b237870ffb4323dd18f43c6486419735ab89a411848467c8b95b",
+      "app/components/WalletConnectControl.tsx": "2c231d59f2ad813e7cc6366031c2dda4fd4a1d145dff8ec04a4ee30920ab3c2b",
+      "app/components/nexi-variants.ts": "7d7cfaf7f8bd94882c3e1d4fd79f6c8fb85b1ae0cdd73bc1cf51da9760b3d2e5",
+      "app/components/public-notification-sound.ts": "e39ff4e68b9e460867a283842cdf705a6657a581dbcbd6ecbbd2e19220c1078d",
+      "app/dashboard/(trading)/binary/error.tsx": "fbc93ff61220a575c6cfeb7ba7c756bba7365908ecacf9010092ecb3fdc8ff68",
+      "app/dashboard/(trading)/binary/loading.tsx": "ea34e785aa055381a0028c094e5cca88d38e894183cfe6a12ebe12a245d2d865",
+      "app/dashboard/(trading)/binary/page.tsx": "487eaae6124c9d45acd24be41acc0332f0cb121c62e43bef50543dc5b663688f",
+      "app/dashboard/(trading)/layout.tsx": "490fcb65b199ac6569c12b636f8c28bcbe51d067028a916699cc0fdc598d3d7e",
+      "app/dashboard/(trading)/spot/error.tsx": "fbc93ff61220a575c6cfeb7ba7c756bba7365908ecacf9010092ecb3fdc8ff68",
+      "app/dashboard/(trading)/spot/loading.tsx": "14d52d8bc91c75e1d4ea7615d5a98d3f5b2a652b74a0af498d6b90825cb72643",
+      "app/dashboard/(trading)/spot/page.tsx": "cabec8d37726d946e7417eda27c454107046c89d537c92053b3f048d8647cf1d",
+      "app/dashboard/announcement/page.tsx": "338291c915ffee8b74df09d49e65c4ab0320df2c2686fc4da1e15a5b621d650c",
+      "app/dashboard/asset/[symbol]/error.tsx": "6e2486c00bd85c76f293d84134848b201ffd34c953882fbd50c7bb8efd34bea3",
+      "app/dashboard/asset/[symbol]/loading.tsx": "69103363d04c2cce9cc35f93b4318b83cec54405eccf979a5760f37d9f82b7c7",
+      "app/dashboard/asset/[symbol]/page.tsx": "4cbd09b9d475bdbbb415052e0381bf874d1e6c1c186d38534dba8b50c23e43f3",
+      "app/dashboard/binary/BinaryPageClient.tsx": "b9157438fa11f98d1312d332f420594d1a1689bef1e3bad5d773320ce73260f2",
+      "app/dashboard/binary/components/OptionsLiveStatusTradingCard.tsx": "4ba71b3842eb91ead4266eb69c22eef3d9b6365c94e169debd256e0c81465810",
+      "app/dashboard/binary/components/PositionReference.tsx": "e32c96f3d3e1e0864d369a6f4ec97ca260f439938a760c8009d8495e6765cff1",
+      "app/dashboard/binary/options-live-status.ts": "1db9af7b2a44c1e5548e34b932a5abdf60aee1374f357acf1473eb3a1fd97ed6",
+      "app/dashboard/components/QuotesHubVisuals.tsx": "4d76be05665050101af37cc2a0bbf5485a0099cd0d64bdb83c28ba42a3970a45",
+      "app/dashboard/error.tsx": "d127f79e07ba71b8dec1b40928cdef74199b963e9209d96a65418c0a992e54bd",
+      "app/dashboard/layout.tsx": "cb005236f686eb621e4a67b167c6b5c840710978ea7fc6e0ad48bfa1184887e7",
+      "app/dashboard/learn/LearnContent.tsx": "c041b27787e123d568efbedc3a1bc8e49582a887339bb3afe6516c3fe65859a9",
+      "app/dashboard/learn/LessonDetail.tsx": "376833b83a862c8c580eee7d12cd17d1470914ec9439ee15f579afbc7904ac98",
+      "app/dashboard/learn/LessonMedia.tsx": "b1dcf3d72db99ab406743ebb99f1183150a3b57c14dc6e0d8d6ec4cddabd695a",
+      "app/dashboard/learn/LessonProse.tsx": "7a38654fca25683487f725c6cab0eaab4b2cc62097845e5c8503c18b7a3ed9b9",
+      "app/dashboard/learn/page.tsx": "692abf9c98e77a1d625423a0715e52b8b98d8067119d634b5198f7af08d57d56",
+      "app/dashboard/loading.tsx": "18da67541df00aced28538ed2225b86413b14429def0c406356755fd509b3407",
+      "app/dashboard/loans/page.tsx": "b8b0a658bef3350216bbdb0c1e5d24dc1d4db883c1c212f4e2c1485325b53488",
+      "app/dashboard/messages/page.tsx": "6747e83d00b6832638c74472572bc72572f3aa629fb7d0d69fe5f5cf3eb4d929",
+      "app/dashboard/mining/page.tsx": "e2f2668dd257d977ab00bf255c96358e6d02e5eb891a8809a0390ffa3672991e",
+      "app/dashboard/page.tsx": "b74b8ddb43d32c39dfbad306a7c39c9b1466884d4fb35a683cee097bd9aa61f4",
+      "app/dashboard/settings/page.tsx": "cabe64bc1eda1644b6ffe0835c8b509ed679a4b7dba1c95295a32fe08a8fb32d",
+      "app/dashboard/spot/SpotActivityArea.tsx": "e4b05165c7686e96e80400359649d893e024af7d4e07b5075956c55279b3c089",
+      "app/dashboard/spot/SpotMarketPanels.tsx": "8a0f596cd218bdfc6351a8bdaf7c26cb046a84a02a61b9855f3a0b3ea12abff8",
+      "app/dashboard/spot/SpotOrderTicket.tsx": "78485d3d0330514829407256dbedff9b3806b26f453294c67f79a75df9046188",
+      "app/dashboard/spot/SpotPageClient.tsx": "27bfa1546f34b84f83b2dea2e99e88259c53c3a0d4baa79b65b7f8cb9d47c6b7",
+      "app/dashboard/spot/spot-workspace-types.ts": "cb9c09cf00ca6df038feda3b27bdf129a3132ea486c18966ea88ffa61341a5df",
+      "app/dashboard/support/help-topics.ts": "8ca67b45e649fde33d076105360adad3a8aec6224dfbe83135a960c5350be11c",
+      "app/dashboard/support/page.tsx": "7cd09cff6ea8049db7b5d536f7fa47fb72226a52d051569c6338993e8c7f5854",
+      "app/dashboard/wallet/components/ConvertModal.tsx": "8a4b3124349156a2c47c6dc87dd2fe7c07e5997c9dd8e91012c572eff98c3c18",
+      "app/dashboard/wallet/components/DepositModal.tsx": "bd6a95b0b1bb4bab4251b6dbc379185d534e1b460ca2b6e9f0c0b7cee2082bdd",
+      "app/dashboard/wallet/components/TransferModal.tsx": "69853fedc26e07a9ff81afa99cd487d33f361da1a167841b6d7df335560aed83",
+      "app/dashboard/wallet/components/WalletChoiceSheet.tsx": "2458d62f826e6997bdfec875bdbb90f3b0c60cb75b0d895c4f292b7f0ba5ee20",
+      "app/dashboard/wallet/components/WalletDashboardLayout.tsx": "29675b6639e80cb3adb0f9453b0a4addb32e0156914b9a71f06b700d85f0eddd",
+      "app/dashboard/wallet/components/WalletRecoveryCard.tsx": "a74ba6430fb3efafe104eb0da57c17fb858f82c7dc79291304fe27760383c57b",
+      "app/dashboard/wallet/components/WithdrawModal.tsx": "ac7fe0d3623490cc9cd625f2931b2c7a2344567fa32aee4d5200ebf95486a36d",
+      "app/dashboard/wallet/components/deposit-proof-intent.ts": "ce0af4d7483a64684e3fdf7f2d52b159f2c830ad2a296d73b2b522f56cc3899f",
+      "app/dashboard/wallet/components/network-input-format.ts": "75aad2ee6258797a95b40c07cf57c09b0a53107c3e5065652a7c8884fede5d64",
+      "app/dashboard/wallet/components/wallet-display-amount.ts": "15cd82d334eedf5d6cfa83c2590f6873718e67354fb7858b527dd8e517873ace",
+      "app/dashboard/wallet/page.tsx": "a4cdea36a34f4f9ceb9b6ef50779f63dd16bf4acb15b6c27478ebc4453e1cdc0",
+      "app/dashboard/wallet/wallet-adaptive.module.css": "83624dd5aa42c7921f86c47a1ec1cee54ac134f6ed8e8c81dad0a349227840c0",
+      "app/global-error.tsx": "6998cd56d9c3add42fed536e6968e2293d86a828105adbb788de766c184d146b",
+      "app/globals.css": "bf91e86e0ae772ef4e70575e02cc33586d84879c7f872203b5ffd397ac5cb7d7",
+      "app/hooks/useFavoriteAssets.ts": "9a0743ffeb08a5b05d23f6ee2e7bbc32ef1ba8a201b6695c21d8d0972f919ec2",
+      "app/hooks/useMarketData.ts": "70cec40b4166997eb2b81e444f9e4e2a8cf2e0734d42e15f7eee8dd6b2660244",
+      "app/hooks/useRealtimeMarket.ts": "a51776c42dc9e9d591815cd322c1b6f0ebb906c30a1bf2784cf58c97346376f1",
+      "app/layout.tsx": "f17489667f21ff9602b74f93507d21f5122453c1c20df183c417a5d99dcaa805",
+      "app/lib/api.ts": "0e0f3ccee5d5fc7ccf578355789c226219d0c807809e93c14dc1e9cd0a6a9080",
+      "app/lib/asset-registry.ts": "f8bdcccc026214f1e04078b6d54355809ddb9d3de42f39905e9a78b384e409a6",
+      "app/lib/auth-session.ts": "818c9cbb3610d9f701264d2be73f0c61a41250642af09d08e3953265b51955ed",
+      "app/lib/binary-payout.ts": "48a15f01ad40c4296a1334b685f793e6d1cc4be7d93cbd1d73cda60eae79f76c",
+      "app/lib/binary-position-queries.ts": "85b7ab756456d91addc89abe81ab9c0cad7c3623d4c42493811ad46c3f6ed606",
+      "app/lib/chart-window.ts": "60b13610f580b539f3f9fb25d120870a3ca6f7dd73946ed2b003bdf853d72ae3",
+      "app/lib/cn.ts": "9304a861c8673bee09e0f12de31773abbde503b02e59dfd74763ddec2e37cf05",
+      "app/lib/data-attribute-presence.ts": "2a3bb627a5a1b49550ede9c9e70caef1b1bf9f5d125722366d6086c83d31380c",
+      "app/lib/financial-rejection.ts": "7a1bc2307e68d8a116025b88bd1a57e1d407a02cb4faf89bcbb81fdbf794d424",
+      "app/lib/format-market-decimal.ts": "181965170f356e5d1d1e14aaad08a8d04b40cf8c3eb07dffdc54f223a4122bf5",
+      "app/lib/haptics.ts": "7528be337af48c30b63a24240125c40601167a9b01a28da961db0b9dd3908671",
+      "app/lib/instrument-picker-geometry.ts": "ea1d1a5365d7a5ded614a185d3864fa7d83f4bc7b63d00f05483d7289ae3a6c9",
+      "app/lib/intent-key.ts": "a75772720f4dc46754562ab9c598f35a30b787646941a894d5c3b0b55763be3b",
+      "app/lib/learn-media.ts": "0426fe8260d248ca4223120ee364c2cd28ccd172b24734a86fd487c9664e0f11",
+      "app/lib/learn-queries.ts": "ca318a4d98fbb1e495b5dc1826664cd1e13cccbf44d065ec7d8fcc1fad9c92b6",
+      "app/lib/loans-queries.ts": "115dabba8140b9661cddae4510f3b8eaf360b0f438328fe2f05eb24c0e00dc66",
+      "app/lib/margin-api.ts": "3677db10cf0becdec5021cce0f53e72f024bcc043ee2cb6847ef07d34685f5d2",
+      "app/lib/market-catalog.ts": "557d693ca9d8998d677e7002a8dbe4c00c9c74366d44f51bd9755a3ca861243e",
+      "app/lib/market-change-display.ts": "3c70b9817a8747dc744034ceb221d13b2b933fe52c87d1315c6816eb2541c2b6",
+      "app/lib/market-data.ts": "14f2dda786658147492b9a95839b695aabaa90c76abf3b74c4bab6a05d0fc23a",
+      "app/lib/market-indicators.ts": "f29011c4e3efeaee248a1edd35548e5d022f94a4af09243da8589b47d3b14112",
+      "app/lib/market-stream.ts": "f65c594f7bfae611c634c01ae1aff1e8cce627f0b71d4163e7e050ae5ece44c0",
+      "app/lib/mining-queries.ts": "f2295378deab6eb6d8462678a875f69162e89a7cdf6272e909cea2672df3f0b3",
+      "app/lib/nexi-motion.ts": "5677776ef1075e8e63c92476b8fc6055e6fc331fac880670e0ca42005c19cd19",
+      "app/lib/nexi-navigation.ts": "0f718e659e365db189cb8a0b5321f6a790885b4f6baa8b0c2cedb2fb75a5b92a",
+      "app/lib/pending-economic-intent.ts": "40a60353be55537b503dd4a6cfcf0ab506cb0612d5868ad00b6fd36d020d0238",
+      "app/lib/product-states.ts": "8d06161cd1a233bd30af102da24fd16f1f18d567c831864baa69632deae5f8e3",
+      "app/lib/public-reference-queries.ts": "e821a5c0fcbfb441bb62b1ff5c941e91e716e247b0221349a4a96277c9a2dfda",
+      "app/lib/query-error-state.ts": "12d7f6337901dceb88dfc4938351dd314cc72e3bda9b09236a4c7f6c588385be",
+      "app/lib/settings-queries.ts": "badb18874534ffd104833ffd317a795450eb24018346bbb698ae758c7fb2ac83",
+      "app/lib/socket-session-recovery.ts": "7c0255af060d4f71d7a2c696f4bb7ed1c34c8193e1c64d79d93752811422b36e",
+      "app/lib/trading-states.ts": "d15abf8693cb8f49b9f8558efd071984d0213fb0b42fb32f6795bf4441902721",
+      "app/lib/verified-wallet-balance.ts": "443506eeca88b772a32c556955da32e1a139af52a098df7350b97cbeb0aadb18",
+      "app/lib/viewport-obstruction.ts": "e24e39056848882f98c3eddddf55a4bb45ec1b9d1343f66a5bf9d3dd917fd750",
+      "app/lib/wagmi.ts": "75a5adcec6de713c5b3f7d94fc4ab0448fcc9aa9158bddf29d8554fa15d77896",
+      "app/lib/wallet-auth.ts": "11aa7f0d22f31e2fd88873562eb29287f34bf0bc4eb18d50a0873256b8051875",
+      "app/lib/wallet-connector-options.ts": "81da52086fe36416b264a4df06b1b666c178cb01061debd0584d5c8ec0154dd4",
+      "app/lib/wallet-queries.ts": "1ff8cc988cd2f0b1d3be764f3c68ecb3514f6fc8841a6efe344acce126cd67db",
+      "app/lib/wallet-reference-queries.ts": "2521ef0ddc176558d72b11f66c67a68c484df11ea0d8092ec8b0e119f5215f33",
+      "app/lib/wallet-siwe.ts": "30a304ab20b8c24f4bc576074c7214fb5f462fdc433da21981bd6133989c22fc",
+      "app/login/page.tsx": "2dc738f689cadfa7e9206081f36a6392ed0980805ce8432ecf50f805ce9f265f",
+      "app/not-found.tsx": "32445dd3dbf7eea7d83d3a1ac5e5cf092bf4cc3e449667584a21e980dc487911",
+      "app/open-source/page.tsx": "19192d4489785b0ed9123eca0a2fdcc828f97bfd89274742ebea6621fabed23f",
+      "app/page.tsx": "084ea4905f7bc2dc323226d6f7038865fab5530e64e02c21b0b97f109bffe511",
+      "app/providers.tsx": "5863c8199170d7b46e900b8ca1bd17f50ed390c1bca34c877fd1512184559efb",
+      "app/signup/page.tsx": "1082c14b154bfadf596d4306e522c68ec24ed5373a2d30326dd0c8d63c75d501",
+      "app/state/ActivePairProvider.tsx": "7cad41ddd48333173c8191e636eb13a2b72807aaf8257243614318143e901e4e",
+      "app/state/LocaleProvider.tsx": "135e5b9169975e1fba583820df5b9954cac0e1122949e03b69bfa51944f0add4",
+      "app/state/active-instrument.ts": "bcf1bb25127feab0b1b535aa4193ae2dd3608af2d685e3bbbba8153aeaa55609",
+      "app/state/locale.ts": "d60dae08288e4618480e6f3afb9c23c8895e14ef94d8cdc089671a414ba486c0",
+      "app/state/messages.ts": "04077b2625514452fbd480047c4228d1ffcf10868f9f1ede60895d5b938f7f28",
+      "app/state/public-navigation.ts": "2ac627c9380e61e6369c23276906b436462ae27c79da5a833409763136dffeaa",
+      "app/state/public-quote-categories.ts": "a93db7e9602f3af3fc1acaed6ab8558637c40ab43e35bc0d1d0cdc5cb361eb67",
+      "app/state/public-settings.ts": "1873b1777c2156cf4e947704e2833c8408460406715cd0dc7a4c934bdacfd7d8",
+      "app/styles/nexi-tokens.generated.css": "d5b9261f42548d69a23b21c2f6f469d919ab7960542cafe86c489d8d19b13def",
+      "design-tokens/tokens-studio/nexi-reference.tokens.json": "150906144ddcec239b8327c5036975411d9c3715e47d63ec8ec2f6a9af271fb6",
+      "instrumentation-client.ts": "2b816fff568f36453f5163da616d921dfbcba95f1a6a01b0ab489675fbf1fecb",
+      "instrumentation.ts": "556aac90639f9b422df68319b048e6eb6e75a3fdc80e0e0aa642f7a216b131a5",
+      "next-env.d.ts": "1862ac4bbbc5192d4bf562161df66ea547ed3e67173100656ab606ae9797db2b",
+      "next.config.js": "52537d4909cc1c40d18441ff5fe29f56ceb416705509aec5cfee227dcf3e2b71",
+      "package-lock.json": "199780c1fdaad832fc6082d4a6abaf248ce75451b7b7eb6daf88bc81a9a76b92",
+      "package.json": "b499397dc708741a19f676d7630cdb8a6a5d3df79981b3e4a5ea2ec079604dbb",
+      "postcss.config.js": "251ecddd4672c9cf467547e3dc535de00ad2129df26e7e7ae728fa4e5ac45fc5",
+      "public/assets/learn/account-security.jpg": "a963450c7a5cef33f2474d92db734ab23f6e4483a49c398fd7f999c1f85c05ba",
+      "public/assets/learn/convert-assets.jpg": "38cb1ed9283b7d8f43f3c5e6fe80da7f13dc1dcb18387d4a615bfc788d8e4e6b",
+      "public/assets/learn/get-help.jpg": "1652e304921d8c8ce3da635bf8528cbe634ba06bbd33c1a5da00b1eb94854011",
+      "public/assets/learn/how-to-deposit-poster.jpg": "609a695cd2c02d5babda31eb2701e4b892abe1a10b5a89bb5c8d9e51b7194d6e",
+      "public/assets/learn/how-to-deposit.mp4": "5dbb079a7d5d2f1d0c9e15c3518c887f3534ab0b2cbd2dac6822bd690a79557d",
+      "public/assets/learn/how-to-deposit.vtt": "b2c477b8c5d6677f536a414f5e6398f88ba93c05b3bbf00b060474c38a62d80d",
+      "public/assets/learn/how-to-withdraw-poster.jpg": "dc2a685a4e838b57feb8cc362f1de62568c6a696bb4a3716dda0c5c0342a01a5",
+      "public/assets/learn/how-to-withdraw.mp4": "d314aa3334a3e2025f3935ae09e387f59f7624398b5d0d520022a8ddcddad82b",
+      "public/assets/learn/how-to-withdraw.vtt": "615024e1d1d9b0a04f025f1bcada64daea30c00798d38271e45d9ac45c5fdc86",
+      "public/assets/learn/isolated-margin.jpg": "ad3d90368cdcf305b49ca6c43475a90b5cb6fdd133775f4a687932e98705b9c2",
+      "public/assets/learn/loan-applications.jpg": "6e1f5bf8749cf156cbedf1528974b8c0ff460c0221251de6833cbc454c188b64",
+      "public/assets/learn/mining-subscriptions.jpg": "0210a308d74fce98adbf059391551ed058fded995a26bcd2c10ac3ab63b42734",
+      "public/assets/learn/options-positions.jpg": "97b1a6d83648fcaf9ca686915e83fb212b3bc26d48131ced47a5fbd7bc9fded0",
+      "public/assets/learn/read-market-charts.jpg": "066022d9d97959239e15462cb289cb191f52963b0a06575258c737396877ce19",
+      "public/assets/learn/spot-order-types.jpg": "9ed7471fd36c2fdc1488c71ae1a0d3353d37221d20020bbaf84ce2b0ffd9e68d",
+      "public/assets/learn/transfer-between-wallets.jpg": "06bf5ee9c987f7d08ccdb169d418aaa689c66b514c4d2bd91940f43de78fa5cd",
+      "public/assets/learn/wallet-scopes.jpg": "bf28aafe7ea21864c5d3d8a9ff9d11bdc3a08d2fbc0d9a8c86629e25683ed530",
+      "public/assets/market/aapl.svg": "2053f87d61516a24dae422653292bee7f1e387f1bdcda3a73cf3e38c4cb841cc",
+      "public/assets/market/ada.svg": "de7d4d1872ad45eec443e12f7cb80b5a74ce5e215a8d9abe399b5ad447a845f7",
+      "public/assets/market/amd.svg": "7f331fc622a549ee61f0c2288102738e6998842a626516a331da898055e0251f",
+      "public/assets/market/amzn.svg": "cda0517b21b8da0c6b40d70abb27efffd42fe5633e813813e6d6d03ddf632643",
+      "public/assets/market/audusd.svg": "b10d807d835307e3c5adc8c3e6b766687bfdcabb243b4d0e27c3c5dce7fc0b5f",
+      "public/assets/market/axp.svg": "7708966cc96dd7ba19fdddb053fdca2ee4bb91ad8e6f6be026acb543c2e18c6e",
+      "public/assets/market/ba.svg": "d2a3433ab90f3674be82eb841471ae73c1f82f55aec20a6a28af02d2cb065f6a",
+      "public/assets/market/bch.svg": "8283f2c19559a34ba8c0dc0f58ca405ebb85a11c90c8bea9f922350c02324000",
+      "public/assets/market/btc.svg": "cf8340351e3c418658930159b069f23f8c80a59c14578b37744bdebba1a71f07",
+      "public/assets/market/dis.svg": "2ce241df331cefab62ecd7d93d41985095377e9b3b365ca48aba9e7a94c62eb4",
+      "public/assets/market/doge.svg": "8f05e114f2e134bf36cc1442f24133091fe7b586059768adb091cc60eb9e2bfb",
+      "public/assets/market/dot.svg": "f4c52d9b2b28acf2f140ad24876609409584d0250f6ce63856d591b84925d6b2",
+      "public/assets/market/etc.svg": "4f8025c5a4cda32b041966baa6967f40676d0dfb9238295d045b9ead1f7f097a",
+      "public/assets/market/eth.svg": "a0408493dd1e7765533e5779e1bd927ef489df5211b43290614ccce8157c2e39",
+      "public/assets/market/eurusd.svg": "19de57024493e5c146d2e4bf5e4d436778e9c1917528db82986f3ca0fcc5d04b",
+      "public/assets/market/fil.svg": "6eab60556a712b88132d27d691c5e96d3c6d387d7aeb5afe46ae3867b3f7bcf9",
+      "public/assets/market/gbpusd.svg": "f163ef7f7b1a2e10426b8d32c34f1251f44646eec406771a81226b22dd685480",
+      "public/assets/market/goog.svg": "147b64b183daad84440103815845150903f6175357419b0ccf2e5a6b622e62fa",
+      "public/assets/market/jnj.svg": "79fd3619cd180c33da872f5733f84fab0ec39be8a75a9b26926632d5b9974d7b",
+      "public/assets/market/ko.svg": "b2ada6c17e07216d8dbae9256095206a2f43a1386aa44ff0af3cfb362dbe5a4e",
+      "public/assets/market/ltc.svg": "b4d959cf60709d41a16fc321e02ab7c63053f2fcbb055d2cbe5fb0084d5a0f02",
+      "public/assets/market/mask.svg": "f35ddf1ffff0c41b5363d573c290de23fcbe6c434e011d41711dd12d89574962",
+      "public/assets/market/mcd.svg": "6cd70fe02abfc354fd339cfe2b5a35bcae51f84edc1593ece316d8d82255bc27",
+      "public/assets/market/meta.svg": "c6de3b4cebd133a4e9d826894b5a7d10de9900d15c0072a0fc5adecc2d6b149e",
+      "public/assets/market/msft.svg": "a995663f01ac0f7448a3caa72f214a2387e20c17b49e4aad753e7b8b47f6376c",
+      "public/assets/market/nflx.svg": "76b63a30adeb0eb51039fd6a4d783e806fb002aaa6a8ac9218afe8a620bff678",
+      "public/assets/market/nke.svg": "1af69401a9cb26f6c085f0dbbbc4346e700bf55c171b46931e51c98c82eb59ce",
+      "public/assets/market/nvda.svg": "db04aa87719392f22aa280fa0c9086d70d9e805024749747676fea820f7b00b4",
+      "public/assets/market/sol.svg": "1d554d9b882e66be4f972162f33b5b5231701f8c081a7d47c3c3d608cdd8feaa",
+      "public/assets/market/sony.svg": "0a296e9fb7cf1713180801c70ba7f4a8e5ad0b39e451c6a0c87a17e2bbdaded1",
+      "public/assets/market/steem.svg": "d425fcf595a74f343c03f9f1571377af05c3a1069b86a07b82be8343f6e6f582",
+      "public/assets/market/sun.svg": "a1aac10056061465849bea34f38565af848a2f8980f579f58b21a1e8b091cc63",
+      "public/assets/market/sushi.svg": "c7b55ae84322084e2c4cc11760ae1877a3a84bdbbe903f4ff971b90bada74ecc",
+      "public/assets/market/trx.svg": "ddf5fe16fe30bbbe03892e8bc015f35a6f6ef81728f8bdab46c9badcea47de90",
+      "public/assets/market/tsla.svg": "0a4fd5f20aea8430e25a3e9bb9be4ab00b1bdac6751ea48dd6e39e40ae9098b7",
+      "public/assets/market/uber.svg": "d563717e8f236352e853b873183f92b5c60cce1862781366985353322c4f8482",
+      "public/assets/market/usdc.svg": "bc317b216837462225cdf1b24417201ac891cd96a2d8ae528d245e2abec03829",
+      "public/assets/market/usdchf.svg": "626c864730a2c0e51162959ff7d3f0df562137b2d3846d856d3f246a5d5d84bd",
+      "public/assets/market/usdcnh.svg": "254e97760d4c84b46d273d0a7db7e1bf994d751ca25525e86e7a269ad7d020f0",
+      "public/assets/market/usdhkd.svg": "f521d97a753790867baa119becfe27dbf66128da2adb37a299f587b8223954f4",
+      "public/assets/market/usdjpy.svg": "b3cfd21b592875a95fa3bb74ac296b748a00154f8f22c44f3d823ed04dc4d3ec",
+      "public/assets/market/usdrub.svg": "1f2d351a0f531a5bfb67c04213bd7d39af19e8d608e95d92ed6d6c70671fe220",
+      "public/assets/market/usdt.svg": "88a22521f7c1938c46e0e44f7329ab2cc008baf5fb4ab4499edf29a89330a180",
+      "public/assets/market/usdthb.svg": "b3dcc491efcf377117e07565a5d7b4819314415fecd281f02be4e3bd8bd02d0a",
+      "public/assets/market/wfc.svg": "a6e365f6914ce4e49342fbfeb58642a66394a77c8b81b618ec99daaf414be36e",
+      "public/assets/market/wmt.svg": "eb1c97ba09cf7891eada59290796d217d0625db32e7ae7a493dda1acf03726fb",
+      "public/assets/market/xagusd.svg": "ad7542a53adea3b10e16abc06a6fc693484e926535a7a549c95360a56cab09d6",
+      "public/assets/market/xalusd.svg": "a1237315319ac1d745468ce64f55346a7cc58d4e8c0921b196bc15b768f85e47",
+      "public/assets/market/xauusd.svg": "c5ae0b55f707779782a8eba7c3d1a322b18137134a901644bcf4e509a6e38920",
+      "public/assets/market/xcuusd.svg": "3c4a37da134d37dcd22685d08201cced11b2581260cfdf5c5e2ea65a9e3e6d3e",
+      "public/assets/market/xpdusd.svg": "5b0e9bfd2fd7da5d820611a8cf589f30cb5bafd87c278224833bf4ed8a086927",
+      "public/assets/market/xptusd.svg": "6b23ca2d796bfca9a8b2e8c9f4ad0f2db498cc71cc2223be16c22286747467f9",
+      "public/assets/market/xrp.svg": "d1d887b68d1258a44bbd000a7b98b12be894a822737ad581322a3e61e58841bf",
+      "public/assets/market/xznusd.svg": "11e874720e681d11e12c857e326b20d3b1a3f16e7dd15f72d5c260021527b564",
+      "public/icon.svg": "7c06378781a0de321bd86465b830a358ea957163110bb1f309bfc1a9200d4a3e",
+      "public/manifest.json": "bd52719684428f6f2e7f789934bbd558fb2db6a18b15893943e57a47594d7e6e",
+      "public/market-stream-worker.js": "9cc6b820aa45345800695f96956bab6fecb92694912e5ba9ddd0329b66df8e10",
+      "scripts/prepare-standalone-assets.mjs": "e907d558df1aa6af59c7c64f8cd6d45cd40dc4d85a14936aab098b3f08b35428",
+      "scripts/sync-material-tokens.mjs": "d247ecf78a37dbec1db495616111eb544109b6f2c817d320f78716bd2c418f12",
+      "sentry.edge.config.ts": "679f1dd23c064d5da319bb6df7762bd7b5284bd147bc3e2a78c550660bef552e",
+      "sentry.server.config.ts": "dd0d4972b6eeed8b5f6b6b2021ceeb9a58e092f135e9b5438120350e2ec56b06",
+      "tailwind.config.ts": "0c29e78baa27f85b48648d4156081736189c00cbe784d8d8ef8f108aba1e1696",
+      "tsconfig.json": "f1ba62ab371cc19ee487755cdf494c0bc55a80898238bb8aaa935a3b104c4fd4"
+    },
+    "contract_sha256": {
+      "index.ts": "739bf846ceb8c2e62a5989dd89524a21dcdd6ae1f71fc3f5f09a4db8fe6b4a0b",
+      "types.gen.ts": "5e7598b8fe2606f9bad7c0ebbea256cce0ff3a44b91e37bb44b8bcb0910a4920"
+    },
+    "lock_hashes": {
+      "package.json": "b499397dc708741a19f676d7630cdb8a6a5d3df79981b3e4a5ea2ec079604dbb",
+      "package-lock.json": "199780c1fdaad832fc6082d4a6abaf248ce75451b7b7eb6daf88bc81a9a76b92"
+    },
+    "node": "v24.21.0",
+    "npm": "11.19.0",
+    "github_sha": "902e2f95d6e182c38cf2de970c16302702e07776",
+    "build_exit": 0,
+    "public_static_map_count": 0,
+    "build_id": "902e2f95d6e182c38cf2de970c16302702e07776",
+    "server_sha256": "45b4b0c96b06fe4acfad2372f7e62ddd50090635420884f16bed3b50d15d0386",
+    "readbacks": {
+      "http://127.0.0.1:3000/dashboard": "200",
+      "http://127.0.0.1:3000/": "307 http://127.0.0.1:3000/dashboard",
+      "https://www.nexitrading.app/dashboard": "200",
+      "https://www.nexitrading.app/dashboard/wallet": "200",
+      "https://www.nexitrading.app/dashboard/spot": "200",
+      "https://www.nexitrading.app/": "307 https://www.nexitrading.app/dashboard",
+      "https://www.nexitrading.app/_next/static/probe.js.map": "404",
+      "https://api.nexitrading.app/readyz": "200",
+      "https://admin.nexitrading.app/overview": "200",
+      "https://www.nexitrading.app/dashboard/learn": "200",
+      "https://www.nexitrading.app/dashboard/support": "200"
+    },
+    "external_media": {
+      "public/assets/learn/account-security.jpg": {
+        "sha256": "a963450c7a5cef33f2474d92db734ab23f6e4483a49c398fd7f999c1f85c05ba",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/convert-assets.jpg": {
+        "sha256": "38cb1ed9283b7d8f43f3c5e6fe80da7f13dc1dcb18387d4a615bfc788d8e4e6b",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/get-help.jpg": {
+        "sha256": "1652e304921d8c8ce3da635bf8528cbe634ba06bbd33c1a5da00b1eb94854011",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/how-to-deposit-poster.jpg": {
+        "sha256": "609a695cd2c02d5babda31eb2701e4b892abe1a10b5a89bb5c8d9e51b7194d6e",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/how-to-deposit.mp4": {
+        "sha256": "5dbb079a7d5d2f1d0c9e15c3518c887f3534ab0b2cbd2dac6822bd690a79557d",
+        "content_type": "video/mp4",
+        "status": 200
+      },
+      "public/assets/learn/how-to-deposit.vtt": {
+        "sha256": "b2c477b8c5d6677f536a414f5e6398f88ba93c05b3bbf00b060474c38a62d80d",
+        "content_type": "text/vtt; charset=UTF-8",
+        "status": 200
+      },
+      "public/assets/learn/how-to-withdraw-poster.jpg": {
+        "sha256": "dc2a685a4e838b57feb8cc362f1de62568c6a696bb4a3716dda0c5c0342a01a5",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/how-to-withdraw.mp4": {
+        "sha256": "d314aa3334a3e2025f3935ae09e387f59f7624398b5d0d520022a8ddcddad82b",
+        "content_type": "video/mp4",
+        "status": 200
+      },
+      "public/assets/learn/how-to-withdraw.vtt": {
+        "sha256": "615024e1d1d9b0a04f025f1bcada64daea30c00798d38271e45d9ac45c5fdc86",
+        "content_type": "text/vtt; charset=UTF-8",
+        "status": 200
+      },
+      "public/assets/learn/isolated-margin.jpg": {
+        "sha256": "ad3d90368cdcf305b49ca6c43475a90b5cb6fdd133775f4a687932e98705b9c2",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/loan-applications.jpg": {
+        "sha256": "6e1f5bf8749cf156cbedf1528974b8c0ff460c0221251de6833cbc454c188b64",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/mining-subscriptions.jpg": {
+        "sha256": "0210a308d74fce98adbf059391551ed058fded995a26bcd2c10ac3ab63b42734",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/options-positions.jpg": {
+        "sha256": "97b1a6d83648fcaf9ca686915e83fb212b3bc26d48131ced47a5fbd7bc9fded0",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/read-market-charts.jpg": {
+        "sha256": "066022d9d97959239e15462cb289cb191f52963b0a06575258c737396877ce19",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/spot-order-types.jpg": {
+        "sha256": "9ed7471fd36c2fdc1488c71ae1a0d3353d37221d20020bbaf84ce2b0ffd9e68d",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/transfer-between-wallets.jpg": {
+        "sha256": "06bf5ee9c987f7d08ccdb169d418aaa689c66b514c4d2bd91940f43de78fa5cd",
+        "content_type": "image/jpeg",
+        "status": 200
+      },
+      "public/assets/learn/wallet-scopes.jpg": {
+        "sha256": "bf28aafe7ea21864c5d3d8a9ff9d11bdc3a08d2fbc0d9a8c86629e25683ed530",
+        "content_type": "image/jpeg",
+        "status": 200
+      }
+    },
+    "services_after": {
+      "nexi-public.service": {
+        "MainPID": "675108",
+        "NRestarts": "0",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "nexi-api.service": {
+        "MainPID": "589058",
+        "NRestarts": "0",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "nexi-admin.service": {
+        "MainPID": "589086",
+        "NRestarts": "0",
+        "ActiveState": "active",
+        "SubState": "running"
+      }
+    },
+    "identity": {
+      "SENTRY_RELEASE": "902e2f95d6e182c38cf2de970c16302702e07776",
+      "NEXT_PUBLIC_SENTRY_RELEASE": "902e2f95d6e182c38cf2de970c16302702e07776",
+      "NEXI_BUILD_ID": "902e2f95d6e182c38cf2de970c16302702e07776",
+      "RELEASE_SHA": "902e2f95d6e182c38cf2de970c16302702e07776",
+      "NEXI_RELEASE_SHA": "902e2f95d6e182c38cf2de970c16302702e07776"
+    },
+    "activated_utc": "2026-12-29T12:28:56.349428+00:00",
+    "sentry_issue_groups": []
+  },
+  "sentry": {
+    "map_upload_steps": 5,
+    "finalized": true,
+    "deploy_recorded": true
+  },
+  "live_browser": {
+    "sha": "902e2f95d6e182c38cf2de970c16302702e07776",
+    "scope": "Actual released Public mobile Chromium, genuine published CMS/media, fresh guest contexts; second context delays only content request timing after guest auth refresh 401 (no mocked response). No authenticated financial operations or physical device claim.",
+    "receipts": [
+      {
+        "name": "first-load-normal-guest",
+        "passed": true,
+        "detail": 13
+      },
+      {
+        "name": "learn-list-320x450",
+        "passed": true,
+        "detail": {
+          "w": 320,
+          "h": 450,
+          "doc": 320,
+          "main": 320,
+          "mainClient": 320
+        }
+      },
+      {
+        "name": "learn-list-360x780",
+        "passed": true,
+        "detail": {
+          "w": 360,
+          "h": 780,
+          "doc": 360,
+          "main": 360,
+          "mainClient": 360
+        }
+      },
+      {
+        "name": "learn-list-390x844",
+        "passed": true,
+        "detail": {
+          "w": 390,
+          "h": 844,
+          "doc": 390,
+          "main": 390,
+          "mainClient": 390
+        }
+      },
+      {
+        "name": "learn-list-440x956",
+        "passed": true,
+        "detail": {
+          "w": 440,
+          "h": 956,
+          "doc": 440,
+          "main": 440,
+          "mainClient": 440
+        }
+      },
+      {
+        "name": "deposit-actual-video",
+        "passed": true,
+        "detail": {
+          "duration": 48,
+          "paused": true,
+          "inline": true,
+          "controls": true,
+          "tracks": 1,
+          "w": 720,
+          "h": 1280,
+          "advanced": true
+        }
+      },
+      {
+        "name": "deposit-detail-320x450",
+        "passed": true,
+        "detail": {
+          "w": 320,
+          "h": 450,
+          "doc": 320,
+          "main": 320,
+          "mainClient": 320
+        }
+      },
+      {
+        "name": "deposit-detail-360x780",
+        "passed": true,
+        "detail": {
+          "w": 360,
+          "h": 780,
+          "doc": 360,
+          "main": 360,
+          "mainClient": 360
+        }
+      },
+      {
+        "name": "deposit-detail-390x844",
+        "passed": true,
+        "detail": {
+          "w": 390,
+          "h": 844,
+          "doc": 390,
+          "main": 390,
+          "mainClient": 390
+        }
+      },
+      {
+        "name": "deposit-detail-440x956",
+        "passed": true,
+        "detail": {
+          "w": 440,
+          "h": 956,
+          "doc": 440,
+          "main": 440,
+          "mainClient": 440
+        }
+      },
+      {
+        "name": "deposit-return-focus",
+        "passed": true,
+        "detail": "Video · 48sWallet & FinanceHow to deposit into FundingChoose an asset and network, then submit your "
+      },
+      {
+        "name": "withdrawal-actual-video",
+        "passed": true,
+        "detail": {
+          "duration": 41,
+          "paused": true,
+          "inline": true,
+          "controls": true,
+          "tracks": 1,
+          "w": 720,
+          "h": 1280,
+          "advanced": true
+        }
+      },
+      {
+        "name": "withdrawal-detail-320x450",
+        "passed": true,
+        "detail": {
+          "w": 320,
+          "h": 450,
+          "doc": 320,
+          "main": 320,
+          "mainClient": 320
+        }
+      },
+      {
+        "name": "withdrawal-detail-360x780",
+        "passed": true,
+        "detail": {
+          "w": 360,
+          "h": 780,
+          "doc": 360,
+          "main": 360,
+          "mainClient": 360
+        }
+      },
+      {
+        "name": "withdrawal-detail-390x844",
+        "passed": true,
+        "detail": {
+          "w": 390,
+          "h": 844,
+          "doc": 390,
+          "main": 390,
+          "mainClient": 390
+        }
+      },
+      {
+        "name": "withdrawal-detail-440x956",
+        "passed": true,
+        "detail": {
+          "w": 440,
+          "h": 956,
+          "doc": 440,
+          "main": 440,
+          "mainClient": 440
+        }
+      },
+      {
+        "name": "withdrawal-return-focus",
+        "passed": true,
+        "detail": "Video · 41sWallet & FinanceHow to request a withdrawalChoose the asset and network, check the fee, t"
+      },
+      {
+        "name": "actual-illustration",
+        "passed": true,
+        "detail": {
+          "width": 542,
+          "height": 506,
+          "alt": "Transfer controls for From, To, swap and asset. No account amounts shown."
+        }
+      },
+      {
+        "name": "illustration-320x450",
+        "passed": true,
+        "detail": {
+          "w": 320,
+          "h": 450,
+          "doc": 320,
+          "main": 320,
+          "mainClient": 320
+        }
+      },
+      {
+        "name": "illustration-360x780",
+        "passed": true,
+        "detail": {
+          "w": 360,
+          "h": 780,
+          "doc": 360,
+          "main": 360,
+          "mainClient": 360
+        }
+      },
+      {
+        "name": "illustration-390x844",
+        "passed": true,
+        "detail": {
+          "w": 390,
+          "h": 844,
+          "doc": 390,
+          "main": 390,
+          "mainClient": 390
+        }
+      },
+      {
+        "name": "illustration-440x956",
+        "passed": true,
+        "detail": {
+          "w": 440,
+          "h": 956,
+          "doc": 440,
+          "main": 440,
+          "mainClient": 440
+        }
+      },
+      {
+        "name": "ten-live-FAQ",
+        "passed": true,
+        "detail": 10
+      },
+      {
+        "name": "help-320x450",
+        "passed": true,
+        "detail": {
+          "w": 320,
+          "h": 450,
+          "doc": 320,
+          "main": 320,
+          "mainClient": 320
+        }
+      },
+      {
+        "name": "help-360x780",
+        "passed": true,
+        "detail": {
+          "w": 360,
+          "h": 780,
+          "doc": 360,
+          "main": 360,
+          "mainClient": 360
+        }
+      },
+      {
+        "name": "help-390x844",
+        "passed": true,
+        "detail": {
+          "w": 390,
+          "h": 844,
+          "doc": 390,
+          "main": 390,
+          "mainClient": 390
+        }
+      },
+      {
+        "name": "help-440x956",
+        "passed": true,
+        "detail": {
+          "w": 440,
+          "h": 956,
+          "doc": 440,
+          "main": 440,
+          "mainClient": 440
+        }
+      },
+      {
+        "name": "FAQ-keyboard",
+        "passed": true,
+        "detail": true
+      },
+      {
+        "name": "FAQ-search",
+        "passed": true,
+        "detail": 1
+      },
+      {
+        "name": "FAQ-category",
+        "passed": true,
+        "detail": 2
+      },
+      {
+        "name": "FAQ-related-live-video",
+        "passed": true,
+        "detail": "https://www.nexitrading.app/dashboard/learn?lesson=how-to-withdraw"
+      },
+      {
+        "name": "forced-guest-refresh-before-content",
+        "passed": true,
+        "detail": {
+          "count": 13,
+          "auth": {
+            "delayed": true,
+            "path": "/auth/refresh",
+            "status": 401,
+            "t": 4306
+          },
+          "learn": {
+            "delayed": true,
+            "path": "/communications/learn",
+            "status": 200,
+            "t": 4936
+          }
+        }
+      },
+      {
+        "name": "no-retry-required",
+        "passed": true,
+        "detail": 0
+      },
+      {
+        "name": "no-browser-page-errors",
+        "passed": true,
+        "detail": []
+      }
+    ],
+    "net": [
+      {
+        "delayed": false,
+        "path": "/auth/refresh",
+        "status": 401,
+        "t": 4793
+      },
+      {
+        "delayed": false,
+        "path": "/communications/learn",
+        "status": 200,
+        "t": 4859
+      },
+      {
+        "delayed": false,
+        "path": "/communications/learn/categories",
+        "status": 200,
+        "t": 5435
+      },
+      {
+        "delayed": false,
+        "path": "/communications/learn/how-to-deposit",
+        "status": 200,
+        "t": 9253
+      },
+      {
+        "delayed": false,
+        "path": "/communications/learn/how-to-withdraw",
+        "status": 200,
+        "t": 13263
+      },
+      {
+        "delayed": false,
+        "path": "/communications/learn/transfer-between-wallets",
+        "status": 200,
+        "t": 16622
+      },
+      {
+        "delayed": false,
+        "path": "/public/config/support",
+        "status": 200,
+        "t": 21483
+      },
+      {
+        "delayed": false,
+        "path": "/auth/refresh",
+        "status": 401,
+        "t": 21664
+      },
+      {
+        "delayed": false,
+        "path": "/communications/learn/how-to-withdraw",
+        "status": 200,
+        "t": 25817
+      },
+      {
+        "delayed": false,
+        "path": "/communications/learn",
+        "status": 200,
+        "t": 25829
+      },
+      {
+        "delayed": false,
+        "path": "/communications/learn/categories",
+        "status": 200,
+        "t": 25850
+      },
+      {
+        "delayed": true,
+        "path": "/auth/refresh",
+        "status": 401,
+        "t": 4306
+      },
+      {
+        "delayed": true,
+        "path": "/communications/learn",
+        "status": 200,
+        "t": 4936
+      },
+      {
+        "delayed": true,
+        "path": "/communications/learn/categories",
+        "status": 200,
+        "t": 4938
+      }
+    ],
+    "errors": []
+  },
+  "publication": {
+    "categories": 5,
+    "published_lessons": 13,
+    "captioned_videos": 2,
+    "illustrations": 11,
+    "faq_count": 10,
+    "prior_exact_publication_receipt": "NEXI_LEARN_SUPPORT_PUBLICATION_AND_GUEST_READ_FIX_20261229.json",
+    "content_replayed": false
+  },
+  "github_actions_at_check": [
+    {
+      "name": "NEXI CodeQL",
+      "status": "in_progress",
+      "conclusion": null,
+      "id": 52520266024
+    },
+    {
+      "name": "React Doctor",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 52520266003
+    },
+    {
+      "name": "NEXI VPS Source CI",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 52520265963
+    }
+  ],
+  "cloud_graph": {
+    "commitSha": "902e2f95d6e182c38cf2de970c16302702e07776",
+    "nodes": 7612,
+    "edges": 21887,
+    "communities": 264
+  },
+  "limitations": [
+    "Chromium mobile emulation is not physical wallet browser/device acceptance.",
+    "No financial mutation, no Admin/API release, no DEV retirement.",
+    "Historical 136 acceptance dispositions not changed."
+  ]
+}
