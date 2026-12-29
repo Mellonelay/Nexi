@@ -138,6 +138,77 @@
   },
   "dev_watcher_disabled": true,
   "dev_analysis_sessions_closed": true,
-  "final_quarantine_removal_gate": "Remove after this documentation commit push and exact remote/main readback.",
-  "resize": "Assessment only. No VM stop, resize, disk migration, data mutation or new billable resource."
+  "final_quarantine_removal_gate": "COMPLETED: d9fca4d exact remote main verified then the final checkout quarantine was removed; production services, canonical SQLite inode, release hash and four external routes reverified.",
+  "resize": "Assessment only; no stop/resize. Google E2 machine shape change requires stopped instance, boot disk cannot shrink in place. Current memory snapshot promising, but verify sustained service headroom before choosing custom shape.",
+  "final_readback": {
+    "checkout_removed": true,
+    "git_main": "d9fca4d99ed3631f2bb457613f702ea246fb874d",
+    "runtime_unchanged": true,
+    "production_service_pids": {
+      "nexi-api": {
+        "MainPID": "589058",
+        "NRestarts": "0",
+        "ActiveState": "active"
+      },
+      "nexi-admin": {
+        "MainPID": "589086",
+        "NRestarts": "0",
+        "ActiveState": "active"
+      },
+      "nexi-public": {
+        "MainPID": "675108",
+        "NRestarts": "0",
+        "ActiveState": "active"
+      },
+      "nexi-valkey": {
+        "MainPID": "400",
+        "NRestarts": "0",
+        "ActiveState": "active"
+      },
+      "nexi-jaeger": {
+        "MainPID": "398",
+        "NRestarts": "0",
+        "ActiveState": "active"
+      },
+      "nginx": {
+        "MainPID": "670",
+        "NRestarts": "0",
+        "ActiveState": "active"
+      },
+      "sentinelx-cloud-core": {
+        "MainPID": "383",
+        "NRestarts": "0",
+        "ActiveState": "active"
+      },
+      "nexi-python-observer": {
+        "MainPID": "408",
+        "NRestarts": "0",
+        "ActiveState": "active"
+      }
+    },
+    "database_inode": 394284,
+    "database_bytes": 6626996224,
+    "readbacks": {
+      "https://api.nexitrading.app/readyz": "200",
+      "https://admin.nexitrading.app/overview": "200",
+      "https://www.nexitrading.app/dashboard/learn": "200",
+      "https://www.nexitrading.app/dashboard/support": "200"
+    },
+    "current_public_build_id": "902e2f95d6e182c38cf2de970c16302702e07776",
+    "free_before_phase1_bytes": 7937679360,
+    "free_after_bytes": 11289063424,
+    "immediate_public_rollback_retained": true,
+    "watcher_disabled": true
+  },
+  "post_retirement_memory_snapshot": {
+    "physical_memory_gib": 7.8,
+    "used_gib": 1.9,
+    "available_gib": 5.9,
+    "swap_used_mib": 742,
+    "cpu_idle_percent_samples": [
+      88,
+      85
+    ],
+    "scope": "short idle snapshot only, not capacity proof"
+  }
 }
