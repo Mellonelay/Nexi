@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { BarChart3, Coins, Home, LineChart, Wallet } from "lucide-react";
+import { setDataAttributePresence } from "../lib/data-attribute-presence";
 import { useLocale } from "../state/LocaleProvider";
 import type { LocaleCode } from "../state/locale";
 import { messageFor, type UiMessageKey } from "../state/messages";
@@ -50,9 +51,9 @@ function measureDockLabels(grid: HTMLElement, dockWidth: number) {
   const required = fullFits ? fullWidth : compactWidth;
   const minimum = required + 'px';
   if (grid.style.getPropertyValue('--nexi-dock-cell-min') !== minimum) grid.style.setProperty('--nexi-dock-cell-min', minimum);
-  grid.toggleAttribute('data-full-labels-fit', fullFits);
-  grid.toggleAttribute('data-label-fallback', required > budget + 1);
-  grid.toggleAttribute('data-label-overflow', required > available + 1);
+  setDataAttributePresence(grid, 'data-full-labels-fit', fullFits);
+  setDataAttributePresence(grid, 'data-label-fallback', required > budget + 1);
+  setDataAttributePresence(grid, 'data-label-overflow', required > available + 1);
 }
 
 export default function BottomNav() {

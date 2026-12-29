@@ -1,6 +1,7 @@
 'use client';
 
 import { getSessionGeneration } from '../../lib/auth-session';
+import { setDataAttributePresence } from '../../lib/data-attribute-presence';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -889,7 +890,7 @@ function WalletSummary({ root, state, valuation, action, concealed, onTogglePriv
         const border = (parseFloat(buttonStyle.borderLeftWidth) || 0) + (parseFloat(buttonStyle.borderRightWidth) || 0);
         return Math.max(44, context.measureText(text).width + Math.max(0, text.length - 1) * spacing + padding + border + 2) <= widthPerCell;
       });
-      grid.toggleAttribute('data-four-actions-fit', fits);
+      setDataAttributePresence(grid, 'data-four-actions-fit', fits);
     };
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(measure); };
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;

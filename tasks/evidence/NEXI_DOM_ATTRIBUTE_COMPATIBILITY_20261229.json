@@ -1,0 +1,79 @@
+{
+  "checked_at_utc": "2026-12-29T06:10:02.877576+00:00",
+  "base": "77060e5c1e2de90f5a3ff3879c8de4861f041933",
+  "deployed_release": "592ec6d24c50a03e3aa25ab4664b347f1039fb99",
+  "scope": "Public adaptive layout DOM compatibility. No source-sync/build/deployment or Sentry issue status change.",
+  "sentry": {
+    "groups": [
+      "NEXI-1X",
+      "NEXI-1Y"
+    ],
+    "events": 3,
+    "time_utc": "2026-12-29T01:40:38Z",
+    "stack": "Two unhandled requestAnimationFrame events explicitly show <obscura:bootstrap>; one handled generic event same instant. Mapped Next head-manager createContext not direct callsite. Exact original call not proven; actual source contains five calls and missing API reproduces failure class.",
+    "upstream_corroboration": {
+      "url": "https://github.com/h4ckf0r0day/obscura/pull/392",
+      "merged": "2026-07-14",
+      "merge_commit": "b460b37",
+      "fact": "Obscura documented missing Element.prototype.toggleAttribute in bootstrap.js and regression test; merged upstream compatibility fix. This supports the failure class but does not identify the exact deployed engine version or original incident callsite."
+    }
+  },
+  "source": {
+    "standard": "https://dom.spec.whatwg.org/#dom-element-toggleattribute",
+    "change": "Use one typed data-attribute presence helper with hasAttribute/setAttribute/removeAttribute, preserve explicit true/false and no-op existing attributes; no global polyfill, no CSS, UI copy, measurement, observer, financial, API or auth changes. All five calls replaced.",
+    "files": {
+      "frontend/app/components/AppHeader.tsx": "392359f75fb91e4c04724aa49ea012572ad380b7f32638e14089938fc60a242a",
+      "frontend/app/components/BottomNav.tsx": "5dece750cc949b0603d321bb705399f922a5d5e24fdb78a134aa854cf28b8b38",
+      "frontend/app/dashboard/wallet/page.tsx": "a4cdea36a34f4f9ceb9b6ef50779f63dd16bf4acb15b6c27478ebc4453e1cdc0",
+      "frontend/app/lib/data-attribute-presence.ts": "2a3bb627a5a1b49550ede9c9e70caef1b1bf9f5d125722366d6086c83d31380c"
+    },
+    "attributes": [
+      "data-brand-compact",
+      "data-full-labels-fit",
+      "data-label-fallback",
+      "data-label-overflow",
+      "data-four-actions-fit"
+    ],
+    "consumer_trace": "AppHeader and BottomNav imported by dashboard/layout.tsx; WalletSummary local to wallet page; all selectors match attribute presence, not attribute value. Native DEV Graphify confirmed layout consumers; Knowledge MCPC 10_PUBLIC_UI and 50_DEEP_ENGINEERING preserve mobile layout/viewport."
+  },
+  "qualification": {
+    "missing_api_fixture": {
+      "cases": 35,
+      "passed": 35,
+      "original_typeerror_reproduced_per_attribute": 5,
+      "no_redundant_mutations": true
+    },
+    "chromium_offline_dom_fixture": {
+      "version": "156.0.0.0",
+      "parity_cases": 35,
+      "original_missing_method_reproductions": 5,
+      "actual_attribute_mutations": 20,
+      "result": "PASS; native forced toggle vs actual helper on elements without method; selector matching and mutation count exact"
+    },
+    "typescript": "PASS tsc --noEmit --incremental false",
+    "eslint": "PASS zero errors, 2 inherited wallet effect warnings",
+    "impeccable": "context exit 0; detector 0 findings on three affected Public TSX files",
+    "fallow": {
+      "verdict": "pass",
+      "changed_files": 4,
+      "attribution": {
+        "gate": "new-only",
+        "worsened": "warn",
+        "dead_code_introduced": 0,
+        "dead_code_inherited": 0,
+        "complexity_introduced": 0,
+        "complexity_inherited": 45,
+        "complexity_worsened": 0,
+        "duplication_introduced": 0,
+        "duplication_inherited": 1,
+        "styling_introduced": 0,
+        "styling_inherited": 0,
+        "duplication_demoted": 0,
+        "diff_risk_introduced": 0
+      },
+      "limitation": "root dependency resolution warning, inherited test zones absent; scoped new-only attribution; not product acceptance"
+    },
+    "initial_attempt": "Parallel type/lint and offline DOM fixture timeouts during VM disk contention; sequential warm retries passed. No source change between retries."
+  },
+  "remaining": "Owner-authorized Public-only release using pinned artifact and Sentry monitoring. No proof of original Obscura-specific navigation until deployed reproduction; no financial or service changes."
+}

@@ -7,7 +7,8 @@
 - [x] Commit/publish and coordinated release `592ec6d`: 623 inputs hash-matched, three builds, CI 3/3, exact Sentry deployment, all three services READY and external routes 200. [Release evidence](evidence/NEXI_ACCEPTANCE_CORRECTED_RELEASE_20261229.json).
 - [x] Targeted guest trading header/disclosure and scoped Asset CTA, actual previously rejected synthetic loan approval exact Finance credit/audit/outbox; Sentry follow-up zero issues. [Evidence](evidence/NEXI_FINAL_TARGETED_VERIFICATION_20261229.json)
 - [x] Authenticated targeted Chromium recheck: Wallet ordinary refresh, Convert zero, nested sheets, Settings and Asset Detail geometry; new Spot order OPEN → CANCELED, exact reserve/release, both events PUBLISHED. [Evidence](evidence/NEXI_AUTHENTICATED_TARGETED_ACCEPTANCE_20261229.json).
-- [ ] Physical wallet-browser acceptance, scheduled Mining maturity, and Sentry toggleAttribute diagnosis remain separate. Original 136 historical dispositions preserved; no accepted intent replay.
+- [x] Source-qualified Sentry toggleAttribute compatibility correction across Header, BottomNav and Wallet; 35 missing-API and 35 real DOM parity checks, Public TypeScript/ESLint, scoped Fallow and Impeccable passed. [Evidence](evidence/NEXI_DOM_ATTRIBUTE_COMPATIBILITY_20261229.json).
+- [ ] Public-only release and exact Sentry recurrence check pending owner-authorized activation. Physical wallet-browser acceptance and scheduled Mining maturity separate; original 136 dispositions preserved.
 
 ## 28 December — Owner-directed Admin and wallet follow-up (released)
 

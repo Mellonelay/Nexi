@@ -2,6 +2,7 @@
 
 import { Bell, Languages } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { setDataAttributePresence } from "../lib/data-attribute-presence";
 import { useLocale } from "../state/LocaleProvider";
 import { localeLabel } from "../state/locale";
 import WalletConnectControl from "./WalletConnectControl";
@@ -26,7 +27,7 @@ export default function AppHeader() {
       frame = 0;
       const gap = parseFloat(getComputedStyle(mark).columnGap) || 0;
       const required = icon.getBoundingClientRect().width + label.getBoundingClientRect().width + gap + 8;
-      host.toggleAttribute("data-brand-compact", host.clientWidth + 1 < required);
+      setDataAttributePresence(host, "data-brand-compact", host.clientWidth + 1 < required);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
