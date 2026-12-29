@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import api from './api';
+import api, { publicContentApi } from './api';
 import { normalizePair } from '../state/active-instrument';
 
 export type AssetDetails = {
@@ -35,7 +35,7 @@ export function announcementsQueryOptions(endpoint: string, locale: string) {
 export function supportContactsQueryOptions() {
   return queryOptions({
     queryKey: publicReferenceQueryKeys.supportContacts,
-    queryFn: async ({ signal }) => (await api.get<unknown>('/public/config/support', { signal })).data,
+    queryFn: async ({ signal }) => (await publicContentApi.get<unknown>('/public/config/support', { signal })).data,
     staleTime: 300_000,
     retry: false,
   });

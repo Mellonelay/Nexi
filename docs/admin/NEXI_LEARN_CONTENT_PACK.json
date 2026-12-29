@@ -325,7 +325,7 @@
       "title": "Find help and contact NEXI",
       "summary": "Use the Help Center for topics, and Messages for your own conversation.",
       "categorySlug": "getting-started",
-      "body": "Use the Help Center for topics, and Messages for your own conversation.\n\n1. Open Help/Support and search or filter topics by Wallet, Account, Trading, Finance or Security.\n\n2. If you need individual assistance, use Messages. Describe what you were doing and the specific issue.\n\n3. Include the relevant reference or safe screenshot when useful. Check message history before retrying a send.\n\nRemember: Never include a password, recovery phrase, private key or one-time code in a message or attachment.",
+      "body": "Use the Help Center for topics, and Messages for your own conversation.\n\n1. Open Help/Support and search or filter topics by Wallet, Account, Trading or Finance.\n\n2. If you need individual assistance, use Messages. Describe what you were doing and the specific issue.\n\n3. Include the relevant reference or safe screenshot when useful. Check message history before retrying a send.\n\nRemember: Never include a password, recovery phrase, private key or one-time code in a message or attachment.",
       "tags": [
         "getting-started"
       ],

@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import api from './api';
+import { publicContentApi } from './api';
 import { isAxiosError } from 'axios';
 
 // A definitive denial differs from a failed background refresh.
@@ -45,7 +45,7 @@ export function learnArticlesQueryOptions(locale: string) {
   return queryOptions({
     queryKey: learnQueryKeys.articles(locale),
     queryFn: async ({ signal }) => {
-      const response = await api.get('/communications/learn', { params: { locale }, signal });
+      const response = await publicContentApi.get('/communications/learn', { params: { locale }, signal });
       return validatedList(response.data, isLearnArticle, 'learning article');
     },
     staleTime: 60_000,
@@ -57,7 +57,7 @@ export function learnCategoriesQueryOptions() {
   return queryOptions({
     queryKey: learnQueryKeys.categories,
     queryFn: async ({ signal }) => {
-      const response = await api.get('/communications/learn/categories', { signal });
+      const response = await publicContentApi.get('/communications/learn/categories', { signal });
       return validatedList(response.data, isLearnCategory, 'learning category');
     },
     staleTime: 60_000,
@@ -70,7 +70,7 @@ export function learnArticleQueryOptions(locale: string, slug: string | null) {
     queryKey: learnQueryKeys.article(locale, slug),
     queryFn: async ({ signal }) => {
       if (!slug) throw new Error('An article slug is required.');
-      const response = await api.get(`/communications/learn/${encodeURIComponent(slug)}`, {
+      const response = await publicContentApi.get(`/communications/learn/${encodeURIComponent(slug)}`, {
         params: { locale },
         signal,
       });

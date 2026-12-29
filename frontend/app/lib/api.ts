@@ -23,6 +23,14 @@ const defaultApiBase = isLocalBrowser || process.env.NODE_ENV !== 'production'
 
 export const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || defaultApiBase;
 
+// Published content and configured public contacts do not depend on a wallet
+// principal. Keep them outside the authenticated session-generation fence.
+export const publicContentApi = axios.create({
+  baseURL: apiBaseUrl,
+  withCredentials: false,
+  timeout: 15_000,
+});
+
 const api = axios.create({
   baseURL: apiBaseUrl,
   withCredentials: true,
