@@ -99,3 +99,14 @@ RDC canonical onboarding: /home/mellonelay1999/RDC_ONBOARDING.md. Read on RDC se
 ## Graphify project routing
 
 Use the [existing NEXI Graphify runbook](docs/operations/NEXI_GRAPHIFY_CLOUD_CLI_MCPC_RUNBOOK_20261116.md) as technical and historical guidance. After 29 December retirement, Cloud is the persistent published-source graph; verify indexed SHA against actual source. The former native DEV watcher and session are retired and the graph privately archived. Native DEV may be materialized in a temporary authorized checkout when genuinely needed; do not recreate it by default. `@nexi-graphify-live` remains an independent deployed-source reference, a separate dataset and writer. Use def/callers/callees, queries, hubs/communities, paths and explain as useful, but corroborate consequential relationships in current source. Stale or missing graph evidence cannot prohibit direct source inspection. Do not auto-build, publish, commit or overwrite a graph from documentation activity.
+
+## Agent skills
+
+### Issue tracker
+GitHub Issues in Mellonelay/Nexi are the issue tracker. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+Use the five canonical Matt Pocock triage roles. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+Use a single-context glossary/ADR layout, preserving existing NEXI governing documents. See `docs/agents/domain.md`.
