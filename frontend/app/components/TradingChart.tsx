@@ -361,7 +361,7 @@ export default function TradingChart({
         textColor: "#93A4BD",
         fontFamily: getComputedStyle(container).fontFamily || "monospace",
         fontSize: container.clientWidth < 640 ? 11 : 12,
-        attributionLogo: true,
+        attributionLogo: false,
       },
       grid: {
         vertLines: { color: "rgba(58,18,79,0.3)" },
@@ -758,7 +758,7 @@ export default function TradingChart({
       />
       <ChartStatusOverlay copy={chartCopy} />
       </div>
-      {((type === "asset" && latest) || (latest && inspected) || (hasChartBars && historyViewKey === chartKey) || controlledExpanded === undefined || onExpandedChange) && <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
         {type === "asset" && latest && <span className="text-[#C3BBD0]">Close: <bdi className="tabular-nums">{formatMetric(latest.close, pricePrecision)}</bdi></span>}
         {hasChartBars && (historyViewKey === chartKey || (inspected && inspected.time !== chartCandles.at(-1)?.time)) &&
           <button type="button" onClick={() => {
@@ -774,7 +774,8 @@ export default function TradingChart({
             }
           }} className="ml-auto min-h-11 px-2 font-semibold text-violet-200">{live ? "Return to live" : "Return to latest history"}</button>}
         {(controlledExpanded === undefined || onExpandedChange) && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="min-h-11 px-2 font-semibold text-violet-200">{expanded ? "Compact chart" : "Expand chart"}</button>}
-      </div>}
+        <a href="https://www.tradingview.com/" className="ml-auto inline-flex min-h-11 items-center text-[var(--nexi-text-secondary)] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300" aria-label="TradingView Lightweight Charts attribution">Charts by TradingView</a>
+      </div>
       <span className="sr-only" role="status">{keyboardAnnouncement?.key === chartKey ? keyboardAnnouncement.text : ""}</span>
       {showIndicatorControls && <ChartIndicatorRail activeIndicators={activeIndicators} onToggle={toggleIndicator} />}
     </div>

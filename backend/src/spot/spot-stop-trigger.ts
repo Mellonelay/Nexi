@@ -15,22 +15,22 @@ export function spotStopTriggerStatements(input: {
   const { orderId, userId, quoteId, pairId, provider, source, sequence, price, observedAt, staleAfterMs, afterSequence } = input;
   return [
     {
-      sql: `UPDATE "Gate2SpotOrder" SET "triggeredAt"=CURRENT_TIMESTAMP,
+      sql: `UPDATE "Gate2SpotOrder" SET "triggeredAt"=strftime('%Y-%m-%d %H:%M:%f','now'),
               "triggerQuoteId"=?,"triggerProvider"=?,"triggerSource"=?,
-              "triggerObservedAt"=?,"triggerSequence"=?,"updatedAt"=CURRENT_TIMESTAMP
+              "triggerObservedAt"=?,"triggerSequence"=?,"updatedAt"=strftime('%Y-%m-%d %H:%M:%f','now')
             WHERE "id"=? AND "userId"=? AND "type"='STOP' AND "reserveScope"='SPOT'
               AND "status" IN ('OPEN','PARTIALLY_FILLED') AND "triggeredAt" IS NULL
               AND CAST("triggerScanSequence" AS INTEGER)=CAST(? AS INTEGER)
               AND EXISTS (SELECT 1 FROM "MarketQuoteSnapshot" s JOIN "MarketPair" p ON p."id"=s."pairId"
                 WHERE s."id"=? AND s."pairId"=? AND p."symbol"="Gate2SpotOrder"."pair"
-                  AND s."sequence"=? AND s."provider"=? AND s."source"=? AND s."price"=?
+                  AND s."sequence"=? AND s."provider"=? AND s."source"=? AND s."price"=? AND s."observedAt"=?
                   AND CAST(s."sequence" AS INTEGER)>CAST("Gate2SpotOrder"."triggerScanSequence" AS INTEGER)
                   AND julianday(s."observedAt")>julianday("Gate2SpotOrder"."createdAt")
                   AND julianday(s."receivedAt")>=julianday(s."observedAt")
                   AND julianday(s."receivedAt")<=julianday(s."observedAt")+(?/86400000.0))
             RETURNING "id"`,
       params: [quoteId, provider, source, observedAt, sequence, orderId, userId,
-        afterSequence, quoteId, pairId, sequence, provider, source, price, staleAfterMs],
+        afterSequence, quoteId, pairId, sequence, provider, source, price, observedAt, staleAfterMs],
     },
     {
       sql: `INSERT INTO "EventOutbox" ("id","idempotencyKey","aggregateType","aggregateId","eventType","eventVersion","correlationId","payload","state","availableAt","attempts","createdAt","updatedAt")
@@ -47,7 +47,7 @@ export function spotStopCheckpointStatement(input: {
   orderId: string; userId: string; afterSequence: string; throughSequence: string;
 }): SqliteBridgeBatchStatement {
   return {
-    sql: `UPDATE "Gate2SpotOrder" SET "triggerScanSequence"=?,"updatedAt"=CURRENT_TIMESTAMP
+    sql: `UPDATE "Gate2SpotOrder" SET "triggerScanSequence"=?,"updatedAt"=strftime('%Y-%m-%d %H:%M:%f','now')
       WHERE "id"=? AND "userId"=? AND "type"='STOP' AND "reserveScope"='SPOT'
         AND "status" IN ('OPEN','PARTIALLY_FILLED') AND "triggeredAt" IS NULL
         AND CAST("triggerScanSequence" AS INTEGER)=CAST(? AS INTEGER)

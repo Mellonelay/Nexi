@@ -31,9 +31,12 @@ function fixture() {
     CREATE TABLE MarketQuoteSnapshot (id TEXT PRIMARY KEY, pairId TEXT NOT NULL, provider TEXT NOT NULL, source TEXT NOT NULL, sequence TEXT NOT NULL, price TEXT NOT NULL, observedAt TEXT NOT NULL, receivedAt TEXT NOT NULL);
     CREATE TABLE MarketQuoteLatest (pairId TEXT PRIMARY KEY, sequence TEXT NOT NULL);
     CREATE TABLE Gate2SpotOrder (id TEXT PRIMARY KEY, userId TEXT NOT NULL, pair TEXT NOT NULL, baseAsset TEXT NOT NULL DEFAULT 'BTC', quoteAsset TEXT NOT NULL DEFAULT 'USDT', idempotencyKey TEXT, side TEXT NOT NULL, type TEXT NOT NULL, reserveScope TEXT NOT NULL, status TEXT NOT NULL, amount TEXT NOT NULL DEFAULT '1', filled TEXT NOT NULL DEFAULT '0', remaining TEXT NOT NULL DEFAULT '1', price TEXT, reservedAmount TEXT NOT NULL DEFAULT '0', reserveAsset TEXT NOT NULL DEFAULT 'USDT', feeRate TEXT NOT NULL DEFAULT '0', correlationId TEXT NOT NULL DEFAULT 'corr', triggeredAt TEXT, triggerQuoteId TEXT, triggerProvider TEXT, triggerSource TEXT, triggerObservedAt TEXT, triggerSequence TEXT, triggerScanSequence TEXT NOT NULL, stopPrice TEXT, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL);
+    CREATE TABLE Gate2SpotTrade (id TEXT PRIMARY KEY, buyerOrderId TEXT NOT NULL, sellerOrderId TEXT NOT NULL, pair TEXT NOT NULL, baseAsset TEXT NOT NULL, quoteAsset TEXT NOT NULL, price TEXT NOT NULL, amount TEXT NOT NULL, buyerFee TEXT NOT NULL, sellerFee TEXT NOT NULL, idempotencyKey TEXT UNIQUE NOT NULL, createdAt TEXT NOT NULL);
+    CREATE TABLE SpotMarginPosition (id TEXT PRIMARY KEY, accountId TEXT NOT NULL, entryOrderId TEXT, status TEXT NOT NULL);
+    CREATE TABLE SpotMarginAccount (id TEXT PRIMARY KEY, userId TEXT, baseAsset TEXT, pair TEXT, quoteAsset TEXT);
     CREATE TABLE EventOutbox (id TEXT PRIMARY KEY, idempotencyKey TEXT UNIQUE NOT NULL, aggregateType TEXT NOT NULL, aggregateId TEXT NOT NULL, eventType TEXT NOT NULL, eventVersion INTEGER NOT NULL, correlationId TEXT NOT NULL, payload TEXT NOT NULL, state TEXT NOT NULL, availableAt TEXT NOT NULL, attempts INTEGER NOT NULL, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL);
     CREATE TABLE LedgerAccount (id TEXT PRIMARY KEY, userId TEXT NOT NULL, asset TEXT NOT NULL, scope TEXT NOT NULL, status TEXT NOT NULL, available TEXT NOT NULL, locked TEXT NOT NULL, updatedAt TEXT);
-    CREATE TABLE LedgerIdempotency (id TEXT PRIMARY KEY NOT NULL, idempotencyKey TEXT UNIQUE NOT NULL, operation TEXT NOT NULL, accountId TEXT, debitPostingId TEXT, createdAt TEXT, updatedAt TEXT);
+    CREATE TABLE LedgerIdempotency (id TEXT PRIMARY KEY NOT NULL, idempotencyKey TEXT UNIQUE NOT NULL, operation TEXT NOT NULL, accountId TEXT, debitPostingId TEXT, creditPostingId TEXT, createdAt TEXT, updatedAt TEXT);
     CREATE TABLE LedgerPosting (id TEXT PRIMARY KEY, accountId TEXT NOT NULL, asset TEXT NOT NULL, kind TEXT NOT NULL, amount TEXT NOT NULL, availableDelta TEXT NOT NULL, lockedDelta TEXT NOT NULL, referenceType TEXT NOT NULL, referenceId TEXT NOT NULL, idempotencyKey TEXT NOT NULL, correlationId TEXT NOT NULL, economicGroup TEXT NOT NULL, createdAt TEXT, metadata TEXT);
     CREATE TABLE LedgerAuditEvent (id TEXT PRIMARY KEY, accountId TEXT NOT NULL, postingId TEXT NOT NULL, eventType TEXT NOT NULL, idempotencyKey TEXT NOT NULL, correlationId TEXT NOT NULL, details TEXT, createdAt TEXT);
     CREATE TABLE Activity (id TEXT PRIMARY KEY, userId TEXT NOT NULL, type TEXT NOT NULL, status TEXT NOT NULL, referenceType TEXT, referenceId TEXT, idempotencyKey TEXT UNIQUE, ledgerCorrelationId TEXT, ledgerPostingId TEXT, asset TEXT, amount TEXT, details TEXT, createdAt TEXT);
@@ -45,7 +48,6 @@ function fixture() {
   const gateway = new SqliteFinancialCommandGateway(new FixtureBridge(db) as never);
   // Keep only the unrelated active-pair and matching dependencies at their service boundary.
   gateway.getActiveMarketPair = async () => ({ id: 'pair-1', symbol: 'BTCUSDT', baseAsset: 'BTC', quoteAsset: 'USDT' });
-  gateway.matchSpotOrder = async () => null;
   const service = new SpotService(gateway, { emitOrderBookUpdate() {} } as never);
   return { db, gateway, service };
 }
@@ -94,6 +96,16 @@ describe('Spot stop recovery through SpotService and SQLite gateway', () => {
     db.close();
   });
 
+  it('evaluates SQLite UTC order times and ISO quote times in a non-UTC process', async () => {
+    const { db, gateway, service } = fixture();
+    db.prepare("UPDATE Gate2SpotOrder SET createdAt='2026-01-01 00:00:00.000' WHERE id='stop-1'").run();
+    db.prepare('INSERT INTO MarketQuoteSnapshot VALUES (?,?,?,?,?,?,?,?)')
+      .run('quote-2','pair-1','canonical','provider:spot','2','100.01','2026-01-01T00:00:03.000Z','2026-01-01T00:00:03.100Z');
+    await service.evaluateStopOrders('BTCUSDT');
+    expect((await gateway.getSpotOrder('user-1','stop-1'))?.triggerQuoteId).toBe('quote-2');
+    db.close();
+  });
+
   it('ignores pre-order history and evaluates retained out-of-order rows by canonical sequence', async () => {
     const { db, gateway, service } = fixture();
     db.prepare("UPDATE MarketQuoteSnapshot SET price='100.5' WHERE id='quote-1'").run();
@@ -123,6 +135,47 @@ describe('Spot stop recovery through SpotService and SQLite gateway', () => {
     db.prepare("INSERT INTO Gate2SpotOrder (id,userId,pair,side,type,reserveScope,status,price,triggerScanSequence,stopPrice,createdAt,updatedAt) VALUES ('ask-1','user-2','BTCUSDT','SELL','LIMIT','SPOT','OPEN','101','0',NULL,'2026-01-01T00:00:00.000+00:00','2026-01-01T00:00:00.000+00:00')").run();
     expect(await gateway.matchSpotOrder({ pair: 'BTCUSDT' })).toBeNull();
     expect((await gateway.getSpotOrder('user-1','stop-1'))?.filled).toBe('0');
+    db.close();
+  });
+
+  it('prices an older waiting STOP at the opposing order that actually rested first, releasing the exact price improvement', async () => {
+    const { db, gateway } = fixture();
+    db.exec(`
+      UPDATE Gate2SpotOrder SET createdAt='2026-01-01 00:00:00', triggeredAt='2026-01-01 00:00:03', reservedAmount='110' WHERE id='stop-1';
+      INSERT INTO Gate2SpotOrder (id,userId,pair,side,type,reserveScope,status,price,triggerScanSequence,reserveAsset,reservedAmount,createdAt,updatedAt)
+      VALUES ('ask-1','user-2','BTCUSDT','SELL','LIMIT','SPOT','OPEN','100','0','BTC','1','2026-01-01 00:00:02','2026-01-01 00:00:02');
+      INSERT INTO LedgerAccount VALUES ('buyer-quote','user-1','USDT','SPOT','ACTIVE','0','110',CURRENT_TIMESTAMP),
+      ('buyer-base','user-1','BTC','SPOT','ACTIVE','0','0',CURRENT_TIMESTAMP),
+      ('seller-base','user-2','BTC','SPOT','ACTIVE','0','1',CURRENT_TIMESTAMP),
+      ('seller-quote','user-2','USDT','SPOT','ACTIVE','0','0',CURRENT_TIMESTAMP);
+    `);
+    const trade = await gateway.matchSpotOrder({ pair: 'BTCUSDT' });
+    expect(trade).toMatchObject({ buyerOrderId: 'stop-1', sellerOrderId: 'ask-1', price: '100', amount: '1' });
+    expect(await gateway.getBalance('buyer-quote')).toEqual({ available: '10', locked: '0' });
+    expect(await gateway.getBalance('seller-quote')).toEqual({ available: '100', locked: '0' });
+    expect(await gateway.getBalance('buyer-base')).toEqual({ available: '1', locked: '0' });
+    expect(await gateway.matchSpotOrder({ pair: 'BTCUSDT' })).toBeNull();
+    expect(db.prepare("SELECT count(*) AS count FROM Gate2SpotTrade").get()).toEqual({ count: 1 });
+    db.close();
+  });
+
+  it('gives a resting equal-price limit priority over a later-activated STOP in book and matcher', async () => {
+    const { db, gateway } = fixture();
+    db.exec(`
+      UPDATE Gate2SpotOrder SET triggeredAt='2026-01-01 00:00:03.900', reservedAmount='110' WHERE id='stop-1';
+      INSERT INTO Gate2SpotOrder (id,userId,pair,side,type,reserveScope,status,price,triggerScanSequence,reserveAsset,reservedAmount,createdAt,updatedAt)
+      VALUES ('rested-buy','user-3','BTCUSDT','BUY','LIMIT','SPOT','OPEN','110','0','USDT','110','2026-01-01T00:00:03.200Z','2026-01-01T00:00:03.200Z'),
+      ('ask-1','user-2','BTCUSDT','SELL','LIMIT','SPOT','OPEN','100','0','BTC','1','2026-01-01T00:00:04.000Z','2026-01-01T00:00:04.000Z');
+      INSERT INTO LedgerAccount VALUES ('rested-quote','user-3','USDT','SPOT','ACTIVE','0','110',CURRENT_TIMESTAMP),
+      ('rested-base','user-3','BTC','SPOT','ACTIVE','0','0',CURRENT_TIMESTAMP),
+      ('stop-quote','user-1','USDT','SPOT','ACTIVE','0','110',CURRENT_TIMESTAMP),
+      ('stop-base','user-1','BTC','SPOT','ACTIVE','0','0',CURRENT_TIMESTAMP),
+      ('seller-base','user-2','BTC','SPOT','ACTIVE','0','1',CURRENT_TIMESTAMP),
+      ('seller-quote','user-2','USDT','SPOT','ACTIVE','0','0',CURRENT_TIMESTAMP);
+    `);
+    expect((await gateway.getSpotOrderBook('BTCUSDT')).bids).toMatchObject([{ orderId: 'rested-buy' }, { orderId: 'stop-1' }]);
+    expect(await gateway.matchSpotOrder({ pair: 'BTCUSDT' })).toMatchObject({ buyerOrderId: 'rested-buy', sellerOrderId: 'ask-1', price: '110' });
+    expect(await gateway.getBalance('stop-quote')).toEqual({ available: '0', locked: '110' });
     db.close();
   });
 

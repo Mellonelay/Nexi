@@ -1,7 +1,7 @@
 {
-  "assignment": "NEXI owner-authorized correction assignment — source candidate only",
+  "assignment": "NEXI owner-authorized correction assignment \u2014 source candidate only",
   "baseline": "c748956fe4bddfcf597c971105e1b29281f9580d",
-  "working_tree_revision": "uncommitted working tree based on c748956fe4bddfcf597c971105e1b29281f9580d; no source commit created",
+  "working_tree_revision": "Historical first candidate e2b8ce0; superseded by independent-review corrections in NEXI_INDEPENDENT_REVIEW_CORRECTION_20270101.json",
   "proof_class": "SOURCE CANDIDATE QUALIFICATION; all three no-emit TypeScript checks pass, 13 focused backend tests, one Public auth test, four migration guard tests; migration dry-run passed; not deployed or rendered",
   "changes": {
     "N01": "Adjusted the primary document scroll alignment to a measured overlay clearance only in document-flow fallback; the normal primary scroll owner keeps its own 16px alignment. Mobile body background scrolls, with fixed attachment scoped to desktop. Trading chart host height scales from available viewport height without a 320px phone cap; asset chart height also scales with viewport. No rendered geometry, keyboard, or native-host proof.",
@@ -40,5 +40,5 @@
     "Two CMS copy drafts and seven image capture instructions prepared; actual post-release captures and approved CMS publication remain pending."
   ],
   "live_or_release_actions": "None. No active or canonical runtime path, service, live SQLite database, shared dependency store, browser session, CMS, generated Prisma client, build output, deployment or remote source was changed.",
-  "candidate_status": "Source reviewed; generated client and guarded migration integrated; migration not applied, app services unchanged. Commit and qualification gates remain separate from deployment."
+  "candidate_status": "e2b8ce0 was source-qualified as scoped but not accepted after independent review; release aborted before migration, previous services restored. See follow-up correction receipt."
 }

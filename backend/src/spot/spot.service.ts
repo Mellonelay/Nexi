@@ -85,24 +85,25 @@ export class SpotService {
     const afterOrderId = this.spotStopOrderCursorByPair.get(pair) ?? '';
     const rows = await this.d1.listPendingSpotStopOrders(pair, afterOrderId);
     for (const row of rows) {
-      let afterSequence = String(row.triggerScanSequence ?? '0');
-      const durableSequence = afterSequence;
+      const durableSequence = String(row.triggerScanSequence ?? '0');
+      const userId = String(row.userId), orderId = String(row.id);
+      const observations = await this.d1.listSpotStopObservations(pair, durableSequence);
       let didActivate = false;
-      const observations = await this.d1.listSpotStopObservations(pair, afterSequence);
       for (const quote of observations) {
-        const sequence = String(quote.sequence);
-        const eligible = row.createdAt != null && new Date(String(quote.observedAt)).getTime() > new Date(String(row.createdAt)).getTime();
-        if (eligible && spotStopThresholdReached(String(row.side), String(row.stopPrice), String(quote.price))) {
-          const triggered = await this.d1.triggerSpotOrder(String(row.userId), String(row.id), {
-            id: String(quote.id), pairId: String(quote.pairId), provider: String(quote.provider),
-            source: String(quote.source), sequence, price: String(quote.price), observedAt: String(quote.observedAt),
-          }, durableSequence);
-          if (triggered) { didActivate = true; break; }
-        }
-        afterSequence = sequence;
+        // The gateway checks post-acceptance observation time in SQLite,
+        // avoiding local-time parsing of its unzoned UTC timestamps here.
+        if (!spotStopThresholdReached(String(row.side), String(row.stopPrice), String(quote.price))) continue;
+        const triggered = await this.d1.triggerSpotOrder(userId, orderId, {
+          id: String(quote.id), pairId: String(quote.pairId), provider: String(quote.provider),
+          source: String(quote.source), sequence: String(quote.sequence), price: String(quote.price), observedAt: String(quote.observedAt),
+        }, durableSequence);
+        if (!triggered) continue;
+        didActivate = true;
+        break;
       }
-      if (!didActivate && observations.length && String(observations.at(-1)?.sequence) !== String(row.triggerScanSequence ?? '0')) {
-        await this.d1.advanceSpotStopScan(String(row.userId), String(row.id), String(row.triggerScanSequence ?? '0'), afterSequence);
+      const lastSequence = observations.at(-1)?.sequence;
+      if (!didActivate && lastSequence != null && String(lastSequence) !== durableSequence) {
+        await this.d1.advanceSpotStopScan(userId, orderId, durableSequence, String(lastSequence));
       }
     }
     if (rows.length) this.spotStopOrderCursorByPair.set(pair, String(rows.at(-1)?.id ?? ''));

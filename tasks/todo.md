@@ -1,5 +1,13 @@
 # NEXI — active engineering and release queue
 
+## 1 January — owner-authorized mobile-first correction and Stop Limit
+
+- [x] Recover six owner correction areas, reviewer technical evidence, upstream mobile layout/chart expertise, and twelve reconciled engineering responsibilities. Preserve approved financial rules; no DEV resurrection.
+- [x] Implement connected source candidate and focused regressions; exact first candidate `e2b8ce0` reviewed by two independent Standards/Spec lenses. Correct discovered executable-time matching/price, outdated Spot authority and chart attribution; real SQLite tests reproduce two matching defects and a timezone defect before fixes; all 16 focused tests pass afterward. MWG confirmed password field semantics corrected; retain compatible array-copy methods for ES2017/older wallet browser targets.
+- [ ] Finish exact corrected candidate CI/Graphify source reconciliation, canonical stopped-service release and specifically approved guarded additive migration 0025; verify Sentry, exact artifact SHA, no public client maps, and live readiness. Earlier release attempt aborted before migration, previous services restored.
+- [ ] Targeted TinyBrowser CDP rendered checks, actual chart geometry and UI flows, two Learn text updates and seven real corrected illustrations; verify CMS and matching assets, retain prior video lessons. Physical wallet-browser proof separate. No real financial transaction.
+- [ ] Align existing evidence/current state/Space, verify clean GitHub and deployed source, retire only temporary release candidate once safe.
+
 ## 29 December — owner-approved DEV retirement
 
 - [x] Final Learn/Help release and all application/documentation GitHub workflows green. Historical/private Git and ignored evidence archived; final native DEV graph and live guest mobile evidence privately saved.

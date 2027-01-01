@@ -40,6 +40,22 @@ import {
   SqliteBridgeService,
 } from "./sqlite-bridge.service";
 
+// A waiting STOP has not entered the executable book. Compare the time
+// it actually became executable, never its reservation timestamp. Normalize
+// SQLite UTC timestamps and ISO timestamps to the same instant; retain the
+// existing deterministic ID tie-break for equal-resolution timestamps.
+function compareSpotExecutablePriority(left: Record<string, unknown>, right: Record<string, unknown>): number {
+  const executableAt = (order: Record<string, unknown>) => {
+    const raw = String(order.type === "STOP" ? order.triggeredAt : order.createdAt);
+    const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(raw)
+      ? raw.replace(" ", "T") + "Z" : raw;
+    const instant = Date.parse(normalized);
+    if (!Number.isFinite(instant)) throw new ConflictException("Spot executable order timestamp is invalid");
+    return instant;
+  };
+  return executableAt(left) - executableAt(right) || String(left.id).localeCompare(String(right.id));
+}
+
 const MAX_MINING_PLAN_COUNT = 7;
 const MINING_COMPLETED_TERM_POLICY = "completed-term-days-v1";
 const MINING_DAY_MS = 86_400_000;
@@ -10121,7 +10137,7 @@ export class SqliteFinancialCommandGateway {
         sql: `INSERT INTO "Gate2SpotOrder" ("id", "userId", "pair", "baseAsset", "quoteAsset", "side", "type", "status", "amount", "filled", "remaining", "price", "stopPrice", "triggerScanSequence", "reserveAsset", "reserveScope", "reservedAmount", "feeRate", "idempotencyKey", "correlationId", "createdAt", "updatedAt")
           SELECT ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?, '0', ?, ?, ?,
             CASE WHEN ?='STOP' THEN COALESCE((SELECT q."sequence" FROM "MarketQuoteLatest" q JOIN "MarketPair" p ON p."id"=q."pairId" WHERE p."symbol"=?), '0') ELSE '0' END,
-            ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%d %H:%M:%f','now'), strftime('%Y-%m-%d %H:%M:%f','now')
           WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id" = ? AND "debitPostingId" = ?)
             AND NOT EXISTS (SELECT 1 FROM "Gate2SpotOrder" WHERE "userId" = ? AND "idempotencyKey" = ?)`,
         params: [
@@ -10359,7 +10375,7 @@ export class SqliteFinancialCommandGateway {
     if (release.isZero()) {
       const result = await this.batchWithRequiredProjections([
         {
-          sql: `UPDATE "Gate2SpotOrder" SET "status" = 'CANCELED', "reservedAmount" = '0', "updatedAt" = CURRENT_TIMESTAMP
+          sql: `UPDATE "Gate2SpotOrder" SET "status" = 'CANCELED', "reservedAmount" = '0', "updatedAt" = strftime('%Y-%m-%d %H:%M:%f','now')
           WHERE "id" = ? AND "userId" = ? AND "status" IN ('OPEN', 'PARTIALLY_FILLED') AND "reservedAmount" = ?
           ${
             requireUnfilled
@@ -10509,7 +10525,7 @@ export class SqliteFinancialCommandGateway {
         ],
       },
       {
-        sql: `UPDATE "Gate2SpotOrder" SET "status" = 'CANCELED', "reservedAmount" = '0', "updatedAt" = CURRENT_TIMESTAMP
+        sql: `UPDATE "Gate2SpotOrder" SET "status" = 'CANCELED', "reservedAmount" = '0', "updatedAt" = strftime('%Y-%m-%d %H:%M:%f','now')
           WHERE "id" = ? AND "userId" = ? AND "status" IN ('OPEN', 'PARTIALLY_FILLED') AND "reservedAmount" = ? AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id" = ? AND "debitPostingId" = ?)
           ${
             requireUnfilled
@@ -10587,14 +10603,12 @@ export class SqliteFinancialCommandGateway {
     buys.sort(
       (a, b) =>
         price(b).comparedTo(price(a)) ||
-        String(a.createdAt).localeCompare(String(b.createdAt)) ||
-        String(a.id).localeCompare(String(b.id)),
+        compareSpotExecutablePriority(a, b),
     );
     sells.sort(
       (a, b) =>
         price(a).comparedTo(price(b)) ||
-        String(a.createdAt).localeCompare(String(b.createdAt)) ||
-        String(a.id).localeCompare(String(b.id)),
+        compareSpotExecutablePriority(a, b),
     );
     // A customer cannot trade against their own order. The old same-ID
     // check could never reject a distinct BUY/SELL order pair.
@@ -10620,8 +10634,7 @@ export class SqliteFinancialCommandGateway {
     );
     if (amount.isZero()) return null;
     const buyRestedFirst =
-      (String(buy.createdAt).localeCompare(String(sell.createdAt)) ||
-        String(buy.id).localeCompare(String(sell.id))) <= 0;
+      compareSpotExecutablePriority(buy, sell) <= 0;
     const tradePrice = price(buyRestedFirst ? buy : sell);
     const tradeNotional = amount.mul(tradePrice);
     const buyerFee = tradeNotional
@@ -11059,7 +11072,7 @@ export class SqliteFinancialCommandGateway {
         ] as SqliteBridgeParameter[],
       },
       {
-        sql: `UPDATE "Gate2SpotOrder" SET "filled"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"remaining"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"reservedAmount"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"status"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"updatedAt"=CURRENT_TIMESTAMP WHERE "id" IN (?,?) AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId"=?) AND (SELECT COUNT(*) FROM "Gate2SpotOrder" WHERE ("id"=? AND "status"=? AND "filled"=? AND "remaining"=? AND "reservedAmount"=?) OR ("id"=? AND "status"=? AND "filled"=? AND "remaining"=? AND "reservedAmount"=?))=2`,
+        sql: `UPDATE "Gate2SpotOrder" SET "filled"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"remaining"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"reservedAmount"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"status"=CASE "id" WHEN ? THEN ? WHEN ? THEN ? END,"updatedAt"=strftime('%Y-%m-%d %H:%M:%f','now') WHERE "id" IN (?,?) AND EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "idempotencyKey"=? AND "debitPostingId"=?) AND (SELECT COUNT(*) FROM "Gate2SpotOrder" WHERE ("id"=? AND "status"=? AND "filled"=? AND "remaining"=? AND "reservedAmount"=?) OR ("id"=? AND "status"=? AND "filled"=? AND "remaining"=? AND "reservedAmount"=?))=2`,
         params: [
           String(buy.id),
           amount
@@ -11490,8 +11503,8 @@ export class SqliteFinancialCommandGateway {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const staleAfterMs = Number(process.env.NEXI_MARKET_STALE_AFTER_MS ?? 30_000);
     if (!Number.isFinite(staleAfterMs) || staleAfterMs < 0) return null;
-    const snapshots = await this.bridge.select<{ id: string; side: string; stopPrice: string; price: string }>(
-      `SELECT s."id",o."side",o."stopPrice",s."price" FROM "MarketQuoteSnapshot" s
+    const snapshots = await this.bridge.select<{ id: string; side: string; stopPrice: string; price: string; observedAt: string }>(
+      `SELECT s."id",o."side",o."stopPrice",s."price",s."observedAt" FROM "MarketQuoteSnapshot" s
        JOIN "MarketPair" p ON p."id"=s."pairId"
        JOIN "Gate2SpotOrder" o ON o."id"=? AND o."userId"=? AND o."pair"=p."symbol"
        WHERE s."id"=? AND s."pairId"=? AND s."sequence"=? AND s."provider"=? AND s."source"=? AND s."price"=?
@@ -11510,7 +11523,7 @@ export class SqliteFinancialCommandGateway {
     const result = await this.bridge.batch(spotStopTriggerStatements({
       orderId, userId, quoteId: quoteSnapshotId, pairId: observation.pairId,
       provider: observation.provider, source: observation.source, sequence: observation.sequence,
-      price: observation.price, observedAt: observation.observedAt, staleAfterMs, afterSequence,
+      price: snapshot.price, observedAt: snapshot.observedAt, staleAfterMs, afterSequence,
     }));
     return result.results[0]?.results?.length ? this.getSpotOrder(userId, orderId) : null;
   }
@@ -11607,8 +11620,7 @@ export class SqliteFinancialCommandGateway {
           );
           return (
             (side === "BUY" ? -d : d) ||
-            String(a.createdAt).localeCompare(String(b.createdAt)) ||
-            String(a.id).localeCompare(String(b.id))
+            compareSpotExecutablePriority(a, b)
           );
         })
         .slice(0, 50);

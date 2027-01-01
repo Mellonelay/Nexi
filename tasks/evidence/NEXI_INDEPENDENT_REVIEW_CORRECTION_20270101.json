@@ -1,0 +1,61 @@
+{
+  "baseline": "c748956fe4bddfcf597c971105e1b29281f9580d",
+  "reviewed_first_candidate": "e2b8ce07b5bed2582f2e77489340d3177a5409a6",
+  "proof": "SOURCE_CORRECTION; NOT DEPLOYED",
+  "owner_approval": "Owner authorized additive SQLite migration 0025; journal still 24 and zero STOP orders at read-only recheck.",
+  "independent_reviews": {
+    "standards": "Both matching/orderbook used original createdAt for activated STOP; resting price changes, stale product model, attribution placement conflicted with Public design.",
+    "spec": "Same maker/queue defect independently confirmed; stale D06/J10; seven illustration and two CMS drafts still not published; geometry runtime evidence remains separate."
+  },
+  "release_attempt": "Backend and Admin built. After review found financial defect, intentionally stopped candidate Public build before migration or activation. Existing artifact/source/dependency/env rollback completed; old three app services active; SQLite schema unchanged.",
+  "red_green": {
+    "red": "Real SQLite gateway; previous maker price 110 vs correct resting 100, previous STOP ahead of already executable equal-price LIMIT. Both failed. Additional timezone regression under America/New_York failed with an explicit ISO quote and bare canonical SQLite UTC order time.",
+    "green": "16/16 three focused Backend suites with TZ=America/New_York; all three reproduced counterexamples pass, real matcher and ledger effects verified. Prior one Public auth-generation and four Python migration guard tests remain applicable."
+  },
+  "priority": "Compare effective executable instant (triggeredAt for activated STOP, createdAt for other executable order), normalize SQLite UTC vs ISO including same-second fractional values, existing ID tie; use same comparator for both price-time side ordering, maker price and book. New reserve/trigger and order updates use SQLite millisecond timestamps; no new schema change beyond already qualified 0025. Removed duplicate local-time JS eligibility predicate: canonical SQLite julianday validation is authoritative, and immutable quote observation time is read from the actual snapshot and rechecked in CAS. Simplified checkpoint scan to avoid nested complexity.",
+  "frontend": "Off-plot accessible chart credit integrated into shared footer; exact v5.3 NOTICE and Apache 2.0 links in public credits, preserve approved off-plot attribution. Security current/new credential autofill semantics corrected without changing wallet-only login or password behavior.",
+  "modern_web_guidance": {
+    "version": "1.0.5",
+    "integrity": "registry SHA512 verified, native CLI run locally",
+    "scan": {
+      "files": 152,
+      "rules": 52,
+      "guides": 38,
+      "findings": 4
+    },
+    "retrieved": [
+      "autofill-sign-in-form",
+      "js"
+    ],
+    "resolved": 2,
+    "retained": 2,
+    "retained_reason": "Array copies in market stream and connector options intentionally retain ES2017 and older embedded wallet-browser compatibility; copying methods would introduce unnecessary ES2023 native API assumptions.",
+    "rescan_findings": 2
+  },
+  "fallow_code_mode": {
+    "outer_ok": true,
+    "nested_ok": 3,
+    "plugins": 15,
+    "entry_points": 210,
+    "trace": "spot-stop-trigger.ts reachable; imported by service/gateway/tests; actual read-only native stdio capability."
+  },
+  "code_health": {
+    "codescene_version": "1.0.60",
+    "whole_delta": {
+      "eligible_files": 34,
+      "checked": 34,
+      "status": "issues-found",
+      "notes": "Generated code line changes, existing gateway large-module debt with score unchanged, Admin status/migration/async complexity changes; no false clean result. Original nested complexity in SpotService addressed by flattening scan and removing duplicated JS time predicate."
+    },
+    "final_spot_delta": {
+      "checked": 1,
+      "status": "issues-found",
+      "old_score": 6.66,
+      "new_score": 6.43,
+      "nested_complexity": "No longer reported; remaining complex conditional in order replay and durable scan activity is semantically necessary; no gratuitous rewrite."
+    },
+    "fallow": "Native Code Mode subcalls all succeeded; broad CLI gate remains inherited/incomplete per earlier receipt."
+  },
+  "tsc": "Backend final after timezone correction and Public after autocomplete/attribution pass, Admin unchanged since earlier passing typecheck; Public scoped ESLint 0 errors, 9 existing warnings.",
+  "remaining": "Final exact GitHub source CI, Graphify, canonical release, 0025 apply/readback, Sentry, scoped browser verification, CMS and Learn images. Historical receipt and physical wallet-browser limits preserved."
+}
