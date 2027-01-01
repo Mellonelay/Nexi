@@ -4,8 +4,9 @@
 
 - [x] Recover six owner correction areas, reviewer technical evidence, upstream mobile layout/chart expertise, and twelve reconciled engineering responsibilities. Preserve approved financial rules; no DEV resurrection.
 - [x] Implement connected source candidate and focused regressions; exact first candidate `e2b8ce0` reviewed by two independent Standards/Spec lenses. Correct discovered executable-time matching/price, outdated Spot authority and chart attribution; real SQLite tests reproduce two matching defects and a timezone defect before fixes; all 16 focused tests pass afterward. MWG confirmed password field semantics corrected; retain compatible array-copy methods for ES2017/older wallet browser targets.
-- [ ] Finish exact corrected candidate CI/Graphify source reconciliation, canonical stopped-service release and specifically approved guarded additive migration 0025; verify Sentry, exact artifact SHA, no public client maps, and live readiness. Earlier release attempt aborted before migration, previous services restored.
-- [ ] Targeted TinyBrowser CDP rendered checks, actual chart geometry and UI flows, two Learn text updates and seven real corrected illustrations; verify CMS and matching assets, retain prior video lessons. Physical wallet-browser proof separate. No real financial transaction.
+- [x] Exact corrected candidate CI 3/3, Graphify source reconciliation, canonical coordinated release 4bf693c; migration 0025 applied once, Sentry and readiness verified. Initial erroneous favicon gate rolled back and the exact candidate was reactivated.
+- [x] Targeted guest/chart and authenticated CDP checks; two Learn texts published, six actual masked screenshots and one original security illustration prepared. No financial operation.
+- [ ] Release seven illustrations, synchronize CMS dimension/alt metadata and verify public readbacks. Short-height touch/native-device proof remains separate.
 - [ ] Align existing evidence/current state/Space, verify clean GitHub and deployed source, retire only temporary release candidate once safe.
 
 ## 29 December — owner-approved DEV retirement

@@ -1,0 +1,104 @@
+{
+  "release": "4bf693c1f90d65e513cfaac2362751a8a6405b0e",
+  "captures": [
+    "wallet-scopes",
+    "transfer-between-wallets",
+    "convert-assets",
+    "spot-order-types",
+    "isolated-margin",
+    "options-positions",
+    "account-security"
+  ],
+  "checks": {
+    "walletReady": true,
+    "privacy": true,
+    "walletRefresh": {
+      "samples": 48,
+      "missing": 0,
+      "refreshReplacement": 0,
+      "masked": 48
+    },
+    "filterFocus": {
+      "tag": "H2",
+      "text": "Activity filters",
+      "isTextInput": false
+    },
+    "filterReturn": true,
+    "stopFields": [
+      "Price (USDT)",
+      "Stop price (USDT)",
+      "Amount (BTC)"
+    ],
+    "marginLeverageCount": 3,
+    "optionsDurationChoices": 8,
+    "settingsAutofill": [],
+    "shortTouchScroll": {
+      "before": 0,
+      "after": 0
+    }
+  },
+  "errors": [],
+  "noOrderOrTransferSubmitted": true,
+  "closed": true,
+  "limitations": [
+    "Short-height input gesture did not move observed scroll position; not a pass.",
+    "Settings autofill selector returned no matches; source-level proof only.",
+    "Security heading capture rejected; replacement source-grounded illustrated guide is clearly labelled.",
+    "Chromium CDP is not physical wallet WebView or native keyboard proof."
+  ],
+  "media_candidate": {
+    "wallet-scopes": {
+      "width": 400,
+      "height": 544,
+      "altText": "Wallet overview showing Funding, Spot, Margin, Options and Finance account tabs. Balances are hidden.",
+      "sha256": "5da1a85d7ca5c7965a1bf619f5762fa9a207f0df8405add0e9d8e7d00413c010",
+      "kind": "actual-interface"
+    },
+    "transfer-between-wallets": {
+      "width": 400,
+      "height": 669,
+      "altText": "Transfer sheet with source and destination wallets, swap, asset and amount controls.",
+      "sha256": "3177515d1e194c68e1c34bd8df33e84f038be00b620fbfd7e49bcc15b0e505dd",
+      "kind": "actual-interface"
+    },
+    "convert-assets": {
+      "width": 400,
+      "height": 605,
+      "altText": "Convert sheet showing account scope, source and destination assets, reverse and quote controls.",
+      "sha256": "0dbfe390f1e33dc25efbec5b82698abecff593a8e54be0cc89040a92565aeba3",
+      "kind": "actual-interface"
+    },
+    "spot-order-types": {
+      "width": 400,
+      "height": 748,
+      "altText": "Spot ticket showing Market, Limit and Stop Limit choices and both price fields.",
+      "sha256": "d3a929f7252317c5b009860adb4bc3cbec346cb171c88fc00b9b56dc2088733e",
+      "kind": "actual-interface"
+    },
+    "isolated-margin": {
+      "width": 400,
+      "height": 771,
+      "altText": "Isolated Margin ticket showing Long and Short controls, leverage, collateral and order review. Account amounts are hidden.",
+      "sha256": "5cd0adf12d319e845371f9ba4e8c7e4a943b7362673de47baeeb2ea760b8a640",
+      "kind": "actual-interface"
+    },
+    "options-positions": {
+      "width": 400,
+      "height": 569,
+      "altText": "Options ticket showing duration, stake, direction and configured terms. Account amounts are hidden.",
+      "sha256": "dc5b66bb5ce0ae515b74f587a93e37bec076b5d1c47fd4f6617b53bb9772b670",
+      "kind": "actual-interface"
+    },
+    "account-security": {
+      "width": 400,
+      "height": 490,
+      "altText": "Illustrated security guide: review sessions in Settings, protect sensitive actions, and keep wallet credentials private.",
+      "sha256": "f7ae5e1c1c1a6afe2de48e6ba307e093167ad2d266488a7abfaaba0fd7c3566f",
+      "kind": "source-grounded-illustration"
+    }
+  },
+  "cms_text_public_readback": [
+    "spot-order-types: title, summary and body match draft",
+    "options-positions: body matches draft"
+  ]
+}

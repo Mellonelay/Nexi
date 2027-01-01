@@ -56,13 +56,13 @@ facts:
     copies:
       - file: docs/architecture/NEXI_SYSTEM_ARCHITECTURE.md
         pattern: '(?m)^\| Customer \| `frontend/` Next\.js \d+/React (\d+)'
-  - name: engineering-checkout
+  - name: engineering-source-repository
     canonical:
       file: AGENTS.md
-      pattern: '(?m)^- Canonical checkout: ([^,]+),'
+      pattern: '(?m)^- Canonical source: private GitHub repository ([^;]+);'
     copies:
       - file: docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md
-        pattern: 'Use the canonical checkout `([^`]+)`'
+        pattern: 'canonical GitHub repository `([^`]+)`'
   - name: release-runtime-root
     canonical:
       file: AGENTS.md

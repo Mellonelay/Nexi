@@ -87,7 +87,7 @@ Retain the source of each observation and its scope. Example: Graphify may show 
 
 ## 4. Native execution environment and interfaces
 
-Use the canonical checkout `/home/mellonelay1999/workspaces/Nexi`, engineering user `mellonelay1999`, and dedicated interpreter `~/.local/share/nexi-python-exec/bin/python`. Source and release root `/srv/nexi` are separate. Preserve existing package dependency links and stores. The reusable native modules live at `~/.local/share/native-python-engineering/`; inspect exact code and signatures for the operations you use. The current companion reference records the observed executor semantics and examples. There is no requirement to use a particular helper when a better native approach is demonstrated.
+Use a separately authorized, pinned temporary checkout from the canonical GitHub repository `Mellonelay/Nexi` (the former persistent DEV workspace is retired), engineering user `mellonelay1999`, and dedicated interpreter `~/.local/share/nexi-python-exec/bin/python`. Source and release root `/srv/nexi` are separate. Preserve existing package dependency links and stores. The reusable native modules live at `~/.local/share/native-python-engineering/`; inspect exact code and signatures for the operations you use. The current companion reference records the observed executor semantics and examples. There is no requirement to use a particular helper when a better native approach is demonstrated.
 
 ```bash
 export PATH="$HOME/.local/bin:$HOME/.local/npm/bin:$PATH"
