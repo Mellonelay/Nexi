@@ -1,6 +1,6 @@
 # NEXI Codex host overlay — current
 
-**21 December entry:** Read [current state](../NEXI_CURRENT_STATE.md), the [active source queue](../tasks/todo.md#21-december--active-codex-repair-batch-source-first) and the owning surface docs before implementing. The project Graphify hook does not replace the canonical DEV/LIVE routing or change release authority. Do not rerun the December campaign just because a historical result is stale.
+**Current entry:** Read [current state](../NEXI_CURRENT_STATE.md), the [maintenance queue](../tasks/todo.md) and the owning surface docs before implementing. The project Graphify hook does not replace the canonical current-source/LIVE routing or change release authority. Do not rerun the December campaign just because a historical result is stale.
 
 ## Full-assignment Python execution
 

@@ -59,7 +59,7 @@ facts:
   - name: engineering-source-repository
     canonical:
       file: AGENTS.md
-      pattern: '(?m)^- Canonical source: private GitHub repository ([^;]+);'
+      pattern: '(?m)^- Canonical source: GitHub repository ([^;]+);'
     copies:
       - file: docs/operations/NEXI_PYTHON_EXECUTION_WORKFLOW.md
         pattern: 'canonical GitHub repository `([^`]+)`'
