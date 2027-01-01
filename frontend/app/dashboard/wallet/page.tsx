@@ -644,6 +644,7 @@ function WalletActivityHistory({
 }) {
   const { timezone } = useLocale();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const activityFilterHeading = useRef<HTMLHeadingElement>(null);
   const activeFilters = [typeFilter, assetFilter, statusFilter, referenceFilter].filter(Boolean).length;
   return (
     <div id="wallet-activity">
@@ -653,9 +654,9 @@ function WalletActivityHistory({
           <button type="button" aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)} className="min-h-11 rounded-lg border border-violet-300/20 px-3 text-sm font-semibold text-[#CFC4FF]">Activity filters{activeFilters ? ' · ' + activeFilters + ' applied' : ''}</button>
           {activeFilters > 0 && <button type="button" className="min-h-11 px-2 text-xs text-[#C3BBD0]" onClick={() => { onReferenceFilter(''); onTypeFilter(''); onAssetFilter(''); onStatusFilter(''); }}>Clear filters</button>}
         </div>
-        {filtersOpen && <ModalSurface open title="Wallet activity filters" onClose={() => setFiltersOpen(false)}>
+        {filtersOpen && <ModalSurface open title="Wallet activity filters" onClose={() => setFiltersOpen(false)} initialFocus={() => activityFilterHeading.current}>
           <section className="w-full max-w-md rounded-2xl border border-violet-300/20 bg-[#100A18] p-3 sm:p-4">
-            <h2 className="mb-3 text-base font-semibold">Activity filters</h2>
+            <h2 ref={activityFilterHeading} tabIndex={-1} className="mb-3 text-base font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B996FF]">Activity filters</h2>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <label className="min-w-0 text-xs text-[#C3BBD0]">Receipt reference
             <input id="wallet-activity-reference" name="wallet-activity-reference" aria-label="Filter wallet activity by receipt reference" className="nexi-input mt-1 min-h-11 w-full px-3 text-base leading-[1.375] lg:text-sm lg:leading-5 font-mono" value={referenceFilter} onChange={(event) => onReferenceFilter(event.target.value)} maxLength={160} placeholder="All receipts" />

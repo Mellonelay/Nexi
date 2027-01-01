@@ -74,9 +74,7 @@ function AccountIdentityCard({
       className={`${compact ? "mb-4 rounded-xl p-3" : "mb-5 rounded-2xl p-4"} block border border-violet-300/15 bg-[#171022] transition-colors hover:border-violet-300/30 hover:bg-[#1C142A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nexi-focus)]`}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="origin-left scale-[0.85] transform">
-          <NexiWordmark compact />
-        </span>
+        {!compact && <span className="origin-left scale-[0.85] transform"><NexiWordmark compact /></span>}
         <ChevronRight
           className="mt-1 h-4 w-4 shrink-0 text-[#A995FF]"
           aria-hidden="true"

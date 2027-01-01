@@ -2076,6 +2076,9 @@ export class NexiAdminApiProvider implements AdminDataProvider {
           side: side === "sell" ? "sell" : "buy",
           type: type === "market" ? "market" : type === "stop" ? "stop_limit" : "limit",
           price: typeof row.price === "string" ? row.price : undefined,
+          stopPrice: typeof row.stopPrice === "string" ? row.stopPrice : null,
+          triggeredAt: typeof row.triggeredAt === "string" ? row.triggeredAt : null,
+          triggerObservedAt: typeof row.triggerObservedAt === "string" ? row.triggerObservedAt : null,
           size: stringValue(row.amount),
           filled: stringValue(row.filled),
           status:

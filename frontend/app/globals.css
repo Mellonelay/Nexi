@@ -12,7 +12,6 @@
 
 :root {
   color-scheme: dark;
-  --nexi-available-height: 100vh;
   --nexi-safe-left: env(safe-area-inset-left, 0px);
   --nexi-safe-right: env(safe-area-inset-right, 0px);
   --nexi-available-height: min(100vh, var(--nexi-visible-viewport-height, 100vh));
@@ -88,7 +87,7 @@ body {
       transparent 26rem
     ),
     linear-gradient(180deg, #050508 0%, #0b0a0e 54%, #050508 100%);
-  background-attachment: fixed;
+  background-attachment: scroll;
   color: var(--nexi-text);
 
 }
@@ -688,10 +687,9 @@ textarea {
 html {
   min-height: 100%;
   background: #050508;
-  scroll-padding-bottom: calc(
-    var(--nexi-mobile-dock-height) + var(--nexi-safe-bottom) + 24px
-  );
+  scroll-padding-bottom: 24px;
 }
+:root.nexi-flow-fallback { scroll-padding-bottom: calc(var(--nexi-overlay-clearance) + 24px); }
 
 body {
   min-height: 100dvh;
@@ -1255,7 +1253,7 @@ dialog.nexi-drawer {
 
 /* A single responsive owner keeps trading chart frames in sync with viewport overrides. */
 .nexi-trading-page .nexi-trading-chart {
-  --nexi-trading-chart-height: clamp(192px, calc(var(--nexi-available-height) * 0.40), 320px);
+  --nexi-trading-chart-height: clamp(192px, calc(var(--nexi-available-height) * 0.44), calc(var(--nexi-available-height) * 0.62));
 }
 .nexi-trading-page .nexi-trading-plot-shell,
 .nexi-trading-page .nexi-options-chart-frame {
@@ -1273,7 +1271,7 @@ dialog.nexi-drawer {
   font-family: var(--font-geist-mono), monospace;
 }
 .nexi-asset-chart {
-  --nexi-trading-chart-height: clamp(180px, calc(var(--nexi-available-height) * 0.34), 280px);
+  --nexi-trading-chart-height: clamp(180px, calc(var(--nexi-available-height) * 0.34), calc(var(--nexi-available-height) * 0.5));
 }
 .nexi-asset-chart .nexi-chart-canvas-host {
   flex: none;
@@ -1296,6 +1294,9 @@ dialog.nexi-drawer {
   .nexi-trading-page .nexi-trading-chart {
     --nexi-trading-chart-height: clamp(240px, calc(var(--nexi-available-height) * 0.52), 500px);
   }
+}
+@media (min-width: 1024px) {
+  body { background-attachment: fixed; }
 }
 
 /* Short mobile viewports keep the trading task ahead of repeated chrome. */

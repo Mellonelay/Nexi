@@ -1,0 +1,200 @@
+{
+  "checked_at": "2027-01-01T01:26:30.254187+00:00",
+  "source_url": "https://api.nexitrading.app/communications/learn?locale=en",
+  "state": "DRAFT ONLY; do not publish Stop Limit guide before release, or new captions before matching actual captures; no CMS mutation",
+  "articles": [
+    {
+      "slug": "get-help",
+      "article_id": "79e4eb4b-a30b-5524-ae02-bb8baa47fac1",
+      "current_title": "Find help and contact NEXI",
+      "current_body_sha256": "4ab8913f9836fa0c143d9607eba1cc96784d139bbee46c798b6696a112da0733",
+      "current_media": [
+        {
+          "id": "8b4bac58-e813-51a4-883a-376ad3e8b219",
+          "url": "/assets/learn/get-help.jpg",
+          "altText": "Original illustration: search help, read an answer, message support."
+        }
+      ]
+    },
+    {
+      "slug": "account-security",
+      "article_id": "be171a33-cfc3-5b62-980b-a0d1bd4b29be",
+      "current_title": "Keep your account secure",
+      "current_body_sha256": "a63720eaef6fc1c6597cf718dc80ff1a5d9cab901e4b7bd6619f9c124b373046",
+      "current_media": [
+        {
+          "id": "e531c710-cf90-5ad6-9f27-8a64db8e8105",
+          "url": "/assets/learn/account-security.jpg",
+          "altText": "Settings heading and Profile, Security, Notifications and About tabs."
+        }
+      ],
+      "capture_instruction": "Show actual Security settings (not just the Settings header), redact session identifiers; do not revoke a session or expose credentials.",
+      "draft_alt_text": "Security settings showing session and account protection controls."
+    },
+    {
+      "slug": "loan-applications",
+      "article_id": "3d43aed0-4414-5144-9535-7195e4106eec",
+      "current_title": "Understand Loan applications",
+      "current_body_sha256": "2e14806ec7554da76eb724fcdbfad3c698c9f934a3689d82a8c42d7bced42f20",
+      "current_media": [
+        {
+          "id": "38eb2592-6b6d-5c6c-b45b-32ca2d494601",
+          "url": "/assets/learn/loan-applications.jpg",
+          "altText": "Application review, disbursement, repayment lifecycle diagram."
+        }
+      ]
+    },
+    {
+      "slug": "mining-subscriptions",
+      "article_id": "f15003a4-bc20-5ae9-bf07-5f534e98fe37",
+      "current_title": "Explore Mining subscriptions",
+      "current_body_sha256": "1d7af19a53e25881de48e111d6d172ff5aa88acceee82d44a0f689a4e59df89c",
+      "current_media": [
+        {
+          "id": "2187f949-d8bf-52dd-90cd-25fe506b1a7e",
+          "url": "/assets/learn/mining-subscriptions.jpg",
+          "altText": "Plan, committed principal, posted rewards and maturity diagram."
+        }
+      ]
+    },
+    {
+      "slug": "options-positions",
+      "article_id": "2e1424c0-1166-5072-8381-10d723d2e8ac",
+      "current_title": "Learn the Options workflow",
+      "current_body_sha256": "a347b0974266a6d66b7e45c57e28d97b602ce97559e8bae1a2f4532247ee10d4",
+      "current_media": [
+        {
+          "id": "57ca4d2a-129e-5d03-807c-186937006554",
+          "url": "/assets/learn/options-positions.jpg",
+          "altText": "Actual Options pair, Trade/Active/History tabs and timeframe controls."
+        }
+      ],
+      "capture_instruction": "Show Options ticket pair, direction, stake, duration, and payout/accepted terms in a readable crop, optionally Active state using only existing authorized test state; no new position.",
+      "draft_alt_text": "Options ticket with pair, stake, duration, direction and configured terms.",
+      "draft_update": {
+        "body": "Options use selected direction, stake, duration and accepted configured terms.\n\n1. Open Options, choose a pair, duration and direction. Review the current payout and stake limits.\n\n2. An accepted position retains its entry and terms; monitor the countdown in Active.\n\n3. At expiry, settlement may still be pending. Check the recorded position outcome and History rather than treating a countdown or chart move as final.\n\nRemember: Options use configured settlement rules, including simulated outcomes. An Options stake can be lost."
+      },
+      "original_body": "Options use selected direction, stake, duration and accepted configured terms.\n\n1. Open Options, choose a pair, duration and direction. Review the current payout and stake limits.\n\n2. An accepted position retains its entry and terms; monitor the countdown in Active.\n\n3. At expiry, settlement may still be pending. Check the position outcome and History instead of treating a countdown or chart move as final.\n\nRemember: This is research education; an Options stake can be lost. No outcome or payout is promised."
+    },
+    {
+      "slug": "isolated-margin",
+      "article_id": "f06b8102-42d4-5d89-90ef-ecf3ff78d819",
+      "current_title": "Understand isolated Margin",
+      "current_body_sha256": "e5dd0bb6cc2e39507b8a2a157b6c34414d2171a0fe7c441f0e8a1f4aac4f50a7",
+      "current_media": [
+        {
+          "id": "f598e846-95bf-5e63-8e81-ce3f729d85eb",
+          "url": "/assets/learn/isolated-margin.jpg",
+          "altText": "Actual Margin tab and chart/timeframe area."
+        }
+      ],
+      "capture_instruction": "Show isolated Margin order ticket with leverage, size, collateral and position controls, no open/close action.",
+      "draft_alt_text": "Isolated Margin ticket with leverage, collateral, amount and order controls."
+    },
+    {
+      "slug": "spot-order-types",
+      "article_id": "4a03eca6-6271-5f60-803b-0d103ff793b8",
+      "current_title": "Market vs limit orders",
+      "current_body_sha256": "c91d19a13e11bfdc6ad3ff255b3206e2d76f54109b6315efab18f6e31eb7820a",
+      "current_media": [
+        {
+          "id": "c92dcec4-eb38-575e-aff4-a23d987f0c02",
+          "url": "/assets/learn/spot-order-types.jpg",
+          "altText": "Comparison of Market and Limit order conditions."
+        }
+      ],
+      "capture_instruction": "Show the actual Spot order-type controls with Stop Limit selected, both trigger and limit inputs visible; no submission.",
+      "draft_alt_text": "Spot ticket showing Market, Limit and Stop Limit choices and the stop and limit price fields.",
+      "draft_update": {
+        "title": "Market, Limit and Stop Limit orders",
+        "summary": "Choose how your Spot order becomes eligible for execution.",
+        "body": "Choose how your Spot order becomes eligible for execution.\n\n1. Open Spot/Margin, select Spot, choose a pair and Buy or Sell.\n\n2. Market seeks available execution; Limit sets a price condition. A Stop Limit order stays waiting until its stop threshold is reached, then becomes an active limit order. Set both the stop threshold and the limit price.\n\n3. Review quantity, price and held funds before confirming. Check Open orders, History and trades. An activated Stop Limit can remain open if no matching liquidity meets its limit; canceling an unfilled remainder does not undo prior fills.\n\nRemember: A trigger is not an execution. Execution price, fees and liquidity determine actual fills."
+      },
+      "original_body": "Understand the difference between immediate execution and a price condition.\n\n1. Open Spot/Margin, select Spot and choose a pair and Buy or Sell.\n\n2. Market seeks available execution; Limit sets a price condition and may remain open or fill only partially.\n\n3. Review quantity, price/estimated cost and terms before confirming. Check Open orders, History and trades; canceling an open remainder does not undo fills.\n\nRemember: Execution, fees and available liquidity determine actual results. Unsupported order types are not usable."
+    },
+    {
+      "slug": "read-market-charts",
+      "article_id": "639eb678-4d18-59c8-bf7b-d3ed7fcc894b",
+      "current_title": "Read a market chart",
+      "current_body_sha256": "66c3633258f6aeedccdd689e225663b70b32a2ab902a97809f911af52b3e3ab4",
+      "current_media": [
+        {
+          "id": "c372551a-d858-564a-8f28-3a8b1d87a488",
+          "url": "/assets/learn/read-market-charts.jpg",
+          "altText": "Original labeled rising and falling candle anatomy diagram."
+        }
+      ]
+    },
+    {
+      "slug": "convert-assets",
+      "article_id": "62a370b0-cccc-5228-b7da-e343856d6ae3",
+      "current_title": "Convert one asset into another",
+      "current_body_sha256": "1bfbb74901c182ee889b769f5793895400254fc1132920abbdc3bad1ff5a27ed",
+      "current_media": [
+        {
+          "id": "aa9c98eb-71a8-5400-902a-64c7be47165d",
+          "url": "/assets/learn/convert-assets.jpg",
+          "altText": "Current Convert controls: account, source asset, reverse and target asset."
+        }
+      ],
+      "capture_instruction": "Show full Convert sheet with scope, source and target, reverse, available amount and quote control; no conversion.",
+      "draft_alt_text": "Convert sheet showing account scope, source and destination assets, reverse and quote controls."
+    },
+    {
+      "slug": "transfer-between-wallets",
+      "article_id": "1a06b8e3-2dd6-5fc4-bd28-a42da030ff11",
+      "current_title": "Move funds between wallets",
+      "current_body_sha256": "0a5320a8ae277256646b3347ca33e5660093a9f44d73c4bdc5a16f92a3523eb3",
+      "current_media": [
+        {
+          "id": "204d8b00-a4ae-5b1b-93a9-852c94869018",
+          "url": "/assets/learn/transfer-between-wallets.jpg",
+          "altText": "Transfer controls for From, To, swap and asset. No account amounts shown."
+        }
+      ],
+      "capture_instruction": "Show full Transfer sheet including From, To, asset, available balance and amount; mask identities and balances where needed, no transaction.",
+      "draft_alt_text": "Transfer sheet with source and destination accounts, asset and amount controls."
+    },
+    {
+      "slug": "wallet-scopes",
+      "article_id": "3f7b6f48-19d4-5a13-b0a6-b76d921e5ded",
+      "current_title": "Know your wallets",
+      "current_body_sha256": "89e6f5a2165d39ad7d37b2d912ee81be2db938ff751d61a34f8cb38231c5fc20",
+      "current_media": [
+        {
+          "id": "a0aa5ae7-199c-50bb-a4f8-cced6be1a84b",
+          "url": "/assets/learn/wallet-scopes.jpg",
+          "altText": "Actual Wallet account scope tabs: Overview, Funding, Spot, Margin, Options and Finance."
+        }
+      ],
+      "capture_instruction": "Show Wallet scope selector and actual balance hierarchy and available/locked labels, mask personal financial values without implying real balances.",
+      "draft_alt_text": "Wallet overview showing account scope navigation and the available and locked balance structure."
+    },
+    {
+      "slug": "how-to-withdraw",
+      "article_id": "61b2f87e-a38e-52c5-a3c1-1df8822ff8c8",
+      "current_title": "How to request a withdrawal",
+      "current_body_sha256": "9b41bdf1c69897df60c377e030799ff303fac44fac9b881f2a8dbc94cd6805d7",
+      "current_media": [
+        {
+          "id": "4a685e1c-8e18-5839-b705-85c351fd31bc",
+          "url": "/assets/learn/how-to-withdraw.mp4",
+          "altText": "Captioned guide highlighting withdrawal asset, network, limits, destination, amount, fee example, security password, review and Wallet activity."
+        }
+      ]
+    },
+    {
+      "slug": "how-to-deposit",
+      "article_id": "04e43710-a021-5f86-b807-4edf6b6b0c67",
+      "current_title": "How to deposit into Funding",
+      "current_body_sha256": "8bba2aabfb8ef34cf070e50ca3de2f50e4aa290a7d9b01f6d4d566cb5d74b4b1",
+      "current_media": [
+        {
+          "id": "696dcfbf-5df6-5fde-9beb-398f80b15d8c",
+          "url": "/assets/learn/how-to-deposit.mp4",
+          "altText": "Captioned guide showing deposit asset selection, network, address, evidence form and Deposit History."
+        }
+      ]
+    }
+  ]
+}

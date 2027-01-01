@@ -29,7 +29,7 @@ export const helpTopics = [
   },
   {
     "question": "Can an open Spot order be cancelled?",
-    "answer": "Cancel an eligible open remainder. Earlier fills remain recorded; check order status and Activity.",
+    "answer": "A Stop Limit waits until a fresh Spot price reaches its stop threshold, then becomes a limit order. It may remain unfilled if the limit price is no longer available. Cancel an eligible open remainder; earlier fills remain recorded. Check order status and Activity.",
     "id": "faq-5",
     "category": "Trading",
     "lesson": "spot-order-types"

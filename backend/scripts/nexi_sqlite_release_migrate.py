@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Dry-run-first ordered SQLite release migration for NEXI migrations 0016-0024.
+"""Dry-run-first ordered SQLite release migration for NEXI migrations 0016-0025.
 
 Apply existing guarded 0016/0017 migrators, additive 0018-0022 DDL,
-default-only retirement 0023, and additive KYC review history 0024.
+default-only retirement 0023, additive KYC review history 0024, and
+additive Spot Stop Limit scan cursor 0025.
 """
 import argparse, pathlib, re, sqlite3, subprocess, sys
 
@@ -18,6 +19,7 @@ LATE = [(18, "0018_loan_plan_currency.sql"), (19, "0019_admin_operator_alerts.sq
         (22, "0022_conversion_account_scope.sql")]
 RETIREMENT = (23, "0023_retire_options_funding_origin.sql")
 KYC_HISTORY = (24, "0024_kyc_review_attempt_history.sql")
+SPOT_STOP_SCAN = (25, "0025_spot_stop_scan_cursor.sql")
 RETIRED_COLUMNS = (
     ("LedgerAccount", "syntheticAvailable", "0"),
     ("LedgerAccount", "syntheticLocked", "0"),
@@ -58,7 +60,7 @@ def expected(definition):
 def journal(db):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='d1_migrations'").fetchone():
         raise ValueError("d1_migrations is missing")
-    expected_rows = [(i, n) for i, n, _ in EARLY] + [(i, n) for i, n in LATE] + [RETIREMENT, KYC_HISTORY]
+    expected_rows = [(i, n) for i, n, _ in EARLY] + [(i, n) for i, n in LATE] + [RETIREMENT, KYC_HISTORY, SPOT_STOP_SCAN]
     applied = set()
     for i, name in expected_rows:
         rows = list(db.execute("SELECT id,name FROM d1_migrations WHERE id=? OR name=?", (i, name)))
@@ -422,6 +424,22 @@ def validate_kyc_history(db, applied):
     """)
 
 
+def validate_spot_stop_scan(db, applied):
+    actual = column(db, "Gate2SpotOrder", "triggerScanSequence")
+    wanted = ("TEXT", 1, "'0'")
+    if SPOT_STOP_SCAN[0] in applied:
+        if KYC_HISTORY[0] not in applied or actual != wanted:
+            raise ValueError("Spot stop scan journal/schema mismatch")
+        return
+    if actual is not None:
+        raise ValueError("Spot stop scan column exists without migration journal")
+    # The pre-0025 product rejected new STOPs. Unexpected waiting legacy orders
+    # require explicit reconciliation rather than silently altering their cursor.
+    if db.execute("""SELECT 1 FROM "Gate2SpotOrder" WHERE "type"='STOP'
+        AND "triggeredAt" IS NULL AND "status" IN ('OPEN','PARTIALLY_FILLED') LIMIT 1""").fetchone():
+        raise ValueError("Spot stop scan migration refused: unexpected waiting legacy STOP orders")
+
+
 def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
     if apply and not (acknowledge or owner_waiver):
         raise ValueError("--apply requires a quiescence/recovery acknowledgement")
@@ -436,10 +454,11 @@ def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
         pending = pending_ddl(ro, applied)
         validate_retirement(ro, applied)
         validate_kyc_history(ro, applied)
+        validate_spot_stop_scan(ro, applied)
         if not apply:
-            print("DRY_RUN order=0016,0017,0018,0019,0020,0021,0022,0023,0024")
+            print("DRY_RUN order=0016,0017,0018,0019,0020,0021,0022,0023,0024,0025")
             print("\n".join(prior))
-            print(f"DRY_RUN additive_statements={len(pending)} journal_entries=9; retirement and KYC backfill gates checked; no changes made")
+            print(f"DRY_RUN additive_statements={len(pending)} journal_entries=10 spot_stop_scan_pending={int(SPOT_STOP_SCAN[0] not in applied)}; retirement, KYC backfill, and Spot scan gates checked; no changes made")
             return
     finally:
         ro.close()
@@ -463,6 +482,7 @@ def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
         pending = pending_ddl(db, applied)
         validate_retirement(db, applied)
         validate_kyc_history(db, applied)
+        validate_spot_stop_scan(db, applied)
         for _, sql in pending:
             db.execute(sql)
         if pending_ddl(db, applied):
@@ -491,13 +511,19 @@ def migrate(path, apply=False, acknowledge=False, owner_waiver=False):
                 db.execute(sql)
             db.execute("INSERT INTO d1_migrations(id,name,applied_at) VALUES(?,?,CURRENT_TIMESTAMP)", KYC_HISTORY)
         validate_kyc_history(db, journal(db))
+        if SPOT_STOP_SCAN[0] not in applied:
+            validate_spot_stop_scan(db, journal(db))
+            for sql in split_sql(MIGRATIONS / SPOT_STOP_SCAN[1]):
+                db.execute(sql)
+            db.execute("INSERT INTO d1_migrations(id,name,applied_at) VALUES(?,?,CURRENT_TIMESTAMP)", SPOT_STOP_SCAN)
+        validate_spot_stop_scan(db, journal(db))
         fk_tables = ("LedgerPosting", "LedgerAuditEvent", "Gate2BinaryPosition", "KYC",
-                     "KycReviewAttempt", "KycReviewEvent")
+                     "KycReviewAttempt", "KycReviewEvent", "Gate2SpotOrder")
         for table in fk_tables:
             if db.execute(f'PRAGMA foreign_key_check("{table}")').fetchone():
                 raise ValueError(f"foreign-key check failed for {table}; migration transaction rolled back")
         db.commit()
-        print("APPLIED migrations=0016-0024 journal=verified; foreign_keys=clean; synchronous=FULL")
+        print("APPLIED migrations=0016-0025 journal=verified; foreign_keys=clean; synchronous=FULL")
     except BaseException:
         if db.in_transaction:
             db.rollback()

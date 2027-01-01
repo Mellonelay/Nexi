@@ -112945,6 +112945,7 @@ export namespace Prisma {
     triggerSource: string | null
     triggerObservedAt: Date | null
     triggerSequence: string | null
+    triggerScanSequence: string | null
     reserveAsset: string | null
     reserveScope: $Enums.LedgerAccountScope | null
     reservedAmount: string | null
@@ -112975,6 +112976,7 @@ export namespace Prisma {
     triggerSource: string | null
     triggerObservedAt: Date | null
     triggerSequence: string | null
+    triggerScanSequence: string | null
     reserveAsset: string | null
     reserveScope: $Enums.LedgerAccountScope | null
     reservedAmount: string | null
@@ -113005,6 +113007,7 @@ export namespace Prisma {
     triggerSource: number
     triggerObservedAt: number
     triggerSequence: number
+    triggerScanSequence: number
     reserveAsset: number
     reserveScope: number
     reservedAmount: number
@@ -113037,6 +113040,7 @@ export namespace Prisma {
     triggerSource?: true
     triggerObservedAt?: true
     triggerSequence?: true
+    triggerScanSequence?: true
     reserveAsset?: true
     reserveScope?: true
     reservedAmount?: true
@@ -113067,6 +113071,7 @@ export namespace Prisma {
     triggerSource?: true
     triggerObservedAt?: true
     triggerSequence?: true
+    triggerScanSequence?: true
     reserveAsset?: true
     reserveScope?: true
     reservedAmount?: true
@@ -113097,6 +113102,7 @@ export namespace Prisma {
     triggerSource?: true
     triggerObservedAt?: true
     triggerSequence?: true
+    triggerScanSequence?: true
     reserveAsset?: true
     reserveScope?: true
     reservedAmount?: true
@@ -113200,6 +113206,7 @@ export namespace Prisma {
     triggerSource: string | null
     triggerObservedAt: Date | null
     triggerSequence: string | null
+    triggerScanSequence: string
     reserveAsset: string
     reserveScope: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -113247,6 +113254,7 @@ export namespace Prisma {
     triggerSource?: boolean
     triggerObservedAt?: boolean
     triggerSequence?: boolean
+    triggerScanSequence?: boolean
     reserveAsset?: boolean
     reserveScope?: boolean
     reservedAmount?: boolean
@@ -113281,6 +113289,7 @@ export namespace Prisma {
     triggerSource?: boolean
     triggerObservedAt?: boolean
     triggerSequence?: boolean
+    triggerScanSequence?: boolean
     reserveAsset?: boolean
     reserveScope?: boolean
     reservedAmount?: boolean
@@ -113312,6 +113321,7 @@ export namespace Prisma {
     triggerSource?: boolean
     triggerObservedAt?: boolean
     triggerSequence?: boolean
+    triggerScanSequence?: boolean
     reserveAsset?: boolean
     reserveScope?: boolean
     reservedAmount?: boolean
@@ -113343,6 +113353,7 @@ export namespace Prisma {
     triggerSource?: boolean
     triggerObservedAt?: boolean
     triggerSequence?: boolean
+    triggerScanSequence?: boolean
     reserveAsset?: boolean
     reserveScope?: boolean
     reservedAmount?: boolean
@@ -113353,7 +113364,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type Gate2SpotOrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "pair" | "baseAsset" | "quoteAsset" | "side" | "type" | "status" | "amount" | "filled" | "remaining" | "price" | "stopPrice" | "triggeredAt" | "triggerQuoteId" | "triggerProvider" | "triggerSource" | "triggerObservedAt" | "triggerSequence" | "reserveAsset" | "reserveScope" | "reservedAmount" | "feeRate" | "idempotencyKey" | "correlationId" | "createdAt" | "updatedAt", ExtArgs["result"]["gate2SpotOrder"]>
+  export type Gate2SpotOrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "pair" | "baseAsset" | "quoteAsset" | "side" | "type" | "status" | "amount" | "filled" | "remaining" | "price" | "stopPrice" | "triggeredAt" | "triggerQuoteId" | "triggerProvider" | "triggerSource" | "triggerObservedAt" | "triggerSequence" | "triggerScanSequence" | "reserveAsset" | "reserveScope" | "reservedAmount" | "feeRate" | "idempotencyKey" | "correlationId" | "createdAt" | "updatedAt", ExtArgs["result"]["gate2SpotOrder"]>
   export type Gate2SpotOrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
     tradesAsBuyer?: boolean | Gate2SpotOrder$tradesAsBuyerArgs<ExtArgs>
@@ -113394,6 +113405,7 @@ export namespace Prisma {
       triggerSource: string | null
       triggerObservedAt: Date | null
       triggerSequence: string | null
+      triggerScanSequence: string
       reserveAsset: string
       reserveScope: $Enums.LedgerAccountScope
       reservedAmount: string
@@ -113847,6 +113859,7 @@ export namespace Prisma {
     readonly triggerSource: FieldRef<"Gate2SpotOrder", 'String'>
     readonly triggerObservedAt: FieldRef<"Gate2SpotOrder", 'DateTime'>
     readonly triggerSequence: FieldRef<"Gate2SpotOrder", 'String'>
+    readonly triggerScanSequence: FieldRef<"Gate2SpotOrder", 'String'>
     readonly reserveAsset: FieldRef<"Gate2SpotOrder", 'String'>
     readonly reserveScope: FieldRef<"Gate2SpotOrder", 'LedgerAccountScope'>
     readonly reservedAmount: FieldRef<"Gate2SpotOrder", 'String'>
@@ -129487,6 +129500,7 @@ export namespace Prisma {
     triggerSource: 'triggerSource',
     triggerObservedAt: 'triggerObservedAt',
     triggerSequence: 'triggerSequence',
+    triggerScanSequence: 'triggerScanSequence',
     reserveAsset: 'reserveAsset',
     reserveScope: 'reserveScope',
     reservedAmount: 'reservedAmount',
@@ -137645,6 +137659,7 @@ export namespace Prisma {
     triggerSource?: StringNullableFilter<"Gate2SpotOrder"> | string | null
     triggerObservedAt?: DateTimeNullableFilter<"Gate2SpotOrder"> | Date | string | null
     triggerSequence?: StringNullableFilter<"Gate2SpotOrder"> | string | null
+    triggerScanSequence?: StringFilter<"Gate2SpotOrder"> | string
     reserveAsset?: StringFilter<"Gate2SpotOrder"> | string
     reserveScope?: EnumLedgerAccountScopeFilter<"Gate2SpotOrder"> | $Enums.LedgerAccountScope
     reservedAmount?: StringFilter<"Gate2SpotOrder"> | string
@@ -137678,6 +137693,7 @@ export namespace Prisma {
     triggerSource?: SortOrderInput | SortOrder
     triggerObservedAt?: SortOrderInput | SortOrder
     triggerSequence?: SortOrderInput | SortOrder
+    triggerScanSequence?: SortOrder
     reserveAsset?: SortOrder
     reserveScope?: SortOrder
     reservedAmount?: SortOrder
@@ -137715,6 +137731,7 @@ export namespace Prisma {
     triggerSource?: StringNullableFilter<"Gate2SpotOrder"> | string | null
     triggerObservedAt?: DateTimeNullableFilter<"Gate2SpotOrder"> | Date | string | null
     triggerSequence?: StringNullableFilter<"Gate2SpotOrder"> | string | null
+    triggerScanSequence?: StringFilter<"Gate2SpotOrder"> | string
     reserveAsset?: StringFilter<"Gate2SpotOrder"> | string
     reserveScope?: EnumLedgerAccountScopeFilter<"Gate2SpotOrder"> | $Enums.LedgerAccountScope
     reservedAmount?: StringFilter<"Gate2SpotOrder"> | string
@@ -137748,6 +137765,7 @@ export namespace Prisma {
     triggerSource?: SortOrderInput | SortOrder
     triggerObservedAt?: SortOrderInput | SortOrder
     triggerSequence?: SortOrderInput | SortOrder
+    triggerScanSequence?: SortOrder
     reserveAsset?: SortOrder
     reserveScope?: SortOrder
     reservedAmount?: SortOrder
@@ -137784,6 +137802,7 @@ export namespace Prisma {
     triggerSource?: StringNullableWithAggregatesFilter<"Gate2SpotOrder"> | string | null
     triggerObservedAt?: DateTimeNullableWithAggregatesFilter<"Gate2SpotOrder"> | Date | string | null
     triggerSequence?: StringNullableWithAggregatesFilter<"Gate2SpotOrder"> | string | null
+    triggerScanSequence?: StringWithAggregatesFilter<"Gate2SpotOrder"> | string
     reserveAsset?: StringWithAggregatesFilter<"Gate2SpotOrder"> | string
     reserveScope?: EnumLedgerAccountScopeWithAggregatesFilter<"Gate2SpotOrder"> | $Enums.LedgerAccountScope
     reservedAmount?: StringWithAggregatesFilter<"Gate2SpotOrder"> | string
@@ -147487,6 +147506,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -147520,6 +147540,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -147551,6 +147572,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -147584,6 +147606,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -147616,6 +147639,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -147645,6 +147669,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -147675,6 +147700,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -154472,6 +154498,7 @@ export namespace Prisma {
     triggerSource?: SortOrder
     triggerObservedAt?: SortOrder
     triggerSequence?: SortOrder
+    triggerScanSequence?: SortOrder
     reserveAsset?: SortOrder
     reserveScope?: SortOrder
     reservedAmount?: SortOrder
@@ -154502,6 +154529,7 @@ export namespace Prisma {
     triggerSource?: SortOrder
     triggerObservedAt?: SortOrder
     triggerSequence?: SortOrder
+    triggerScanSequence?: SortOrder
     reserveAsset?: SortOrder
     reserveScope?: SortOrder
     reservedAmount?: SortOrder
@@ -154532,6 +154560,7 @@ export namespace Prisma {
     triggerSource?: SortOrder
     triggerObservedAt?: SortOrder
     triggerSequence?: SortOrder
+    triggerScanSequence?: SortOrder
     reserveAsset?: SortOrder
     reserveScope?: SortOrder
     reservedAmount?: SortOrder
@@ -161854,6 +161883,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -161885,6 +161915,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -163301,6 +163332,7 @@ export namespace Prisma {
     triggerSource?: StringNullableFilter<"Gate2SpotOrder"> | string | null
     triggerObservedAt?: DateTimeNullableFilter<"Gate2SpotOrder"> | Date | string | null
     triggerSequence?: StringNullableFilter<"Gate2SpotOrder"> | string | null
+    triggerScanSequence?: StringFilter<"Gate2SpotOrder"> | string
     reserveAsset?: StringFilter<"Gate2SpotOrder"> | string
     reserveScope?: EnumLedgerAccountScopeFilter<"Gate2SpotOrder"> | $Enums.LedgerAccountScope
     reservedAmount?: StringFilter<"Gate2SpotOrder"> | string
@@ -178302,6 +178334,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -178334,6 +178367,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -178369,6 +178403,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -178401,6 +178436,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -178447,6 +178483,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -178479,6 +178516,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -178520,6 +178558,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -178552,6 +178591,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -180388,6 +180428,7 @@ export namespace Prisma {
     triggerSource?: string | null
     triggerObservedAt?: Date | string | null
     triggerSequence?: string | null
+    triggerScanSequence?: string
     reserveAsset: string
     reserveScope?: $Enums.LedgerAccountScope
     reservedAmount: string
@@ -181306,6 +181347,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -181337,6 +181379,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string
@@ -181368,6 +181411,7 @@ export namespace Prisma {
     triggerSource?: NullableStringFieldUpdateOperationsInput | string | null
     triggerObservedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     triggerSequence?: NullableStringFieldUpdateOperationsInput | string | null
+    triggerScanSequence?: StringFieldUpdateOperationsInput | string
     reserveAsset?: StringFieldUpdateOperationsInput | string
     reserveScope?: EnumLedgerAccountScopeFieldUpdateOperationsInput | $Enums.LedgerAccountScope
     reservedAmount?: StringFieldUpdateOperationsInput | string

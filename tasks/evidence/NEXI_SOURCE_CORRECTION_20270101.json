@@ -1,0 +1,44 @@
+{
+  "assignment": "NEXI owner-authorized correction assignment — source candidate only",
+  "baseline": "c748956fe4bddfcf597c971105e1b29281f9580d",
+  "working_tree_revision": "uncommitted working tree based on c748956fe4bddfcf597c971105e1b29281f9580d; no source commit created",
+  "proof_class": "SOURCE CANDIDATE QUALIFICATION; all three no-emit TypeScript checks pass, 13 focused backend tests, one Public auth test, four migration guard tests; migration dry-run passed; not deployed or rendered",
+  "changes": {
+    "N01": "Adjusted the primary document scroll alignment to a measured overlay clearance only in document-flow fallback; the normal primary scroll owner keeps its own 16px alignment. Mobile body background scrolls, with fixed attachment scoped to desktop. Trading chart host height scales from available viewport height without a 320px phone cap; asset chart height also scales with viewport. No rendered geometry, keyboard, or native-host proof.",
+    "N02": "Raised Spot current market price hierarchy while preserving exact formatted precision and 44px controls; selected Options Long/Short text uses dark foregrounds for contrast over the existing green/red fills. Drawer account identity removes its duplicated wordmark in compact mode and omits long section headings while preserving all destination labels and routes. No rendered contrast or visual acceptance.",
+    "N03": "MA/EMA metrics use instrument precision; selected candle time is adjacent to OHLC and remains visible for asset charts without the OHLC rail. Native pane stretch factors retain price:secondary 4:1 sizing and removed the fixed 96px oscillator height; host CSS budgets optional panes as a share of the viewport-scaled chart. Lightweight Charts attribution logo is enabled. No rendered pane, axis, attribution, or lifecycle acceptance.",
+    "N04": "Added per-order durable triggerScanSequence. New STOP reservation records MarketQuoteLatest sequence atomically with its ledger-backed order insert; additive migration 0025 backfills currently waiting STOP orders to the latest canonical pair sequence to exclude historical triggers. Each worker evaluates at most 256 later canonical snapshots per order page and advances a CAS checkpoint only after complete non-trigger evaluation. Trigger CAS independently verifies owner/status/pair, quote id/pair/provider/source/sequence/price, accepted observation freshness, post-creation time and exact decimal threshold against the durable cursor; trigger fields and unique outbox event remain atomic. Retention protects only snapshots beyond each waiting order checkpoint. Waiting STOP is excluded from matchable pairs, matcher and depth; activated STOP recovers through the existing limit matcher. In-memory tests cover quote-after-order-list, restart, old history, out-of-order rows, duplicate, gap, partial remaining-reserve release, both serialized trigger/cancel commit orders and migration backfill. No migration applied.",
+    "N05": "No changes; prior scoped VIS evidence remains the applicable source context.",
+    "N06": "Wallet Activity filter keeps deliberate heading focus and live filter request semantics. Compact drawer profile removes duplicate wordmark; long internal group headings are omitted while destination labels, routes and 44px controls remain.",
+    "N07": "Updated Stop Limit ticket copy, Spot cancellation FAQ with threshold/limit/gap behavior, and About copy; did not alter financial disclosures or claims.",
+    "N08": "Read all 13 current public lesson bodies and media via credential-free API; identified actual IDs and 7 asset capture targets (includes Wallet scope). Draft edits for Spot and Options and exact asset plan in tasks/evidence/NEXI_LEARN_CORRECTION_DRAFT_20270101.json. CMS/media publication remains pending genuine post-activation captures; no live content mutation.",
+    "N09": "All four principal-independent Public reference query families use the credential-free publicContentApi. A delayed client test confirms the public result survives a wallet generation change without Authorization while a delayed private request is canceled.",
+    "N10": "No change; prior source review did not establish a service-worker defect or request-abuse defect.",
+    "N11": "Corrected the Tailwind 3 / tailwind-merge 3 compatibility mismatch and removed the duplicate dead viewport declaration.",
+    "N12": "Added isolated actual SpotService + SqliteFinancialCommandGateway in-memory recovery tests, transactional trigger/checkpoint tests, delayed public/private session-generation test. Direct no-emit incremental-disabled TypeScript checks passed for Backend, Public and Admin. No build, generated-client write, deployment, runtime/browser/device, migration, or CMS action."
+  },
+  "checks": {
+    "git_diff_check": "PASS: git diff --check.",
+    "public_package_lock_consistency": "PASS: package.json ^2.6.0 and lockfile 2.6.0",
+    "surface_typechecks": "PASS: Backend (after isolated generated client), Admin (after terminal status correction), Public (after CSS cleanup), each no-emit incremental false.",
+    "impeccable_detect_changed": "INCOMPLETE: CLI scanned six source files with regex matching only and reported no regex findings; it explicitly skipped rendered-page rules including text size and contrast. No browser or built-page evidence.",
+    "fallow": "INCOMPLETE: native Fallow v3.53.0 `review --base c748956fe4bddfcf597c971105e1b29281f9580d --brief` covered 1,809 analyzed items and ended at 362 above configured complexity thresholds plus 58 styling findings. It warns root node_modules is absent, so dependency/framework analysis degrades. It reports expected complexity increases in changed Spot recovery/retention/UI functions and structural consumers; no automatic fixes or suppressions applied.",
+    "test_suites": "PASS: 13 isolated backend Jest tests, including actual ledger-backed order reservation, atomic initial cursor and replay without double reserve; 1 Public delayed auth-generation regression; 4 canonical 0025 migration guard tests.",
+    "codescene": "UNAVAILABLE: no local CLI/session exposed.",
+    "local_commit": "Parent will commit reviewed source checkpoint; live release remains gated.",
+    "stop_migration": "SOURCE QUALIFIED: 0025 integrated into guarded canonical release migrator, rejects unjournaled/incompatible schema and unexpected waiting legacy STOPs. Read-only actual database journal ends 0024, zero STOP orders, full canonical migration dry run passed with spot_stop_scan_pending=1; no database write. Await specific owner authorization.",
+    "public_tailwind_merge": "Candidate package and lock specify 2.6.0 for Tailwind 3; currently linked Public dependency store resolves 3.4.0. Left dependency-store transition to parent as instructed.",
+    "private_public_query_test": "PASS: public data resolved with no Authorization header and withCredentials false after session generation changed; private delayed read rejected as CanceledError.",
+    "generated_prisma": "PASS: pinned Prisma 7.10.1 generated into candidate-only source directory using dummy tooling config; -w review shows intended triggerScanSequence field and generator metadata changes; normalized generator trailing whitespace consistent with tracked declarations. Backend noEmit pass after generation."
+  },
+  "remaining_gates": [
+    "Parent must apply and qualify additive migration 0025 in coordinated maintenance before activating this source; the migration was tested only against synthetic in-memory SQLite.",
+    "Complete matched rendered mobile/chart/keyboard/overlay checks and physical wallet-browser acceptance separately, including actual panel budgets, axis/tick readability, attribution placement and focus/dock behavior.",
+    "Run parent-owned qualified builds and release checks. The linked Public dependency store currently has tailwind-merge 3.4.0 while candidate manifest/lock select 2.6.0.",
+    "Static Fallow review remains incomplete due missing root node_modules and inherited analysis findings; Impeccable source regex scan did not parse a page.",
+    "STOP tests exercise actual reservation, both serialized trigger/cancel commit orders and exact remaining-reserve release. Multiprocess stress not performed; atomic CAS and transaction invariants reviewed at source.",
+    "Two CMS copy drafts and seven image capture instructions prepared; actual post-release captures and approved CMS publication remain pending."
+  ],
+  "live_or_release_actions": "None. No active or canonical runtime path, service, live SQLite database, shared dependency store, browser session, CMS, generated Prisma client, build output, deployment or remote source was changed.",
+  "candidate_status": "Source reviewed; generated client and guarded migration integrated; migration not applied, app services unchanged. Commit and qualification gates remain separate from deployment."
+}

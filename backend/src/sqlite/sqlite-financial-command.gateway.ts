@@ -27,6 +27,7 @@ import {
 import { Prisma } from "../prisma/sqlite-client";
 import { decimalProduct, canonicalBinaryConfigurationRate, canonicalBinaryStakeBound } from "../gate2/gate2-rules";
 import { createHash, randomUUID } from "crypto";
+import { spotStopCheckpointStatement, spotStopThresholdReached, spotStopTriggerStatements } from "../spot/spot-stop-trigger";
 import {
   LedgerMutationResult,
   LedgerPostingCommand,
@@ -10117,8 +10118,10 @@ export class SqliteFinancialCommandGateway {
         ],
       },
       {
-        sql: `INSERT INTO "Gate2SpotOrder" ("id", "userId", "pair", "baseAsset", "quoteAsset", "side", "type", "status", "amount", "filled", "remaining", "price", "stopPrice", "reserveAsset", "reserveScope", "reservedAmount", "feeRate", "idempotencyKey", "correlationId", "createdAt", "updatedAt")
-          SELECT ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?, '0', ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        sql: `INSERT INTO "Gate2SpotOrder" ("id", "userId", "pair", "baseAsset", "quoteAsset", "side", "type", "status", "amount", "filled", "remaining", "price", "stopPrice", "triggerScanSequence", "reserveAsset", "reserveScope", "reservedAmount", "feeRate", "idempotencyKey", "correlationId", "createdAt", "updatedAt")
+          SELECT ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?, '0', ?, ?, ?,
+            CASE WHEN ?='STOP' THEN COALESCE((SELECT q."sequence" FROM "MarketQuoteLatest" q JOIN "MarketPair" p ON p."id"=q."pairId" WHERE p."symbol"=?), '0') ELSE '0' END,
+            ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
           WHERE EXISTS (SELECT 1 FROM "LedgerIdempotency" WHERE "id" = ? AND "debitPostingId" = ?)
             AND NOT EXISTS (SELECT 1 FROM "Gate2SpotOrder" WHERE "userId" = ? AND "idempotencyKey" = ?)`,
         params: [
@@ -10133,6 +10136,8 @@ export class SqliteFinancialCommandGateway {
           command.amount,
           command.price,
           command.stopPrice,
+          command.type,
+          command.pair,
           command.reserveAsset.toUpperCase(),
           command.reserveScope,
           reserved.toString(),
@@ -11428,7 +11433,8 @@ export class SqliteFinancialCommandGateway {
     if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
     const result = await this.bridge.select<{ pair: string }>(
       `SELECT DISTINCT o."pair" AS "pair" FROM "Gate2SpotOrder" o
-       WHERE o."type"='LIMIT' AND o."reserveScope"='SPOT' AND o."status" IN ('OPEN','PARTIALLY_FILLED')
+       WHERE o."type" IN ('LIMIT','STOP') AND o."reserveScope"='SPOT' AND o."status" IN ('OPEN','PARTIALLY_FILLED')
+         AND (o."type"<>'STOP' OR o."triggeredAt" IS NOT NULL)
          AND o."pair">? AND o."price" IS NOT NULL AND EXISTS (
            SELECT 1 FROM "Gate2SpotOrder" p WHERE p."pair"=o."pair" AND p."userId"<>o."userId"
              AND ((o."side"='BUY' AND p."side"='SELL') OR (o."side"='SELL' AND p."side"='BUY'))
@@ -11437,6 +11443,82 @@ export class SqliteFinancialCommandGateway {
        ORDER BY o."pair" LIMIT ?`, [afterPair, Math.max(1, Math.min(25, take))],
     );
     return result.results.map(row => row.pair);
+  }
+
+  async listPendingSpotStopPairs(afterPair = "", take = 25): Promise<string[]> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const result = await this.bridge.select<{ pair: string }>(
+      `SELECT DISTINCT "pair" FROM "Gate2SpotOrder"
+       WHERE "type"='STOP' AND "reserveScope"='SPOT' AND "status" IN ('OPEN','PARTIALLY_FILLED')
+         AND "triggeredAt" IS NULL AND "pair">?
+       ORDER BY "pair" LIMIT ?`, [afterPair, Math.max(1, Math.min(25, take))],
+    );
+    return result.results.map(row => row.pair);
+  }
+
+  async listPendingSpotStopOrders(pairInput: string, afterOrderId = "", take = 25): Promise<Array<Record<string, unknown>>> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const pair = pairInput.trim().toUpperCase().replaceAll('/', '');
+    const result = await this.bridge.select<Record<string, unknown>>(
+      `SELECT "id","userId","side","stopPrice","createdAt","triggerScanSequence" FROM "Gate2SpotOrder"
+       WHERE "pair"=? AND "type"='STOP' AND "reserveScope"='SPOT'
+         AND "status" IN ('OPEN','PARTIALLY_FILLED') AND "triggeredAt" IS NULL
+         AND "stopPrice" IS NOT NULL AND "price" IS NOT NULL AND "id">?
+       ORDER BY "id" LIMIT ?`, [pair, afterOrderId, Math.max(1, Math.min(25, take))],
+    );
+    return result.results;
+  }
+
+  async listSpotStopObservations(pairInput: string, afterSequence = "", take = 256): Promise<Array<Record<string, unknown>>> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const pair = pairInput.trim().toUpperCase().replaceAll('/', '');
+    const result = await this.bridge.select<Record<string, unknown>>(
+      `SELECT q."id",q."pairId",q."provider",q."source",q."sequence",q."price",q."observedAt",q."receivedAt"
+       FROM "MarketQuoteSnapshot" q JOIN "MarketPair" p ON p."id"=q."pairId"
+       WHERE p."symbol"=? AND q."price" IS NOT NULL
+         AND (?='' OR CAST(q."sequence" AS INTEGER)>CAST(? AS INTEGER))
+       ORDER BY CAST(q."sequence" AS INTEGER) LIMIT ?`,
+      [pair, afterSequence, afterSequence, Math.max(1, Math.min(256, Math.trunc(take)))],
+    );
+    return result.results;
+  }
+
+  async triggerSpotOrder(userId: string, orderId: string, observation: {
+    id: string; pairId: string; provider: string; source: string; sequence: string;
+    price: string; observedAt: string;
+  }, afterSequence: string): Promise<Record<string, unknown> | null> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const staleAfterMs = Number(process.env.NEXI_MARKET_STALE_AFTER_MS ?? 30_000);
+    if (!Number.isFinite(staleAfterMs) || staleAfterMs < 0) return null;
+    const snapshots = await this.bridge.select<{ id: string; side: string; stopPrice: string; price: string }>(
+      `SELECT s."id",o."side",o."stopPrice",s."price" FROM "MarketQuoteSnapshot" s
+       JOIN "MarketPair" p ON p."id"=s."pairId"
+       JOIN "Gate2SpotOrder" o ON o."id"=? AND o."userId"=? AND o."pair"=p."symbol"
+       WHERE s."id"=? AND s."pairId"=? AND s."sequence"=? AND s."provider"=? AND s."source"=? AND s."price"=?
+         AND o."type"='STOP' AND o."reserveScope"='SPOT' AND o."status" IN ('OPEN','PARTIALLY_FILLED')
+         AND o."triggeredAt" IS NULL AND o."stopPrice" IS NOT NULL
+         AND julianday(s."observedAt")>julianday(o."createdAt")
+         AND julianday(s."receivedAt")<=julianday(s."observedAt")+(?/86400000.0) LIMIT 1`,
+      [orderId, userId, observation.id, observation.pairId, observation.sequence,
+        observation.provider, observation.source, observation.price, staleAfterMs],
+    );
+    const snapshot = snapshots.results[0];
+    if (!snapshot) return null;
+    if (!spotStopThresholdReached(snapshot.side, snapshot.stopPrice, snapshot.price)) return null;
+    const quoteSnapshotId = snapshot.id;
+    if (!quoteSnapshotId) return null;
+    const result = await this.bridge.batch(spotStopTriggerStatements({
+      orderId, userId, quoteId: quoteSnapshotId, pairId: observation.pairId,
+      provider: observation.provider, source: observation.source, sequence: observation.sequence,
+      price: observation.price, observedAt: observation.observedAt, staleAfterMs, afterSequence,
+    }));
+    return result.results[0]?.results?.length ? this.getSpotOrder(userId, orderId) : null;
+  }
+
+  async advanceSpotStopScan(userId: string, orderId: string, afterSequence: string, throughSequence: string): Promise<boolean> {
+    if (!this.isEnabled()) throw new Error("D1 runtime is disabled");
+    const result = await this.bridge.batch([spotStopCheckpointStatement({ orderId, userId, afterSequence, throughSequence })]);
+    return Boolean(result.results[0]?.results?.length);
   }
 
   private async readMarginFillTotals(order: { id: string; pair: string; side: string; baseAsset: string; quoteAsset: string }, expectedQuantity: Prisma.Decimal): Promise<{quantity: Prisma.Decimal; notional: Prisma.Decimal}> {

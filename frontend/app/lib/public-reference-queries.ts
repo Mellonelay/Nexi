@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import api, { publicContentApi } from './api';
+import { publicContentApi } from './api';
 import { normalizePair } from '../state/active-instrument';
 
 export type AssetDetails = {
@@ -24,7 +24,7 @@ export function announcementsQueryOptions(endpoint: string, locale: string) {
   return queryOptions({
     queryKey: publicReferenceQueryKeys.announcements(endpoint, locale),
     queryFn: async ({ signal }) => {
-      const response = await api.get<unknown>(endpoint, { params: { locale }, signal });
+      const response = await publicContentApi.get<unknown>(endpoint, { params: { locale }, signal });
       return Array.isArray(response.data) ? response.data as Array<Record<string, unknown>> : [];
     },
     staleTime: 60_000,
@@ -45,7 +45,7 @@ export function assetTradingCapabilitiesQueryOptions(symbol: string) {
   return queryOptions({
     queryKey: publicReferenceQueryKeys.assetTradingCapabilities(symbol),
     queryFn: async ({ signal }) => {
-      const response = await api.get<{ spotAvailable?: unknown; marginAvailable?: unknown }>(
+      const response = await publicContentApi.get<{ spotAvailable?: unknown; marginAvailable?: unknown }>(
         `/market/assets/${encodeURIComponent(symbol)}`,
         { signal },
       );
@@ -63,7 +63,7 @@ export function assetDetailsQueryOptions(symbol: string) {
   return queryOptions({
     queryKey: publicReferenceQueryKeys.assetDetails(symbol),
     queryFn: async ({ signal }): Promise<AssetDetails | null> => {
-      const response = await api.get<{ details?: unknown }>(
+      const response = await publicContentApi.get<{ details?: unknown }>(
         `/market/assets/${encodeURIComponent(symbol)}`,
         { signal },
       );
@@ -87,7 +87,7 @@ export function spotExecutionPairsQueryOptions(enabled: boolean) {
     refetchInterval: 15_000,
     retry: false,
     queryFn: async ({ signal }): Promise<SpotExecutionPair[]> => {
-      const { data } = await api.get<unknown>('/market/assets', { signal });
+      const { data } = await publicContentApi.get<unknown>('/market/assets', { signal });
       if (!Array.isArray(data)) throw new Error('Spot trading pairs unavailable');
       const keys = new Set<string>();
       const token = (value: unknown) => typeof value === 'string' && /^[A-Z0-9._-]{1,32}$/i.test(value.trim()) ? value.trim().toUpperCase() : null;

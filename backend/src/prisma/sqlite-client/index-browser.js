@@ -1327,6 +1327,7 @@ exports.Prisma.Gate2SpotOrderScalarFieldEnum = {
   triggerSource: 'triggerSource',
   triggerObservedAt: 'triggerObservedAt',
   triggerSequence: 'triggerSequence',
+  triggerScanSequence: 'triggerScanSequence',
   reserveAsset: 'reserveAsset',
   reserveScope: 'reserveScope',
   reservedAmount: 'reservedAmount',

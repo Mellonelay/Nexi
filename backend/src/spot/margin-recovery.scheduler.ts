@@ -13,6 +13,7 @@ export class MarginRecoveryScheduler {
   private readonly closeCursor = { filled: '', working: '' };
   private spotMarketCursor = '';
   private spotLimitPairCursor = '';
+  private spotStopPairCursor = '';
   constructor(
     private readonly margin: MarginService,
     private readonly gateway: SqliteFinancialCommandGateway,
@@ -113,6 +114,17 @@ export class MarginRecoveryScheduler {
         this.spotMarketCursor = row.id;
       }
       if (rows.length < 25) this.spotMarketCursor = '';
+      const stopPairs = await this.gateway.listPendingSpotStopPairs(this.spotStopPairCursor);
+      for (const pair of stopPairs) {
+        await renew();
+        if (leaseLost) return;
+        try { await this.spot.evaluateStopOrders(pair); }
+        catch (error) {
+          this.logger.warn(`Spot Stop recovery deferred for ${pair}: ${error instanceof Error ? error.message : 'unknown error'}`);
+        }
+        this.spotStopPairCursor = pair;
+      }
+      if (stopPairs.length < 25) this.spotStopPairCursor = '';
       // LIMITs can remain crossed after the original reservation commits but
       // its immediate matching is interrupted. Reuse the same exact matcher.
       const pairs = await this.gateway.listPendingSpotLimitPairs(this.spotLimitPairCursor);

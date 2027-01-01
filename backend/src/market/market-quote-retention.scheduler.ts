@@ -122,6 +122,13 @@ export class MarketQuoteRetentionScheduler {
                   AND julianday(snapshot."observedAt")>=julianday(pending."expiresAt")
                   AND julianday(snapshot."observedAt")<=julianday(pending."expiresAt") + (${expiryWindowMs}/86400000.0)
               )
+              AND NOT EXISTS (
+                SELECT 1 FROM "Gate2SpotOrder" AS stop
+                WHERE stop."pair"=snapshot."symbol" AND stop."type"='STOP' AND stop."reserveScope"='SPOT'
+                  AND stop."status" IN ('OPEN','PARTIALLY_FILLED') AND stop."triggeredAt" IS NULL
+                  AND CAST(snapshot."sequence" AS INTEGER)>CAST(stop."triggerScanSequence" AS INTEGER)
+                  AND julianday(snapshot."observedAt")>julianday(stop."createdAt")
+              )
             ORDER BY snapshot."receivedAt" ASC
             LIMIT ${MarketQuoteRetentionScheduler.BATCH_LIMIT}
           )

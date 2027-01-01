@@ -143,7 +143,7 @@ export default function NavigationDrawer({
         <h2 id="nexi-application-drawer-title" className="sr-only">
               {t("openApplicationMenu")}
         </h2>
-        <div className="mb-5 flex justify-end">
+        <div className="mb-3 flex justify-end">
           <button
             type="button"
             ref={closeRef}
@@ -189,10 +189,7 @@ export default function NavigationDrawer({
           ) : (
             <>
                   {orderedGroups.map((group) => (
-                    <div key={group.titleKey} className="mb-5">
-                      <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#8C8299]">
-                        {t(group.titleKey)}
-                      </p>
+                    <div key={group.titleKey} className="mb-3">
                       <div className="space-y-1">
                         {group.items.map(({ key, href, icon: Icon }) => {
                           const routeState = routeStateByTarget.get(href);

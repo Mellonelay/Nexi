@@ -1882,6 +1882,7 @@ model Gate2SpotOrder {
   triggerSource     String?
   triggerObservedAt DateTime?
   triggerSequence   String?
+  triggerScanSequence String @default("0")
   reserveAsset      String
   reserveScope      LedgerAccountScope   @default(MAIN)
   reservedAmount    String

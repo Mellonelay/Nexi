@@ -420,15 +420,15 @@ Source owners: TradingChart.tsx, RealtimeTradingChart.tsx, route consumers and a
 
 - landscape W=560–1023: clamp(160px,.62H,300px);
 - otherwise W>=768: clamp(240px,.52H,500px);
-- otherwise clamp(192px,.40H,320px).
+- otherwise clamp(192px,.44H,.62H), without a fixed phone-height ceiling.
 
 | Workspace | C target |
 |---|---:|
 | 320×450 | 192 |
-| 320×568 | 227 |
-| 360×640 | 256 |
-| 395×689 | 276 |
-| 430×820 | 320 |
+| 320×568 | 250 |
+| 360×640 | 282 |
+| 395×689 | 303 |
+| 430×820 | 361 |
 | 667×375 | 233 |
 | 768×1024 | 500 |
 | 1280×800 | 416 |

@@ -4,6 +4,7 @@ import { Gate2SpotOrderType, LedgerAccountScope, OrderSide, Prisma } from '../pr
 import { SqliteFinancialCommandGateway } from '../sqlite/sqlite-financial-command.gateway';
 import { assertNonNegativeDecimal, assertPositiveDecimal } from '../gate2/gate2-rules';
 import { SpotGateway } from './spot.gateway';
+import { spotStopThresholdReached } from './spot-stop-trigger';
 
 export interface PlaceSpotOrderInput {
   pair: string;
@@ -20,6 +21,7 @@ export interface PlaceSpotOrderInput {
 export class SpotService {
   private readonly defaultFeeRate = financialDecimal('0.001');
   private readonly logger = new Logger(SpotService.name);
+  private readonly spotStopOrderCursorByPair = new Map<string, string>();
 
   constructor(
     private readonly d1: SqliteFinancialCommandGateway,
@@ -51,14 +53,14 @@ export class SpotService {
       if (!sameTerms) {
         throw new ConflictException('Spot order idempotency key was reused with different parameters');
       }
-      if ((input.type === Gate2SpotOrderType.MARKET || input.type === Gate2SpotOrderType.LIMIT) && ['OPEN', 'PARTIALLY_FILLED'].includes(String(replay.status))) {
+      if ((input.type === Gate2SpotOrderType.MARKET || input.type === Gate2SpotOrderType.LIMIT ||
+          (input.type === Gate2SpotOrderType.STOP && replay.triggeredAt)) && ['OPEN', 'PARTIALLY_FILLED'].includes(String(replay.status))) {
         const recovered = await this.finishAcceptedOrder(userId, replay);
         await this.broadcastOrderBook(String(replay.pair));
         return recovered;
       }
       return replay;
     }
-    if (input.type === Gate2SpotOrderType.STOP) throw new BadRequestException({ code: 'SPOT_STOP_UNSUPPORTED', message: 'Stop orders are not currently supported. Use Market or Limit orders.' });
     const order = await this.placeOrderOnSqlite(userId, input, amount, accountScope);
     await this.broadcastOrderBook(input.pair);
     return order;
@@ -72,6 +74,39 @@ export class SpotService {
 
   async matchOrders(pairInput: string): Promise<void> {
     const pair = pairInput.trim().toUpperCase().replaceAll('/', '');
+    await this.matchAvailableOrders(pair);
+    await this.broadcastOrderBook(pair);
+  }
+
+  async evaluateStopOrders(pairInput: string): Promise<void> {
+    const pair = pairInput.trim().toUpperCase().replaceAll('/', '');
+    const marketPair = await this.d1.getActiveMarketPair(pair);
+    if (!marketPair) return;
+    const afterOrderId = this.spotStopOrderCursorByPair.get(pair) ?? '';
+    const rows = await this.d1.listPendingSpotStopOrders(pair, afterOrderId);
+    for (const row of rows) {
+      let afterSequence = String(row.triggerScanSequence ?? '0');
+      const durableSequence = afterSequence;
+      let didActivate = false;
+      const observations = await this.d1.listSpotStopObservations(pair, afterSequence);
+      for (const quote of observations) {
+        const sequence = String(quote.sequence);
+        const eligible = row.createdAt != null && new Date(String(quote.observedAt)).getTime() > new Date(String(row.createdAt)).getTime();
+        if (eligible && spotStopThresholdReached(String(row.side), String(row.stopPrice), String(quote.price))) {
+          const triggered = await this.d1.triggerSpotOrder(String(row.userId), String(row.id), {
+            id: String(quote.id), pairId: String(quote.pairId), provider: String(quote.provider),
+            source: String(quote.source), sequence, price: String(quote.price), observedAt: String(quote.observedAt),
+          }, durableSequence);
+          if (triggered) { didActivate = true; break; }
+        }
+        afterSequence = sequence;
+      }
+      if (!didActivate && observations.length && String(observations.at(-1)?.sequence) !== String(row.triggerScanSequence ?? '0')) {
+        await this.d1.advanceSpotStopScan(String(row.userId), String(row.id), String(row.triggerScanSequence ?? '0'), afterSequence);
+      }
+    }
+    if (rows.length) this.spotStopOrderCursorByPair.set(pair, String(rows.at(-1)?.id ?? ''));
+    if (rows.length < 25) this.spotStopOrderCursorByPair.delete(pair);
     await this.matchAvailableOrders(pair);
     await this.broadcastOrderBook(pair);
   }

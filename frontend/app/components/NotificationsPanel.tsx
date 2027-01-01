@@ -133,6 +133,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   BINARY_POSITION_SETTLED: "Options settlement recorded",
   BINARY_SETTLEMENT_DELAYED: "Options settlement delay",
   SPOT_ORDER_RESERVED: "Spot order accepted",
+  SPOT_ORDER_TRIGGERED: "Spot Stop Limit activated",
   SPOT_TRADE_EXECUTED: "Spot execution",
   SPOT_ORDER_CANCELLED: "Spot order cancelled",
   MARGIN_POSITION_OPENED: "Margin position opened",

@@ -385,6 +385,9 @@ export interface SpotOrder {
   side: "buy" | "sell";
   type: SpotOrderType;
   price?: string;
+  stopPrice?: string | null;
+  triggeredAt?: string | Date | null;
+  triggerObservedAt?: string | Date | null;
   size: string;
   filled: string;
   status: "open" | "partially_filled" | "filled" | "cancelled" | "rejected" | "unknown";

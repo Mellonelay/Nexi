@@ -86,6 +86,7 @@ const marketStateCopy = {
 
 function ChartMetricsRail({
   latest,
+  selectedTime,
   pricePrecision,
   rsi,
   macdHistogram,
@@ -93,6 +94,7 @@ function ChartMetricsRail({
   overlays,
 }: {
   latest: ReturnType<typeof latestChartMetrics>["latest"];
+  selectedTime?: number;
   pricePrecision?: number;
   rsi: number | null;
   macdHistogram: number | null;
@@ -102,6 +104,7 @@ function ChartMetricsRail({
   const hasCompactIndicatorValues = (["RSI", "MA", "EMA", "MACD"] as const).some((indicator) => activeIndicators.has(indicator));
   return (
     <div className="nexi-chart-values min-w-0 shrink-0 border-b border-violet-300/10 bg-[#080720] px-3 py-2 text-xs tabular-nums">
+      {selectedTime !== undefined && <p className="mb-1 text-[#C3BBD0]">Selected candle · <time dateTime={new Date(selectedTime * 1000).toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" }).format(selectedTime * 1000)}</time></p>}
       <dl className="nexi-chart-ohlc gap-x-3 gap-y-1" aria-label="Candle open, high, low and close">
         {([["Open", latest?.open], ["High", latest?.high], ["Low", latest?.low], ["Close", latest?.close]] as const).map(([label, value]) =>
           <div key={label} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-1">
@@ -111,8 +114,8 @@ function ChartMetricsRail({
       </dl>
       {activeIndicators.size > 0 && <div role="region" aria-label="Active indicator values" tabIndex={0} className={hasCompactIndicatorValues ? "nexi-chart-rail mt-1 flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap py-1" : "nexi-chart-rail mt-1 hidden min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap py-1 md:flex"}>
       {activeIndicators.has("RSI") && <span className="ml-auto text-[#8C8299]">RSI 14 <b className="font-medium text-[#48C0CC]">{rsi === null ? "—" : rsi.toFixed(1)}</b></span>}
-      {activeIndicators.has("MA") && <span className="shrink-0 text-[#F4D35E]">MA(20) <b className="font-medium">{formatMetric(overlays.ma20)}</b></span>}
-      {activeIndicators.has("EMA") && <><span className="shrink-0 text-[#A995FF]">EMA(20) <b className="font-medium">{formatMetric(overlays.ema20)}</b></span><span className="shrink-0 text-[#48C0CC]">EMA(50) <b className="font-medium">{formatMetric(overlays.ema50)}</b></span></>}
+      {activeIndicators.has("MA") && <span className="shrink-0 text-[#F4D35E]">MA(20) <b className="font-medium">{formatMetric(overlays.ma20, pricePrecision)}</b></span>}
+      {activeIndicators.has("EMA") && <><span className="shrink-0 text-[#A995FF]">EMA(20) <b className="font-medium">{formatMetric(overlays.ema20, pricePrecision)}</b></span><span className="shrink-0 text-[#48C0CC]">EMA(50) <b className="font-medium">{formatMetric(overlays.ema50, pricePrecision)}</b></span></>}
       {activeIndicators.has("BOLL") && <span className="hidden text-[#CFC4FF] md:inline">BOLL</span>}
       {activeIndicators.has("VOL") && <span className="hidden text-[#8C8299] md:inline">VOL</span>}
       {activeIndicators.has("MACD") && <span className="text-[#8C8299]">MACD histogram <b className={`font-medium ${macdHistogram !== null && macdHistogram >= 0 ? "text-[#98FCE4]" : "text-[#FF9CB0]"}`}>{macdHistogram === null ? "—" : macdHistogram.toFixed(2)}</b></span>}
@@ -254,9 +257,9 @@ function updateChartSeriesWindow(
 }
 
 function sizeChartPanes(chart: IChartApi) {
-  // Native stretch factors retain the default 80/20 split for price + volume,
-  // and give optional oscillator panes room without sharing a financial scale.
-  chart.panes().forEach((pane, index) => pane.setStretchFactor(index === 0 ? 4 : 1));
+  chart.panes().forEach((pane, index) => {
+    pane.setStretchFactor(index === 0 ? 4 : 1);
+  });
 }
 
 function ChartStatusOverlay({ copy }: { copy: readonly [string, string] | null }) {
@@ -358,7 +361,7 @@ export default function TradingChart({
         textColor: "#93A4BD",
         fontFamily: getComputedStyle(container).fontFamily || "monospace",
         fontSize: container.clientWidth < 640 ? 11 : 12,
-        attributionLogo: false,
+        attributionLogo: true,
       },
       grid: {
         vertLines: { color: "rgba(58,18,79,0.3)" },
@@ -736,7 +739,8 @@ export default function TradingChart({
       data-expanded={expanded ? "true" : undefined}
       data-oscillator-count={oscillatorCount || undefined}
     >
-      {type !== "asset" && (type !== "spot" || hasChartBars) && <ChartMetricsRail latest={latest} pricePrecision={pricePrecision} rsi={metrics.rsi} macdHistogram={macdHistogram} activeIndicators={activeIndicators} overlays={overlays} />}
+      {(type !== "asset" && (type !== "spot" || hasChartBars)) && <ChartMetricsRail latest={latest} selectedTime={inspected?.time} pricePrecision={pricePrecision} rsi={metrics.rsi} macdHistogram={macdHistogram} activeIndicators={activeIndicators} overlays={overlays} />}
+      {type === "asset" && inspected?.time !== undefined && <p className="min-w-0 border-b border-violet-300/10 bg-[#080720] px-3 py-2 text-xs text-[#C3BBD0]">Selected candle · <time dateTime={new Date(inspected.time * 1000).toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" }).format(inspected.time * 1000)}</time></p>}
       <div className="relative min-w-0">
       <div
         ref={chartContainerRef}
@@ -756,7 +760,6 @@ export default function TradingChart({
       </div>
       {((type === "asset" && latest) || (latest && inspected) || (hasChartBars && historyViewKey === chartKey) || controlledExpanded === undefined || onExpandedChange) && <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-violet-300/10 px-2 text-xs">
         {type === "asset" && latest && <span className="text-[#C3BBD0]">Close: <bdi className="tabular-nums">{formatMetric(latest.close, pricePrecision)}</bdi></span>}
-        {latest && inspected && <span className="min-w-0 break-words text-[#C3BBD0]">Selected candle: <time dateTime={new Date(latest.time * 1000).toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" }).format(latest.time * 1000)}</time></span>}
         {hasChartBars && (historyViewKey === chartKey || (inspected && inspected.time !== chartCandles.at(-1)?.time)) &&
           <button type="button" onClick={() => {
             // The jump button disappears at the live edge; leave keyboard focus in the chart.

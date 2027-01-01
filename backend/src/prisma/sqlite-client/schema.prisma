@@ -1862,36 +1862,37 @@ enum Gate2SpotOrderStatus {
 }
 
 model Gate2SpotOrder {
-  id                String               @id @default(uuid())
-  userId            String
-  pair              String
-  baseAsset         String
-  quoteAsset        String
-  side              OrderSide
-  type              Gate2SpotOrderType
-  status            Gate2SpotOrderStatus @default(OPEN)
-  amount            String
-  filled            String               @default("0")
-  remaining         String
-  price             String?
-  stopPrice         String?
-  triggeredAt       DateTime?
-  triggerQuoteId    String?
-  triggerProvider   String?
-  triggerSource     String?
-  triggerObservedAt DateTime?
-  triggerSequence   String?
-  reserveAsset      String
-  reserveScope      LedgerAccountScope   @default(MAIN)
-  reservedAmount    String
-  feeRate           String               @default("0")
-  idempotencyKey    String
-  correlationId     String
-  createdAt         DateTime             @default(now())
-  updatedAt         DateTime             @updatedAt
-  user              User                 @relation(fields: [userId], references: [id])
-  tradesAsBuyer     Gate2SpotTrade[]     @relation("Gate2TradeBuyerOrder")
-  tradesAsSeller    Gate2SpotTrade[]     @relation("Gate2TradeSellerOrder")
+  id                  String               @id @default(uuid())
+  userId              String
+  pair                String
+  baseAsset           String
+  quoteAsset          String
+  side                OrderSide
+  type                Gate2SpotOrderType
+  status              Gate2SpotOrderStatus @default(OPEN)
+  amount              String
+  filled              String               @default("0")
+  remaining           String
+  price               String?
+  stopPrice           String?
+  triggeredAt         DateTime?
+  triggerQuoteId      String?
+  triggerProvider     String?
+  triggerSource       String?
+  triggerObservedAt   DateTime?
+  triggerSequence     String?
+  triggerScanSequence String               @default("0")
+  reserveAsset        String
+  reserveScope        LedgerAccountScope   @default(MAIN)
+  reservedAmount      String
+  feeRate             String               @default("0")
+  idempotencyKey      String
+  correlationId       String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  user                User                 @relation(fields: [userId], references: [id])
+  tradesAsBuyer       Gate2SpotTrade[]     @relation("Gate2TradeBuyerOrder")
+  tradesAsSeller      Gate2SpotTrade[]     @relation("Gate2TradeSellerOrder")
 
   @@unique([userId, idempotencyKey])
   @@index([pair, status, side, price, createdAt])

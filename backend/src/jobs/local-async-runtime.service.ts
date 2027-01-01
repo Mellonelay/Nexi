@@ -239,6 +239,8 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
         title = 'Spot trade executed'; body = `${field('amount')} units of ${field('pair')} traded at ${field('price')}.`; break;
       case 'SPOT_ORDER_CANCELLED':
         title = 'Spot order cancelled'; body = `Order ${field('orderId')} was cancelled.`; break;
+      case 'SPOT_ORDER_TRIGGERED':
+        title = 'Spot Stop Limit activated'; body = 'Your stop condition was reached. The limit order is active and may match eligible Spot orders.'; break;
       case 'DEPOSIT_CLAIM_SUBMITTED':
         title = 'Deposit claim submitted'; body = `${field('claimedAmount')} ${field('asset')} deposit claim submitted for review on ${field('network')}.`; break;
       case 'DEPOSIT_CLAIM_APPROVED':
@@ -319,6 +321,7 @@ export class LocalAsyncRuntimeService implements OnModuleInit, OnModuleDestroy {
       BINARY_POSITION_OPENED: "BINARY_POSITION",
       BINARY_POSITION_SETTLED: "BINARY_POSITION",
       SPOT_ORDER_RESERVED: "SPOT_ORDER",
+      SPOT_ORDER_TRIGGERED: "SPOT_ORDER",
       SPOT_TRADE_EXECUTED: "SPOT_TRADE",
       MARGIN_POSITION_OPENED: "MARGIN_POSITION",
       MARGIN_PENDING_ENTRY_CANCELED: "MARGIN_POSITION",

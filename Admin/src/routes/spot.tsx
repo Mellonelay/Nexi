@@ -676,12 +676,23 @@ function OrdersPanel({ orders }: { orders: SpotOrder[] }) {
         </StatusBadge>
       ),
     },
-    { key: "type", header: "Type", cell: (o) => <span className="mono text-xs">{o.type}</span> },
+    { key: "type", header: "Type", cell: (o) => <span className="mono text-xs">{o.type === "stop_limit" ? "Stop Limit" : o.type}</span> },
     {
       key: "price",
       header: "Price",
       align: "right",
       cell: (o) => <span className="mono text-xs">{o.price ?? "—"}</span>,
+    },
+    {
+      key: "stopPrice",
+      header: "Trigger",
+      align: "right",
+      cell: (o) => o.type === "stop_limit" ? (
+        <span className="text-xs">
+          <span className="mono">{o.stopPrice ?? "—"}</span>
+          <span className="block text-muted-foreground">{o.triggeredAt ? "Activated" : o.status === "open" || o.status === "partially_filled" ? "Waiting" : "Not activated"}</span>
+        </span>
+      ) : <span className="text-muted-foreground">—</span>,
     },
     {
       key: "size",
