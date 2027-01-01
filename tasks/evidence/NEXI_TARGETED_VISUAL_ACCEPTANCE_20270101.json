@@ -41,10 +41,10 @@
   "noOrderOrTransferSubmitted": true,
   "closed": true,
   "limitations": [
-    "Short-height input gesture did not move observed scroll position; not a pass.",
     "Settings autofill selector returned no matches; source-level proof only.",
     "Security heading capture rejected; replacement source-grounded illustrated guide is clearly labelled.",
-    "Chromium CDP is not physical wallet WebView or native keyboard proof."
+    "Chromium CDP is not physical wallet WebView or native keyboard proof.",
+    "Original authenticated short-height before/after 0 was not a pass; later guest actual input touch moved primary scroll 0\u2192129 on both Spot and Options."
   ],
   "media_candidate": {
     "wallet-scopes": {
@@ -100,5 +100,867 @@
   "cms_text_public_readback": [
     "spot-order-types: title, summary and body match draft",
     "options-positions: body matches draft"
-  ]
+  ],
+  "settled_chart_captures": [
+    {
+      "route": "spot",
+      "w": 320,
+      "h": 450,
+      "chartLoaded": true,
+      "geometry": {
+        "doc": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 450,
+          "scrollWidth": 320,
+          "clientWidth": 320,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "24px"
+        },
+        "rootScroll": 0,
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 392,
+          "scrollWidth": 316,
+          "clientWidth": 316,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "16px"
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 316,
+          "h": 49,
+          "scrollWidth": 316,
+          "clientWidth": 316,
+          "scrollTop": 0,
+          "paddingBottom": "2px",
+          "scrollPaddingBottom": "auto"
+        },
+        "station": {
+          "x": 0,
+          "y": 49,
+          "w": 316,
+          "h": 87,
+          "scrollWidth": 316,
+          "clientWidth": 316,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "chart": {
+          "x": 9,
+          "y": 364,
+          "w": 298,
+          "h": 198,
+          "scrollWidth": 298,
+          "clientWidth": 298,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "stats": null,
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "scrollWidth": 0,
+          "clientWidth": 0,
+          "scrollTop": 0,
+          "paddingBottom": "20px",
+          "scrollPaddingBottom": "auto"
+        },
+        "candles": "true",
+        "canvases": 11,
+        "chartTable": [
+          {
+            "h": 135,
+            "w": 298
+          },
+          {
+            "h": 1,
+            "w": 298
+          },
+          {
+            "h": 34,
+            "w": 298
+          },
+          {
+            "h": 28,
+            "w": 298
+          }
+        ],
+        "credit": "https://www.tradingview.com/"
+      },
+      "tag": "spot-320x450"
+    },
+    {
+      "route": "spot",
+      "w": 390,
+      "h": 844,
+      "chartLoaded": true,
+      "geometry": {
+        "doc": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "24px"
+        },
+        "rootScroll": 0,
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 776,
+          "scrollWidth": 386,
+          "clientWidth": 386,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "16px"
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 386,
+          "h": 56,
+          "scrollWidth": 386,
+          "clientWidth": 386,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "station": {
+          "x": 0,
+          "y": 56,
+          "w": 386,
+          "h": 57,
+          "scrollWidth": 386,
+          "clientWidth": 386,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "chart": {
+          "x": 13,
+          "y": 355,
+          "w": 360,
+          "h": 371.359375,
+          "scrollWidth": 360,
+          "clientWidth": 360,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "stats": null,
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "scrollWidth": 0,
+          "clientWidth": 0,
+          "scrollTop": 0,
+          "paddingBottom": "20px",
+          "scrollPaddingBottom": "auto"
+        },
+        "candles": "true",
+        "canvases": 11,
+        "chartTable": [
+          {
+            "h": 273,
+            "w": 360
+          },
+          {
+            "h": 1,
+            "w": 360
+          },
+          {
+            "h": 68,
+            "w": 360
+          },
+          {
+            "h": 28,
+            "w": 360
+          }
+        ],
+        "credit": "https://www.tradingview.com/"
+      },
+      "tag": "spot-390x844"
+    },
+    {
+      "route": "spot",
+      "w": 440,
+      "h": 956,
+      "chartLoaded": true,
+      "geometry": {
+        "doc": {
+          "x": 0,
+          "y": 0,
+          "w": 440,
+          "h": 956,
+          "scrollWidth": 440,
+          "clientWidth": 440,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "24px"
+        },
+        "rootScroll": 0,
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 440,
+          "h": 888,
+          "scrollWidth": 436,
+          "clientWidth": 436,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "16px"
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 436,
+          "h": 56,
+          "scrollWidth": 436,
+          "clientWidth": 436,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "station": {
+          "x": 0,
+          "y": 56,
+          "w": 436,
+          "h": 57,
+          "scrollWidth": 436,
+          "clientWidth": 436,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "chart": {
+          "x": 13,
+          "y": 355,
+          "w": 410,
+          "h": 420.625,
+          "scrollWidth": 410,
+          "clientWidth": 410,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "stats": null,
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "scrollWidth": 0,
+          "clientWidth": 0,
+          "scrollTop": 0,
+          "paddingBottom": "20px",
+          "scrollPaddingBottom": "auto"
+        },
+        "candles": "true",
+        "canvases": 11,
+        "chartTable": [
+          {
+            "h": 313,
+            "w": 410
+          },
+          {
+            "h": 1,
+            "w": 410
+          },
+          {
+            "h": 78,
+            "w": 410
+          },
+          {
+            "h": 28,
+            "w": 410
+          }
+        ],
+        "credit": "https://www.tradingview.com/"
+      },
+      "tag": "spot-440x956"
+    },
+    {
+      "route": "spot",
+      "w": 844,
+      "h": 390,
+      "chartLoaded": true,
+      "geometry": {
+        "doc": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 390,
+          "scrollWidth": 844,
+          "clientWidth": 844,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "24px"
+        },
+        "rootScroll": 0,
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 322,
+          "scrollWidth": 838,
+          "clientWidth": 838,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "16px"
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 838,
+          "h": 64,
+          "scrollWidth": 838,
+          "clientWidth": 838,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "station": {
+          "x": 0,
+          "y": 64,
+          "w": 838,
+          "h": 57,
+          "scrollWidth": 838,
+          "clientWidth": 838,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "chart": {
+          "x": 13,
+          "y": 359,
+          "w": 812,
+          "h": 241.796875,
+          "scrollWidth": 812,
+          "clientWidth": 812,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "stats": null,
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "scrollWidth": 0,
+          "clientWidth": 0,
+          "scrollTop": 0,
+          "paddingBottom": "20px",
+          "scrollPaddingBottom": "auto"
+        },
+        "candles": "true",
+        "canvases": 11,
+        "chartTable": [
+          {
+            "h": 170,
+            "w": 812
+          },
+          {
+            "h": 1,
+            "w": 812
+          },
+          {
+            "h": 43,
+            "w": 812
+          },
+          {
+            "h": 28,
+            "w": 812
+          }
+        ],
+        "credit": "https://www.tradingview.com/"
+      },
+      "tag": "spot-844x390"
+    },
+    {
+      "route": "binary",
+      "w": 320,
+      "h": 450,
+      "chartLoaded": true,
+      "geometry": {
+        "doc": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 450,
+          "scrollWidth": 320,
+          "clientWidth": 320,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "24px"
+        },
+        "rootScroll": 0,
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 392,
+          "scrollWidth": 316,
+          "clientWidth": 316,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "16px"
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 316,
+          "h": 49,
+          "scrollWidth": 316,
+          "clientWidth": 316,
+          "scrollTop": 0,
+          "paddingBottom": "2px",
+          "scrollPaddingBottom": "auto"
+        },
+        "station": {
+          "x": 0,
+          "y": 49,
+          "w": 316,
+          "h": 101,
+          "scrollWidth": 316,
+          "clientWidth": 316,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "chart": {
+          "x": 13,
+          "y": 401,
+          "w": 290,
+          "h": 198,
+          "scrollWidth": 290,
+          "clientWidth": 290,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "stats": {
+          "x": 8,
+          "y": 156,
+          "w": 300,
+          "h": 82,
+          "scrollWidth": 298,
+          "clientWidth": 298,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "scrollWidth": 0,
+          "clientWidth": 0,
+          "scrollTop": 0,
+          "paddingBottom": "20px",
+          "scrollPaddingBottom": "auto"
+        },
+        "candles": "true",
+        "canvases": 7,
+        "chartTable": [
+          {
+            "h": 170,
+            "w": 290
+          },
+          {
+            "h": 28,
+            "w": 290
+          }
+        ],
+        "credit": "https://www.tradingview.com/"
+      },
+      "tag": "binary-320x450"
+    },
+    {
+      "route": "binary",
+      "w": 390,
+      "h": 844,
+      "chartLoaded": true,
+      "geometry": {
+        "doc": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "24px"
+        },
+        "rootScroll": 0,
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 776,
+          "scrollWidth": 386,
+          "clientWidth": 386,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "16px"
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 386,
+          "h": 56,
+          "scrollWidth": 386,
+          "clientWidth": 386,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "station": {
+          "x": 0,
+          "y": 56,
+          "w": 386,
+          "h": 71,
+          "scrollWidth": 386,
+          "clientWidth": 386,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "chart": {
+          "x": 17,
+          "y": 344,
+          "w": 352,
+          "h": 371.359375,
+          "scrollWidth": 352,
+          "clientWidth": 352,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "stats": {
+          "x": 12,
+          "y": 133,
+          "w": 362,
+          "h": 44,
+          "scrollWidth": 360,
+          "clientWidth": 360,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "scrollWidth": 0,
+          "clientWidth": 0,
+          "scrollTop": 0,
+          "paddingBottom": "20px",
+          "scrollPaddingBottom": "auto"
+        },
+        "candles": "true",
+        "canvases": 7,
+        "chartTable": [
+          {
+            "h": 342,
+            "w": 352
+          },
+          {
+            "h": 28,
+            "w": 352
+          }
+        ],
+        "credit": "https://www.tradingview.com/"
+      },
+      "tag": "binary-390x844"
+    },
+    {
+      "route": "binary",
+      "w": 440,
+      "h": 956,
+      "chartLoaded": true,
+      "geometry": {
+        "doc": {
+          "x": 0,
+          "y": 0,
+          "w": 440,
+          "h": 956,
+          "scrollWidth": 440,
+          "clientWidth": 440,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "24px"
+        },
+        "rootScroll": 0,
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 440,
+          "h": 888,
+          "scrollWidth": 436,
+          "clientWidth": 436,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "16px"
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 436,
+          "h": 56,
+          "scrollWidth": 436,
+          "clientWidth": 436,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "station": {
+          "x": 0,
+          "y": 56,
+          "w": 436,
+          "h": 71,
+          "scrollWidth": 436,
+          "clientWidth": 436,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "chart": {
+          "x": 17,
+          "y": 344,
+          "w": 402,
+          "h": 420.625,
+          "scrollWidth": 402,
+          "clientWidth": 402,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "stats": {
+          "x": 12,
+          "y": 133,
+          "w": 412,
+          "h": 44,
+          "scrollWidth": 410,
+          "clientWidth": 410,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "scrollWidth": 0,
+          "clientWidth": 0,
+          "scrollTop": 0,
+          "paddingBottom": "20px",
+          "scrollPaddingBottom": "auto"
+        },
+        "candles": "true",
+        "canvases": 7,
+        "chartTable": [
+          {
+            "h": 392,
+            "w": 402
+          },
+          {
+            "h": 28,
+            "w": 402
+          }
+        ],
+        "credit": "https://www.tradingview.com/"
+      },
+      "tag": "binary-440x956"
+    },
+    {
+      "route": "binary",
+      "w": 844,
+      "h": 390,
+      "chartLoaded": true,
+      "geometry": {
+        "doc": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 390,
+          "scrollWidth": 844,
+          "clientWidth": 844,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "24px"
+        },
+        "rootScroll": 0,
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 322,
+          "scrollWidth": 838,
+          "clientWidth": 838,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "16px"
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 838,
+          "h": 64,
+          "scrollWidth": 838,
+          "clientWidth": 838,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "station": {
+          "x": 0,
+          "y": 64,
+          "w": 838,
+          "h": 71,
+          "scrollWidth": 838,
+          "clientWidth": 838,
+          "scrollTop": 0,
+          "paddingBottom": "4px",
+          "scrollPaddingBottom": "auto"
+        },
+        "chart": {
+          "x": 21,
+          "y": 344,
+          "w": 796,
+          "h": 241.796875,
+          "scrollWidth": 796,
+          "clientWidth": 796,
+          "scrollTop": 0,
+          "paddingBottom": "0px",
+          "scrollPaddingBottom": "auto"
+        },
+        "stats": {
+          "x": 16,
+          "y": 141,
+          "w": 806,
+          "h": 52,
+          "scrollWidth": 804,
+          "clientWidth": 804,
+          "scrollTop": 0,
+          "paddingBottom": "8px",
+          "scrollPaddingBottom": "auto"
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "scrollWidth": 0,
+          "clientWidth": 0,
+          "scrollTop": 0,
+          "paddingBottom": "20px",
+          "scrollPaddingBottom": "auto"
+        },
+        "candles": "true",
+        "canvases": 7,
+        "chartTable": [
+          {
+            "h": 214,
+            "w": 796
+          },
+          {
+            "h": 28,
+            "w": 796
+          }
+        ],
+        "credit": "https://www.tradingview.com/"
+      },
+      "tag": "binary-844x390"
+    }
+  ],
+  "short_touch_retest": {
+    "release": "e49b9fe0e6fbd4e5587c3459092ffda66f81694f",
+    "results": [
+      {
+        "route": "spot",
+        "before": {
+          "top": 0,
+          "client": 392,
+          "height": 1515,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 320,
+            "height": 392,
+            "top": 0,
+            "right": 320,
+            "bottom": 392,
+            "left": 0
+          },
+          "overflow": "auto"
+        },
+        "point": {
+          "x": 20,
+          "y": 347,
+          "hit": "DIV",
+          "className": "nexi-chart-values min-w-0 shrink-0 border-b border-violet-300/10 bg-[#080720] px-3 py-2 text-xs tabular-nums"
+        },
+        "after": {
+          "top": 129,
+          "client": 392,
+          "height": 1515
+        },
+        "pass": true
+      },
+      {
+        "route": "binary",
+        "before": {
+          "top": 0,
+          "client": 392,
+          "height": 1218,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 320,
+            "height": 392,
+            "top": 0,
+            "right": 320,
+            "bottom": 392,
+            "left": 0
+          },
+          "overflow": "auto"
+        },
+        "point": {
+          "x": 20,
+          "y": 347,
+          "hit": "DIV",
+          "className": "flex min-w-0 items-center gap-1 border-b border-white/5"
+        },
+        "after": {
+          "top": 129,
+          "client": 392,
+          "height": 1218
+        },
+        "pass": true
+      }
+    ],
+    "no_actual_device_claim": true
+  }
 }

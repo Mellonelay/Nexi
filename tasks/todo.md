@@ -6,8 +6,9 @@
 - [x] Implement connected source candidate and focused regressions; exact first candidate `e2b8ce0` reviewed by two independent Standards/Spec lenses. Correct discovered executable-time matching/price, outdated Spot authority and chart attribution; real SQLite tests reproduce two matching defects and a timezone defect before fixes; all 16 focused tests pass afterward. MWG confirmed password field semantics corrected; retain compatible array-copy methods for ES2017/older wallet browser targets.
 - [x] Exact corrected candidate CI 3/3, Graphify source reconciliation, canonical coordinated release 4bf693c; migration 0025 applied once, Sentry and readiness verified. Initial erroneous favicon gate rolled back and the exact candidate was reactivated.
 - [x] Targeted guest/chart and authenticated CDP checks; two Learn texts published, six actual masked screenshots and one original security illustration prepared. No financial operation.
-- [ ] Release seven illustrations, synchronize CMS dimension/alt metadata and verify public readbacks. Short-height touch/native-device proof remains separate.
-- [ ] Align existing evidence/current state/Space, verify clean GitHub and deployed source, retire only temporary release candidate once safe.
+- [x] Public-only e49b9fe release, all seven CMS metadata and exact asset hashes verified; 14/14 mobile render checks and actual guest short-height Spot/Options touch movement. Both videos retained. Physical native-device proof remains separate.
+- [x] Final source and publication receipts and existing current-state/authority updated. Public e49b9fe, API/Admin 4bf693c; no new DEV workspace. Temporary candidate retirement follows exact remote readback.
+- [ ] Physical wallet-browser/native keyboard/system text-size and historical device acceptance remain distinct owner/manual evidence; no general repair or replay obligation inferred.
 
 ## 29 December — owner-approved DEV retirement
 
